@@ -75,7 +75,6 @@ const Teams = () => {
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    localStorage.setItem("authToken","7bf1d3bb-92ac-454e-9361-4ab98232b1ba");
     fetchMenuItems();
   }, []);
 
