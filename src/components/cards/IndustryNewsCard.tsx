@@ -1,0 +1,30 @@
+import React from 'react';
+import { News } from '@/types';
+import Field from './Field';
+
+interface IndustryNewsCardProps {
+  data: News[];
+}
+
+const formatNews = (news: News[]) => {
+  if (!Array.isArray(news) || news.length === 0) return null;
+  return news.map(item => {
+    const title = item.news_title || '';
+    const description = item.news_description ? `: ${item.news_description}` : '';
+    return `${title}${description}`;
+  }).join("\n\n");
+};
+
+export default function IndustryNewsCard({ data }: IndustryNewsCardProps) {
+  if (!data?.length) return null;
+
+  return (
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Industry News</h2>
+      <Field 
+        label="News" 
+        value={formatNews(data)} 
+      />
+    </div>
+  );
+}

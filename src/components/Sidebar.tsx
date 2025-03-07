@@ -1,0 +1,123 @@
+import {
+  Activity,
+  MessageSquare,
+  Users,
+  Handshake,
+  BookCheck,
+  Calendar,
+  Phone,
+  Cloud,
+  FileText,
+  MoreVertical,
+  CalendarPlus2,
+  Cable,
+  Logs,
+  Grid,
+  Info,
+  Receipt,
+  FileUser,
+  Building,
+  MonitorPlay,
+  Swords,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { MenuItem } from "@/types";
+
+const iconMap = {
+  Companies: Building,
+  Contacts: Users,
+  Deals: Handshake,
+  Meetings: CalendarPlus2,
+  Tasks: BookCheck,
+  Users: Users,
+  Integrations: Cable,
+  Logs: Logs,
+  Access: Info,
+  Invoices: Receipt,
+  Usage: FileUser,
+  Billing: Receipt,
+  "Knowledge base": FileUser,
+  Playbooks: MonitorPlay,
+  "Battle cards": Swords,
+  Documents: FileUser,
+};
+
+interface SidebarItemProps {
+  icon: React.ReactNode;
+  label: string;
+  active?: boolean;
+  notifications?: number;
+  onClick?: () => void;
+}
+
+export default function Sidebar({
+  menuGroups,
+  setSelectedMenu,
+  selectedMenu,
+  fetchIntegrations,
+  fetchCompanies,
+}: {
+  menuGroups: { moduleId: string; items: MenuItem[] }[];
+  setSelectedMenu: (menu: string) => void;
+  selectedMenu: string | null;
+  fetchIntegrations?: () => void;
+  fetchCompanies?: () => void;
+}) {
+  const SidebarItem = ({ icon, label, active, notifications, onClick }: SidebarItemProps) => {
+    return (
+      <div 
+        className={cn(
+          "flex flex-col items-center justify-center p-1 mb-2 rounded-md cursor-pointer teams-transition", 
+          active ? "bg-teams-selected" : "hover:bg-teams-hover"
+        )}
+        onClick={onClick}
+      >
+        <div className="relative">
+          <div className="w-12 h-12 flex items-center justify-center">
+            {icon}
+          </div>
+          {notifications && (
+            <div className="absolute top-0 right-0 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center">
+              <span className="text-white text-xs font-medium">{notifications}</span>
+            </div>
+          )}
+        </div>
+        <span className="text-xs mr-1 ml-3">{label}</span>
+      </div>
+    );
+  };
+
+  return (
+    <div className="w-[72px] h-full bg-teams-sidebar border-r border-teams-divider flex flex-col items-center py-2 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto scrollbar-hidden">
+        {menuGroups.map((group, groupIndex) => (
+          <div key={groupIndex} className="transform-3d">
+            <ul className="space-y-4">
+              {group.items.map((item) => {
+                const IconComponent = iconMap[item.name as keyof typeof iconMap];
+                const isSelected = selectedMenu === item.name.toLowerCase().replace(/\s+/g, "-");
+                
+                return (
+                  <li key={item.id}>
+                    <SidebarItem
+                      icon={IconComponent && <IconComponent size={24} className={cn(
+                        "text-gray-500",
+                        isSelected && "text-teams-primary"
+                      )} />}
+                      label={item.name}
+                      active={isSelected}
+                      onClick={() => setSelectedMenu(item.name.toLowerCase().replace(/\s+/g, "-"))}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+            {groupIndex < menuGroups.length - 1 && (
+              <hr className="my-3 border-rechasin" />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

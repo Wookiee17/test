@@ -1,0 +1,95 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 12%;
+    --foreground: 0 0% 95%;
+
+    --card: 0 0% 16%;
+    --card-foreground: 0 0% 95%;
+
+    --popover: 0 0% 18%;
+    --popover-foreground: 0 0% 95%;
+
+    --primary: 240 78% 49%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+
+    --muted: 240 3.7% 20%;
+    --muted-foreground: 240 5% 74.9%;
+
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 0 0% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 240 3.7% 25%;
+    --input: 240 3.7% 25%;
+    --ring: 240 4.9% 83.9%;
+
+    --radius: 0.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-teams text-teams-foreground antialiased overflow-hidden;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-teams-divider rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-teams-hover;
+  }
+
+  .teams-transition {
+    @apply transition-all duration-200 ease-in-out;
+  }
+
+  .teams-sidebar-icon {
+    @apply w-6 h-6 text-muted-foreground group-hover:text-foreground;
+  }
+
+  .teams-avatar {
+    @apply flex items-center justify-center rounded-full bg-teams-avatar text-white font-medium;
+  }
+
+  .teams-message-bubble {
+    @apply px-3 py-2 rounded-md bg-teams-message;
+  }
+
+  .message-appear {
+    animation: messageAppear 0.3s ease-out forwards;
+  }
+
+  @keyframes messageAppear {
+    0% {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

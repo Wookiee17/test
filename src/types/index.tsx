@@ -1,0 +1,411 @@
+
+  export type User = {
+    id: string;
+    name: string;
+    email: string;
+    roles: Role[];
+    isActive: boolean;
+    lastActive: string;
+    dateAdded: string;
+    permissions: string[];
+  };
+  
+  export type MenuItem = {    id: string;
+    name: string;
+    moduleId: string;
+    isActive: boolean;
+  };
+  
+  export type Role = {
+    id?: string; // Make id optional
+    name: string;
+    description: string;
+    showSequence: number;
+    featurePermissions: FeaturePermission[];
+  };
+  
+  export type FeaturePermission = {
+    id?: string; // Make id optional for new permissions
+    featureId: string; // Guid in C#, represented as string in TypeScript
+    canRead: boolean;
+    canCreate: boolean;
+    canUpdate: boolean;
+    canDelete: boolean;
+  };
+  
+  export type Feature = {
+    id: string;
+    name: string;
+    description: string;
+    hasSecondaryView: boolean;
+    module: string;
+    showSequence: number;
+  };
+  
+  export type FeatureWithPermission = {
+    featureId: string;
+    featureName: string;
+    roleFeaturePermissionModels: PermissionModel[];
+  }
+  export type PermissionModel = 
+  {
+    featureId: string;
+    featureName: string;
+    permissionId: string;
+    permissionName: string;
+  }
+  
+  export type Permission = {
+    id: string;
+    name: string;
+    description: string;
+    showSequence: number;
+  };
+  
+  export type Provider = {
+    id: string;
+    providerTypeId: string;
+    name: string;
+    description: string;
+    isActive: boolean;
+    showSequence: number;
+    authType: number;
+    isVisible: boolean;
+    status: number;
+    providerTypeName: string;
+  };
+  
+  export type Integration = {
+    providerTypeId: string;
+    providerTypeName: string;
+    providers: Provider[];
+  };
+  
+  export type RoleResponseModel = {
+    id?: string;
+    name: string;
+    description: string;
+    isActive: boolean;
+    canEdit: boolean;
+    showSequence: number;
+    roleFeatureModels: RoleFeatureModel[];
+  };
+  
+  export type RoleFeatureModel = {
+    featureId: string;
+    featureName: string;
+    roleFeaturePermissionModels: RoleFeaturePermissionModel[];
+  };
+  
+  export type RoleFeaturePermissionModel = {
+    featureId: string;
+    featureName: string;
+    permissionId: string;
+    permissionName: string;
+  };
+  export type Company = {
+    id: string;           // Guid as string
+    name: string;         // Mandatory
+    domain?: string;       // Mandatory
+    website?: string;     // Optional
+    linkedin?: string;    // Optional
+    facebook?: string;    // Optional
+    x?: string;          // Optional
+    hq?: string;         // Optional
+    addresses?: string;  // Optional
+    locations?: string;  // Optional
+    isActive: boolean;
+    userId: string;      // Guid as string
+    otherDomains?: string; // Comma-separated domains, optional
+    createdDate: string;  // DateTime as ISO string
+    modifiedDate: string; // DateTime as ISO string
+  
+    success: boolean;
+    status_code: number;
+    message: string;
+    data: {
+      id: string;
+      company_overview: {
+        name: string | null;
+        industry_type: string | null;
+        founding_year: string | null;
+        mission: string | null;
+        vision: string | null;
+        tagline: string | null;
+        summary: string | null;
+      };
+      history_future_outlook: {
+        history: string | null;
+        timelines: unknown[]; // Adjust based on actual structure if needed
+        future_milestones: string | null;
+        strategic_planning: string | null;
+      };
+      branding_operations: {
+        logo: string | null;
+        contact_details: string | null;
+        tags: string[] | null;
+        domain: string | null;
+        headquarters: string | null;
+        other_locations: string[] | null;
+        corporate_hierarchy: string | null;
+      };
+      funding_events: {
+        id: string;
+        date: string;
+        news_url: string | null;
+        type: string;
+        investors: string;
+        amount: string;
+        currency: string;
+      }[];
+      workforce_overview: {
+        total_headcount: number | null;
+        dept_headcount: {
+          [key: string]: number;
+        } | null;
+      };
+      achievements_recognition: {
+        awards_name: string;
+        award_url: string | null;
+        award_description: string;
+      }[];
+      financial_overview: {
+        stock_ticker_symbol: string | null;
+        listed_market_exchange: string | null;
+        annual_revenue_displayed: string | null;
+        annual_revenue_numeric: number | null;
+        total_funding_received: string | null;
+        last_funding_round_date: string | null;
+        latest_funding_stage: string | null;
+      };
+    };
+  };
+  
+  // Company Overview Section
+  export interface CompanyOverview {
+    name: string | null;
+    industry_type: string | null;
+    founding_year: string | null;
+    mission: string | null;
+    vision: string | null;
+    tagline: string | null;
+    summary: string | null;
+  }
+  
+  // History and Future Outlook Section
+  export interface Timeline {
+    text?: string;
+    link?: string;
+    year?: string;
+  }
+  
+  export interface HistoryFutureOutlook {
+    history: string | null;
+    timelines: Timeline[]; 
+    future_milestones: string | null;
+    strategic_planning: string | null;
+  }
+  
+  // Branding and Operations Section
+  export interface BrandingOperations {
+    logo: string | null;
+    contact_details: string | null;
+    tags: string[] | null;
+    domain: string | null;
+    headquarters: string | null;
+    other_locations: string[] | null;
+    corporate_hierarchy: string | null;
+  }
+  
+  // Funding Event Section (Single Event)
+  export interface FundingEvent {
+    id: string | null;
+    date: string | null;
+    news_url: string | null;
+    type: string | null;
+    investors: string | null;
+    amount: string | null;
+    currency: string | null;
+  }
+  
+  // Workforce Overview Section
+  export interface WorkforceOverview {
+    total_headcount: number | null;
+    dept_headcount: { [key: string]: number } | null;
+  }
+  
+  // Achievement Section (Single Achievement)
+  export interface Achievement {
+    awards_name: string | null;
+    award_url: string | null;
+    award_description: string | null;
+  }
+  
+  // Financial Overview Section
+  export interface FinancialOverview {
+    stock_ticker_symbol: string | null;
+    listed_market_exchange: string | null;
+    annual_revenue_displayed: string | null;
+    annual_revenue_numeric: number | null;
+    total_funding_received: string | null;
+    last_funding_round_date: string | null;
+    latest_funding_stage: string | null;
+  }
+  
+  // Company Data (Combines All Sections)
+  export interface CompanyData {
+    id: string;
+    company_overview: CompanyOverview;
+    history_future_outlook: HistoryFutureOutlook;
+    branding_operations: BrandingOperations;
+    funding_events: FundingEvent[];
+    workforce_overview: WorkforceOverview;
+    achievements_recognition: Achievement[];
+    financial_overview: FinancialOverview;
+    is_public: boolean;
+  }
+  
+  // Full API Response
+  export interface CompanyApiResponse {
+    success: boolean;
+    status_code: number;
+    message: string;
+    data: CompanyData;
+  }
+  
+  export interface DigitalPresence {
+    website: string;
+    linkedin: string;
+    blog: string;
+    podcast: string;
+    youtube: string;
+    facebook: string;
+    twitter: string;
+    instagram: string;
+  }
+  
+  export interface ProductTypes {
+    name: string;
+    description: string;
+  }
+  
+  export interface ProductsAndIntellectualProperty {
+    pricing: string[];
+    subscription: string[];
+    product_types: ProductTypes[];
+    case_studies: unknown[]; // Adjust if structure is known
+    product_features: string[];
+    usp_uvp: string;
+    patents_intellectual: unknown[]; // Adjust if structure is known
+    product_roadmap: string;
+  }
+  
+  export interface Testimonial {
+    statement: string;
+    source: string;
+  }
+  
+  export interface CustomerInsights {
+    list_of_customers: unknown[]; // Adjust if structure is known
+    testimonials: Testimonial[];
+    customer_segments: string[];
+    customer_satisfaction_rating: string;
+    nps_score: string;
+  }
+  
+  export interface Blog {
+    title: string;
+    link: string;
+    date: string;
+  }
+  
+  export interface MediaUpdate {
+    press_releases: unknown[]; // Adjust if structure is known
+    blogs: Blog[];
+  }
+  
+  export interface Technographics {
+    crm: string[];
+    tech_stack: string[];
+    ai_and_automation: string[];
+    customer_support_systems: string[];
+  }
+  
+  export interface CompanyDataSetB {
+    id: string;
+    digital_presence: DigitalPresence;
+    products_and_intellectual_property: ProductsAndIntellectualProperty;
+    customer_insights: CustomerInsights;
+    media_update: MediaUpdate;
+    technographics: Technographics;
+  }
+  
+  export interface CompanyApiResponseSetB {
+    success: boolean;
+    status_code: number;
+    message: string;
+    data: CompanyDataSetB;
+  }
+  
+  export interface BusinessEcosystem {
+    partnerships: string[];
+    revenue_breakdown: string;
+    resellers: string[];
+  }
+  
+  export interface Report {
+    text: string;
+    link: string;
+    year: string;
+  }
+  
+  export interface CorporateReports {
+    annual_reports: Report[];
+    compliance: Report[];
+  }
+  
+  export interface MarketAnalysis {
+    target_market: string;
+    industry_reports_research: string;
+    market_share_analysis: string;
+    market_challenges: string;
+    market_opportunities: string;
+    citations: string[] | null;
+  }
+  
+  export interface News {
+    news_title: string;
+    news_description: string;
+    citations: string[];
+  }
+  
+  export interface Competitor {
+    competitor_name: string;
+    products: string[];
+    competitive_positioning: string;
+    usp: string;
+    features: string[];
+    customer_wins: string[];
+    strengths: string;
+    weaknesses: string;
+    pricing_comparison: string;
+  }
+  
+  export interface CompanyApiResponseSetC {
+    success: boolean;
+    status_code: number;
+    message: string;
+    data: {
+      id: string;
+      business_ecosystem: BusinessEcosystem;
+      corporate_reports: CorporateReports;
+      market_analysis: MarketAnalysis;
+      company_news: News[];
+      industry_news: News[];
+      competitors: Competitor[];
+      is_public: boolean;
+    };
+  }
+  
+  export type CompanyResponse = Company | undefined;
+  

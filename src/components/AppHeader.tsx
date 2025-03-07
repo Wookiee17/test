@@ -1,0 +1,46 @@
+
+import { useState } from 'react';
+import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users } from 'lucide-react';
+
+const AppHeader = () => {
+  const [searchValue, setSearchValue] = useState("");
+  
+  return (
+    <header className="h-12 bg-teams-header border-b border-teams-divider flex items-center px-4 z-10">
+      <div className="flex items-center gap-2">
+        <ChevronLeft className="w-5 h-5 text-muted-foreground cursor-pointer hover:text-foreground teams-transition" />
+        <ChevronRight className="w-5 h-5 text-muted-foreground cursor-pointer hover:text-foreground teams-transition" />
+      </div>
+      
+      <div className="flex-1 mx-4 relative">
+        <div className="max-w-xl relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="Search (⌘+E)"
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            className="w-full h-8 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+      </div>
+      
+      <div className="flex items-center gap-4">
+        <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
+          <Video className="w-5 h-5 text-muted-foreground" />
+        </button>
+        <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
+          <Users className="w-5 h-5 text-muted-foreground" />
+        </button>
+        <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
+          <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
+        </button>
+        <div className="teams-avatar w-8 h-8 cursor-pointer">
+          <span>P</span>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+export default AppHeader;
