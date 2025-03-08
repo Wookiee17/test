@@ -101,7 +101,9 @@ const Teams = () => {
   };
 
   const handleGroupClick = (group: GroupQuestionModel) => {
+    console.log(group);
     setSelectedGroup(group);
+
     // Navigate to GroupDetailView for viewing group details
     setSelectedSecondaryItem('details');
   };

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { GroupQuestionModel, Question } from "@/types";
 import { cn } from "@/lib/utils";
 import { Plus, Pencil, Trash2 } from "lucide-react";
@@ -22,6 +22,16 @@ export const GroupDetailView = ({
   const [isAddingQuestion, setIsAddingQuestion] = useState(false);
   const [newQuestion, setNewQuestion] = useState({ question: "", hint: "", showSequence: 1 });
 
+  // Update questions when group changes
+  useEffect(() => {
+    if (group) {
+      setQuestions(group.questions || []);
+      setEditingQuestion(null);
+      setIsAddingQuestion(false);
+      setNewQuestion({ question: "", hint: "", showSequence: (group.questions?.length || 0) + 1 });
+    }
+  }, [group]);
+
   if (!group) {
     return (
       <div className="flex-1 p-8 flex items-center justify-center text-muted-foreground">
@@ -32,7 +42,7 @@ export const GroupDetailView = ({
 
   const handleAddQuestion = async () => {
     try {
-      const utcNow = new Date("2025-03-08T10:07:03Z").toISOString();
+      const utcNow = new Date("2025-03-08T10:45:25Z").toISOString();
       const response = await fetch(`${API_BASE_URL}/0C32DF0C`, {
         method: "POST",
         headers: {
@@ -60,16 +70,15 @@ export const GroupDetailView = ({
         throw new Error("No question data received from server");
       }
 
-      // Convert API response to our Question type
       const newQuestionItem: Question = {
-        id: addedQuestion.Id || crypto.randomUUID(),
-        groupId: addedQuestion.GroupId || group.id,
-        question: addedQuestion.Question || newQuestion.question,
-        hint: addedQuestion.Hint || newQuestion.hint,
-        isActive: addedQuestion.IsActive ?? true,
-        createdDate: addedQuestion.CreatedDate || utcNow,
-        modifiedDate: addedQuestion.ModifiedDate || utcNow,
-        showSequence: addedQuestion.ShowSequence || newQuestion.showSequence
+        id: addedQuestion.Id,
+        groupId: addedQuestion.GroupId,
+        question: addedQuestion.Question,
+        hint: addedQuestion.Hint,
+        isActive: addedQuestion.IsActive,
+        createdDate: addedQuestion.CreatedDate,
+        modifiedDate: addedQuestion.ModifiedDate,
+        showSequence: addedQuestion.ShowSequence
       };
 
       const updatedQuestions = [...questions, newQuestionItem];
@@ -77,7 +86,7 @@ export const GroupDetailView = ({
       onUpdateQuestions(group.id, updatedQuestions);
       onNotify("Question added successfully");
       setIsAddingQuestion(false);
-      setNewQuestion({ question: "", hint: "", showSequence: questions.length + 1 });
+      setNewQuestion({ question: "", hint: "", showSequence: updatedQuestions.length + 1 });
     } catch (error) {
       console.error("Error adding question:", error);
       onNotify("Failed to add question");
@@ -88,7 +97,7 @@ export const GroupDetailView = ({
     if (!editingQuestion) return;
 
     try {
-      const utcNow = new Date("2025-03-08T10:03:23Z").toISOString();
+      const utcNow = new Date("2025-03-08T10:45:25Z").toISOString();
       const response = await fetch(`${API_BASE_URL}/E18837CA/${questionId}`, {
         method: "PUT",
         headers: {
