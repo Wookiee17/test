@@ -26,6 +26,7 @@ import {
   Group,
   GroupQuestionModel,
   Integration,
+  KnowledgeGroupQuestionModel,
   MenuItem,
   Permission,
   Question,
@@ -49,9 +50,11 @@ const Teams = () => {
   const [selectedMenu, setSelectedMenu] = useState<string | null>("");
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(null);
+  const [selectedKnowledgeGroup, setSelectedKnowledgeGroup] = useState<KnowledgeGroupQuestionModel | null>(null);
   // const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [groups, setGroups] = useState<GroupQuestionModel[]>([]);
+  const [knowledgeGroups, setKnowledgeGroups] = useState<KnowledgeGroupQuestionModel[]>([]);
   const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
   const [companyApiResponse, setCompanyApiResponse] =
     useState<CompanyApiResponse | null>(null);
@@ -96,7 +99,7 @@ const Teams = () => {
     } else if (selectedMenu === "groups") {
       fetchGroups();
     } else if (selectedMenu === "knowledge-base") {
-      fetchGroups();
+      fetchKnowledgeGroups();
     }
   }, [selectedMenu]);
 
@@ -112,9 +115,23 @@ const Teams = () => {
     setSelectedSecondaryItem('details');
   };
 
+  const handleKnowledgeGroupClick = (group: KnowledgeGroupQuestionModel) => {
+    console.log(group);
+    setSelectedKnowledgeGroup(group);
+
+    // Navigate to KnowledgeDetailView for viewing group details
+    setSelectedSecondaryItem('details');
+  };
+
   const handleEditGroup = (group: GroupQuestionModel) => {
     setSelectedGroup(group);
     // Navigate to GroupView for editing
+    setSelectedSecondaryItem('edit');
+  };
+
+  const handleEditKnowledgeGroup = (group: KnowledgeGroupQuestionModel) => {
+    setSelectedKnowledgeGroup(group);
+    // Navigate to KnowledgeView for editing
     setSelectedSecondaryItem('edit');
   };
 
@@ -337,6 +354,26 @@ const Teams = () => {
     } catch (error) {
       console.error("Error fetching companies:", error);
       setCompanies([]); // Fallback to empty array
+    }
+  };
+
+  const fetchKnowledgeGroups = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/5D6FBF0C`, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      });
+      if (!response.ok)
+        throw new Error(`HTTP error! status: ${response.status}`);
+      const data: KnowledgeGroupQuestionModel[] = await response.json();
+      setKnowledgeGroups(data);
+    } catch (error) {
+      console.error("Error fetching groups:", error);
+      setKnowledgeGroups([]); // Fallback to empty array
     }
   };
 
@@ -575,17 +612,17 @@ const Teams = () => {
         ) : selectedMenu === "knowledge-base" ? (
           <>
             <KnowledgeList
-              groups={groups}
+              groups={knowledgeGroups}
               selectedMenu={selectedMenu}
               selectedGroup={selectedGroup?.name || ""}
               selectedSecondaryItem={selectedSecondaryItem}
-              handleGroupClick={handleGroupClick}
-              handleEditClick={handleEditGroup}
+              handleGroupClick={handleKnowledgeGroupClick}
+              handleEditClick={handleEditKnowledgeGroup}
             />
-            {selectedGroup && (
+            {selectedKnowledgeGroup && (
               <KnowledgeDetailView
-                group={selectedGroup}
-                groups={groups}
+                group={selectedKnowledgeGroup}
+                groups={knowledgeGroups}
                 onToggleDetails={toggleDetailsPanel}
                 onNotify={setNotification}
               />

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Search, Filter, Plus, MoreHorizontal, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
-import { Company, Group, GroupQuestionModel } from "@/types";
+import { Company, Group, GroupQuestionModel, KnowledgeGroupQuestionModel } from "@/types";
 
 type SecondaryItem = { id: string; name: string };
 type SecondaryGroup = { name: string; items: SecondaryItem[] };
@@ -21,10 +21,10 @@ type SecondaryContent =
 
 type SecondaryNavProps = {
   selectedMenu: string;
-  handleGroupClick: (group: GroupQuestionModel) => void;
-  handleEditClick: (group: GroupQuestionModel) => void;
+  handleGroupClick: (group: KnowledgeGroupQuestionModel) => void;
+  handleEditClick: (group: KnowledgeGroupQuestionModel) => void;
   selectedGroup: string;
-  groups?: GroupQuestionModel[]; 
+  groups?: KnowledgeGroupQuestionModel[]; 
   className?: string;
   selectedSecondaryItem: string | null; 
   onAddGroup?: (groupData: { name: string; description: string; showSequence: number }) => void;
@@ -89,7 +89,7 @@ export default function KnowledgeList({
       <div className="flex-1 overflow-y-auto">
         {filteredGroups?.map((group) => (
           <div
-            key={group.id}
+            key={group.groupId}
             className={cn(
               "px-4 py-3 cursor-pointer teams-transition",
               selectedGroup === group.name
