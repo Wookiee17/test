@@ -19,12 +19,12 @@ export default function TestimonialsCard({ data }: TestimonialsCardProps) {
       </h2>
       <div className="space-y-4">
         {data.testimonials.map((testimonial, index) => (
-          <div key={index} className="border-l-4 border-teams-border pl-4">
-            <blockquote className="italic text-gray-700 mb-2">
+          <div key={index} className="border-l-4 border-teams-border pl-4 text-teams-foreground">
+            <blockquote className="italic mb-2">
               "{testimonial.statement}"
             </blockquote>
             {testimonial.source && (
-              <cite className="text-sm text-gray-600 not-italic">
+              <cite className="text-sm text-teams-muted not-italic">
                 - {testimonial.source}
               </cite>
             )}
