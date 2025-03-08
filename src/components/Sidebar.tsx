@@ -67,13 +67,13 @@ export default function Sidebar({
     return (
       <div 
         className={cn(
-          "flex flex-col items-center justify-center p-1 mb-2 rounded-md cursor-pointer teams-transition", 
+          "flex flex-col items-center justify-center p-1 mb-0 rounded-md cursor-pointer teams-transition", 
           active ? "bg-teams-selected" : "hover:bg-teams-hover"
         )}
         onClick={onClick}
       >
         <div className="relative">
-          <div className="w-12 h-12 flex items-center justify-center">
+          <div className="w-7 h-7 flex items-center justify-center">
             {icon}
           </div>
           {notifications && (
@@ -82,13 +82,13 @@ export default function Sidebar({
             </div>
           )}
         </div>
-        <span className="text-xs mr-1 ml-3">{label}</span>
+        <span className="text-xs mr-2 ml-3">{label}</span>
       </div>
     );
   };
 
   return (
-    <div className="w-[72px] h-full bg-teams-sidebar border-r border-teams-divider flex flex-col items-center py-2 overflow-y-auto">
+    <div className="w-[65px] h-full bg-teams-sidebar border-r border-teams-divider flex flex-col items-center py-2 overflow-y-auto">
       <div className="flex-1 overflow-y-auto scrollbar-hidden">
         {menuGroups.map((group, groupIndex) => (
           <div key={groupIndex} className="transform-3d">
@@ -100,7 +100,7 @@ export default function Sidebar({
                 return (
                   <li key={item.id}>
                     <SidebarItem
-                      icon={IconComponent && <IconComponent size={24} className={cn(
+                      icon={IconComponent && <IconComponent size={18} className={cn(
                         "text-gray-500",
                         isSelected && "text-teams-primary"
                       )} />}

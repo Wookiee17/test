@@ -38,6 +38,7 @@ const Teams = () => {
     { moduleId: string; items: MenuItem[] }[]
   >([]);
   const [selectedMenu, setSelectedMenu] = useState<string | null>("");
+  const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   // const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
@@ -119,7 +120,10 @@ const Teams = () => {
     } else if (selectedMenu === "companies") {
       const company = companies.find((c) => c.website === itemName);
       if (company && company.website) {
-        setSelectedItemName(company.name);
+        setCompanyApiResponse(null);
+        setCompanyApiResponseB(null);
+        setCompanyApiResponseC(null);
+        setSelectedCompany(company.name);
         await fetchCompanyData(company.website);
       }
       setShowAddCompanyForm(false);
@@ -414,6 +418,7 @@ const Teams = () => {
             <CompanyList
               companies={companies}
               selectedMenu={selectedMenu}
+              selectedCompany={selectedCompany}
               selectedSecondaryItem={selectedSecondaryItem}
               handleGroupClick={handleGroupClick}
             />

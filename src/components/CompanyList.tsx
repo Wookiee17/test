@@ -23,6 +23,7 @@ type SecondaryNavProps = {
   selectedMenu: string;
   //secondaryContent: Record<string, SecondaryContent>;
   handleGroupClick: (groupName: string) => void;
+  selectedCompany: string;
   // allIntegrations: Integration[];
   //setSelectedProviderType: (providerType: string | null) => void;
   //selectedProviderType: string | null;
@@ -37,6 +38,7 @@ export default function CompanyList({
   selectedSecondaryItem,
   // setSelectedSecondaryItem,
   selectedMenu,
+  selectedCompany,
   //secondaryContent,
   handleGroupClick,
   // allIntegrations,
@@ -48,7 +50,7 @@ export default function CompanyList({
   className,
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
-  const [selectedCompany, setSelectedCompany] = useState("");
+ // const [selectedCompany, setSelectedCompany] = useState("");
 //   const [companies, setCompanies] = useState<Company[]>([]);
 
 //   useEffect(() => {
@@ -94,7 +96,7 @@ export default function CompanyList({
             onClick={() => handleGroupClick(company.website)}
             className={cn(
               "px-4 py-3 cursor-pointer teams-transition",
-              selectedCompany === company.website
+              selectedCompany === company.name
                 ? "bg-teams-hover"
                 : "hover:bg-teams-hover"
             )}
