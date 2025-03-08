@@ -18,6 +18,7 @@ import {
   FileUser,
   Building,
   MonitorPlay,
+  Group,
   Swords,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,9 @@ const iconMap = {
   Playbooks: MonitorPlay,
   "Battle cards": Swords,
   Documents: FileUser,
+  Customers: Users,
+  Groups: Group,
+  Questions: MessageSquare,
 };
 
 interface SidebarItemProps {

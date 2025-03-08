@@ -4,6 +4,7 @@ import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
 import ChatDetailsPanel from "@/components/ChatDetailsPanel";
+import Notification from "@/components/Notification";
 import {
   API_BASE_URL,
   GetFeatureAndPermissions,
@@ -22,15 +23,22 @@ import {
   CompanyApiResponseSetC,
   Feature,
   FeatureWithPermission,
+  Group,
+  GroupQuestionModel,
   Integration,
   MenuItem,
   Permission,
+  Question,
   RoleResponseModel,
   User,
 } from "@/types";
 import CompanyList from "@/components/CompanyList";
 import CompanyView from "@/components/CompanyView";
 import CompanyDetailsPanel from "@/components/CompanyDetailsPanel";
+import GroupList from "@/components/groups/GroupList";
+import GroupView from "@/components/groups/GroupView";
+import { GroupDetailView } from "@/components/groups/GroupDetailView"; // Import GroupDetailView
+import QuestionList from "@/components/questions/QuestionList";
 
 const Teams = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -39,8 +47,10 @@ const Teams = () => {
   >([]);
   const [selectedMenu, setSelectedMenu] = useState<string | null>("");
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(null);
   // const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [groups, setGroups] = useState<GroupQuestionModel[]>([]);
   const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
   const [companyApiResponse, setCompanyApiResponse] =
     useState<CompanyApiResponse | null>(null);
@@ -70,19 +80,19 @@ const Teams = () => {
   const [selectedSecondaryItem, setSelectedSecondaryItem] = useState<
     string | null
   >(null);
-  const [selectedItemName, setSelectedItemName] = useState<
-    string | null
-  >(null);
+  const [selectedItemName, setSelectedItemName] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    localStorage.setItem("authToken","7bf1d3bb-92ac-454e-9361-4ab98232b1ba");
+    localStorage.setItem("authToken", "bef101cd-4eeb-4418-ae6f-660a51f6407d");
     fetchMenuItems();
   }, []);
 
   useEffect(() => {
     if (selectedMenu === "companies") {
       fetchCompanies();
+    } else if (selectedMenu === "groups") {
+      fetchGroups();
     }
   }, [selectedMenu]);
 
@@ -90,7 +100,19 @@ const Teams = () => {
     setShowDetailsPanel(!showDetailsPanel);
   };
 
-  const handleGroupClick = async (itemName: string) => {
+  const handleGroupClick = (group: GroupQuestionModel) => {
+    setSelectedGroup(group);
+    // Navigate to GroupDetailView for viewing group details
+    setSelectedSecondaryItem('details');
+  };
+
+  const handleEditGroup = (group: GroupQuestionModel) => {
+    setSelectedGroup(group);
+    // Navigate to GroupView for editing
+    setSelectedSecondaryItem('edit');
+  };
+
+  const handleMenuItemClick = async (itemName: string) => {
     console.log("selectedMenu: " + selectedMenu);
     setSelectedSecondaryItem(itemName);
     if (selectedMenu === "Integrations" && itemName === "All Integrations") {
@@ -111,7 +133,6 @@ const Teams = () => {
           await fetchFeatures();
           break;
         case "Permissions":
-          // await fetchPermissions();
           break;
         default:
           console.log("Unknown item:", itemName);
@@ -313,6 +334,26 @@ const Teams = () => {
     }
   };
 
+  const fetchGroups = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/1286A54F`, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      });
+      if (!response.ok)
+        throw new Error(`HTTP error! status: ${response.status}`);
+      const data: GroupQuestionModel[] = await response.json();
+      setGroups(data);
+    } catch (error) {
+      console.error("Error fetching groups:", error);
+      setGroups([]); // Fallback to empty array
+    }
+  };
+
   const fetchIntegrations = async () => {
     try {
       const allResponse = await fetch(`${API_BASE_URL}/${GetIntegrations}`, {
@@ -385,6 +426,59 @@ const Teams = () => {
     }
   };
 
+  const handleAddGroup = async (groupData: {
+    name: string;
+    description: string;
+    showSequence: number;
+  }) => {
+    try {
+      const utcNow = new Date("2025-03-08T07:22:32Z").toISOString(); // Converting local time to UTC
+      const response = await fetch(`${API_BASE_URL}/FDEBE911`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+        body: JSON.stringify({
+          Id: "00000000-0000-0000-0000-000000000000",
+          Name: groupData.name,
+          Description: groupData.description,
+          CreatedDate: utcNow,
+          ModifiedDate: utcNow,
+          IsActive: true,
+          ShowSequence: groupData.showSequence,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create group");
+      }
+
+      const newGroup: GroupQuestionModel = {
+        id: crypto.randomUUID(),
+        name: groupData.name,
+        description: groupData.description,
+        showSequence: groupData.showSequence,
+        questions: [],
+      };
+      setGroups((prevGroups) => [...prevGroups, newGroup]);
+      setNotification("Group created successfully");
+    } catch (error) {
+      console.error("Error creating group:", error);
+      setNotification("Failed to create group");
+    }
+  };
+
+  const handleUpdateQuestions = (groupId: string, updatedQuestions: Question[]) => {
+    setGroups((prevGroups) =>
+      prevGroups.map((group) =>
+        group.id === groupId
+          ? { ...group, questions: updatedQuestions }
+          : group
+      )
+    );
+  };
+
   const content = menuGroups
     .flatMap((group) => group.items)
     .reduce((acc, item) => {
@@ -420,7 +514,7 @@ const Teams = () => {
               selectedMenu={selectedMenu}
               selectedCompany={selectedCompany}
               selectedSecondaryItem={selectedSecondaryItem}
-              handleGroupClick={handleGroupClick}
+              handleGroupClick={handleMenuItemClick}
             />
             <CompanyView
               onToggleDetails={toggleDetailsPanel}
@@ -431,6 +525,47 @@ const Teams = () => {
             />
             {showDetailsPanel && <CompanyDetailsPanel />}
           </>
+        ) : selectedMenu === "groups" ? (
+          <>
+            <GroupList
+              groups={groups}
+              selectedMenu={selectedMenu}
+              selectedGroup={selectedGroup?.name || ""}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleGroupClick={handleGroupClick}
+              handleEditClick={handleEditGroup}
+              onAddGroup={handleAddGroup}
+            />
+            {selectedSecondaryItem === 'edit' ? (
+              <GroupView
+                group={selectedGroup}
+                onToggleDetails={toggleDetailsPanel}
+                onUpdate={(updatedGroup) => {
+                  setGroups((prevGroups) =>
+                    prevGroups.map((g) =>
+                      g.id === updatedGroup.id ? updatedGroup : g
+                    )
+                  );
+                  setSelectedGroup(updatedGroup);
+                  setNotification("Group updated successfully");
+                }}
+                onDelete={(groupId) => {
+                  setGroups((prevGroups) =>
+                    prevGroups.filter((g) => g.id !== groupId)
+                  );
+                  setSelectedGroup(null);
+                  setNotification("Group deleted successfully");
+                }}
+              />
+            ) : selectedSecondaryItem === 'details' ? (
+              <GroupDetailView 
+                group={selectedGroup}
+                onToggleDetails={toggleDetailsPanel}
+                onUpdateQuestions={handleUpdateQuestions}
+                onNotify={setNotification}
+              />
+            ) : null}
+          </>
         ) : (
           <>
             <ChatList />
@@ -439,6 +574,12 @@ const Teams = () => {
           </>
         )}
       </div>
+      {notification && (
+        <Notification
+          message={notification}
+          onClose={() => setNotification(null)}
+        />
+      )}
     </div>
   );
 };

@@ -103,6 +103,36 @@
     permissionId: string;
     permissionName: string;
   };
+
+  export type GroupQuestionModel = {
+    id: string;
+    name: string;
+    description: string;
+    showSequence: number;
+    questions: Question[];
+  };
+
+  export type Question = {
+    id: string;
+    groupId: string;
+    question: string;
+    hint: string;
+    isActive: boolean;
+    createdDate: string;
+    modifiedDate: string;
+    showSequence: number;
+  };
+  
+  export type Group = {
+    id: string;
+    name: string;
+    description: string;
+    isActive: boolean;
+    createdDate: string;
+    modifiedDate: string;
+    showSequence: number;
+  };
+
   export type Company = {
     id: string;           // Guid as string
     name: string;         // Mandatory
