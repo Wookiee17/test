@@ -12,14 +12,14 @@ export default function TestimonialsCard({ data }: TestimonialsCardProps) {
   if (!data.testimonials?.length) return null;
 
   return (
-    <div className="bg-white p-4 rounded-lg shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 flex items-center">
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+      <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
         <Quote className="w-5 h-5 mr-2" />
         Customer Testimonials
       </h2>
       <div className="space-y-4">
         {data.testimonials.map((testimonial, index) => (
-          <div key={index} className="border-l-4 border-gray-200 pl-4">
+          <div key={index} className="border-l-4 border-teams-border pl-4">
             <blockquote className="italic text-gray-700 mb-2">
               "{testimonial.statement}"
             </blockquote>
