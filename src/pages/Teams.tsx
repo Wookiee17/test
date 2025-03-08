@@ -38,7 +38,8 @@ import CompanyDetailsPanel from "@/components/CompanyDetailsPanel";
 import GroupList from "@/components/groups/GroupList";
 import GroupView from "@/components/groups/GroupView";
 import { GroupDetailView } from "@/components/groups/GroupDetailView"; // Import GroupDetailView
-import QuestionList from "@/components/questions/QuestionList";
+import KnowledgeList from "@/components/knowledge/KnowledgeList";
+import { KnowledgeDetailView } from "@/components/knowledge/KnowledgeDetailView"; // Import KnowledgeDetailView
 
 const Teams = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -89,9 +90,12 @@ const Teams = () => {
   }, []);
 
   useEffect(() => {
+    console.log("SelectedMenu: " + selectedMenu);
     if (selectedMenu === "companies") {
       fetchCompanies();
     } else if (selectedMenu === "groups") {
+      fetchGroups();
+    } else if (selectedMenu === "knowledge-base") {
       fetchGroups();
     }
   }, [selectedMenu]);
@@ -567,6 +571,25 @@ const Teams = () => {
                 onNotify={setNotification}
               />
             ) : null}
+          </>
+        ) : selectedMenu === "knowledge-base" ? (
+          <>
+            <KnowledgeList
+              groups={groups}
+              selectedMenu={selectedMenu}
+              selectedGroup={selectedGroup?.name || ""}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleGroupClick={handleGroupClick}
+              handleEditClick={handleEditGroup}
+            />
+            {selectedGroup && (
+              <KnowledgeDetailView
+                group={selectedGroup}
+                groups={groups}
+                onToggleDetails={toggleDetailsPanel}
+                onNotify={setNotification}
+              />
+            )}
           </>
         ) : (
           <>
