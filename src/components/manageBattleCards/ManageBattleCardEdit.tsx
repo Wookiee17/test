@@ -27,14 +27,6 @@ export function ManageBattleCardEdit({
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.name.trim()) {
-      newErrors.name = "Name is required";
-    }
-
-    if (!formData.description.trim()) {
-      newErrors.description = "Description is required";
-    }
-
     if (!formData.compititorName.trim()) {
       newErrors.compititorName = "Competitor name is required";
     }
@@ -70,7 +62,7 @@ export function ManageBattleCardEdit({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Basic Information */}
-          <div className="space-y-4">
+          {/* <div className="space-y-4">
             <h4 className="text-sm font-medium">Basic Information</h4>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -116,7 +108,7 @@ export function ManageBattleCardEdit({
                 <p className="text-red-500 text-xs mt-1">{errors.description}</p>
               )}
             </div>
-          </div>
+          </div> */}
 
           {/* Competitor Information */}
           <div className="space-y-4">
