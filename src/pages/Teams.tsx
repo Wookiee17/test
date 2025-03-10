@@ -855,6 +855,7 @@ const Teams = () => {
               selectedCompany={selectedCompany}
               selectedSecondaryItem={selectedSecondaryItem}
               handleGroupClick={handleMenuItemClick}
+              refreshCompanies={fetchCompanies}
             />
             <CompanyView
               onToggleDetails={toggleDetailsPanel}

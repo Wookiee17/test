@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { Search, Filter, Plus, MoreHorizontal } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2 } from "lucide-react";
 import { format } from "date-fns";
-import { API_BASE_URL, cn } from "@/lib/utils";
+import { API_BASE_URL, cn, CreateCompany } from "@/lib/utils";
 import { Company } from "@/types";
 
 type SecondaryItem = { id: string; name: string };
@@ -21,43 +21,194 @@ type SecondaryContent =
 
 type SecondaryNavProps = {
   selectedMenu: string;
-  //secondaryContent: Record<string, SecondaryContent>;
   handleGroupClick: (groupName: string) => void;
   selectedCompany: string;
-  // allIntegrations: Integration[];
-  //setSelectedProviderType: (providerType: string | null) => void;
-  //selectedProviderType: string | null;
-  companies?: Company[]; // Optional companies prop
-  //onAddClick?: () => void; // Callback for add button
-  //onDeleteCompany?: (companyId: string) => void; // Callback for delete
+  companies?: Company[];
   className?: string;
-  selectedSecondaryItem: string | null; // Add prop to track selected item
+  selectedSecondaryItem: string | null;
+  onAddCompany?: (company: Omit<Company, 'id'>) => void;
+  refreshCompanies?: () => Promise<void>;
 };
 
 export default function CompanyList({
   selectedSecondaryItem,
-  // setSelectedSecondaryItem,
   selectedMenu,
   selectedCompany,
-  //secondaryContent,
   handleGroupClick,
-  // allIntegrations,
-  // setSelectedProviderType,
-  //selectedProviderType,
-  // onAddClick,
   companies,
-  // onDeleteCompany,
   className,
+  onAddCompany,
+  refreshCompanies
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
- // const [selectedCompany, setSelectedCompany] = useState("");
-//   const [companies, setCompanies] = useState<Company[]>([]);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [newCompany, setNewCompany] = useState<Omit<Company, 'id'>>({
+    name: "",
+    website: "",
+    otherDomains: "",
+    isActive: true,
+    userId: "", // This should be set by the parent component
+    createdDate: new Date().toISOString(),
+    modifiedDate: new Date().toISOString(),
+    success: true,
+    status_code: 200,
+    message: "Company created successfully",
+    data: {
+      id: "",
+      company_overview: {
+        name: null,
+        industry_type: null,
+        founding_year: null,
+        mission: null,
+        vision: null,
+        tagline: null,
+        summary: null
+      },
+      history_future_outlook: {
+        history: null,
+        timelines: [],
+        future_milestones: null,
+        strategic_planning: null
+      },
+      branding_operations: {
+        logo: null,
+        contact_details: null,
+        tags: null,
+        domain: null,
+        headquarters: null,
+        other_locations: null,
+        corporate_hierarchy: null
+      },
+      funding_events: [],
+      workforce_overview: {
+        total_headcount: null,
+        dept_headcount: null
+      },
+      achievements_recognition: [],
+      financial_overview: {
+        stock_ticker_symbol: null,
+        listed_market_exchange: null,
+        annual_revenue_displayed: null,
+        annual_revenue_numeric: null,
+        total_funding_received: null,
+        last_funding_round_date: null,
+        latest_funding_stage: null
+      }
+    }
+  });
 
-//   useEffect(() => {
-//     fetchCompanies();
-//   }, []);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
 
-  
+    try {
+      const response = await fetch(`${API_BASE_URL}/${CreateCompany}`, {
+        method: 'POST',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          Name: newCompany.name,
+          Website: newCompany.website,
+          OtherDomains: newCompany.otherDomains
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create company');
+      }
+
+      const data = await response.json();
+      
+      if (onAddCompany) {
+        onAddCompany({
+          ...newCompany,
+          createdDate: new Date().toISOString(),
+          modifiedDate: new Date().toISOString(),
+          data: {
+            ...newCompany.data,
+            company_overview: {
+              ...newCompany.data.company_overview,
+              name: newCompany.name
+            },
+            branding_operations: {
+              ...newCompany.data.branding_operations,
+              domain: newCompany.website
+            }
+          }
+        });
+      }
+
+      // Refresh the companies list
+      if (refreshCompanies) {
+        await refreshCompanies();
+      }
+
+      setShowAddModal(false);
+      setNewCompany({
+        name: "",
+        website: "",
+        otherDomains: "",
+        isActive: true,
+        userId: "",
+        createdDate: new Date().toISOString(),
+        modifiedDate: new Date().toISOString(),
+        success: true,
+        status_code: 200,
+        message: "Company created successfully",
+        data: {
+          id: "",
+          company_overview: {
+            name: null,
+            industry_type: null,
+            founding_year: null,
+            mission: null,
+            vision: null,
+            tagline: null,
+            summary: null
+          },
+          history_future_outlook: {
+            history: null,
+            timelines: [],
+            future_milestones: null,
+            strategic_planning: null
+          },
+          branding_operations: {
+            logo: null,
+            contact_details: null,
+            tags: null,
+            domain: null,
+            headquarters: null,
+            other_locations: null,
+            corporate_hierarchy: null
+          },
+          funding_events: [],
+          workforce_overview: {
+            total_headcount: null,
+            dept_headcount: null
+          },
+          achievements_recognition: [],
+          financial_overview: {
+            stock_ticker_symbol: null,
+            listed_market_exchange: null,
+            annual_revenue_displayed: null,
+            annual_revenue_numeric: null,
+            total_funding_received: null,
+            last_funding_round_date: null,
+            latest_funding_stage: null
+          }
+        }
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
@@ -70,11 +221,91 @@ export default function CompanyList({
           <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <Filter className="w-5 h-5 text-muted-foreground" />
           </button>
-          <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
+          <button 
+            onClick={() => setShowAddModal(true)}
+            className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+          >
             <Plus className="w-5 h-5 text-muted-foreground" />
           </button>
         </div>
       </div>
+
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Add Company</h3>
+              <button 
+                onClick={() => setShowAddModal(false)}
+                className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+                disabled={isSubmitting}
+              >
+                <X className="w-5 h-5 text-muted-foreground" />
+              </button>
+            </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
+                {error}
+              </div>
+            )}
+            <form onSubmit={handleSubmit}>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Company Name</label>
+                  <input
+                    type="text"
+                    value={newCompany.name}
+                    onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    required
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Website</label>
+                  <input
+                    type="url"
+                    value={newCompany.website}
+                    onChange={(e) => setNewCompany({ ...newCompany, website: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    required
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Other Domains</label>
+                  <input
+                    type="text"
+                    value={newCompany.otherDomains}
+                    onChange={(e) => setNewCompany({ ...newCompany, otherDomains: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder="domain1.com, domain2.com"
+                    disabled={isSubmitting}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-md hover:bg-teams-hover teams-transition"
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-md bg-primary text-white hover:bg-primary/90 teams-transition flex items-center gap-2"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Add Company
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       <div className="px-4 mb-3">
         <div className="relative">
@@ -102,29 +333,11 @@ export default function CompanyList({
             )}
           >
             <div className="flex items-start gap-3">
-              {/* <div className={cn(
-                "teams-avatar w-10 h-10 text-sm flex-shrink-0", 
-                company.avatar === 'GS' && "bg-purple-600",
-                company.avatar === 'RM' && "bg-red-600",
-                company.avatar === '1P' && "bg-green-600",
-                company.avatar === 'UU' && "bg-gray-600",
-                company.avatar === 'RS' && "bg-blue-600",
-                company.avatar === 'M' && "bg-pink-600",
-                company.avatar === 'EH' && "bg-indigo-600"
-              )}>
-                <span>{company.avatar}</span>
-              </div> */}
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-center">
                   <h3 className={cn("text-sm font-medium truncate")}>
                     {company.name}
                   </h3>
-                  {/* <span className="text-xs text-muted-foreground ml-2 whitespace-nowrap">
-                    {company.timestamp.getFullYear() === new Date().getFullYear() 
-                      ? format(chat.timestamp, 'MM/dd/yyyy')
-                      : format(chat.timestamp, 'MM/dd/yyyy')
-                    }
-                  </span> */}
                 </div>
                 <p
                   className={cn("text-xs text-muted-foreground truncate mt-1")}

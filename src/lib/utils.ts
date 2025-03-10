@@ -18,3 +18,4 @@ export const GetInstalledIntegrations = '5E6440D4';
 export const RequestOTP = 'DF083EE3';
 export const VerifyOTP = 'D7A434C8';
 export const GetFeatureAndPermissions = '680DE206';
+export const CreateCompany = '43523E35';
