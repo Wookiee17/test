@@ -42,9 +42,9 @@ import GroupView from "@/components/groups/GroupView";
 import { GroupDetailView } from "@/components/groups/GroupDetailView"; // Import GroupDetailView
 import KnowledgeList from "@/components/knowledge/KnowledgeList";
 import { KnowledgeDetailView } from "@/components/knowledge/KnowledgeDetailView"; // Import KnowledgeDetailView
-import BattleCardTemplateList from "@/components/battleCardTemplate/battleCardTemplateList";
 import BattleCardTemplateView from "@/components/battleCardTemplate/BattleCardTemplateView";
 import BattleCardTemplateEdit from "@/components/battleCardTemplate/BattleCardTemplateEdit";
+import BattleCardTemplateList from "@/components/battleCardTemplate/BattleCardTemplateList";
 
 const Teams = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -115,6 +115,8 @@ const Teams = () => {
     } else if (selectedMenu === "knowledge-base") {
       fetchKnowledgeGroups();
     } else if (selectedMenu === "battle-card-template") {
+      fetchBattleCardTemplates();
+    } else if (selectedMenu === "manage-battle-cards") {
       fetchBattleCardTemplates();
     }
   }, [selectedMenu]);

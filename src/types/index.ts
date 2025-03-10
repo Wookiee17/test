@@ -67,7 +67,7 @@ export type MenuItem = {
 };
 
 export type Role = {
-  id?: string; 
+  id?: string;
   name: string;
   description: string;
   showSequence: number;
@@ -75,8 +75,8 @@ export type Role = {
 };
 
 export type FeaturePermission = {
-  id?: string; 
-  featureId: string; 
+  id?: string;
+  featureId: string;
   canRead: boolean;
   canCreate: boolean;
   canUpdate: boolean;
@@ -96,15 +96,14 @@ export type FeatureWithPermission = {
   featureId: string;
   featureName: string;
   roleFeaturePermissionModels: PermissionModel[];
-}
+};
 
-export type PermissionModel = 
-{
+export type PermissionModel = {
   featureId: string;
   featureName: string;
   permissionId: string;
   permissionName: string;
-}
+};
 
 export type Permission = {
   id: string;
@@ -172,11 +171,27 @@ export type KnowledgeGroupQuestionModel = {
 
 export type BattleCardTemplateModel = {
   id: string;
-  templateName: string;  // Matches API response field name
+  templateName: string; // Matches API response field name
   isActive: boolean;
   createdDate: string;
   modifiedDate: string;
   showSequence: number;
+};
+
+export type BattleCardModel = {
+  id: string;
+  name: string;
+  description: string;
+  compititorName: string;
+  compititorDomain: string;
+  showSequence: number;
+  templateContentReturnModels: TemplateContentReturnModel[];
+};
+
+export type TemplateContentReturnModel = {
+  templateId: string;
+  templateName: string;
+  content: string;
 };
 
 export type GroupQuestionModel = {
@@ -209,22 +224,22 @@ export type Group = {
 };
 
 export type Company = {
-  id: string;           // Guid as string
-  name: string;         // Mandatory
-  domain?: string;       // Mandatory
-  website?: string;     // Optional
-  linkedin?: string;    // Optional
-  facebook?: string;    // Optional
-  x?: string;          // Optional
-  hq?: string;         // Optional
-  addresses?: string;  // Optional
-  locations?: string;  // Optional
+  id: string; // Guid as string
+  name: string; // Mandatory
+  domain?: string; // Mandatory
+  website?: string; // Optional
+  linkedin?: string; // Optional
+  facebook?: string; // Optional
+  x?: string; // Optional
+  hq?: string; // Optional
+  addresses?: string; // Optional
+  locations?: string; // Optional
   isActive: boolean;
-  userId: string;      // Guid as string
+  userId: string; // Guid as string
   otherDomains?: string; // Comma-separated domains, optional
-  createdDate: string;  // DateTime as ISO string
+  createdDate: string; // DateTime as ISO string
   modifiedDate: string; // DateTime as ISO string
-  
+
   success: boolean;
   status_code: number;
   message: string;
@@ -306,7 +321,7 @@ export interface Timeline {
 
 export interface HistoryFutureOutlook {
   history: string | null;
-  timelines: Timeline[]; 
+  timelines: Timeline[];
   future_milestones: string | null;
   strategic_planning: string | null;
 }
@@ -525,5 +540,5 @@ export const API_ENDPOINTS = {
   GET_GROUPS: "groups",
   GET_COMPANIES: "companies",
   GET_ROLES: "roles",
-  GET_KNOWLEDGE_GROUPS: "knowledge-groups"
+  GET_KNOWLEDGE_GROUPS: "knowledge-groups",
 } as const;

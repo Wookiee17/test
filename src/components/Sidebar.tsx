@@ -41,6 +41,7 @@ const iconMap = {
   Playbooks: MonitorPlay,
   "Battle cards": Swords,
   "Battle card template": Swords,
+  "Manage battle cards": Swords,
   Documents: FileUser,
   Customers: Users,
   Groups: Group,
