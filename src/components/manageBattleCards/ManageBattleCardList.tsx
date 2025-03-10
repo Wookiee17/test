@@ -1,8 +1,7 @@
-import { useState, useEffect } from "react";
-import { Search, Filter, Plus, MoreHorizontal, Pencil } from "lucide-react";
+import { useState } from "react";
+import { Search, Filter, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BattleCardModel } from "@/types";
-import { AddManageBattleCardForm } from "./AddManageBattleCardForm";
+import { BattleCardModel, TemplateContentReturnModel } from "@/types";
 
 interface ManageBattleCardListProps {
   selectedMenu: string;
@@ -12,7 +11,9 @@ interface ManageBattleCardListProps {
   manageBattleCards?: BattleCardModel[]; 
   className?: string;
   selectedSecondaryItem: string | null; 
-  onAddBattleCard?: (battleCardData: { name: string; description: string; showSequence: number }) => void;
+  onAddBattleCard?: (battleCardData: { compititorName: string; compititorDomain: string; showSequence: number; templateContentReturnModels: TemplateContentReturnModel[] }) => void;
+  templates: TemplateContentReturnModel[];
+  setSelectedSecondaryItem: (item: string | null) => void;
 }
 
 export function ManageBattleCardList({
@@ -24,18 +25,14 @@ export function ManageBattleCardList({
   manageBattleCards = [],
   className,
   onAddBattleCard,
+  templates,
+  setSelectedSecondaryItem,
 }: ManageBattleCardListProps) {
   const [searchValue, setSearchValue] = useState("");
-  const [showAddForm, setShowAddForm] = useState(false);
-
-  const handleAddBattleCard = (battleCardData: { name: string; description: string; showSequence: number }) => {
-    onAddBattleCard?.(battleCardData);
-    setShowAddForm(false);
-  };
 
   const filteredBattleCards = manageBattleCards.filter(battleCard => 
-    (battleCard.name || "").toLowerCase().includes(searchValue.toLowerCase()) || 
-    (battleCard.description || "").toLowerCase().includes(searchValue.toLowerCase())
+    (battleCard.compititorName || "").toLowerCase().includes(searchValue.toLowerCase()) || 
+    (battleCard.compititorDomain || "").toLowerCase().includes(searchValue.toLowerCase())
   );
 
   return (
@@ -47,7 +44,7 @@ export function ManageBattleCardList({
             <Filter className="w-5 h-5 text-muted-foreground" />
           </button>
           <button 
-            onClick={() => setShowAddForm(true)}
+            onClick={() => setSelectedSecondaryItem("add")}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
           >
             <Plus className="w-5 h-5 text-muted-foreground" />
@@ -86,11 +83,11 @@ export function ManageBattleCardList({
               >
                 <div className="flex justify-between items-center">
                   <h3 className="text-sm font-medium truncate">
-                    {battleCard.name}
+                    {battleCard.compititorName}
                   </h3>
                 </div>
                 <p className="text-xs text-muted-foreground truncate mt-1">
-                  {battleCard.description}
+                  {battleCard.compititorDomain}
                 </p>
               </div>
               <button
@@ -100,19 +97,24 @@ export function ManageBattleCardList({
                 }}
                 className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
               >
-                <Pencil className="w-4 h-4 text-muted-foreground" />
+                <svg
+                  className="w-4 h-4 text-muted-foreground"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                  <path d="m15 5 4 4" />
+                </svg>
               </button>
             </div>
           </div>
         ))}
       </div>
-
-      {showAddForm && (
-        <AddManageBattleCardForm
-          onClose={() => setShowAddForm(false)}
-          onSubmit={handleAddBattleCard}
-        />
-      )}
     </div>
   );
 }

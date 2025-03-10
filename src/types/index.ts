@@ -180,8 +180,6 @@ export type BattleCardTemplateModel = {
 
 export type BattleCardModel = {
   id: string;
-  name: string;
-  description: string;
   compititorName: string;
   compititorDomain: string;
   showSequence: number;

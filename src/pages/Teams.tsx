@@ -17,6 +17,7 @@ import {
 } from "@/lib/utils";
 // import { useRouter } from "next/navigation";
 import {
+  BattleCardModel,
   BattleCardTemplateModel,
   Company,
   CompanyApiResponse,
@@ -32,6 +33,7 @@ import {
   Permission,
   Question,
   RoleResponseModel,
+  TemplateContentReturnModel,
   User,
 } from "@/types";
 import CompanyList from "@/components/CompanyList";
@@ -45,6 +47,9 @@ import { KnowledgeDetailView } from "@/components/knowledge/KnowledgeDetailView"
 import BattleCardTemplateView from "@/components/battleCardTemplate/BattleCardTemplateView";
 import BattleCardTemplateEdit from "@/components/battleCardTemplate/BattleCardTemplateEdit";
 import BattleCardTemplateList from "@/components/battleCardTemplate/BattleCardTemplateList";
+import { ManageBattleCardList } from "@/components/manageBattleCards/ManageBattleCardList";
+import { AddManageBattleCardView } from "@/components/manageBattleCards/AddManageBattleCardView";
+import { ManageBattleCardView } from "@/components/manageBattleCards/ManageBattleCardView";
 
 const Teams = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -58,6 +63,8 @@ const Teams = () => {
   );
   const [selectedBattleCardTemplate, setSelectedBattleCardTemplate] =
     useState<BattleCardTemplateModel | null>(null);
+  const [selectedManageBattleCard, setSelectedManageBattleCard] =
+    useState<BattleCardModel | null>(null);
   const [selectedKnowledgeGroup, setSelectedKnowledgeGroup] =
     useState<KnowledgeGroupQuestionModel | null>(null);
   // const router = useRouter();
@@ -68,6 +75,9 @@ const Teams = () => {
   >([]);
   const [battleCardTemplates, setBattleCardTemplates] = useState<
     BattleCardTemplateModel[]
+  >([]);
+  const [manageBattleCards, setManageBattleCards] = useState<
+    BattleCardModel[]
   >([]);
   const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
   const [companyApiResponse, setCompanyApiResponse] =
@@ -118,6 +128,7 @@ const Teams = () => {
       fetchBattleCardTemplates();
     } else if (selectedMenu === "manage-battle-cards") {
       fetchBattleCardTemplates();
+      fetchManageBattleCards();
     }
   }, [selectedMenu]);
 
@@ -132,12 +143,21 @@ const Teams = () => {
     // Navigate to GroupDetailView for viewing group details
     setSelectedSecondaryItem("details");
   };
-  
-  const handleBattleCardTemplateClick = (battleCardTemplate: BattleCardTemplateModel) => {
+
+  const handleBattleCardTemplateClick = (
+    battleCardTemplate: BattleCardTemplateModel
+  ) => {
     console.log(battleCardTemplate);
     setSelectedBattleCardTemplate(battleCardTemplate);
 
     // Navigate to BattleCardTemplateView for viewing template details
+    setSelectedSecondaryItem("details");
+  };
+
+  const handleManageBattleCardClick = (
+    battleCard: BattleCardModel
+  ) => {
+    setSelectedManageBattleCard(battleCard);
     setSelectedSecondaryItem("details");
   };
 
@@ -155,9 +175,18 @@ const Teams = () => {
     setSelectedSecondaryItem("edit");
   };
 
-  const handleEditBattleCardTemplate = (battleCardTemplate: BattleCardTemplateModel) => {
+  const handleEditBattleCardTemplate = (
+    battleCardTemplate: BattleCardTemplateModel
+  ) => {
     setSelectedBattleCardTemplate(battleCardTemplate);
     // Navigate to BattleCardTemplateView for editing
+    setSelectedSecondaryItem("edit");
+  };
+
+  const handleEditManageBattleCard = (
+    battleCard: BattleCardModel
+  ) => {
+    setSelectedManageBattleCard(battleCard);
     setSelectedSecondaryItem("edit");
   };
 
@@ -430,6 +459,27 @@ const Teams = () => {
     }
   };
 
+  const fetchManageBattleCards = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/916636EC`, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      });
+      if (!response.ok)
+        throw new Error(`HTTP error! status: ${response.status}`);
+      const data: BattleCardModel[] = await response.json();
+      console.log(data);
+      setManageBattleCards(data);
+    } catch (error) {
+      console.error("Error fetching battle card templates:", error);
+      setManageBattleCards([]); // Fallback to empty array
+    }
+  };
+
   const fetchGroups = async () => {
     try {
       const token = localStorage.getItem("authToken");
@@ -596,11 +646,58 @@ const Teams = () => {
         templateName: battleCardTemplateData.name,
         showSequence: battleCardTemplateData.showSequence,
       };
-      setBattleCardTemplates((prevTemplates) => [...prevTemplates, newBattleCardTemplate]);
+      setBattleCardTemplates((prevTemplates) => [
+        ...prevTemplates,
+        newBattleCardTemplate,
+      ]);
       setNotification("Battle card template created successfully");
     } catch (error) {
       console.error("Error creating template:", error);
       setNotification("Failed to create template");
+    }
+  };
+
+  const handleAddBattleCard = async (battleCardData: {
+    compititorName: string;
+    compititorDomain: string;
+    showSequence: number;
+    templateContentReturnModels: TemplateContentReturnModel[];
+  }) => {
+    try {
+      const utcNow = new Date("2025-03-10T12:48:30+05:30").toISOString();
+      const response = await fetch(`${API_BASE_URL}/0BE35DBE`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+        body: JSON.stringify({
+          CompititorName: battleCardData.compititorName,
+          CompititorDomain: battleCardData.compititorDomain,
+          ShowSequence: battleCardData.showSequence,
+          TemplateContentModels: battleCardData.templateContentReturnModels,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create battle card");
+      }
+
+      const newBattleCard: BattleCardModel = {
+        id: crypto.randomUUID(),
+        compititorName: battleCardData.compititorName,
+        compititorDomain: battleCardData.compititorDomain,
+        showSequence: battleCardData.showSequence,
+        templateContentReturnModels: battleCardData.templateContentReturnModels,
+      };
+      setManageBattleCards((prevCards) => [
+        ...prevCards,
+        newBattleCard,
+      ]);
+      setNotification("Battle card created successfully");
+    } catch (error) {
+      console.error("Error creating battle card:", error);
+      setNotification("Failed to create battle card");
     }
   };
 
@@ -615,20 +712,25 @@ const Teams = () => {
     );
   };
 
-  const handleUpdateBattleCardTemplate = async (updatedTemplate: BattleCardTemplateModel) => {
+  const handleUpdateBattleCardTemplate = async (
+    updatedTemplate: BattleCardTemplateModel
+  ) => {
     try {
       console.log(updatedTemplate);
-      const response = await fetch(`${API_BASE_URL}/ABC1931F/${updatedTemplate.id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          authToken: localStorage.getItem("authToken") || "",
-        },
-        body: JSON.stringify({
-          TemplateName: updatedTemplate.templateName,
-          ShowSequence: updatedTemplate.showSequence,
-        }),
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/ABC1931F/${updatedTemplate.id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+          body: JSON.stringify({
+            TemplateName: updatedTemplate.templateName,
+            ShowSequence: updatedTemplate.showSequence,
+          }),
+        }
+      );
 
       if (!response.ok) {
         throw new Error("Failed to update battle card template");
@@ -645,6 +747,71 @@ const Teams = () => {
     } catch (error) {
       console.error("Error updating template:", error);
       setNotification("Failed to update template");
+    }
+  };
+
+  const handleUpdateManageBattleCard = async (
+    updatedCard: BattleCardModel
+  ) => {
+    try {
+      console.log(updatedCard);
+      const response = await fetch(
+        `${API_BASE_URL}/8F478704/${updatedCard.id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+          body: JSON.stringify({
+            CompititorName: updatedCard.compititorName,
+            CompititorDomain: updatedCard.compititorDomain,
+            ShowSequence: updatedCard.showSequence,
+            TemplateContentModels: updatedCard.templateContentReturnModels,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to update battle card");
+      }
+
+      setManageBattleCards((prevCards) =>
+        prevCards.map((card) =>
+          card.id === updatedCard.id ? updatedCard : card
+        )
+      );
+      setSelectedManageBattleCard(updatedCard);
+      setSelectedSecondaryItem("details");
+      setNotification("Card updated successfully");
+    } catch (error) {
+      console.error("Error updating card:", error);
+      setNotification("Failed to update card");
+    }
+  };
+
+  const handleDeleteBattleCard = async (battleCard: BattleCardModel) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/8CE8759A/${battleCard.id}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete battle card");
+      }
+
+      // Remove the deleted battle card from state
+      setManageBattleCards(manageBattleCards.filter(card => card.id !== battleCard.id));
+      setSelectedManageBattleCard(null);
+      setSelectedSecondaryItem(null);
+      setNotification("Battle card deleted successfully");
+    } catch (error) {
+      console.error("Error deleting battle card:", error);
+      setNotification("Failed to delete battle card");
     }
   };
 
@@ -765,8 +932,8 @@ const Teams = () => {
               handleEditClick={handleEditBattleCardTemplate}
               onAddBattleCardTemplate={handleAddBattleCardTemplate}
             />
-            {selectedBattleCardTemplate && (
-              selectedSecondaryItem === "edit" ? (
+            {selectedBattleCardTemplate &&
+              (selectedSecondaryItem === "edit" ? (
                 <BattleCardTemplateEdit
                   template={selectedBattleCardTemplate}
                   onSave={handleUpdateBattleCardTemplate}
@@ -777,7 +944,48 @@ const Teams = () => {
                   template={selectedBattleCardTemplate}
                   onEdit={() => setSelectedSecondaryItem("edit")}
                 />
-              ) : null
+              ) : null)}
+          </>
+        ) : selectedMenu === "manage-battle-cards" ? (
+          <>
+            <ManageBattleCardList
+              manageBattleCards={manageBattleCards}
+              selectedMenu={selectedMenu}
+              selectedManageBattleCard={selectedManageBattleCard}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleManageBattleCardClick={handleManageBattleCardClick}
+              handleEditClick={handleEditManageBattleCard}
+              onAddBattleCard={handleAddBattleCard}
+              templates={battleCardTemplates.map(template => ({
+                templateId: template.id,
+                templateName: template.templateName,
+                content: ""
+              }))}
+              setSelectedSecondaryItem={setSelectedSecondaryItem}
+            />
+            {selectedSecondaryItem === "add" && (
+              <AddManageBattleCardView
+                onSubmit={(data) => {
+                  handleAddBattleCard(data);
+                  setSelectedSecondaryItem("details");
+                }}
+                onCancel={() => setSelectedSecondaryItem(null)}
+                templates={battleCardTemplates.map(template => ({
+                  templateId: template.id,
+                  templateName: template.templateName,
+                  content: ""
+                }))}
+              />
+            )}
+            {selectedManageBattleCard && selectedSecondaryItem !== "add" && (
+              <ManageBattleCardView
+                selectedBattleCard={selectedManageBattleCard}
+                onEdit={handleUpdateManageBattleCard}
+                onDelete={handleDeleteBattleCard}
+                isEditing={selectedSecondaryItem === "edit"}
+                onEditCancel={() => setSelectedSecondaryItem("details")}
+                setSelectedSecondaryItem={setSelectedSecondaryItem}
+              />
             )}
           </>
         ) : (

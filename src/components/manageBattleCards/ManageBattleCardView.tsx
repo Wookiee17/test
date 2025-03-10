@@ -1,26 +1,41 @@
-import { useEffect, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { BattleCardModel } from "@/types";
 import { cn } from "@/lib/utils";
+import { Pencil, Trash2, X, Check } from "lucide-react";
 
 interface ManageBattleCardViewProps {
   selectedBattleCard: BattleCardModel | null;
   className?: string;
+  onEdit: (battleCard: BattleCardModel) => void;
+  onDelete: (battleCard: BattleCardModel) => void;
+  isEditing: boolean;
+  onEditCancel: () => void;
+  setSelectedSecondaryItem: (item: string | null) => void;
 }
 
 export function ManageBattleCardView({
   selectedBattleCard,
   className,
+  onEdit,
+  onDelete,
+  isEditing,
+  onEditCancel,
+  setSelectedSecondaryItem,
 }: ManageBattleCardViewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
+  const [editedData, setEditedData] = useState<BattleCardModel | null>(null);
 
-  // Auto-scroll to selected group when it changes
+  useEffect(() => {
+    setEditedData(selectedBattleCard);
+  }, [selectedBattleCard]);
+
   useEffect(() => {
     if (selectedBattleCard && contentRef.current) {
       contentRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [selectedBattleCard]);
 
-  if (!selectedBattleCard) {
+  if (!selectedBattleCard || !editedData) {
     return (
       <div className={cn("flex-1 p-8 flex items-center justify-center", className)}>
         <p className="text-muted-foreground">Select a battle card to view its details</p>
@@ -28,27 +43,102 @@ export function ManageBattleCardView({
     );
   }
 
+  const handleSave = () => {
+    if (editedData) {
+      onEdit(editedData);
+    }
+  };
+
+  const handleDelete = () => {
+    if (window.confirm("Are you sure you want to delete this battle card?")) {
+      onDelete(selectedBattleCard);
+    }
+  };
+
   return (
     <div className={cn("flex-1 p-8 overflow-y-auto", className)}>
       <div ref={contentRef}>
         <div className="max-w-3xl mx-auto space-y-8">
-          {/* Header */}
-          <div className="space-y-4">
-            <h1 className="text-2xl font-semibold">{selectedBattleCard.name}</h1>
-            <p className="text-muted-foreground">{selectedBattleCard.description}</p>
+          {/* Header with Actions */}
+          <div className="flex justify-between items-start">
+            <h1 className="text-2xl font-semibold">Battle Card Details</h1>
+            <div className="flex gap-2">
+              {isEditing ? (
+                <>
+                  <button
+                    onClick={handleSave}
+                    className="px-4 py-2 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary/90 teams-transition flex items-center gap-2"
+                  >
+                    <Check className="w-4 h-4" />
+                    Save
+                  </button>
+                  <button
+                    onClick={onEditCancel}
+                    className="px-4 py-2 rounded-md text-sm font-medium hover:bg-teams-hover teams-transition flex items-center gap-2"
+                  >
+                    <X className="w-4 h-4" />
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setSelectedSecondaryItem("edit")}
+                    className="px-4 py-2 rounded-md text-sm font-medium hover:bg-teams-hover teams-transition flex items-center gap-2"
+                  >
+                    <Pencil className="w-4 h-4" />
+                    Edit
+                  </button>
+                  <button
+                    onClick={handleDelete}
+                    className="px-4 py-2 rounded-md text-sm font-medium text-red-500 hover:bg-red-500/10 teams-transition flex items-center gap-2"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Delete
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           {/* Competitor Info */}
           <div className="space-y-4">
             <h2 className="text-xl font-semibold">Competitor Information</h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className={cn(
+              "grid grid-cols-2 gap-4",
+              isEditing && "bg-teams-hover rounded-lg p-4"
+            )}>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Name</label>
-                <p className="text-muted-foreground">{selectedBattleCard.compititorName}</p>
+                {isEditing ? (
+                  <div className="bg-teams rounded-lg">
+                    <input
+                      type="text"
+                      value={editedData.compititorName}
+                      onChange={(e) => setEditedData({ ...editedData, compititorName: e.target.value })}
+                      className="w-full h-9 px-3 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                      placeholder="Enter competitor name"
+                    />
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">{selectedBattleCard.compititorName}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Domain</label>
-                <p className="text-muted-foreground">{selectedBattleCard.compititorDomain}</p>
+                {isEditing ? (
+                  <div className="bg-teams rounded-lg">
+                    <input
+                      type="text"
+                      value={editedData.compititorDomain}
+                      onChange={(e) => setEditedData({ ...editedData, compititorDomain: e.target.value })}
+                      className="w-full h-9 px-3 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                      placeholder="Enter competitor domain"
+                    />
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">{selectedBattleCard.compititorDomain}</p>
+                )}
               </div>
             </div>
           </div>
@@ -56,56 +146,35 @@ export function ManageBattleCardView({
           {/* Template Content */}
           <div className="space-y-6">
             <h2 className="text-xl font-semibold">Battle Card Content</h2>
-            {selectedBattleCard.templateContentReturnModels.map((template) => (
-              <div key={template.templateId} className="space-y-4 border-b border-teams-divider pb-6 last:border-b-0">
+            {(isEditing ? editedData : selectedBattleCard).templateContentReturnModels.map((template, index) => (
+              <div key={template.templateId} className={cn(
+                "space-y-4 pb-6",
+                isEditing ? "bg-teams-hover rounded-lg p-4" : "border-b border-teams-divider last:border-b-0"
+              )}>
                 <h3 className="text-lg font-medium">{template.templateName}</h3>
-                <div className="prose prose-sm max-w-none prose-teams">
-                  {template.content}
-                </div>
+                {isEditing ? (
+                  <div className="bg-teams rounded-lg">
+                    <textarea
+                      value={template.content}
+                      onChange={(e) => {
+                        const updatedTemplates = [...editedData.templateContentReturnModels];
+                        updatedTemplates[index] = {
+                          ...template,
+                          content: e.target.value
+                        };
+                        setEditedData({ ...editedData, templateContentReturnModels: updatedTemplates });
+                      }}
+                      className="w-full min-h-[200px] p-4 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+                      placeholder={`Enter content for ${template.templateName}`}
+                    />
+                  </div>
+                ) : (
+                  <pre className="prose prose-sm max-w-none prose-teams whitespace-pre-wrap">
+                    {template.content}
+                  </pre>
+                )}
               </div>
             ))}
-          </div>
-
-          {/* File Upload Section */}
-          <div className="space-y-4">
-            <h2 className="text-xl font-semibold">Supporting Documents</h2>
-            <div className="border-2 border-dashed border-teams-divider rounded-lg p-6 text-center">
-              <input
-                type="file"
-                id="file-upload"
-                className="hidden"
-                multiple
-                onChange={(e) => {
-                  // Handle file upload
-                  console.log("Files:", e.target.files);
-                }}
-              />
-              <label
-                htmlFor="file-upload"
-                className="cursor-pointer text-primary hover:text-primary/90"
-              >
-                Click to upload
-              </label>
-              <span className="text-muted-foreground mx-2">or drag and drop</span>
-              <p className="text-sm text-muted-foreground mt-2">
-                PDF, DOC, DOCX, XLS, XLSX up to 10MB
-              </p>
-            </div>
-          </div>
-
-          {/* Documentation URL Section */}
-          <div className="space-y-4">
-            <h2 className="text-xl font-semibold">Documentation Links</h2>
-            <div className="flex gap-4">
-              <input
-                type="url"
-                placeholder="Enter documentation URL"
-                className="flex-1 h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-              <button className="px-4 py-2 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary/90 teams-transition">
-                Add Link
-              </button>
-            </div>
           </div>
         </div>
       </div>
