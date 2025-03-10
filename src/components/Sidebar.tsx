@@ -40,6 +40,7 @@ const iconMap = {
   "Knowledge base": FileUser,
   Playbooks: MonitorPlay,
   "Battle cards": Swords,
+  "Battle card template": Swords,
   Documents: FileUser,
   Customers: Users,
   Groups: Group,
@@ -71,7 +72,7 @@ export default function Sidebar({
     return (
       <div 
         className={cn(
-          "flex flex-col items-center justify-center p-1 mb-0 rounded-md cursor-pointer teams-transition", 
+          "flex flex-col items-center justify-center p-0 mb-0 rounded-md cursor-pointer teams-transition w-full min-h-[64px]", 
           active ? "bg-teams-selected" : "hover:bg-teams-hover"
         )}
         onClick={onClick}
@@ -86,16 +87,16 @@ export default function Sidebar({
             </div>
           )}
         </div>
-        <span className="text-xs mr-2 ml-3">{label}</span>
+        <span className="text-xs text-center mt-0 w-full px-0  leading-tight">{label}</span>
       </div>
     );
   };
 
   return (
-    <div className="w-[65px] h-full bg-teams-sidebar border-r border-teams-divider flex flex-col items-center py-2 overflow-y-auto">
-      <div className="flex-1 overflow-y-auto scrollbar-hidden">
+    <div className="w-[80px] h-full bg-teams-sidebar border-r border-teams-divider flex flex-col items-center py-2 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto scrollbar-hidden w-full px-2">
         {menuGroups.map((group, groupIndex) => (
-          <div key={groupIndex} className="transform-3d">
+          <div key={groupIndex} className="transform-3d w-full">
             <ul className="space-y-4">
               {group.items.map((item) => {
                 const IconComponent = iconMap[item.name as keyof typeof iconMap];

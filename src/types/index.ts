@@ -170,6 +170,15 @@ export type KnowledgeGroupQuestionModel = {
   questions: KnowledgeQuestionModel[];
 };
 
+export type BattleCardTemplateModel = {
+  id: string;
+  templateName: string;  // Matches API response field name
+  isActive: boolean;
+  createdDate: string;
+  modifiedDate: string;
+  showSequence: number;
+};
+
 export type GroupQuestionModel = {
   id: string;
   name: string;
