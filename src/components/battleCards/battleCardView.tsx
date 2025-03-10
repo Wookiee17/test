@@ -1,0 +1,81 @@
+import { useRef, useEffect } from "react";
+import { BattleCardModel } from "@/types";
+import { cn } from "@/lib/utils";
+
+interface BattleCardViewProps {
+  selectedBattleCard: BattleCardModel | null;
+  className?: string;
+}
+
+export function BattleCardView({
+  selectedBattleCard,
+  className,
+}: BattleCardViewProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (selectedBattleCard && contentRef.current) {
+      contentRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [selectedBattleCard]);
+
+  if (!selectedBattleCard) {
+    return (
+      <div className={cn("flex-1 p-8 flex items-center justify-center", className)}>
+        <p className="text-muted-foreground">Select a battle card to view its details</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("flex-1 p-8 overflow-y-auto", className)}>
+      <div ref={contentRef}>
+        <div className="max-w-6xl mx-auto">
+          {/* Single Card Layout */}
+          <div className="bg-teams rounded-xl border border-teams-divider shadow-sm">
+            {/* Card Header */}
+            <div className="px-8 py-6 border-b border-teams-divider bg-gradient-to-r from-teams-hover/20 via-teams to-teams-hover/20">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <h2 className="text-2xl font-semibold">{selectedBattleCard.compititorName}</h2>
+                  <p className="text-sm text-muted-foreground">{selectedBattleCard.compititorDomain}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Template Grid */}
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 content-start">
+                {selectedBattleCard.templateContentReturnModels.map((template) => (
+                  <div
+                    key={template.templateId}
+                    className="group relative overflow-hidden rounded-lg border border-teams-divider transition-all duration-300 hover:shadow-md hover:border-primary/20"
+                  >
+                    {/* Background Gradient */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-teams-hover/5 via-teams to-teams-hover/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    
+                    {/* Template Content */}
+                    <div className="relative p-4">
+                      <div className="flex flex-col">
+                        <h3 className="text-base font-medium mb-3 group-hover:text-primary transition-colors duration-300">{template.templateName}</h3>
+                        <div className="prose prose-sm max-w-none prose-teams whitespace-pre-wrap text-muted-foreground">
+                          {template.content}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Top Left Gradient */}
+                    <div className="absolute -top-8 -left-8 w-24 h-24 bg-gradient-to-br from-primary/5 via-primary/3 to-transparent rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-300 rotate-12 scale-95 group-hover:scale-100" />
+                    
+                    {/* Bottom Right Gradient */}
+                    <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-gradient-to-tl from-primary/5 via-primary/3 to-transparent rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-300 -rotate-12 scale-95 group-hover:scale-100" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

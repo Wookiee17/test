@@ -50,6 +50,8 @@ import BattleCardTemplateList from "@/components/battleCardTemplate/BattleCardTe
 import { ManageBattleCardList } from "@/components/manageBattleCards/ManageBattleCardList";
 import { AddManageBattleCardView } from "@/components/manageBattleCards/AddManageBattleCardView";
 import { ManageBattleCardView } from "@/components/manageBattleCards/ManageBattleCardView";
+import BattleCardList from "@/components/battleCards/battleCardList";
+import { BattleCardView } from "@/components/battleCards/battleCardView"; // Import BattleCardView
 
 const Teams = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -128,6 +130,8 @@ const Teams = () => {
       fetchBattleCardTemplates();
     } else if (selectedMenu === "manage-battle-cards") {
       fetchBattleCardTemplates();
+      fetchManageBattleCards();
+    } else if (selectedMenu === "battle-cards") {
       fetchManageBattleCards();
     }
   }, [selectedMenu]);
@@ -985,6 +989,23 @@ const Teams = () => {
                 isEditing={selectedSecondaryItem === "edit"}
                 onEditCancel={() => setSelectedSecondaryItem("details")}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
+              />
+            )}
+          </>
+        ) : selectedMenu === "battle-cards" ? (
+          <>
+            <BattleCardList
+              battleCards={manageBattleCards}
+              selectedMenu={selectedMenu}
+              selectedBattleCard={selectedManageBattleCard}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleBattleCardClick={handleManageBattleCardClick}
+              handleEditClick={handleEditManageBattleCard}
+              setSelectedSecondaryItem={setSelectedSecondaryItem}
+            />
+            {selectedManageBattleCard && (
+              <BattleCardView
+                selectedBattleCard={selectedManageBattleCard}
               />
             )}
           </>
