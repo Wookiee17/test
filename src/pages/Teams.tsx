@@ -36,9 +36,9 @@ import {
   TemplateContentReturnModel,
   User,
 } from "@/types";
-import CompanyList from "@/components/CompanyList";
-import CompanyView from "@/components/CompanyView";
-import CompanyDetailsPanel from "@/components/CompanyDetailsPanel";
+import CompanyList from "@/components/company/CompanyList";
+import CompanyView from "@/components/company/CompanyView";
+import CompanyDetailsPanel from "@/components/company/CompanyDetailsPanel";
 import GroupList from "@/components/groups/GroupList";
 import GroupView from "@/components/groups/GroupView";
 import { GroupDetailView } from "@/components/groups/GroupDetailView"; // Import GroupDetailView
@@ -52,6 +52,7 @@ import { AddManageBattleCardView } from "@/components/manageBattleCards/AddManag
 import { ManageBattleCardView } from "@/components/manageBattleCards/ManageBattleCardView";
 import BattleCardList from "@/components/battleCards/battleCardList";
 import { BattleCardView } from "@/components/battleCards/battleCardView"; // Import BattleCardView
+import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
 
 const Teams = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -137,14 +138,13 @@ const Teams = () => {
   }, [selectedMenu]);
 
   const toggleDetailsPanel = () => {
+    console.log("Toggling details panel");
     setShowDetailsPanel(!showDetailsPanel);
   };
 
   const handleGroupClick = (group: GroupQuestionModel) => {
     console.log(group);
     setSelectedGroup(group);
-
-    // Navigate to GroupDetailView for viewing group details
     setSelectedSecondaryItem("details");
   };
 
@@ -916,14 +916,17 @@ const Teams = () => {
               handleGroupClick={handleKnowledgeGroupClick}
               handleEditClick={handleEditKnowledgeGroup}
             />
-            {selectedKnowledgeGroup && (
-              <KnowledgeDetailView
-                group={selectedKnowledgeGroup}
-                groups={knowledgeGroups}
-                onToggleDetails={toggleDetailsPanel}
-                onNotify={setNotification}
-              />
-            )}
+            <div className="flex flex-1">
+              {selectedKnowledgeGroup && (
+                <KnowledgeDetailView
+                  group={selectedKnowledgeGroup}
+                  groups={knowledgeGroups}
+                  onToggleDetails={toggleDetailsPanel}
+                  onNotify={setNotification}
+                />
+              )}
+              {showDetailsPanel && <KnowledgeChatView />}
+            </div>
           </>
         ) : selectedMenu === "battle-card-template" ? (
           <>

@@ -8,6 +8,7 @@ import { API_BASE_URL } from "@/lib/utils";
 import { Upload } from "lucide-react";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
+import ChatHeader from "../ChatHeader";
 
 interface KnowledgeDetailViewProps {
   group: KnowledgeGroupQuestionModel | null;
@@ -291,124 +292,128 @@ export const KnowledgeDetailView = ({
   }
 
   return (
-    <div className="flex-1 h-full bg-teams overflow-y-auto">
-      <div className="p-8">
-        <div className="space-y-12">
-          {groups.map((g) => (
-            <div
-              key={g.groupId}
-              ref={g.groupId === group?.groupId ? selectedGroupRef : undefined}
-              className={cn(
-                "pb-12 border-b border-teams-divider last:border-0"
-              )}
-            >
-              <div className="mb-6">
-                <h2 className="text-2xl font-semibold mb-2">{g.name}</h2>
-                <p className="text-muted-foreground">{g.description}</p>
-              </div>
+    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+      <ChatHeader
+        chatName={group?.name || "Knowledge Base"}
+        onToggleDetails={onToggleDetails}
+      />
+      <div className="flex-1 overflow-y-auto">
+        <div className="p-8">
+          <div className="space-y-12">
+            {groups.map((g) => (
+              <div
+                key={g.groupId}
+                ref={g.groupId === group?.groupId ? selectedGroupRef : undefined}
+                className={cn(
+                  "pb-12 border-b border-teams-divider last:border-0"
+                )}
+              >
+                <div className="mb-6">
+                  <h2 className="text-2xl font-semibold mb-2">{g.name}</h2>
+                  <p className="text-muted-foreground">{g.description}</p>
+                </div>
 
-              <div className="space-y-8 mb-8">
-                {isLoading ? (
-                  <div className="flex items-center justify-center p-8">
-                    <div className="flex items-center gap-3">
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
-                      <span className="text-sm text-muted-foreground">
-                        Loading answers...
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    {g.questions.map((question, index) => (
-                      <div key={question.questionId} className="space-y-4">
-                        <div className="font-medium">
-                          {index + 1}. {question.question}
-                        </div>
-                        {question.hint && (
-                          <p className="text-sm text-muted-foreground">
-                            Hint: {question.hint}
-                          </p>
-                        )}
-                        <div className="relative">
-                          <textarea
-                            value={
-                              answers.find((a) => a.questionId === question.questionId)
-                                ?.answer || ""
-                            }
-                            onChange={(e) =>
-                              handleAnswerChange(question.questionId, e.target.value)
-                            }
-                            onBlur={(e) =>
-                              handleAnswerBlur(question.questionId, e.target.value)
-                            }
-                            placeholder="Enter your answer..."
-                            className="w-full min-h-[100px] p-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
-                          />
-                        </div>
+                <div className="space-y-8 mb-8">
+                  {isLoading ? (
+                    <div className="flex items-center justify-center p-8">
+                      <div className="flex items-center gap-3">
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
+                        <span className="text-sm text-muted-foreground">
+                          Loading answers...
+                        </span>
                       </div>
-                    ))}
-                    {group && g.groupId === group.groupId && (
-                      <div className="pt-6 mt-8 border-t border-teams-divider">
-                        <div className="flex items-center gap-4">
-                          <div
-                            className={cn(
-                              "flex-1 p-4 border-2 border-dashed border-teams-border rounded-lg cursor-pointer teams-transition",
-                              dragActive
-                                ? "border-primary bg-primary/5"
-                                : "hover:border-teams-accent"
-                            )}
-                            onClick={() => fileInputRef.current?.click()}
-                            onDragOver={handleDragOver}
-                            onDragLeave={handleDragLeave}
-                            onDrop={(e) => handleDrop(e, g.groupId)}
-                          >
-                            <div className="flex flex-col items-center gap-2">
-                              <Upload className="w-6 h-6 text-muted-foreground" />
-                              <span className="text-sm text-muted-foreground">
-                                {answers.find((a) => a.questionId === g.groupId)
-                                  ?.documentUrl
-                                  ? "File uploaded - Drop new file to replace"
-                                  : "Drag & drop files here or click to browse"}
-                              </span>
-                            </div>
-                            <input
-                              ref={fileInputRef}
-                              type="file"
-                              className="hidden"
-                              onChange={(e) =>
-                                e.target.files &&
-                                handleFileUpload(g.groupId, e.target.files)
-                              }
-                            />
+                    </div>
+                  ) : (
+                    <>
+                      {g.questions.map((question, index) => (
+                        <div key={question.questionId} className="space-y-4">
+                          <div className="font-medium">
+                            {index + 1}. {question.question}
                           </div>
-                          <div className="text-muted-foreground">or</div>
-                          <div className="flex-1">
-                            <input
-                              type="url"
-                              placeholder="Add documentation URL"
+                          {question.hint && (
+                            <p className="text-sm text-muted-foreground">
+                              Hint: {question.hint}
+                            </p>
+                          )}
+                          <div className="relative">
+                            <textarea
                               value={
-                                answers.find((a) => a.questionId === g.groupId)
-                                  ?.documentUrl || ""
+                                answers.find((a) => a.questionId === question.questionId)
+                                  ?.answer || ""
                               }
                               onChange={(e) =>
-                                handleUrlSubmit(g.groupId, e.target.value)
+                                handleAnswerChange(question.questionId, e.target.value)
                               }
                               onBlur={(e) =>
-                                handleUrlSubmit(g.groupId, e.target.value)
+                                handleAnswerBlur(question.questionId, e.target.value)
                               }
-                              className={cn(
-                                "w-full h-10 px-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
-                              )}
+                              placeholder="Enter your answer..."
+                              className="w-full min-h-[100px] p-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
                             />
                           </div>
                         </div>
-                      </div>
-                    )}
-                  </>
-                )}
+                      ))}
+                      {group && g.groupId === group.groupId && (
+                        <div className="pt-6 mt-8 border-t border-teams-divider">
+                          <div className="flex items-center gap-4">
+                            <div
+                              className={cn(
+                                "flex-1 p-4 border-2 border-dashed border-teams-border rounded-lg cursor-pointer teams-transition",
+                                dragActive
+                                  ? "border-primary bg-primary/5"
+                                  : "hover:border-teams-accent"
+                              )}
+                              onClick={() => fileInputRef.current?.click()}
+                              onDragOver={handleDragOver}
+                              onDragLeave={handleDragLeave}
+                              onDrop={(e) => handleDrop(e, g.groupId)}
+                            >
+                              <div className="flex flex-col items-center gap-2">
+                                <Upload className="w-6 h-6 text-muted-foreground" />
+                                <span className="text-sm text-muted-foreground">
+                                  {answers.find((a) => a.questionId === g.groupId)
+                                    ?.documentUrl
+                                    ? "File uploaded - Drop new file to replace"
+                                    : "Drag & drop files here or click to browse"}
+                                </span>
+                              </div>
+                              <input
+                                ref={fileInputRef}
+                                type="file"
+                                className="hidden"
+                                onChange={(e) =>
+                                  e.target.files &&
+                                  handleFileUpload(g.groupId, e.target.files)
+                                }
+                              />
+                            </div>
+                            <div className="text-muted-foreground">or</div>
+                            <div className="flex-1">
+                              <input
+                                type="url"
+                                placeholder="Add documentation URL"
+                                value={
+                                  answers.find((a) => a.questionId === g.groupId)
+                                    ?.documentUrl || ""
+                                }
+                                onChange={(e) =>
+                                  handleUrlSubmit(g.groupId, e.target.value)
+                                }
+                                onBlur={(e) =>
+                                  handleUrlSubmit(g.groupId, e.target.value)
+                                }
+                                className="w-full h-10 px-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </div>
