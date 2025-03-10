@@ -36,9 +36,25 @@ export function BattleCardView({
             {/* Card Header */}
             <div className="px-8 py-6 border-b border-teams-divider bg-gradient-to-r from-teams-hover/20 via-teams to-teams-hover/20">
               <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <h2 className="text-2xl font-semibold">{selectedBattleCard.compititorName}</h2>
-                  <p className="text-sm text-muted-foreground">{selectedBattleCard.compititorDomain}</p>
+                <div className="flex items-center space-x-4">
+                  {/* Circular Logo */}
+                  <div className="relative w-12 h-12 rounded-full overflow-hidden bg-white shadow-sm border border-teams-divider">
+                    <img 
+                      src={`https://logo.clearbit.com/${selectedBattleCard.compititorDomain}`}
+                      alt={`${selectedBattleCard.compititorName} logo`}
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        // Fallback to first letter of company name if logo fails to load
+                        const target = e.target as HTMLImageElement;
+                        target.style.display = 'none';
+                        target.parentElement!.innerHTML = `<div class="w-full h-full flex items-center justify-center bg-primary/10 text-primary text-xl font-semibold">${selectedBattleCard.compititorName.charAt(0)}</div>`;
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="text-2xl font-semibold">{selectedBattleCard.compititorName}</h2>
+                    <p className="text-sm text-muted-foreground">{selectedBattleCard.compititorDomain}</p>
+                  </div>
                 </div>
               </div>
             </div>
