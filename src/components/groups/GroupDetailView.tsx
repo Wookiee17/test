@@ -81,7 +81,7 @@ export const GroupDetailView = ({
         showSequence: addedQuestion.ShowSequence
       };
 
-      const updatedQuestions = [...questions, newQuestionItem];
+      const updatedQuestions = [...questions, newQuestionItem].sort((a, b) => a.showSequence - b.showSequence);
       setQuestions(updatedQuestions);
       onUpdateQuestions(group.id, updatedQuestions);
       onNotify("Question added successfully");
@@ -124,7 +124,8 @@ export const GroupDetailView = ({
       const updatedQuestions = questions.map(q => q.id === questionId ? {
         ...editingQuestion,
         modifiedDate: utcNow
-      } : q);
+      } : q).sort((a, b) => a.showSequence - b.showSequence);
+      
       setQuestions(updatedQuestions);
       onUpdateQuestions(group.id, updatedQuestions);
       onNotify("Question updated successfully");
@@ -132,6 +133,7 @@ export const GroupDetailView = ({
     } catch (error) {
       console.error("Error updating question:", error);
       onNotify("Failed to update question");
+      setEditingQuestion(null); // Reset editing state even on error
     }
   };
 
