@@ -60,7 +60,7 @@ export function AskVivi() {
   ];
 
   const handleMeetingClick = (meetingId: string) => {
-    navigate(`/meeting/${meetingId}`);
+   // navigate(`/meeting/${meetingId}`);
   };
 
   const scrollToBottom = () => {

@@ -1,14 +1,10 @@
 import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
-import {
-  GroupQuestionModel,
-  KnowledgeGroupQuestionModel,
-  Question,
-} from "@/types";
 import { API_BASE_URL } from "@/lib/utils";
 import { Upload } from "lucide-react";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
 import ChatHeader from "../ChatHeader";
+import { KnowledgeGroupQuestionModel } from "@/types/index";
 
 interface KnowledgeDetailViewProps {
   group: KnowledgeGroupQuestionModel | null;

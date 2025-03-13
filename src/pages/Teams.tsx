@@ -60,6 +60,8 @@ import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
 import { PlaybookList } from "@/components/playbooks/PlaybookList";
 import { AskVivi } from "@/components/askVivi/AskVivi";
 import { MeetingList } from "@/components/meetings/MeetingList";
+import { MeetingDetail } from "@/components/meetings/MeetingDetail";
+import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
 
 const Teams = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -1332,6 +1334,16 @@ const Teams = () => {
               handleMeetingClick={handleManageMeetingClick}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
+            <div className="flex flex-1">
+            {selectedManageMeeting && (
+              <MeetingDetail
+                selectedMeeting={selectedManageMeeting}
+                setSelectedSecondaryItem={setSelectedSecondaryItem}
+                onToggleDetails={toggleDetailsPanel}
+              />
+            )}
+            {showDetailsPanel && <MeetingPlaybookView />}
+            </div>
           </>
         ) : (
           <>

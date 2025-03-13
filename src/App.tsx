@@ -27,7 +27,6 @@ const App = () => {
               <Route path="/auth/login" element={token ? <Navigate to="/teams" replace /> : <Login />} />
               <Route path="/auth/verify" element={token ? <Navigate to="/teams" replace /> : <Verify />} />
               <Route path="/teams" element={<Teams />} />
-              <Route path="/meeting/:id" element={token ? <MeetingDetail /> : <Navigate to="/auth/login" replace />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
