@@ -15,6 +15,7 @@ import {
   GetUsers,
   GoLang_API_BASE_URL,
 } from "@/lib/utils";
+import { API_ENDPOINTS } from "@/types";
 // import { useRouter } from "next/navigation";
 import {
   BattleCardModel,
@@ -31,8 +32,11 @@ import {
   KnowledgeGroupQuestionModel,
   MenuItem,
   Permission,
+  PlaybookHeadingModel,
+  PlaybookModel,
   Question,
   RoleResponseModel,
+  SampleTemplateModel,
   TemplateContentReturnModel,
   User,
 } from "@/types";
@@ -53,6 +57,7 @@ import { ManageBattleCardView } from "@/components/manageBattleCards/ManageBattl
 import BattleCardList from "@/components/battleCards/battleCardList";
 import { BattleCardView } from "@/components/battleCards/battleCardView"; // Import BattleCardView
 import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
+import { PlaybookList } from "@/components/playbooks/PlaybookList";
 
 const Teams = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -68,6 +73,8 @@ const Teams = () => {
     useState<BattleCardTemplateModel | null>(null);
   const [selectedManageBattleCard, setSelectedManageBattleCard] =
     useState<BattleCardModel | null>(null);
+  const [selectedManagePlaybook, setSelectedManagePlaybook] =
+    useState<PlaybookModel | null>(null);
   const [selectedKnowledgeGroup, setSelectedKnowledgeGroup] =
     useState<KnowledgeGroupQuestionModel | null>(null);
   // const router = useRouter();
@@ -81,6 +88,12 @@ const Teams = () => {
   >([]);
   const [manageBattleCards, setManageBattleCards] = useState<
     BattleCardModel[]
+  >([]);
+  const [managePlaybooks, setManagePlaybooks] = useState<
+    PlaybookModel[]
+  >([]);
+  const [manageSampleTemplates, setManageSampleTemplates] = useState<
+    SampleTemplateModel[]
   >([]);
   const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
   const [companyApiResponse, setCompanyApiResponse] =
@@ -134,6 +147,9 @@ const Teams = () => {
       fetchManageBattleCards();
     } else if (selectedMenu === "battle-cards") {
       fetchManageBattleCards();
+    } else if (selectedMenu === "playbooks") {
+      fetchPlaybooks();
+      fetchSamplePlaybooks();
     }
   }, [selectedMenu]);
 
@@ -165,6 +181,13 @@ const Teams = () => {
     setSelectedSecondaryItem("details");
   };
 
+  const handleManagePlaybookClick = (
+    playbook: PlaybookModel
+  ) => {
+    setSelectedManagePlaybook(playbook);
+    setSelectedSecondaryItem("details");
+  };
+
   const handleKnowledgeGroupClick = (group: KnowledgeGroupQuestionModel) => {
     console.log(group);
     setSelectedKnowledgeGroup(group);
@@ -191,6 +214,13 @@ const Teams = () => {
     battleCard: BattleCardModel
   ) => {
     setSelectedManageBattleCard(battleCard);
+    setSelectedSecondaryItem("edit");
+  };
+
+  const handleEditManagePlaybook = (
+    playbook: PlaybookModel
+  ) => {
+    setSelectedManagePlaybook(playbook);
     setSelectedSecondaryItem("edit");
   };
 
@@ -484,6 +514,48 @@ const Teams = () => {
     }
   };
 
+  const fetchPlaybooks = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/78097086`, {
+        method: "POST",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      });
+      if (!response.ok)
+        throw new Error(`HTTP error! status: ${response.status}`);
+      const data: PlaybookModel[] = await response.json();
+      console.log(data);
+      setManagePlaybooks(data);
+    } catch (error) {
+      console.error("Error fetching playbooks:", error);
+      setManagePlaybooks([]); // Fallback to empty array
+    }
+  };
+
+  const fetchSamplePlaybooks = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/5B4E530E`, {
+        method: "POST",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      });
+      if (!response.ok)
+        throw new Error(`HTTP error! status: ${response.status}`);
+      const data: SampleTemplateModel[] = await response.json();
+      console.log(data);
+      setManageSampleTemplates(data);
+    } catch (error) {
+      console.error("Error fetching sample templates:", error);
+      setManageSampleTemplates([]); // Fallback to empty array
+    }
+  };
+
   const fetchGroups = async () => {
     try {
       const token = localStorage.getItem("authToken");
@@ -705,6 +777,49 @@ const Teams = () => {
     }
   };
 
+  const handleAddPlaybook = async (playbookData: {
+    playbookName: string;
+    headings: PlaybookHeadingModel[];
+  }) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const payload = {
+        playbookName: playbookData.playbookName,
+        headingPayloads: playbookData.headings.map((heading) => ({
+          id: heading.headingId,
+          headingName: heading.headingName,
+          showSequence: heading.showSequence,
+          questionPayloads: heading.questions.map((question) => ({
+            id: question.questionId,
+            question: question.question,
+            showSequence: question.showSequence,
+          })),
+        })),
+      };
+
+      const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.SAVE_PLAYBOOK}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      setManagePlaybooks([...managePlaybooks, result]);
+      setNotification("Playbook created successfully!");
+      setSelectedSecondaryItem(null);
+    } catch (error) {
+      console.error("Error saving playbook:", error);
+      setNotification("Failed to create playbook. Please try again.");
+    }
+  };
+
   const handleUpdateQuestions = (
     groupId: string,
     updatedQuestions: Question[]
@@ -816,6 +931,49 @@ const Teams = () => {
     } catch (error) {
       console.error("Error deleting battle card:", error);
       setNotification("Failed to delete battle card");
+    }
+  };
+
+  const handleEditPlaybook = async (playbook: PlaybookModel) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const payload = {
+        playbookName: playbook.playbookName,
+        headingPayloads: playbook.headings.map((heading) => ({
+          id: heading.headingId,
+          headingName: heading.headingName,
+          showSequence: heading.showSequence,
+          questionPayloads: heading.questions.map((question) => ({
+            id: question.questionId,
+            question: question.question,
+            showSequence: question.showSequence,
+          })),
+        })),
+      };
+
+      const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.EDIT_PLAYBOOK}/${playbook.playbookId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      setManagePlaybooks((prevPlaybooks) =>
+        prevPlaybooks.map((p) =>
+          p.playbookId === playbook.playbookId ? result : p
+        )
+      );
+      setNotification("Playbook updated successfully!");
+    } catch (error) {
+      console.error("Error updating playbook:", error);
+      setNotification("Failed to update playbook. Please try again.");
     }
   };
 
@@ -1012,6 +1170,20 @@ const Teams = () => {
                 selectedBattleCard={selectedManageBattleCard}
               />
             )}
+          </>
+        ) : selectedMenu === "playbooks" ? (
+          <>
+          <PlaybookList
+              playbooks={managePlaybooks}
+              selectedMenu={selectedMenu}
+              selectedPlaybook={selectedManagePlaybook}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handlePlaybookClick={handleManagePlaybookClick}
+              handleEditClick={handleEditPlaybook}
+              onAddPlaybook={handleAddPlaybook}
+              setSelectedSecondaryItem={setSelectedSecondaryItem}
+              sampleTemplates={manageSampleTemplates}
+            />
           </>
         ) : (
           <>

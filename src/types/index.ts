@@ -178,6 +178,41 @@ export type BattleCardTemplateModel = {
   showSequence: number;
 };
 
+export type SampleTemplateModel = {
+  templateName: string;
+  sampleHeadingModels: SampleHeadingModel[];
+};
+
+export type SampleHeadingModel = {
+  headingName: string;
+  showSequence: number;
+  sampleQuestionModels: SampleQuestionModel[];
+};
+
+export type SampleQuestionModel = {
+  question: string;
+  showSequence: number;
+};
+
+export type PlaybookModel = {
+  playbookId: string;
+  playbookName: string;
+  headings: PlaybookHeadingModel[];
+};
+
+export type PlaybookHeadingModel = {
+  headingId: string;
+  headingName: string;
+  showSequence: number;
+  questions: HeadingQuestionModel[];
+};
+
+export type HeadingQuestionModel = {
+  questionId: string;
+  question: string;
+  showSequence: number;
+};
+
 export type BattleCardModel = {
   id: string;
   compititorName: string;
@@ -533,10 +568,12 @@ export const API_ENDPOINTS = {
   GET_FEATURE_PERMISSIONS: "feature-permissions",
   GET_INTEGRATIONS: "integrations",
   GET_INSTALLED_INTEGRATIONS: "installed-integrations",
-  GET_MENU_ITEMS: "menu-items",
+  GET_MENU_ITEMS: "FB580045",
   GET_USERS: "users",
   GET_GROUPS: "groups",
   GET_COMPANIES: "companies",
   GET_ROLES: "roles",
   GET_KNOWLEDGE_GROUPS: "knowledge-groups",
+  SAVE_PLAYBOOK: "FCDFA30F",
+  EDIT_PLAYBOOK: "61CAAB7E",
 } as const;
