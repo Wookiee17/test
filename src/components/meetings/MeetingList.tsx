@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Search, Filter, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MeetingModel, SampleTemplateModel } from "@/types";
+import { MeetingModel, PlaybookModel, SampleTemplateModel } from "@/types";
 import { MeetingDetail } from "./MeetingDetail";
 
 interface MeetingListProps {
@@ -10,6 +10,7 @@ interface MeetingListProps {
   selectedMeeting: MeetingModel | null;
   meetings?: MeetingModel[]; 
   className?: string;
+  playbooks?: PlaybookModel[]; 
   selectedSecondaryItem: string | null; 
   setSelectedSecondaryItem: (item: string | null) => void;
 }
@@ -18,6 +19,7 @@ export function MeetingList({
   selectedSecondaryItem,
   selectedMenu,
   selectedMeeting,
+  playbooks = [],
   handleMeetingClick,
   meetings = [],
   className,

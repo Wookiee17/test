@@ -160,6 +160,7 @@ const Teams = () => {
       fetchPlaybooks();
       fetchSamplePlaybooks();
     } else if (selectedMenu === "meetings") {
+      fetchPlaybooks();
       fetchMeetings();
     }
   }, [selectedMenu]);
@@ -1329,6 +1330,7 @@ const Teams = () => {
             <MeetingList
               meetings={manageMeetings}
               selectedMenu={selectedMenu}
+              playbooks={managePlaybooks}
               selectedMeeting={selectedManageMeeting}
               selectedSecondaryItem={selectedSecondaryItem}
               handleMeetingClick={handleManageMeetingClick}
@@ -1338,6 +1340,7 @@ const Teams = () => {
             {selectedManageMeeting && (
               <MeetingDetail
                 selectedMeeting={selectedManageMeeting}
+                playbooks={managePlaybooks}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
                 onToggleDetails={toggleDetailsPanel}
               />

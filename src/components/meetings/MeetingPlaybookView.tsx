@@ -147,68 +147,11 @@ const MeetingPlaybookView = () => {
       </div>
 
       <div className="h-14 border-b border-teams-divider px-4 flex items-center">
-        <h2 className="font-semibold">Chat</h2>
+        <h2 className="font-semibold">Playbook</h2>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 flex flex-col-reverse">
-        <div className="space-y-4">
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex ${message.isUser ? 'justify-end' : 'justify-start'}`}
-            >
-              <div
-                className={`max-w-[70%] rounded-lg p-3 ${
-                  message.isUser
-                    ? 'bg-primary text-white'
-                    : 'bg-teams-hover text-foreground'
-                }`}
-              >
-                <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                <div
-                  className={`text-xs mt-1 ${
-                    message.isUser ? 'text-white/70' : 'text-muted-foreground'
-                  }`}
-                >
-                  {formatMessageTime(message.timestamp)}
-                </div>
-              </div>
-            </div>
-          ))}
-          {isLoading && (
-            <div className="flex justify-start">
-              <div className="bg-teams-hover rounded-lg p-4">
-                <Loader2 className="w-5 h-5 animate-spin text-primary" />
-              </div>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-        {messages.length === 0 && !isLoading && (
-          <div className="flex-1 flex items-center justify-center text-muted-foreground text-lg">
-            How can I help you?
-          </div>
-        )}
-      </div>
-
-      <div className="p-4 border-t border-teams-divider">
-        <div className="relative">
-          <textarea
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyDown={handleKeyPress}
-            placeholder="What do you want to know?"
-            className="w-full pr-12 pl-4 py-3 bg-teams-input rounded-lg resize-none focus:outline-none focus:ring-1 focus:ring-primary min-h-[44px] max-h-[120px] overflow-y-auto"
-            rows={1}
-          />
-          <button
-            onClick={handleSendMessage}
-            disabled={!inputValue.trim() || isLoading}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-primary hover:text-primary/80 disabled:text-muted-foreground disabled:cursor-not-allowed"
-          >
-            <Send className="w-5 h-5" />
-          </button>
-        </div>
+        
       </div>
     </div>
   );

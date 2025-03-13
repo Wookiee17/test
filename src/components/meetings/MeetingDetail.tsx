@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, Calendar, Users, Clock, ChevronDown, ChevronUp } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-import { MeetingModel } from "@/types/index";
+import { MeetingModel, PlaybookModel } from "@/types/index";
 import ChatHeader from "../ChatHeader";
 
 interface PlaybookOption {
@@ -13,36 +13,20 @@ interface PlaybookOption {
 interface MeetingDetailProps {
     selectedMeeting: MeetingModel;
     onToggleDetails: () => void;
+    playbooks?: PlaybookModel[];
     setSelectedSecondaryItem: (item: string | null) => void;
   }
 
 export function MeetingDetail({
   selectedMeeting,
   onToggleDetails,
+  playbooks = [],
   setSelectedSecondaryItem
 }: MeetingDetailProps) {
   const navigate = useNavigate();
   const { id } = useParams();
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
-  const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookOption | null>(null);
-
-  const dummyPlaybooks: PlaybookOption[] = [
-    {
-      id: "1",
-      name: "Sales Discovery Call",
-      description: "Standard playbook for initial sales discovery calls"
-    },
-    {
-      id: "2",
-      name: "Product Demo",
-      description: "Detailed walkthrough of product features and benefits"
-    },
-    {
-      id: "3",
-      name: "Client Onboarding",
-      description: "Step-by-step process for new client onboarding"
-    }
-  ];
+  const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookModel | null>(null);
 
 
   return (
@@ -124,7 +108,7 @@ export function MeetingDetail({
                   className="w-full flex items-center justify-between gap-2 p-3 rounded-lg bg-[#1A1A1A] border border-[#3A3A3A] hover:border-primary transition-colors"
                 >
                   <span className="text-gray-400">
-                    {selectedPlaybook ? selectedPlaybook.name : "Select a playbook"}
+                    {selectedPlaybook ? selectedPlaybook.playbookName : "Select a playbook"}
                   </span>
                   {isPlaybookDropdownOpen ? (
                     <ChevronUp className="w-5 h-5" />
@@ -134,27 +118,26 @@ export function MeetingDetail({
                 </button>
                 {isPlaybookDropdownOpen && (
                   <div className="absolute top-full left-0 right-0 mt-2 bg-[#1A1A1A] border border-[#3A3A3A] rounded-lg overflow-hidden z-10">
-                    {dummyPlaybooks.map((playbook) => (
+                    {playbooks.map((playbook) => (
                       <button
-                        key={playbook.id}
+                        key={playbook.playbookId}
                         className="w-full text-left p-3 hover:bg-[#2A2A2A] transition-colors"
                         onClick={() => {
                           setSelectedPlaybook(playbook);
                           setIsPlaybookDropdownOpen(false);
                         }}
                       >
-                        <p className="font-medium mb-1">{playbook.name}</p>
-                        <p className="text-sm text-gray-400">{playbook.description}</p>
+                        <p className="font-medium mb-1">{playbook.playbookName}</p> 
                       </button>
                     ))}
                   </div>
                 )}
               </div>
-              {selectedPlaybook && (
+              {/* {selectedPlaybook && (
                 <div className="mt-4 p-3 rounded-lg bg-[#1A1A1A] border border-[#3A3A3A]">
                   <p className="text-sm text-gray-400">{selectedPlaybook.description}</p>
                 </div>
-              )}
+              )} */}
             </div>
 
             {/* Notes Card */}

@@ -163,12 +163,6 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
             {headings.map((heading, index) => (
               <div key={heading.headingId} className="bg-teams rounded-lg border border-teams-divider">
                 <div className="p-4 border-b border-teams-divider bg-teams-hover">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium">Heading {index + 1}</span>
-                      <span className="text-xs text-muted-foreground">({heading.questions.length} questions)</span>
-                    </div>
-                  </div>
                   <input
                     type="text"
                     value={heading.headingName}
@@ -183,9 +177,6 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
                 <div className="p-4 space-y-4">
                   {heading.questions.map((question, qIndex) => (
                     <div key={question.questionId} className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium">Question {qIndex + 1}</span>
-                      </div>
                       <input
                         type="text"
                         value={question.question}
