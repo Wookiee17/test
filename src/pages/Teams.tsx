@@ -58,13 +58,14 @@ import BattleCardList from "@/components/battleCards/battleCardList";
 import { BattleCardView } from "@/components/battleCards/battleCardView"; // Import BattleCardView
 import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
 import { PlaybookList } from "@/components/playbooks/PlaybookList";
+import { AskVivi } from "@/components/askVivi/AskVivi";
 
 const Teams = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
   >([]);
-  const [selectedMenu, setSelectedMenu] = useState<string | null>("");
+  const [selectedMenu, setSelectedMenu] = useState<string | null>("ask-vivi");
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
     null
@@ -1185,6 +1186,8 @@ const Teams = () => {
               sampleTemplates={manageSampleTemplates}
             />
           </>
+        ) : selectedMenu === "ask-vivi" ? (
+          <AskVivi />
         ) : (
           <>
             <ChatList />

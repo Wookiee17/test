@@ -20,6 +20,7 @@ import {
   MonitorPlay,
   Group,
   Swords,
+  Bot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MenuItem } from "@/types";
@@ -46,6 +47,7 @@ const iconMap = {
   Customers: Users,
   Groups: Group,
   Questions: MessageSquare,
+  "Ask Vivi": Bot,
 };
 
 interface SidebarItemProps {
