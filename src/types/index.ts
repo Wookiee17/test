@@ -178,6 +178,21 @@ export type BattleCardTemplateModel = {
   showSequence: number;
 };
 
+export type MeetingModel = {
+  meetingId: string;
+  meetingName: string;
+  startTime: string;
+  endTime: string;
+  description: string;
+  attendees: MeetingAttendeeModel[];
+};
+export type MeetingAttendeeModel = {
+  attendeeId: string;
+  attendeeName: string;
+  attendeeEmail: string;
+  attendeeRole: string;
+};
+
 export type SampleTemplateModel = {
   templateName: string;
   sampleHeadingModels: SampleHeadingModel[];

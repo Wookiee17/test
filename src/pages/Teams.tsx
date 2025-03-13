@@ -15,7 +15,7 @@ import {
   GetUsers,
   GoLang_API_BASE_URL,
 } from "@/lib/utils";
-import { API_ENDPOINTS } from "@/types";
+import { API_ENDPOINTS, MeetingModel } from "@/types";
 // import { useRouter } from "next/navigation";
 import {
   BattleCardModel,
@@ -59,6 +59,7 @@ import { BattleCardView } from "@/components/battleCards/battleCardView"; // Imp
 import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
 import { PlaybookList } from "@/components/playbooks/PlaybookList";
 import { AskVivi } from "@/components/askVivi/AskVivi";
+import { MeetingList } from "@/components/meetings/MeetingList";
 
 const Teams = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -76,6 +77,8 @@ const Teams = () => {
     useState<BattleCardModel | null>(null);
   const [selectedManagePlaybook, setSelectedManagePlaybook] =
     useState<PlaybookModel | null>(null);
+  const [selectedManageMeeting, setSelectedManageMeeting] =
+    useState<MeetingModel | null>(null);
   const [selectedKnowledgeGroup, setSelectedKnowledgeGroup] =
     useState<KnowledgeGroupQuestionModel | null>(null);
   // const router = useRouter();
@@ -95,6 +98,9 @@ const Teams = () => {
   >([]);
   const [manageSampleTemplates, setManageSampleTemplates] = useState<
     SampleTemplateModel[]
+  >([]);
+  const [manageMeetings, setManageMeetings] = useState<
+    MeetingModel[]
   >([]);
   const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
   const [companyApiResponse, setCompanyApiResponse] =
@@ -151,6 +157,8 @@ const Teams = () => {
     } else if (selectedMenu === "playbooks") {
       fetchPlaybooks();
       fetchSamplePlaybooks();
+    } else if (selectedMenu === "meetings") {
+      fetchMeetings();
     }
   }, [selectedMenu]);
 
@@ -186,6 +194,13 @@ const Teams = () => {
     playbook: PlaybookModel
   ) => {
     setSelectedManagePlaybook(playbook);
+    setSelectedSecondaryItem("details");
+  };
+
+  const handleManageMeetingClick = (
+    meeting: MeetingModel
+  ) => {
+    setSelectedManageMeeting(meeting);
     setSelectedSecondaryItem("details");
   };
 
@@ -554,6 +569,125 @@ const Teams = () => {
     } catch (error) {
       console.error("Error fetching sample templates:", error);
       setManageSampleTemplates([]); // Fallback to empty array
+    }
+  };
+
+  const fetchMeetings = async () => {
+    try {
+      // const token = localStorage.getItem("authToken");
+      // const response = await fetch(`${API_BASE_URL}/5B4E530E`, {
+      //   method: "POST",
+      //   headers: {
+      //     authToken: token || "",
+      //     "Content-Type": "application/json",
+      //   },
+      // });
+      // if (!response.ok)
+      //   throw new Error(`HTTP error! status: ${response.status}`);
+      const dummyMeetings: MeetingModel[] = [
+        {
+          meetingId: "1",
+          meetingName: "Sales Team Weekly Sync",
+          startTime: "2025-03-13T14:00:00",
+          endTime: "2025-03-13T15:00:00",
+          description: "Weekly sync to discuss sales pipeline, targets, and upcoming opportunities",
+          attendees: [
+            {
+              attendeeId: "1",
+              attendeeName: "John Doe",
+              attendeeEmail: "john.doe@example.com",
+              attendeeRole: "Sales Manager"
+            },
+            {
+              attendeeId: "2",
+              attendeeName: "Jane Smith",
+              attendeeEmail: "jane.smith@example.com",
+              attendeeRole: "Account Executive"
+            },
+            {
+              attendeeId: "3",
+              attendeeName: "Mike Johnson",
+              attendeeEmail: "mike.j@example.com",
+              attendeeRole: "Sales Representative"
+            }
+          ]
+        },
+        {
+          meetingId: "2",
+          meetingName: "Client Presentation: ABC Corp",
+          startTime: "2025-03-14T11:30:00",
+          endTime: "2025-03-14T12:30:00",
+          description: "Product demo and solution presentation for ABC Corp's executive team",
+          attendees: [
+            {
+              attendeeId: "4",
+              attendeeName: "Sarah Williams",
+              attendeeEmail: "sarah.w@example.com",
+              attendeeRole: "Product Specialist"
+            },
+            {
+              attendeeId: "5",
+              attendeeName: "Alex Chen",
+              attendeeEmail: "alex.c@example.com",
+              attendeeRole: "Solution Architect"
+            }
+          ]
+        },
+        {
+          meetingId: "3",
+          meetingName: "Q1 Performance Review",
+          startTime: "2025-03-15T15:45:00",
+          endTime: "2025-03-15T16:45:00",
+          description: "Quarterly performance review and goal setting for Q2",
+          attendees: [
+            {
+              attendeeId: "6",
+              attendeeName: "Emily Brown",
+              attendeeEmail: "emily.b@example.com",
+              attendeeRole: "HR Manager"
+            },
+            {
+              attendeeId: "7",
+              attendeeName: "David Wilson",
+              attendeeEmail: "david.w@example.com",
+              attendeeRole: "Department Head"
+            }
+          ]
+        },
+        {
+          meetingId: "4",
+          meetingName: "Product Roadmap Planning",
+          startTime: "2025-03-16T10:00:00",
+          endTime: "2025-03-16T11:30:00",
+          description: "Strategic planning session for Q2 product features and releases",
+          attendees: [
+            {
+              attendeeId: "8",
+              attendeeName: "Rachel Green",
+              attendeeEmail: "rachel.g@example.com",
+              attendeeRole: "Product Manager"
+            },
+            {
+              attendeeId: "9",
+              attendeeName: "Tom Harris",
+              attendeeEmail: "tom.h@example.com",
+              attendeeRole: "Tech Lead"
+            },
+            {
+              attendeeId: "10",
+              attendeeName: "Lisa Wong",
+              attendeeEmail: "lisa.w@example.com",
+              attendeeRole: "UX Designer"
+            }
+          ]
+        }
+      ];
+    
+      const data: MeetingModel[] = await dummyMeetings;
+      setManageMeetings(data);
+    } catch (error) {
+      console.error("Error fetching meetings:", error);
+      setManageMeetings([]); // Fallback to empty array
     }
   };
 
@@ -1188,6 +1322,17 @@ const Teams = () => {
           </>
         ) : selectedMenu === "ask-vivi" ? (
           <AskVivi />
+        ) : selectedMenu === "meetings" ? (
+          <>
+            <MeetingList
+              meetings={manageMeetings}
+              selectedMenu={selectedMenu}
+              selectedMeeting={selectedManageMeeting}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleMeetingClick={handleManageMeetingClick}
+              setSelectedSecondaryItem={setSelectedSecondaryItem}
+            />
+          </>
         ) : (
           <>
             <ChatList />

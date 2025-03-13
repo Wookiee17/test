@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Bot, Settings, Image, Loader2, Send, Calendar, Users, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 
 interface Message {
   id: string;
@@ -20,6 +21,7 @@ interface CalendarCard {
 }
 
 export function AskVivi() {
+  const navigate = useNavigate();
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -56,6 +58,10 @@ export function AskVivi() {
       description: "Quarterly performance review and goal setting for Q2"
     }
   ];
+
+  const handleMeetingClick = (meetingId: string) => {
+    navigate(`/meeting/${meetingId}`);
+  };
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
@@ -213,22 +219,22 @@ export function AskVivi() {
               disabled={isLoading}
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-3">
-              <button
+              {/* <button
                 type="button"
                 className="p-2 hover:bg-[#3A3A3A] rounded-md transition-colors"
                 title="Settings"
                 disabled={isLoading}
               >
                 <Settings className="w-5 h-5 text-gray-400" />
-              </button>
-              <button
+              </button> */}
+              {/* <button
                 type="button"
                 className="p-2 hover:bg-[#3A3A3A] rounded-md transition-colors"
                 title="Upload Image"
                 disabled={isLoading}
               >
                 <Image className="w-5 h-5 text-gray-400" />
-              </button>
+              </button> */}
               <button
                 type="submit"
                 className="p-2 hover:bg-[#3A3A3A] rounded-md transition-colors"
@@ -256,6 +262,7 @@ export function AskVivi() {
               {dummyCalendarData.map((card) => (
                 <div
                   key={card.id}
+                  onClick={() => handleMeetingClick(card.id)}
                   className="bg-[#2A2A2A] rounded-lg p-6 border border-[#3A3A3A] hover:border-primary transition-all duration-200 cursor-pointer group hover:shadow-lg hover:-translate-y-1"
                 >
                   <div className="flex items-start justify-between mb-4">
