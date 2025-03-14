@@ -29,7 +29,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook }) =
       if (!currentPlaybook?.playbookId) return;
 
       try {
-        const response = await fetch(`${API_BASE_URL}/playbooks/${currentPlaybook.playbookId}`, {
+        const response = await fetch(`${API_BASE_URL}/78097086/${currentPlaybook.playbookId}`, {
           headers: {
             'authToken': localStorage.getItem('authToken') || '',
             'Content-Type': 'application/json',
