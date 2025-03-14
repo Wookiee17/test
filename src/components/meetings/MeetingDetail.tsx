@@ -48,8 +48,20 @@ export function MeetingDetail({
           throw new Error('Failed to start recording');
         }
 
-        // Open the recording URL after successful API call
-        window.open(`teamiverse://record/${selectedPlaybook.playbookId}`, '_blank');
+        // Open the Electron app with correct protocol format
+        const url = `saleslife://${selectedPlaybook.playbookId}`;
+        // Try different methods to open the app
+        try {
+          // Method 1: Direct window.open
+          window.open(url, '_blank');
+          
+          // Method 2: Create and click a hidden link
+          const link = document.createElement('a');
+          link.href = url;
+          link.click();
+        } catch (e) {
+          console.error('Error opening Electron app:', e);
+        }
       } catch (error) {
         console.error('Error starting recording:', error);
       } finally {

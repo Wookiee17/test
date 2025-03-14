@@ -146,7 +146,6 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook }) =
                             </div>
                           ) : (
                             <div className="w-5 h-5 flex items-center justify-center text-sm text-muted-foreground">
-                              {index + 1}
                             </div>
                           )}
                         </div>
@@ -156,7 +155,6 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook }) =
                           </p>
                           {question.answer && (
                             <div className="mt-2 text-sm bg-[#2A2A2A] p-3 rounded border border-[#3A3A3A]">
-                              <p className="text-green-400">Answer:</p>
                               <p className="mt-1 text-gray-300">{question.answer}</p>
                             </div>
                           )}
