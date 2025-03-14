@@ -83,6 +83,7 @@ const Teams = () => {
     useState<MeetingModel | null>(null);
   const [selectedKnowledgeGroup, setSelectedKnowledgeGroup] =
     useState<KnowledgeGroupQuestionModel | null>(null);
+  const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookModel | null>(null);
   // const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [groups, setGroups] = useState<GroupQuestionModel[]>([]);
@@ -165,9 +166,12 @@ const Teams = () => {
     }
   }, [selectedMenu]);
 
-  const toggleDetailsPanel = () => {
+  const toggleDetailsPanel = (playbook?: PlaybookModel) => {
     console.log("Toggling details panel");
     setShowDetailsPanel(!showDetailsPanel);
+    if (playbook) {
+      setSelectedPlaybook(playbook);
+    }
   };
 
   const handleGroupClick = (group: GroupQuestionModel) => {
@@ -1342,10 +1346,10 @@ const Teams = () => {
                 selectedMeeting={selectedManageMeeting}
                 playbooks={managePlaybooks}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
-                onToggleDetails={toggleDetailsPanel}
+                onToggleDetails={(playbook) => toggleDetailsPanel(playbook)}
               />
             )}
-            {showDetailsPanel && <MeetingPlaybookView />}
+            {showDetailsPanel && <MeetingPlaybookView playbook={selectedPlaybook} />}
             </div>
           </>
         ) : (

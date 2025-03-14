@@ -209,11 +209,14 @@ export type SampleQuestionModel = {
   showSequence: number;
 };
 
-export type PlaybookModel = {
+export interface PlaybookModel {
   playbookId: string;
   playbookName: string;
+  description: string;
   headings: PlaybookHeadingModel[];
-};
+  createdAt: string;
+  updatedAt: string;
+}
 
 export type PlaybookHeadingModel = {
   headingId: string;
