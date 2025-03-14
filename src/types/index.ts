@@ -229,6 +229,8 @@ export type HeadingQuestionModel = {
   questionId: string;
   question: string;
   showSequence: number;
+  answer: string | null;
+  isAnswerFound: boolean;
 };
 
 export type BattleCardModel = {

@@ -1346,7 +1346,7 @@ const Teams = () => {
                 selectedMeeting={selectedManageMeeting}
                 playbooks={managePlaybooks}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
-                onToggleDetails={(playbook) => toggleDetailsPanel(playbook)}
+                onToggleDetails={toggleDetailsPanel}
               />
             )}
             {showDetailsPanel && <MeetingPlaybookView playbook={selectedPlaybook} />}

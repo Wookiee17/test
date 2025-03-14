@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { MeetingModel, PlaybookModel } from "@/types/index";
 import ChatHeader from "../ChatHeader";
 import MeetingPlaybookView from "./MeetingPlaybookView";
+import { API_BASE_URL } from "@/lib/utils";
 
 interface PlaybookOption {
   id: string;
@@ -13,7 +14,7 @@ interface PlaybookOption {
 
 interface MeetingDetailProps {
   selectedMeeting: MeetingModel;
-  onToggleDetails: (playbook?: PlaybookModel) => void;
+  onToggleDetails: () => void;
   playbooks?: PlaybookModel[];
   setSelectedSecondaryItem: (item: string | null) => void;
 }
@@ -29,11 +30,31 @@ export function MeetingDetail({
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
   const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookModel | null>(null);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
 
-  const handleRecordClick = () => {
+  const handleRecordClick = async () => {
     if (selectedPlaybook) {
-      // Open electron app with playbook ID
-      window.open(`teamiverse://record/${selectedPlaybook.playbookId}`, '_blank');
+      try {
+        setIsRecording(true);
+        const response = await fetch(`${API_BASE_URL}/36946D9B?playbookId=${selectedPlaybook.playbookId}`, {
+          method: 'POST',
+          headers: {
+            'authToken': localStorage.getItem('authToken') || '',
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to start recording');
+        }
+
+        // Open the recording URL after successful API call
+        window.open(`teamiverse://record/${selectedPlaybook.playbookId}`, '_blank');
+      } catch (error) {
+        console.error('Error starting recording:', error);
+      } finally {
+        setIsRecording(false);
+      }
     }
   };
 
@@ -153,10 +174,15 @@ export function MeetingDetail({
                   <div className="mt-4 space-y-4">
                     <button
                       onClick={handleRecordClick}
-                      className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-primary text-white hover:bg-primary/90 transition-colors"
+                      disabled={isRecording}
+                      className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${
+                        isRecording 
+                          ? 'bg-primary/50 cursor-not-allowed' 
+                          : 'bg-primary hover:bg-primary/90'
+                      } text-white transition-colors`}
                     >
                       <Mic className="w-5 h-5" />
-                      <span>Start Recording</span>
+                      <span>{isRecording ? 'Starting Recording...' : 'Start Recording'}</span>
                     </button>
                   </div>
                 )}
