@@ -10,7 +10,6 @@ interface KnowledgeDetailViewProps {
   group: KnowledgeGroupQuestionModel | null;
   groups: KnowledgeGroupQuestionModel[];
   onToggleDetails: () => void;
-  onNotify: (message: string) => void;
 }
 
 interface Answer {
@@ -30,7 +29,6 @@ export const KnowledgeDetailView = ({
   group,
   groups,
   onToggleDetails,
-  onNotify,
 }: KnowledgeDetailViewProps) => {
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -65,14 +63,13 @@ export const KnowledgeDetailView = ({
         );
       } catch (error) {
         console.error("Error loading answers:", error);
-        onNotify("Failed to load answers");
       } finally {
         setIsLoading(false);
       }
     };
 
     loadAnswers();
-  }, [groups, onNotify]);
+  }, [groups]);
 
   // Auto-scroll to selected group
   useEffect(() => {
@@ -121,11 +118,10 @@ export const KnowledgeDetailView = ({
       }
     } catch (error) {
       console.error("Error saving answer:", error);
-      onNotify("Failed to save answer");
     } finally {
       saveInProgressRef.current = false;
     }
-  }, [onNotify]);
+  }, []);
 
   // Debounced answer change handler
   const debouncedSaveAnswer = useCallback(
@@ -186,7 +182,6 @@ export const KnowledgeDetailView = ({
     setDragActive(false);
 
     if (!group?.groupId) {
-      onNotify("Please select a group first");
       return;
     }
 
@@ -197,7 +192,6 @@ export const KnowledgeDetailView = ({
 
   const handleFileUpload = async (files: FileList) => {
     if (!group?.groupId) {
-      onNotify("Please select a group first");
       return;
     }
 
@@ -231,10 +225,8 @@ export const KnowledgeDetailView = ({
         });
       }
       setAnswers(updatedAnswers);
-      onNotify("File uploaded successfully");
     } catch (error) {
       console.error("Error uploading file:", error);
-      onNotify("Failed to upload file");
     } finally {
       setIsUploading(false);
     }
@@ -242,7 +234,6 @@ export const KnowledgeDetailView = ({
 
   const handleUrlSubmit = async (questionId: string | undefined, url: string) => {
     if (!questionId || !url.trim()) {
-      onNotify("Please enter a valid URL");
       return;
     }
 
@@ -274,10 +265,8 @@ export const KnowledgeDetailView = ({
         });
       }
       setAnswers(updatedAnswers);
-      onNotify("URL saved successfully");
     } catch (error) {
       console.error("Error saving URL:", error);
-      onNotify("Failed to save URL");
     }
   };
 

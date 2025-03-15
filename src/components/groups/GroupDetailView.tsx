@@ -8,14 +8,12 @@ interface GroupDetailViewProps {
   group: GroupQuestionModel | null;
   onToggleDetails: () => void;
   onUpdateQuestions: (groupId: string, questions: Question[]) => void;
-  onNotify: (message: string) => void;
 }
 
 export const GroupDetailView = ({ 
   group, 
   onToggleDetails, 
   onUpdateQuestions,
-  onNotify 
 }: GroupDetailViewProps) => {
   const [questions, setQuestions] = useState<Question[]>(group?.questions || []);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
@@ -84,12 +82,10 @@ export const GroupDetailView = ({
       const updatedQuestions = [...questions, newQuestionItem].sort((a, b) => a.showSequence - b.showSequence);
       setQuestions(updatedQuestions);
       onUpdateQuestions(group.id, updatedQuestions);
-      onNotify("Question added successfully");
       setIsAddingQuestion(false);
       setNewQuestion({ question: "", hint: "", showSequence: updatedQuestions.length + 1 });
     } catch (error) {
       console.error("Error adding question:", error);
-      onNotify("Failed to add question");
     }
   };
 
@@ -128,12 +124,9 @@ export const GroupDetailView = ({
       
       setQuestions(updatedQuestions);
       onUpdateQuestions(group.id, updatedQuestions);
-      onNotify("Question updated successfully");
       setEditingQuestion(null);
     } catch (error) {
       console.error("Error updating question:", error);
-      onNotify("Failed to update question");
-      setEditingQuestion(null); // Reset editing state even on error
     }
   };
 
@@ -157,10 +150,8 @@ export const GroupDetailView = ({
       const updatedQuestions = questions.filter(q => q.id !== questionId);
       setQuestions(updatedQuestions);
       onUpdateQuestions(group.id, updatedQuestions);
-      onNotify("Question deleted successfully");
     } catch (error) {
       console.error("Error deleting question:", error);
-      onNotify("Failed to delete question");
     }
   };
 

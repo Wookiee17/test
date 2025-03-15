@@ -368,7 +368,6 @@ const Dashboard = () => {
 
       // Wait for both API calls to complete
       await Promise.all([setAPromise, setBPromise, setCPromise]);
-      setNotification("Company data fetched successfully");
     } catch (error) {
       console.error("Error fetching company data:", error);
     } finally {
@@ -826,10 +825,8 @@ const Dashboard = () => {
         questions: [],
       };
       setGroups((prevGroups) => [...prevGroups, newGroup]);
-      setNotification("Group created successfully");
     } catch (error) {
       console.error("Error creating group:", error);
-      setNotification("Failed to create group");
     }
   };
 
@@ -868,10 +865,8 @@ const Dashboard = () => {
         ...prevTemplates,
         newBattleCardTemplate,
       ]);
-      setNotification("Battle card template created successfully");
     } catch (error) {
       console.error("Error creating template:", error);
-      setNotification("Failed to create template");
     }
   };
 
@@ -912,10 +907,8 @@ const Dashboard = () => {
         ...prevCards,
         newBattleCard,
       ]);
-      setNotification("Battle card created successfully");
     } catch (error) {
       console.error("Error creating battle card:", error);
-      setNotification("Failed to create battle card");
     }
   };
 
@@ -954,11 +947,9 @@ const Dashboard = () => {
 
       const result = await response.json();
       setManagePlaybooks([...managePlaybooks, result]);
-      setNotification("Playbook created successfully!");
       setSelectedSecondaryItem(null);
     } catch (error) {
       console.error("Error saving playbook:", error);
-      setNotification("Failed to create playbook. Please try again.");
     }
   };
 
@@ -1004,10 +995,8 @@ const Dashboard = () => {
       );
       setSelectedBattleCardTemplate(updatedTemplate);
       setSelectedSecondaryItem("details");
-      setNotification("Template updated successfully");
     } catch (error) {
       console.error("Error updating template:", error);
-      setNotification("Failed to update template");
     }
   };
 
@@ -1044,10 +1033,8 @@ const Dashboard = () => {
       );
       setSelectedManageBattleCard(updatedCard);
       setSelectedSecondaryItem("details");
-      setNotification("Card updated successfully");
     } catch (error) {
       console.error("Error updating card:", error);
-      setNotification("Failed to update card");
     }
   };
 
@@ -1069,10 +1056,8 @@ const Dashboard = () => {
       setManageBattleCards(manageBattleCards.filter(card => card.id !== battleCard.id));
       setSelectedManageBattleCard(null);
       setSelectedSecondaryItem(null);
-      setNotification("Battle card deleted successfully");
     } catch (error) {
       console.error("Error deleting battle card:", error);
-      setNotification("Failed to delete battle card");
     }
   };
 
@@ -1112,10 +1097,8 @@ const Dashboard = () => {
           p.playbookId === playbook.playbookId ? result : p
         )
       );
-      setNotification("Playbook updated successfully!");
     } catch (error) {
       console.error("Error updating playbook:", error);
-      setNotification("Failed to update playbook. Please try again.");
     }
   };
 
@@ -1188,14 +1171,12 @@ const Dashboard = () => {
                     )
                   );
                   setSelectedGroup(updatedGroup);
-                  setNotification("Group updated successfully");
                 }}
                 onDelete={(groupId) => {
                   setGroups((prevGroups) =>
                     prevGroups.filter((g) => g.id !== groupId)
                   );
                   setSelectedGroup(null);
-                  setNotification("Group deleted successfully");
                 }}
               />
             ) : selectedSecondaryItem === "details" ? (
@@ -1203,7 +1184,6 @@ const Dashboard = () => {
                 group={selectedGroup}
                 onToggleDetails={toggleDetailsPanel}
                 onUpdateQuestions={handleUpdateQuestions}
-                onNotify={setNotification}
               />
             ) : null}
           </>
@@ -1223,7 +1203,6 @@ const Dashboard = () => {
                   group={selectedKnowledgeGroup}
                   groups={knowledgeGroups}
                   onToggleDetails={toggleDetailsPanel}
-                  onNotify={setNotification}
                 />
               )}
               {showDetailsPanel && <KnowledgeChatView />}
