@@ -4,11 +4,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
-import Teams from "./pages/Teams";
 import NotFound from "./pages/NotFound";
 import { Login } from "./pages/auth/Login";
 import { Verify } from "./pages/auth/Verify";
 import { MeetingDetail } from "./components/meetings/MeetingDetail";
+import Dashboard from "./pages/Dashboard";
 
 const queryClient = new QueryClient();
 
@@ -23,10 +23,10 @@ const App = () => {
           <Sonner />
           <BrowserRouter>
             <Routes>
-              <Route path="/" element={token ? <Navigate to="/teams" replace /> : <Navigate to="/auth/login" replace />} />
-              <Route path="/auth/login" element={token ? <Navigate to="/teams" replace /> : <Login />} />
-              <Route path="/auth/verify" element={token ? <Navigate to="/teams" replace /> : <Verify />} />
-              <Route path="/teams" element={<Teams />} />
+              <Route path="/" element={token ? <Navigate to="/dashboard" replace /> : <Navigate to="/auth/login" replace />} />
+              <Route path="/auth/login" element={token ? <Navigate to="/dashboard" replace /> : <Login />} />
+              <Route path="/auth/verify" element={token ? <Navigate to="/dashboard" replace /> : <Verify />} />
+              <Route path="/dashboard" element={<Dashboard />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

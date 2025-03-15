@@ -63,7 +63,7 @@ import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
 
-const Teams = () => {
+const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
@@ -1370,4 +1370,4 @@ const Teams = () => {
   );
 };
 
-export default Teams;
+export default Dashboard;

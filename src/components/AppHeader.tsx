@@ -1,9 +1,16 @@
-
 import { useState } from 'react';
-import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const AppHeader = () => {
   const [searchValue, setSearchValue] = useState("");
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const navigate = useNavigate();
+  
+  const handleLogout = () => {
+    localStorage.clear();
+    navigate('/auth/login');
+  };
   
   return (
     <header className="h-12 bg-teams-header border-b border-teams-divider flex items-center px-4 z-10">
@@ -35,8 +42,24 @@ const AppHeader = () => {
         <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
           <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
         </button>
-        <div className="teams-avatar w-8 h-8 cursor-pointer">
-          <span>P</span>
+        <div className="relative">
+          <div 
+            className="teams-avatar w-8 h-8 cursor-pointer"
+            onClick={() => setShowProfileMenu(!showProfileMenu)}
+          >
+            <span>P</span>
+          </div>
+          {showProfileMenu && (
+            <div className="absolute right-0 mt-2 w-48 bg-teams-header rounded-md shadow-lg py-1 border border-teams-divider">
+              <button
+                onClick={handleLogout}
+                className="flex items-center w-full px-4 py-2 text-sm text-foreground hover:bg-teams-hover teams-transition"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

@@ -28,7 +28,7 @@ export function Login() {
   useEffect(() => {
     const token = localStorage.getItem('authToken');
     if (token) {
-      navigate('/teams');
+      navigate('/dashboard');
     }
   }, [navigate]);
 

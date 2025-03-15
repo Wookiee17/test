@@ -15,7 +15,7 @@ export function Verify() {
   useEffect(() => {
     const token = localStorage.getItem('authToken');
     if (token) {
-      navigate('/teams');
+      navigate('/dashboard');
     }
   }, [navigate]);
 
@@ -50,7 +50,7 @@ export function Verify() {
         console.log("Booking required");
       } else {
         localStorage.setItem('authToken', data.token.id);
-        navigate("/teams");
+        navigate("/dashboard");
       }
     } catch (error) {
       console.error("Verification error:", error);
