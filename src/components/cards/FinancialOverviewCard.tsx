@@ -40,7 +40,7 @@ export default function FinancialOverviewCard({ data }: FinancialOverviewCardPro
             <p className="text-teams-muted">{data.total_funding_received}</p>
           </div>
         )}
-        {data.last_funding_round_date && (
+        {data.last_funding_round_date && data.last_funding_round_date !== "0001-01-01T00:00:00Z" && (
           <div>
             <h3 className="font-medium">Last Funding Date</h3>
             <p className="text-teams-muted">{data.last_funding_round_date}</p>
