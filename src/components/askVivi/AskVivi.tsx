@@ -154,7 +154,7 @@ export function AskVivi() {
           <div className="space-y-6">
             {messages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-gray-400 py-16">
-                <Bot className="w-20 h-20 mb-8 text-primary" />
+                <Bot className="w-20 h-20 mb-8 " />
                 <h2 className="text-3xl font-semibold mb-4">How can I help you?</h2>
                 <p className="text-lg text-gray-400">Ask me anything about your work, tasks, or general questions.</p>
               </div>
@@ -243,7 +243,7 @@ export function AskVivi() {
                 {isLoading ? (
                   <Loader2 className="w-5 h-5 text-primary animate-spin" />
                 ) : (
-                  <Send className="w-5 h-5 text-primary" />
+                  <Send className="w-5 h-5 " />
                 )}
               </button>
             </div>
@@ -254,7 +254,7 @@ export function AskVivi() {
           <div className="max-w-6xl mx-auto">
             <div className="flex items-center justify-between mb-8">
               <h3 className="text-xl font-semibold">Upcoming Calendar Events</h3>
-              <button className="text-sm text-primary hover:text-primary/80 transition-colors">
+              <button className="text-sm hover:text-primary/80 transition-colors">
                 View All Events
               </button>
             </div>
@@ -267,8 +267,8 @@ export function AskVivi() {
                 >
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <Calendar className="w-6 h-6 text-primary" />
-                      <span className="text-sm text-primary px-3 py-1 rounded-full bg-primary/10">
+                      <Calendar className="w-6 h-6" />
+                      <span className="text-sm px-3 py-1 rounded-full bg-primary/10">
                         {card.type}
                       </span>
                     </div>
