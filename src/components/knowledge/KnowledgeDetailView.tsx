@@ -336,8 +336,8 @@ export const KnowledgeDetailView = ({
                   onClick={() => group?.groupId && fileInputRef.current?.click()}
                   disabled={!group?.groupId || isUploading}
                   className={cn(
-                    "w-full h-10 bg-teams-accent text-white rounded-md teams-transition text-sm font-medium flex items-center justify-center gap-2",
-                    group?.groupId && !isUploading ? "hover:bg-teams-accent/90" : "opacity-50 cursor-not-allowed"
+                    "w-full h-10 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium flex items-center justify-center gap-2",
+                    !group?.groupId || isUploading ? "opacity-50 cursor-not-allowed" : ""
                   )}
                 >
                   {isUploading ? (
@@ -391,8 +391,8 @@ export const KnowledgeDetailView = ({
                     }}
                     disabled={!group?.groupId}
                     className={cn(
-                      "h-10 bg-teams-accent text-white rounded-md teams-transition text-sm font-medium flex items-center justify-center gap-2 px-6",
-                      group?.groupId ? "hover:bg-teams-accent/90" : "opacity-50 cursor-not-allowed"
+                      "h-10 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium flex items-center justify-center gap-2 px-6",
+                      !group?.groupId ? "opacity-50 cursor-not-allowed" : ""
                     )}
                   >
                     Submit URL

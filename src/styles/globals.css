@@ -1,0 +1,93 @@
+/* Import Tailwind CSS */
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+
+/* Base theme variables */
+:root {
+  --background: 0 0% 100%;
+  --foreground: 240 10% 3.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 10% 3.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 3.9%;
+  --primary: 240 5.9% 10%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 240 4.8% 95.9%;
+  --secondary-foreground: 240 5.9% 10%;
+  --muted: 240 4.8% 95.9%;
+  --muted-foreground: 240 3.8% 46.1%;
+  --accent: 240 4.8% 95.9%;
+  --accent-foreground: 240 5.9% 10%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 240 5.9% 90%;
+  --input: 240 5.9% 90%;
+  --ring: 240 5.9% 10%;
+  --radius: 0.5rem;
+
+  /* Teams Light Theme Colors */
+  --teams-bg: #FFFFFF;
+  --teams-sidebar: #F5F5F5;
+  --teams-header: #FFFFFF;
+  --teams-hover: #F5F5F5;
+  --teams-selected: #E1DFDD;
+  --teams-divider: #E1DFDD;
+  --teams-foreground: #242424;
+  --teams-icon: #6264A7;
+  --teams-avatar: #6264A7;
+  --teams-message: #F5F5F5;
+  --teams-input: #F5F5F5;
+}
+
+/* Dark theme overrides */
+.dark {
+  --background: 240 10% 3.9%;
+  --foreground: 0 0% 98%;
+  --card: 240 10% 3.9%;
+  --card-foreground: 0 0% 98%;
+  --popover: 240 10% 3.9%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 0 0% 98%;
+  --primary-foreground: 240 5.9% 10%;
+  --secondary: 240 3.7% 15.9%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 240 3.7% 15.9%;
+  --muted-foreground: 240 5% 64.9%;
+  --accent: 240 3.7% 15.9%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 240 3.7% 15.9%;
+  --input: 240 3.7% 15.9%;
+  --ring: 240 4.9% 83.9%;
+
+  /* Teams Dark Theme Colors */
+  --teams-bg: #1F1F1F;
+  --teams-sidebar: #1B1A1F;
+  --teams-header: #1F1F1F;
+  --teams-hover: #2D2C32;
+  --teams-selected: #444791;
+  --teams-divider: #2D2C32;
+  --teams-foreground: #FFFFFF;
+  --teams-icon: #6264A7;
+  --teams-avatar: #6264A7;
+  --teams-message: #292929;
+  --teams-input: #292929;
+}
+
+/* Teams utility classes */
+.teams-transition {
+  transition: all 200ms ease-in-out;
+}
+
+/* Teams avatar styles */
+.teams-avatar {
+  background-color: var(--teams-avatar);
+  color: white;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}

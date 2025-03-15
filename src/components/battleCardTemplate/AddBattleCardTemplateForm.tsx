@@ -25,9 +25,9 @@ export default function AddBattleCardTemplateForm({ onClose, onSubmit }: AddBatt
           <h2 className="text-lg font-semibold">Add New Template</h2>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+            className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
           >
-            <X className="w-5 h-5 text-muted-foreground" />
+            <X className="w-5 h-5 text-foreground" />
           </button>
         </div>
         
@@ -58,13 +58,13 @@ export default function AddBattleCardTemplateForm({ onClose, onSubmit }: AddBatt
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-md text-sm hover:bg-teams-hover teams-transition"
+              className="px-4 py-2 rounded-md text-sm bg-teams-hover teams-transition"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-md text-sm bg-teams-accent text-white hover:bg-teams-accent-hover teams-transition"
+              className="px-4 py-2 rounded-md text-sm bg-teams-icon-hover text-white teams-transition"
             >
               Add Template
             </button>

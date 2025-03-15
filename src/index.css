@@ -1,137 +1,188 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Import base styles */
+@import 'tailwindcss/base.css';
+@import 'tailwindcss/components.css';
+@import 'tailwindcss/utilities.css';
 
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+/* Base theme variables */
+:root {
+  --background: 0 0% 100%;
+  --foreground: 240 10% 3.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 10% 3.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 3.9%;
+  --primary: 240 5.9% 10%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 240 4.8% 95.9%;
+  --secondary-foreground: 240 5.9% 10%;
+  --muted: 240 4.8% 95.9%;
+  --muted-foreground: 240 3.8% 46.1%;
+  --accent: 240 4.8% 95.9%;
+  --accent-foreground: 240 5.9% 10%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 240 5.9% 90%;
+  --input: 240 5.9% 90%;
+  --ring: 240 5.9% 10%;
+  --radius: 0.5rem;
+}
 
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+.dark {
+  --background: 0 0% 12%;
+  --foreground: 0 0% 95%;
+  --card: 0 0% 16%;
+  --card-foreground: 0 0% 95%;
+  --popover: 0 0% 18%;
+  --popover-foreground: 0 0% 95%;
+  --primary: 240 78% 49%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 3.7% 15.9%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 240 3.7% 20%;
+  --muted-foreground: 240 5% 74.9%;
+  --accent: 240 3.7% 15.9%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 240 3.7% 25%;
+  --input: 240 3.7% 25%;
+  --ring: 240 4.9% 83.9%;
+}
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+/* Teams theme colors */
+:root {
+  --teams-bg: #FFFFFF;
+  --teams-sidebar: #F5F5F5;
+  --teams-header: #FFFFFF;
+  --teams-hover: #F5F5F5;
+  --teams-selected: #E1DFDD;
+  --teams-divider: #E1DFDD;
+  --teams-foreground: #242424;
+  --teams-icon-DEFAULT: #6264A7;
+  --teams-icon-hover: #5558B6;
+  --teams-avatar: #6264A7;
+  --teams-message: #F5F5F5;
+  --teams-input: #F5F5F5;
+}
 
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
+.dark {
+  --teams-bg: #1F1F1F;
+  --teams-sidebar: #1B1A1F;
+  --teams-header: #1F1F1F;
+  --teams-hover: #2D2C32;
+  --teams-selected: #444791;
+  --teams-divider: #2D2C32;
+  --teams-foreground: #FFFFFF;
+  --teams-icon-DEFAULT: #6264A7;
+  --teams-icon-hover: #5558B6;
+  --teams-avatar: #6264A7;
+  --teams-message: #292929;
+  --teams-input: #292929;
+}
 
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
+/* Base styles */
+* {
+  border-color: hsl(var(--border));
+}
 
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
+::-webkit-scrollbar-track {
+  background-color: transparent;
+}
 
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
+::-webkit-scrollbar-thumb {
+  background-color: var(--teams-divider);
+  border-radius: 9999px;
+}
 
-    --radius: 0.5rem;
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--teams-hover);
+}
+
+/* Teams utility classes */
+.teams-transition {
+  transition: all 200ms ease-in-out;
+}
+
+.teams-sidebar-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.group:hover .teams-sidebar-icon {
+  color: hsl(var(--foreground));
+}
+
+.teams-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: var(--teams-avatar);
+  color: white;
+  font-weight: 500;
+}
+
+.teams-message-bubble {
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  background-color: var(--teams-message);
+}
+
+/* Auth styles */
+.auth-input {
+  background-color: hsl(var(--background));
+  border-color: hsl(var(--input));
+}
+
+.auth-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px hsl(var(--ring));
+  box-shadow: 0 0 0 2px hsl(var(--background)) inset;
+}
+
+.auth-button {
+  background-color: var(--teams-icon-DEFAULT);
+  color: white;
+}
+
+.auth-button:hover {
+  background-color: var(--teams-icon-hover);
+}
+
+.auth-link {
+  color: var(--teams-icon-DEFAULT);
+}
+
+.auth-link:hover {
+  color: var(--teams-icon-hover);
+}
+
+/* Animations */
+.message-appear {
+  animation: messageAppear 0.3s ease-out forwards;
+}
+
+@keyframes messageAppear {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
   }
-
-  .dark {
-    --background: 0 0% 12%;
-    --foreground: 0 0% 95%;
-
-    --card: 0 0% 16%;
-    --card-foreground: 0 0% 95%;
-
-    --popover: 0 0% 18%;
-    --popover-foreground: 0 0% 95%;
-
-    --primary: 240 78% 49%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-
-    --muted: 240 3.7% 20%;
-    --muted-foreground: 240 5% 74.9%;
-
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-
-    --border: 240 3.7% 25%;
-    --input: 240 3.7% 25%;
-    --ring: 240 4.9% 83.9%;
-  }
-
-  * {
-    @apply border-border;
-  }
-
-  body {
-    @apply bg-background text-foreground antialiased;
-  }
-
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply bg-teams-divider rounded-full;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-teams-hover;
-  }
-
-  .teams-transition {
-    @apply transition-all duration-200 ease-in-out;
-  }
-
-  .teams-sidebar-icon {
-    @apply w-6 h-6 text-muted-foreground group-hover:text-foreground;
-  }
-
-  .teams-avatar {
-    @apply flex items-center justify-center rounded-full bg-teams-avatar text-white font-medium;
-  }
-
-  .teams-message-bubble {
-    @apply px-3 py-2 rounded-md bg-teams-message;
-  }
-
-  .message-appear {
-    animation: messageAppear 0.3s ease-out forwards;
-  }
-
-  @keyframes messageAppear {
-    0% {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  /* Auth specific styles */
-  .auth-input {
-    @apply bg-background border-input focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background;
-  }
-
-  .auth-button {
-    @apply bg-teams-icon hover:bg-teams-icon/90 text-white;
-  }
-
-  .auth-link {
-    @apply text-teams-icon hover:text-teams-icon/90;
+  100% {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

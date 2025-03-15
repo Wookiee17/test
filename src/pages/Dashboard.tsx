@@ -1328,7 +1328,12 @@ const Dashboard = () => {
                 onToggleDetails={toggleDetailsPanel}
               />
             )}
-            {showDetailsPanel && <MeetingPlaybookView playbook={selectedPlaybook} />}
+            {showDetailsPanel && (
+              <MeetingPlaybookView 
+                playbook={selectedPlaybook} 
+                onClose={() => setShowDetailsPanel(false)} 
+              />
+            )}
             </div>
           </>
         ) : (

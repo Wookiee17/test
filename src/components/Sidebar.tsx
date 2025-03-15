@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MenuItem } from "@/types";
+import viviLogo from "@/assets/vivi-logo.png";
 
 const iconMap = {
   Companies: Building,
@@ -108,10 +109,14 @@ export default function Sidebar({
                 return (
                   <li key={item.id}>
                     <SidebarItem
-                      icon={IconComponent && <IconComponent size={18} className={cn(
-                        "text-gray-500",
-                        isSelected && "text-teams-primary"
-                      )} />}
+                      icon={item.name === "Ask Vivi" ? (
+                        <img src={viviLogo} alt="Vivi" className="w-5 h-5 object-contain" />
+                      ) : (
+                        IconComponent && <IconComponent size={18} className={cn(
+                          "text-gray-500",
+                          isSelected && "text-teams-primary"
+                        )} />
+                      )}
                       label={item.name}
                       active={isSelected}
                       onClick={() => setSelectedMenu(item.name.toLowerCase().replace(/\s+/g, "-"))}

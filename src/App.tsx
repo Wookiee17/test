@@ -9,6 +9,7 @@ import { Login } from "./pages/auth/Login";
 import { Verify } from "./pages/auth/Verify";
 import { MeetingDetail } from "./components/meetings/MeetingDetail";
 import Dashboard from "./pages/Dashboard";
+import "@/styles/globals.css";
 
 const queryClient = new QueryClient();
 

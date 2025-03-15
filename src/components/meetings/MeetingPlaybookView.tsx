@@ -1,17 +1,18 @@
 import React, { useState, useRef, useEffect } from "react";
-import { GripVertical, Book, Check } from "lucide-react";
+import { GripVertical, Book, Check, X } from "lucide-react";
 import { PlaybookModel } from "@/types/index";
 import { API_BASE_URL } from "@/lib/utils";
 
 interface MeetingPlaybookViewProps {
   playbook: PlaybookModel | null;
+  onClose: () => void;
 }
 
 const MIN_WIDTH = 384;
 const MAX_WIDTH_PERCENTAGE = 50;
 const POLLING_INTERVAL = 5000; // 5 seconds
 
-const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook }) => {
+const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook, onClose }) => {
   const [width, setWidth] = useState(MIN_WIDTH);
   const [currentPlaybook, setCurrentPlaybook] = useState<PlaybookModel | null>(playbook);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -47,13 +48,11 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook }) =
       }
     };
 
-    // Start polling when playbook is available
     if (currentPlaybook?.playbookId) {
-      fetchUpdatedPlaybook(); // Initial fetch
+      fetchUpdatedPlaybook();
       pollingIntervalRef.current = setInterval(fetchUpdatedPlaybook, POLLING_INTERVAL);
     }
 
-    // Cleanup interval on unmount or when playbook changes
     return () => {
       if (pollingIntervalRef.current) {
         clearInterval(pollingIntervalRef.current);
@@ -96,25 +95,31 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook }) =
     <div
       ref={containerRef}
       style={{ width: `${width}px` }}
-      className="flex flex-col h-full bg-teams border-l border-teams-divider relative"
+      className="flex flex-col h-full bg-background border-l border-input relative"
     >
       <div
-        className="absolute left-0 top-0 bottom-0 w-1 cursor-ew-resize hover:bg-teams-hover flex items-center justify-center z-10"
+        className="absolute left-0 top-0 bottom-0 w-1 cursor-ew-resize hover:bg-muted flex items-center justify-center z-10"
         onMouseDown={handleMouseDown}
       >
         <GripVertical className="w-4 h-4 text-muted-foreground" />
       </div>
 
-      <div className="h-14 border-b border-teams-divider px-4 flex items-center">
+      <div className="h-14 border-b border-input px-4 flex items-center justify-between">
         <h2 className="font-semibold">
           {currentPlaybook ? currentPlaybook.playbookName : "Meeting Playbook"}
         </h2>
+        <button 
+          onClick={onClose}
+          className="p-1 rounded-lg bg-muted text-foreground transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </div>
 
       <div className="flex-1 overflow-y-auto">
         {!currentPlaybook ? (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center">
-            <div className="bg-[#2A2A2A] rounded-lg p-8 border border-[#3A3A3A] max-w-sm">
+            <div className="bg-card rounded-lg p-8 border border-input max-w-sm">
               <Book className="w-12 h-12 text-muted-foreground mb-4 mx-auto" />
               <h3 className="text-lg font-medium mb-2">No Playbook Selected</h3>
               <p className="text-sm text-muted-foreground">
@@ -127,15 +132,15 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook }) =
             {currentPlaybook.headings?.map((heading) => (
               <div
                 key={heading.headingId}
-                className="bg-[#2A2A2A] rounded-lg p-4 border border-[#3A3A3A]"
+                className="bg-card rounded-lg p-4 border border-input"
               >
                 <h3 className="font-medium mb-3">{heading.headingName}</h3>
                 <div className="space-y-2">
                   {heading.questions?.map((question, index) => (
                     <div
                       key={question.questionId}
-                      className={`p-3 rounded-lg bg-[#1A1A1A] border border-[#3A3A3A] ${
-                        question.isAnswerFound ? 'border-green-500/30' : ''
+                      className={`p-3 rounded-lg bg-muted border ${
+                        question.isAnswerFound ? 'border-green-500/30' : 'border-input'
                       }`}
                     >
                       <div className="flex items-start gap-3">
@@ -146,16 +151,17 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook }) =
                             </div>
                           ) : (
                             <div className="w-5 h-5 flex items-center justify-center text-sm text-muted-foreground">
+                              {index + 1}
                             </div>
                           )}
                         </div>
                         <div className="flex-1">
-                          <p className={`text-sm ${question.isAnswerFound ? 'line-through text-muted-foreground' : 'text-gray-300'}`}>
+                          <p className={`text-sm ${question.isAnswerFound ? 'line-through text-muted-foreground' : ''}`}>
                             {question.question}
                           </p>
                           {question.answer && (
-                            <div className="mt-2 text-sm bg-[#2A2A2A] p-3 rounded border border-[#3A3A3A]">
-                              <p className="mt-1 text-gray-300">{question.answer}</p>
+                            <div className="mt-2 text-sm bg-card p-3 rounded border border-input">
+                              <p className="mt-1">{question.answer}</p>
                             </div>
                           )}
                         </div>

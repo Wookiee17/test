@@ -26,7 +26,9 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
           questions: h.sampleQuestionModels.map(q => ({
             questionId: crypto.randomUUID(),
             question: q.question,
-            showSequence: q.showSequence
+            showSequence: q.showSequence,
+            answer: "",
+            isAnswerFound: false
           }))
         }));
         setHeadings(newHeadings);
@@ -56,7 +58,9 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
             {
               questionId: crypto.randomUUID(),
               question: "",
-              showSequence: heading.questions.length + 1
+              showSequence: heading.questions.length + 1,
+              answer: "",
+              isAnswerFound: false
             }
           ]
         };
@@ -108,10 +112,10 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
         <h2 className="text-xl font-semibold">Add New Playbook</h2>
         <button
           onClick={onClose}
-          className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+          className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
           disabled={isSaving}
         >
-          <X className="w-5 h-5 text-muted-foreground" />
+          <X className="w-5 h-5 text-foreground" />
         </button>
       </div>
 
@@ -152,7 +156,7 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
             <button
               type="button"
               onClick={addHeading}
-              className="px-3 py-1 rounded-md bg-teams-hover hover:bg-teams-hover-darker teams-transition flex items-center gap-1 text-sm"
+              className="px-3 py-1 rounded-md bg-teams-hover teams-transition flex items-center gap-1 text-sm"
               disabled={isSaving}
             >
               <Plus className="w-4 h-4" /> Add Heading
@@ -192,7 +196,7 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
                   <button
                     type="button"
                     onClick={() => addQuestion(heading.headingId)}
-                    className="w-full mt-4 px-3 py-2 rounded-md bg-teams-hover hover:bg-teams-hover-darker teams-transition flex items-center justify-center gap-1 text-sm"
+                    className="w-full mt-4 px-3 py-2 rounded-md bg-teams-hover teams-transition flex items-center justify-center gap-1 text-sm"
                     disabled={isSaving}
                   >
                     <Plus className="w-4 h-4" /> Add Question
@@ -207,14 +211,14 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-md hover:bg-teams-hover teams-transition text-sm"
+            className="px-4 py-2 rounded-md bg-teams-hover teams-transition text-sm"
             disabled={isSaving}
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-md bg-primary hover:bg-primary/90 teams-transition text-sm text-white flex items-center gap-2"
+            className="px-4 py-2 rounded-md bg-teams-icon-hover teams-transition text-sm text-white flex items-center gap-2"
             disabled={isSaving}
           >
             {isSaving ? (

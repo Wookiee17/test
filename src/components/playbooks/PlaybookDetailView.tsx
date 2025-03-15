@@ -84,25 +84,25 @@ export function PlaybookDetailView({
             <>
               <button
                 onClick={onEditCancel}
-                className="p-2 rounded-md hover:bg-teams-hover teams-transition"
+                className="p-2 rounded-md bg-teams-hover teams-transition"
                 disabled={isSaving}
               >
-                <X className="w-5 h-5 text-muted-foreground" />
+                <X className="w-5 h-5 text-foreground" />
               </button>
               <button
                 onClick={handleSave}
-                className="p-2 rounded-md hover:bg-teams-hover teams-transition"
+                className="p-2 rounded-md bg-teams-hover teams-transition"
                 disabled={isSaving}
               >
-                <Save className="w-5 h-5 text-primary" />
+                <Save className="w-5 h-5 text-teams-icon-hover" />
               </button>
             </>
           ) : (
             <button
               onClick={() => setSelectedSecondaryItem("edit")}
-              className="p-2 rounded-md hover:bg-teams-hover teams-transition"
+              className="p-2 rounded-md bg-teams-hover teams-transition"
             >
-              <Pencil className="w-5 h-5 text-muted-foreground" />
+              <Pencil className="w-5 h-5 text-foreground" />
             </button>
           )}
         </div>

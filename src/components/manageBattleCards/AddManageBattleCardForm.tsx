@@ -61,9 +61,9 @@ export function AddManageBattleCardForm({ onClose, onSubmit, templates }: AddMan
           <h3 className="text-lg font-semibold">Add Battle Card</h3>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+            className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
           >
-            <X className="w-5 h-5 text-muted-foreground" />
+            <X className="w-5 h-5 text-foreground" />
           </button>
         </div>
         
@@ -152,13 +152,13 @@ export function AddManageBattleCardForm({ onClose, onSubmit, templates }: AddMan
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-md text-sm font-medium hover:bg-teams-hover teams-transition"
+              className="px-4 py-2 rounded-md text-sm font-medium bg-teams-hover teams-transition"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary/90 teams-transition"
+              className="px-4 py-2 rounded-md bg-teams-icon-hover text-white text-sm font-medium teams-transition"
             >
               Add Battle Card
             </button>
