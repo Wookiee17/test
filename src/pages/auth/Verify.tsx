@@ -50,6 +50,7 @@ export function Verify() {
         console.log("Booking required");
       } else {
         localStorage.setItem('authToken', data.token.id);
+        localStorage.setItem('orgId', data.orgId);
         navigate("/dashboard");
       }
     } catch (error) {

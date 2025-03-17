@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
@@ -10,8 +10,11 @@ const AppHeader = () => {
   const { isDark, toggleTheme } = useTeamsTheme();
   
   const handleLogout = () => {
-    localStorage.clear();
-    navigate('/auth/login');
+    setShowProfileMenu(false);
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('orgId');
+    // Force a page reload to clear any cached state
+    window.location.href = '/auth/login';
   };
   
   return (

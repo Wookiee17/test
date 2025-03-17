@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
 import { Upload } from "lucide-react";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
@@ -198,13 +198,14 @@ export const KnowledgeDetailView = ({
     setIsUploading(true);
     try {
       const formData = new FormData();
+      formData.append("company_id", localStorage.getItem("orgId") || "");
       formData.append("file", files[0]);
-      formData.append("groupId", group.groupId);
 
-      const response = await fetch(`${API_BASE_URL}/D5E2F1A3`, {
+      const response = await fetch(`${GoLang_API_BASE_URL2}/upload-file`, {
         method: "POST",
         headers: {
-          authToken: "bef101cd-4eeb-4418-ae6f-660a51f6407d",
+          accept: "application/json",
+          authToken: localStorage.getItem("authToken") || "",
         },
         body: formData,
       });
@@ -238,16 +239,18 @@ export const KnowledgeDetailView = ({
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/url-endpoint`, {
+      const formData = new URLSearchParams();
+      formData.append("company_id", "stringa");
+      formData.append("url", url.trim());
+
+      const response = await fetch(`${GoLang_API_BASE_URL2}/provide-url`, {
         method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'authToken': 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+          accept: "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+          "Content-Type": "application/x-www-form-urlencoded",
         },
-        body: JSON.stringify({
-          questionId,
-          documentUrl: url.trim()
-        })
+        body: formData.toString(),
       });
 
       if (!response.ok) {
@@ -300,7 +303,7 @@ export const KnowledgeDetailView = ({
               <div className="flex-1">
                 <div
                   className={cn(
-                    "p-4 border-2 border-dashed border-teams-border rounded-lg cursor-pointer teams-transition mb-2",
+                    "p-4 border-2 border-dashed border-teams-border rounded-lg cursor-pointer teams-transition",
                     dragActive
                       ? "border-primary bg-primary/5"
                       : "hover:border-teams-accent hover:bg-teams-hover/50",
@@ -332,33 +335,35 @@ export const KnowledgeDetailView = ({
                     disabled={!group?.groupId}
                   />
                 </div>
-                <button
-                  onClick={() => group?.groupId && fileInputRef.current?.click()}
-                  disabled={!group?.groupId || isUploading}
-                  className={cn(
-                    "w-full h-10 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium flex items-center justify-center gap-2",
-                    !group?.groupId || isUploading ? "opacity-50 cursor-not-allowed" : ""
-                  )}
-                >
-                  {isUploading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
-                      <span>Uploading...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-4 h-4" />
-                      <span>Upload File</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex justify-center mt-4">
+                  <button
+                    onClick={() => group?.groupId && fileInputRef.current?.click()}
+                    disabled={!group?.groupId || isUploading}
+                    className={cn(
+                      "w-[200px] h-10 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium flex items-center justify-center gap-2",
+                      !group?.groupId || isUploading ? "opacity-50 cursor-not-allowed" : ""
+                    )}
+                  >
+                    {isUploading ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
+                        <span>Uploading...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-4 h-4" />
+                        <span>Upload File</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
               <div className="text-sm text-muted-foreground self-center">or</div>
               <div className="flex-1">
-                <div className="flex gap-2">
+                <div className="pt-4">
                   <input
                     type="url"
-                    placeholder={group?.groupId ? "Add documentation URL" : "Select a group first"}
+                    placeholder={group?.groupId ? "Add URL" : "Select a group first"}
                     value={
                       answers.find((a) => a.questionId === group?.groupId)
                         ?.documentUrl || ""
@@ -380,10 +385,12 @@ export const KnowledgeDetailView = ({
                     }}
                     disabled={!group?.groupId}
                     className={cn(
-                      "flex-1 h-10 px-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent",
+                      "w-full h-10 px-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent",
                       !group?.groupId ? "opacity-50 cursor-not-allowed" : "hover:border-teams-accent focus:border-teams-accent"
                     )}
                   />
+                </div>
+                <div className="flex justify-center mt-4">
                   <button
                     onClick={() => {
                       const url = answers.find((a) => a.questionId === group?.groupId)?.documentUrl || "";
@@ -391,7 +398,7 @@ export const KnowledgeDetailView = ({
                     }}
                     disabled={!group?.groupId}
                     className={cn(
-                      "h-10 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium flex items-center justify-center gap-2 px-6",
+                      "w-[200px] h-10 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium flex items-center justify-center gap-2",
                       !group?.groupId ? "opacity-50 cursor-not-allowed" : ""
                     )}
                   >
