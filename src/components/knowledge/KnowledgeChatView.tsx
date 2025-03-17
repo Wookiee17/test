@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Loader2, GripVertical } from 'lucide-react';
+import { GoLang_API_BASE_URL2 } from '@/lib/utils';
 
 interface Message {
   id: string;
@@ -17,8 +18,8 @@ const formatMessageTime = (timestamp: Date) => {
   
   if (diffInDays > 0) {
     return diffInDays === 1 ? '1 day ago' : `${diffInDays} days ago`;
-  }
-  
+}
+
   return timestamp.toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
@@ -53,7 +54,7 @@ const KnowledgeChatView = () => {
     document.addEventListener('mouseup', handleMouseUp);
     document.body.style.cursor = 'ew-resize';
     document.body.style.userSelect = 'none';
-  };
+    };
 
   const handleMouseMove = (e: MouseEvent) => {
     if (!isDraggingRef.current) return;
@@ -92,18 +93,36 @@ const KnowledgeChatView = () => {
 
     try {
       const response = await fetch(
-        `https://d92bc054.1pageplus.com/query?question=${encodeURIComponent(inputValue)}`,
+        `${GoLang_API_BASE_URL2}/query`,
         {
-          method: 'GET',
+          method: 'POST',
+          headers: {
+            accept: 'application/json',
+            authToken: localStorage.getItem('authToken') || '',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            company_id: localStorage.getItem('orgId') || '',
+            question: inputValue
+          })
         }
       );
 
       if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.removeItem('authToken');
+          localStorage.removeItem('orgId');
+          window.location.href = '/auth/login';
+          return;
+        }
         throw new Error('Failed to get response');
       }
 
       const data = await response.json();
-      
+      if (!data.answer) {
+        throw new Error('No answer received from the server');
+      }
+
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),
         content: data.answer || 'Sorry, I could not process your request.',
@@ -139,12 +158,12 @@ const KnowledgeChatView = () => {
       style={{ width: `${width}px` }}
       className="flex flex-col h-full bg-teams border-l border-teams-divider relative"
     >
-      <div 
+        <div
         className="absolute left-0 top-0 bottom-0 w-1 cursor-ew-resize hover:bg-teams-hover flex items-center justify-center z-10"
-        onMouseDown={handleMouseDown}
-      >
-        <GripVertical className="w-4 h-4 text-muted-foreground" />
-      </div>
+          onMouseDown={handleMouseDown}
+        >
+          <GripVertical className="w-4 h-4 text-muted-foreground" />
+        </div>
 
       <div className="h-14 border-b border-teams-divider px-4 flex items-center">
         <h2 className="font-semibold">Chat</h2>
@@ -160,7 +179,7 @@ const KnowledgeChatView = () => {
               <div
                 className={`max-w-[70%] rounded-lg p-3 ${
                   message.isUser
-                    ? 'bg-primary text-white'
+                    ? 'bg-teams-icon-hover text-white'
                     : 'bg-teams-hover text-foreground'
                 }`}
               >

@@ -96,7 +96,7 @@ export function Login() {
               )}
             />
             <Button 
-              className="auth-button w-full" 
+              className="auth-button w-full " 
               type="submit" 
               disabled={isLoading}
             >

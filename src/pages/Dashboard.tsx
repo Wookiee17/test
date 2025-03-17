@@ -138,8 +138,10 @@ const Dashboard = () => {
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    // localStorage.setItem("authToken", "bef101cd-4eeb-4418-ae6f-660a51f6407d");
-    fetchMenuItems();
+    const token = localStorage.getItem("authToken");
+    if (token) {
+      fetchMenuItems();
+    }
   }, []);
 
   useEffect(() => {
@@ -758,15 +760,29 @@ const Dashboard = () => {
   const fetchMenuItems = async () => {
     try {
       const token = localStorage.getItem("authToken");
+      if (!token) {
+        throw new Error('No auth token found');
+      }
+
       const response = await fetch(`${API_BASE_URL}/${GetMenuItems}`, {
         method: "GET",
         headers: {
-          authToken: token || "",
+          authToken: token,
           "Content-Type": "application/json",
         },
       });
-      if (!response.ok)
+
+      if (response.status === 401) {
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('orgId');
+        window.location.href = '/auth/login';
+        return;
+      }
+
+      if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
       const data: MenuItem[] = await response.json();
       const grouped = data.reduce((acc, item) => {
         const existingGroup = acc.find((g) => g.moduleId === item.moduleId);
@@ -777,15 +793,18 @@ const Dashboard = () => {
       setMenuGroups(grouped);
     } catch (error) {
       console.error("Error fetching menu items:", error);
-      setMenuGroups([
-        {
-          moduleId: "CRM",
-          items: [
-            { id: "1", name: "Users", moduleId: "CRM", isActive: true },
-            { id: "2", name: "Companies", moduleId: "CRM", isActive: true },
-          ],
-        },
-      ]);
+      // Only set default menu items if there's a token but API failed
+      if (localStorage.getItem("authToken")) {
+        setMenuGroups([
+          {
+            moduleId: "CRM",
+            items: [
+              { id: "1", name: "Users", moduleId: "CRM", isActive: true },
+              { id: "2", name: "Companies", moduleId: "CRM", isActive: true },
+            ],
+          },
+        ]);
+      }
     }
   };
 
