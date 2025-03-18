@@ -1,0 +1,156 @@
+import React, { useState, useEffect } from 'react';
+import { User, RoleResponseModel } from '@/types';
+import { X } from 'lucide-react';
+
+interface EditUserFormProps {
+  user: User;
+  onSubmit: (userData: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    canAccess: boolean;
+    roles: { roleId: string }[];
+  }) => void;
+  onClose: () => void;
+  fetchRoles: () => Promise<RoleResponseModel[]>;
+  isLoading?: boolean;
+}
+
+export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLoading = false }: EditUserFormProps) {
+  const [formData, setFormData] = useState({
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    canAccess: user.canAccess,
+    selectedRoles: user.roles.map(role => role.id),
+  });
+
+  const [roles, setRoles] = useState<RoleResponseModel[]>([]);
+  const [loadingRoles, setLoadingRoles] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    loadRoles();
+  }, []);
+
+  const loadRoles = async () => {
+    setLoadingRoles(true);
+    try {
+      const rolesData = await fetchRoles();
+      setRoles(rolesData);
+    } catch (err) {
+      setError('Failed to load roles');
+    } finally {
+      setLoadingRoles(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit({
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      canAccess: formData.canAccess,
+      email: formData.email,
+      roles: formData.selectedRoles.map(roleId => ({ roleId })),
+    });
+  };
+
+  const handleRoleChange = (roleId: string) => {
+    setFormData(prev => ({
+      ...prev,
+      selectedRoles: prev.selectedRoles.includes(roleId)
+        ? prev.selectedRoles.filter(id => id !== roleId)
+        : [...prev.selectedRoles, roleId],
+    }));
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-background w-full max-w-md rounded-lg shadow-lg">
+        <div className="flex justify-between items-center p-4 border-b border-teams-divider">
+          <h2 className="text-lg font-semibold text-foreground">Edit User</h2>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+          >
+            <X className="w-5 h-5 text-muted-foreground" />
+          </button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1 text-foreground">Name</label>
+            <input
+              type="text"
+              value={formData.firstName + " " + formData.lastName}
+              onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
+              className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
+              required
+              disabled={isLoading}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1 text-foreground">Email</label>
+            <input
+              type="email"
+              value={formData.email}
+              onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+              className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
+              required
+              disabled={isLoading}
+            />
+          </div>
+         
+          <div>
+            <label className="block text-sm font-medium mb-1 text-foreground">Can Access the app</label>
+            <input
+              type="checkbox"
+              checked={formData.canAccess}
+              onChange={(e) => setFormData(prev => ({ ...prev, canAccess: e.target.checked }))}
+              className="rounded border-input focus:ring-ring"
+              disabled={isLoading}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1 text-foreground">Roles</label>
+            {loadingRoles ? (
+              <div className="text-sm text-muted-foreground">Loading roles...</div>
+            ) : error ? (
+              <div className="text-sm text-red-500">{error}</div>
+            ) : (
+              <div className="space-y-2 max-h-48 overflow-y-auto border border-input rounded-md p-2">
+                {roles?.map((role) => (
+                  <label key={role.id} className="flex items-center space-x-2 p-1 hover:bg-teams-hover rounded cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.selectedRoles.includes(role.id!)}
+                      onChange={() => handleRoleChange(role.id!)}
+                      className="rounded border-input focus:ring-ring"
+                      disabled={isLoading}
+                    />
+                    <span className="text-sm text-foreground">{role.name}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex justify-end gap-3 mt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-md text-sm text-foreground bg-teams-hover teams-transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-md text-sm bg-teams-icon-hover text-white teams-transition"
+            >
+              Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

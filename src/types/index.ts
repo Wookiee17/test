@@ -59,13 +59,17 @@ export type UserModel = {
 // Core Types
 export type User = {
   id: string;
-  name: string;
-  email: string;
-  roles: Role[];
+  firstName: string;
+  lastName: string;
+  email: string;  
+  roles: UserRole[];
   isActive: boolean;
-  lastActive: string;
-  dateAdded: string;
-  permissions: string[];
+  canAccess: boolean;
+};
+
+export type UserRole = {
+  id: string;
+  name: string;
 };
 
 export type MenuItem = {

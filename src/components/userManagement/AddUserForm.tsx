@@ -1,28 +1,77 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
+import { RoleResponseModel } from '../../types';
 
 interface AddUserFormProps {
   onClose: () => void;
-  onSubmit: (userData: { name: string; description: string; showSequence: number }) => void;
+  onSubmit: (userData: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    canAccess: boolean;
+    roleList: { roleId: string }[];
+  }) => void;
+  fetchRoles: () => Promise<RoleResponseModel[]>;
+  isLoading?: boolean;
 }
 
-export default function AddUserForm({ onClose, onSubmit }: AddUserFormProps) {
+export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading = false }: AddUserFormProps) {
   const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    showSequence: 0
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    canAccess: false,
+    selectedRoles: [] as string[]
   });
 
+  const [roles, setRoles] = useState<RoleResponseModel[]>([]);
+  const [loadingRoles, setLoadingRoles] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    loadRoles();
+  }, []);
+
+  const loadRoles = async () => {
+    setLoadingRoles(true);
+    try {
+      const rolesData = await fetchRoles();
+      console.log(rolesData);
+      setRoles(rolesData);
+    } catch (err) {
+      setError('Failed to load roles');
+    } finally {
+      setLoadingRoles(false);
+    }
+  };
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(formData);
+    onSubmit({
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      email: formData.email,
+      phone: formData.phone,
+      canAccess: formData.canAccess,
+      roleList: formData.selectedRoles.map(roleId => ({ roleId }))
+    });
+  };
+
+  const handleRoleChange = (roleId: string) => {
+    setFormData(prev => ({
+      ...prev,
+      selectedRoles: prev.selectedRoles.includes(roleId)
+        ? prev.selectedRoles.filter(id => id !== roleId)
+        : [...prev.selectedRoles, roleId]
+    }));
   };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-background w-full max-w-md rounded-lg shadow-lg">
         <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-          <h2 className="text-lg font-semibold text-foreground">Add New Group</h2>
+          <h2 className="text-lg font-semibold text-foreground">Add New User</h2>
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -32,36 +81,87 @@ export default function AddUserForm({ onClose, onSubmit }: AddUserFormProps) {
         </div>
         
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1 text-foreground">First Name</label>
+              <input
+                type="text"
+                value={formData.firstName}
+                onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
+                className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
+                required
+                disabled={isLoading}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1 text-foreground">Last Name</label>
+              <input
+                type="text"
+                value={formData.lastName}
+                onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
+                className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
+                required
+                disabled={isLoading}
+              />
+            </div>
+          </div>
+
           <div>
-            <label className="block text-sm font-medium mb-1 text-foreground">Name</label>
+            <label className="block text-sm font-medium mb-1 text-foreground">Email</label>
             <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+              type="email"
+              value={formData.email}
+              onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               required
+              disabled={isLoading}
             />
           </div>
-          
+
           <div>
-            <label className="block text-sm font-medium mb-1 text-foreground">Description</label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              className="w-full h-24 px-3 py-2 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring resize-none"
-              required
-            />
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium mb-1 text-foreground">Show Sequence</label>
+            <label className="block text-sm font-medium mb-1 text-foreground">Phone</label>
             <input
-              type="number"
-              value={formData.showSequence}
-              onChange={(e) => setFormData(prev => ({ ...prev, showSequence: parseInt(e.target.value) || 0 }))}
+              type="tel"
+              value={formData.phone}
+              onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
-              required
+              disabled={isLoading}
             />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1 text-foreground">Can Access the app</label>
+            <input
+
+              type="checkbox"
+              checked={formData.canAccess}
+              onChange={(e) => setFormData(prev => ({ ...prev, canAccess: e.target.checked }))}
+              className="rounded border-input focus:ring-ring"
+              disabled={isLoading}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1 text-foreground">Roles</label>
+            {loadingRoles ? (
+              <div className="text-sm text-muted-foreground">Loading roles...</div>
+            ) : error ? (
+              <div className="text-sm text-red-500">{error}</div>
+            ) : (
+              <div className="space-y-2 max-h-48 overflow-y-auto border border-input rounded-md p-2">
+                {roles.map((role) => (
+                  <label key={role.id} className="flex items-center space-x-2 p-1 hover:bg-teams-hover rounded cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.selectedRoles.includes(role.id!)}
+                      onChange={() => handleRoleChange(role.id!)}
+                      className="rounded border-input focus:ring-ring"
+                      disabled={isLoading}
+                    />
+                    <span className="text-sm text-foreground">{role.name}</span>
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
           
           <div className="flex justify-end gap-3 mt-6">
@@ -76,7 +176,7 @@ export default function AddUserForm({ onClose, onSubmit }: AddUserFormProps) {
               type="submit"
               className="px-4 py-2 rounded-md text-sm bg-teams-icon-hover text-white teams-transition"
             >
-              Add Group
+              Add User
             </button>
           </div>
         </form>

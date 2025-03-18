@@ -66,6 +66,9 @@ import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
 import RoleList from "@/components/roleManagement/RoleList";
 import RoleDetailView from "@/components/roleManagement/RoleDetailView"; // Import RoleDetailView
 import EditRoleForm from "@/components/roleManagement/EditRoleForm"; // Import EditRoleForm
+import UserList from "@/components/userManagement/UserList";
+import UserDetailView from "@/components/userManagement/UserDetailView";
+import EditUserForm from "@/components/userManagement/EditUserForm";
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -73,6 +76,7 @@ const Dashboard = () => {
     { moduleId: string; items: MenuItem[] }[]
   >([]);
   const [selectedMenu, setSelectedMenu] = useState<string | null>("ask-vivi");
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
     null
@@ -141,7 +145,8 @@ const Dashboard = () => {
   const [loadingRoleAction, setLoadingRoleAction] = useState<string | null>(
     null
   );
-  const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] = useState<RoleFeatureModel[]>([]);
+  const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
+    useState<RoleFeatureModel[]>([]);
 
   useEffect(() => {
     const token = localStorage.getItem("authToken");
@@ -174,6 +179,9 @@ const Dashboard = () => {
     } else if (selectedMenu === "roles") {
       fetchRoles();
       fetchFeaturesAndPermissions();
+    } else if (selectedMenu === "users") {
+      fetchRoles();
+      fetchUsers();
     }
   }, [selectedMenu]);
 
@@ -196,6 +204,12 @@ const Dashboard = () => {
   const handleGroupClick = (group: GroupQuestionModel) => {
     console.log(group);
     setSelectedGroup(group);
+    setSelectedSecondaryItem("details");
+  };
+
+  const handleUserClick = (user: User) => {
+    console.log(user);
+    setSelectedUser(user);
     setSelectedSecondaryItem("details");
   };
 
@@ -238,6 +252,48 @@ const Dashboard = () => {
     setSelectedSecondaryItem("edit");
   };
 
+  const handleEditUser = async (userData: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    canAccess: boolean;
+    roles: { roleId: string }[];
+  }) => {
+    if (!selectedUser) {
+      return;
+    }
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/E3E78B55/${selectedUser.id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            firstName: userData.firstName,
+            lastName: userData.lastName,
+            email: userData.email,
+            canAccess: userData.canAccess,
+            roleList: userData.roles,
+          }),
+        }
+      );
+      if (!response.ok) {
+        throw new Error("Failed to update user");
+      }
+      // setUsers((prevUsers) =>
+      //   prevUsers.map((u) => (u.id === selectedUser.id ? { ...u, ...userData } : u))
+      // );
+      setSelectedSecondaryItem(null); // Close the edit form
+      fetchUsers();
+    } catch (error) {
+      console.error(error);
+      // Handle error (e.g., show notification)
+    }
+  };
+
   const handleEditBattleCardTemplate = (
     battleCardTemplate: BattleCardTemplateModel
   ) => {
@@ -270,7 +326,7 @@ const Dashboard = () => {
     } else if (selectedMenu === "Users") {
       switch (itemName) {
         case "All Users":
-          await fetchUsersAndGroups();
+          //  await fetchUsersAndGroups();
           await fetchRoles();
           await fetchFeaturesAndPermissions();
           break;
@@ -319,7 +375,7 @@ const Dashboard = () => {
   }) => {
     setLoadingRoleAction("create");
     try {
-      console.log(roleData);  
+      console.log(roleData);
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/BA036C5F`, {
         method: "POST",
@@ -398,15 +454,15 @@ const Dashboard = () => {
     }
   };
 
-  const handleRoleClick = (role: RoleResponseModel) => {
-    setSelectedRole(role.name);
+  const handleRoleClick = (role: RoleResponseModel | undefined) => {
+    setSelectedRole(role?.name);
     setSelectedSecondaryItem("details");
     // Navigate to RoleDetailView
   };
 
-  const handleEditRoleClick = (role: RoleResponseModel) => {
+  const handleEditRoleClick = (role: RoleResponseModel | undefined) => {
     console.log(role);
-    setSelectedRole(role.name);
+    setSelectedRole(role?.name);
     setSelectedSecondaryItem("edit");
   };
 
@@ -536,7 +592,7 @@ const Dashboard = () => {
     }
   };
 
-  const fetchRoles = async () => {
+  const fetchRoles = async (): Promise<RoleResponseModel[]> => {
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/F20F055F`, {
@@ -544,35 +600,49 @@ const Dashboard = () => {
       });
       const data = await response.json();
       setRoles(data);
+      return data;
     } catch (error) {
       console.error("Error fetching roles:", error);
     }
   };
 
-  const fetchUsersAndGroups = async () => {
+  const fetchUsers = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/${GetUsers}`, {
-        method: "GET",
-        headers: {
-          authToken: token || "",
-          "Content-Type": "application/json",
-        },
+      const response = await fetch(`${API_BASE_URL}/345C8531`, {
+        headers: { authToken: token || "" },
       });
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
-      const enrichedUsers = (data.users || []).map((user: User) => ({
-        ...user,
-        lastActive: user.lastActive || new Date().toISOString().split("T")[0],
-        dateAdded: user.dateAdded || new Date().toISOString().split("T")[0],
-        permissions: user.permissions || ["Data Export", "Data Import"],
-      }));
-      setUsers(enrichedUsers);
+      setUsers(data);
     } catch (error) {
-      console.error("Error fetching users:", error);
+      console.error("Error fetching roles:", error);
     }
   };
+
+  // const fetchUsersAndGroups = async () => {
+  //   try {
+  //     const token = localStorage.getItem("authToken");
+  //     const response = await fetch(`${API_BASE_URL}/${GetUsers}`, {
+  //       method: "GET",
+  //       headers: {
+  //         authToken: token || "",
+  //         "Content-Type": "application/json",
+  //       },
+  //     });
+  //     if (!response.ok)
+  //       throw new Error(`HTTP error! status: ${response.status}`);
+  //     const data = await response.json();
+  //     const enrichedUsers = (data.users || []).map((user: User) => ({
+  //       ...user,
+  //       lastActive: user.lastActive || new Date().toISOString().split("T")[0],
+  //       dateAdded: user.dateAdded || new Date().toISOString().split("T")[0],
+  //       permissions: user.permissions || ["Data Export", "Data Import"],
+  //     }));
+  //     setUsers(enrichedUsers);
+  //   } catch (error) {
+  //     console.error("Error fetching users:", error);
+  //   }
+  // };
 
   const fetchCompanies = async () => {
     try {
@@ -970,6 +1040,44 @@ const Dashboard = () => {
     }
   };
 
+  const handleAddUser = async (userData: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    roleList: { roleId: string }[];
+  }) => {
+    try {
+      setLoadingRoleAction("create");
+      const response = await fetch(`${API_BASE_URL}/890297CE`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+        body: JSON.stringify({
+          FirstName: userData.firstName,
+          LastName: userData.lastName,
+          Email: userData.email,
+          Phone: userData.phone,
+          RoleList: userData.roleList,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create user");
+      }
+
+      await fetchUsers(); // Refresh user list
+      setNotification("User created successfully");
+    } catch (error) {
+      console.error("Error creating user:", error);
+      setNotification("Failed to create user");
+    } finally {
+      setLoadingRoleAction(null);
+    }
+  };
+
   const handleAddBattleCardTemplate = async (battleCardTemplateData: {
     name: string;
     description: string;
@@ -1324,10 +1432,10 @@ const Dashboard = () => {
               selectedRole={selectedRole}
               selectedSecondaryItem={selectedSecondaryItem}
               handleRoleClick={(role) =>
-                handleRoleClick(roles.find((r) => r.id === role.id)!)
+                handleRoleClick(roles?.find((r) => r.id === role.id)!)
               }
               handleEditClick={(role) =>
-                handleEditRoleClick(roles.find((r) => r.id === role.id)!)
+                handleEditRoleClick(roles?.find((r) => r.id === role.id)!)
               }
               onAddRole={handleAddRole}
               onDeleteRole={handleDeleteRole}
@@ -1346,9 +1454,42 @@ const Dashboard = () => {
             {selectedSecondaryItem === "edit" && (
               <EditRoleForm
                 role={roles.find((r) => r.name === selectedRole)}
-                roleFeatureModels={roles.find((r) => r.name === selectedRole)?.roleFeatureModels || []}
+                roleFeatureModels={
+                  roles.find((r) => r.name === selectedRole)
+                    ?.roleFeatureModels || []
+                }
                 fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
                 onSubmit={handleEditRole}
+                onClose={() => setSelectedSecondaryItem(null)}
+              />
+            )}
+          </>
+        ) : selectedMenu === "users" ? (
+          <>
+            <UserList
+              users={users}
+              selectedMenu={selectedMenu}
+              selectedUser={selectedUser}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleUserClick={handleUserClick}
+              handleEditClick={handleEditUser}
+              onAddUser={handleAddUser}
+              fetchRoles={fetchRoles}
+              isLoading={
+                loadingRoleAction === "create" || loadingRoleAction === "fetch"
+              }
+            />
+            {selectedSecondaryItem === "details" && (
+              <UserDetailView
+                user={users?.find((u) => u.id === selectedUser.id)}
+                onEdit={() => setSelectedSecondaryItem("edit")}
+              />
+            )}
+            {selectedSecondaryItem === "edit" && (
+              <EditUserForm
+                user={users?.find((u) => u.id === selectedUser.id)}
+                fetchRoles={fetchRoles}
+                onSubmit={handleEditUser}
                 onClose={() => setSelectedSecondaryItem(null)}
               />
             )}

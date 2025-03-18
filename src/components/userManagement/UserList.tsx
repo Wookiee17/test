@@ -2,7 +2,14 @@ import { useState, useEffect } from "react";
 import { Search, Filter, Plus, MoreHorizontal, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
-import { Company, Group, GroupQuestionModel } from "@/types";
+import {
+  Company,
+  Group,
+  GroupQuestionModel,
+  User,
+  Role,
+  RoleResponseModel,
+} from "@/types";
 import AddUserForm from "./AddUserForm";
 
 type SecondaryItem = { id: string; name: string };
@@ -22,36 +29,58 @@ type SecondaryContent =
 
 type SecondaryNavProps = {
   selectedMenu: string;
-  handleGroupClick: (group: GroupQuestionModel) => void;
-  handleEditClick: (group: GroupQuestionModel) => void;
-  selectedGroup: string;
-  groups?: GroupQuestionModel[]; 
+  selectedUser: User | null;
+  handleUserClick: (user: User) => void;
+  handleEditClick: (userData: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    canAccess: boolean;
+    roles: { roleId: string }[];
+  }) => void;
+  users?: User[];
   className?: string;
-  selectedSecondaryItem: string | null; 
-  onAddGroup?: (groupData: { name: string; description: string; showSequence: number }) => void;
+  selectedSecondaryItem: string | null;
+  onAddUser?: (userData: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    roleList: { roleId: string }[];
+  }) => void;
+  fetchRoles: () => Promise<RoleResponseModel[]>;
+  isLoading?: boolean;
 };
 
 export default function UserList({
   selectedSecondaryItem,
   selectedMenu,
-  selectedGroup,
-  handleGroupClick,
+  selectedUser,
+  handleUserClick,
   handleEditClick,
-  groups,
+  users,
   className,
-  onAddGroup,
+  onAddUser,
+  fetchRoles,
+  isLoading,
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
 
-  const handleAddGroup = (groupData: { name: string; description: string; showSequence: number }) => {
-    onAddGroup?.(groupData);
+  const handleAddUser = (userData: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    roleList: { roleId: string }[];
+  }) => {
+    onAddUser?.(userData);
     setShowAddForm(false);
   };
 
-  const filteredGroups = groups?.filter(group => 
-    group.name.toLowerCase().includes(searchValue.toLowerCase()) ||
-    group.description.toLowerCase().includes(searchValue.toLowerCase())
+  const filteredUsers = users?.filter(
+    (user) =>
+      (user.firstName + " " + user.lastName).toLowerCase().includes(searchValue.toLowerCase()) ||
+      user.email.toLowerCase().includes(searchValue.toLowerCase())
   );
 
   return (
@@ -65,7 +94,7 @@ export default function UserList({
           <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <Filter className="w-5 h-5 text-muted-foreground" />
           </button>
-          <button 
+          <button
             onClick={() => setShowAddForm(true)}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
           >
@@ -88,36 +117,48 @@ export default function UserList({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {filteredGroups?.map((group) => (
+        {filteredUsers?.map((user) => (
           <div
-            key={group.id}
+            key={user.id}
             className={cn(
               "px-4 py-3 cursor-pointer teams-transition",
-              selectedGroup === group.name
+              selectedUser?.id === user.id
                 ? "bg-teams-hover"
                 : "hover:bg-teams-hover"
             )}
           >
             <div className="flex items-start gap-3">
-              <div className="flex-1 min-w-0" onClick={() => handleGroupClick(group)}>
+              <div
+                className="flex-1 min-w-0"
+                onClick={() => handleUserClick(user)}
+              >
                 <div className="flex justify-between items-center">
                   <h3 className={cn("text-sm font-medium truncate")}>
-                    {group.name}
+                    {user.firstName + " " + user.lastName}
                   </h3>
                 </div>
-                <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
-                  {group.questions.length} Questions
+                <p
+                  className={cn("text-xs text-muted-foreground truncate mt-1")}
+                >
+                  {user.email}
                 </p>
               </div>
-              <button
+              {/* <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleEditClick(group);
+                  handleEditClick({
+                    id: user.id,
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    email: user.email,
+                    canAccess: user.canAccess,
+                    roles: user.roles.map((role) => ({ roleId: role.id })),
+                  });
                 }}
                 className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
               >
                 <Pencil className="w-4 h-4 text-muted-foreground" />
-              </button>
+              </button> */}
             </div>
           </div>
         ))}
@@ -126,7 +167,9 @@ export default function UserList({
       {showAddForm && (
         <AddUserForm
           onClose={() => setShowAddForm(false)}
-          onSubmit={handleAddGroup}
+          onSubmit={handleAddUser}
+          fetchRoles={fetchRoles}
+          isLoading={isLoading}
         />
       )}
     </div>
