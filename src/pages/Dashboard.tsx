@@ -45,9 +45,9 @@ import CompanyView from "@/components/company/CompanyView";
 import CompanyDetailsPanel from "@/components/company/CompanyDetailsPanel";
 import GroupList from "@/components/groups/GroupList";
 import GroupView from "@/components/groups/GroupView";
-import { GroupDetailView } from "@/components/groups/GroupDetailView"; // Import GroupDetailView
+import { GroupDetailView } from "@/components/groups/GroupDetailView";
 import KnowledgeList from "@/components/knowledge/KnowledgeList";
-import { KnowledgeDetailView } from "@/components/knowledge/KnowledgeDetailView"; // Import KnowledgeDetailView
+import { KnowledgeDetailView } from "@/components/knowledge/KnowledgeDetailView";
 import BattleCardTemplateView from "@/components/battleCardTemplate/BattleCardTemplateView";
 import BattleCardTemplateEdit from "@/components/battleCardTemplate/BattleCardTemplateEdit";
 import BattleCardTemplateList from "@/components/battleCardTemplate/BattleCardTemplateList";
@@ -55,13 +55,14 @@ import { ManageBattleCardList } from "@/components/manageBattleCards/ManageBattl
 import { AddManageBattleCardView } from "@/components/manageBattleCards/AddManageBattleCardView";
 import { ManageBattleCardView } from "@/components/manageBattleCards/ManageBattleCardView";
 import BattleCardList from "@/components/battleCards/battleCardList";
-import { BattleCardView } from "@/components/battleCards/battleCardView"; // Import BattleCardView
+import { BattleCardView } from "@/components/battleCards/battleCardView";
 import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
 import { PlaybookList } from "@/components/playbooks/PlaybookList";
 import { AskVivi } from "@/components/askVivi/AskVivi";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
+import RoleList from "@/components/roleManagement/RoleList";
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -73,6 +74,7 @@ const Dashboard = () => {
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
     null
   );
+  const [selectedRole, setSelectedRole] = useState<string>("");
   const [selectedBattleCardTemplate, setSelectedBattleCardTemplate] =
     useState<BattleCardTemplateModel | null>(null);
   const [selectedManageBattleCard, setSelectedManageBattleCard] =
@@ -136,6 +138,7 @@ const Dashboard = () => {
   >(null);
   const [selectedItemName, setSelectedItemName] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
+  const [loadingRoleAction, setLoadingRoleAction] = useState<string | null>(null);
 
   useEffect(() => {
     const token = localStorage.getItem("authToken");
@@ -165,6 +168,9 @@ const Dashboard = () => {
     } else if (selectedMenu === "meetings") {
       fetchPlaybooks();
       fetchMeetings();
+    } else if (selectedMenu === "roles") {
+      fetchRoles();
+      fetchFeaturesAndPermissions();
     }
   }, [selectedMenu]);
 
@@ -294,6 +300,109 @@ const Dashboard = () => {
     }
   };
 
+  const handleAddRole = async (roleData: {
+    name: string;
+    description: string;
+    showSequence: number;
+    featurePermissions: {
+      featureId: string;
+      permissions: string[];
+    }[];
+  }) => {
+    setLoadingRoleAction("create");
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/F20F055F`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify(roleData),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      await fetchRoles();
+      setNotification("Role created successfully");
+      setTimeout(() => setNotification(null), 3000);
+    } catch (error) {
+      console.error("Error creating role:", error);
+      setNotification("Failed to create role. Please try again.");
+      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setLoadingRoleAction(null);
+    }
+  };
+
+  const handleEditRole = async (roleData: RoleResponseModel) => {
+    setLoadingRoleAction("edit");
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/F20F055F/${roleData.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify(roleData),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      await fetchRoles();
+      setNotification("Role updated successfully");
+      setTimeout(() => setNotification(null), 3000);
+    } catch (error) {
+      console.error("Error updating role:", error);
+      setNotification("Failed to update role. Please try again.");
+      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setLoadingRoleAction(null);
+    }
+  };
+
+  const handleDeleteRole = async (roleId: string) => {
+    setLoadingRoleAction("delete");
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/F20F055F/${roleId}`, {
+        method: "DELETE",
+        headers: {
+          authToken: token || "",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      await fetchRoles();
+      setNotification("Role deleted successfully");
+      setTimeout(() => setNotification(null), 3000);
+    } catch (error) {
+      console.error("Error deleting role:", error);
+      setNotification("Failed to delete role. Please try again.");
+      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setLoadingRoleAction(null);
+    }
+  };
+
+  const handleRoleClick = (role: RoleResponseModel) => {
+    setSelectedRole(role.name);
+    setSelectedSecondaryItem("details");
+  };
+
+  const handleEditRoleClick = (role: RoleResponseModel) => {
+    setSelectedRole(role.name);
+    setSelectedSecondaryItem("edit");
+  };
+
   const fetchCompanyData = async (website: string) => {
     try {
       // Fetch Set A
@@ -413,8 +522,10 @@ const Dashboard = () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
       setFeaturePermissions(data || []);
+      return data;
     } catch (error) {
       console.error("Error fetching features:", error);
+      return [];
     }
   };
 
@@ -1168,6 +1279,39 @@ const Dashboard = () => {
             />
             {showDetailsPanel && <CompanyDetailsPanel />}
           </>
+        ) : selectedMenu === "roles" ? (
+          <>
+            <RoleList
+              roles={roles.map((role) => ({
+                id: role.id,
+                name: role.name,
+                description: role.description,
+                showSequence: role.showSequence,
+                featurePermissions: role.roleFeatureModels.map((fm) => ({
+                  id: fm.featureId,
+                  featureId: fm.featureId,
+                  canRead: fm.roleFeaturePermissionModels.some(pm => pm.permissionName === "Read"),
+                  canCreate: fm.roleFeaturePermissionModels.some(pm => pm.permissionName === "Create"),
+                  canUpdate: fm.roleFeaturePermissionModels.some(pm => pm.permissionName === "Update"),
+                  canDelete: fm.roleFeaturePermissionModels.some(pm => pm.permissionName === "Delete")
+                }))
+              }))}
+              selectedMenu={selectedMenu}
+              selectedRole={selectedRole}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleRoleClick={(role) =>
+                handleRoleClick(roles.find((r) => r.id === role.id)!)
+              }
+              handleEditClick={(role) =>
+                handleEditRoleClick(roles.find((r) => r.id === role.id)!)
+              }
+              onAddRole={handleAddRole}
+              onDeleteRole={handleDeleteRole}
+              fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
+              features={featurePermissions}
+              loadingAction={loadingRoleAction}
+            />
+          </>
         ) : selectedMenu === "groups" ? (
           <>
             <GroupList
@@ -1262,10 +1406,10 @@ const Dashboard = () => {
               handleManageBattleCardClick={handleManageBattleCardClick}
               handleEditClick={handleEditManageBattleCard}
               onAddBattleCard={handleAddBattleCard}
-              templates={battleCardTemplates.map(template => ({
+              templates={battleCardTemplates.map((template) => ({
                 templateId: template.id,
                 templateName: template.templateName,
-                content: ""
+                content: "",
               }))}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
@@ -1276,10 +1420,10 @@ const Dashboard = () => {
                   setSelectedSecondaryItem("details");
                 }}
                 onCancel={() => setSelectedSecondaryItem(null)}
-                templates={battleCardTemplates.map(template => ({
+                templates={battleCardTemplates.map((template) => ({
                   templateId: template.id,
                   templateName: template.templateName,
-                  content: ""
+                  content: "",
                 }))}
               />
             )}

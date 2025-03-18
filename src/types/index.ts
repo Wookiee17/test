@@ -47,6 +47,15 @@ export interface KnowledgeGroup {
   documentationUrl?: string;
 }
 
+export type UserModel = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  canAccessTheApp: boolean;
+  isActive: boolean;
+  isDemoUser: boolean;
+};
+
 // Core Types
 export type User = {
   id: string;
