@@ -39,6 +39,7 @@ import {
   SampleTemplateModel,
   TemplateContentReturnModel,
   User,
+  RoleFeatureModel, // Import RoleFeatureModel
 } from "@/types";
 import CompanyList from "@/components/company/CompanyList";
 import CompanyView from "@/components/company/CompanyView";
@@ -63,6 +64,8 @@ import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
 import RoleList from "@/components/roleManagement/RoleList";
+import RoleDetailView from "@/components/roleManagement/RoleDetailView"; // Import RoleDetailView
+import EditRoleForm from "@/components/roleManagement/EditRoleForm"; // Import EditRoleForm
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -85,7 +88,8 @@ const Dashboard = () => {
     useState<MeetingModel | null>(null);
   const [selectedKnowledgeGroup, setSelectedKnowledgeGroup] =
     useState<KnowledgeGroupQuestionModel | null>(null);
-  const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookModel | null>(null);
+  const [selectedPlaybook, setSelectedPlaybook] =
+    useState<PlaybookModel | null>(null);
   // const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [groups, setGroups] = useState<GroupQuestionModel[]>([]);
@@ -95,18 +99,14 @@ const Dashboard = () => {
   const [battleCardTemplates, setBattleCardTemplates] = useState<
     BattleCardTemplateModel[]
   >([]);
-  const [manageBattleCards, setManageBattleCards] = useState<
-    BattleCardModel[]
-  >([]);
-  const [managePlaybooks, setManagePlaybooks] = useState<
-    PlaybookModel[]
-  >([]);
+  const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>(
+    []
+  );
+  const [managePlaybooks, setManagePlaybooks] = useState<PlaybookModel[]>([]);
   const [manageSampleTemplates, setManageSampleTemplates] = useState<
     SampleTemplateModel[]
   >([]);
-  const [manageMeetings, setManageMeetings] = useState<
-    MeetingModel[]
-  >([]);
+  const [manageMeetings, setManageMeetings] = useState<MeetingModel[]>([]);
   const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
   const [companyApiResponse, setCompanyApiResponse] =
     useState<CompanyApiResponse | null>(null);
@@ -138,7 +138,10 @@ const Dashboard = () => {
   >(null);
   const [selectedItemName, setSelectedItemName] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [loadingRoleAction, setLoadingRoleAction] = useState<string | null>(null);
+  const [loadingRoleAction, setLoadingRoleAction] = useState<string | null>(
+    null
+  );
+  const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] = useState<RoleFeatureModel[]>([]);
 
   useEffect(() => {
     const token = localStorage.getItem("authToken");
@@ -174,6 +177,14 @@ const Dashboard = () => {
     }
   }, [selectedMenu]);
 
+  useEffect(() => {
+    const fetchData = async () => {
+      const permissions = await fetchFeaturesAndPermissions();
+      setFetchFeaturesAndPermissionsData(permissions);
+    };
+    fetchData();
+  }, []);
+
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
     console.log("Toggling details panel");
     setShowDetailsPanel(!showDetailsPanel);
@@ -198,23 +209,17 @@ const Dashboard = () => {
     setSelectedSecondaryItem("details");
   };
 
-  const handleManageBattleCardClick = (
-    battleCard: BattleCardModel
-  ) => {
+  const handleManageBattleCardClick = (battleCard: BattleCardModel) => {
     setSelectedManageBattleCard(battleCard);
     setSelectedSecondaryItem("details");
   };
 
-  const handleManagePlaybookClick = (
-    playbook: PlaybookModel
-  ) => {
+  const handleManagePlaybookClick = (playbook: PlaybookModel) => {
     setSelectedManagePlaybook(playbook);
     setSelectedSecondaryItem("details");
   };
 
-  const handleManageMeetingClick = (
-    meeting: MeetingModel
-  ) => {
+  const handleManageMeetingClick = (meeting: MeetingModel) => {
     setSelectedManageMeeting(meeting);
     setSelectedSecondaryItem("details");
   };
@@ -241,16 +246,12 @@ const Dashboard = () => {
     setSelectedSecondaryItem("edit");
   };
 
-  const handleEditManageBattleCard = (
-    battleCard: BattleCardModel
-  ) => {
+  const handleEditManageBattleCard = (battleCard: BattleCardModel) => {
     setSelectedManageBattleCard(battleCard);
     setSelectedSecondaryItem("edit");
   };
 
-  const handleEditManagePlaybook = (
-    playbook: PlaybookModel
-  ) => {
+  const handleEditManagePlaybook = (playbook: PlaybookModel) => {
     setSelectedManagePlaybook(playbook);
     setSelectedSecondaryItem("edit");
   };
@@ -304,15 +305,23 @@ const Dashboard = () => {
     name: string;
     description: string;
     showSequence: number;
-    featurePermissions: {
+    isActive: boolean;
+    roleFeatureModels: {
       featureId: string;
-      permissions: string[];
+      featureName: string;
+      roleFeaturePermissionModels: {
+        featureId: string;
+        featureName: string;
+        permissionId: string;
+        permissionName: string;
+      }[];
     }[];
   }) => {
     setLoadingRoleAction("create");
     try {
+      console.log(roleData);  
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/F20F055F`, {
+      const response = await fetch(`${API_BASE_URL}/BA036C5F`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -321,10 +330,8 @@ const Dashboard = () => {
         body: JSON.stringify(roleData),
       });
 
-      if (!response.ok) {
+      if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
       await fetchRoles();
       setNotification("Role created successfully");
       setTimeout(() => setNotification(null), 3000);
@@ -341,7 +348,7 @@ const Dashboard = () => {
     setLoadingRoleAction("edit");
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/F20F055F/${roleData.id}`, {
+      const response = await fetch(`${API_BASE_URL}/F751ABF0/${roleData.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -350,10 +357,8 @@ const Dashboard = () => {
         body: JSON.stringify(roleData),
       });
 
-      if (!response.ok) {
+      if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
       await fetchRoles();
       setNotification("Role updated successfully");
       setTimeout(() => setNotification(null), 3000);
@@ -370,17 +375,17 @@ const Dashboard = () => {
     setLoadingRoleAction("delete");
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/F20F055F/${roleId}`, {
+      const response = await fetch(`${API_BASE_URL}/39F6510D/${roleId}`, {
         method: "DELETE",
         headers: {
           authToken: token || "",
         },
       });
 
-      if (!response.ok) {
+      if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
+      // const data = await response.json();
+      // console.log(data);
       await fetchRoles();
       setNotification("Role deleted successfully");
       setTimeout(() => setNotification(null), 3000);
@@ -396,9 +401,11 @@ const Dashboard = () => {
   const handleRoleClick = (role: RoleResponseModel) => {
     setSelectedRole(role.name);
     setSelectedSecondaryItem("details");
+    // Navigate to RoleDetailView
   };
 
   const handleEditRoleClick = (role: RoleResponseModel) => {
+    console.log(role);
     setSelectedRole(role.name);
     setSelectedSecondaryItem("edit");
   };
@@ -709,48 +716,50 @@ const Dashboard = () => {
           meetingName: "Sales Team Weekly Sync",
           startTime: "2025-03-13T14:00:00",
           endTime: "2025-03-13T15:00:00",
-          description: "Weekly sync to discuss sales pipeline, targets, and upcoming opportunities",
+          description:
+            "Weekly sync to discuss sales pipeline, targets, and upcoming opportunities",
           attendees: [
             {
               attendeeId: "1",
               attendeeName: "John Doe",
               attendeeEmail: "john.doe@example.com",
-              attendeeRole: "Sales Manager"
+              attendeeRole: "Sales Manager",
             },
             {
               attendeeId: "2",
               attendeeName: "Jane Smith",
               attendeeEmail: "jane.smith@example.com",
-              attendeeRole: "Account Executive"
+              attendeeRole: "Account Executive",
             },
             {
               attendeeId: "3",
               attendeeName: "Mike Johnson",
               attendeeEmail: "mike.j@example.com",
-              attendeeRole: "Sales Representative"
-            }
-          ]
+              attendeeRole: "Sales Representative",
+            },
+          ],
         },
         {
           meetingId: "2",
           meetingName: "Client Presentation: ABC Corp",
           startTime: "2025-03-14T11:30:00",
           endTime: "2025-03-14T12:30:00",
-          description: "Product demo and solution presentation for ABC Corp's executive team",
+          description:
+            "Product demo and solution presentation for ABC Corp's executive team",
           attendees: [
             {
               attendeeId: "4",
               attendeeName: "Sarah Williams",
               attendeeEmail: "sarah.w@example.com",
-              attendeeRole: "Product Specialist"
+              attendeeRole: "Product Specialist",
             },
             {
               attendeeId: "5",
               attendeeName: "Alex Chen",
               attendeeEmail: "alex.c@example.com",
-              attendeeRole: "Solution Architect"
-            }
-          ]
+              attendeeRole: "Solution Architect",
+            },
+          ],
         },
         {
           meetingId: "3",
@@ -763,45 +772,46 @@ const Dashboard = () => {
               attendeeId: "6",
               attendeeName: "Emily Brown",
               attendeeEmail: "emily.b@example.com",
-              attendeeRole: "HR Manager"
+              attendeeRole: "HR Manager",
             },
             {
               attendeeId: "7",
               attendeeName: "David Wilson",
               attendeeEmail: "david.w@example.com",
-              attendeeRole: "Department Head"
-            }
-          ]
+              attendeeRole: "Department Head",
+            },
+          ],
         },
         {
           meetingId: "4",
           meetingName: "Product Roadmap Planning",
           startTime: "2025-03-16T10:00:00",
           endTime: "2025-03-16T11:30:00",
-          description: "Strategic planning session for Q2 product features and releases",
+          description:
+            "Strategic planning session for Q2 product features and releases",
           attendees: [
             {
               attendeeId: "8",
               attendeeName: "Rachel Green",
               attendeeEmail: "rachel.g@example.com",
-              attendeeRole: "Product Manager"
+              attendeeRole: "Product Manager",
             },
             {
               attendeeId: "9",
               attendeeName: "Tom Harris",
               attendeeEmail: "tom.h@example.com",
-              attendeeRole: "Tech Lead"
+              attendeeRole: "Tech Lead",
             },
             {
               attendeeId: "10",
               attendeeName: "Lisa Wong",
               attendeeEmail: "lisa.w@example.com",
-              attendeeRole: "UX Designer"
-            }
-          ]
-        }
+              attendeeRole: "UX Designer",
+            },
+          ],
+        },
       ];
-    
+
       const data: MeetingModel[] = await dummyMeetings;
       setManageMeetings(data);
     } catch (error) {
@@ -872,7 +882,7 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem("authToken");
       if (!token) {
-        throw new Error('No auth token found');
+        throw new Error("No auth token found");
       }
 
       const response = await fetch(`${API_BASE_URL}/${GetMenuItems}`, {
@@ -884,9 +894,9 @@ const Dashboard = () => {
       });
 
       if (response.status === 401) {
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('orgId');
-        window.location.href = '/auth/login';
+        localStorage.removeItem("authToken");
+        localStorage.removeItem("orgId");
+        window.location.href = "/auth/login";
         return;
       }
 
@@ -1033,10 +1043,7 @@ const Dashboard = () => {
         showSequence: battleCardData.showSequence,
         templateContentReturnModels: battleCardData.templateContentReturnModels,
       };
-      setManageBattleCards((prevCards) => [
-        ...prevCards,
-        newBattleCard,
-      ]);
+      setManageBattleCards((prevCards) => [...prevCards, newBattleCard]);
     } catch (error) {
       console.error("Error creating battle card:", error);
     }
@@ -1062,14 +1069,17 @@ const Dashboard = () => {
         })),
       };
 
-      const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.SAVE_PLAYBOOK}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          authToken: token || "",
-        },
-        body: JSON.stringify(payload),
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/${API_ENDPOINTS.SAVE_PLAYBOOK}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: token || "",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -1130,9 +1140,7 @@ const Dashboard = () => {
     }
   };
 
-  const handleUpdateManageBattleCard = async (
-    updatedCard: BattleCardModel
-  ) => {
+  const handleUpdateManageBattleCard = async (updatedCard: BattleCardModel) => {
     try {
       console.log(updatedCard);
       const response = await fetch(
@@ -1170,20 +1178,25 @@ const Dashboard = () => {
 
   const handleDeleteBattleCard = async (battleCard: BattleCardModel) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/8CE8759A/${battleCard.id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          authToken: localStorage.getItem("authToken") || "",
-        },
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/8CE8759A/${battleCard.id}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+        }
+      );
 
       if (!response.ok) {
         throw new Error("Failed to delete battle card");
       }
 
       // Remove the deleted battle card from state
-      setManageBattleCards(manageBattleCards.filter(card => card.id !== battleCard.id));
+      setManageBattleCards(
+        manageBattleCards.filter((card) => card.id !== battleCard.id)
+      );
       setSelectedManageBattleCard(null);
       setSelectedSecondaryItem(null);
     } catch (error) {
@@ -1208,14 +1221,17 @@ const Dashboard = () => {
         })),
       };
 
-      const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.EDIT_PLAYBOOK}/${playbook.playbookId}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          authToken: token || "",
-        },
-        body: JSON.stringify(payload),
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/${API_ENDPOINTS.EDIT_PLAYBOOK}/${playbook.playbookId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: token || "",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -1290,11 +1306,19 @@ const Dashboard = () => {
                 featurePermissions: role.roleFeatureModels.map((fm) => ({
                   id: fm.featureId,
                   featureId: fm.featureId,
-                  canRead: fm.roleFeaturePermissionModels.some(pm => pm.permissionName === "Read"),
-                  canCreate: fm.roleFeaturePermissionModels.some(pm => pm.permissionName === "Create"),
-                  canUpdate: fm.roleFeaturePermissionModels.some(pm => pm.permissionName === "Update"),
-                  canDelete: fm.roleFeaturePermissionModels.some(pm => pm.permissionName === "Delete")
-                }))
+                  canRead: fm.roleFeaturePermissionModels.some(
+                    (pm) => pm.permissionName === "Read"
+                  ),
+                  canCreate: fm.roleFeaturePermissionModels.some(
+                    (pm) => pm.permissionName === "Create"
+                  ),
+                  canUpdate: fm.roleFeaturePermissionModels.some(
+                    (pm) => pm.permissionName === "Update"
+                  ),
+                  canDelete: fm.roleFeaturePermissionModels.some(
+                    (pm) => pm.permissionName === "Delete"
+                  ),
+                })),
               }))}
               selectedMenu={selectedMenu}
               selectedRole={selectedRole}
@@ -1311,6 +1335,23 @@ const Dashboard = () => {
               features={featurePermissions}
               loadingAction={loadingRoleAction}
             />
+            {selectedSecondaryItem === "details" && (
+              <RoleDetailView
+                role={roles.find((r) => r.name === selectedRole)}
+                onEdit={function (): void {
+                  throw new Error("Function not implemented.");
+                }}
+              />
+            )}
+            {selectedSecondaryItem === "edit" && (
+              <EditRoleForm
+                role={roles.find((r) => r.name === selectedRole)}
+                roleFeatureModels={roles.find((r) => r.name === selectedRole)?.roleFeatureModels || []}
+                fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
+                onSubmit={handleEditRole}
+                onClose={() => setSelectedSecondaryItem(null)}
+              />
+            )}
           </>
         ) : selectedMenu === "groups" ? (
           <>
@@ -1450,14 +1491,12 @@ const Dashboard = () => {
               setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
             {selectedManageBattleCard && (
-              <BattleCardView
-                selectedBattleCard={selectedManageBattleCard}
-              />
+              <BattleCardView selectedBattleCard={selectedManageBattleCard} />
             )}
           </>
         ) : selectedMenu === "playbooks" ? (
           <>
-          <PlaybookList
+            <PlaybookList
               playbooks={managePlaybooks}
               selectedMenu={selectedMenu}
               selectedPlaybook={selectedManagePlaybook}
@@ -1483,20 +1522,20 @@ const Dashboard = () => {
               setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
             <div className="flex flex-1">
-            {selectedManageMeeting && (
-              <MeetingDetail
-                selectedMeeting={selectedManageMeeting}
-                playbooks={managePlaybooks}
-                setSelectedSecondaryItem={setSelectedSecondaryItem}
-                onToggleDetails={toggleDetailsPanel}
-              />
-            )}
-            {showDetailsPanel && (
-              <MeetingPlaybookView 
-                playbook={selectedPlaybook} 
-                onClose={() => setShowDetailsPanel(false)} 
-              />
-            )}
+              {selectedManageMeeting && (
+                <MeetingDetail
+                  selectedMeeting={selectedManageMeeting}
+                  playbooks={managePlaybooks}
+                  setSelectedSecondaryItem={setSelectedSecondaryItem}
+                  onToggleDetails={toggleDetailsPanel}
+                />
+              )}
+              {showDetailsPanel && (
+                <MeetingPlaybookView
+                  playbook={selectedPlaybook}
+                  onClose={() => setShowDetailsPanel(false)}
+                />
+              )}
             </div>
           </>
         ) : (
