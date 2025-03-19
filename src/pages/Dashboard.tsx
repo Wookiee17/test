@@ -76,7 +76,7 @@ import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
 import IntegrationList from "@/components/integrations/IntegrationList";
 import ApiToken from "@/components/integrations/ApiToken";
 import { Provider } from "@/types";
-import UploadForm from "@/components/integrations/uploadForm";
+import UploadForm from "@/components/integrations/UploadForm";
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -119,6 +119,7 @@ const Dashboard = () => {
   const [allIntegrations, setAllIntegrations] = useState<Integration[]>([]);
   const [installedIntegrations, setInstalledIntegrations] = useState<Integration[]>([]);
   const [selectedProviderType, setSelectedProviderType] = useState<string>("");
+  const [editMode, setEditMode] = useState<boolean>(false);
   const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
   const [companyApiResponse, setCompanyApiResponse] = useState<CompanyApiResponse | null>(null);
   const [companyApiResponseB, setCompanyApiResponseB] = useState<CompanyApiResponseSetB | null>(null);
@@ -217,6 +218,14 @@ const Dashboard = () => {
 
   const handleInstallIntegration = async (provider: Provider) => {
     setSelectedProvider(provider);
+    setSelectedSecondaryItem("details");
+    setEditMode(false);
+  };
+
+  const handleEditIntegration = async (provider: Provider) => {
+    setSelectedProvider(provider);
+    setSelectedSecondaryItem("details");
+    setEditMode(true);
   };
 
   const handleApiTokenSubmit = async (apiKey: string, providerId: string) => {
@@ -272,6 +281,8 @@ const Dashboard = () => {
 
   const handleBackToIntegrations = () => {
     setSelectedProvider(null);
+    setSelectedSecondaryItem("details");
+    setEditMode(false);
   };
 
   const handleBattleCardTemplateClick = (
@@ -1599,6 +1610,7 @@ const Dashboard = () => {
                     <ApiToken
                       provider={selectedProvider}
                       onBack={handleBackToIntegrations}
+                      isEditing={editMode}
                       onSubmit={handleApiTokenSubmit}
                     />
                   ) : selectedProvider.authType === 2 ? (
@@ -1606,6 +1618,7 @@ const Dashboard = () => {
                       provider={selectedProvider}
                       onBack={handleBackToIntegrations}
                       onSubmit={handleFileUpload}
+                      isEditing={editMode}
                     />
                   ) : null
                 ) : (
@@ -1614,6 +1627,7 @@ const Dashboard = () => {
                     installedIntegrations={installedIntegrations}
                     selectedProviderType={selectedProviderType}
                     onInstall={handleInstallIntegration}
+                    onEdit={handleEditIntegration}
                   />
                 )}
               </div>

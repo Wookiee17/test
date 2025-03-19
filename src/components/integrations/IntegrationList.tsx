@@ -7,6 +7,7 @@ type IntegrationListProps = {
   installedIntegrations: Integration[];
   selectedProviderType: string | null;
   onInstall?: (provider: Provider) => void;
+  onEdit?: (provider: Provider) => void;
 };
 
 export default function IntegrationList({
@@ -14,6 +15,7 @@ export default function IntegrationList({
   installedIntegrations,
   selectedProviderType,
   onInstall,
+  onEdit,
 }: IntegrationListProps) {
   const filterProviders = (providers: Provider[]) =>
     selectedProviderType && selectedProviderType !== "All integrations"
@@ -49,6 +51,7 @@ export default function IntegrationList({
                   .map((provider) => (
                     <IntegrationCard
                       key={provider.id}
+                      onEdit={onEdit}
                       provider={provider}
                       isInstalled={true}
                       onInstall={onInstall}

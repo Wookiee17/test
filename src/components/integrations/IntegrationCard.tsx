@@ -1,11 +1,12 @@
 import { cn } from "@/lib/utils";
 import { Provider } from "@/types";
-import { Check, CheckCircle } from "lucide-react";
+import { Check, CheckCircle, Settings } from "lucide-react";
 
 interface IntegrationCardProps {
   provider: Provider;
   isInstalled: boolean;
   onInstall?: (provider: Provider) => void;
+  onEdit?: (provider: Provider) => void;
   className?: string;
 }
 
@@ -13,6 +14,7 @@ export default function IntegrationCard({
   provider,
   isInstalled,
   onInstall,
+  onEdit,
   className,
 }: IntegrationCardProps) {
   const getPillColor = (providerTypeName: string) => {
@@ -36,12 +38,19 @@ export default function IntegrationCard({
         className
       )}
     >
-      {/* Installed Badge */}
-      {isInstalled && (
-        <div className="absolute top-4 right-4">
-          <CheckCircle className="w-5 h-5 text-green-500" />
-        </div>
-      )}
+      {/* Installed Badge and Edit Button */}
+      <div className="absolute top-4 right-4 flex items-center gap-2">
+        {isInstalled && <CheckCircle className="w-5 h-5 text-green-500" />}
+        {isInstalled && onEdit && (
+          <button
+            onClick={() => onEdit(provider)}
+            className="p-1.5 rounded-md hover:bg-teams-hover teams-transition group"
+            title="Edit Integration"
+          >
+            <Settings className="w-5 h-5 text-muted-foreground group-hover:text-foreground" />
+          </button>
+        )}
+      </div>
 
       {/* Header */}
       <div className="flex items-start gap-4">

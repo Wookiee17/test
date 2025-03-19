@@ -6,9 +6,10 @@ interface ApiTokenProps {
   provider: Provider;
   onBack: () => void;
   onSubmit: (apiKey: string, providerId: string) => void;
+  isEditing?: boolean;
 }
 
-export default function ApiToken({ provider, onBack, onSubmit }: ApiTokenProps) {
+export default function ApiToken({ provider, onBack, onSubmit, isEditing = false }: ApiTokenProps) {
   const [apiKey, setApiKey] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -18,7 +19,7 @@ export default function ApiToken({ provider, onBack, onSubmit }: ApiTokenProps) 
 
   return (
     <div className="flex flex-col h-full">
-      <IntegrationHeader title={`Configure ${provider.name}`} onBack={onBack} />
+      <IntegrationHeader title={`${isEditing ? 'Edit' : 'Configure'} ${provider.name}`} onBack={onBack} />
 
       <div className="flex-1 p-6">
         <form onSubmit={handleSubmit} className="max-w-2xl mx-auto space-y-6">

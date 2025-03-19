@@ -8,9 +8,10 @@ interface UploadFormProps {
   provider: Provider;
   onBack: () => void;
   onSubmit: (file: File) => void;
+  isEditing?: boolean;
 }
 
-export default function UploadForm({ provider, onBack, onSubmit }: UploadFormProps) {
+export default function UploadForm({ provider, onBack, onSubmit, isEditing = false }: UploadFormProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -38,7 +39,7 @@ export default function UploadForm({ provider, onBack, onSubmit }: UploadFormPro
 
   return (
     <div className="flex flex-col h-full">
-      <IntegrationHeader title={`Configure ${provider.name}`} onBack={onBack} />
+      <IntegrationHeader title={`${isEditing ? 'Edit' : 'Configure'} ${provider.name}`} onBack={onBack} />
 
       <div className="flex-1 p-6">
         <form onSubmit={handleSubmit} className="max-w-2xl mx-auto space-y-6">
