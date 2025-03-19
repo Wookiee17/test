@@ -1,18 +1,11 @@
 import {
-  Activity,
   MessageSquare,
   Users,
   Handshake,
   BookCheck,
-  Calendar,
-  Phone,
-  Cloud,
-  FileText,
-  MoreVertical,
   CalendarPlus2,
   Cable,
   Logs,
-  Grid,
   Info,
   Receipt,
   FileUser,
@@ -20,8 +13,8 @@ import {
   MonitorPlay,
   Group,
   Swords,
-  Bot,
-} from "lucide-react";
+  UserRoundCog,
+  Bot} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MenuItem } from "@/types";
 import viviLogo from "@/assets/vivi-logo.png";
@@ -49,6 +42,7 @@ const iconMap = {
   Groups: Group,
   Questions: MessageSquare,
   "Ask Vivi": Bot,
+  Roles: UserRoundCog
 };
 
 interface SidebarItemProps {

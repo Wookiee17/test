@@ -8,7 +8,7 @@ export const API_BASE_URL = 'https://4d93dee3.1pageplus.com';
 export const GoLang_API_BASE_URL = 'https://09459418.1pageplus.com/api/v1';
 export const GoLang_API_BASE_URL2 = 'https://cfddb2e8.1pageplus.com';
 
-export const GetMenuItems = 'FB580045';
+export const GetMenuItems = '9777BE8E';
 export const GetUsers = '9C3189E6';
 export const GetRoles = 'F20F055F';
 export const GetFeatures = 'FB580045';
