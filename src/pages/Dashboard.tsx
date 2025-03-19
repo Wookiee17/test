@@ -346,13 +346,14 @@ const Dashboard = () => {
     setLoadingRoleAction('update');
     try {
       const token = localStorage.getItem('authToken');
-      const response = await fetch(`${API_BASE_URL}/BA036C5F/${roleData.id}`, {
+      const response = await fetch(`${API_BASE_URL}/F751ABF0/${roleData.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           authToken: token || '',
         },
         body: JSON.stringify({
+          id: roleData.id,
           name: roleData.name,
           description: roleData.description,
           showSequence: roleData.showSequence,
