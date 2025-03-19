@@ -144,6 +144,25 @@ export type Integration = {
   providers: Provider[];
 };
 
+export type CustomerPayload = {
+  name: string;
+  email: string;
+  phone: string;
+};
+
+export type GetCustomerModel = {
+  id: string;
+  orgId: string;
+  name: string;
+  email: string;
+  domain: string;
+  phone: string;
+  isPaid: boolean;
+  createdDate: string;
+  modifiedDate: string;
+  isActive: boolean;
+};
+
 export type RoleResponseModel = {
   id?: string;
   name: string;

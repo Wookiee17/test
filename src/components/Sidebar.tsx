@@ -14,6 +14,7 @@ import {
   Group,
   Swords,
   UserRoundCog,
+  SlidersVertical,
   Bot} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MenuItem } from "@/types";
@@ -42,7 +43,8 @@ const iconMap = {
   Groups: Group,
   Questions: MessageSquare,
   "Ask Vivi": Bot,
-  Roles: UserRoundCog
+  Roles: UserRoundCog,
+  Features: SlidersVertical
 };
 
 interface SidebarItemProps {
