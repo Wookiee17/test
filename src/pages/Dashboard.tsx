@@ -72,6 +72,9 @@ import EditUserForm from "@/components/userManagement/EditUserForm";
 import CustomerList from "@/components/customer/CustomerList";
 import CustomerDetailView from "@/components/customer/CustomerDetailView";
 import CustomerView from "@/components/customer/CustomerView";
+import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
+import IntegrationList from "@/components/integrations/IntegrationList";
+import { Provider } from "@/types";
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -164,6 +167,8 @@ const Dashboard = () => {
       fetchUsers();
     } else if (selectedMenu === "customers") {
       fetchCustomers();
+    } else if (selectedMenu === "integrations") {
+      fetchIntegrations();
     }
   }, [selectedMenu]);
 
@@ -199,6 +204,16 @@ const Dashboard = () => {
     console.log(user);
     setSelectedUser(user);
     setSelectedSecondaryItem("details");
+  };
+
+  const handleProviderTypeClick = (providerType: string) => {
+    setSelectedProviderType(providerType);
+    setSelectedSecondaryItem("details");
+  };
+
+  const handleInstallIntegration = async (provider: Provider) => {
+    // TODO: Implement integration installation
+    console.log("Installing provider:", provider);
   };
 
   const handleBattleCardTemplateClick = (
@@ -944,7 +959,6 @@ const Dashboard = () => {
       const allResponse = await fetch(`${API_BASE_URL}/${GetIntegrations}`, {
         method: "GET",
         headers: {
-          Authorization: "Bearer your-token-here",
           "Content-Type": "application/json",
         },
       });
@@ -1509,6 +1523,22 @@ const Dashboard = () => {
                 fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
                 onSubmit={handleEditRole}
                 onClose={() => setSelectedSecondaryItem(null)}
+              />
+            )}
+          </>
+        ) : selectedMenu === "integrations" ? (
+          <>
+            <IntegrationTypeList
+              integrations={allIntegrations}
+              selectedProviderType={selectedProviderType}
+              onSelectProviderType={handleProviderTypeClick}
+            />
+            {selectedSecondaryItem === "details" && (
+              <IntegrationList
+                allIntegrations={allIntegrations}
+                installedIntegrations={installedIntegrations}
+                selectedProviderType={selectedProviderType}
+                onInstall={handleInstallIntegration}
               />
             )}
           </>
