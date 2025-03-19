@@ -1460,15 +1460,15 @@ const Dashboard = () => {
               fetchRoles={fetchRoles}
               isLoading={!!loadingRoleAction}
             />
-            {selectedSecondaryItem === "details" && (
+            {selectedSecondaryItem === "details" && selectedUser && (
               <UserDetailView
-                user={users?.find((u) => u.id === selectedUser.id)}
+                user={users?.find((u) => u.id === selectedUser.id) || selectedUser}
                 onEdit={() => setSelectedSecondaryItem("edit")}
               />
             )}
             {selectedSecondaryItem === "edit" && selectedUser && (
               <EditUserForm
-                user={users.find((u) => u.id === selectedUser.id) || selectedUser}
+                user={users?.find((u) => u.id === selectedUser.id) || selectedUser}
                 fetchRoles={fetchRoles}
                 onSubmit={handleEditUser}
                 onClose={() => setSelectedSecondaryItem(null)}
