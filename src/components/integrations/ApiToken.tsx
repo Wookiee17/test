@@ -5,7 +5,7 @@ import IntegrationHeader from "./IntegrationHeader";
 interface ApiTokenProps {
   provider: Provider;
   onBack: () => void;
-  onSubmit: (apiKey: string) => void;
+  onSubmit: (apiKey: string, providerId: string) => void;
 }
 
 export default function ApiToken({ provider, onBack, onSubmit }: ApiTokenProps) {
@@ -13,7 +13,7 @@ export default function ApiToken({ provider, onBack, onSubmit }: ApiTokenProps) 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(apiKey);
+    onSubmit(apiKey, provider.id);
   };
 
   return (

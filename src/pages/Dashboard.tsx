@@ -219,16 +219,55 @@ const Dashboard = () => {
     setSelectedProvider(provider);
   };
 
-  const handleApiTokenSubmit = async (apiKey: string) => {
+  const handleApiTokenSubmit = async (apiKey: string, providerId: string) => {
     // TODO: Implement API token submission
+    try {
+      const token = localStorage.getItem("authToken");
+        const response = await fetch(`${API_BASE_URL}/3D1F9913`, {
+            method: "POST",
+            headers: {
+                authToken: token || "",
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                providerId,
+                apiKey,
+            }),
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+        }
+    } catch (error) {
+        console.error("Error submitting API key:", error);
+    }
     console.log("Submitting API key:", apiKey);
     setSelectedProvider(null);
   };
 
   const handleFileUpload = async (file: File) => {
     // TODO: Implement file upload
-    console.log("Uploading file:", file);
-    setSelectedProvider(null);
+    try {
+      const formData = new FormData();
+        formData.append("file", file);
+        formData.append("providerId", selectedProvider?.id || "");
+        
+      const token = localStorage.getItem("authToken");
+        const response = await fetch(`${API_BASE_URL}/CFDAF79E`, {
+            method: "POST",
+            headers: { authToken: token || "" },
+            body: formData,
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+        }
+        setSelectedProvider(null);
+    } catch (error) {
+        console.error("Error uploading file:", error);
+    }
   };
 
   const handleBackToIntegrations = () => {
@@ -1000,6 +1039,7 @@ const Dashboard = () => {
       if (!installedResponse.ok)
         throw new Error(`HTTP error! status: ${installedResponse.status}`);
       const installedData: Integration[] = await installedResponse.json();
+      console.log(installedData);
       setInstalledIntegrations(installedData);
 
       setSelectedProviderType(null);
