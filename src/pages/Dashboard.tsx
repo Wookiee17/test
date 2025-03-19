@@ -15,7 +15,7 @@ import {
   GetUsers,
   GoLang_API_BASE_URL,
 } from "@/lib/utils";
-import { API_ENDPOINTS, MeetingModel } from "@/types";
+import { API_ENDPOINTS, GetCustomerModel, MeetingModel } from "@/types";
 // import { useRouter } from "next/navigation";
 import {
   BattleCardModel,
@@ -69,6 +69,9 @@ import EditRoleForm from "@/components/roleManagement/EditRoleForm"; // Import E
 import UserList from "@/components/userManagement/UserList";
 import UserDetailView from "@/components/userManagement/UserDetailView";
 import EditUserForm from "@/components/userManagement/EditUserForm";
+import CustomerList from "@/components/customer/CustomerList";
+import CustomerDetailView from "@/components/customer/CustomerDetailView";
+import CustomerView from "@/components/customer/CustomerView";
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -81,6 +84,7 @@ const Dashboard = () => {
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
     null
   );
+  const [selectedCustomer, setSelectedCustomer] = useState<GetCustomerModel | null>(null);
   const [selectedRole, setSelectedRole] = useState<RoleResponseModel | null>(null);
   const [selectedBattleCardTemplate, setSelectedBattleCardTemplate] =
     useState<BattleCardTemplateModel | null>(null);
@@ -98,6 +102,7 @@ const Dashboard = () => {
   const [features, setFeatures] = useState<Feature[]>([]);
   const [featurePermissions, setFeaturePermissions] = useState<FeatureWithPermission[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  const [customers, setCustomers] = useState<GetCustomerModel[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [knowledgeGroups, setKnowledgeGroups] = useState<KnowledgeGroupQuestionModel[]>([]);
   const [battleCardTemplates, setBattleCardTemplates] = useState<BattleCardTemplateModel[]>([]);
@@ -157,6 +162,8 @@ const Dashboard = () => {
     } else if (selectedMenu === "users") {
       fetchRoles();
       fetchUsers();
+    } else if (selectedMenu === "customers") {
+      fetchCustomers();
     }
   }, [selectedMenu]);
 
@@ -179,6 +186,12 @@ const Dashboard = () => {
   const handleGroupClick = (group: GroupQuestionModel) => {
     console.log(group);
     setSelectedGroup(group);
+    setSelectedSecondaryItem("details");
+  };
+
+  const handleCustomerClick = (customer: GetCustomerModel) => {
+    console.log(customer);
+    setSelectedCustomer(customer);
     setSelectedSecondaryItem("details");
   };
 
@@ -224,6 +237,12 @@ const Dashboard = () => {
   const handleEditGroup = (group: GroupQuestionModel) => {
     setSelectedGroup(group);
     // Navigate to GroupView for editing
+    setSelectedSecondaryItem("edit");
+  };
+
+  const handleEditCustomer = (customer: GetCustomerModel) => {
+    setSelectedCustomer(customer);
+    // Navigate to CustomerView for editing
     setSelectedSecondaryItem("edit");
   };
 
@@ -611,6 +630,19 @@ const Dashboard = () => {
       });
       const data = await response.json();
       setUsers(data);
+    } catch (error) {
+      console.error("Error fetching roles:", error);
+    }
+  };
+
+  const fetchCustomers = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/839058B0`, {
+        headers: { authToken: token || "" },
+      });
+      const data = await response.json();
+      setCustomers(data);
     } catch (error) {
       console.error("Error fetching roles:", error);
     }
@@ -1034,6 +1066,39 @@ const Dashboard = () => {
       setGroups((prevGroups) => [...prevGroups, newGroup]);
     } catch (error) {
       console.error("Error creating group:", error);
+    }
+  };
+
+  const handleAddCustomer = async (customerData: {
+    name: string;
+    email: string;
+    phone: string;
+  }) => {
+    try {
+      const utcNow = new Date("2025-03-08T07:22:32Z").toISOString(); // Converting local time to UTC
+      const response = await fetch(`${API_BASE_URL}/8AFDD50C`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+        body: JSON.stringify({
+          Id: "00000000-0000-0000-0000-000000000000",
+          Name: customerData.name,
+          Email: customerData.email,
+          Phone: customerData.phone,
+          CreatedDate: utcNow,
+          ModifiedDate: utcNow,
+          IsActive: true,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create customer");
+      }
+      fetchCustomers();
+    } catch (error) {
+      console.error("Error creating customer:", error);
     }
   };
 
@@ -1471,6 +1536,29 @@ const Dashboard = () => {
                 user={users?.find((u) => u.id === selectedUser.id) || selectedUser}
                 fetchRoles={fetchRoles}
                 onSubmit={handleEditUser}
+                onClose={() => setSelectedSecondaryItem(null)}
+              />
+            )}
+          </>
+        ) : selectedMenu === "customers" ? (
+          <>
+            <CustomerList
+              customers={customers}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleCustomerClick={handleCustomerClick}
+              handleEditClick={handleEditCustomer}
+              onAddCustomer={handleAddCustomer}
+            />
+            {selectedSecondaryItem === "details" && selectedCustomer && (
+              <CustomerDetailView
+                customer={selectedCustomer}
+                onEdit={() => setSelectedSecondaryItem("edit")}
+              />
+            )}
+            {selectedSecondaryItem === "edit" && selectedCustomer && (
+              <CustomerView
+                customer={selectedCustomer}
+                onEdit={handleEditCustomer}
                 onClose={() => setSelectedSecondaryItem(null)}
               />
             )}
