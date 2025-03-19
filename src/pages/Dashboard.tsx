@@ -74,7 +74,9 @@ import CustomerDetailView from "@/components/customer/CustomerDetailView";
 import CustomerView from "@/components/customer/CustomerView";
 import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
 import IntegrationList from "@/components/integrations/IntegrationList";
+import ApiToken from "@/components/integrations/ApiToken";
 import { Provider } from "@/types";
+import UploadForm from "@/components/integrations/uploadForm";
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -211,9 +213,65 @@ const Dashboard = () => {
     setSelectedSecondaryItem("details");
   };
 
+  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
+
   const handleInstallIntegration = async (provider: Provider) => {
-    // TODO: Implement integration installation
-    console.log("Installing provider:", provider);
+    setSelectedProvider(provider);
+  };
+
+  const handleApiTokenSubmit = async (apiKey: string, providerId: string) => {
+    // TODO: Implement API token submission
+    try {
+      const token = localStorage.getItem("authToken");
+        const response = await fetch(`${API_BASE_URL}/3D1F9913`, {
+            method: "POST",
+            headers: {
+                authToken: token || "",
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                providerId,
+                apiKey,
+            }),
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+        }
+    } catch (error) {
+        console.error("Error submitting API key:", error);
+    }
+    console.log("Submitting API key:", apiKey);
+    setSelectedProvider(null);
+  };
+
+  const handleFileUpload = async (file: File) => {
+    // TODO: Implement file upload
+    try {
+      const formData = new FormData();
+        formData.append("file", file);
+        formData.append("providerId", selectedProvider?.id || "");
+        
+      const token = localStorage.getItem("authToken");
+        const response = await fetch(`${API_BASE_URL}/CFDAF79E`, {
+            method: "POST",
+            headers: { authToken: token || "" },
+            body: formData,
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+        }
+        setSelectedProvider(null);
+    } catch (error) {
+        console.error("Error uploading file:", error);
+    }
+  };
+
+  const handleBackToIntegrations = () => {
+    setSelectedProvider(null);
   };
 
   const handleBattleCardTemplateClick = (
@@ -981,6 +1039,7 @@ const Dashboard = () => {
       if (!installedResponse.ok)
         throw new Error(`HTTP error! status: ${installedResponse.status}`);
       const installedData: Integration[] = await installedResponse.json();
+      console.log(installedData);
       setInstalledIntegrations(installedData);
 
       setSelectedProviderType(null);
@@ -1534,12 +1593,30 @@ const Dashboard = () => {
               onSelectProviderType={handleProviderTypeClick}
             />
             {selectedSecondaryItem === "details" && (
-              <IntegrationList
-                allIntegrations={allIntegrations}
-                installedIntegrations={installedIntegrations}
-                selectedProviderType={selectedProviderType}
-                onInstall={handleInstallIntegration}
-              />
+              <div className="flex-1 overflow-hidden">
+                {selectedProvider ? (
+                  selectedProvider.authType === 1 ? (
+                    <ApiToken
+                      provider={selectedProvider}
+                      onBack={handleBackToIntegrations}
+                      onSubmit={handleApiTokenSubmit}
+                    />
+                  ) : selectedProvider.authType === 2 ? (
+                    <UploadForm
+                      provider={selectedProvider}
+                      onBack={handleBackToIntegrations}
+                      onSubmit={handleFileUpload}
+                    />
+                  ) : null
+                ) : (
+                  <IntegrationList
+                    allIntegrations={allIntegrations}
+                    installedIntegrations={installedIntegrations}
+                    selectedProviderType={selectedProviderType}
+                    onInstall={handleInstallIntegration}
+                  />
+                )}
+              </div>
             )}
           </>
         ) : selectedMenu === "users" ? (

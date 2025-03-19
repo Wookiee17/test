@@ -55,12 +55,12 @@ export default function IntegrationCard({
       </div>
 
       {/* Action */}
-      <div className="mt-auto pt-4">
+      <div className="mt-auto pt-4 flex justify-end">
         <button
           onClick={() => onInstall?.(provider)}
           disabled={isInstalled}
           className={cn(
-            "w-full px-4 py-2 rounded-md text-sm font-medium teams-transition",
+            "px-4 py-2 rounded-md text-sm font-medium teams-transition",
             isInstalled
               ? "bg-teams-input text-muted-foreground cursor-not-allowed"
               : "bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90"

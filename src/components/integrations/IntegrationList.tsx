@@ -1,5 +1,6 @@
 import { Integration, Provider } from "@/types";
 import IntegrationCard from "./IntegrationCard";
+import IntegrationHeader from "./IntegrationHeader";
 
 type IntegrationListProps = {
   allIntegrations: Integration[];
@@ -22,61 +23,67 @@ export default function IntegrationList({
   const installedProviders = installedIntegrations.flatMap((i) => i.providers);
 
   return (
-    <div className="p-6 space-y-8 h-full overflow-y-auto">
-      {installedIntegrations.length > 0 && (
+    <div className="flex flex-col h-full">
+      <IntegrationHeader
+        title={selectedProviderType || "All Integrations"}
+      />
+
+      <div className="flex-1 p-6 space-y-8 overflow-y-auto">
+        {installedIntegrations.length > 0 && (
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-muted-foreground border-b border-teams-border pb-2">
+              Installed Integrations
+            </h3>
+            {filterProviders(
+              installedIntegrations
+                .flatMap((integration) => integration.providers)
+                .filter((provider) => provider.isActive && provider.isVisible)
+            ).length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filterProviders(
+                  installedIntegrations
+                    .flatMap((integration) => integration.providers)
+                    .filter((provider) => provider.isActive && provider.isVisible)
+                )
+                  .sort((a, b) => a.showSequence - b.showSequence)
+                  .map((provider) => (
+                    <IntegrationCard
+                      key={provider.id}
+                      provider={provider}
+                      isInstalled={true}
+                      onInstall={onInstall}
+                    />
+                  ))}
+              </div>
+            ) : (
+              <p className="text-muted-foreground">No installed integrations available.</p>
+            )}
+          </div>
+        )}
         <div className="space-y-4">
           <h3 className="text-sm font-semibold text-muted-foreground border-b border-teams-border pb-2">
-            Installed Integrations
+            Available Integrations
           </h3>
-          {filterProviders(
-            installedIntegrations
-              .flatMap((integration) => integration.providers)
-              .filter((provider) => provider.isActive && provider.isVisible)
-          ).length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filterProviders(
-                installedIntegrations
-                  .flatMap((integration) => integration.providers)
-                  .filter((provider) => provider.isActive && provider.isVisible)
-              )
-                .sort((a, b) => a.showSequence - b.showSequence)
-                .map((provider) => (
-                  <IntegrationCard
-                    key={provider.id}
-                    provider={provider}
-                    isInstalled={true}
-                    onInstall={onInstall}
-                  />
-                ))}
-            </div>
-          ) : (
-            <p className="text-muted-foreground">No installed integrations available.</p>
-          )}
-        </div>
-      )}
-      <div className="space-y-4">
-        <h3 className="text-sm font-semibold text-muted-foreground border-b border-teams-border pb-2">
-          Available Integrations
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filterProviders(
-            allIntegrations
-              .flatMap((integration) => integration.providers)
-              .filter((provider) => provider.isActive && provider.isVisible)
-              .filter(
-                (provider) =>
-                  !installedProviders.some((installed) => installed.id === provider.id)
-              )
-          )
-            .sort((a, b) => a.showSequence - b.showSequence)
-            .map((provider) => (
-              <IntegrationCard
-                key={provider.id}
-                provider={provider}
-                isInstalled={false}
-                onInstall={onInstall}
-              />
-            ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filterProviders(
+              allIntegrations
+                .flatMap((integration) => integration.providers)
+                .filter((provider) => provider.isActive && provider.isVisible)
+                .filter(
+                  (provider) =>
+                    !installedProviders.some((installed) => installed.id === provider.id)
+                )
+            )
+              .sort((a, b) => a.showSequence - b.showSequence)
+              .map((provider) => (
+                <IntegrationCard
+                  key={provider.id}
+                  provider={provider}
+                  isInstalled={false}
+                  onInstall={onInstall}
+                />
+              ))}
+          </div>
         </div>
       </div>
     </div>
