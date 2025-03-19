@@ -104,23 +104,6 @@ export default function CustomerView({
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
                   />
                 </div>
-                <div>
-                  <label
-                    htmlFor="domain"
-                    className="block text-sm text-muted-foreground"
-                  >
-                    Domain
-                  </label>
-                  <input
-                    type="text"
-                    id="domain"
-                    value={editedData.domain || ""}
-                    onChange={(e) =>
-                      setEditedData({ ...editedData, domain: e.target.value })
-                    }
-                    className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
-                  />
-                </div>
               </div>
             </div>
 
