@@ -15,7 +15,10 @@ import {
   Swords,
   UserRoundCog,
   SlidersVertical,
-  Bot} from "lucide-react";
+  SquareTerminal,
+  Play,
+  Bot,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MenuItem } from "@/types";
 import viviLogo from "@/assets/vivi-logo.png";
@@ -44,7 +47,9 @@ const iconMap = {
   Questions: MessageSquare,
   "Ask Vivi": Bot,
   Roles: UserRoundCog,
-  Features: SlidersVertical
+  Features: SlidersVertical,
+  Prompts: SquareTerminal,
+  Executions: Play,
 };
 
 interface SidebarItemProps {
@@ -68,54 +73,79 @@ export default function Sidebar({
   fetchIntegrations?: () => void;
   fetchCompanies?: () => void;
 }) {
-  const SidebarItem = ({ icon, label, active, notifications, onClick }: SidebarItemProps) => {
+  const SidebarItem = ({
+    icon,
+    label,
+    active,
+    notifications,
+    onClick,
+  }: SidebarItemProps) => {
     return (
-      <div 
+      <div
         className={cn(
-          "flex flex-col items-center justify-center p-0 mb-0 rounded-md cursor-pointer teams-transition w-full min-h-[64px]", 
+          "flex flex-col items-center justify-center p-0 mb-0 rounded-md cursor-pointer teams-transition w-full min-h-[64px]",
           active ? "bg-teams-selected" : "hover:bg-teams-hover"
         )}
         onClick={onClick}
       >
         <div className="relative">
-          <div className="w-7 h-7 flex items-center justify-center">
-            {icon}
-          </div>
+          <div className="w-7 h-7 flex items-center justify-center">{icon}</div>
           {notifications && (
             <div className="absolute top-0 right-0 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center">
-              <span className="text-white text-xs font-medium">{notifications}</span>
+              <span className="text-white text-xs font-medium">
+                {notifications}
+              </span>
             </div>
           )}
         </div>
-        <span className="text-xs text-center mt-0 w-full px-0  leading-tight">{label}</span>
+        <span className="text-xs text-center mt-0 w-full px-0  leading-tight">
+          {label}
+        </span>
       </div>
     );
   };
 
   return (
-    <div className="w-[80px] h-full bg-teams-sidebar border-r border-teams-divider flex flex-col items-center py-2 overflow-y-auto">
-      <div className="flex-1 overflow-y-auto scrollbar-hidden w-full px-2">
+    <div className="w-[80px] h-full bg-teams-sidebar border-r border-teams-divider flex flex-col items-center py-2 overflow-hidden">
+      <div className="flex-1 overflow-y-auto no-scrollbar w-full px-2">
         {menuGroups.map((group, groupIndex) => (
           <div key={groupIndex} className="transform-3d w-full">
             <ul className="space-y-4">
               {group.items.map((item) => {
-                const IconComponent = iconMap[item.name as keyof typeof iconMap];
-                const isSelected = selectedMenu === item.name.toLowerCase().replace(/\s+/g, "-");
-                
+                const IconComponent =
+                  iconMap[item.name as keyof typeof iconMap];
+                const isSelected =
+                  selectedMenu === item.name.toLowerCase().replace(/\s+/g, "-");
+
                 return (
                   <li key={item.id}>
                     <SidebarItem
-                      icon={item.name === "Ask Vivi" ? (
-                        <img src={viviLogo} alt="Vivi" className="w-5 h-5 object-contain" />
-                      ) : (
-                        IconComponent && <IconComponent size={18} className={cn(
-                          "text-gray-500",
-                          isSelected && "text-teams-primary"
-                        )} />
-                      )}
+                      icon={
+                        item.name === "Ask Vivi" ? (
+                          <img
+                            src={viviLogo}
+                            alt="Vivi"
+                            className="w-5 h-5 object-contain"
+                          />
+                        ) : (
+                          IconComponent && (
+                            <IconComponent
+                              size={18}
+                              className={cn(
+                                "text-gray-500",
+                                isSelected && "text-teams-primary"
+                              )}
+                            />
+                          )
+                        )
+                      }
                       label={item.name}
                       active={isSelected}
-                      onClick={() => setSelectedMenu(item.name.toLowerCase().replace(/\s+/g, "-"))}
+                      onClick={() =>
+                        setSelectedMenu(
+                          item.name.toLowerCase().replace(/\s+/g, "-")
+                        )
+                      }
                     />
                   </li>
                 );
