@@ -30,10 +30,10 @@ type SecondaryContent =
 
 type SecondaryNavProps = {
   selectedMenu: string;
-  handleRoleClick: (role:  RoleResponseModel) => void;
+  handleRoleClick: (role: RoleResponseModel) => void;
   handleEditClick: (role: RoleResponseModel) => void;
-  selectedRole: string;
-  roles?: RoleResponseModel[];
+  selectedRole: RoleResponseModel | null;
+  roles: RoleResponseModel[];
   className?: string;
   onAddRole?: (roleData: {
     name: string;
@@ -155,7 +155,7 @@ export default function RoleList({
             key={role.id}
             className={cn(
               "px-4 py-3 cursor-pointer teams-transition",
-              selectedRole === role.name
+              selectedRole?.id === role.id
                 ? "bg-teams-hover"
                 : "hover:bg-teams-hover"
             )}

@@ -75,13 +75,13 @@ const Dashboard = () => {
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
   >([]);
-  const [selectedMenu, setSelectedMenu] = useState<string | null>("ask-vivi");
+  const [selectedMenu, setSelectedMenu] = useState<string>("ask-vivi");
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
     null
   );
-  const [selectedRole, setSelectedRole] = useState<string>("");
+  const [selectedRole, setSelectedRole] = useState<RoleResponseModel | null>(null);
   const [selectedBattleCardTemplate, setSelectedBattleCardTemplate] =
     useState<BattleCardTemplateModel | null>(null);
   const [selectedManageBattleCard, setSelectedManageBattleCard] =
@@ -94,59 +94,34 @@ const Dashboard = () => {
     useState<KnowledgeGroupQuestionModel | null>(null);
   const [selectedPlaybook, setSelectedPlaybook] =
     useState<PlaybookModel | null>(null);
-  // const router = useRouter();
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [groups, setGroups] = useState<GroupQuestionModel[]>([]);
-  const [knowledgeGroups, setKnowledgeGroups] = useState<
-    KnowledgeGroupQuestionModel[]
-  >([]);
-  const [battleCardTemplates, setBattleCardTemplates] = useState<
-    BattleCardTemplateModel[]
-  >([]);
-  const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>(
-    []
-  );
-  const [managePlaybooks, setManagePlaybooks] = useState<PlaybookModel[]>([]);
-  const [manageSampleTemplates, setManageSampleTemplates] = useState<
-    SampleTemplateModel[]
-  >([]);
-  const [manageMeetings, setManageMeetings] = useState<MeetingModel[]>([]);
-  const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
-  const [companyApiResponse, setCompanyApiResponse] =
-    useState<CompanyApiResponse | null>(null);
-  const [companyApiResponseB, setCompanyApiResponseB] =
-    useState<CompanyApiResponseSetB | null>(null); // Set B
-  const [companyApiResponseC, setCompanyApiResponseC] =
-    useState<CompanyApiResponseSetC | null>(null); // Set C
-  const [showLogout, setShowLogout] = useState(false);
-  const [allIntegrations, setAllIntegrations] = useState<Integration[]>([]);
-  const [notification, setNotification] = useState<string | null>(null);
-  const [installedIntegrations, setInstalledIntegrations] = useState<
-    Integration[]
-  >([]);
-  const [selectedProviderType, setSelectedProviderType] = useState<
-    string | null
-  >(null);
-  const [users, setUsers] = useState<User[]>([]);
   const [roles, setRoles] = useState<RoleResponseModel[]>([]);
   const [features, setFeatures] = useState<Feature[]>([]);
-  const [featurePermissions, setFeaturePermissions] = useState<
-    FeatureWithPermission[]
-  >([]);
-  const [roleFeaturePermissions, setRoleFeaturePermissions] = useState<
-    unknown[]
-  >([]);
+  const [featurePermissions, setFeaturePermissions] = useState<FeatureWithPermission[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [knowledgeGroups, setKnowledgeGroups] = useState<KnowledgeGroupQuestionModel[]>([]);
+  const [battleCardTemplates, setBattleCardTemplates] = useState<BattleCardTemplateModel[]>([]);
+  const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>([]);
+  const [managePlaybooks, setManagePlaybooks] = useState<PlaybookModel[]>([]);
+  const [manageSampleTemplates, setManageSampleTemplates] = useState<SampleTemplateModel[]>([]);
+  const [manageMeetings, setManageMeetings] = useState<MeetingModel[]>([]);
+  const [groups, setGroups] = useState<GroupQuestionModel[]>([]);
+  const [allIntegrations, setAllIntegrations] = useState<Integration[]>([]);
+  const [installedIntegrations, setInstalledIntegrations] = useState<Integration[]>([]);
+  const [selectedProviderType, setSelectedProviderType] = useState<string>("");
+  const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
+  const [companyApiResponse, setCompanyApiResponse] = useState<CompanyApiResponse | null>(null);
+  const [companyApiResponseB, setCompanyApiResponseB] = useState<CompanyApiResponseSetB | null>(null);
+  const [companyApiResponseC, setCompanyApiResponseC] = useState<CompanyApiResponseSetC | null>(null);
+  const [showLogout, setShowLogout] = useState(false);
+  const [notification, setNotification] = useState<string | null>(null);
+  const [roleFeaturePermissions, setRoleFeaturePermissions] = useState<RoleFeatureModel[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
-  const [selectedSecondaryItem, setSelectedSecondaryItem] = useState<
-    string | null
-  >(null);
-  const [selectedItemName, setSelectedItemName] = useState<string | null>(null);
+  const [selectedSecondaryItem, setSelectedSecondaryItem] = useState<string>("details");
+  const [selectedItemName, setSelectedItemName] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
-  const [loadingRoleAction, setLoadingRoleAction] = useState<string | null>(
-    null
-  );
-  const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
-    useState<RoleFeatureModel[]>([]);
+  const [loadingRoleAction, setLoadingRoleAction] = useState<"create" | "update" | "delete" | null>(null);
+  const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] = useState<RoleFeatureModel[]>([]);
 
   useEffect(() => {
     const token = localStorage.getItem("authToken");
@@ -260,9 +235,19 @@ const Dashboard = () => {
     canAccess: boolean;
     roles: { roleId: string }[];
   }) => {
+    // Set the selected user and switch to edit mode
+    const userToEdit = users.find(u => u.id === userData.id);
+    if (userToEdit) {
+      setSelectedUser(userToEdit);
+      setSelectedSecondaryItem("edit");
+      return;
+    }
+
+    // If we're here, we're updating an existing user
     if (!selectedUser) {
       return;
     }
+
     try {
       const response = await fetch(
         `${API_BASE_URL}/E3E78B55/${selectedUser.id}`,
@@ -357,6 +342,39 @@ const Dashboard = () => {
     }
   };
 
+  const handleEditRole = async (roleData: RoleResponseModel) => {
+    setLoadingRoleAction('update');
+    try {
+      const token = localStorage.getItem('authToken');
+      const response = await fetch(`${API_BASE_URL}/BA036C5F/${roleData.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          authToken: token || '',
+        },
+        body: JSON.stringify({
+          name: roleData.name,
+          description: roleData.description,
+          showSequence: roleData.showSequence,
+          isActive: roleData.isActive,
+          roleFeatureModels: roleData.roleFeatureModels
+        }),
+      });
+
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      await fetchRoles();
+      setNotification('Role updated successfully');
+      setTimeout(() => setNotification(null), 3000);
+      setSelectedSecondaryItem('details');
+    } catch (error) {
+      console.error('Error updating role:', error);
+      setNotification('Failed to update role. Please try again.');
+      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setLoadingRoleAction(null);
+    }
+  };
+
   const handleAddRole = async (roleData: {
     name: string;
     description: string;
@@ -400,33 +418,6 @@ const Dashboard = () => {
     }
   };
 
-  const handleEditRole = async (roleData: RoleResponseModel) => {
-    setLoadingRoleAction("edit");
-    try {
-      const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/F751ABF0/${roleData.id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          authToken: token || "",
-        },
-        body: JSON.stringify(roleData),
-      });
-
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
-      await fetchRoles();
-      setNotification("Role updated successfully");
-      setTimeout(() => setNotification(null), 3000);
-    } catch (error) {
-      console.error("Error updating role:", error);
-      setNotification("Failed to update role. Please try again.");
-      setTimeout(() => setNotification(null), 3000);
-    } finally {
-      setLoadingRoleAction(null);
-    }
-  };
-
   const handleDeleteRole = async (roleId: string) => {
     setLoadingRoleAction("delete");
     try {
@@ -454,15 +445,16 @@ const Dashboard = () => {
     }
   };
 
-  const handleRoleClick = (role: RoleResponseModel | undefined) => {
-    setSelectedRole(role?.name);
+  const handleRoleClick = (role: RoleResponseModel) => {
+    if (!role) return;
+    setSelectedRole(role);
     setSelectedSecondaryItem("details");
-    // Navigate to RoleDetailView
   };
 
-  const handleEditRoleClick = (role: RoleResponseModel | undefined) => {
+  const handleEditRoleClick = (role: RoleResponseModel) => {
+    if (!role) return;
     console.log(role);
-    setSelectedRole(role?.name);
+    setSelectedRole(role);
     setSelectedSecondaryItem("edit");
   };
 
@@ -598,11 +590,15 @@ const Dashboard = () => {
       const response = await fetch(`${API_BASE_URL}/F20F055F`, {
         headers: { authToken: token || "" },
       });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
       const data = await response.json();
       setRoles(data);
       return data;
     } catch (error) {
       console.error("Error fetching roles:", error);
+      return [];
     }
   };
 
@@ -1411,31 +1407,22 @@ const Dashboard = () => {
                 name: role.name,
                 description: role.description,
                 showSequence: role.showSequence,
-                featurePermissions: role.roleFeatureModels.map((fm) => ({
-                  id: fm.featureId,
+                isActive: true,
+                canEdit: true,
+                roleFeatureModels: role.roleFeatureModels.map((fm) => ({
                   featureId: fm.featureId,
-                  canRead: fm.roleFeaturePermissionModels.some(
-                    (pm) => pm.permissionName === "Read"
-                  ),
-                  canCreate: fm.roleFeaturePermissionModels.some(
-                    (pm) => pm.permissionName === "Create"
-                  ),
-                  canUpdate: fm.roleFeaturePermissionModels.some(
-                    (pm) => pm.permissionName === "Update"
-                  ),
-                  canDelete: fm.roleFeaturePermissionModels.some(
-                    (pm) => pm.permissionName === "Delete"
-                  ),
-                })),
+                  featureName: fm.featureName,
+                  roleFeaturePermissionModels: fm.roleFeaturePermissionModels
+                }))
               }))}
               selectedMenu={selectedMenu}
               selectedRole={selectedRole}
               selectedSecondaryItem={selectedSecondaryItem}
               handleRoleClick={(role) =>
-                handleRoleClick(roles?.find((r) => r.id === role.id)!)
+                handleRoleClick(roles.find((r) => r.id === role.id)!)
               }
               handleEditClick={(role) =>
-                handleEditRoleClick(roles?.find((r) => r.id === role.id)!)
+                handleEditRoleClick(roles.find((r) => r.id === role.id)!)
               }
               onAddRole={handleAddRole}
               onDeleteRole={handleDeleteRole}
@@ -1445,19 +1432,14 @@ const Dashboard = () => {
             />
             {selectedSecondaryItem === "details" && (
               <RoleDetailView
-                role={roles.find((r) => r.name === selectedRole)}
-                onEdit={function (): void {
-                  throw new Error("Function not implemented.");
-                }}
+                role={selectedRole}
+                onEdit={() => handleEditRoleClick(selectedRole!)}
               />
             )}
             {selectedSecondaryItem === "edit" && (
               <EditRoleForm
-                role={roles.find((r) => r.name === selectedRole)}
-                roleFeatureModels={
-                  roles.find((r) => r.name === selectedRole)
-                    ?.roleFeatureModels || []
-                }
+                role={selectedRole}
+                roleFeatureModels={selectedRole?.roleFeatureModels || []}
                 fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
                 onSubmit={handleEditRole}
                 onClose={() => setSelectedSecondaryItem(null)}
@@ -1475,9 +1457,7 @@ const Dashboard = () => {
               handleEditClick={handleEditUser}
               onAddUser={handleAddUser}
               fetchRoles={fetchRoles}
-              isLoading={
-                loadingRoleAction === "create" || loadingRoleAction === "fetch"
-              }
+              isLoading={!!loadingRoleAction}
             />
             {selectedSecondaryItem === "details" && (
               <UserDetailView
@@ -1485,9 +1465,9 @@ const Dashboard = () => {
                 onEdit={() => setSelectedSecondaryItem("edit")}
               />
             )}
-            {selectedSecondaryItem === "edit" && (
+            {selectedSecondaryItem === "edit" && selectedUser && (
               <EditUserForm
-                user={users?.find((u) => u.id === selectedUser.id)}
+                user={users.find((u) => u.id === selectedUser.id) || selectedUser}
                 fetchRoles={fetchRoles}
                 onSubmit={handleEditUser}
                 onClose={() => setSelectedSecondaryItem(null)}

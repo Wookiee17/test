@@ -53,13 +53,10 @@ type SecondaryNavProps = {
 };
 
 export default function UserList({
-  selectedSecondaryItem,
-  selectedMenu,
   selectedUser,
   handleUserClick,
   handleEditClick,
   users,
-  className,
   onAddUser,
   fetchRoles,
   isLoading,
@@ -121,29 +118,27 @@ export default function UserList({
           <div
             key={user.id}
             className={cn(
-              "px-4 py-3 cursor-pointer teams-transition",
+              "px-4 py-3 cursor-pointer teams-transition group",
               selectedUser?.id === user.id
                 ? "bg-teams-hover"
                 : "hover:bg-teams-hover"
             )}
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start justify-between gap-3">
               <div
                 className="flex-1 min-w-0"
                 onClick={() => handleUserClick(user)}
               >
-                <div className="flex justify-between items-center">
+                <div className="min-w-0">
                   <h3 className={cn("text-sm font-medium truncate")}>
                     {user.firstName + " " + user.lastName}
                   </h3>
+                  <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
+                    {user.email}
+                  </p>
                 </div>
-                <p
-                  className={cn("text-xs text-muted-foreground truncate mt-1")}
-                >
-                  {user.email}
-                </p>
               </div>
-              {/* <button
+              <button
                 onClick={(e) => {
                   e.stopPropagation();
                   handleEditClick({
@@ -155,10 +150,10 @@ export default function UserList({
                     roles: user.roles.map((role) => ({ roleId: role.id })),
                   });
                 }}
-                className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+                className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-teams-hover/50 teams-transition shrink-0 opacity-0 group-hover:opacity-100"
               >
                 <Pencil className="w-4 h-4 text-muted-foreground" />
-              </button> */}
+              </button>
             </div>
           </div>
         ))}
