@@ -1553,6 +1553,7 @@ const Dashboard = () => {
               <CustomerDetailView
                 customer={selectedCustomer}
                 onEdit={() => setSelectedSecondaryItem("edit")}
+                onToggleDetails={toggleDetailsPanel}
               />
             )}
             {selectedSecondaryItem === "edit" && selectedCustomer && (

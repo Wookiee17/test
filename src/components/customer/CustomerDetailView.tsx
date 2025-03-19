@@ -1,19 +1,30 @@
 import { GetCustomerModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Pencil } from "lucide-react";
+import { Pencil, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import ChatHeader from "../ChatHeader";
 
 interface CustomerDetailViewProps {
   customer: GetCustomerModel;
   onEdit: () => void;
+  onToggleDetails: () => void;
   className?: string;
 }
 
 export default function CustomerDetailView({
   customer,
   onEdit,
+  onToggleDetails,
   className,
 }: CustomerDetailViewProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
+
+  // Calculate pagination indices
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentUsers = customer.customerUserList.slice(startIndex, endIndex);
   if (!customer) {
     return (
       <div className={cn("flex-1 p-8 flex items-center justify-center", className)}>
@@ -23,27 +34,15 @@ export default function CustomerDetailView({
   }
 
   return (
-    <div className={cn("flex-1 p-8 overflow-y-auto", className)}>
+    <div className={cn("flex-1 flex flex-col h-full bg-teams overflow-hidden", className)}>
+      <ChatHeader
+        chatName={customer.name}
+        onToggleDetails={onToggleDetails}
+      />
       <div className="max-w-3xl mx-auto space-y-8">
-        {/* Header with Edit Button */}
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">{customer.name}</h1>
-            <p className="text-sm text-muted-foreground mt-1">Customer Details</p>
-          </div>
-          <button
-            onClick={onEdit}
-            className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
-          >
-            <Pencil className="w-4 h-4 text-muted-foreground" />
-          </button>
-        </div>
-
-        {/* Customer Information */}
         <div className="bg-teams-secondary rounded-lg p-6 space-y-6">
           <div className="space-y-4">
             <div>
-              <h3 className="text-sm font-medium text-muted-foreground">Contact Information</h3>
               <div className="mt-2 space-y-2">
                 <p className="text-sm">
                   <span className="text-muted-foreground">Email:</span>{" "}
@@ -52,10 +51,6 @@ export default function CustomerDetailView({
                 <p className="text-sm">
                   <span className="text-muted-foreground">Phone:</span>{" "}
                   <span className="text-foreground">{customer.phone}</span>
-                </p>
-                <p className="text-sm">
-                  <span className="text-muted-foreground">Domain:</span>{" "}
-                  <span className="text-foreground">{customer.domain || "Not specified"}</span>
                 </p>
               </div>
             </div>
@@ -87,22 +82,62 @@ export default function CustomerDetailView({
                 </p>
               </div>
             </div>
+          </div>
 
-            <div>
-              <h3 className="text-sm font-medium text-muted-foreground">Timestamps</h3>
-              <div className="mt-2 space-y-2">
-                <p className="text-sm">
-                  <span className="text-muted-foreground">Created:</span>{" "}
-                  <span className="text-foreground">
-                    {format(new Date(customer.createdDate), "PPp")}
-                  </span>
-                </p>
-                <p className="text-sm">
-                  <span className="text-muted-foreground">Last Modified:</span>{" "}
-                  <span className="text-foreground">
-                    {format(new Date(customer.modifiedDate), "PPp")}
-                  </span>
-                </p>
+          {/* User List */}
+          <div>
+            <h3 className="text-sm font-medium text-muted-foreground mb-4">Users</h3>
+            <div className="bg-teams rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-teams-border">
+                    <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">Name</th>
+                    <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">Email</th>
+                    <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">Role</th>
+                    <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">Has Access</th>
+                    <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">Last Access</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentUsers.map((user) => (
+                    <tr key={user.userId} className="border-b border-teams-border hover:bg-teams-hover teams-transition">
+                      <td className="py-2 px-4 text-sm">{user.name}</td>
+                      <td className="py-2 px-4 text-sm text-muted-foreground">{user.email}</td>
+                      <td className="py-2 px-4 text-sm text-muted-foreground">{user.role}</td>
+                      <td className="py-2 px-4 text-sm">
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${user.canAccess ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                          {user.canAccess ? 'Has Access' : 'No Access'}
+                        </span>
+                      </td>
+                      <td className="py-2 px-4 text-sm text-muted-foreground">
+                        {format(new Date(user.lastAccessTime), "PPp")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* Pagination */}
+              <div className="flex items-center justify-between px-4 py-3 border-t border-teams-border">
+                <div className="text-sm text-muted-foreground">
+                  Showing {startIndex + 1}-{Math.min(endIndex, customer.customerUserList.length)} of {customer.customerUserList.length}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setCurrentPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    className="p-1 rounded-md hover:bg-teams-hover teams-transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => setCurrentPage(currentPage + 1)}
+                    disabled={endIndex >= customer.customerUserList.length}
+                    className="p-1 rounded-md hover:bg-teams-hover teams-transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>

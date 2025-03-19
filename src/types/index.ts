@@ -144,6 +144,14 @@ export type Integration = {
   providers: Provider[];
 };
 
+export type FeaturePayload = {
+  name: string;
+  description: string;
+  hasSecondaryView: boolean;
+  module: string;
+  showSequence: number;
+};
+
 export type CustomerPayload = {
   name: string;
   email: string;
@@ -152,15 +160,22 @@ export type CustomerPayload = {
 
 export type GetCustomerModel = {
   id: string;
-  orgId: string;
   name: string;
   email: string;
   domain: string;
   phone: string;
   isPaid: boolean;
-  createdDate: string;
-  modifiedDate: string;
   isActive: boolean;
+  customerUserList: CustomerUserModel[];
+};
+
+export type CustomerUserModel = {
+  userId: string;
+  name: string;
+  email: string;
+  canAccess: boolean;
+  lastAccessTime: string;
+  role: string;
 };
 
 export type RoleResponseModel = {
