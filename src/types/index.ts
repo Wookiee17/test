@@ -136,6 +136,8 @@ export type Provider = {
   isVisible: boolean;
   status: number;
   providerTypeName: string;
+  logoUrl: string;
+  features?: string[];
 };
 
 export type Integration = {
