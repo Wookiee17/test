@@ -74,7 +74,9 @@ import CustomerDetailView from "@/components/customer/CustomerDetailView";
 import CustomerView from "@/components/customer/CustomerView";
 import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
 import IntegrationList from "@/components/integrations/IntegrationList";
+import ApiToken from "@/components/integrations/ApiToken";
 import { Provider } from "@/types";
+import UploadForm from "@/components/integrations/uploadForm";
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -211,9 +213,26 @@ const Dashboard = () => {
     setSelectedSecondaryItem("details");
   };
 
+  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
+
   const handleInstallIntegration = async (provider: Provider) => {
-    // TODO: Implement integration installation
-    console.log("Installing provider:", provider);
+    setSelectedProvider(provider);
+  };
+
+  const handleApiTokenSubmit = async (apiKey: string) => {
+    // TODO: Implement API token submission
+    console.log("Submitting API key:", apiKey);
+    setSelectedProvider(null);
+  };
+
+  const handleFileUpload = async (file: File) => {
+    // TODO: Implement file upload
+    console.log("Uploading file:", file);
+    setSelectedProvider(null);
+  };
+
+  const handleBackToIntegrations = () => {
+    setSelectedProvider(null);
   };
 
   const handleBattleCardTemplateClick = (
@@ -1534,12 +1553,30 @@ const Dashboard = () => {
               onSelectProviderType={handleProviderTypeClick}
             />
             {selectedSecondaryItem === "details" && (
-              <IntegrationList
-                allIntegrations={allIntegrations}
-                installedIntegrations={installedIntegrations}
-                selectedProviderType={selectedProviderType}
-                onInstall={handleInstallIntegration}
-              />
+              <div className="flex-1 overflow-hidden">
+                {selectedProvider ? (
+                  selectedProvider.authType === 1 ? (
+                    <ApiToken
+                      provider={selectedProvider}
+                      onBack={handleBackToIntegrations}
+                      onSubmit={handleApiTokenSubmit}
+                    />
+                  ) : selectedProvider.authType === 2 ? (
+                    <UploadForm
+                      provider={selectedProvider}
+                      onBack={handleBackToIntegrations}
+                      onSubmit={handleFileUpload}
+                    />
+                  ) : null
+                ) : (
+                  <IntegrationList
+                    allIntegrations={allIntegrations}
+                    installedIntegrations={installedIntegrations}
+                    selectedProviderType={selectedProviderType}
+                    onInstall={handleInstallIntegration}
+                  />
+                )}
+              </div>
             )}
           </>
         ) : selectedMenu === "users" ? (
