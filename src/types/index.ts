@@ -820,6 +820,12 @@ export interface RecentOrgChange {
   source: string;
 }
 
+export interface AnnualReportSummary {
+  summary: string;
+  date: string;
+  sources: string[];
+}
+
 // Set E Response Data
 export interface CompanyApiResponseSetE {
   success: boolean;
@@ -831,6 +837,7 @@ export interface CompanyApiResponseSetE {
     community_events: CommunityEvent[];
     work_policy: WorkPolicy;
     recent_org_changes: RecentOrgChange[];
+    annual_report_summary: AnnualReportSummary;
     linkedin_hires: null;
     is_public: boolean;
   };

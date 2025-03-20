@@ -35,6 +35,7 @@ import { RecentOrgChangesCard } from "../cards/RecentOrgChangesCard";
 import { ReputationAnalysisCard } from "../cards/ReputationAnalysisCard";
 import { XNewsCard } from "../cards/XNewsCard";
 import { LinkedInNewsCard } from "../cards/LinkedInNewsCard";
+import { AnnualReportSummaryCard } from "../cards/AnnualReportSummaryCard";
 import { Loader2, Building2 } from "lucide-react";
 import CompanyHeader from "./CompanyHeader";
 
@@ -231,6 +232,12 @@ export default function CompanyView({
                 <RecentOrgChangesCard
                   key="changes"
                   changes={setEData.recent_org_changes}
+                />
+              ),
+              setEData?.annual_report_summary && (
+                <AnnualReportSummaryCard
+                  key="annual-report"
+                  data={setEData.annual_report_summary}
                 />
               ),
               setCData.market_analysis && (
