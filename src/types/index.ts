@@ -725,6 +725,23 @@ export interface QuarterlyReport {
     report_link: string;
 }
 
+export interface Personnel {
+  id: string;
+  name: string;
+  linked_in: string;
+  title: string;
+  profile_pic: string;
+}
+
+export interface KeyPersonnelResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    personnel: Personnel[];
+  };
+}
+
 export interface CompanyApiResponseSetD {
   success: boolean;
   status_code: number;
