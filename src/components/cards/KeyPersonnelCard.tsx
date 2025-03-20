@@ -23,9 +23,9 @@ export default function KeyPersonnelCard({ data }: KeyPersonnelCardProps) {
           >
             <div className="relative w-10 h-10 flex-shrink-0">
               <img
-                src={person.profile_pic}
+                src={person.profile_pic || 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2NjYyI+PHBhdGggZD0iTTEyIDJDNi40OCAyIDIgNi40OCAyIDEyczQuNDggMTAgMTAgMTAgMTAtNC40OCAxMC0xMFMxNy41MiAyIDEyIDJ6bTAgM2MyLjY3IDAgNC44NCAyLjE3IDQuODQgNC44NHYyLjMyQzE2Ljg0IDE0LjgzIDE0LjY3IDE3IDEyIDE3cy00Ljg0LTIuMTctNC44NC00Ljg0VjkuODRDNy4xNiA3LjE3IDkuMzMgNSAxMiA1eiIvPjwvc3ZnPg=='}
                 alt={person.name}
-                className="rounded-full object-cover w-full h-full"
+                className="rounded-full object-cover w-full h-full bg-teams-hover"
               />
             </div>
             <div className="flex-1 min-w-0">

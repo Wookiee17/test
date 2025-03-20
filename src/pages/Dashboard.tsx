@@ -668,7 +668,6 @@ const Dashboard = () => {
         setCompanyApiResponseD(data);
       });
 
-      const websiteDomain = "microsoft.com";
       // Fetch Key personnel from org
       const setKeyPersonnelPromise = fetch(
         `${GoLang_API_BASE_URL}/EB41E1BB?x-client=saleslife`,
@@ -680,7 +679,7 @@ const Dashboard = () => {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            domains: [websiteDomain],
+            domains: [website],
           }),
         }
       ).then(async (response) => {
