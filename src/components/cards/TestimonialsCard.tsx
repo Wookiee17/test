@@ -14,17 +14,17 @@ export default function TestimonialsCard({ data }: TestimonialsCardProps) {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
-        <Quote className="w-5 h-5 mr-2" />
+        <Quote className="w-4 h-4 mr-2 text-teams-accent" />
         Customer Testimonials
       </h2>
       <div className="space-y-4">
         {data.testimonials.map((testimonial, index) => (
-          <div key={index} className="border-l-4 border-teams-border pl-4 text-teams-foreground">
-            <blockquote className="italic mb-2">
+          <div key={index} className="border-l-2 border-teams-border pl-3 py-1">
+            <blockquote className="text-sm text-teams-foreground mb-2">
               "{testimonial.statement}"
             </blockquote>
             {testimonial.source && (
-              <cite className="text-sm text-teams-muted not-italic">
+              <cite className="text-xs text-muted-foreground not-italic block">
                 - {testimonial.source}
               </cite>
             )}

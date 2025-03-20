@@ -18,27 +18,27 @@ export default function BrandingCard({ data }: BrandingCardProps) {
       {data.contact_details && (
         <div className="flex items-center mb-2">
           <Phone className="w-5 h-5 mr-2 text-teams-accent" />
-          <div className="text-teams-foreground">{data.contact_details}</div>
+          <p className="text-sm text-teams-foreground">{data.contact_details}</p>
         </div>
       )}
       {data.domain && (
-        <p className="text-base text-teams-foreground mb-2">{data.domain}</p>
+        <p className="text-sm text-teams-foreground mb-2">{data.domain}</p>
       )}
       <div className="space-y-2">
         <div className="text-teams-muted">
-          <span className="font-medium text-teams-foreground">Headquarters: </span>
-          {data.headquarters}
+          <span className="text-xs text-muted-foreground mb-1">Headquarters: </span>
+          <p className="text-sm text-teams-foreground"></p>{data.headquarters}
         </div>
         {data.other_locations && (
           <div className="text-teams-muted">
-            <span className="font-medium text-teams-foreground">Other Locations: </span>
-            {data.other_locations.join(", ")}
+            <span className="text-xs text-muted-foreground mb-1">Other Locations: </span>
+            <p className="text-sm text-teams-foreground"></p>{data.other_locations.join(", ")}
           </div>
         )}
         {data.corporate_hierarchy && (
           <div className="text-teams-muted">
-            <span className="font-medium text-teams-foreground">Corporate Hierarchy: </span>
-            {data.corporate_hierarchy}
+            <span className="text-xs text-muted-foreground mb-1">Corporate Hierarchy: </span>
+            <p className="text-sm text-teams-foreground">{data.corporate_hierarchy}</p>
           </div>
         )}
       </div>

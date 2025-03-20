@@ -17,13 +17,35 @@ export default function TechnographicsCard({ data }: TechnographicsCardProps) {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Technographics</h2>
-      <Field label="CRM" value={data.crm.join(", ")} />
-      <Field label="Tech Stack" value={data.tech_stack.join(", ")} />
-      <Field label="AI and Automation" value={data.ai_and_automation.join(", ")} />
-      <Field
-        label="Customer Support Systems"
-        value={data.customer_support_systems.join(", ")}
-      />
+      <div className="space-y-4">
+        {data.crm.length > 0 && (
+          <div>
+            <h3 className="text-xs text-muted-foreground mb-1">CRM</h3>
+            <p className="text-sm text-teams-foreground">{data.crm.join(", ")}</p>
+          </div>
+        )}
+
+        {data.tech_stack.length > 0 && (
+          <div>
+            <h3 className="text-xs text-muted-foreground mb-1">Tech Stack</h3>
+            <p className="text-sm text-teams-foreground">{data.tech_stack.join(", ")}</p>
+          </div>
+        )}
+
+        {data.ai_and_automation.length > 0 && (
+          <div>
+            <h3 className="text-xs text-muted-foreground mb-1">AI and Automation</h3>
+            <p className="text-sm text-teams-foreground">{data.ai_and_automation.join(", ")}</p>
+          </div>
+        )}
+
+        {data.customer_support_systems.length > 0 && (
+          <div>
+            <h3 className="text-xs text-muted-foreground mb-1">Customer Support Systems</h3>
+            <p className="text-sm text-teams-foreground">{data.customer_support_systems.join(", ")}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

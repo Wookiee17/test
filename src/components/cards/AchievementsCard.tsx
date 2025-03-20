@@ -19,19 +19,19 @@ export default function AchievementsCard({ data }: AchievementsCardProps) {
           <li key={index} className="flex items-start">
             <Trophy className="w-5 h-5 text-teams-accent mt-1 mr-2" />
             <div>
-              <p className="text-base">{award.awards_name}</p>
+              <p className="text-sm text-teams-foreground font-medium">{award.awards_name}</p>
               {award.award_url && (
                 <a
                   href={award.award_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-teams-accent hover:underline flex items-center text-sm"
+                  className="text-xs text-teams-accent hover:underline flex items-center mt-1"
                 >
                   View Award
                 </a>
               )}
               {award.award_description && (
-                <p className="text-sm text-teams-muted mt-1">{award.award_description}</p>
+                <p className="text-xs text-muted-foreground mt-1">{award.award_description}</p>
               )}
             </div>
           </li>

@@ -15,18 +15,18 @@ export default function MediaUpdateCard({ data }: MediaUpdateCardProps) {
       <ul className="space-y-4">
         {data.blogs.map((blog, index) => (
           <li key={index} className="flex items-start">
-            <Newspaper className="w-5 h-5 mr-2 text-teams-accent mt-1" />
-            <div>
-              <p className="text-base text-teams-foreground">{blog.title}</p>
-              <p className="text-sm text-teams-muted">{blog.date}</p>
+            <Newspaper className="w-4 h-4 mr-2 text-teams-accent mt-1" />
+            <div className="space-y-1">
+              <h3 className="text-sm text-teams-foreground font-medium">{blog.title}</h3>
+              <p className="text-xs text-muted-foreground">{blog.date}</p>
               {blog.link && (
                 <a
                   href={blog.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-teams-accent hover:underline flex items-center text-sm"
+                  className="text-xs text-teams-accent hover:underline flex items-center mt-1"
                 >
-                  <ArrowRightSquare className="w-4 h-4 mr-1" />
+                  <ArrowRightSquare className="w-3 h-3 mr-1" />
                   Read More
                 </a>
               )}

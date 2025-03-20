@@ -32,10 +32,53 @@ export default function CompetitorsCard({ data }: CompetitorsCardProps) {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Competitors</h2>
-      <Field 
-        label="Competitor Analysis" 
-        value={formatCompetitors(data)} 
-      />
+      <div className="space-y-6">
+        {data.map((competitor, index) => (
+          <div key={index} className="space-y-4">
+            <h3 className="text-sm font-medium text-teams-foreground">{competitor.competitor_name}</h3>
+            
+            <div>
+              <h4 className="text-xs text-muted-foreground mb-1">Products</h4>
+              <p className="text-sm text-teams-foreground">{competitor.products.join(", ")}</p>
+            </div>
+
+            <div>
+              <h4 className="text-xs text-muted-foreground mb-1">Positioning</h4>
+              <p className="text-sm text-teams-foreground">{competitor.competitive_positioning}</p>
+            </div>
+
+            <div>
+              <h4 className="text-xs text-muted-foreground mb-1">USP</h4>
+              <p className="text-sm text-teams-foreground">{competitor.usp}</p>
+            </div>
+
+            <div>
+              <h4 className="text-xs text-muted-foreground mb-1">Features</h4>
+              <p className="text-sm text-teams-foreground">{competitor.features.join(", ")}</p>
+            </div>
+
+            <div>
+              <h4 className="text-xs text-muted-foreground mb-1">Customer Wins</h4>
+              <p className="text-sm text-teams-foreground">{competitor.customer_wins.join(", ")}</p>
+            </div>
+
+            <div>
+              <h4 className="text-xs text-muted-foreground mb-1">Strengths</h4>
+              <p className="text-sm text-teams-foreground">{competitor.strengths}</p>
+            </div>
+
+            <div>
+              <h4 className="text-xs text-muted-foreground mb-1">Weaknesses</h4>
+              <p className="text-sm text-teams-foreground">{competitor.weaknesses}</p>
+            </div>
+
+            <div>
+              <h4 className="text-xs text-muted-foreground mb-1">Pricing</h4>
+              <p className="text-sm text-teams-foreground">{competitor.pricing_comparison}</p>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

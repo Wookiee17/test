@@ -21,10 +21,16 @@ export default function IndustryNewsCard({ data }: IndustryNewsCardProps) {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Industry News</h2>
-      <Field 
-        label="News" 
-        value={formatNews(data)} 
-      />
+      <div className="space-y-4">
+        {data.map((item, index) => (
+          <div key={index}>
+            <h3 className="text-xs text-muted-foreground mb-1">{item.news_title}</h3>
+            {item.news_description && (
+              <p className="text-sm text-teams-foreground">{item.news_description}</p>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

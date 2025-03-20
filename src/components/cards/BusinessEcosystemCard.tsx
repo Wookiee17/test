@@ -18,20 +18,20 @@ export default function BusinessEcosystemCard({ data }: BusinessEcosystemCardPro
       <div className="space-y-2">
         {data.partnerships && data.partnerships.length > 0 && (
           <div className="text-teams-muted">
-            <span className="font-medium text-teams-foreground">Partnerships: </span>
-            {data.partnerships.join(", ")}
+            <span className="text-xs text-muted-foreground mb-1">Partnerships: </span>
+            <p className="text-sm text-teams-foreground">{data.partnerships.join(", ")}</p>
           </div>
         )}
         {data.revenue_breakdown && (
           <div className="text-teams-muted">
-            <span className="font-medium text-teams-foreground">Revenue Breakdown: </span>
-            {data.revenue_breakdown}
+            <span className="text-xs text-muted-foreground mb-1">Revenue Breakdown: </span>
+            <p className="text-sm text-teams-foreground"> {data.revenue_breakdown}</p>
           </div>
         )}
         {data.resellers && data.resellers.length > 0 && (
           <div className="text-teams-muted">
-            <span className="font-medium text-teams-foreground">Resellers: </span>
-            {data.resellers.join(", ")}
+            <span className="text-xs text-muted-foreground mb-1">Resellers: </span>
+            <p className="text-sm text-teams-foreground">{data.resellers.join(", ")}</p>
           </div>
         )}
       </div>

@@ -15,47 +15,47 @@ export default function CompanyOverviewCard({ data }: CompanyOverviewCardProps) 
         <Building2 className="w-5 h-5 mr-2 text-teams-accent" />
         Company Overview
       </h2>
-      <div className="space-y-3">
+      <div className="space-y-4">
         {data.name && (
           <div>
-            <h3 className="font-medium text-teams-foreground">Company Name</h3>
-            <p className="text-teams-muted">{data.name}</p>
+            <h3 className="text-xs text-muted-foreground mb-1">Company Name</h3>
+            <p className="text-sm text-teams-foreground capitalize">{data.name.toLowerCase()}</p>
           </div>
         )}
         {data.industry_type && (
           <div>
-            <h3 className="font-medium text-teams-foreground">Industry</h3>
-            <p className="text-teams-muted">{data.industry_type}</p>
+            <h3 className="text-xs text-muted-foreground mb-1">Industry</h3>
+            <p className="text-sm text-teams-foreground capitalize">{data.industry_type.toLowerCase()}</p>
           </div>
         )}
         {data.founding_year && (
           <div>
-            <h3 className="font-medium text-teams-foreground">Founded</h3>
-            <p className="text-teams-muted">{data.founding_year}</p>
+            <h3 className="text-xs text-muted-foreground mb-1">Founded</h3>
+            <p className="text-sm text-teams-foreground">{data.founding_year}</p>
           </div>
         )}
         {data.tagline && (
           <div>
-            <h3 className="font-medium text-teams-foreground">Tagline</h3>
-            <p className="text-teams-muted">{data.tagline}</p>
+            <h3 className="text-xs text-muted-foreground mb-1">Tagline</h3>
+            <p className="text-sm text-teams-foreground">{data.tagline}</p>
           </div>
         )}
         {data.mission && (
           <div>
-            <h3 className="font-medium text-teams-foreground">Mission</h3>
-            <p className="text-teams-muted">{data.mission}</p>
+            <h3 className="text-xs text-muted-foreground mb-1">Mission</h3>
+            <p className="text-sm text-teams-foreground">{data.mission}</p>
           </div>
         )}
         {data.vision && (
           <div>
-            <h3 className="font-medium text-teams-foreground">Vision</h3>
-            <p className="text-teams-muted">{data.vision}</p>
+            <h3 className="text-xs text-muted-foreground mb-1">Vision</h3>
+            <p className="text-sm text-teams-foreground">{data.vision}</p>
           </div>
         )}
         {data.summary && (
           <div>
-            <h3 className="font-medium text-teams-foreground">Summary</h3>
-            <p className="text-teams-muted">{data.summary}</p>
+            <h3 className="text-xs text-muted-foreground mb-1">Summary</h3>
+            <p className="text-sm text-teams-foreground">{data.summary}</p>
           </div>
         )}
       </div>

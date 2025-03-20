@@ -10,8 +10,8 @@ const Field: React.FC<FieldProps> = ({ label, value }) => {
     if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return null;
     return (
       <div className="mb-2">
-        <p className="text-sm text-teams-foreground">{label}</p>
-        <p className="text-base text-teams-muted">{value}</p>
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="text-sm text-teams-foreground">{value}</p>
       </div>
     );
   };
