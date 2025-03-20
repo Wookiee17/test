@@ -7,7 +7,6 @@ import Masonry from "react-masonry-css";
 import CompanyOverviewCard from "../cards/CompanyOverviewCard";
 import HistoryCard from "../cards/HistoryCard";
 import BrandingCard from "../cards/BrandingCard";
-import TagsCard from "../cards/TagsCard";
 import FundingEventsCard from "../cards/FundingEventsCard";
 import WorkforceCard from "../cards/WorkforceCard";
 import AchievementsCard from "../cards/AchievementsCard";
@@ -100,9 +99,6 @@ export default function CompanyView({
                     key="branding"
                     data={setAData.branding_operations}
                   />
-                ),
-                setAData.branding_operations && (
-                  <TagsCard key="tags" data={setAData.branding_operations} />
                 ),
                 setAData.funding_events && (
                   <FundingEventsCard key="funding" data={setAData.funding_events} />
