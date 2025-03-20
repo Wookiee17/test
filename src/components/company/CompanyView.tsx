@@ -25,6 +25,7 @@ import TechnographicsCard from "../cards/TechnographicsCard";
 import TestimonialsCard from "../cards/TestimonialsCard";
 import StockInfoCard from "../cards/StockInfoCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
+import InvestorInfoCard from "../cards/InvestorInfoCard";
 import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD } from "@/types";
 import { Loader2, Building2 } from "lucide-react";
 import CompanyHeader from "./CompanyHeader";
@@ -212,9 +213,16 @@ export default function CompanyView({
                   key="competitors"
                   data={setCData.competitors}
                 />
-              )].filter(Boolean)}
+              )
+              ].filter(Boolean)}
             {/* Set D Cards */}
             {setDData && [
+              setDData.stock_info && (
+                <InvestorInfoCard
+                  key="investor"
+                  data={setDData.stock_info.investor_details}
+                />
+              ),
               setDData.stock_info && (
                 <StockInfoCard
                   key="stock-info"
