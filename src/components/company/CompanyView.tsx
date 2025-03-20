@@ -24,7 +24,8 @@ import ProductsCard from "../cards/ProductsCard";
 import TechnographicsCard from "../cards/TechnographicsCard";
 import TestimonialsCard from "../cards/TestimonialsCard";
 import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC } from "@/types";
-import { Loader2 } from "lucide-react";
+import { Loader2, Building2 } from "lucide-react";
+import CompanyHeader from "./CompanyHeader";
 
 interface CompanyViewProps {
   onToggleDetails: () => void;
@@ -58,9 +59,26 @@ export default function CompanyView({
   const setBData = companyApiResponseB?.data;
   const setCData = companyApiResponseC?.data;
 
+  // Show empty state if no company is selected
+  if (!selectedItemName) {
+    return (
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <CompanyHeader title="No Company Selected" onToggleDetails={onToggleDetails} />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center p-8">
+            <Building2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground max-w-md">
+              Select a company from the list to view its details.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-      <ChatHeader chatName={selectedItemName} onToggleDetails={onToggleDetails} />
+      <CompanyHeader title={selectedItemName} onToggleDetails={onToggleDetails} />
       {loading && hasPartialData && (
         <div className="bg-teams-hover text-teams-foreground py-2 px-4 text-sm flex items-center justify-center border-b border-teams-divider">
           <Loader2 className="w-4 h-4 animate-spin mr-2 text-teams-icon-hover" />

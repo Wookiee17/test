@@ -80,6 +80,7 @@ import UploadForm from "@/components/integrations/UploadForm";
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
+  const [showCompanyDetailsPanel, setShowCompanyDetailsPanel] = useState(false);
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
   >([]);
@@ -189,6 +190,10 @@ const Dashboard = () => {
     if (playbook) {
       setSelectedPlaybook(playbook);
     }
+  };
+
+  const toggleCompanyDetailsPanel = () => {
+    setShowCompanyDetailsPanel(!showCompanyDetailsPanel);
   };
 
   const handleGroupClick = (group: GroupQuestionModel) => {
@@ -1541,13 +1546,13 @@ const Dashboard = () => {
               refreshCompanies={fetchCompanies}
             />
             <CompanyView
-              onToggleDetails={toggleDetailsPanel}
+              onToggleDetails={toggleCompanyDetailsPanel}
               companyApiResponse={companyApiResponse}
               companyApiResponseB={companyApiResponseB}
               companyApiResponseC={companyApiResponseC}
-              selectedItemName={selectedItemName}
+              selectedItemName={selectedCompany}
             />
-            {showDetailsPanel && <CompanyDetailsPanel />}
+            {showCompanyDetailsPanel && <CompanyDetailsPanel />}
           </>
         ) : selectedMenu === "roles" ? (
           <>
