@@ -27,8 +27,15 @@ export default function CompanyNewsCard({ data }: CompanyNewsCardProps) {
         <Newspaper className="w-5 h-5 mr-2 text-teams-accent" />
         Company News
       </h2>
-      <div className="space-y-2 whitespace-pre-wrap text-teams-muted">
-        {formattedNews}
+      <div className="space-y-4">
+        {data.map((item, index) => (
+          <div key={index}>
+            <h3 className="text-xs text-muted-foreground mb-1">{item.news_title}</h3>
+            {item.news_description && (
+              <p className="text-sm text-teams-foreground">{item.news_description}</p>
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );

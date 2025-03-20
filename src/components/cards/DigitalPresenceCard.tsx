@@ -32,9 +32,9 @@ export default function DigitalPresenceCard({ data }: DigitalPresenceCardProps) 
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center text-teams-muted hover:text-teams-accent transition-colors"
+            className="flex items-center text-sm text-teams-foreground hover:text-teams-accent transition-colors"
           >
-            <link.icon className="w-5 h-5 mr-2" />
+            <link.icon className="w-4 h-4 mr-2" />
             <span>{link.name}</span>
           </a>
         ))}

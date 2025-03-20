@@ -23,15 +23,19 @@ import MediaUpdateCard from "../cards/MediaUpdateCard";
 import ProductsCard from "../cards/ProductsCard";
 import TechnographicsCard from "../cards/TechnographicsCard";
 import TestimonialsCard from "../cards/TestimonialsCard";
-import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC } from "@/types";
-import { Loader2 } from "lucide-react";
+import StockInfoCard from "../cards/StockInfoCard";
+import CorporateInfoCard from "../cards/CorporateInfoCard";
+import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD } from "@/types";
+import { Loader2, Building2 } from "lucide-react";
+import CompanyHeader from "./CompanyHeader";
 
 interface CompanyViewProps {
   onToggleDetails: () => void;
   selectedItemName: string | null;
-  companyApiResponse?: CompanyApiResponse | null | undefined; // Updated to use CompanyApiResponse
-  companyApiResponseB?: CompanyApiResponseSetB | null | undefined; // Updated to use CompanyApiResponse
-  companyApiResponseC?: CompanyApiResponseSetC | null | undefined; // Updated to use CompanyApiResponse
+  companyApiResponse?: CompanyApiResponse | null | undefined;
+  companyApiResponseB?: CompanyApiResponseSetB | null | undefined;
+  companyApiResponseC?: CompanyApiResponseSetC | null | undefined;
+  companyApiResponseD?: CompanyApiResponseSetD | null | undefined;
 }
 
 export default function CompanyView({ 
@@ -39,16 +43,17 @@ export default function CompanyView({
   companyApiResponse,
   companyApiResponseB,
   companyApiResponseC,
+  companyApiResponseD,
   selectedItemName,
  }: CompanyViewProps) {
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState("");
 
   // Check if any data is available
-  const hasPartialData = companyApiResponse || companyApiResponseB || companyApiResponseC;
+  const hasPartialData = companyApiResponse || companyApiResponseB || companyApiResponseC || companyApiResponseD;
   
   // Check if all data is loaded
-  const hasAllData = companyApiResponse && companyApiResponseB && companyApiResponseC;
+  const hasAllData = companyApiResponse && companyApiResponseB && companyApiResponseC && companyApiResponseD;
 
   useEffect(() => {
     setLoading(!hasAllData);
@@ -57,10 +62,28 @@ export default function CompanyView({
   const setAData = companyApiResponse?.data;
   const setBData = companyApiResponseB?.data;
   const setCData = companyApiResponseC?.data;
+  const setDData = companyApiResponseD?.data;
+
+  // Show empty state if no company is selected
+  if (!selectedItemName) {
+    return (
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <CompanyHeader title="No Company Selected" onToggleDetails={onToggleDetails} />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center p-8">
+            <Building2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground max-w-md">
+              Select a company from the list to view its details.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-      <ChatHeader chatName={selectedItemName} onToggleDetails={onToggleDetails} />
+      <CompanyHeader title={selectedItemName} onToggleDetails={onToggleDetails} />
       {loading && hasPartialData && (
         <div className="bg-teams-hover text-teams-foreground py-2 px-4 text-sm flex items-center justify-center border-b border-teams-divider">
           <Loader2 className="w-4 h-4 animate-spin mr-2 text-teams-icon-hover" />
@@ -156,42 +179,58 @@ export default function CompanyView({
               ].filter(Boolean)}
             {/* Set C Cards */}
             {setCData?.business_ecosystem &&
-              [
-                <BusinessEcosystemCard
-                  key="ecosystem"
-                  data={setCData.business_ecosystem}
-                />,
-                setCData.corporate_reports && (
-                  <CorporateReportsCard
-                    key="reports"
-                    data={setCData.corporate_reports}
-                  />
-                ),
-                setCData.market_analysis && (
-                  <MarketAnalysisCard
-                    key="market"
-                    data={setCData.market_analysis}
-                  />
-                ),
-                setCData.company_news && (
-                  <CompanyNewsCard
-                    key="company-news"
-                    data={setCData.company_news}
-                  />
-                ),
-                setCData.industry_news && (
-                  <IndustryNewsCard
-                    key="industry-news"
-                    data={setCData.industry_news}
-                  />
-                ),
-                setCData.competitors && (
-                  <CompetitorsCard key="competitors" data={setCData.competitors} />
-                ),
-              ].filter(Boolean)}
+              [<BusinessEcosystemCard
+                key="ecosystem"
+                data={setCData.business_ecosystem}
+              />,
+              setCData.corporate_reports && (
+                <CorporateReportsCard
+                  key="reports"
+                  data={setCData.corporate_reports}
+                />
+              ),
+              setCData.market_analysis && (
+                <MarketAnalysisCard
+                  key="market"
+                  data={setCData.market_analysis}
+                />
+              ),
+              setCData.company_news && (
+                <CompanyNewsCard
+                  key="company-news"
+                  data={setCData.company_news}
+                />
+              ),
+              setCData.industry_news && (
+                <IndustryNewsCard
+                  key="industry-news"
+                  data={setCData.industry_news}
+                />
+              ),
+              setCData.competitors && (
+                <CompetitorsCard
+                  key="competitors"
+                  data={setCData.competitors}
+                />
+              )].filter(Boolean)}
+            {/* Set D Cards */}
+            {setDData && [
+              setDData.stock_info && (
+                <StockInfoCard
+                  key="stock-info"
+                  data={setDData.stock_info}
+                />
+              ),
+              setDData.corporate_info && (
+                <CorporateInfoCard
+                  key="corporate-info"
+                  data={setDData.corporate_info}
+                />
+              ),
+            ].filter(Boolean)}
           </Masonry>
         )}
       </div>
     </div>
   );
-};
+}

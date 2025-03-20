@@ -12,13 +12,13 @@ export default function RevenueCard({ data }: RevenueCardProps) {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
       <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
-        <DollarSign className="w-5 h-5 mr-2 text-teams-accent" />
+        <DollarSign className="w-4 h-4 mr-2 text-teams-accent" />
         Revenue
       </h2>
-      <div className="space-y-2">
-        <div className="text-teams-muted">
-          <span className="font-medium text-teams-foreground">Total Funding Received: </span>
-          {data.total_funding_received}
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-xs text-muted-foreground mb-1">Total Funding Received</h3>
+          <p className="text-sm text-teams-foreground">{data.total_funding_received}</p>
         </div>
       </div>
     </div>

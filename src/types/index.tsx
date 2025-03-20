@@ -422,6 +422,7 @@ export interface Competitor {
     pricing_comparison: string;
 }
 
+
 export interface CompanyApiResponseSetC {
     success: boolean;
     status_code: number;

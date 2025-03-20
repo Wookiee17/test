@@ -629,6 +629,114 @@ export interface CompanyApiResponseSetC {
   };
 }
 
+export interface StockInfo {
+  ticker_info: {
+      stock_ticker_symbols: {
+          [key: string]: string;
+      };
+      listed_exchanges: string[];
+  };
+  financial_reports: {
+      reports_source: string;
+      reports_link: string;
+      quarterly_reports: QuarterlyReport[];
+  };
+  market_performance: {
+      market_cap: string;
+      current_price: string;
+      week_high_52: string;
+      week_low_52: string;
+  };
+  investor_details: {
+      major_shareholders: {
+          promoters: string;
+          fii: string;
+          dii: string;
+      };
+      institutional_investors: string;
+  };
+  dividend_info: {
+      dividend_yield: string;
+      dividend_payout_ratio: string;
+      stock_buyback_programs: string;
+  };
+  financial_health: {
+      debt: string;
+      total_liabilities: string;
+      credit_ratings: Record<string, string>;
+  };
+  strategic_moves: {
+      recent_activities: string;
+  };
+  investment_info: {
+      'r&d_expenditures': string;
+      capital_investments: string;
+  };
+}
+
+export interface CorporateInfo {
+  sustainability: {
+      focus_areas: string[];
+      renewable_energy: {
+          goal: string;
+          current_capacity: string;
+      };
+      water_conservation: {
+          methods: string;
+          recycling: string;
+      };
+      carbon_neutrality: {
+          status: string;
+          methods: string;
+      };
+  };
+  dei_initiatives: {
+      diversity_goal: string;
+      employee_resource_groups: string[];
+  };
+  governance: {
+      policy_overview: string;
+      csr_committee: string;
+      esg_governance: {
+          council: string;
+          events: string;
+      };
+  };
+  community_engagement: {
+      csr_focus_areas: string[];
+      implementing_agencies: string;
+      social_impact: string;
+  };
+  compliance_and_ethics: {
+      certifications: string[];
+      ethical_recognition: string;
+  };
+} 
+export interface QuarterlyReport {
+    title: string;
+    date: string;
+    revenue: string;
+    operating_margin: string;
+    free_cash_flow: string;
+    revenue_from_operations: string;
+    profit_before_tax: string;
+    profit_for_period: string;
+    net_profit: string;
+    report_link: string;
+}
+
+export interface CompanyApiResponseSetD {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+      id: string;
+      stock_info: StockInfo;
+      corporate_info: CorporateInfo;
+      is_public: boolean;
+  };
+}
+
 export type CompanyResponse = Company | undefined;
 
 // API Endpoints

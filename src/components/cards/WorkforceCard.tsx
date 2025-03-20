@@ -20,15 +20,15 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
         <Users className="w-5 h-5 mr-2 text-teams-accent" />
         Workforce Overview
       </h2>
-      <div className="space-y-2">
-        <div className="text-teams-muted">
-          <span className="font-medium text-teams-foreground">Total Headcount: </span>
-          {data.total_headcount}
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-xs text-muted-foreground mb-1">Total Headcount</h3>
+          <p className="text-sm text-teams-foreground">{data.total_headcount}</p>
         </div>
         {sortedDepts && (
-          <div className="text-teams-muted">
-            <span className="font-medium text-teams-foreground">Department Headcount: </span>
-            {sortedDepts.join(", ")}
+          <div>
+            <h3 className="text-xs text-muted-foreground mb-1">Department Headcount</h3>
+            <p className="text-sm text-teams-foreground">{sortedDepts.join(", ")}</p>
           </div>
         )}
       </div>
