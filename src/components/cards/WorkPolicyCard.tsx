@@ -1,0 +1,46 @@
+import { WorkPolicy } from "@/types";
+
+interface WorkPolicyCardProps {
+  policy: WorkPolicy;
+}
+
+export const WorkPolicyCard = ({ policy }: WorkPolicyCardProps) => {
+  return (
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+        Work Policy
+      </h2>
+      <div className="space-y-3">
+        {policy && policy.current_policy && (
+          <div>
+            <h4 className="text-xs text-muted-foreground">Current Policy</h4>
+            <p className="text-sm text-gray-600">{policy.current_policy}</p>
+          </div>
+        )}
+        {policy && policy.employee_sentiment && (
+          <div>
+            <h4 className="text-xs text-muted-foreground">Employee Sentiment</h4>
+            <p className="text-sm text-gray-600">{policy.employee_sentiment}</p>
+          </div>
+        )}
+        {policy && policy.details && (
+          <div>
+            <h4 className="text-xs text-muted-foreground">Details</h4>
+            <p className="text-sm text-gray-600">{policy.details}</p>
+          </div>
+        )}
+        {policy && policy.sales_relevance && (
+          <div>
+            <h4 className="text-xs text-muted-foreground">Sales Relevance</h4>
+            <p className="text-sm text-gray-600">{policy.sales_relevance}</p>
+          </div>
+        )}
+        {policy && policy.date_updated && (
+          <div className="text-xs text-gray-500">
+            Last updated: {policy.date_updated}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

@@ -24,7 +24,10 @@ export interface CompanyApiResponseSetC {
     market_analysis: MarketAnalysis;
     company_news: News[];
     industry_news: News[];
+    x_news: News[];
+    linkedin_news: News[];
     competitors: Competitor[];
+    reputation_analysis: ReputationAnalysis;
     is_public: boolean;
   };
 }
@@ -601,6 +604,7 @@ export interface News {
   citations: string[];
 }
 
+
 export interface Competitor {
   competitor_name: string;
   products: string[];
@@ -611,6 +615,20 @@ export interface Competitor {
   strengths: string;
   weaknesses: string;
   pricing_comparison: string;
+}
+
+export interface Review {
+  review: string;
+  url: string;
+}
+
+export interface ReputationAnalysis {
+  linkedin_reviews: Review[];
+  google_reviews: Review[];
+  glassdoor_reviews: Review[];
+  g2_reviews: Review[];
+  analyst_ratings: string;
+  forecasts: string;
 }
 
 export interface CompanyApiResponseSetC {
@@ -624,7 +642,10 @@ export interface CompanyApiResponseSetC {
     market_analysis: MarketAnalysis;
     company_news: News[];
     industry_news: News[];
+    x_news: News[];
+    linkedin_news: News[];
     competitors: Competitor[];
+    reputation_analysis: ReputationAnalysis;
     is_public: boolean;
   };
 }
@@ -757,6 +778,64 @@ export interface CompanyApiResponseSetD {
 export type CompanyResponse = Company | undefined;
 
 // API Endpoints
+// M&A Types
+export interface MAndAData {
+  acquiring_company: string;
+  target_company: string;
+  transaction_type: string;
+  announcement_date: string;
+  deal_value: number;
+  completion_date: string;
+  deal_currency: string;
+  payment_type: string;
+  ownership_percent: number;
+  strategic_rationale: string;
+  key_conditions: string[];
+  impact_summary: string;
+}
+
+// Community Event Types
+export interface CommunityEvent {
+  event_title: string;
+  event_date: string;
+  event_url: string;
+  event_description: string;
+}
+
+// Work Policy Types
+export interface WorkPolicy {
+  current_policy: string;
+  date_updated: string;
+  employee_sentiment: string;
+  sales_relevance: string;
+  details: string;
+}
+
+// Recent Organization Change Types
+export interface RecentOrgChange {
+  change_type: string;
+  date: string;
+  details: string;
+  sales_impact: string;
+  source: string;
+}
+
+// Set E Response Data
+export interface CompanyApiResponseSetE {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    id: string;
+    m_and_a: MAndAData[];
+    community_events: CommunityEvent[];
+    work_policy: WorkPolicy;
+    recent_org_changes: RecentOrgChange[];
+    linkedin_hires: null;
+    is_public: boolean;
+  };
+}
+
 export const API_ENDPOINTS = {
   GET_FEATURES: "features",
   GET_FEATURE_PERMISSIONS: "feature-permissions",

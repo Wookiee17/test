@@ -17,7 +17,6 @@ export default function AchievementsCard({ data }: AchievementsCardProps) {
       <ul className="space-y-4">
         {data.map((award, index) => (
           <li key={index} className="flex items-start">
-            <Trophy className="w-5 h-5 text-teams-accent mt-1 mr-2" />
             <div>
               <p className="text-sm text-teams-foreground font-medium">{award.awards_name}</p>
               {award.award_url && (

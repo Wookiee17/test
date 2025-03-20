@@ -15,7 +15,7 @@ import {
   GetUsers,
   GoLang_API_BASE_URL,
 } from "@/lib/utils";
-import { API_ENDPOINTS, CompanyApiResponseSetD, GetCustomerModel, MeetingModel, KeyPersonnelResponse } from "@/types";
+import { API_ENDPOINTS, CompanyApiResponseSetD, GetCustomerModel, MeetingModel, KeyPersonnelResponse, CompanyApiResponseSetE } from "@/types";
 // import { useRouter } from "next/navigation";
 import {
   BattleCardModel,
@@ -127,6 +127,7 @@ const Dashboard = () => {
   const [companyApiResponseB, setCompanyApiResponseB] = useState<CompanyApiResponseSetB | null>(null);
   const [companyApiResponseC, setCompanyApiResponseC] = useState<CompanyApiResponseSetC | null>(null);
   const [companyApiResponseD, setCompanyApiResponseD] = useState<CompanyApiResponseSetD | null>(null);
+  const [companyApiResponseE, setCompanyApiResponseE] = useState<CompanyApiResponseSetE | null>(null);
   const [showLogout, setShowLogout] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
   const [roleFeaturePermissions, setRoleFeaturePermissions] = useState<RoleFeatureModel[]>([]);
@@ -690,8 +691,32 @@ const Dashboard = () => {
         setCompanyApiResponseKeyPersonnel(data);
       });
 
+      // Fetch Set E
+      const setEPromise = fetch(
+        `${GoLang_API_BASE_URL}/E28F68DC?x-client=saleslife`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            Authorization: `Bearer a3e560da-9d36-4890-b421-46db76348cc5`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            domain: website,
+            is_email_domain: true,
+            real_time: true,
+          }),
+        }
+      ).then(async (response) => {
+        if (!response.ok)
+          throw new Error(`Set E HTTP error! status: ${response.status}`);
+        const data = await response.json();
+        console.log("Set E data:", data);
+        setCompanyApiResponseE(data);
+      });
+
       // Wait for all API calls to complete
-      await Promise.all([setAPromise, setBPromise, setCPromise, setDPromise, setKeyPersonnelPromise]);
+      await Promise.all([setAPromise, setBPromise, setCPromise, setDPromise, setKeyPersonnelPromise, setEPromise]);
     } catch (error) {
       console.error("Error fetching company data:", error);
     } finally {
@@ -1600,6 +1625,7 @@ const Dashboard = () => {
               companyApiResponseB={companyApiResponseB}
               companyApiResponseC={companyApiResponseC}
               companyApiResponseD={companyApiResponseD}
+              companyApiResponseE={companyApiResponseE}
           companyApiResponseKeyPersonnel={companyApiResponseKeyPersonnel}
               selectedItemName={selectedCompany}
             />
