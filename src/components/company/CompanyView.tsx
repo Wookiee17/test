@@ -27,7 +27,15 @@ import StockInfoCard from "../cards/StockInfoCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
-import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, KeyPersonnelResponse } from "@/types";
+import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, KeyPersonnelResponse } from "@/types";
+import { MAndACard } from "../cards/MAndACard";
+import { CommunityEventsCard } from "../cards/CommunityEventsCard";
+import { WorkPolicyCard } from "../cards/WorkPolicyCard";
+import { RecentOrgChangesCard } from "../cards/RecentOrgChangesCard";
+import { ReputationAnalysisCard } from "../cards/ReputationAnalysisCard";
+import { XNewsCard } from "../cards/XNewsCard";
+import { LinkedInNewsCard } from "../cards/LinkedInNewsCard";
+import { AnnualReportSummaryCard } from "../cards/AnnualReportSummaryCard";
 import { Loader2, Building2 } from "lucide-react";
 import CompanyHeader from "./CompanyHeader";
 
@@ -38,6 +46,7 @@ interface CompanyViewProps {
   companyApiResponseB?: CompanyApiResponseSetB | null | undefined;
   companyApiResponseC?: CompanyApiResponseSetC | null | undefined;
   companyApiResponseD?: CompanyApiResponseSetD | null | undefined;
+  companyApiResponseE?: CompanyApiResponseSetE | null | undefined;
   companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
 }
 
@@ -47,6 +56,7 @@ export default function CompanyView({
   companyApiResponseB,
   companyApiResponseC,
   companyApiResponseD,
+  companyApiResponseE,
   companyApiResponseKeyPersonnel,
   selectedItemName,
  }: CompanyViewProps) {
@@ -54,10 +64,10 @@ export default function CompanyView({
   const [notification, setNotification] = useState("");
 
   // Check if any data is available
-  const hasPartialData = companyApiResponse || companyApiResponseB || companyApiResponseC || companyApiResponseD;
+  const hasPartialData = companyApiResponse || companyApiResponseB || companyApiResponseC || companyApiResponseD || companyApiResponseE;
   
   // Check if all data is loaded
-  const hasAllData = companyApiResponse && companyApiResponseB && companyApiResponseC && companyApiResponseD;
+  const hasAllData = companyApiResponse && companyApiResponseB && companyApiResponseC && companyApiResponseD && companyApiResponseE;
 
   useEffect(() => {
     setLoading(!hasAllData);
@@ -67,6 +77,7 @@ export default function CompanyView({
   const setBData = companyApiResponseB?.data;
   const setCData = companyApiResponseC?.data;
   const setDData = companyApiResponseD?.data;
+  const setEData = companyApiResponseE?.data;
   const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
 
   // Show empty state if no company is selected
@@ -194,6 +205,41 @@ export default function CompanyView({
                   data={setCData.corporate_reports}
                 />
               ),
+              /* Set E Cards */
+              setEData?.m_and_a && (
+                <MAndACard
+                  key="ma"
+                  data={setEData.m_and_a}
+                />
+              ),
+              setEData?.community_events && (
+                <CommunityEventsCard
+                  key="events"
+                  events={setEData.community_events}
+                />
+              ),
+              setEData?.work_policy && (setEData.work_policy.current_policy ||
+                setEData.work_policy.employee_sentiment || 
+                setEData.work_policy.details ||
+                setEData.work_policy.sales_relevance ||
+                setEData.work_policy.date_updated) && (
+                <WorkPolicyCard
+                  key="policy"
+                  policy={setEData.work_policy}
+                />
+              ),
+              setEData?.recent_org_changes && (
+                <RecentOrgChangesCard
+                  key="changes"
+                  changes={setEData.recent_org_changes}
+                />
+              ),
+              setEData?.annual_report_summary && (
+                <AnnualReportSummaryCard
+                  key="annual-report"
+                  data={setEData.annual_report_summary}
+                />
+              ),
               setCData.market_analysis && (
                 <MarketAnalysisCard
                   key="market"
@@ -206,7 +252,7 @@ export default function CompanyView({
                   data={setCData.company_news}
                 />
               ),
-              setCData.industry_news && (
+              setCData.industry_news && setCData.industry_news.length > 0 && (
                 <IndustryNewsCard
                   key="industry-news"
                   data={setCData.industry_news}
@@ -216,6 +262,26 @@ export default function CompanyView({
                 <CompetitorsCard
                   key="competitors"
                   data={setCData.competitors}
+                />
+              ),
+              setCData.x_news && setCData.x_news.length > 0 && setCData.x_news[0].news_title !=='' && (
+                <XNewsCard
+                  key="x-news"
+                  data={setCData.x_news}
+                />
+              ),
+              setCData.linkedin_news && setCData.linkedin_news.length > 0 && setCData.linkedin_news[0].news_title !=='' && (
+                <LinkedInNewsCard
+                  key="linkedin-news"
+                  data={setCData.linkedin_news}
+                />
+              ),
+              setCData.reputation_analysis && 
+              (setCData.reputation_analysis.google_reviews.length > 0 ||
+                 setCData.reputation_analysis.analyst_ratings !=='') && (
+                <ReputationAnalysisCard
+                  key="reputation"
+                  data={setCData.reputation_analysis}
                 />
               )
               ].filter(Boolean)}

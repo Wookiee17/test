@@ -422,6 +422,12 @@ export interface Competitor {
     pricing_comparison: string;
 }
 
+export interface xnews {
+    news_title: string;
+    news_description: string;
+    citations: string[];
+}
+
 
 export interface CompanyApiResponseSetC {
     success: boolean;
@@ -433,6 +439,7 @@ export interface CompanyApiResponseSetC {
         corporate_reports: CorporateReports;
         market_analysis: MarketAnalysis;
         company_news: News[];
+        x_news: xnews[];
         industry_news: News[];
         competitors: Competitor[];
         is_public: boolean;

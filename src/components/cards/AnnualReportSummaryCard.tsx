@@ -1,0 +1,42 @@
+import { AnnualReportSummary } from "@/types";
+import { FileText } from "lucide-react";
+
+interface AnnualReportSummaryCardProps {
+  data: AnnualReportSummary;
+}
+
+export const AnnualReportSummaryCard = ({
+  data,
+}: AnnualReportSummaryCardProps) => {
+  if (!data?.summary) return null;
+
+  return (
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+      <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
+        <FileText className="w-5 h-5 mr-2 text-teams-accent" />
+        Annual Report Summary
+      </h2>
+      <div className="space-y-4">
+        <div className="border-b pb-4 last:border-b-0">
+          <p className="text-sm text-teams-foreground">{data.summary}</p>
+          <p className="text-xs text-muted-foreground mt-2">{data.date}</p>
+          {data.sources && data.sources.length > 0 && (
+            <div className="mt-2">
+              {data.sources.map((source, idx) => (
+                <a
+                  key={idx}
+                  href={source}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-teams-accent underline block mt-1"
+                >
+                  View Source
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
