@@ -26,7 +26,8 @@ import TestimonialsCard from "../cards/TestimonialsCard";
 import StockInfoCard from "../cards/StockInfoCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
-import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD } from "@/types";
+import KeyPersonnelCard from "../cards/KeyPersonnelCard";
+import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, KeyPersonnelResponse } from "@/types";
 import { Loader2, Building2 } from "lucide-react";
 import CompanyHeader from "./CompanyHeader";
 
@@ -37,6 +38,7 @@ interface CompanyViewProps {
   companyApiResponseB?: CompanyApiResponseSetB | null | undefined;
   companyApiResponseC?: CompanyApiResponseSetC | null | undefined;
   companyApiResponseD?: CompanyApiResponseSetD | null | undefined;
+  companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
 }
 
 export default function CompanyView({ 
@@ -45,6 +47,7 @@ export default function CompanyView({
   companyApiResponseB,
   companyApiResponseC,
   companyApiResponseD,
+  companyApiResponseKeyPersonnel,
   selectedItemName,
  }: CompanyViewProps) {
   const [loading, setLoading] = useState(true);
@@ -64,6 +67,7 @@ export default function CompanyView({
   const setBData = companyApiResponseB?.data;
   const setCData = companyApiResponseC?.data;
   const setDData = companyApiResponseD?.data;
+  const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
 
   // Show empty state if no company is selected
   if (!selectedItemName) {
@@ -236,6 +240,13 @@ export default function CompanyView({
                 />
               ),
             ].filter(Boolean)}
+            {/* Key Personnel */}
+            {keyPersonnelData?.personnel && (
+              <KeyPersonnelCard
+                key="personnel"
+                data={keyPersonnelData.personnel}
+              />
+            )}
           </Masonry>
         )}
       </div>
