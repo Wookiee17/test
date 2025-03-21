@@ -14,8 +14,19 @@ import {
   GetMenuItems,
   GetUsers,
   GoLang_API_BASE_URL,
+  Person_enrichment_GoLang_API_BASE_URL,
 } from "@/lib/utils";
-import { API_ENDPOINTS, CompanyApiResponseSetD, GetCustomerModel, MeetingModel, KeyPersonnelResponse, CompanyApiResponseSetE } from "@/types";
+import {
+  API_ENDPOINTS,
+  CompanyApiResponseSetD,
+  GetCustomerModel,
+  MeetingModel,
+  KeyPersonnelResponse,
+  CompanyApiResponseSetE,
+  Contact,
+  ContactApiResponse,
+  PersonalityInsightsApiResponse,
+} from "@/types";
 // import { useRouter } from "next/navigation";
 import {
   BattleCardModel,
@@ -44,6 +55,7 @@ import {
 import CompanyList from "@/components/company/CompanyList";
 import CompanyView from "@/components/company/CompanyView";
 import CompanyDetailsPanel from "@/components/company/CompanyDetailsPanel";
+import ContactDetailsPanel from "@/components/contact/ContactDetailPanel";
 import GroupList from "@/components/groups/GroupList";
 import GroupView from "@/components/groups/GroupView";
 import { GroupDetailView } from "@/components/groups/GroupDetailView";
@@ -77,21 +89,28 @@ import IntegrationList from "@/components/integrations/IntegrationList";
 import ApiToken from "@/components/integrations/ApiToken";
 import { Provider } from "@/types";
 import UploadForm from "@/components/integrations/UploadForm";
+import ContactList from "@/components/contact/ContactList";
+import ContactView from "@/components/contact/ContactView";
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
   const [showCompanyDetailsPanel, setShowCompanyDetailsPanel] = useState(false);
+  const [showContactDetailsPanel, setShowContactDetailsPanel] = useState(false);
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
   >([]);
   const [selectedMenu, setSelectedMenu] = useState<string>("ask-vivi");
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  const [selectedContact, setSelectedContact] = useState<string | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
     null
   );
-  const [selectedCustomer, setSelectedCustomer] = useState<GetCustomerModel | null>(null);
-  const [selectedRole, setSelectedRole] = useState<RoleResponseModel | null>(null);
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<GetCustomerModel | null>(null);
+  const [selectedRole, setSelectedRole] = useState<RoleResponseModel | null>(
+    null
+  );
   const [selectedBattleCardTemplate, setSelectedBattleCardTemplate] =
     useState<BattleCardTemplateModel | null>(null);
   const [selectedManageBattleCard, setSelectedManageBattleCard] =
@@ -106,37 +125,67 @@ const Dashboard = () => {
     useState<PlaybookModel | null>(null);
   const [roles, setRoles] = useState<RoleResponseModel[]>([]);
   const [features, setFeatures] = useState<Feature[]>([]);
-  const [featurePermissions, setFeaturePermissions] = useState<FeatureWithPermission[]>([]);
+  const [featurePermissions, setFeaturePermissions] = useState<
+    FeatureWithPermission[]
+  >([]);
   const [users, setUsers] = useState<User[]>([]);
   const [customers, setCustomers] = useState<GetCustomerModel[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
-  const [knowledgeGroups, setKnowledgeGroups] = useState<KnowledgeGroupQuestionModel[]>([]);
-  const [battleCardTemplates, setBattleCardTemplates] = useState<BattleCardTemplateModel[]>([]);
-  const [companyApiResponseKeyPersonnel, setCompanyApiResponseKeyPersonnel] = useState<KeyPersonnelResponse | null>();;
-  const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [knowledgeGroups, setKnowledgeGroups] = useState<
+    KnowledgeGroupQuestionModel[]
+  >([]);
+  const [battleCardTemplates, setBattleCardTemplates] = useState<
+    BattleCardTemplateModel[]
+  >([]);
+  const [companyApiResponseKeyPersonnel, setCompanyApiResponseKeyPersonnel] =
+    useState<KeyPersonnelResponse | null>();
+  const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>(
+    []
+  );
   const [managePlaybooks, setManagePlaybooks] = useState<PlaybookModel[]>([]);
-  const [manageSampleTemplates, setManageSampleTemplates] = useState<SampleTemplateModel[]>([]);
+  const [manageSampleTemplates, setManageSampleTemplates] = useState<
+    SampleTemplateModel[]
+  >([]);
   const [manageMeetings, setManageMeetings] = useState<MeetingModel[]>([]);
   const [groups, setGroups] = useState<GroupQuestionModel[]>([]);
   const [allIntegrations, setAllIntegrations] = useState<Integration[]>([]);
-  const [installedIntegrations, setInstalledIntegrations] = useState<Integration[]>([]);
+  const [installedIntegrations, setInstalledIntegrations] = useState<
+    Integration[]
+  >([]);
   const [selectedProviderType, setSelectedProviderType] = useState<string>("");
   const [editMode, setEditMode] = useState<boolean>(false);
   const [showAddCompanyForm, setShowAddCompanyForm] = useState(false);
-  const [companyApiResponse, setCompanyApiResponse] = useState<CompanyApiResponse | null>(null);
-  const [companyApiResponseB, setCompanyApiResponseB] = useState<CompanyApiResponseSetB | null>(null);
-  const [companyApiResponseC, setCompanyApiResponseC] = useState<CompanyApiResponseSetC | null>(null);
-  const [companyApiResponseD, setCompanyApiResponseD] = useState<CompanyApiResponseSetD | null>(null);
-  const [companyApiResponseE, setCompanyApiResponseE] = useState<CompanyApiResponseSetE | null>(null);
+
+  const [companyApiResponse, setCompanyApiResponse] =
+    useState<CompanyApiResponse | null>(null);
+  const [contactApiResponse, setContactApiResponse] =
+    useState<ContactApiResponse | null>(null);
+  const [personalityInsightsApiResponse, setPersonalityInsightsApiResponse] =
+    useState<PersonalityInsightsApiResponse | null>(null);
+  const [companyApiResponseB, setCompanyApiResponseB] =
+    useState<CompanyApiResponseSetB | null>(null);
+  const [companyApiResponseC, setCompanyApiResponseC] =
+    useState<CompanyApiResponseSetC | null>(null);
+  const [companyApiResponseD, setCompanyApiResponseD] =
+    useState<CompanyApiResponseSetD | null>(null);
+  const [companyApiResponseE, setCompanyApiResponseE] =
+    useState<CompanyApiResponseSetE | null>(null);
   const [showLogout, setShowLogout] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
-  const [roleFeaturePermissions, setRoleFeaturePermissions] = useState<RoleFeatureModel[]>([]);
+  const [roleFeaturePermissions, setRoleFeaturePermissions] = useState<
+    RoleFeatureModel[]
+  >([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
-  const [selectedSecondaryItem, setSelectedSecondaryItem] = useState<string>("details");
+  const [selectedSecondaryItem, setSelectedSecondaryItem] =
+    useState<string>("details");
   const [selectedItemName, setSelectedItemName] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
-  const [loadingRoleAction, setLoadingRoleAction] = useState<"create" | "update" | "delete" | null>(null);
-  const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] = useState<RoleFeatureModel[]>([]);
+  const [loadingRoleAction, setLoadingRoleAction] = useState<
+    "create" | "update" | "delete" | null
+  >(null);
+  const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
+    useState<RoleFeatureModel[]>([]);
 
   useEffect(() => {
     const token = localStorage.getItem("authToken");
@@ -176,6 +225,8 @@ const Dashboard = () => {
       fetchCustomers();
     } else if (selectedMenu === "integrations") {
       fetchIntegrations();
+    } else if (selectedMenu === "contacts") {
+      fetchContacts();
     }
   }, [selectedMenu]);
 
@@ -197,6 +248,10 @@ const Dashboard = () => {
 
   const toggleCompanyDetailsPanel = () => {
     setShowCompanyDetailsPanel(!showCompanyDetailsPanel);
+  };
+
+  const toggleContactDetailsPanel = () => {
+    setShowContactDetailsPanel(!showContactDetailsPanel);
   };
 
   const handleGroupClick = (group: GroupQuestionModel) => {
@@ -222,7 +277,9 @@ const Dashboard = () => {
     setSelectedSecondaryItem("details");
   };
 
-  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
+  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(
+    null
+  );
 
   const handleInstallIntegration = async (provider: Provider) => {
     setSelectedProvider(provider);
@@ -240,24 +297,26 @@ const Dashboard = () => {
     // TODO: Implement API token submission
     try {
       const token = localStorage.getItem("authToken");
-        const response = await fetch(`${API_BASE_URL}/3D1F9913`, {
-            method: "POST",
-            headers: {
-                authToken: token || "",
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                providerId,
-                apiKey,
-            }),
-        });
+      const response = await fetch(`${API_BASE_URL}/3D1F9913`, {
+        method: "POST",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          providerId,
+          apiKey,
+        }),
+      });
 
-        if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
-        }
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `HTTP error! status: ${response.status}, message: ${errorText}`
+        );
+      }
     } catch (error) {
-        console.error("Error submitting API key:", error);
+      console.error("Error submitting API key:", error);
     }
     console.log("Submitting API key:", apiKey);
     setSelectedProvider(null);
@@ -267,23 +326,25 @@ const Dashboard = () => {
     // TODO: Implement file upload
     try {
       const formData = new FormData();
-        formData.append("file", file);
-        formData.append("providerId", selectedProvider?.id || "");
-        
-      const token = localStorage.getItem("authToken");
-        const response = await fetch(`${API_BASE_URL}/CFDAF79E`, {
-            method: "POST",
-            headers: { authToken: token || "" },
-            body: formData,
-        });
+      formData.append("file", file);
+      formData.append("providerId", selectedProvider?.id || "");
 
-        if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
-        }
-        setSelectedProvider(null);
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/CFDAF79E`, {
+        method: "POST",
+        headers: { authToken: token || "" },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `HTTP error! status: ${response.status}, message: ${errorText}`
+        );
+      }
+      setSelectedProvider(null);
     } catch (error) {
-        console.error("Error uploading file:", error);
+      console.error("Error uploading file:", error);
     }
   };
 
@@ -347,7 +408,7 @@ const Dashboard = () => {
     roles: { roleId: string }[];
   }) => {
     // Set the selected user and switch to edit mode
-    const userToEdit = users.find(u => u.id === userData.id);
+    const userToEdit = users.find((u) => u.id === userData.id);
     if (userToEdit) {
       setSelectedUser(userToEdit);
       setSelectedSecondaryItem("edit");
@@ -450,18 +511,25 @@ const Dashboard = () => {
         await fetchCompanyData(company.website);
       }
       setShowAddCompanyForm(false);
+    } else if (selectedMenu === "contacts") {
+      console.log("itemName", itemName);
+      const contact = contacts.find((c) => c.id === itemName);
+      if (contact) {
+        setSelectedContact(contact.firstName + " " + contact.lastName);
+        await fetchContactData(contact);
+      }
     }
   };
 
   const handleEditRole = async (roleData: RoleResponseModel) => {
-    setLoadingRoleAction('update');
+    setLoadingRoleAction("update");
     try {
-      const token = localStorage.getItem('authToken');
+      const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/F751ABF0/${roleData.id}`, {
-        method: 'PUT',
+        method: "PUT",
         headers: {
-          'Content-Type': 'application/json',
-          authToken: token || '',
+          "Content-Type": "application/json",
+          authToken: token || "",
         },
         body: JSON.stringify({
           id: roleData.id,
@@ -469,18 +537,19 @@ const Dashboard = () => {
           description: roleData.description,
           showSequence: roleData.showSequence,
           isActive: roleData.isActive,
-          roleFeatureModels: roleData.roleFeatureModels
+          roleFeatureModels: roleData.roleFeatureModels,
         }),
       });
 
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok)
+        throw new Error(`HTTP error! status: ${response.status}`);
       await fetchRoles();
-      setNotification('Role updated successfully');
+      setNotification("Role updated successfully");
       setTimeout(() => setNotification(null), 3000);
-      setSelectedSecondaryItem('details');
+      setSelectedSecondaryItem("details");
     } catch (error) {
-      console.error('Error updating role:', error);
-      setNotification('Failed to update role. Please try again.');
+      console.error("Error updating role:", error);
+      setNotification("Failed to update role. Please try again.");
       setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
@@ -570,6 +639,70 @@ const Dashboard = () => {
     setSelectedSecondaryItem("edit");
   };
 
+  const fetchContactData = async (contactData: Contact) => {
+    try {
+      console.log("contactData", contactData);
+      let finalUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
+      if (contactData.email)
+      {
+        finalUrl += `&email=${contactData.email}`;
+        console.log("email", contactData.email);
+        console.log("finalUrl", finalUrl);
+      }
+      if (contactData.linkedin)
+      {
+        finalUrl += `&linkedin=${contactData.linkedin}`;
+        console.log("linkedin", contactData.linkedin);
+        console.log("finalUrl", finalUrl);
+      }
+
+      finalUrl += `&x-client=saleslife&ln=en`;
+
+      // Fetch basic person data
+      const setBasicPersonDataPromise = fetch(finalUrl, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+          "Content-Type": "application/json",
+        },
+      }).then(async (response) => {
+        if (!response.ok)
+          throw new Error(`Set basic person data HTTP error! status: ${response.status}`);
+        const data = await response.json();
+        console.log("Set basic person data:", data);
+        setContactApiResponse(data);
+      });
+
+      const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactApiResponse?.data?.id}/391ECA2F?new=false&x-client=saleslife&ln=en`;
+
+      // Fetch personality insights
+      const setPersonalityInsightsPromise = fetch(personalityInsightsUrl, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+          "Content-Type": "application/json",
+        },
+      }).then(async (response) => {
+        if (!response.ok)
+          throw new Error(`Set personality insights HTTP error! status: ${response.status}`);
+        const data = await response.json();
+        console.log("Set personality insights data:", data);
+        setPersonalityInsightsApiResponse(data);
+      });
+
+      
+
+      // Wait for all API calls to complete
+      await Promise.all([setBasicPersonDataPromise, setPersonalityInsightsPromise]);
+    } catch (error) {
+      console.error("Error fetching contact data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const fetchCompanyData = async (website: string) => {
     try {
       // Fetch Set A
@@ -644,7 +777,6 @@ const Dashboard = () => {
         setCompanyApiResponseC(data);
       });
 
-
       // Fetch Set D
       const setDPromise = fetch(
         `${GoLang_API_BASE_URL}/D10DC3C7?x-client=saleslife`,
@@ -716,7 +848,14 @@ const Dashboard = () => {
       });
 
       // Wait for all API calls to complete
-      await Promise.all([setAPromise, setBPromise, setCPromise, setDPromise, setKeyPersonnelPromise, setEPromise]);
+      await Promise.all([
+        setAPromise,
+        setBPromise,
+        setCPromise,
+        setDPromise,
+        setKeyPersonnelPromise,
+        setEPromise,
+      ]);
     } catch (error) {
       console.error("Error fetching company data:", error);
     } finally {
@@ -853,6 +992,26 @@ const Dashboard = () => {
     } catch (error) {
       console.error("Error fetching companies:", error);
       setCompanies([]); // Fallback to empty array
+    }
+  };
+
+  const fetchContacts = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/D19EDEBA`, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      });
+      if (!response.ok)
+        throw new Error(`HTTP error! status: ${response.status}`);
+      const data: Contact[] = await response.json();
+      setContacts(data);
+    } catch (error) {
+      console.error("Error fetching contacts:", error);
+      setContacts([]); // Fallback to empty array
     }
   };
 
@@ -1626,10 +1785,27 @@ const Dashboard = () => {
               companyApiResponseC={companyApiResponseC}
               companyApiResponseD={companyApiResponseD}
               companyApiResponseE={companyApiResponseE}
-          companyApiResponseKeyPersonnel={companyApiResponseKeyPersonnel}
+              companyApiResponseKeyPersonnel={companyApiResponseKeyPersonnel}
               selectedItemName={selectedCompany}
             />
             {showCompanyDetailsPanel && <CompanyDetailsPanel />}
+          </>
+        ) : selectedMenu === "contacts" ? (
+          <>
+            <ContactList
+              contacts={contacts}
+              selectedContact={selectedContact}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleGroupClick={handleMenuItemClick}
+              refreshContacts={fetchContacts}
+            />
+            <ContactView
+              onToggleDetails={toggleContactDetailsPanel}
+              selectedItemName={selectedContact}
+              contactData={contactApiResponse}
+              personalityInsightsData={personalityInsightsApiResponse}
+            />
+            {showContactDetailsPanel && <ContactDetailsPanel />}
           </>
         ) : selectedMenu === "roles" ? (
           <>
@@ -1644,8 +1820,8 @@ const Dashboard = () => {
                 roleFeatureModels: role.roleFeatureModels.map((fm) => ({
                   featureId: fm.featureId,
                   featureName: fm.featureName,
-                  roleFeaturePermissionModels: fm.roleFeaturePermissionModels
-                }))
+                  roleFeaturePermissionModels: fm.roleFeaturePermissionModels,
+                })),
               }))}
               selectedMenu={selectedMenu}
               selectedRole={selectedRole}
@@ -1730,13 +1906,17 @@ const Dashboard = () => {
             />
             {selectedSecondaryItem === "details" && selectedUser && (
               <UserDetailView
-                user={users?.find((u) => u.id === selectedUser.id) || selectedUser}
+                user={
+                  users?.find((u) => u.id === selectedUser.id) || selectedUser
+                }
                 onEdit={() => setSelectedSecondaryItem("edit")}
               />
             )}
             {selectedSecondaryItem === "edit" && selectedUser && (
               <EditUserForm
-                user={users?.find((u) => u.id === selectedUser.id) || selectedUser}
+                user={
+                  users?.find((u) => u.id === selectedUser.id) || selectedUser
+                }
                 fetchRoles={fetchRoles}
                 onSubmit={handleEditUser}
                 onClose={() => setSelectedSecondaryItem(null)}
