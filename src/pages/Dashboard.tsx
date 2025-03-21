@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import AppHeader from "@/components/AppHeader";
+import { initDB, getContact, saveContact, getCompany, saveCompany } from "@/utils/indexedDB";
 import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
@@ -188,10 +189,19 @@ const Dashboard = () => {
     useState<RoleFeatureModel[]>([]);
 
   useEffect(() => {
-    const token = localStorage.getItem("authToken");
-    if (token) {
-      fetchMenuItems();
-    }
+    const init = async () => {
+      try {
+        // Initialize IndexedDB
+        await initDB();
+        const token = localStorage.getItem("authToken");
+        if (token) {
+          fetchMenuItems();
+        }
+      } catch (error) {
+        console.error("Error initializing:", error);
+      }
+    };
+    init();
   }, []);
 
   useEffect(() => {
@@ -513,6 +523,8 @@ const Dashboard = () => {
       setShowAddCompanyForm(false);
     } else if (selectedMenu === "contacts") {
       console.log("itemName", itemName);
+      setContactApiResponse(null);
+      setPersonalityInsightsApiResponse(null);
       const contact = contacts.find((c) => c.id === itemName);
       if (contact) {
         setSelectedContact(contact.firstName + " " + contact.lastName);
@@ -639,26 +651,43 @@ const Dashboard = () => {
     setSelectedSecondaryItem("edit");
   };
 
+  useEffect(() => {
+    initDB().catch(console.error);
+  }, []);
+
   const fetchContactData = async (contactData: Contact) => {
     try {
-      console.log("contactData", contactData);
-      let finalUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
-      if (contactData.email)
-      {
-        finalUrl += `&email=${contactData.email}`;
-        console.log("email", contactData.email);
-        console.log("finalUrl", finalUrl);
-      }
-      if (contactData.linkedin)
-      {
-        finalUrl += `&linkedin=${contactData.linkedin}`;
-        console.log("linkedin", contactData.linkedin);
-        console.log("finalUrl", finalUrl);
+      const contactId = contactData.email || contactData.linkedin;
+      if (!contactId) {
+        throw new Error('Either email or LinkedIn URL is required');
       }
 
+      // Check local cache first
+      const cachedContact = await getContact(contactId);
+      if (cachedContact) {
+        // If we have cached data, show it immediately
+        setContactApiResponse(cachedContact.data.contactData);
+        setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
+
+        // Check if cache is older than 1 hour
+        const ONE_HOUR = 60 * 60 * 1000;
+        if (Date.now() - cachedContact.timestamp < ONE_HOUR) {
+          return; // Use cached data if less than 1 hour old
+        }
+      }
+
+      // Construct API URL
+      let finalUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
+      if (contactData.email) {
+        finalUrl += `email=${contactData.email}&`;
+      }
+      if (contactData.linkedin) {
+        finalUrl += `linkedin_url=${contactData.linkedin}`;
+      }
       finalUrl += `&x-client=saleslife&ln=en`;
 
-      // Fetch basic person data
+      // Fetch fresh data
+      setLoading(true);
       const setBasicPersonDataPromise = fetch(finalUrl, {
         method: "GET",
         headers: {
@@ -668,34 +697,40 @@ const Dashboard = () => {
         },
       }).then(async (response) => {
         if (!response.ok)
-          throw new Error(`Set basic person data HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        console.log("Set basic person data:", data);
-        setContactApiResponse(data);
+          throw new Error(
+            `Set basic person data HTTP error! status: ${response.status}`
+          );
+        const contactData = await response.json();
+        console.log("Set basic person data:", contactData);
+        setContactApiResponse(contactData);
+
+        const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactData?.data?.id}/391ECA2F?new=false&x-client=saleslife&ln=en`;
+
+        // Fetch personality insights
+        const personalityData = await fetch(personalityInsightsUrl, {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+            "Content-Type": "application/json",
+          },
+        }).then(async (response) => {
+          if (!response.ok)
+            throw new Error(
+              `Set personality insights HTTP error! status: ${response.status}`
+            );
+          return response.json();
+        });
+
+        console.log("Set personality insights data:", personalityData);
+        setPersonalityInsightsApiResponse(personalityData);
+
+        // Save to IndexedDB
+        await saveContact(contactId, {
+          contactData,
+          personalityData
+        });
       });
-
-      const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactApiResponse?.data?.id}/391ECA2F?new=false&x-client=saleslife&ln=en`;
-
-      // Fetch personality insights
-      const setPersonalityInsightsPromise = fetch(personalityInsightsUrl, {
-        method: "GET",
-        headers: {
-          accept: "application/json",
-          authToken: localStorage.getItem("authToken") || "",
-          "Content-Type": "application/json",
-        },
-      }).then(async (response) => {
-        if (!response.ok)
-          throw new Error(`Set personality insights HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        console.log("Set personality insights data:", data);
-        setPersonalityInsightsApiResponse(data);
-      });
-
-      
-
-      // Wait for all API calls to complete
-      await Promise.all([setBasicPersonDataPromise, setPersonalityInsightsPromise]);
     } catch (error) {
       console.error("Error fetching contact data:", error);
     } finally {
@@ -704,7 +739,31 @@ const Dashboard = () => {
   };
 
   const fetchCompanyData = async (website: string) => {
+    setLoading(true);
+
     try {
+      // Check IndexedDB first
+      const cachedCompany = await getCompany(website);
+      if (cachedCompany) {
+        const now = Date.now();
+        const cacheAge = now - cachedCompany.timestamp;
+        const oneHour = 60 * 60 * 1000;
+
+        // If cache is less than 1 hour old, use it
+        if (cacheAge < oneHour) {
+          console.log("Using cached company data");
+          setCompanyApiResponse(cachedCompany.data.companyData);
+          setCompanyApiResponseB(cachedCompany.data.companyDataB);
+          setCompanyApiResponseC(cachedCompany.data.companyDataC);
+          setCompanyApiResponseD(cachedCompany.data.companyDataD);
+          setCompanyApiResponseE(cachedCompany.data.companyDataE);
+          setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
+          setLoading(false);
+          return;
+        }
+      }
+
+      // Fetch fresh data
       // Fetch Set A
       const setAPromise = fetch(
         `${GoLang_API_BASE_URL}/AF39FD55?x-client=saleslife`,
@@ -727,6 +786,7 @@ const Dashboard = () => {
         const data = await response.json();
         console.log("Set A data:", data);
         setCompanyApiResponse(data);
+        return data;
       });
 
       // Fetch Set B
@@ -751,6 +811,7 @@ const Dashboard = () => {
         const data = await response.json();
         console.log("Set B data:", data);
         setCompanyApiResponseB(data);
+        return data;
       });
 
       // Fetch Set C
@@ -775,6 +836,7 @@ const Dashboard = () => {
         const data = await response.json();
         console.log("Set C data:", data);
         setCompanyApiResponseC(data);
+        return data;
       });
 
       // Fetch Set D
@@ -799,6 +861,7 @@ const Dashboard = () => {
         const data = await response.json();
         console.log("Set D data:", data);
         setCompanyApiResponseD(data);
+        return data;
       });
 
       // Fetch Key personnel from org
@@ -821,6 +884,7 @@ const Dashboard = () => {
         const data = await response.json();
         console.log("Set D data:", data);
         setCompanyApiResponseKeyPersonnel(data);
+        return data;
       });
 
       // Fetch Set E
@@ -845,10 +909,18 @@ const Dashboard = () => {
         const data = await response.json();
         console.log("Set E data:", data);
         setCompanyApiResponseE(data);
+        return data;
       });
 
-      // Wait for all API calls to complete
-      await Promise.all([
+      // Wait for all API calls to complete and collect their results
+      const [
+        companyData,
+        companyDataB,
+        companyDataC,
+        companyDataD,
+        keyPersonnel,
+        companyDataE,
+      ] = await Promise.all([
         setAPromise,
         setBPromise,
         setCPromise,
@@ -856,6 +928,16 @@ const Dashboard = () => {
         setKeyPersonnelPromise,
         setEPromise,
       ]);
+
+      // Save to IndexedDB
+      await saveCompany(website, {
+        companyData,
+        companyDataB,
+        companyDataC,
+        companyDataD,
+        companyDataE,
+        keyPersonnel
+      });
     } catch (error) {
       console.error("Error fetching company data:", error);
     } finally {

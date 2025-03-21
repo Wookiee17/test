@@ -16,10 +16,9 @@ export interface PersonalityInsightsApiResponse {
 
 
 export interface ContactApiResponse {
-  error_code: string;
-  error_message: string;
   status_code: number;
   success: boolean;
+  message: string;
   data: ContactData;
 }
 
@@ -31,21 +30,21 @@ export interface ContactData {
   email: string;
   first_name: string;
   gender: string;
-  id:string;
+  id: string;
   last_name: string;
   linkedin_about: string;
   linkedin_url: string;
   profile_pic: string;  
-  current_work: CurrentWork;
-  education_list: Education[];
-  email_ids: EmailIds[];
-  languages: string[];
-  place_list: Place[];
-  work_list: Work[];
+  current_work?: CurrentWork;
+  education_list?: Education[];
+  email_ids?: EmailIds[];
+  languages?: string[];
+  place_list?: Place[];
+  work_list?: Work[];
 }
 
 export interface Work {
-  id: string;
+  id?: string;
   company_name: string;
   domain: string;
   facebook: string;
@@ -73,30 +72,30 @@ export interface EmailIds {
 }
 
 export interface Education {
-  id: string;
+  id?: string;
   school_name: string;
-  domain: string;
-  facebook: string;
-  linkedin: string;
-  from: string;
-  to: string;
-  twitter: string;
+  domain?: string;
+  facebook?: string;
+  linkedin?: string;
+  from?: string;
+  to?: string;
+  twitter?: string;
   study: string;
-  is_current: boolean;
+  is_current?: boolean;
 }
 
 export interface CurrentWork {
-  company_name: string;
-  domain: string;
-  facebook: string;
-  from: string;
-  id: string;
-  is_current: boolean;
-  linkedin: string;
-  position: string;
-  role: string;
-  to: string;
-  twitter: string;
+  company_name?: string;
+  domain?: string;
+  facebook?: string;
+  from?: string;
+  id?: string;
+  is_current?: boolean;
+  linkedin?: string;
+  position?: string;
+  role?: string;
+  to?: string;
+  twitter?: string;
 }
 
 export interface CompanyApiResponse {

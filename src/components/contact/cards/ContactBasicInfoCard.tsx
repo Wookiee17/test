@@ -25,7 +25,7 @@ export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps
               {data.display_name}
             </p>
           )}
-          {(data.email || data.email_ids.length > 0) && (
+          {(data.email || data.email_ids?.length > 0) && (
             <p className="text-sm">
               {data.current_work.company_name} {data.current_work.position} 
             </p>
