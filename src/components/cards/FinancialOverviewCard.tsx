@@ -7,7 +7,7 @@ interface FinancialOverviewCardProps {
 }
 
 export default function FinancialOverviewCard({ data }: FinancialOverviewCardProps) {
-  if (!data) return null;
+  if (!data?.stock_ticker_symbol || !data?.listed_market_exchange || !data?.annual_revenue_displayed || !data?.total_funding_received || !data?.last_funding_round_date || !data?.latest_funding_stage) return null;
 
   return (
     <div className="bg-teams p-4 rounded-lg shadow-md mb-4 border border-teams-border text-teams-foreground">

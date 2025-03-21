@@ -27,19 +27,19 @@ export default function InvestorInfoCard({ data }: InvestorInfoCardProps) {
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Major Shareholders</h3>
             <div className="space-y-1">
-              {data.major_shareholders.promoters && (
+              {data?.major_shareholders?.promoters && (
                 <p className="text-sm text-teams-foreground">
-                  <span className="font-medium">Promoters:</span> {data.major_shareholders.promoters}
+                  <span className="font-medium">Promoters:</span> {data?.major_shareholders?.promoters}
                 </p>
               )}
-              {data.major_shareholders.fii && (
+              {data?.major_shareholders?.fii && (
                 <p className="text-sm text-teams-foreground">
-                  <span className="font-medium">FII:</span> {data.major_shareholders.fii}
+                  <span className="font-medium">FII:</span> {data?.major_shareholders?.fii}
                 </p>
               )}
-              {data.major_shareholders.dii && (
+              {data?.major_shareholders?.dii && (
                 <p className="text-sm text-teams-foreground">
-                  <span className="font-medium">DII:</span> {data.major_shareholders.dii}
+                  <span className="font-medium">DII:</span> {data?.major_shareholders?.dii}
                 </p>
               )}
             </div>
@@ -50,7 +50,7 @@ export default function InvestorInfoCard({ data }: InvestorInfoCardProps) {
         {hasInstitutionalInvestors && (
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Institutional Investors</h3>
-            <p className="text-sm text-teams-foreground">{data.institutional_investors}</p>
+            <p className="text-sm text-teams-foreground">{data?.institutional_investors}</p>
           </div>
         )}
       </div>

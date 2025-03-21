@@ -23,7 +23,7 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
             <div className="space-y-1">
               {Object.entries(data.ticker_info.stock_ticker_symbols).map(([exchange, symbol]) => (
                 <p key={exchange} className="text-sm text-teams-foreground">
-                  <span className="font-medium">{exchange.toUpperCase()}</span>: {symbol}
+                  <span className="font-medium">{exchange?.toUpperCase()}</span>: {symbol}
                 </p>
               ))}
             </div>
@@ -35,14 +35,14 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Market Performance</h3>
             <div className="space-y-1">
-              {data.market_performance.market_cap && (
+              {data?.market_performance?.market_cap && (
                 <p className="text-sm text-teams-foreground">
-                  <span className="font-medium">Market Cap:</span> {data.market_performance.market_cap}
+                  <span className="font-medium">Market Cap:</span> {data?.market_performance?.market_cap}
                 </p>
               )}
-              {data.market_performance.current_price && (
+              {data?.market_performance?.current_price && (
                 <p className="text-sm text-teams-foreground">
-                  <span className="font-medium">Current Price:</span> {data.market_performance.current_price}
+                  <span className="font-medium">Current Price:</span> {data?.market_performance?.current_price}
                 </p>
               )}
             </div>
@@ -50,11 +50,11 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
         )}
 
         {/* Latest Quarterly Report */}
-        {data.financial_reports.quarterly_reports.length > 0 && (
+        {data?.financial_reports?.quarterly_reports?.length > 0 && (
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Latest Quarterly Report</h3>
             <div className="space-y-1">
-              {Object.entries(data.financial_reports.quarterly_reports[0]).map(([key, value]) => {
+              {Object.entries(data?.financial_reports?.quarterly_reports[0]).map(([key, value]) => {
                 if (key !== "report_link" && value) {
                   return (
                     <p key={key} className="text-sm text-teams-foreground">
@@ -67,9 +67,9 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
                 }
                 return null;
               })}
-              {data.financial_reports.quarterly_reports[0].report_link && (
+              {data?.financial_reports?.quarterly_reports[0]?.report_link && (
                 <a
-                  href={data.financial_reports.quarterly_reports[0].report_link}
+                  href={data?.financial_reports?.quarterly_reports[0]?.report_link}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs text-teams-accent hover:underline inline-flex items-center mt-2"
@@ -82,10 +82,10 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
         )}
 
         {/* Strategic Moves */}
-        {data.strategic_moves.recent_activities && (
+        {data?.strategic_moves?.recent_activities && (
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Strategic Moves</h3>
-            <p className="text-sm text-teams-foreground">{data.strategic_moves.recent_activities}</p>
+            <p className="text-sm text-teams-foreground">{data?.strategic_moves?.recent_activities}</p>
           </div>
         )}
       </div>

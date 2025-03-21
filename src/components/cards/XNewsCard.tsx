@@ -18,13 +18,13 @@ export const XNewsCard = ({ data }: XNewsCardProps) => {
       <div className="space-y-4">
         {data.map((item, index) => (
           <div key={index}>
-            <h3 className="text-xs text-muted-foreground mb-1">{item.news_title}</h3>
-            {item.news_description && (
-              <p className="text-sm text-teams-foreground">{item.news_description}</p>
+            <h3 className="text-xs text-muted-foreground mb-1">{item?.news_title}</h3>
+            {item?.news_description && (
+              <p className="text-sm text-teams-foreground">{item?.news_description}</p>
             )}
-            {item.citations && item.citations.length > 0 && (
+            {item?.citations && item?.citations.length > 0 && (
               <div className="mt-1">
-                {item.citations.map((citation, idx) => (
+                {item?.citations.map((citation, idx) => (
                   <a
                     key={idx}
                     href={citation}

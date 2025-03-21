@@ -21,10 +21,10 @@ export const ReputationAnalysisCard = ({
             <div className="space-y-2">
               {data.google_reviews.map((review, index) => (
                 <div key={index} className="text-sm">
-                  <p className="text-teams-foreground">{review.review}</p>
-                  {review.url && (
+                  <p className="text-teams-foreground">{review?.review}</p>
+                  {review?.url && (
                     <a
-                      href={review.url}
+                      href={review?.url}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs text-teams-accent  underline mt-1 block"
@@ -44,12 +44,12 @@ export const ReputationAnalysisCard = ({
               Analyst Ratings
             </h3>
             <p className="text-sm text-teams-foreground">
-              {data.analyst_ratings}
+              {data?.analyst_ratings}
             </p>
           </div>
         )}
 
-        {data.forecasts && (
+        {data?.forecasts && (
           <div>
             <h3 className="text-sm font-medium text-teams-foreground mb-2">
               Forecasts

@@ -8,7 +8,7 @@ interface BrandingCardProps {
 }
 
 export default function BrandingCard({ data }: BrandingCardProps) {
-  if (!data) return null;
+  if (!data?.logo || !data?.contact_details || !data?.domain || !data?.headquarters || !data?.other_locations || !data?.corporate_hierarchy) return null;
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Branding and Operations</h2>
@@ -27,18 +27,18 @@ export default function BrandingCard({ data }: BrandingCardProps) {
       <div className="space-y-2">
         <div className="text-teams-muted">
           <span className="text-xs text-muted-foreground mb-1">Headquarters: </span>
-          <p className="text-sm text-teams-foreground"></p>{data.headquarters}
+          <p className="text-sm text-teams-foreground">{data?.headquarters}</p>
         </div>
-        {data.other_locations && (
+        {data?.other_locations && (
           <div className="text-teams-muted">
             <span className="text-xs text-muted-foreground mb-1">Other Locations: </span>
-            <p className="text-sm text-teams-foreground"></p>{data.other_locations.join(", ")}
+            <p className="text-sm text-teams-foreground">{data?.other_locations?.join(", ")}</p>
           </div>
         )}
-        {data.corporate_hierarchy && (
+        {data?.corporate_hierarchy && (
           <div className="text-teams-muted">
             <span className="text-xs text-muted-foreground mb-1">Corporate Hierarchy: </span>
-            <p className="text-sm text-teams-foreground">{data.corporate_hierarchy}</p>
+            <p className="text-sm text-teams-foreground">{data?.corporate_hierarchy}</p>
           </div>
         )}
       </div>

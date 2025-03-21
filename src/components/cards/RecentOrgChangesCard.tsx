@@ -20,27 +20,27 @@ export const RecentOrgChangesCard = ({
               <div className="flex justify-between items-start">
                 <div>
                   <h4 className="font-medium text-teams-foreground">
-                    {change.change_type}
+                    {change?.change_type}
                   </h4>
-                  <p className="text-xs text-muted-foreground">{change.date}</p>
+                  <p className="text-xs text-muted-foreground">{change?.date}</p>
                 </div>
               </div>
-              <p className="mt-2 text-sm">{change.details}</p>
-              {change.sales_impact && (
+              <p className="mt-2 text-sm">{change?.details}</p>
+              {change?.sales_impact && (
                 <p className="mt-2 text-sm font-medium">
                   Sales Impact:{" "}
                   <span className="text-sm text-teams-foreground">
-                    {change.sales_impact}
+                    {change?.sales_impact}
                   </span>
                 </p>
               )}
-              {change.source && (
+              {change?.source && (
                 <a
-                  href={change.source}
+                  href={change?.source}
                   target="_blank"
                   className="mt-2 text-xs text-teams-foreground hover:underline block"
                 >
-                  Source: {change.source}
+                  Source: {change?.source}
                 </a>
               )}
             </div>

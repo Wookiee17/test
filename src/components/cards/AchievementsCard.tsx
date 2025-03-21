@@ -18,8 +18,8 @@ export default function AchievementsCard({ data }: AchievementsCardProps) {
         {data.map((award, index) => (
           <li key={index} className="flex items-start">
             <div>
-              <p className="text-sm text-teams-foreground font-medium">{award.awards_name}</p>
-              {award.award_url && (
+              <p className="text-sm text-teams-foreground font-medium">{award?.awards_name}</p>
+              {award?.award_url && (
                 <a
                   href={award.award_url}
                   target="_blank"

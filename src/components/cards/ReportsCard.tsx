@@ -21,8 +21,8 @@ const ReportsCard = ({ data }: ReportsCardProps) => {
             <List>
               {data.annual_reports.map((report, index) => (
                 <ListItem key={index}>
-                  <Link href={report.link} target="_blank" rel="noopener noreferrer">
-                    {report.text} ({report.year})
+                  <Link href={report?.link} target="_blank" rel="noopener noreferrer">
+                    {report?.text} ({report?.year})
                   </Link>
                 </ListItem>
               ))}
@@ -39,7 +39,7 @@ const ReportsCard = ({ data }: ReportsCardProps) => {
               {data.compliance.map((report, index) => (
                 <ListItem key={index}>
                   <Link href={report.link} target="_blank" rel="noopener noreferrer">
-                    {report.text} ({report.year})
+                    {report?.text} ({report?.year})
                   </Link>
                 </ListItem>
               ))}
