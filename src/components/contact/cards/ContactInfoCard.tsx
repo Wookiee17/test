@@ -1,0 +1,46 @@
+import { Linkedin } from "lucide-react";
+import { ContactData } from "@/types";
+
+interface ContactInfoCardProps {
+  data: ContactData;
+}
+
+export default function ContactInfoCard({ data }: ContactInfoCardProps) {
+  return (
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Contact Information</h2>
+      <div className="space-y-2">
+          {data.email && (
+            <p className="text-sm">
+              <strong>Primary Email:</strong> {data.email}
+            </p>
+          )}
+          {data.email_ids && data.email_ids.length > 0 && (
+            <div className="space-y-1">
+              <strong className="text-sm">Additional Emails:</strong>
+              {data.email_ids.map((email) => (
+                <p key={email.id} className="text-sm pl-4">
+                  {email.email_address}
+                  {email.is_personal && " (Personal)"}
+                  {!email.is_active && " (Inactive)"}
+                </p>
+              ))}
+            </div>
+          )}
+          {data.linkedin_url && (
+            <p className="text-sm flex items-center gap-2">
+              <Linkedin className="w-4 h-4" />
+              <a
+                href={data.linkedin_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teams-link hover:underline"
+              >
+                LinkedIn Profile
+              </a>
+            </p>
+          )}
+        </div>
+    </div>
+  );
+}

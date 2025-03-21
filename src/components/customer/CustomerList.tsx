@@ -25,7 +25,7 @@ type SecondaryNavProps = {
   customers?: GetCustomerModel[]; 
   className?: string;
   selectedSecondaryItem: string | null; 
-  onAddCustomer?: (customerData: { name: string; email: string; phone: string }) => void;
+  onAddCustomer?: (customerData: { name: string; email: string; phone: string }) => Promise<void>;
 };
 
 export default function CustomerList({
@@ -39,8 +39,8 @@ export default function CustomerList({
   const [searchValue, setSearchValue] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
 
-  const handleAddCustomer = (customerData: { name: string; email: string; phone: string }) => {
-    onAddCustomer?.(customerData);
+  const handleAddCustomer = async (customerData: { name: string; email: string; phone: string }) => {
+    await onAddCustomer?.(customerData);
     setShowAddForm(false);
   };
 

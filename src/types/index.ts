@@ -1,4 +1,104 @@
 // API Response Types
+
+export interface PersonalityInsightsApiResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    id: string;
+    adjectives: string[];
+    communication_advice: string;
+    what_to_say: string[];
+    what_to_avoid: string[];
+    personality_types: string[];
+  };
+}
+
+
+export interface ContactApiResponse {
+  error_code: string;
+  error_message: string;
+  status_code: number;
+  success: boolean;
+  data: ContactData;
+}
+
+export interface ContactData {
+  bio: string;
+  birth_date: string;
+  birth_year: string;
+  display_name: string;
+  email: string;
+  first_name: string;
+  gender: string;
+  id:string;
+  last_name: string;
+  linkedin_about: string;
+  linkedin_url: string;
+  profile_pic: string;  
+  current_work: CurrentWork;
+  education_list: Education[];
+  email_ids: EmailIds[];
+  languages: string[];
+  place_list: Place[];
+  work_list: Work[];
+}
+
+export interface Work {
+  id: string;
+  company_name: string;
+  domain: string;
+  facebook: string;
+  linkedin: string;
+  position: string;
+  role: string;
+  from: string;
+  to: string;
+  twitter: string;
+  is_current: boolean;
+}
+
+export interface Place {
+  id: string;
+  city: string;
+  country: string;
+  state: string;
+}
+
+export interface EmailIds {
+  id: string;
+  email_address: string;
+  is_personal: boolean;
+  is_active: boolean;
+}
+
+export interface Education {
+  id: string;
+  school_name: string;
+  domain: string;
+  facebook: string;
+  linkedin: string;
+  from: string;
+  to: string;
+  twitter: string;
+  study: string;
+  is_current: boolean;
+}
+
+export interface CurrentWork {
+  company_name: string;
+  domain: string;
+  facebook: string;
+  from: string;
+  id: string;
+  is_current: boolean;
+  linkedin: string;
+  position: string;
+  role: string;
+  to: string;
+  twitter: string;
+}
+
 export interface CompanyApiResponse {
   success: boolean;
   status_code: number;
@@ -326,6 +426,21 @@ export type Group = {
   createdDate: string;
   modifiedDate: string;
   showSequence: number;
+};
+
+export type Contact = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  email: string;
+  designation: string;
+  linkedin: string;
+  isActive: boolean;
+  userId: string; // Guid as string
+  orgId: string;
+  createdDate: string;
+  modifiedDate: string;
 };
 
 export type Company = {

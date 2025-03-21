@@ -1,0 +1,76 @@
+import { Calendar, MoreHorizontal } from "lucide-react";
+import { ContactData } from "@/types";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+
+interface ContactEducationCardProps {
+  data: ContactData;
+}
+
+export default function ContactEducationCard({ data }: ContactEducationCardProps) {
+  if (!data.education_list || data.education_list.length === 0) {
+    return null;
+  }
+
+  const visibleEducation = data.education_list.slice(0, 5);
+  const hasMore = data.education_list.length > 5;
+
+  const EducationItem = ({ edu }: { edu: typeof data.education_list[0] }) => (
+    <div key={edu.id} className="border-l-2 border-teams-divider pl-3">
+      <p className="text-sm font-medium">{edu.school_name}</p>
+      <p className="text-xs text-muted-foreground">{edu.study}</p>
+      <p className="text-xs text-muted-foreground flex items-center gap-1">
+        <Calendar className="w-3 h-3" />
+        {edu.from} - {edu.is_current ? "Present" : edu.to}
+      </p>
+      {edu.domain && (
+        <p className="text-xs text-muted-foreground mt-1">
+          <strong>School Website:</strong>{" "}
+          <a
+            href={`https://${edu.domain}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-teams-link hover:underline"
+          >
+            {edu.domain}
+          </a>
+        </p>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Education</h2>
+      <div className="space-y-4">
+        {visibleEducation.map((edu) => (
+          <EducationItem key={edu.id} edu={edu} />
+        ))}
+      </div>
+      {hasMore && (
+        <div className="mt-4 flex justify-end">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+                <MoreHorizontal className="w-4 h-4 mr-1" />
+                Show All ({data.education_list.length})
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Education History</DialogTitle>
+              </DialogHeader>
+              <div className="max-h-[60vh] overflow-y-auto pr-2">
+                <div className="space-y-4">
+                  {data.education_list.map((edu) => (
+                    <EducationItem key={edu.id} edu={edu} />
+                  ))}
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      )}
+    </div>
+  );
+}

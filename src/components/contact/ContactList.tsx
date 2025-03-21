@@ -1,0 +1,316 @@
+import { useState, useEffect } from "react";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2 } from "lucide-react";
+import { format } from "date-fns";
+import { API_BASE_URL, cn, CreateContact } from "@/lib/utils";
+import { Contact } from "@/types";
+import { randomUUID } from "crypto";
+
+type SecondaryItem = { id: string; name: string };
+type SecondaryGroup = { name: string; items: SecondaryItem[] };
+
+type SecondaryContentWithItems = {
+  title: string;
+  items: SecondaryItem[];
+  addButton?: string;
+};
+type SecondaryContentWithGroups = { title: string; groups: SecondaryGroup[] };
+type SecondaryContentEmpty = { title: string; items: never[] };
+type SecondaryContent =
+  | SecondaryContentWithItems
+  | SecondaryContentWithGroups
+  | SecondaryContentEmpty;
+
+type SecondaryNavProps = {
+  handleGroupClick: (groupName: string) => void;
+  selectedContact: string;
+  contacts?: Contact[];
+  selectedSecondaryItem: string | null;
+  onAddContact?: (contact: Omit<Contact, 'id'>) => void;
+  refreshContacts?: () => Promise<void>;
+};
+
+export default function ContactList({
+  selectedSecondaryItem,
+  selectedContact,
+  handleGroupClick,
+  contacts,
+  onAddContact,
+  refreshContacts
+}: SecondaryNavProps) {
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searchValue, setSearchValue] = useState("");
+  const [newContact, setNewContact] = useState<Contact>({
+    id: crypto.randomUUID(),
+    firstName: "",
+    lastName: "",
+    displayName: "",
+    email: "",
+    designation: "",
+    linkedin: "",
+    isActive: true,
+    userId: "", // This should be set by the parent component
+    createdDate: new Date().toISOString(),
+    modifiedDate: new Date().toISOString(),
+    orgId: "", // This should be set by the parent component
+  });
+
+  const validateForm = () => {
+    if (!newContact.firstName && !newContact.lastName && !newContact.email && !newContact.linkedin) {
+      setError('At least one of First Name, Last Name, Email, or LinkedIn is required');
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!validateForm()) {
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/${CreateContact}`, {
+        method: 'POST',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          id: newContact.id,
+          firstName: newContact.firstName,
+          lastName: newContact.lastName,
+          email: newContact.email,
+          designation: newContact.designation,
+          linkedin: newContact.linkedin,
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create contact');
+      }
+
+      const data = await response.json();
+      
+      if (onAddContact) {
+        onAddContact({
+          ...newContact,
+          createdDate: new Date().toISOString(),
+          modifiedDate: new Date().toISOString(),
+        });
+      }
+
+      if (refreshContacts) {
+        await refreshContacts();
+      }
+
+      setShowAddModal(false);
+      setNewContact({
+        id: crypto.randomUUID(),
+        firstName: '',
+        lastName: '',
+        displayName: '',
+        email: '',
+        designation: '',
+        linkedin: '',
+        isActive: true,
+        userId: '',
+        createdDate: new Date().toISOString(),
+        modifiedDate: new Date().toISOString(),
+        orgId: '',
+      });
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Failed to create contact');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const filteredContacts = contacts?.filter(contact => {
+    if (!searchValue) return true;
+    const searchLower = searchValue.toLowerCase();
+    return (
+      contact.firstName?.toLowerCase().includes(searchLower) ||
+      contact.lastName?.toLowerCase().includes(searchLower) ||
+      contact.email?.toLowerCase().includes(searchLower) ||
+      contact.designation?.toLowerCase().includes(searchLower)
+    );
+  }) || [];
+
+  return (
+    <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
+      <div className="p-4 flex justify-between items-center">
+        <h2 className="text-xl font-semibold">Contacts</h2>
+        <div className="flex gap-2">
+          <button className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition">
+            <MoreHorizontal className="w-5 h-5 text-foreground" />
+          </button>
+          <button className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition">
+            <Filter className="w-5 h-5 text-foreground" />
+          </button>
+          <button 
+            onClick={() => setShowAddModal(true)}
+            className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+          >
+            <Plus className="w-5 h-5 text-foreground" />
+          </button>
+        </div>
+      </div>
+
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-semibold">Add Contact</h3>
+            <button 
+              onClick={() => setShowAddModal(false)}
+              className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+              disabled={isSubmitting}
+            >
+              <X className="w-5 h-5 text-foreground" />
+            </button>
+          </div>
+          {error && (
+            <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
+              {error}
+            </div>
+          )}
+          <form onSubmit={handleSubmit}>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">
+                  First Name
+                  <span className="text-xs text-gray-400 ml-1">(Fill at least one: First Name, Last Name, Email, or LinkedIn)</span>
+                </label>
+                <input
+                  type="text"
+                  value={newContact.firstName}
+                  onChange={(e) => setNewContact({ ...newContact, firstName: e.target.value })}
+                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                  disabled={isSubmitting}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Last Name</label>
+                <input
+                  type="text"
+                  value={newContact.lastName}
+                  onChange={(e) => setNewContact({ ...newContact, lastName: e.target.value })}
+                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                  disabled={isSubmitting}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Email</label>
+                <input
+                  type="email"
+                  value={newContact.email}
+                  onChange={(e) => setNewContact({ ...newContact, email: e.target.value })}
+                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                  disabled={isSubmitting}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">LinkedIn</label>
+                <input
+                  type="url"
+                  value={newContact.linkedin}
+                  onChange={(e) => setNewContact({ ...newContact, linkedin: e.target.value })}
+                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                  placeholder="https://linkedin.com/in/username"
+                  disabled={isSubmitting}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Designation</label>
+                <input
+                  type="text"
+                  value={newContact.designation}
+                  onChange={(e) => setNewContact({ ...newContact, designation: e.target.value })}
+                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                  disabled={isSubmitting}
+                />
+              </div>
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-md bg-teams-hover text-sm font-medium teams-transition"
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-md bg-primary text-white text-sm font-medium teams-transition flex items-center gap-2"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    'Create Contact'
+                  )}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+      )}
+
+      <div className="px-4 mb-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="Search contacts..."
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {filteredContacts.map((contact) => (
+          <div
+            key={contact.id}
+            onClick={() => handleGroupClick(contact.id)}
+            className={cn(
+              "px-4 py-3 cursor-pointer teams-transition",
+              selectedSecondaryItem === contact.id
+                ? "bg-teams-hover"
+                : "hover:bg-teams-hover"
+            )}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between items-center">
+                  <h3 className={cn("text-sm font-medium truncate")}>
+                    {contact.firstName} {contact.lastName}
+                  </h3>
+                </div>
+                <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
+                  {contact.designation || contact.email}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+        {filteredContacts.length === 0 && (
+          <div className="px-4 py-3 text-sm text-muted-foreground">
+            No contacts found
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

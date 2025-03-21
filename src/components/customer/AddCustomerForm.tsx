@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 
 interface AddCustomerFormProps {
   onClose: () => void;
-  onSubmit: (customerData: { name: string; email: string; phone: string }) => void;
+  onSubmit: (customerData: { name: string; email: string; phone: string }) => Promise<void>;
 }
 
 export default function AddCustomerForm({ onClose, onSubmit }: AddCustomerFormProps) {
@@ -12,10 +12,19 @@ export default function AddCustomerForm({ onClose, onSubmit }: AddCustomerFormPr
     email: '',
     phone: ''
   });
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(formData);
+    setIsLoading(true);
+    try {
+      await onSubmit(formData);
+      onClose();
+    } catch (error) {
+      console.error('Error adding customer:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -40,6 +49,7 @@ export default function AddCustomerForm({ onClose, onSubmit }: AddCustomerFormPr
               onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               required
+              disabled={isLoading}
             />
           </div>
           
@@ -51,6 +61,7 @@ export default function AddCustomerForm({ onClose, onSubmit }: AddCustomerFormPr
               onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               required
+              disabled={isLoading}
             />
           </div>
           
@@ -62,6 +73,7 @@ export default function AddCustomerForm({ onClose, onSubmit }: AddCustomerFormPr
               onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               required
+              disabled={isLoading}
             />
           </div>
           
@@ -70,14 +82,17 @@ export default function AddCustomerForm({ onClose, onSubmit }: AddCustomerFormPr
               type="button"
               onClick={onClose}
               className="px-4 py-2 rounded-md text-sm text-foreground bg-teams-hover teams-transition"
+              disabled={isLoading}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-md text-sm bg-teams-icon-hover text-white teams-transition"
+              className="px-4 py-2 rounded-md text-sm bg-teams-icon-hover text-white teams-transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isLoading}
             >
-              Add Customer
+              {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isLoading ? 'Adding...' : 'Add Customer'}
             </button>
           </div>
         </form>
