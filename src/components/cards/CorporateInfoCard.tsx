@@ -21,22 +21,22 @@ export default function CorporateInfoCard({ data }: CorporateInfoCardProps) {
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Sustainability</h3>
             <div className="space-y-2">
-              {data.sustainability.focus_areas.length > 0 && (
+              {data.sustainability?.focus_areas?.length > 0 && (
                 <div>
                   <h4 className="text-xs text-muted-foreground">Focus Areas</h4>
                   <ul className="list-disc pl-4 space-y-1">
-                    {data.sustainability.focus_areas.map((area, index) => (
+                    {data.sustainability?.focus_areas?.map((area, index) => (
                       <li key={index} className="text-sm text-teams-foreground">{area}</li>
                     ))}
                   </ul>
                 </div>
               )}
-              {data.sustainability.carbon_neutrality.status && (
+              {data.sustainability?.carbon_neutrality?.status && (
                 <div>
                   <h4 className="text-xs text-muted-foreground">Carbon Neutrality</h4>
-                  <p className="text-sm text-teams-foreground">{data.sustainability.carbon_neutrality.status}</p>
-                  {data.sustainability.carbon_neutrality.methods && (
-                    <p className="text-sm text-teams-foreground mt-1">{data.sustainability.carbon_neutrality.methods}</p>
+                  <p className="text-sm text-teams-foreground">{data.sustainability?.carbon_neutrality?.status}</p>
+                  {data.sustainability?.carbon_neutrality?.methods && (
+                    <p className="text-sm text-teams-foreground mt-1">{data.sustainability?.carbon_neutrality?.methods}</p>
                   )}
                 </div>
               )}
@@ -49,20 +49,20 @@ export default function CorporateInfoCard({ data }: CorporateInfoCardProps) {
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Community Engagement</h3>
             <div className="space-y-2">
-              {data.community_engagement.csr_focus_areas.length > 0 && (
+              {data.community_engagement?.csr_focus_areas?.length > 0 && (
                 <div>
                   <h4 className="text-xs text-muted-foreground">CSR Focus Areas</h4>
                   <ul className="list-disc pl-4 space-y-1">
-                    {data.community_engagement.csr_focus_areas.map((area, index) => (
+                    {data.community_engagement?.csr_focus_areas?.map((area, index) => (
                       <li key={index} className="text-sm text-teams-foreground">{area}</li>
                     ))}
                   </ul>
                 </div>
               )}
-              {data.community_engagement.social_impact && (
+              {data.community_engagement?.social_impact && (
                 <div>
                   <h4 className="text-xs text-muted-foreground">Social Impact</h4>
-                  <p className="text-sm text-teams-foreground">{data.community_engagement.social_impact}</p>
+                  <p className="text-sm text-teams-foreground">{data.community_engagement?.social_impact}</p>
                 </div>
               )}
             </div>
@@ -74,20 +74,20 @@ export default function CorporateInfoCard({ data }: CorporateInfoCardProps) {
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Compliance & Ethics</h3>
             <div className="space-y-2">
-              {data.compliance_and_ethics.certifications.length > 0 && (
+              {data.compliance_and_ethics?.certifications?.length > 0 && (
                 <div>
                   <h4 className="text-xs text-muted-foreground">Certifications</h4>
                   <ul className="list-disc pl-4 space-y-1">
-                    {data.compliance_and_ethics.certifications.map((cert, index) => (
+                    {data.compliance_and_ethics?.certifications?.map((cert, index) => (
                       <li key={index} className="text-sm text-teams-foreground">{cert}</li>
                     ))}
                   </ul>
                 </div>
               )}
-              {data.compliance_and_ethics.ethical_recognition && (
+              {data.compliance_and_ethics?.ethical_recognition && (
                 <div>
                   <h4 className="text-xs text-muted-foreground">Recognition</h4>
-                  <p className="text-sm text-teams-foreground">{data.compliance_and_ethics.ethical_recognition}</p>
+                  <p className="text-sm text-teams-foreground">{data.compliance_and_ethics?.ethical_recognition}</p>
                 </div>
               )}
             </div>

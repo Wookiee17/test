@@ -28,39 +28,39 @@ export default function FundingEventsCard({ data }: FundingEventsCardProps) {
                 </p>
               </div>
 
-              {event.type && (
+              {event?.type && (
                 <div>
                   <h3 className="text-xs text-muted-foreground mb-1">Type</h3>
-                  <p className="text-sm text-teams-foreground">{event.type}</p>
+                  <p className="text-sm text-teams-foreground">{event?.type}</p>
                 </div>
               )}
 
-              {event.investors && (
+              {event?.investors && (
                 <div>
                   <h3 className="text-xs text-muted-foreground mb-1">
                     Investors
                   </h3>
                   <p className="text-sm text-teams-foreground">
-                    {event.investors}
+                    {event?.investors}
                   </p>
                 </div>
               )}
 
-              {(event.amount || event.currency) && (
+              {(event?.amount || event?.currency) && (
                 <div>
                   <h3 className="text-xs text-muted-foreground mb-1">Amount</h3>
                   <p className="text-sm text-teams-foreground">
-                    {event.amount && event.currency
-                      ? `${event.amount} ${event.currency}`
-                      : event.amount || event.currency || ""}
+                    {event?.amount && event?.currency
+                      ? `${event?.amount} ${event?.currency}`
+                      : event?.amount || event?.currency || ""}
                   </p>
                 </div>
               )}
 
-              {event.news_url && (
+              {event?.news_url && (
                 <div>
                   <a
-                    href={event.news_url}
+                    href={event?.news_url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs text-teams-accent hover:underline flex items-center"

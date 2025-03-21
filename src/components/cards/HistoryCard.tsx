@@ -32,10 +32,10 @@ export default function HistoryCard({ data }: HistoryCardProps) {
         <History className="w-5 h-5 mr-2 text-teams-accent" />
         History & Timeline
       </h2>
-      {data.history && (
+      {data?.history && (
         <div className="mb-4">
           <h3 className="text-xs text-muted-foreground mb-1">Company History</h3>
-          <p className="text-sm text-teams-foreground">{data.history}</p>
+          <p className="text-sm text-teams-foreground">{data?.history}</p>
         </div>
       )}
       {formattedTimelines.length > 0 && (
@@ -44,19 +44,19 @@ export default function HistoryCard({ data }: HistoryCardProps) {
           <div className="space-y-3">
             {formattedTimelines.map((timeline, index) => (
               <div key={index} className="flex items-start">
-                <div className="min-w-[60px] text-sm text-teams-foreground">{timeline.year}</div>
+                <div className="min-w-[60px] text-sm text-teams-foreground">{timeline?.year}</div>
                 <div className="flex-1">
-                  {timeline.link ? (
+                  {timeline?.link ? (
                     <a
-                      href={timeline.link}
+                      href={timeline?.link}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sm text-teams-accent hover:underline"
                     >
-                      {timeline.text}
+                      {timeline?.text}
                     </a>
                   ) : (
-                    <span className="text-sm text-teams-foreground">{timeline.text}</span>
+                    <span className="text-sm text-teams-foreground">{timeline?.text}</span>
                   )}
                 </div>
               </div>
@@ -64,16 +64,16 @@ export default function HistoryCard({ data }: HistoryCardProps) {
           </div>
         </div>
       )}
-      {data.future_milestones && (
+      {data?.future_milestones && (
         <div className="mt-4">
           <h3 className="text-xs text-muted-foreground mb-1">Future Milestones</h3>
-          <p className="text-sm text-teams-foreground">{data.future_milestones}</p>
+          <p className="text-sm text-teams-foreground">{data?.future_milestones}</p>
         </div>
       )}
-      {data.strategic_planning && (
+      {data?.strategic_planning && (
         <div className="mt-4">
           <h3 className="text-xs text-muted-foreground mb-1">Strategic Planning</h3>
-          <p className="text-sm text-teams-foreground">{data.strategic_planning}</p>
+          <p className="text-sm text-teams-foreground">{data?.strategic_planning}</p>
         </div>
       )}
     </div>

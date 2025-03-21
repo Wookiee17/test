@@ -24,9 +24,9 @@ export default function IndustryNewsCard({ data }: IndustryNewsCardProps) {
       <div className="space-y-4">
         {data.map((item, index) => (
           <div key={index}>
-            <h3 className="text-xs text-muted-foreground mb-1">{item.news_title}</h3>
-            {item.news_description && (
-              <p className="text-sm text-teams-foreground">{item.news_description}</p>
+            <h3 className="text-xs text-muted-foreground mb-1">{item?.news_title}</h3>
+            {item?.news_description && (
+              <p className="text-sm text-teams-foreground">{item?.news_description}</p>
             )}
           </div>
         ))}

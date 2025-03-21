@@ -8,7 +8,7 @@ interface AnnualReportSummaryCardProps {
 export const AnnualReportSummaryCard = ({
   data,
 }: AnnualReportSummaryCardProps) => {
-  if (!data?.summary) return null;
+  if (!data?.summary || !data?.date || !data?.sources?.length) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
@@ -18,11 +18,11 @@ export const AnnualReportSummaryCard = ({
       </h2>
       <div className="space-y-4">
         <div className="border-b pb-4 last:border-b-0">
-          <p className="text-sm text-teams-foreground">{data.summary}</p>
-          <p className="text-xs text-muted-foreground mt-2">{data.date}</p>
-          {data.sources && data.sources.length > 0 && (
+          <p className="text-sm text-teams-foreground">{data?.summary}</p>
+          <p className="text-xs text-muted-foreground mt-2">{data?.date}</p>
+          {data?.sources && data?.sources?.length > 0 && (
             <div className="mt-2">
-              {data.sources.map((source, idx) => (
+              {data?.sources?.map((source, idx) => (
                 <a
                   key={idx}
                   href={source}

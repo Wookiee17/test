@@ -30,12 +30,12 @@ export default function KeyPersonnelCard({ data }: KeyPersonnelCardProps) {
             </div>
             <div className="flex-1 min-w-0">
               <h3 className="text-sm font-medium text-teams-foreground truncate">
-                {person.name}
+                {person?.name}
               </h3>
-              <p className="text-xs text-muted-foreground truncate">{person.title}</p>
-              {person.linked_in && (
+              <p className="text-xs text-muted-foreground truncate">{person?.title}</p>
+              {person?.linked_in && (
                 <a
-                  href={person.linked_in}
+                  href={person?.linked_in}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs text-teams-accent hover:underline inline-flex items-center mt-1"

@@ -7,7 +7,7 @@ interface BusinessEcosystemCardProps {
 }
 
 export default function BusinessEcosystemCard({ data }: BusinessEcosystemCardProps) {
-  if (data.partnerships.length === 0 && !data.revenue_breakdown && data.resellers.length === 0) return null;
+  if (!data?.partnerships?.length && !data?.revenue_breakdown && !data?.resellers?.length) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
@@ -16,7 +16,7 @@ export default function BusinessEcosystemCard({ data }: BusinessEcosystemCardPro
         Business Ecosystem
       </h2>
       <div className="space-y-2">
-        {data.partnerships && data.partnerships.length > 0 && (
+        {data.partnerships && data.partnerships?.length > 0 && (
           <div className="text-teams-muted">
             <span className="text-xs text-muted-foreground mb-1">Partnerships: </span>
             <p className="text-sm text-teams-foreground">{data.partnerships.join(", ")}</p>
@@ -28,7 +28,7 @@ export default function BusinessEcosystemCard({ data }: BusinessEcosystemCardPro
             <p className="text-sm text-teams-foreground"> {data.revenue_breakdown}</p>
           </div>
         )}
-        {data.resellers && data.resellers.length > 0 && (
+        {data.resellers && data.resellers?.length > 0 && (
           <div className="text-teams-muted">
             <span className="text-xs text-muted-foreground mb-1">Resellers: </span>
             <p className="text-sm text-teams-foreground">{data.resellers.join(", ")}</p>

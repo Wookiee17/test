@@ -17,11 +17,11 @@ export default function MediaUpdateCard({ data }: MediaUpdateCardProps) {
           <li key={index} className="flex items-start">
             <Newspaper className="w-4 h-4 mr-2 text-teams-accent mt-1" />
             <div className="space-y-1">
-              <h3 className="text-sm text-teams-foreground font-medium">{blog.title}</h3>
-              <p className="text-xs text-muted-foreground">{blog.date}</p>
-              {blog.link && (
+              <h3 className="text-sm text-teams-foreground font-medium">{blog?.title}</h3>
+              <p className="text-xs text-muted-foreground">{blog?.date}</p>
+              {blog?.link && (
                 <a
-                  href={blog.link}
+                  href={blog?.link}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs text-teams-accent hover:underline flex items-center mt-1"
