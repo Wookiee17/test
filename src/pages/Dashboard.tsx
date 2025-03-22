@@ -1350,6 +1350,7 @@ const Dashboard = () => {
       const allResponse = await fetch(`${API_BASE_URL}/${GetIntegrations}`, {
         method: "GET",
         headers: {
+          authToken: localStorage.getItem("authToken") || "",
           "Content-Type": "application/json",
         },
       });
@@ -1714,7 +1715,7 @@ const Dashboard = () => {
     try {
       console.log(updatedCard);
       const response = await fetch(
-        `${API_BASE_URL}/8F478704/${updatedCard.id}`,
+        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.EDIT_BATTLE_CARD}`,
         {
           method: "PUT",
           headers: {
@@ -1722,10 +1723,11 @@ const Dashboard = () => {
             authToken: localStorage.getItem("authToken") || "",
           },
           body: JSON.stringify({
-            CompetitorName: updatedCard.competitorName,
-            CompetitorDomain: updatedCard.competitorDomain,
-            ShowSequence: updatedCard.showSequence,
-            TemplateContentModels: updatedCard.templateContent,
+            id: updatedCard.id,
+            isActive: true,
+            competitorName: updatedCard.competitorName,
+            competitorDomain: updatedCard.competitorDomain,
+            templateContentModels: updatedCard.templateContent,
           }),
         }
       );
@@ -1806,12 +1808,16 @@ const Dashboard = () => {
       const token = localStorage.getItem("authToken");
       const payload = {
         name: playbook.name,
+        isActive: true,
+        id: playbook.id,
         headings: playbook.headings.map((heading) => ({
           id: heading.id,
+          isActive: true,
           name: heading.name,
           showSequence: heading.showSequence,
           questions: heading.questions.map((question) => ({
             id: question.id,
+            isActive: true,
             question: question.question,
             showSequence: question.showSequence,
           })),
@@ -1819,9 +1825,9 @@ const Dashboard = () => {
       };
 
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${API_ENDPOINTS.EDIT_PLAYBOOK}/${playbook.id}`,
+        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.EDIT_PLAYBOOK}`,
         {
-          method: "POST",
+          method: "PUT",
           headers: {
             "Content-Type": "application/json",
             authToken: token || "",

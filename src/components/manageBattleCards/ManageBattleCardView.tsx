@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { BattleCardModel } from "@/types";
 import { cn } from "@/lib/utils";
-import { Pencil, Trash2, X, Check } from "lucide-react";
+import { Pencil, Trash2, X, Check, Loader2 } from "lucide-react";
 
 interface ManageBattleCardViewProps {
   selectedBattleCard: BattleCardModel | null;
@@ -23,6 +23,7 @@ export function ManageBattleCardView({
   setSelectedSecondaryItem,
 }: ManageBattleCardViewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [editedData, setEditedData] = useState<BattleCardModel | null>(null);
 
   useEffect(() => {
@@ -37,15 +38,26 @@ export function ManageBattleCardView({
 
   if (!selectedBattleCard || !editedData) {
     return (
-      <div className={cn("flex-1 p-8 flex items-center justify-center", className)}>
-        <p className="text-muted-foreground">Select a battle card to view its details</p>
+      <div
+        className={cn("flex-1 p-8 flex items-center justify-center", className)}
+      >
+        <p className="text-muted-foreground">
+          Select a battle card to view its details
+        </p>
       </div>
     );
   }
 
-  const handleSave = () => {
-    if (editedData) {
-      onEdit(editedData);
+  const handleSave = async () => {
+    if (!editedData) return;
+    
+    setIsSaving(true);
+    try {
+      await onEdit(editedData);
+    } catch (error) {
+      console.error("Error saving battle card:", error);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -67,14 +79,22 @@ export function ManageBattleCardView({
                 <>
                   <button
                     onClick={handleSave}
-                    className="px-4 py-2 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary/90 teams-transition flex items-center gap-2"
+                    className="px-4 py-2 rounded-md bg-teams-icon-hover teams-transition text-sm text-white flex items-center gap-2"
+                    disabled={isSaving}
                   >
-                    <Check className="w-4 h-4" />
-                    Save
+                    {isSaving ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      "Save"
+                    )}
                   </button>
                   <button
                     onClick={onEditCancel}
                     className="px-4 py-2 rounded-md text-sm font-medium hover:bg-teams-hover teams-transition flex items-center gap-2"
+                    disabled={isSaving}
                   >
                     <X className="w-4 h-4" />
                     Cancel
@@ -104,10 +124,12 @@ export function ManageBattleCardView({
           {/* Competitor Info */}
           <div className="space-y-4">
             <h2 className="text-xl font-semibold">Competitor Information</h2>
-            <div className={cn(
-              "grid grid-cols-2 gap-4",
-              isEditing && "bg-teams-hover rounded-lg p-4"
-            )}>
+            <div
+              className={cn(
+                "grid grid-cols-2 gap-4",
+                isEditing && "bg-teams-hover rounded-lg p-4"
+              )}
+            >
               <div className="space-y-2">
                 <label className="text-sm font-medium">Name</label>
                 {isEditing ? (
@@ -115,13 +137,20 @@ export function ManageBattleCardView({
                     <input
                       type="text"
                       value={editedData.competitorName}
-                      onChange={(e) => setEditedData({ ...editedData, competitorName: e.target.value })}
+                      onChange={(e) =>
+                        setEditedData({
+                          ...editedData,
+                          competitorName: e.target.value,
+                        })
+                      }
                       className="w-full h-9 px-3 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                       placeholder="Enter competitor name"
                     />
                   </div>
                 ) : (
-                  <p className="text-muted-foreground">{selectedBattleCard.competitorName}</p>
+                  <p className="text-muted-foreground">
+                    {selectedBattleCard.competitorName}
+                  </p>
                 )}
               </div>
               <div className="space-y-2">
@@ -131,13 +160,20 @@ export function ManageBattleCardView({
                     <input
                       type="text"
                       value={editedData.competitorDomain}
-                      onChange={(e) => setEditedData({ ...editedData, competitorDomain: e.target.value })}
+                      onChange={(e) =>
+                        setEditedData({
+                          ...editedData,
+                          competitorDomain: e.target.value,
+                        })
+                      }
                       className="w-full h-9 px-3 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                       placeholder="Enter competitor domain"
                     />
                   </div>
                 ) : (
-                  <p className="text-muted-foreground">{selectedBattleCard.competitorDomain}</p>
+                  <p className="text-muted-foreground">
+                    {selectedBattleCard.competitorDomain}
+                  </p>
                 )}
               </div>
             </div>
@@ -146,35 +182,49 @@ export function ManageBattleCardView({
           {/* Template Content */}
           <div className="space-y-6">
             <h2 className="text-xl font-semibold">Battle Card Content</h2>
-            {(isEditing ? editedData : selectedBattleCard).templateContent.map((template, index) => (
-              <div key={template.templateId} className={cn(
-                "space-y-4 pb-6",
-                isEditing ? "bg-teams-hover rounded-lg p-4" : "border-b border-teams-divider last:border-b-0"
-              )}>
-                <h3 className="text-lg font-medium">{template.templateName}</h3>
-                {isEditing ? (
-                  <div className="bg-teams rounded-lg">
-                    <textarea
-                      value={template.content}
-                      onChange={(e) => {
-                        const updatedTemplates = [...editedData.templateContent];
-                        updatedTemplates[index] = {
-                          ...template,
-                          content: e.target.value
-                        };
-                        setEditedData({ ...editedData, templateContent: updatedTemplates });
-                      }}
-                      className="w-full min-h-[200px] p-4 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
-                      placeholder={`Enter content for ${template.templateName}`}
-                    />
-                  </div>
-                ) : (
-                  <pre className="prose prose-sm max-w-none prose-teams whitespace-pre-wrap">
-                    {template.content}
-                  </pre>
-                )}
-              </div>
-            ))}
+            {(isEditing ? editedData : selectedBattleCard).templateContent.map(
+              (template, index) => (
+                <div
+                  key={template.templateId}
+                  className={cn(
+                    "space-y-4 pb-6",
+                    isEditing
+                      ? "bg-teams-hover rounded-lg p-4"
+                      : "border-b border-teams-divider last:border-b-0"
+                  )}
+                >
+                  <h3 className="text-lg font-medium">
+                    {template.templateName}
+                  </h3>
+                  {isEditing ? (
+                    <div className="bg-teams rounded-lg">
+                      <textarea
+                        value={template.content}
+                        onChange={(e) => {
+                          const updatedTemplates = [
+                            ...editedData.templateContent,
+                          ];
+                          updatedTemplates[index] = {
+                            ...template,
+                            content: e.target.value,
+                          };
+                          setEditedData({
+                            ...editedData,
+                            templateContent: updatedTemplates,
+                          });
+                        }}
+                        className="w-full min-h-[200px] p-4 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+                        placeholder={`Enter content for ${template.templateName}`}
+                      />
+                    </div>
+                  ) : (
+                    <pre className="prose prose-sm max-w-none prose-teams whitespace-pre-wrap">
+                      {template.content}
+                    </pre>
+                  )}
+                </div>
+              )
+            )}
           </div>
         </div>
       </div>
