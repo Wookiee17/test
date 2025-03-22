@@ -24,7 +24,7 @@ export function PlaybookDetailView({
     setEditedPlaybook(prev => ({
       ...prev,
       headings: prev.headings.map(h => 
-        h.headingId === headingId ? { ...h, headingName } : h
+        h.id === headingId ? { ...h, name: headingName } : h
       )
     }));
   };
@@ -33,11 +33,11 @@ export function PlaybookDetailView({
     setEditedPlaybook(prev => ({
       ...prev,
       headings: prev.headings.map(h => {
-        if (h.headingId === headingId) {
+        if (h.id === headingId) {
           return {
             ...h,
             questions: h.questions.map(q => 
-              q.questionId === questionId ? { ...q, question } : q
+              q.id === questionId ? { ...q, question } : q
             )
           };
         }
@@ -66,13 +66,13 @@ export function PlaybookDetailView({
             {isEditing ? (
               <input
                 type="text"
-                value={editedPlaybook.playbookName}
-                onChange={(e) => setEditedPlaybook(prev => ({ ...prev, playbookName: e.target.value }))}
+                value={editedPlaybook.name}
+                onChange={(e) => setEditedPlaybook(prev => ({ ...prev, name: e.target.value }))}
                 className="bg-teams-input px-2 py-1 rounded-md text-xl font-semibold w-full focus:outline-none focus:ring-1 focus:ring-primary"
                 disabled={isSaving}
               />
             ) : (
-              selectedPlaybook.playbookName
+              selectedPlaybook.name
             )}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -110,31 +110,31 @@ export function PlaybookDetailView({
 
       <div className="flex-1 overflow-y-auto p-6 space-y-6">
         {(isEditing ? editedPlaybook : selectedPlaybook).headings.map((heading, index) => (
-          <div key={heading.headingId} className="bg-teams rounded-lg border border-teams-divider">
+          <div key={heading.id} className="bg-teams rounded-lg border border-teams-divider">
             <div className="p-4 border-b border-teams-divider bg-teams-hover">
               {isEditing ? (
                 <input
                   type="text"
-                  value={heading.headingName}
-                  onChange={(e) => updateHeading(heading.headingId, e.target.value)}
+                  value={heading.name}
+                  onChange={(e) => updateHeading(heading.id, e.target.value)}
                   className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                   placeholder="Enter heading name"
                   required
                   disabled={isSaving}
                 />
               ) : (
-                <h3 className="text-base font-medium">{heading.headingName}</h3>
+                <h3 className="text-base font-medium">{heading.name}</h3>
               )}
             </div>
 
             <div className="p-4 space-y-4">
               {heading.questions.map((question, qIndex) => (
-                <div key={question.questionId} className="space-y-2">
+                <div key={question.id} className="space-y-2">
                   {isEditing ? (
                     <input
                       type="text"
                       value={question.question}
-                      onChange={(e) => updateQuestion(heading.headingId, question.questionId, e.target.value)}
+                      onChange={(e) => updateQuestion(heading.id, question.id, e.target.value)}
                       className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                       placeholder="Enter question"
                       required

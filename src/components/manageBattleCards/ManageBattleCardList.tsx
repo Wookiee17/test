@@ -11,7 +11,7 @@ interface ManageBattleCardListProps {
   manageBattleCards?: BattleCardModel[]; 
   className?: string;
   selectedSecondaryItem: string | null; 
-  onAddBattleCard?: (battleCardData: { compititorName: string; compititorDomain: string; showSequence: number; templateContentReturnModels: TemplateContentReturnModel[] }) => void;
+  onAddBattleCard?: (battleCardData: { competitorName: string; competitorDomain: string; showSequence: number; templateContentReturnModels: TemplateContentReturnModel[] }) => void;
   templates: TemplateContentReturnModel[];
   setSelectedSecondaryItem: (item: string | null) => void;
 }
@@ -31,8 +31,8 @@ export function ManageBattleCardList({
   const [searchValue, setSearchValue] = useState("");
 
   const filteredBattleCards = manageBattleCards.filter(battleCard => 
-    (battleCard.compititorName || "").toLowerCase().includes(searchValue.toLowerCase()) || 
-    (battleCard.compititorDomain || "").toLowerCase().includes(searchValue.toLowerCase())
+    (battleCard.competitorName || "").toLowerCase().includes(searchValue.toLowerCase()) || 
+    (battleCard.competitorDomain || "").toLowerCase().includes(searchValue.toLowerCase())
   );
 
   return (
@@ -83,11 +83,11 @@ export function ManageBattleCardList({
               >
                 <div className="flex justify-between items-center">
                   <h3 className="text-sm font-medium truncate">
-                    {battleCard.compititorName}
+                    {battleCard.competitorName}
                   </h3>
                 </div>
                 <p className="text-xs text-muted-foreground truncate mt-1">
-                  {battleCard.compititorDomain}
+                  {battleCard.competitorDomain}
                 </p>
               </div>
               <button

@@ -57,11 +57,11 @@ export default function BattleCardList({
           >
             <div className="flex justify-between items-center">
               <h3 className="text-sm font-medium truncate">
-                {battleCard.compititorName}
+                {battleCard.competitorName}
               </h3>
             </div>
             <p className="text-xs text-muted-foreground truncate mt-1">
-              {battleCard.compititorDomain}
+              {battleCard.competitorDomain}
             </p>
           </div>
         ))}

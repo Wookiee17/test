@@ -360,9 +360,17 @@ export type SampleQuestionModel = {
   showSequence: number;
 };
 
+export interface PlaybookResponseModel {
+  success: boolean;
+  message: string;
+  status_code: number;
+  data: PlaybookModel[];
+};
+
 export interface PlaybookModel {
-  playbookId: string;
-  playbookName: string;
+  id: string;
+  name: string;
+  isActive: boolean;
   description: string;
   headings: PlaybookHeadingModel[];
   createdAt: string;
@@ -370,26 +378,42 @@ export interface PlaybookModel {
 }
 
 export type PlaybookHeadingModel = {
-  headingId: string;
-  headingName: string;
+  id: string;
+  name: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
   showSequence: number;
   questions: HeadingQuestionModel[];
 };
 
 export type HeadingQuestionModel = {
-  questionId: string;
+  id: string;
   question: string;
   showSequence: number;
   answer: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isActive: boolean;
   isAnswerFound: boolean;
+};
+
+export type BattleCardResponseModel = {
+  success: boolean;
+  message: string;
+  status_code: number;
+  data: BattleCardModel[];
 };
 
 export type BattleCardModel = {
   id: string;
-  compititorName: string;
-  compititorDomain: string;
+  competitorName: string;
+  competitorDomain: string;
+  isActive: boolean;
   showSequence: number;
-  templateContentReturnModels: TemplateContentReturnModel[];
+  createdAt: string;
+  updatedAt: string;
+  templateContent: TemplateContentReturnModel[];
 };
 
 export type TemplateContentReturnModel = {
@@ -957,17 +981,3 @@ export interface CompanyApiResponseSetE {
   };
 }
 
-export const API_ENDPOINTS = {
-  GET_FEATURES: "features",
-  GET_FEATURE_PERMISSIONS: "feature-permissions",
-  GET_INTEGRATIONS: "integrations",
-  GET_INSTALLED_INTEGRATIONS: "installed-integrations",
-  GET_MENU_ITEMS: "FB580045",
-  GET_USERS: "users",
-  GET_GROUPS: "groups",
-  GET_COMPANIES: "companies",
-  GET_ROLES: "roles",
-  GET_KNOWLEDGE_GROUPS: "knowledge-groups",
-  SAVE_PLAYBOOK: "FCDFA30F",
-  EDIT_PLAYBOOK: "61CAAB7E",
-} as const;

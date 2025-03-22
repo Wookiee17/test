@@ -8,17 +8,17 @@ import ChatDetailsPanel from "@/components/ChatDetailsPanel";
 import Notification from "@/components/Notification";
 import {
   API_BASE_URL,
+  API_ENDPOINTS,
   GetFeatureAndPermissions,
   GetFeatures,
   GetInstalledIntegrations,
   GetIntegrations,
   GetMenuItems,
-  GetUsers,
   GoLang_API_BASE_URL,
+  GoLang_API_BASE_URL3,
   Person_enrichment_GoLang_API_BASE_URL,
 } from "@/lib/utils";
 import {
-  API_ENDPOINTS,
   CompanyApiResponseSetD,
   GetCustomerModel,
   MeetingModel,
@@ -27,6 +27,8 @@ import {
   Contact,
   ContactApiResponse,
   PersonalityInsightsApiResponse,
+  PlaybookResponseModel,
+  BattleCardResponseModel,
 } from "@/types";
 // import { useRouter } from "next/navigation";
 import {
@@ -208,7 +210,7 @@ const Dashboard = () => {
     console.log("SelectedMenu: " + selectedMenu);
     if (selectedMenu === "companies") {
       fetchCompanies();
-    } else if (selectedMenu === "groups") {
+    } else if (selectedMenu === "knowledge-base-groups") {
       fetchGroups();
     } else if (selectedMenu === "knowledge-base") {
       fetchKnowledgeGroups();
@@ -1141,7 +1143,7 @@ const Dashboard = () => {
   const fetchManageBattleCards = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/916636EC`, {
+      const response = await fetch(`${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.GET_BATTLE_CARDS}`, {
         method: "GET",
         headers: {
           authToken: token || "",
@@ -1150,9 +1152,9 @@ const Dashboard = () => {
       });
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      const data: BattleCardModel[] = await response.json();
+      const data: BattleCardResponseModel = await response.json();
       console.log(data);
-      setManageBattleCards(data);
+      setManageBattleCards(data.data);
     } catch (error) {
       console.error("Error fetching battle card templates:", error);
       setManageBattleCards([]); // Fallback to empty array
@@ -1162,8 +1164,8 @@ const Dashboard = () => {
   const fetchPlaybooks = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/78097086`, {
-        method: "POST",
+      const response = await fetch(`${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.GET_PLAYBOOKS}`, {
+        method: "GET",
         headers: {
           authToken: token || "",
           "Content-Type": "application/json",
@@ -1171,9 +1173,9 @@ const Dashboard = () => {
       });
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      const data: PlaybookModel[] = await response.json();
+      const data: PlaybookResponseModel = await response.json();
       console.log(data);
-      setManagePlaybooks(data);
+      setManagePlaybooks(data.data);
     } catch (error) {
       console.error("Error fetching playbooks:", error);
       setManagePlaybooks([]); // Fallback to empty array
@@ -1585,22 +1587,22 @@ const Dashboard = () => {
   };
 
   const handleAddBattleCard = async (battleCardData: {
-    compititorName: string;
-    compititorDomain: string;
+    competitorName: string;
+    competitorDomain: string;
     showSequence: number;
     templateContentReturnModels: TemplateContentReturnModel[];
   }) => {
     try {
-      const utcNow = new Date("2025-03-10T12:48:30+05:30").toISOString();
-      const response = await fetch(`${API_BASE_URL}/0BE35DBE`, {
+      const utcNow = new Date().toISOString();
+      const response = await fetch(`${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.CREATE_BATTLE_CARD}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           authToken: localStorage.getItem("authToken") || "",
         },
         body: JSON.stringify({
-          CompititorName: battleCardData.compititorName,
-          CompititorDomain: battleCardData.compititorDomain,
+          CompetitorName: battleCardData.competitorName,
+          CompetitorDomain: battleCardData.competitorDomain,
           ShowSequence: battleCardData.showSequence,
           TemplateContentModels: battleCardData.templateContentReturnModels,
         }),
@@ -1609,15 +1611,10 @@ const Dashboard = () => {
       if (!response.ok) {
         throw new Error("Failed to create battle card");
       }
-
-      const newBattleCard: BattleCardModel = {
-        id: crypto.randomUUID(),
-        compititorName: battleCardData.compititorName,
-        compititorDomain: battleCardData.compititorDomain,
-        showSequence: battleCardData.showSequence,
-        templateContentReturnModels: battleCardData.templateContentReturnModels,
-      };
-      setManageBattleCards((prevCards) => [...prevCards, newBattleCard]);
+      const data = await response.json();
+      fetchManageBattleCards();
+      setSelectedSecondaryItem(null);
+      
     } catch (error) {
       console.error("Error creating battle card:", error);
     }
@@ -1630,13 +1627,11 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem("authToken");
       const payload = {
-        playbookName: playbookData.playbookName,
-        headingPayloads: playbookData.headings.map((heading) => ({
-          id: heading.headingId,
-          headingName: heading.headingName,
+        name: playbookData.playbookName,
+        headings: playbookData.headings.map((heading) => ({
+          name: heading.name,
           showSequence: heading.showSequence,
-          questionPayloads: heading.questions.map((question) => ({
-            id: question.questionId,
+          questions: heading.questions.map((question) => ({
             question: question.question,
             showSequence: question.showSequence,
           })),
@@ -1644,7 +1639,7 @@ const Dashboard = () => {
       };
 
       const response = await fetch(
-        `${API_BASE_URL}/${API_ENDPOINTS.SAVE_PLAYBOOK}`,
+        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.SAVE_PLAYBOOK}`,
         {
           method: "POST",
           headers: {
@@ -1660,6 +1655,7 @@ const Dashboard = () => {
       }
 
       const result = await response.json();
+      fetchPlaybooks();
       setManagePlaybooks([...managePlaybooks, result]);
       setSelectedSecondaryItem(null);
     } catch (error) {
@@ -1726,10 +1722,10 @@ const Dashboard = () => {
             authToken: localStorage.getItem("authToken") || "",
           },
           body: JSON.stringify({
-            CompititorName: updatedCard.compititorName,
-            CompititorDomain: updatedCard.compititorDomain,
+            CompetitorName: updatedCard.competitorName,
+            CompetitorDomain: updatedCard.competitorDomain,
             ShowSequence: updatedCard.showSequence,
-            TemplateContentModels: updatedCard.templateContentReturnModels,
+            TemplateContentModels: updatedCard.templateContent,
           }),
         }
       );
@@ -1753,7 +1749,7 @@ const Dashboard = () => {
   const handleDeleteBattleCard = async (battleCard: BattleCardModel) => {
     try {
       const response = await fetch(
-        `${API_BASE_URL}/8CE8759A/${battleCard.id}`,
+        `${GoLang_API_BASE_URL3}/${API_ENDPOINTS.DELETE_BATTLE_CARD}/${battleCard.id}`,
         {
           method: "DELETE",
           headers: {
@@ -1778,17 +1774,44 @@ const Dashboard = () => {
     }
   };
 
+  const handleDeletePlaybook = async (playbookId: string) => {
+    setLoadingRoleAction("delete");
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${GoLang_API_BASE_URL3}/${API_ENDPOINTS.DELETE_PLAYBOOK}/${playbookId}`, {
+        method: "DELETE",
+        headers: {
+          authToken: token || "",
+        },
+      });
+
+      if (!response.ok)
+        throw new Error(`HTTP error! status: ${response.status}`);
+      // const data = await response.json();
+      // console.log(data);
+      await fetchPlaybooks();
+      setNotification("Playbook deleted successfully");
+      setTimeout(() => setNotification(null), 3000);
+    } catch (error) {
+      console.error("Error deleting playbook:", error);
+      setNotification("Failed to delete playbook. Please try again.");
+      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setLoadingRoleAction(null);
+    }
+  };
+
   const handleEditPlaybook = async (playbook: PlaybookModel) => {
     try {
       const token = localStorage.getItem("authToken");
       const payload = {
-        playbookName: playbook.playbookName,
-        headingPayloads: playbook.headings.map((heading) => ({
-          id: heading.headingId,
-          headingName: heading.headingName,
+        name: playbook.name,
+        headings: playbook.headings.map((heading) => ({
+          id: heading.id,
+          name: heading.name,
           showSequence: heading.showSequence,
-          questionPayloads: heading.questions.map((question) => ({
-            id: question.questionId,
+          questions: heading.questions.map((question) => ({
+            id: question.id,
             question: question.question,
             showSequence: question.showSequence,
           })),
@@ -1796,7 +1819,7 @@ const Dashboard = () => {
       };
 
       const response = await fetch(
-        `${API_BASE_URL}/${API_ENDPOINTS.EDIT_PLAYBOOK}/${playbook.playbookId}`,
+        `${GoLang_API_BASE_URL3}/${API_ENDPOINTS.EDIT_PLAYBOOK}/${playbook.id}`,
         {
           method: "POST",
           headers: {
@@ -1814,7 +1837,7 @@ const Dashboard = () => {
       const result = await response.json();
       setManagePlaybooks((prevPlaybooks) =>
         prevPlaybooks.map((p) =>
-          p.playbookId === playbook.playbookId ? result : p
+          p.id === playbook.id ? result : p
         )
       );
     } catch (error) {
@@ -2029,7 +2052,7 @@ const Dashboard = () => {
               />
             )}
           </>
-        ) : selectedMenu === "groups" ? (
+        ) : selectedMenu === "knowledge-base-groups" ? (
           <>
             <GroupList
               groups={groups}
@@ -2179,6 +2202,7 @@ const Dashboard = () => {
               selectedSecondaryItem={selectedSecondaryItem}
               handlePlaybookClick={handleManagePlaybookClick}
               handleEditClick={handleEditPlaybook}
+              handleDeleteClick={handleDeletePlaybook}
               onAddPlaybook={handleAddPlaybook}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
               sampleTemplates={manageSampleTemplates}

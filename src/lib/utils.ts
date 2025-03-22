@@ -8,6 +8,7 @@ export const API_BASE_URL = 'https://4d93dee3.1pageplus.com';
 export const GoLang_API_BASE_URL = 'https://09459418.1pageplus.com/api/v1';
 export const Person_enrichment_GoLang_API_BASE_URL = 'https://1a3b94fd.1pageplus.com/api/v2';
 export const GoLang_API_BASE_URL2 = 'https://cfddb2e8.1pageplus.com';
+export const GoLang_API_BASE_URL3 = 'https://ee20d42f.1pageplus.com/api/v2';
 
 export const GetMenuItems = '9777BE8E';
 export const GetUsers = '9C3189E6';
@@ -22,3 +23,25 @@ export const VerifyOTP = 'D7A434C8';
 export const GetFeatureAndPermissions = '680DE206';
 export const CreateCompany = '43523E35';
 export const CreateContact = '29E47320';
+
+export const API_ENDPOINTS = {
+  GET_FEATURES: "features",
+  GET_FEATURE_PERMISSIONS: "feature-permissions",
+  GET_INTEGRATIONS: "integrations",
+  GET_INSTALLED_INTEGRATIONS: "installed-integrations",
+  GET_MENU_ITEMS: "FB580045",
+  GET_USERS: "users",
+  GET_GROUPS: "groups",
+  GET_COMPANIES: "companies",
+  GET_ROLES: "roles",
+  GET_KNOWLEDGE_GROUPS: "knowledge-groups",
+  SAVE_PLAYBOOK: "C4CA83CF",
+  EDIT_PLAYBOOK: "61CAAB7E",
+  GET_BATTLE_CARDS: "F198EA3B",
+  CREATE_BATTLE_CARD: "AD2EF2D1",
+  GET_PLAYBOOKS: "2D0540EA",
+  DELETE_PLAYBOOK: "3AD8CD25",
+  DELETE_BATTLE_CARD: "AB042366",
+} as const;
+
+
