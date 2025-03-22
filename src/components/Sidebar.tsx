@@ -43,7 +43,7 @@ const iconMap = {
   "Manage battle cards": Swords,
   Documents: FileUser,
   Customers: Users,
-  Groups: Group,
+  "Knowledge base groups": Group,
   Questions: MessageSquare,
   "Ask Vivi": Bot,
   Roles: UserRoundCog,

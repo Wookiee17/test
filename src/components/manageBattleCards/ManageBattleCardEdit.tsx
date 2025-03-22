@@ -27,12 +27,12 @@ export function ManageBattleCardEdit({
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.compititorName.trim()) {
-      newErrors.compititorName = "Competitor name is required";
+    if (!formData.competitorName.trim()) {
+      newErrors.competitorName = "Competitor name is required";
     }
 
-    if (!formData.compititorDomain.trim()) {
-      newErrors.compititorDomain = "Competitor domain is required";
+    if (!formData.competitorDomain.trim()) {
+      newErrors.competitorDomain = "Competitor domain is required";
     }
 
     setErrors(newErrors);
@@ -120,28 +120,28 @@ export function ManageBattleCardEdit({
                 </label>
                 <input
                   type="text"
-                  id="compititorName"
-                  value={formData.compititorName}
-                  onChange={(e) => setFormData({ ...formData, compititorName: e.target.value })}
+                  id="competitorName"
+                  value={formData.competitorName}
+                  onChange={(e) => setFormData({ ...formData, competitorName: e.target.value })}
                   className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                 />
-                {errors.compititorName && (
-                  <p className="text-red-500 text-xs mt-1">{errors.compititorName}</p>
+                {errors.competitorName && (
+                  <p className="text-red-500 text-xs mt-1">{errors.competitorName}</p>
                 )}
               </div>
               <div>
-                <label htmlFor="compititorDomain" className="block text-sm font-medium mb-1">
+                <label htmlFor="competitorDomain" className="block text-sm font-medium mb-1">
                   Competitor Domain
                 </label>
                 <input
                   type="text"
-                  id="compititorDomain"
-                  value={formData.compititorDomain}
-                  onChange={(e) => setFormData({ ...formData, compititorDomain: e.target.value })}
+                  id="competitorDomain"
+                  value={formData.competitorDomain}
+                  onChange={(e) => setFormData({ ...formData, competitorDomain: e.target.value })}
                   className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                 />
-                {errors.compititorDomain && (
-                  <p className="text-red-500 text-xs mt-1">{errors.compititorDomain}</p>
+                {errors.competitorDomain && (
+                  <p className="text-red-500 text-xs mt-1">{errors.competitorDomain}</p>
                 )}
               </div>
             </div>
@@ -150,7 +150,7 @@ export function ManageBattleCardEdit({
           {/* Template Content */}
           <div className="space-y-4">
             <h4 className="text-sm font-medium">Template Content</h4>
-            {formData.templateContentReturnModels.map((template, index) => (
+            {formData.templateContent.map((template, index) => (
               <div key={template.templateId} className="space-y-2">
                 <label className="block text-sm font-medium">
                   {template.templateName}
@@ -158,14 +158,14 @@ export function ManageBattleCardEdit({
                 <textarea
                   value={template.content}
                   onChange={(e) => {
-                    const updatedTemplates = [...formData.templateContentReturnModels];
+                    const updatedTemplates = [...formData.templateContent];
                     updatedTemplates[index] = {
                       ...template,
                       content: e.target.value,
                     };
                     setFormData({
                       ...formData,
-                      templateContentReturnModels: updatedTemplates,
+                      templateContent: updatedTemplates,
                     });
                   }}
                   className="w-full h-32 px-3 py-2 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary resize-none"

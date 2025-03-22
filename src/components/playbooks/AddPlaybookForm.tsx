@@ -20,12 +20,18 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
       const template = sampleTemplates.find(t => t.templateName === selectedTemplate);
       if (template) {
         const newHeadings: PlaybookHeadingModel[] = template.sampleHeadingModels.map(h => ({
-          headingId: crypto.randomUUID(),
-          headingName: h.headingName,
-          showSequence: h.showSequence,
+          id: crypto.randomUUID(),
+          name: h.headingName,
+          isActive: true,
+          showSequence: 0,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
           questions: h.sampleQuestionModels.map(q => ({
-            questionId: crypto.randomUUID(),
+            id: crypto.randomUUID(),
             question: q.question,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            isActive: true,
             showSequence: q.showSequence,
             answer: "",
             isAnswerFound: false
@@ -40,9 +46,12 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
 
   const addHeading = () => {
     const newHeading: PlaybookHeadingModel = {
-      headingId: crypto.randomUUID(),
-      headingName: "",
-      showSequence: headings.length + 1,
+      id: crypto.randomUUID(),
+      name: "",
+      isActive: true,
+      showSequence: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
       questions: []
     };
     setHeadings([...headings, newHeading]);
@@ -50,14 +59,17 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
 
   const addQuestion = (headingId: string) => {
     setHeadings(headings.map(heading => {
-      if (heading.headingId === headingId) {
+      if (heading.id === headingId) {
         return {
           ...heading,
           questions: [
             ...heading.questions,
             {
-              questionId: crypto.randomUUID(),
+              id: crypto.randomUUID(),
               question: "",
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              isActive: true,
               showSequence: heading.questions.length + 1,
               answer: "",
               isAnswerFound: false
@@ -71,17 +83,17 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
 
   const updateHeading = (headingId: string, headingName: string) => {
     setHeadings(headings.map(heading => 
-      heading.headingId === headingId ? { ...heading, headingName } : heading
+      heading.id === headingId ? { ...heading, name: headingName } : heading
     ));
   };
 
   const updateQuestion = (headingId: string, questionId: string, question: string) => {
     setHeadings(headings.map(heading => {
-      if (heading.headingId === headingId) {
+      if (heading.id === headingId) {
         return {
           ...heading,
           questions: heading.questions.map(q => 
-            q.questionId === questionId ? { ...q, question } : q
+            q.id === questionId ? { ...q, question } : q
           )
         };
       }
@@ -165,12 +177,12 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
 
           <div className="grid grid-cols-1 gap-6">
             {headings.map((heading, index) => (
-              <div key={heading.headingId} className="bg-teams rounded-lg border border-teams-divider">
+              <div key={heading.id} className="bg-teams rounded-lg border border-teams-divider">
                 <div className="p-4 border-b border-teams-divider bg-teams-hover">
                   <input
                     type="text"
-                    value={heading.headingName}
-                    onChange={(e) => updateHeading(heading.headingId, e.target.value)}
+                    value={heading.name}
+                    onChange={(e) => updateHeading(heading.id, e.target.value)}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     placeholder="Enter heading name"
                     required
@@ -180,11 +192,11 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
 
                 <div className="p-4 space-y-4">
                   {heading.questions.map((question, qIndex) => (
-                    <div key={question.questionId} className="space-y-2">
+                    <div key={question.id} className="space-y-2">
                       <input
                         type="text"
                         value={question.question}
-                        onChange={(e) => updateQuestion(heading.headingId, question.questionId, e.target.value)}
+                        onChange={(e) => updateQuestion(heading.id, question.id, e.target.value)}
                         className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                         placeholder="Enter question"
                         required
@@ -195,7 +207,7 @@ export function AddPlaybookForm({ onClose, onSubmit, sampleTemplates }: AddPlayb
 
                   <button
                     type="button"
-                    onClick={() => addQuestion(heading.headingId)}
+                    onClick={() => addQuestion(heading.id)}
                     className="w-full mt-4 px-3 py-2 rounded-md bg-teams-hover teams-transition flex items-center justify-center gap-1 text-sm"
                     disabled={isSaving}
                   >
