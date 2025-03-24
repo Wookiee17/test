@@ -124,3 +124,18 @@ export const getCompany = async (id: string): Promise<DBCompany | null> => {
     request.onsuccess = () => resolve(request.result || null);
   });
 };
+
+export const clearDB = async (): Promise<void> => {
+  const db = await getDB();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction([CONTACT_STORE, COMPANY_STORE], 'readwrite');
+    const contactStore = transaction.objectStore(CONTACT_STORE);
+    const companyStore = transaction.objectStore(COMPANY_STORE);
+
+    const contactClearRequest = contactStore.clear();
+    const companyClearRequest = companyStore.clear();
+
+    transaction.onerror = () => reject(transaction.error);
+    transaction.oncomplete = () => resolve();
+  });
+};

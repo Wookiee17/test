@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import AppHeader from "@/components/AppHeader";
-import { initDB, getContact, saveContact, getCompany, saveCompany } from "@/utils/indexedDB";
+import { initDB, getContact, saveContact, getCompany, saveCompany, clearDB } from "@/utils/indexedDB";
 import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
@@ -576,10 +576,13 @@ const Dashboard = () => {
       console.log("itemName", itemName);
       setContactApiResponse(null);
       setPersonalityInsightsApiResponse(null);
+      setSelectedContact(null); // Clear selected contact first
       const contact = contacts.find((c) => c.id === itemName);
       if (contact) {
-        setSelectedContact(contact.firstName + " " + contact.lastName);
-        await fetchContactData(contact);
+        setTimeout(() => {
+          setSelectedContact(contact.firstName + " " + contact.lastName);
+          fetchContactData(contact);
+        }, 0);
       }
     }
   };

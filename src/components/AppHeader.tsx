@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
+import { clearDB } from '@/utils/indexedDB';
 
 const AppHeader = () => {
   const [searchValue, setSearchValue] = useState("");
@@ -9,12 +10,20 @@ const AppHeader = () => {
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTeamsTheme();
   
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setShowProfileMenu(false);
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('orgId');
-    // Force a page reload to clear any cached state
-    window.location.href = '/auth/login';
+    try {
+      await clearDB(); // Clear IndexedDB
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('orgId');
+      // Force a page reload to clear any cached state
+      window.location.href = '/auth/login';
+    } catch (error) {
+      console.error('Error clearing IndexedDB:', error);
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('orgId');
+      window.location.href = '/auth/login';
+    }
   };
   
   return (
