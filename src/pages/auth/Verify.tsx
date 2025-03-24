@@ -51,6 +51,8 @@ export function Verify() {
       } else {
         localStorage.setItem('authToken', data.token.id);
         localStorage.setItem('orgId', data.orgId);
+        localStorage.setItem('email', data.userEmail);
+        localStorage.setItem('userId', data.userId);
         navigate("/dashboard");
       }
     } catch (error) {

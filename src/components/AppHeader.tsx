@@ -63,10 +63,16 @@ const AppHeader = () => {
             className="teams-avatar w-8 h-8 cursor-pointer"
             onClick={() => setShowProfileMenu(!showProfileMenu)}
           >
-            <span>P</span>
+            <span>{localStorage.getItem('email')?.[0]?.toUpperCase() || 'U'}</span>
           </div>
           {showProfileMenu && (
-            <div className="absolute right-0 mt-2 w-48 bg-teams-header rounded-md shadow-lg py-1 border border-teams-divider">
+            <div className="absolute right-0 mt-2 w-64 bg-teams-header rounded-md shadow-lg py-1 border border-teams-divider">
+              <div className="px-4 py-2 border-b border-teams-divider">
+                <div className="text-sm font-medium">Account:</div>
+                <div className="text-sm text-muted-foreground mt-1">
+                  {localStorage.getItem('email') || 'No email found'}
+                </div>
+              </div>
               <button
                 onClick={handleLogout}
                 className="flex items-center w-full px-4 py-2 text-sm text-foreground hover:bg-teams-hover teams-transition"
