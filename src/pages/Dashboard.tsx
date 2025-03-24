@@ -294,9 +294,47 @@ const Dashboard = () => {
   );
 
   const handleInstallIntegration = async (provider: Provider) => {
-    setSelectedProvider(provider);
-    setSelectedSecondaryItem("details");
-    setEditMode(false);
+    if (provider.authType === 1) {
+      try {
+        const token = localStorage.getItem("authToken");
+        const response = await fetch(`${API_BASE_URL}/F47F7540?providerId=${provider.id}`, {
+          method: "GET",
+          headers: {
+            authToken: token || "",
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(
+            `HTTP error! status: ${response.status}, message: ${errorText}`
+          );
+        }
+
+        let data = await response.text();
+        data += '&state=' + localStorage.getItem("orgId") || "";
+        console.log(data);
+        if (data) {
+          // Open the OAuth URL in a new window
+          const width = 600;
+          const height = 700;
+          const left = window.screen.width / 2 - width / 2;
+          const top = window.screen.height / 2 - height / 2;
+          window.open(
+            data,
+            "oauth-window",
+            `width=${width},height=${height},left=${left},top=${top}`
+          );
+        }
+      } catch (error) {
+        console.error("Error initiating OAuth flow:", error);
+      }
+    } else {
+      setSelectedProvider(provider);
+      setSelectedSecondaryItem("details");
+      setEditMode(false);
+    }
   };
 
   const handleEditIntegration = async (provider: Provider) => {
@@ -306,7 +344,6 @@ const Dashboard = () => {
   };
 
   const handleApiTokenSubmit = async (apiKey: string, providerId: string) => {
-    // TODO: Implement API token submission
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/3D1F9913`, {
@@ -327,11 +364,23 @@ const Dashboard = () => {
           `HTTP error! status: ${response.status}, message: ${errorText}`
         );
       }
+
+      const data = await response.json();
+      if (data.url) {
+        // Open the OAuth URL in a new window
+        const width = 600;
+        const height = 700;
+        const left = window.screen.width / 2 - width / 2;
+        const top = window.screen.height / 2 - height / 2;
+        window.open(
+          data.url,
+          "oauth-window",
+          `width=${width},height=${height},left=${left},top=${top}`
+        );
+      }
     } catch (error) {
-      console.error("Error submitting API key:", error);
+      console.error("Error initiating OAuth flow:", error);
     }
-    console.log("Submitting API key:", apiKey);
-    setSelectedProvider(null);
   };
 
   const handleFileUpload = async (file: File) => {
@@ -1976,12 +2025,11 @@ const Dashboard = () => {
               <div className="flex-1 overflow-hidden">
                 {selectedProvider ? (
                   selectedProvider.authType === 1 ? (
-                    <ApiToken
-                      provider={selectedProvider}
-                      onBack={handleBackToIntegrations}
-                      isEditing={editMode}
-                      onSubmit={handleApiTokenSubmit}
-                    />
+                    <div className="flex justify-center items-center h-full">
+                      <div className="text-lg text-gray-600">
+                        Please wait while we redirect you to the authentication page...
+                      </div>
+                    </div>
                   ) : selectedProvider.authType === 2 ? (
                     <UploadForm
                       provider={selectedProvider}
