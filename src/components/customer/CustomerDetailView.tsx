@@ -19,7 +19,7 @@ export default function CustomerDetailView({
   className,
 }: CustomerDetailViewProps) {
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 20;
 
   // Calculate pagination indices
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -40,13 +40,13 @@ export default function CustomerDetailView({
   return (
     <div
       className={cn(
-        "flex-1 flex flex-col h-full bg-teams overflow-hidden",
+        "flex-1 flex flex-col h-screen bg-teams overflow-hidden",
         className
       )}
     >
       <ChatHeader chatName={customer.name} onToggleDetails={onToggleDetails} />
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto space-y-8 p-6">
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <div className="max-w-3xl mx-auto space-y-8 p-6 pb-20">
           <div className="bg-teams-secondary rounded-lg p-6 space-y-6">
             <div className="space-y-4">
               <div>
