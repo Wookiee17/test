@@ -1,12 +1,76 @@
-import React from "react";
-import { Building2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Building2, MoreHorizontal } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { CompanyOverview } from "@/types";
 
 interface CompanyOverviewCardProps {
   data: CompanyOverview;
 }
 
+const CompanyOverviewContent = ({ data, truncate = false }: { data: CompanyOverview, truncate?: boolean }) => (
+  <div className="space-y-4">
+    {data.name && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Company Name</h3>
+        <p className="text-sm text-teams-foreground capitalize">{data.name.toLowerCase()}</p>
+      </div>
+    )}
+    {data.industry_type && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Industry</h3>
+        <p className="text-sm text-teams-foreground capitalize">{data.industry_type.toLowerCase()}</p>
+      </div>
+    )}
+    {data.founding_year && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Founded</h3>
+        <p className="text-sm text-teams-foreground">{data.founding_year}</p>
+      </div>
+    )}
+    {data.tagline && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Tagline</h3>
+        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data.tagline}</p>
+      </div>
+    )}
+    {data.mission && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Mission</h3>
+        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data.mission}</p>
+      </div>
+    )}
+    {data.vision && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Vision</h3>
+        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data.vision}</p>
+      </div>
+    )}
+    {data.summary && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Summary</h3>
+        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-3' : ''}`}>{data.summary}</p>
+      </div>
+    )}
+  </div>
+);
+
 export default function CompanyOverviewCard({ data }: CompanyOverviewCardProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [showMore, setShowMore] = useState(false);
+
+  useEffect(() => {
+    const checkHeight = () => {
+      if (contentRef.current) {
+        setShowMore(contentRef.current.offsetHeight > 450);
+      }
+    };
+
+    checkHeight();
+    window.addEventListener('resize', checkHeight);
+    return () => window.removeEventListener('resize', checkHeight);
+  }, [data]);
+
   if (!data) return null;
 
   return (
@@ -15,50 +79,29 @@ export default function CompanyOverviewCard({ data }: CompanyOverviewCardProps) 
         <Building2 className="w-5 h-5 mr-2 text-teams-accent" />
         Company Overview
       </h2>
-      <div className="space-y-4">
-        {data.name && (
-          <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Company Name</h3>
-            <p className="text-sm text-teams-foreground capitalize">{data.name.toLowerCase()}</p>
-          </div>
-        )}
-        {data.industry_type && (
-          <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Industry</h3>
-            <p className="text-sm text-teams-foreground capitalize">{data.industry_type.toLowerCase()}</p>
-          </div>
-        )}
-        {data.founding_year && (
-          <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Founded</h3>
-            <p className="text-sm text-teams-foreground">{data.founding_year}</p>
-          </div>
-        )}
-        {data.tagline && (
-          <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Tagline</h3>
-            <p className="text-sm text-teams-foreground">{data.tagline}</p>
-          </div>
-        )}
-        {data.mission && (
-          <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Mission</h3>
-            <p className="text-sm text-teams-foreground">{data.mission}</p>
-          </div>
-        )}
-        {data.vision && (
-          <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Vision</h3>
-            <p className="text-sm text-teams-foreground">{data.vision}</p>
-          </div>
-        )}
-        {data.summary && (
-          <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Summary</h3>
-            <p className="text-sm text-teams-foreground">{data.summary}</p>
-          </div>
-        )}
+      <div ref={contentRef} className={`${showMore ? 'max-h-[460px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
+        <CompanyOverviewContent data={data} truncate={showMore} />
       </div>
+      {showMore && (
+        <div className="mt-4 flex justify-end">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+                <MoreHorizontal className="w-4 h-4 mr-1" />
+                Show All
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Company Overview</DialogTitle>
+              </DialogHeader>
+              <div className="max-h-[60vh] overflow-y-auto pr-2">
+                <CompanyOverviewContent data={data} />
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      )}
     </div>
   );
 }

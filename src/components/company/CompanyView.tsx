@@ -116,9 +116,14 @@ export default function CompanyView({
           </div>
         ) : (
           <Masonry
-            breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
-            className="flex w-auto -ml-4"
-            columnClassName="pl-4"
+            breakpointCols={{ 
+              default: 3,
+              1600: 3,
+              1200: 2,
+              700: 1
+            }}
+            className="flex w-auto -ml-4 masonry-grid"
+            columnClassName="pl-4 masonry-grid_column"
           >
             {/* Set A Cards */}
             {setAData?.company_overview &&
@@ -316,6 +321,37 @@ export default function CompanyView({
           </Masonry>
         )}
       </div>
+      <style>{`
+        .masonry-grid {
+          display: flex;
+          width: auto;
+          margin-left: -16px;
+        }
+        .masonry-grid_column {
+          background-clip: padding-box;
+        }
+        .masonry-grid_column > div {
+          margin-bottom: 16px;
+        }
+        @media (min-width: 1200px) {
+          .masonry-grid_column {
+            flex: 1;
+            max-width: calc(100% / 3);
+          }
+        }
+        @media (max-width: 1199px) and (min-width: 701px) {
+          .masonry-grid_column {
+            flex: 1;
+            max-width: calc(100% / 2);
+          }
+        }
+        @media (max-width: 700px) {
+          .masonry-grid_column {
+            flex: 1;
+            max-width: 100%;
+          }
+        }
+      `}</style>
     </div>
   );
 }
