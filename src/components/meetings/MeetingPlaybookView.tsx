@@ -1,7 +1,30 @@
 import React, { useState, useRef, useEffect } from "react";
 import { GripVertical, Book, Check, X } from "lucide-react";
-import { PlaybookModel } from "@/types/index";
+import { PlaybookModel, PlaybookHeadingModel, HeadingQuestionModel } from "@/types/index";
 import { API_BASE_URL, GoLang_API_BASE_URL3 } from "@/lib/utils";
+
+interface TemplateContent {
+  templateId: string;
+  templateName: string;
+  content: string;
+}
+
+interface BattleCardData {
+  id: string;
+  competitorName: string;
+  competitorDomain: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  templateContent: TemplateContent[];
+}
+
+interface BattleCardResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: BattleCardData;
+}
 
 interface MeetingPlaybookViewProps {
   playbook: PlaybookModel | null;
@@ -20,6 +43,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   const [currentPlaybook, setCurrentPlaybook] = useState<PlaybookModel | null>(
     playbook
   );
+  const [battleCard, setBattleCard] = useState<BattleCardData | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
@@ -31,6 +55,42 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   }, [playbook]);
 
   useEffect(() => {
+    const fetchBattleCard = async () => {
+      const callId = localStorage.getItem("callId");
+      if (!callId) return;
+
+      try {
+        const response = await fetch(
+          `https://4d93dee3.1pageplus.com/AF5C135E?callId=${callId}`,
+          {
+            method: "POST",
+            headers: {
+              authToken: "7390d335-c6ac-4bba-8ee6-f3a56dec6fb4",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch battle card");
+        }
+
+        const data = await response.json();
+        if (data && data.data) {
+          setBattleCard(data.data);
+        } else {
+          setBattleCard(null);
+        }
+      } catch (error) {
+        console.error("Error fetching battle card:", error);
+        setBattleCard(null);
+      }
+    };
+
+    // Start polling for battle card
+    fetchBattleCard();
+    const battleCardInterval = setInterval(fetchBattleCard, 5000);
+
     const fetchUpdatedPlaybook = async () => {
       if (!currentPlaybook?.id) return;
 
@@ -52,6 +112,23 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
         }
 
         const updatedPlaybook = await response.json();
+        
+        // Sort headings by showSequence
+        if (updatedPlaybook.data?.headings) {
+          updatedPlaybook.data.headings.sort((a: PlaybookHeadingModel, b: PlaybookHeadingModel) => 
+            (a.showSequence || 0) - (b.showSequence || 0)
+          );
+
+          // Sort questions within each heading by showSequence
+          updatedPlaybook.data.headings.forEach((heading: PlaybookHeadingModel) => {
+            if (heading.questions) {
+              heading.questions.sort((a: HeadingQuestionModel, b: HeadingQuestionModel) => 
+                (a.showSequence || 0) - (b.showSequence || 0)
+              );
+            }
+          });
+        }
+
         setCurrentPlaybook(updatedPlaybook.data);
       } catch (error) {
         console.error("Error fetching playbook:", error);
@@ -70,6 +147,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       if (pollingIntervalRef.current) {
         clearInterval(pollingIntervalRef.current);
       }
+      clearInterval(battleCardInterval);
     };
   }, [currentPlaybook?.id]);
 
@@ -130,6 +208,8 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto">
+        
+
         {!currentPlaybook ? (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center">
             <div className="bg-card rounded-lg p-8 border border-input max-w-sm">
@@ -193,6 +273,43 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+{battleCard && (
+          <div className="p-4 border-b border-input">
+            <div className="bg-card rounded-lg p-4 space-y-4">
+              <h3 className="text-lg font-semibold">Battle Card</h3>
+              <div className="space-y-2">
+                <p>
+                  <span className="font-medium">Competitor:</span>{" "}
+                  {battleCard.competitorName}
+                </p>
+                <p>
+                  <span className="font-medium">Domain:</span>{" "}
+                  {battleCard.competitorDomain}
+                </p>
+
+                {battleCard.templateContent &&
+                  battleCard.templateContent.length > 0 && (
+                    <div className="mt-4 space-y-4">
+                      {battleCard.templateContent.map((template) => (
+                        <div
+                          key={template.templateId}
+                          className="bg-muted p-3 rounded"
+                        >
+                          <h5 className="font-medium mb-2">
+                            {template.templateName}
+                          </h5>
+                          <p className="text-sm text-muted-foreground">
+                            {template.content}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+              </div>
+            </div>
           </div>
         )}
       </div>
