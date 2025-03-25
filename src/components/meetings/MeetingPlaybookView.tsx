@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { GripVertical, Book, Check, X } from "lucide-react";
 import { PlaybookModel } from "@/types/index";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL3 } from "@/lib/utils";
 
 interface MeetingPlaybookViewProps {
   playbook: PlaybookModel | null;
@@ -12,9 +12,14 @@ const MIN_WIDTH = 384;
 const MAX_WIDTH_PERCENTAGE = 50;
 const POLLING_INTERVAL = 5000; // 5 seconds
 
-const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook, onClose }) => {
+const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
+  playbook,
+  onClose,
+}) => {
   const [width, setWidth] = useState(MIN_WIDTH);
-  const [currentPlaybook, setCurrentPlaybook] = useState<PlaybookModel | null>(playbook);
+  const [currentPlaybook, setCurrentPlaybook] = useState<PlaybookModel | null>(
+    playbook
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
@@ -27,30 +32,38 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook, onC
 
   useEffect(() => {
     const fetchUpdatedPlaybook = async () => {
-      if (!currentPlaybook?.playbookId) return;
+      if (!currentPlaybook?.id) return;
 
       try {
-        const response = await fetch(`${API_BASE_URL}/78097086/${currentPlaybook.playbookId}`, {
-          headers: {
-            'authToken': localStorage.getItem('authToken') || '',
-            'Content-Type': 'application/json',
-          },
-        });
+        const response = await fetch(
+          `${GoLang_API_BASE_URL3}/BBBE1857/${
+            currentPlaybook.id
+          }/${localStorage.getItem("callId")}`,
+          {
+            headers: {
+              authToken: localStorage.getItem("authToken") || "",
+              "Content-Type": "application/json",
+            },
+          }
+        );
 
         if (!response.ok) {
-          throw new Error('Failed to fetch playbook');
+          throw new Error("Failed to fetch playbook");
         }
 
         const updatedPlaybook = await response.json();
-        setCurrentPlaybook(updatedPlaybook);
+        setCurrentPlaybook(updatedPlaybook.data);
       } catch (error) {
-        console.error('Error fetching playbook:', error);
+        console.error("Error fetching playbook:", error);
       }
     };
 
-    if (currentPlaybook?.playbookId) {
+    if (currentPlaybook?.id) {
       fetchUpdatedPlaybook();
-      pollingIntervalRef.current = setInterval(fetchUpdatedPlaybook, POLLING_INTERVAL);
+      pollingIntervalRef.current = setInterval(
+        fetchUpdatedPlaybook,
+        POLLING_INTERVAL
+      );
     }
 
     return () => {
@@ -58,7 +71,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook, onC
         clearInterval(pollingIntervalRef.current);
       }
     };
-  }, [currentPlaybook?.playbookId]);
+  }, [currentPlaybook?.id]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     isDraggingRef.current = true;
@@ -106,9 +119,9 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook, onC
 
       <div className="h-14 border-b border-input px-4 flex items-center justify-between">
         <h2 className="font-semibold">
-          {currentPlaybook ? currentPlaybook.playbookName : "Meeting Playbook"}
+          {currentPlaybook ? currentPlaybook.name : "Meeting Playbook"}
         </h2>
-        <button 
+        <button
           onClick={onClose}
           className="p-1 rounded-lg bg-muted text-foreground transition-colors"
         >
@@ -123,7 +136,8 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook, onC
               <Book className="w-12 h-12 text-muted-foreground mb-4 mx-auto" />
               <h3 className="text-lg font-medium mb-2">No Playbook Selected</h3>
               <p className="text-sm text-muted-foreground">
-                Select a playbook from the meeting details to view its content here.
+                Select a playbook from the meeting details to view its content
+                here.
               </p>
             </div>
           </div>
@@ -131,16 +145,18 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook, onC
           <div className="p-4 space-y-4">
             {currentPlaybook.headings?.map((heading) => (
               <div
-                key={heading.headingId}
+                key={heading.id}
                 className="bg-card rounded-lg p-4 border border-input"
               >
-                <h3 className="font-medium mb-3">{heading.headingName}</h3>
+                <h3 className="font-medium mb-3">{heading.name}</h3>
                 <div className="space-y-2">
                   {heading.questions?.map((question, index) => (
                     <div
-                      key={question.questionId}
+                      key={question.id}
                       className={`p-3 rounded-lg bg-muted border ${
-                        question.isAnswerFound ? 'border-green-500/30' : 'border-input'
+                        question.isAnswerFound
+                          ? "border-green-500/30"
+                          : "border-input"
                       }`}
                     >
                       <div className="flex items-start gap-3">
@@ -156,7 +172,13 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({ playbook, onC
                           )}
                         </div>
                         <div className="flex-1">
-                          <p className={`text-sm ${question.isAnswerFound ? 'line-through text-muted-foreground' : ''}`}>
+                          <p
+                            className={`text-sm ${
+                              question.isAnswerFound
+                                ? "line-through text-muted-foreground"
+                                : ""
+                            }`}
+                          >
                             {question.question}
                           </p>
                           {question.answer && (

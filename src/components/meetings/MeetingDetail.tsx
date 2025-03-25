@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { ArrowLeft, Calendar, Users, Clock, ChevronDown, ChevronUp, Mic } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  Users,
+  Clock,
+  ChevronDown,
+  ChevronUp,
+  Mic,
+} from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MeetingModel, PlaybookModel } from "@/types/index";
 import ChatHeader from "../ChatHeader";
@@ -23,12 +31,13 @@ export function MeetingDetail({
   selectedMeeting,
   onToggleDetails,
   playbooks = [],
-  setSelectedSecondaryItem
+  setSelectedSecondaryItem,
 }: MeetingDetailProps) {
   const navigate = useNavigate();
   const { id } = useParams();
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
-  const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookModel | null>(null);
+  const [selectedPlaybook, setSelectedPlaybook] =
+    useState<PlaybookModel | null>(null);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
 
@@ -36,30 +45,37 @@ export function MeetingDetail({
     if (selectedPlaybook) {
       try {
         setIsRecording(true);
-        const response = await fetch(`${API_BASE_URL}/36946D9B?playbookId=${selectedPlaybook.playbookId}`, {
-          method: 'POST',
-          headers: {
-            'authToken': localStorage.getItem('authToken') || '',
-            'Content-Type': 'application/json',
-          },
-        });
+        const response = await fetch(
+          `${API_BASE_URL}/36946D9B?playbookId=${selectedPlaybook.id}`,
+          {
+            method: "POST",
+            headers: {
+              authToken: localStorage.getItem("authToken") || "",
+              "Content-Type": "application/json",
+            },
+          }
+        );
 
         if (!response.ok) {
-          throw new Error('Failed to start recording');
+          throw new Error("Failed to start recording");
         }
 
-        const url = `saleslife://${selectedPlaybook.playbookId}`;
+        const data = await response.json();
+        if (data.message === "Success")
+          localStorage.setItem("callId", data.callId);
+
+        const url = `saleslife://${selectedPlaybook.id}`;
         try {
-          window.open(url, '_blank');
-          
-          const link = document.createElement('a');
+          window.open(url, "_blank");
+
+          const link = document.createElement("a");
           link.href = url;
           link.click();
         } catch (e) {
-          console.error('Error opening Electron app:', e);
+          console.error("Error opening Electron app:", e);
         }
       } catch (error) {
-        console.error('Error starting recording:', error);
+        console.error("Error starting recording:", error);
       } finally {
         setIsRecording(false);
       }
@@ -70,7 +86,7 @@ export function MeetingDetail({
     setSelectedPlaybook(playbook);
     setIsPlaybookDropdownOpen(false);
     setShowPlaybookPanel(true);
-    setSelectedSecondaryItem('playbook');
+    setSelectedSecondaryItem("playbook");
   };
 
   const handleToggleDetails = () => {
@@ -91,7 +107,9 @@ export function MeetingDetail({
               <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                 <div className="flex items-start justify-between mb-6">
                   <div>
-                    <h1 className="text-2xl font-semibold mb-2">{selectedMeeting.meetingName}</h1>
+                    <h1 className="text-2xl font-semibold mb-2">
+                      {selectedMeeting.meetingName}
+                    </h1>
                     <div className="flex items-center gap-4 text-muted-foreground">
                       <div className="flex items-center gap-2">
                         <Calendar className="w-5 h-5" />
@@ -104,7 +122,9 @@ export function MeetingDetail({
                     </div>
                   </div>
                 </div>
-                <p className="text-muted-foreground mb-6">{selectedMeeting.description}</p>
+                <p className="text-muted-foreground mb-6">
+                  {selectedMeeting.description}
+                </p>
                 <div className="space-y-4">
                   <h2 className="text-lg font-semibold">Agenda</h2>
                 </div>
@@ -116,7 +136,9 @@ export function MeetingDetail({
                   <h2 className="text-lg font-semibold">Attendees</h2>
                   <div className="flex items-center gap-2">
                     <Users className="w-5 h-5 text-muted-foreground" />
-                    <span className="text-muted-foreground">{selectedMeeting.attendees.length} people</span>
+                    <span className="text-muted-foreground">
+                      {selectedMeeting.attendees.length} people
+                    </span>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -129,7 +151,9 @@ export function MeetingDetail({
                         {attendee.attendeeName.charAt(0)}
                       </div>
                       <div>
-                        <p className="font-medium group-hover:text-teams-icon-DEFAULT transition-colors">{attendee.attendeeName}</p>
+                        <p className="font-medium group-hover:text-teams-icon-DEFAULT transition-colors">
+                          {attendee.attendeeName}
+                        </p>
                         <p className="text-sm text-muted-foreground">Sales</p>
                       </div>
                     </div>
@@ -144,11 +168,15 @@ export function MeetingDetail({
                 <h2 className="text-lg font-semibold mb-4">Meeting Playbook</h2>
                 <div className="relative">
                   <button
-                    onClick={() => setIsPlaybookDropdownOpen(!isPlaybookDropdownOpen)}
+                    onClick={() =>
+                      setIsPlaybookDropdownOpen(!isPlaybookDropdownOpen)
+                    }
                     className="w-full flex items-center justify-between gap-2 p-3 rounded-lg bg-muted border border-input transition-colors"
                   >
                     <span className="text-muted-foreground">
-                      {selectedPlaybook ? selectedPlaybook.playbookName : "Select a playbook"}
+                      {selectedPlaybook
+                        ? selectedPlaybook.name
+                        : "Select a playbook"}
                     </span>
                     {isPlaybookDropdownOpen ? (
                       <ChevronUp className="w-5 h-5" />
@@ -160,11 +188,11 @@ export function MeetingDetail({
                     <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-input rounded-lg overflow-hidden z-10">
                       {playbooks.map((playbook) => (
                         <button
-                          key={playbook.playbookId}
+                          key={playbook.id}
                           className="w-full text-left p-3 hover:bg-muted transition-colors"
                           onClick={() => handlePlaybookSelect(playbook)}
                         >
-                          <p className="font-medium mb-1">{playbook.playbookName}</p> 
+                          <p className="font-medium mb-1">{playbook.name}</p>
                         </button>
                       ))}
                     </div>
@@ -176,13 +204,17 @@ export function MeetingDetail({
                       onClick={handleRecordClick}
                       disabled={isRecording}
                       className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${
-                        isRecording 
-                          ? 'bg-teams-icon-hover/50 cursor-not-allowed' 
-                          : 'bg-teams-icon-hover text-white'
+                        isRecording
+                          ? "bg-teams-icon-hover/50 cursor-not-allowed"
+                          : "bg-teams-icon-hover text-white"
                       } transition-colors`}
                     >
                       <Mic className="w-5 h-5" />
-                      <span>{isRecording ? 'Starting Recording...' : 'Start Recording'}</span>
+                      <span>
+                        {isRecording
+                          ? "Starting Recording..."
+                          : "Start Recording"}
+                      </span>
                     </button>
                   </div>
                 )}
@@ -201,7 +233,10 @@ export function MeetingDetail({
         </div>
       </div>
       {showPlaybookPanel && selectedPlaybook && (
-        <MeetingPlaybookView playbook={selectedPlaybook} onClose={() => setShowPlaybookPanel(false)} />
+        <MeetingPlaybookView
+          playbook={selectedPlaybook}
+          onClose={() => setShowPlaybookPanel(false)}
+        />
       )}
     </>
   );
