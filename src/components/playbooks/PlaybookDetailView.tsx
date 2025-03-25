@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PlaybookModel } from "@/types";
 import { X, Save, Pencil } from "lucide-react";
 
@@ -17,13 +17,17 @@ export function PlaybookDetailView({
   onEditCancel,
   setSelectedSecondaryItem,
 }: PlaybookDetailViewProps) {
-  const [editedPlaybook, setEditedPlaybook] = useState<PlaybookModel>(selectedPlaybook);
+  const [editedPlaybook, setEditedPlaybook] = useState<PlaybookModel>({ ...selectedPlaybook, headings: selectedPlaybook?.headings || [] });
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    setEditedPlaybook({ ...selectedPlaybook, headings: selectedPlaybook?.headings || [] });
+  }, [selectedPlaybook]);
 
   const updateHeading = (headingId: string, headingName: string) => {
     setEditedPlaybook(prev => ({
       ...prev,
-      headings: prev.headings.map(h => 
+      headings: (prev?.headings || []).map(h => 
         h.id === headingId ? { ...h, name: headingName } : h
       )
     }));
@@ -32,11 +36,11 @@ export function PlaybookDetailView({
   const updateQuestion = (headingId: string, questionId: string, question: string) => {
     setEditedPlaybook(prev => ({
       ...prev,
-      headings: prev.headings.map(h => {
+      headings: (prev?.headings || []).map(h => {
         if (h.id === headingId) {
           return {
             ...h,
-            questions: h.questions.map(q => 
+            questions: (h?.questions || []).map(q => 
               q.id === questionId ? { ...q, question } : q
             )
           };
@@ -66,17 +70,17 @@ export function PlaybookDetailView({
             {isEditing ? (
               <input
                 type="text"
-                value={editedPlaybook.name}
+                value={editedPlaybook?.name || ''}
                 onChange={(e) => setEditedPlaybook(prev => ({ ...prev, name: e.target.value }))}
                 className="bg-teams-input px-2 py-1 rounded-md text-xl font-semibold w-full focus:outline-none focus:ring-1 focus:ring-primary"
                 disabled={isSaving}
               />
             ) : (
-              selectedPlaybook.name
+              selectedPlaybook?.name || 'Untitled'
             )}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            {selectedPlaybook.headings.length} headings
+            {selectedPlaybook?.headings?.length || 0} headings
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -109,7 +113,7 @@ export function PlaybookDetailView({
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 space-y-6">
-        {(isEditing ? editedPlaybook : selectedPlaybook).headings.map((heading, index) => (
+        {((isEditing ? editedPlaybook : selectedPlaybook)?.headings || []).map((heading, index) => (
           <div key={heading.id} className="bg-teams rounded-lg border border-teams-divider">
             <div className="p-4 border-b border-teams-divider bg-teams-hover">
               {isEditing ? (
