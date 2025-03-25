@@ -22,20 +22,20 @@ export default function DigitalPresenceCard({ data }: DigitalPresenceCardProps) 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
       <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
-        <Globe className="w-5 h-5 mr-2 text-teams-accent" />
+        {/* <Globe className="w-5 h-5 mr-2 text-teams-accent" /> */}
         Digital Presence
       </h2>
-      <div className="space-y-3">
+      <div className="flex items-center gap-4">
         {socialLinks.map((link) => (
           <a
             key={link.name}
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center text-sm text-teams-foreground hover:text-teams-accent transition-colors"
+            className="text-teams-link hover:text-teams-link-hover transition-colors"
+            title={link.name}
           >
-            <link.icon className="w-4 h-4 mr-2" />
-            <span>{link.name}</span>
+            <link.icon className="w-5 h-5" />
           </a>
         ))}
       </div>
