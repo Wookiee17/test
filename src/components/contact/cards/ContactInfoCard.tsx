@@ -1,4 +1,4 @@
-import { Linkedin } from "lucide-react";
+import { Linkedin, Twitter, Globe, Facebook } from "lucide-react";
 import { ContactData } from "@/types";
 
 interface ContactInfoCardProps {
@@ -27,19 +27,52 @@ export default function ContactInfoCard({ data }: ContactInfoCardProps) {
               ))}
             </div>
           )}
-          {data.linkedin_url && (
-            <p className="text-sm flex items-center gap-2">
-              <Linkedin className="w-4 h-4" />
+          <div className="flex items-center gap-4 mt-4">
+            {data.linkedin_url && (
               <a
                 href={data.linkedin_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-teams-link hover:underline"
+                className="text-teams-link hover:text-teams-link-hover transition-colors"
+                title="LinkedIn Profile"
               >
-                LinkedIn Profile
+                <Linkedin className="w-5 h-5" />
               </a>
-            </p>
-          )}
+            )}
+            {data.current_work?.twitter && (
+              <a
+                href={data.current_work.twitter}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teams-link hover:text-teams-link-hover transition-colors"
+                title="Twitter Profile"
+              >
+                <Twitter className="w-5 h-5" />
+              </a>
+            )}
+            {data.current_work?.domain && (
+              <a
+                href={`https://${data.current_work.domain}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teams-link hover:text-teams-link-hover transition-colors"
+                title="Company Website"
+              >
+                <Globe className="w-5 h-5" />
+              </a>
+            )}
+            {data.current_work?.facebook && (
+              <a
+                href={data.current_work.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teams-link hover:text-teams-link-hover transition-colors"
+                title="Facebook Profile"
+              >
+                <Facebook className="w-5 h-5" />
+              </a>
+            )}
+          </div>
         </div>
     </div>
   );
