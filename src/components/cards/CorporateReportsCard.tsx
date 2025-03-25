@@ -1,6 +1,7 @@
 import React from 'react';
 import Field from './Field';
 import { CorporateReports, Report } from '@/types';
+import { ExternalLinkIcon } from '@radix-ui/react-icons';
 
 interface CorporateReportsCardProps {
   data: CorporateReports;
@@ -27,9 +28,16 @@ export default function CorporateReportsCard({ data }: CorporateReportsCardProps
             <h3 className="text-xs text-muted-foreground mb-1">Annual Reports</h3>
             <div className="space-y-2">
               {data.annual_reports?.map((report, index) => (
-                <p key={index} className="text-sm text-teams-foreground">
-                  {report.text}{report.year ? ` (${report.year})` : ''}
-                </p>
+                <a 
+                  key={index} 
+                  href={report.link} 
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-teams-foreground hover:text-teams-primary flex items-center gap-1 group"
+                >
+                  <span>{report.text}{report.year ? ` (${report.year})` : ''}</span>
+                  <ExternalLinkIcon className="w-3 h-3" />
+                </a>
               ))}
             </div>
           </div>
@@ -39,9 +47,16 @@ export default function CorporateReportsCard({ data }: CorporateReportsCardProps
             <h3 className="text-xs text-muted-foreground mb-1">Compliance</h3>
             <div className="space-y-2">
               {data.compliance?.map((report, index) => (
-                <p key={index} className="text-sm text-teams-foreground">
-                  {report.text}{report.year ? ` (${report.year})` : ''}
-                </p>
+                <a 
+                  key={index} 
+                  href={report.link} 
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-teams-foreground hover:text-teams-primary flex items-center gap-1 group"
+                >
+                  <span>{report.text}{report.year ? ` (${report.year})` : ''}</span>
+                  <ExternalLinkIcon className="w-3 h-3" />
+                </a>
               ))}
             </div>
           </div>
