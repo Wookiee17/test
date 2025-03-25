@@ -1,5 +1,7 @@
-import React from 'react';
-import Field from './Field';
+import React, { useEffect, useRef, useState } from 'react';
+import { MoreHorizontal } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Competitor } from '@/types';
 
 interface CompetitorsCardProps {
@@ -26,59 +28,118 @@ const formatCompetitors = (competitors: Competitor[]) => {
   return competitors.map(formatCompetitor).join("\n\n");
 };
 
+const CompetitorDetails = ({ competitor, truncate = false }: { competitor: Competitor, truncate?: boolean }) => (
+  <div className="space-y-2">
+    <h3 className="text-sm font-medium text-teams-foreground">{competitor?.competitor_name}</h3>
+    
+    <div>
+      <h4 className="text-xs text-muted-foreground mb-1">Products</h4>
+      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        {competitor?.products?.join(", ")}
+      </p>
+    </div>
+
+    <div>
+      <h4 className="text-xs text-muted-foreground mb-1">Positioning</h4>
+      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        {competitor?.competitive_positioning}
+      </p>
+    </div>
+
+    <div>
+      <h4 className="text-xs text-muted-foreground mb-1">USP</h4>
+      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        {competitor?.usp}
+      </p>
+    </div>
+
+    <div>
+      <h4 className="text-xs text-muted-foreground mb-1">Features</h4>
+      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        {competitor?.features?.join(", ")}
+      </p>
+    </div>
+
+    <div>
+      <h4 className="text-xs text-muted-foreground mb-1">Customer Wins</h4>
+      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        {competitor?.customer_wins?.join(", ")}
+      </p>
+    </div>
+
+    <div>
+      <h4 className="text-xs text-muted-foreground mb-1">Strengths</h4>
+      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        {competitor?.strengths}
+      </p>
+    </div>
+
+    <div>
+      <h4 className="text-xs text-muted-foreground mb-1">Weaknesses</h4>
+      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        {competitor?.weaknesses}
+      </p>
+    </div>
+
+    <div>
+      <h4 className="text-xs text-muted-foreground mb-1">Pricing</h4>
+      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        {competitor?.pricing_comparison}
+      </p>
+    </div>
+  </div>
+);
+
 export default function CompetitorsCard({ data }: CompetitorsCardProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [showMore, setShowMore] = useState(false);
+
+  useEffect(() => {
+    const checkHeight = () => {
+      if (contentRef.current) {
+        setShowMore(contentRef.current.offsetHeight > 450);
+      }
+    };
+
+    checkHeight();
+    window.addEventListener('resize', checkHeight);
+    return () => window.removeEventListener('resize', checkHeight);
+  }, [data]);
+
   if (!data?.length) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Competitors</h2>
-      <div className="space-y-6">
+      <div ref={contentRef} className={`space-y-6 ${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
         {data.map((competitor, index) => (
-          <div key={index} className="space-y-4">
-            <h3 className="text-sm font-medium text-teams-foreground">{competitor?.competitor_name}</h3>
-            
-            <div>
-              <h4 className="text-xs text-muted-foreground mb-1">Products</h4>
-              <p className="text-sm text-teams-foreground">{competitor?.products?.join(", ")}</p>
-            </div>
-
-            <div>
-              <h4 className="text-xs text-muted-foreground mb-1">Positioning</h4>
-              <p className="text-sm text-teams-foreground">{competitor?.competitive_positioning}</p>
-            </div>
-
-            <div>
-              <h4 className="text-xs text-muted-foreground mb-1">USP</h4>
-              <p className="text-sm text-teams-foreground">{competitor?.usp}</p>
-            </div>
-
-            <div>
-              <h4 className="text-xs text-muted-foreground mb-1">Features</h4>
-              <p className="text-sm text-teams-foreground">{competitor?.features?.join(", ")}</p>
-            </div>
-
-            <div>
-              <h4 className="text-xs text-muted-foreground mb-1">Customer Wins</h4>
-              <p className="text-sm text-teams-foreground">{competitor?.customer_wins?.join(", ")}</p>
-            </div>
-
-            <div>
-              <h4 className="text-xs text-muted-foreground mb-1">Strengths</h4>
-              <p className="text-sm text-teams-foreground">{competitor?.strengths}</p>
-            </div>
-
-            <div>
-              <h4 className="text-xs text-muted-foreground mb-1">Weaknesses</h4>
-              <p className="text-sm text-teams-foreground">{competitor?.weaknesses}</p>
-            </div>
-
-            <div>
-              <h4 className="text-xs text-muted-foreground mb-1">Pricing</h4>
-              <p className="text-sm text-teams-foreground">{competitor?.pricing_comparison}</p>
-            </div>
-          </div>
+          <CompetitorDetails key={index} competitor={competitor} truncate={showMore} />
         ))}
       </div>
+      {showMore && (
+        <div className="mt-4 flex justify-end">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+                <MoreHorizontal className="w-4 h-4 mr-1" />
+                Show All ({data.length})
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Competitor Details</DialogTitle>
+              </DialogHeader>
+              <div className="max-h-[60vh] overflow-y-auto pr-2">
+                <div className="space-y-6">
+                  {data.map((competitor, index) => (
+                    <CompetitorDetails key={index} competitor={competitor} />
+                  ))}
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      )}
     </div>
   );
 }
