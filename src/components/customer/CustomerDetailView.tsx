@@ -1,7 +1,7 @@
 import { GetCustomerModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Pencil, ChevronLeft, ChevronRight } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import ChatHeader from "../ChatHeader";
 
@@ -18,13 +18,15 @@ export default function CustomerDetailView({
   onToggleDetails,
   className,
 }: CustomerDetailViewProps) {
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
-
-  // Calculate pagination indices
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const currentUsers = customer.customerUserList.slice(startIndex, endIndex);
+  // Sort users by access status and last access time
+  const users = [...customer.customerUserList].sort((a, b) => {
+    // First sort by access status
+    if (a.canAccess !== b.canAccess) {
+      return a.canAccess ? -1 : 1; // Users with access come first
+    }
+    // Then sort by last access time (most recent first)
+    return new Date(b.lastAccessTime).getTime() - new Date(a.lastAccessTime).getTime();
+  });
   if (!customer) {
     return (
       <div
@@ -124,7 +126,7 @@ export default function CustomerDetailView({
                     </tr>
                   </thead>
                   <tbody>
-                    {currentUsers.map((user) => (
+                    {users.map((user) => (
                       <tr
                         key={user.userId}
                         className="border-b border-teams-border hover:bg-teams-hover teams-transition"
@@ -155,30 +157,7 @@ export default function CustomerDetailView({
                   </tbody>
                 </table>
 
-                {/* Pagination */}
-                <div className="flex items-center justify-between px-4 py-3 border-t border-teams-border">
-                  <div className="text-sm text-muted-foreground">
-                    Showing {startIndex + 1}-
-                    {Math.min(endIndex, customer.customerUserList.length)} of{" "}
-                    {customer.customerUserList.length}
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setCurrentPage(currentPage - 1)}
-                      disabled={currentPage === 1}
-                      className="p-1 rounded-md hover:bg-teams-hover teams-transition disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <button
-                      onClick={() => setCurrentPage(currentPage + 1)}
-                      disabled={endIndex >= customer.customerUserList.length}
-                      className="p-1 rounded-md hover:bg-teams-hover teams-transition disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <ChevronRight className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
+
               </div>
             </div>
           </div>
