@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { Search, Filter, Plus, MoreHorizontal, X, Loader2 } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
-import { API_BASE_URL, cn, CreateContact } from "@/lib/utils";
+import { API_BASE_URL, cn, CreateContact, EditContact, DeleteContact } from "@/lib/utils";
 import { Contact } from "@/types";
 import { randomUUID } from "crypto";
 
@@ -38,6 +38,9 @@ export default function ContactList({
   refreshContacts
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [selectedContactForAction, setSelectedContactForAction] = useState<Contact | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchValue, setSearchValue] = useState("");
@@ -285,7 +288,7 @@ export default function ContactList({
             key={contact.id}
             onClick={() => handleGroupClick(contact.id)}
             className={cn(
-              "px-4 py-3 cursor-pointer teams-transition",
+              "group px-4 py-3 cursor-pointer teams-transition",
               selectedSecondaryItem === contact.id
                 ? "bg-teams-hover"
                 : "hover:bg-teams-hover"
@@ -297,6 +300,28 @@ export default function ContactList({
                   <h3 className={cn("text-sm font-medium truncate")}>
                     {contact.firstName} {contact.lastName}
                   </h3>
+                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedContactForAction(contact);
+                        setShowEditModal(true);
+                      }}
+                      className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
+                    >
+                      <Pencil className="w-4 h-4 text-foreground" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedContactForAction(contact);
+                        setShowDeleteConfirm(true);
+                      }}
+                      className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-red-500"
+                    >
+                      <Trash2 className="w-4 h-4 text-foreground" />
+                    </button>
+                  </div>
                 </div>
                 <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
                   {contact.designation || contact.email}
@@ -311,6 +336,232 @@ export default function ContactList({
           </div>
         )}
       </div>
+
+      {/* Edit Modal */}
+      {showEditModal && selectedContactForAction && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Edit Contact</h3>
+              <button 
+                onClick={() => {
+                  setShowEditModal(false);
+                  setSelectedContactForAction(null);
+                }}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                disabled={isSubmitting}
+              >
+                <X className="w-5 h-5 text-foreground" />
+              </button>
+            </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
+                {error}
+              </div>
+            )}
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              if (!selectedContactForAction) return;
+              
+              setError(null);
+              setIsSubmitting(true);
+              
+              try {
+                const response = await fetch(`${API_BASE_URL}/${EditContact}/${selectedContactForAction.id}`, {
+                  method: 'PUT',
+                  headers: {
+                    'authToken': localStorage.getItem('authToken') || '',
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    firstName: selectedContactForAction.firstName,
+                    lastName: selectedContactForAction.lastName,
+                    email: selectedContactForAction.email,
+                    designation: selectedContactForAction.designation,
+                    linkedin: selectedContactForAction.linkedin,
+                  })
+                });
+
+                if (!response.ok) {
+                  throw new Error('Failed to update contact');
+                }
+                
+                setShowEditModal(false);
+                setSelectedContactForAction(null);
+                if (refreshContacts) await refreshContacts();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'An error occurred');
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">First Name</label>
+                  <input
+                    type="text"
+                    value={selectedContactForAction.firstName}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      firstName: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Last Name</label>
+                  <input
+                    type="text"
+                    value={selectedContactForAction.lastName}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      lastName: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={selectedContactForAction.email}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      email: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Designation</label>
+                  <input
+                    type="text"
+                    value={selectedContactForAction.designation}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      designation: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">LinkedIn</label>
+                  <input
+                    type="url"
+                    value={selectedContactForAction.linkedin}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      linkedin: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditModal(false);
+                    setSelectedContactForAction(null);
+                  }}
+                  className="px-4 py-2 rounded-md bg-teams-hover teams-transition"
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-md bg-teams-icon-hover text-white teams-transition flex items-center gap-2"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && selectedContactForAction && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Delete Contact</h3>
+              <button 
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setSelectedContactForAction(null);
+                }}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                disabled={isSubmitting}
+              >
+                <X className="w-5 h-5 text-foreground" />
+              </button>
+            </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
+                {error}
+              </div>
+            )}
+            <p className="text-sm mb-6">
+              Are you sure you want to delete <strong>{selectedContactForAction.firstName} {selectedContactForAction.lastName}</strong>? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setSelectedContactForAction(null);
+                }}
+                className="px-4 py-2 rounded-md bg-teams-hover teams-transition"
+                disabled={isSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  if (!selectedContactForAction) return;
+                  
+                  setError(null);
+                  setIsSubmitting(true);
+                  
+                  try {
+                    const response = await fetch(`${API_BASE_URL}/${DeleteContact}/${selectedContactForAction.id}`, {
+                      method: 'DELETE',
+                      headers: {
+                        'authToken': localStorage.getItem('authToken') || '',
+                      }
+                    });
+
+                    if (!response.ok) {
+                      throw new Error('Failed to delete contact');
+                    }
+
+                    setShowDeleteConfirm(false);
+                    setSelectedContactForAction(null);
+                    if (refreshContacts) await refreshContacts();
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'An error occurred');
+                  } finally {
+                    setIsSubmitting(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-md bg-red-500 text-white teams-transition flex items-center gap-2"
+                disabled={isSubmitting}
+              >
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                Delete Contact
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

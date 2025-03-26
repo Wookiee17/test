@@ -22,7 +22,11 @@ export const RequestOTP = 'DF083EE3';
 export const VerifyOTP = 'D7A434C8';
 export const GetFeatureAndPermissions = '680DE206';
 export const CreateCompany = '43523E35';
+export const EditCompany = 'D084B87D';
+export const DeleteCompany = 'B16D1E38';
 export const CreateContact = '29E47320';
+export const EditContact = '1DD34893';
+export const DeleteContact = '374EAE39';
 
 export const API_ENDPOINTS = {
   GET_FEATURES: "features",
