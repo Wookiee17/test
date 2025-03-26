@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
-import { Upload } from "lucide-react";
+import { Upload, Sparkles, Copy } from "lucide-react";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
 import ChatHeader from "../ChatHeader";
@@ -15,8 +15,14 @@ interface KnowledgeDetailViewProps {
 interface Answer {
   id: string;
   answer: string;
+  source: string;
   documentUrl?: string;
   files?: File[];
+}
+
+interface AnswerWithSource {
+  manualAnswer?: Answer;
+  aiAnswers: Answer[];
 }
 
 interface AnswerResponse {
@@ -30,7 +36,7 @@ export const KnowledgeDetailView = ({
   groups,
   onToggleDetails,
 }: KnowledgeDetailViewProps) => {
-  const [answers, setAnswers] = useState<Record<string, Answer>>({});
+  const [answers, setAnswers] = useState<Record<string, AnswerWithSource>>({});
   const [loadingAnswers, setLoadingAnswers] = useState<Record<string, boolean>>({});
   const [isUploading, setIsUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -68,16 +74,25 @@ export const KnowledgeDetailView = ({
             const data = await response.json();
             if (data?.answers) {
               const manualAnswer = data.answers.find(a => a.source === "Manual");
-              if (manualAnswer) {
-                setAnswers(prev => ({
-                  ...prev,
-                  [question.questionId]: {
+              const aiAnswers = data.answers.filter(a => a.source !== "Manual");
+              
+              setAnswers(prev => ({
+                ...prev,
+                [question.questionId]: {
+                  manualAnswer: manualAnswer ? {
                     id: manualAnswer.id,
-                    answer: manualAnswer.answer || "",
+                    answer: manualAnswer.answer,
+                    source: manualAnswer.source,
                     documentUrl: ""
-                  }
-                }));
-              }
+                  } : undefined,
+                  aiAnswers: aiAnswers.map(a => ({
+                    id: a.id,
+                    answer: a.answer,
+                    source: a.source,
+                    documentUrl: ""
+                  }))
+                }
+              }));
             }
           } catch (error) {
             console.error(`Error loading answer for question ${question.questionId}:`, error);
@@ -114,9 +129,13 @@ export const KnowledgeDetailView = ({
     setAnswers(prev => ({
       ...prev,
       [questionId]: {
-        ...prev[questionId],
-        id: questionId,
-        answer: value,
+        manualAnswer: {
+          id: questionId,
+          answer: value,
+          source: "Manual",
+          documentUrl: prev[questionId]?.manualAnswer?.documentUrl || ""
+        },
+        aiAnswers: prev[questionId]?.aiAnswers || []
       }
     }));
     if (saveInProgressRef.current) {
@@ -262,15 +281,21 @@ export const KnowledgeDetailView = ({
       }
 
       const data = await response.json();
-      setAnswers(prev => ({
-        ...prev,
-        [group.groupId]: {
-          ...prev[group.groupId],
-          id: group.groupId,
-          answer: prev[group.groupId]?.answer || "",
-          documentUrl: data.url,
-        }
-      }));
+      setAnswers(prev => {
+        const updatedAnswer: AnswerWithSource = {
+          manualAnswer: {
+            id: group.groupId,
+            answer: (prev[group.groupId]?.manualAnswer as Answer)?.answer || "",
+            source: "Manual",
+            documentUrl: data.url
+          },
+          aiAnswers: prev[group.groupId]?.aiAnswers || []
+        };
+        return {
+          ...prev,
+          [group.groupId]: updatedAnswer
+        };
+      });
     } catch (error) {
       console.error("Error uploading file:", error);
     } finally {
@@ -305,10 +330,13 @@ export const KnowledgeDetailView = ({
       setAnswers(prev => ({
         ...prev,
         [questionId]: {
-          ...prev[questionId],
-          id: questionId,
-          answer: prev[questionId]?.answer || "",
-          documentUrl: url.trim()
+          manualAnswer: {
+            id: questionId,
+            answer: (prev[questionId]?.manualAnswer as Answer)?.answer || "",
+            source: "Manual",
+            documentUrl: url.trim()
+          },
+          aiAnswers: prev[questionId]?.aiAnswers || []
         }
       }));
     } catch (error) {
@@ -354,7 +382,7 @@ export const KnowledgeDetailView = ({
                     <span className="text-sm text-center text-muted-foreground">
                       {!group?.groupId 
                         ? "Select a group to upload files"
-                        : answers[group?.groupId]?.documentUrl
+                        : (answers[group?.groupId]?.manualAnswer as Answer)?.documentUrl
                           ? "File uploaded - Drop new file to replace"
                           : "Drag & drop files here or click to browse"}
                     </span>
@@ -399,7 +427,7 @@ export const KnowledgeDetailView = ({
                   <input
                     type="url"
                     placeholder={group?.groupId ? "Add URL" : "Select a group first"}
-                    value={answers[group?.groupId]?.documentUrl || ""}
+                    value={answers[group?.groupId]?.manualAnswer?.documentUrl || ""}
                     onChange={(e) => {
                       if (!group?.groupId) return;
                       const url = e.target.value;
@@ -407,9 +435,13 @@ export const KnowledgeDetailView = ({
                         ...prev,
                         [group.groupId]: {
                           ...prev[group.groupId],
-                          id: group.groupId,
-                          answer: prev[group.groupId]?.answer || "",
-                          documentUrl: url
+                          manualAnswer: {
+                            id: group.groupId,
+                            answer: prev[group.groupId]?.manualAnswer?.answer || "",
+                            source: "Manual",
+                            documentUrl: url
+                          },
+                          aiAnswers: prev[group.groupId]?.aiAnswers || []
                         }
                       }));
                     }}
@@ -423,7 +455,7 @@ export const KnowledgeDetailView = ({
                 <div className="flex justify-center mt-4">
                   <button
                     onClick={() => {
-                      const url = answers[group?.groupId]?.documentUrl || "";
+                      const url = (answers[group?.groupId]?.manualAnswer as Answer)?.documentUrl || "";
                       handleUrlSubmit(group?.groupId, url);
                     }}
                     disabled={!group?.groupId}
@@ -486,23 +518,44 @@ export const KnowledgeDetailView = ({
                                   </div>
                                 </div>
                               ) : (
-                                <textarea
-                                  value={answers[question.questionId]?.answer || ""}
-                                  onChange={(e) =>
-                                    handleAnswerChange(
-                                      question.questionId,
-                                      e.target.value
-                                    )
-                                  }
-                                  onBlur={(e) =>
-                                    handleAnswerBlur(
-                                      question.questionId,
-                                      e.target.value
-                                    )
-                                  }
-                                  placeholder="Enter your answer..."
-                                  className="w-full min-h-[100px] p-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
-                              />
+                                <div className="space-y-4">
+                                  <textarea
+                                    value={(answers[question.questionId]?.manualAnswer as Answer)?.answer || ""}
+                                    onChange={(e) =>
+                                      handleAnswerChange(
+                                        question.questionId,
+                                        e.target.value as string
+                                      )
+                                    }
+                                    onBlur={(e) =>
+                                      handleAnswerBlur(
+                                        question.questionId,
+                                        e.target.value as string
+                                      )
+                                    }
+                                    placeholder="Enter your answer..."
+                                    className="w-full min-h-[100px] p-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
+                                  />
+                                  {answers[question.questionId]?.aiAnswers.map((aiAnswer, idx) => (
+                                    <div key={aiAnswer.id} className="p-3 rounded-md bg-teams-input border border-teams-border">
+                                      <div className="flex items-center justify-between mb-2">
+                                        <div className="text-xs text-muted-foreground">
+                                          Source: {(aiAnswer as Answer).source}
+                                        </div>
+                                        <div className="flex items-center gap-2 pr-3 mr-3">
+                                          <button
+                                            onClick={() => navigator.clipboard.writeText((aiAnswer as Answer).answer)}
+                                            className="flex items-center gap-1 text-xs text-teams-accent hover:text-teams-accent-hover teams-transition"
+                                          >
+                                            <Copy className="w-3.5 h-3.5" />
+                                          </button>
+                                          <Sparkles className="w-4 h-4 text-teams-accent" />
+                                        </div>
+                                      </div>
+                                      <div className="text-sm text-foreground">{(aiAnswer as Answer).answer}</div>
+                                    </div>
+                                  ))}
+                                </div>
                               )}
                             </div>
                           </div>
