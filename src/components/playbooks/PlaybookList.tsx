@@ -7,7 +7,7 @@ import {
   SampleTemplateModel,
 } from "@/types";
 import { AddPlaybookForm } from "./AddPlaybookForm";
-import { PlaybookDetailView } from "./PlaybookDetailView";
+
 
 interface PlaybookListProps {
   selectedMenu: string;
@@ -175,19 +175,7 @@ export function PlaybookList({
         </div>
       )}
 
-      {(selectedSecondaryItem === "details" ||
-        selectedSecondaryItem === "edit") &&
-        selectedPlaybook && (
-          <PlaybookDetailView
-            selectedPlaybook={selectedPlaybook}
-            isEditing={selectedSecondaryItem === "edit"}
-            onEdit={async (playbook) => {
-              await handleEditClick(playbook);
-            }}
-            onEditCancel={() => setSelectedSecondaryItem("details")}
-            setSelectedSecondaryItem={setSelectedSecondaryItem}
-          />
-        )}
+
     </>
   );
 }
