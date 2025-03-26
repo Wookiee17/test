@@ -75,6 +75,7 @@ import { BattleCardView } from "@/components/battleCards/battleCardView";
 import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
 import { PlaybookList } from "@/components/playbooks/PlaybookList";
 import { PlaybookDetailView } from "@/components/playbooks/PlaybookDetailView";
+import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
@@ -176,7 +177,7 @@ const Dashboard = () => {
   const [companyApiResponseE, setCompanyApiResponseE] =
     useState<CompanyApiResponseSetE | null>(null);
   const [showLogout, setShowLogout] = useState(false);
-  const [notification, setNotification] = useState<string | null>(null);
+  const [notification, setNotification] = useState<{ message: string; type: ToastType } | null>(null);
   const [roleFeaturePermissions, setRoleFeaturePermissions] = useState<
     RoleFeatureModel[]
   >([]);
@@ -611,12 +612,12 @@ const Dashboard = () => {
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
       await fetchRoles();
-      setNotification("Role updated successfully");
+      setNotification({ message: "Role updated successfully", type: "success" });
       setTimeout(() => setNotification(null), 3000);
       setSelectedSecondaryItem("details");
     } catch (error) {
       console.error("Error updating role:", error);
-      setNotification("Failed to update role. Please try again.");
+      setNotification({ message: "Failed to update role. Please try again.", type: "error" });
       setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
@@ -655,11 +656,11 @@ const Dashboard = () => {
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
       await fetchRoles();
-      setNotification("Role created successfully");
+      setNotification({ message: "Role created successfully", type: "success" });
       setTimeout(() => setNotification(null), 3000);
     } catch (error) {
       console.error("Error creating role:", error);
-      setNotification("Failed to create role. Please try again.");
+      setNotification({ message: "Failed to create role. Please try again.", type: "error" });
       setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
@@ -682,11 +683,11 @@ const Dashboard = () => {
       // const data = await response.json();
       // console.log(data);
       await fetchRoles();
-      setNotification("Role deleted successfully");
+      setNotification({ message: "Role deleted successfully", type: "success" });
       setTimeout(() => setNotification(null), 3000);
     } catch (error) {
       console.error("Error deleting role:", error);
-      setNotification("Failed to delete role. Please try again.");
+      setNotification({ message: "Failed to delete role. Please try again.", type: "error" });
       setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
@@ -1591,10 +1592,10 @@ const Dashboard = () => {
       }
 
       await fetchUsers(); // Refresh user list
-      setNotification("User created successfully");
+      setNotification({ message: "User created successfully", type: "success" });
     } catch (error) {
       console.error("Error creating user:", error);
-      setNotification("Failed to create user");
+      setNotification({ message: "Failed to create user", type: "error" });
     } finally {
       setLoadingRoleAction(null);
     }
@@ -1845,11 +1846,14 @@ const Dashboard = () => {
       // const data = await response.json();
       // console.log(data);
       await fetchPlaybooks();
-      setNotification("Playbook deleted successfully");
+      setNotification({ message: "Playbook updated successfully", type: "success" });
+      setTimeout(() => setNotification(null), 3000);
+      setSelectedSecondaryItem("details");
+      setNotification({ message: "Playbook deleted successfully", type: "success" });
       setTimeout(() => setNotification(null), 3000);
     } catch (error) {
       console.error("Error deleting playbook:", error);
-      setNotification("Failed to delete playbook. Please try again.");
+      setNotification({ message: "Failed to delete playbook. Please try again.", type: "error" });
       setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
@@ -1862,6 +1866,7 @@ const Dashboard = () => {
   };
 
   const handleSavePlaybook = async (playbook: PlaybookModel) => {
+    setLoadingRoleAction("update");
     try {
       const token = localStorage.getItem("authToken");
       const payload = {
@@ -1899,13 +1904,16 @@ const Dashboard = () => {
       }
 
       const result = await response.json();
-      setManagePlaybooks((prevPlaybooks) =>
-        prevPlaybooks.map((p) =>
-          p.id === playbook.id ? result : p
-        )
-      );
+      fetchPlaybooks();
+      // setManagePlaybooks((prevPlaybooks) =>
+      //   prevPlaybooks.map((p) =>
+      //     p.id === playbook.id ? result : p
+      //   )
+      // );
     } catch (error) {
       console.error("Error updating playbook:", error);
+      setNotification({ message: "Failed to update playbook. Please try again.", type: "error" });
+      setTimeout(() => setNotification(null), 3000);
     }
   };
 
@@ -2270,7 +2278,7 @@ const Dashboard = () => {
               setSelectedSecondaryItem={setSelectedSecondaryItem}
               sampleTemplates={manageSampleTemplates}
             />
-            {/* {selectedManagePlaybook && selectedSecondaryItem !== "add" && (
+            {selectedManagePlaybook && selectedSecondaryItem !== "add" && (
               <PlaybookDetailView
                 selectedPlaybook={selectedManagePlaybook}
                 isEditing={selectedSecondaryItem === "edit"}
@@ -2278,7 +2286,7 @@ const Dashboard = () => {
                 onEditCancel={() => setSelectedSecondaryItem("details")}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
               />
-            )} */}
+            )}
           </>
         ) : selectedMenu === "ask-vivi" ? (
           <AskVivi />
@@ -2319,8 +2327,9 @@ const Dashboard = () => {
         )}
       </div>
       {notification && (
-        <Notification
-          message={notification}
+        <Toast
+          message={notification.message}
+          type={notification.type}
           onClose={() => setNotification(null)}
         />
       )}
