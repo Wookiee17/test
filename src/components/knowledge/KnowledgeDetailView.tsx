@@ -13,7 +13,7 @@ interface KnowledgeDetailViewProps {
 }
 
 interface Answer {
-  questionId: string;
+  id: string;
   answer: string;
   documentUrl?: string;
   files?: File[];
@@ -30,8 +30,8 @@ export const KnowledgeDetailView = ({
   groups,
   onToggleDetails,
 }: KnowledgeDetailViewProps) => {
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [answers, setAnswers] = useState<Record<string, Answer>>({});
+  const [loadingAnswers, setLoadingAnswers] = useState<Record<string, boolean>>({});
   const [isUploading, setIsUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -41,31 +41,54 @@ export const KnowledgeDetailView = ({
     const loadAnswers = async () => {
       if (!groups.length) return;
 
-      setIsLoading(true);
-      try {
-        const response = await fetch(`${API_BASE_URL}/E8C3A1B9`, {
-          headers: {
-            authtoken: "bef101cd-4eeb-4418-ae6f-660a51f6407d",
-          },
+      // Initialize loading states for all questions
+      const initialLoadingStates: Record<string, boolean> = {};
+      groups.forEach(group => {
+        group.questions.forEach(question => {
+          initialLoadingStates[question.questionId] = true;
         });
+      });
+      setLoadingAnswers(initialLoadingStates);
 
-        if (!response.ok) {
-          throw new Error("Failed to load answers");
-        }
+      // Load answers for each question independently
+      groups.forEach(group => {
+        group.questions.forEach(async (question) => {
+          try {
+            const response = await fetch(`${GoLang_API_BASE_URL2}/answer/${localStorage.getItem('orgId')}/${question.questionId}`, {
+              headers: {
+                authtoken: localStorage.getItem('authToken') || '',
+              },
+            });
 
-        const data = await response.json();
-        setAnswers(
-          data.map((item: AnswerResponse) => ({
-            questionId: item.QuestionId,
-            answer: item.Answer || "",
-            documentUrl: item.DocumentUrl,
-          }))
-        );
-      } catch (error) {
-        console.error("Error loading answers:", error);
-      } finally {
-        setIsLoading(false);
-      }
+            if (!response.ok) {
+              console.error(`Failed to load answer for question ${question.questionId}`);
+              return;
+            }
+
+            const data = await response.json();
+            if (data?.answers) {
+              const manualAnswer = data.answers.find(a => a.source === "Manual");
+              if (manualAnswer) {
+                setAnswers(prev => ({
+                  ...prev,
+                  [question.questionId]: {
+                    id: manualAnswer.id,
+                    answer: manualAnswer.answer || "",
+                    documentUrl: ""
+                  }
+                }));
+              }
+            }
+          } catch (error) {
+            console.error(`Error loading answer for question ${question.questionId}:`, error);
+          } finally {
+            setLoadingAnswers(prev => ({
+              ...prev,
+              [question.questionId]: false
+            }));
+          }
+        });
+      });
     };
 
     loadAnswers();
@@ -83,27 +106,50 @@ export const KnowledgeDetailView = ({
 
   // Track if an API call is in progress and pending saves
   const saveInProgressRef = useRef(false);
-  const pendingSaveRef = useRef<{ questionId: string; value: string } | null>(null);
+  const pendingSaveRef = useRef<{ id: string; value: string } | null>(null);
 
   // Auto-save function with proper delay handling
   const saveAnswer = useCallback(async (questionId: string, value: string) => {
+    // Update local state first
+    setAnswers(prev => ({
+      ...prev,
+      [questionId]: {
+        ...prev[questionId],
+        id: questionId,
+        answer: value,
+      }
+    }));
     if (saveInProgressRef.current) {
-      pendingSaveRef.current = { questionId, value };
+      pendingSaveRef.current = { id: questionId, value };
       return;
     }
 
     saveInProgressRef.current = true;
     try {
-      const response = await fetch(`${API_BASE_URL}/save-answer`, {
+      // Find the group info for this question
+      const group = groups.find(g => g.questions.some(q => q.questionId === questionId));
+      if (!group) {
+        throw new Error("Group not found for question");
+      }
+      const question = group.questions.find(q => q.questionId === questionId);
+      if (!question) {
+        throw new Error("Question not found");
+      }
+
+      const formData = new URLSearchParams();
+      formData.append('group_id', group.groupId);
+      formData.append('group_name', group.name);
+      formData.append('question_text', question.question);
+      formData.append('answer_text', value);
+
+      const response = await fetch(`${GoLang_API_BASE_URL2}/save-answer/${localStorage.getItem('orgId')}/${question.questionId}`, {
         method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'authToken': 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'authToken': localStorage.getItem('authToken') || '',
+          'accept': 'application/json'
         },
-        body: JSON.stringify({
-          questionId,
-          answer: value
-        })
+        body: formData.toString()
       });
 
       if (!response.ok) {
@@ -112,7 +158,7 @@ export const KnowledgeDetailView = ({
 
       // Process any pending saves
       if (pendingSaveRef.current) {
-        const { questionId: pendingId, value: pendingValue } = pendingSaveRef.current;
+        const { id: pendingId, value: pendingValue } = pendingSaveRef.current;
         pendingSaveRef.current = null;
         await saveAnswer(pendingId, pendingValue);
       }
@@ -121,14 +167,17 @@ export const KnowledgeDetailView = ({
     } finally {
       saveInProgressRef.current = false;
     }
-  }, []);
+  }, [groups]);
 
   // Debounced answer change handler
   const debouncedSaveAnswer = useCallback(
     (questionId: string, value: string) => {
       const save = debounce((id: string, val: string) => {
-        saveAnswer(id, val);
-      }, 1000);
+        void saveAnswer(id, val);
+      }, 1000) as {
+        (id: string, val: string): void;
+        cancel: () => void;
+      };
       save(questionId, value);
       return () => save.cancel();
     },
@@ -146,16 +195,14 @@ export const KnowledgeDetailView = ({
   }, [debouncedSaveAnswer]);
 
   const handleAnswerChange = (questionId: string, value: string) => {
-    const updatedAnswers = answers.map((a) =>
-      a.questionId === questionId ? { ...a, answer: value } : a
-    );
-    if (!updatedAnswers.some((a) => a.questionId === questionId)) {
-      updatedAnswers.push({
-        questionId,
+    setAnswers(prev => ({
+      ...prev,
+      [questionId]: {
+        ...prev[questionId],
+        id: questionId,
         answer: value,
-      });
-    }
-    setAnswers(updatedAnswers);
+      }
+    }));
     debouncedSaveAnswer(questionId, value);
   };
 
@@ -215,17 +262,15 @@ export const KnowledgeDetailView = ({
       }
 
       const data = await response.json();
-      const updatedAnswers = answers.map((a) =>
-        a.questionId === group.groupId ? { ...a, documentUrl: data.url } : a
-      );
-      if (!updatedAnswers.some((a) => a.questionId === group.groupId)) {
-        updatedAnswers.push({
-          questionId: group.groupId,
-          answer: "",
+      setAnswers(prev => ({
+        ...prev,
+        [group.groupId]: {
+          ...prev[group.groupId],
+          id: group.groupId,
+          answer: prev[group.groupId]?.answer || "",
           documentUrl: data.url,
-        });
-      }
-      setAnswers(updatedAnswers);
+        }
+      }));
     } catch (error) {
       console.error("Error uploading file:", error);
     } finally {
@@ -257,17 +302,15 @@ export const KnowledgeDetailView = ({
         throw new Error("Failed to save URL");
       }
 
-      const updatedAnswers = answers.map((a) =>
-        a.questionId === questionId ? { ...a, documentUrl: url.trim() } : a
-      );
-      if (!updatedAnswers.some((a) => a.questionId === questionId)) {
-        updatedAnswers.push({
-          questionId,
-          answer: "",
+      setAnswers(prev => ({
+        ...prev,
+        [questionId]: {
+          ...prev[questionId],
+          id: questionId,
+          answer: prev[questionId]?.answer || "",
           documentUrl: url.trim()
-        });
-      }
-      setAnswers(updatedAnswers);
+        }
+      }));
     } catch (error) {
       console.error("Error saving URL:", error);
     }
@@ -277,14 +320,6 @@ export const KnowledgeDetailView = ({
     return (
       <div className="flex-1 p-8 flex items-center justify-center text-muted-foreground">
         No groups available
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="flex-1 p-8 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -319,7 +354,7 @@ export const KnowledgeDetailView = ({
                     <span className="text-sm text-center text-muted-foreground">
                       {!group?.groupId 
                         ? "Select a group to upload files"
-                        : answers.find((a) => a.questionId === group?.groupId)?.documentUrl
+                        : answers[group?.groupId]?.documentUrl
                           ? "File uploaded - Drop new file to replace"
                           : "Drag & drop files here or click to browse"}
                     </span>
@@ -364,24 +399,19 @@ export const KnowledgeDetailView = ({
                   <input
                     type="url"
                     placeholder={group?.groupId ? "Add URL" : "Select a group first"}
-                    value={
-                      answers.find((a) => a.questionId === group?.groupId)
-                        ?.documentUrl || ""
-                    }
+                    value={answers[group?.groupId]?.documentUrl || ""}
                     onChange={(e) => {
                       if (!group?.groupId) return;
                       const url = e.target.value;
-                      const updatedAnswers = answers.map((a) =>
-                        a.questionId === group.groupId ? { ...a, documentUrl: url } : a
-                      );
-                      if (!updatedAnswers.some((a) => a.questionId === group.groupId)) {
-                        updatedAnswers.push({
-                          questionId: group.groupId,
-                          answer: "",
+                      setAnswers(prev => ({
+                        ...prev,
+                        [group.groupId]: {
+                          ...prev[group.groupId],
+                          id: group.groupId,
+                          answer: prev[group.groupId]?.answer || "",
                           documentUrl: url
-                        });
-                      }
-                      setAnswers(updatedAnswers);
+                        }
+                      }));
                     }}
                     disabled={!group?.groupId}
                     className={cn(
@@ -393,7 +423,7 @@ export const KnowledgeDetailView = ({
                 <div className="flex justify-center mt-4">
                   <button
                     onClick={() => {
-                      const url = answers.find((a) => a.questionId === group?.groupId)?.documentUrl || "";
+                      const url = answers[group?.groupId]?.documentUrl || "";
                       handleUrlSubmit(group?.groupId, url);
                     }}
                     disabled={!group?.groupId}
@@ -428,17 +458,7 @@ export const KnowledgeDetailView = ({
                 {g.questions && (
                   <>
                     <div className="space-y-6">
-                      {isLoading ? (
-                        <div className="flex items-center justify-center p-8">
-                          <div className="flex items-center gap-3">
-                            <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
-                            <span className="text-sm text-muted-foreground">
-                              Loading answers...
-                            </span>
-                          </div>
-                        </div>
-                      ) : (
-                        g.questions.map((question, index) => (
+                      {g.questions.map((question, index) => (
                           <div key={question.questionId} className="pt-6 first:pt-0">
                             <div className="mb-3">
                               <div className="flex items-start gap-3">
@@ -458,31 +478,36 @@ export const KnowledgeDetailView = ({
                               </div>
                             </div>
                             <div className="relative pl-6">
-                              <textarea
-                                value={
-                                  answers.find(
-                                    (a) => a.questionId === question.questionId
-                                  )?.answer || ""
-                                }
-                                onChange={(e) =>
-                                  handleAnswerChange(
-                                    question.questionId,
-                                    e.target.value
-                                  )
-                                }
-                                onBlur={(e) =>
-                                  handleAnswerBlur(
-                                    question.questionId,
-                                    e.target.value
-                                  )
-                                }
-                                placeholder="Enter your answer..."
-                                className="w-full min-h-[100px] p-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
+                              {loadingAnswers[question.questionId] ? (
+                                <div className="w-full min-h-[100px] p-3 rounded-md bg-teams-input flex items-center justify-center">
+                                  <div className="flex items-center gap-2">
+                                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
+                                    <span className="text-sm text-muted-foreground">Loading answer...</span>
+                                  </div>
+                                </div>
+                              ) : (
+                                <textarea
+                                  value={answers[question.questionId]?.answer || ""}
+                                  onChange={(e) =>
+                                    handleAnswerChange(
+                                      question.questionId,
+                                      e.target.value
+                                    )
+                                  }
+                                  onBlur={(e) =>
+                                    handleAnswerBlur(
+                                      question.questionId,
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder="Enter your answer..."
+                                  className="w-full min-h-[100px] p-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
                               />
+                              )}
                             </div>
                           </div>
                         ))
-                      )}
+                      }
                     </div>
                   </>
                 )}
