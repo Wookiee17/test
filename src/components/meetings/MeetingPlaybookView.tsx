@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { GripVertical, Book, Check, X } from "lucide-react";
 import { PlaybookModel, PlaybookHeadingModel, HeadingQuestionModel } from "@/types/index";
 import { API_BASE_URL, GoLang_API_BASE_URL3 } from "@/lib/utils";
+import ReactMarkdown from "react-markdown";
 
 interface TemplateContent {
   templateId: string;
@@ -34,6 +35,54 @@ interface MeetingPlaybookViewProps {
 const MIN_WIDTH = 384;
 const MAX_WIDTH_PERCENTAGE = 50;
 const POLLING_INTERVAL = 5000; // 5 seconds
+
+// Function to format table content properly
+const formatTableContent = (content: string): string => {
+  if (!content.includes('|')) return content;
+
+  const lines = content.split(/\n|\|\s*\|/);
+  const tableLines = lines
+    .map(line => line.trim())
+    .filter(line => line && !line.match(/^[-|\s]+$/))
+    .map(line => {
+      // Clean up extra spaces and pipes
+      return `| ${line.split('|')
+        .map(cell => cell.trim())
+        .filter(cell => cell)
+        .join(' | ')} |`;
+    });
+
+  if (tableLines.length < 2) return content;
+
+  // Insert the separator line after the header
+  const columnCount = tableLines[0].split('|').length - 2;
+  const separator = `|${' --- |'.repeat(columnCount)}`;
+  
+  return [
+    tableLines[0],
+    separator,
+    ...tableLines.slice(1)
+  ].join('\n');
+};
+
+// Function to detect if content is markdown
+const isMarkdown = (content: string): boolean => {
+  // Common markdown patterns
+  const markdownPatterns = [
+    /^#+ /, // Headers
+    /\*\*.+\*\*/, // Bold
+    /_.+_/, // Italic
+    /\[.+\]\(.+\)/, // Links
+    /```[\s\S]+```/, // Code blocks
+    /^\s*[-*+] /, // Lists
+    /^\s*\d+\. /, // Numbered lists
+    /^>\s/, // Blockquotes
+    /\|.+\|.+\|/, // Tables
+    /^---/, // Horizontal rules
+  ];
+
+  return markdownPatterns.some(pattern => pattern.test(content));
+};
 
 const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   playbook,
@@ -301,9 +350,15 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                           <h5 className="font-medium mb-2">
                             {template.templateName}
                           </h5>
-                          <p className="text-sm text-muted-foreground">
-                            {template.content}
-                          </p>
+                          <div className="text-sm text-muted-foreground prose prose-sm max-w-none dark:prose-invert overflow-x-auto">
+                            {isMarkdown(template.content) ? (
+                              <ReactMarkdown>
+                                {formatTableContent(template.content)}
+                              </ReactMarkdown>
+                            ) : (
+                              <p>{template.content}</p>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>

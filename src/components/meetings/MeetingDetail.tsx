@@ -43,41 +43,54 @@ export function MeetingDetail({
 
   const handleRecordClick = async () => {
     if (selectedPlaybook) {
-      try {
-        setIsRecording(true);
-        const response = await fetch(
-          `${API_BASE_URL}/36946D9B?playbookId=${selectedPlaybook.id}`,
-          {
-            method: "POST",
-            headers: {
-              authToken: localStorage.getItem("authToken") || "",
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to start recording");
-        }
-
-        const data = await response.json();
-        if (data.message === "Success")
-          localStorage.setItem("callId", data.callId);
-
-        const url = `saleslife://${selectedPlaybook.id}`;
+      if (!isRecording) {
         try {
-          window.open(url, "_blank");
+          setIsRecording(true);
+          const response = await fetch(
+            `${API_BASE_URL}/36946D9B?playbookId=${selectedPlaybook.id}`,
+            {
+              method: "POST",
+              headers: {
+                authToken: localStorage.getItem("authToken") || "",
+                "Content-Type": "application/json",
+              },
+            }
+          );
 
+          if (!response.ok) {
+            throw new Error("Failed to start recording");
+          }
+
+          const data = await response.json();
+          if (data.message === "Success") {
+            localStorage.setItem("callId", data.callId);
+          }
+
+          const url = `saleslife://${localStorage.getItem('email')}`;
+          try {
+            window.open(url, "_blank");
+            const link = document.createElement("a");
+            link.href = url;
+            link.click();
+          } catch (e) {
+            console.error("Error opening Electron app:", e);
+            setIsRecording(false);
+          }
+        } catch (error) {
+          console.error("Error starting recording:", error);
+          setIsRecording(false);
+        }
+      } else {
+        try {
+          const url = "saleslife://stop";
+          window.open(url, "_blank");
           const link = document.createElement("a");
           link.href = url;
           link.click();
+          setIsRecording(false);
         } catch (e) {
-          console.error("Error opening Electron app:", e);
+          console.error("Error stopping recording:", e);
         }
-      } catch (error) {
-        console.error("Error starting recording:", error);
-      } finally {
-        setIsRecording(false);
       }
     }
   };
@@ -202,18 +215,11 @@ export function MeetingDetail({
                   <div className="mt-4 space-y-4">
                     <button
                       onClick={handleRecordClick}
-                      disabled={isRecording}
-                      className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${
-                        isRecording
-                          ? "bg-teams-icon-hover/50 cursor-not-allowed"
-                          : "bg-teams-icon-hover text-white"
-                      } transition-colors`}
+                      className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${isRecording ? "bg-red-600" : "bg-teams-icon-hover"} text-white hover:opacity-90 transition-colors`}
                     >
                       <Mic className="w-5 h-5" />
                       <span>
-                        {isRecording
-                          ? "Starting Recording..."
-                          : "Start Recording"}
+                        {isRecording ? "Stop Recording" : "Start Recording"}
                       </span>
                     </button>
                   </div>
