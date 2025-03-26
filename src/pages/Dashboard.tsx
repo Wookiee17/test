@@ -74,6 +74,7 @@ import BattleCardList from "@/components/battleCards/battleCardList";
 import { BattleCardView } from "@/components/battleCards/battleCardView";
 import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
 import { PlaybookList } from "@/components/playbooks/PlaybookList";
+import { PlaybookDetailView } from "@/components/playbooks/PlaybookDetailView";
 import { AskVivi } from "@/components/askVivi/AskVivi";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
@@ -1855,7 +1856,12 @@ const Dashboard = () => {
     }
   };
 
-  const handleEditPlaybook = async (playbook: PlaybookModel) => {
+  const handleEditPlaybookClick = (playbook: PlaybookModel) => {
+    setSelectedPlaybook(playbook);
+    setSelectedSecondaryItem("edit");
+  };
+
+  const handleSavePlaybook = async (playbook: PlaybookModel) => {
     try {
       const token = localStorage.getItem("authToken");
       const payload = {
@@ -2258,12 +2264,21 @@ const Dashboard = () => {
               selectedPlaybook={selectedManagePlaybook}
               selectedSecondaryItem={selectedSecondaryItem}
               handlePlaybookClick={handleManagePlaybookClick}
-              handleEditClick={handleEditPlaybook}
+              handleEditClick={handleEditPlaybookClick}
               handleDeleteClick={handleDeletePlaybook}
               onAddPlaybook={handleAddPlaybook}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
               sampleTemplates={manageSampleTemplates}
             />
+            {/* {selectedManagePlaybook && selectedSecondaryItem !== "add" && (
+              <PlaybookDetailView
+                selectedPlaybook={selectedManagePlaybook}
+                isEditing={selectedSecondaryItem === "edit"}
+                onEdit={handleSavePlaybook}
+                onEditCancel={() => setSelectedSecondaryItem("details")}
+                setSelectedSecondaryItem={setSelectedSecondaryItem}
+              />
+            )} */}
           </>
         ) : selectedMenu === "ask-vivi" ? (
           <AskVivi />
