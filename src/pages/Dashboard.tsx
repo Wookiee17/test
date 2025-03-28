@@ -867,7 +867,6 @@ const Dashboard = () => {
 
           if (!response.ok) {
             // Clear all contact-related data
-            console.log("870");
             setContactApiResponse(null);
             setLoading(false);
             
@@ -917,7 +916,7 @@ const Dashboard = () => {
                 method: "POST",
                 headers: {
                   accept: "application/json",
-                  Authorization: `Bearer a3e560da-9d36-4890-b421-46db76348cc5`,
+                  authToken: localStorage.getItem("authToken") || "",
                   "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
@@ -1019,7 +1018,7 @@ const Dashboard = () => {
           method: "POST",
           headers: {
             accept: "application/json",
-            Authorization: `Bearer a3e560da-9d36-4890-b421-46db76348cc5`,
+            authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -1043,7 +1042,7 @@ const Dashboard = () => {
           method: "POST",
           headers: {
             accept: "application/json",
-            Authorization: `Bearer a3e560da-9d36-4890-b421-46db76348cc5`,
+            authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -1067,7 +1066,7 @@ const Dashboard = () => {
           method: "POST",
           headers: {
             accept: "application/json",
-            Authorization: `Bearer a3e560da-9d36-4890-b421-46db76348cc5`,
+            authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -1091,7 +1090,7 @@ const Dashboard = () => {
           method: "POST",
           headers: {
             accept: "application/json",
-            Authorization: `Bearer a3e560da-9d36-4890-b421-46db76348cc5`,
+            authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -1115,7 +1114,7 @@ const Dashboard = () => {
           method: "POST",
           headers: {
             accept: "application/json",
-            Authorization: `Bearer a3e560da-9d36-4890-b421-46db76348cc5`,
+            authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -1137,7 +1136,7 @@ const Dashboard = () => {
           method: "POST",
           headers: {
             accept: "application/json",
-            Authorization: `Bearer a3e560da-9d36-4890-b421-46db76348cc5`,
+            authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -1153,6 +1152,8 @@ const Dashboard = () => {
         setCompanyApiResponseE(data);
         return data;
       });
+
+
 
       // Wait for all API calls to complete and collect their results
       const [
@@ -1170,6 +1171,27 @@ const Dashboard = () => {
         setKeyPersonnelPromise,
         setEPromise,
       ]);
+
+      // Fetch Set F
+      const setFPromise = fetch(
+        `${GoLang_API_BASE_URL}/${contactApiResponse?.data?.id}/E599E491?x-client=saleslife`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+            "Content-Type": "application/json",
+          },
+        }
+      ).then(async (response) => {
+        if (!response.ok)
+          throw new Error(`Set F HTTP error! status: ${response.status}`);
+      });
+      const [
+        companyDataF,
+      ] = await Promise.all([
+        setFPromise,
+      ]);      
 
       // Save to IndexedDB
       await saveCompany(website, {
