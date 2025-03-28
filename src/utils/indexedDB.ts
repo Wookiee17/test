@@ -1,7 +1,8 @@
 const DB_NAME = 'saleslife';
-const DB_VERSION = 2;
+const DB_VERSION = 3; // Increment version to trigger upgrade
 const CONTACT_STORE = 'contacts';
 const COMPANY_STORE = 'companies';
+const KEY_PERSONNEL_STORE = 'key_personnel';
 
 import { 
   ContactApiResponse, 
@@ -17,6 +18,7 @@ import {
 interface ContactCache {
   contactData: ContactApiResponse;
   personalityData: PersonalityInsightsApiResponse;
+  keyPersonnel: KeyPersonnelResponse;
 }
 
 interface CompanyCache {
@@ -40,14 +42,75 @@ interface DBCompany {
   timestamp: number;
 }
 
-export const initDB = (): Promise<void> => {
+interface DBKeyPersonnel {
+  id: string;
+  data: KeyPersonnelResponse;
+  timestamp: number;
+}
+
+export const saveContactPersonnel = async (id: string, data: KeyPersonnelResponse): Promise<void> => {
+  const db = await getDB();
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    const transaction = db.transaction([KEY_PERSONNEL_STORE], 'readwrite');
+    const store = transaction.objectStore(KEY_PERSONNEL_STORE);
+    const request = store.put({
+      id,
+      data,
+      timestamp: Date.now()
+    });
 
     request.onerror = () => reject(request.error);
     request.onsuccess = () => resolve();
+  });
+};
+
+export const getContactPersonnel = async (id: string): Promise<DBKeyPersonnel | null> => {
+  try {
+    const db = await getDB();
+    console.log('Getting contact personnel for id:', id);
+    console.log('Available stores:', Array.from(db.objectStoreNames));
+    
+    return new Promise((resolve, reject) => {
+      try {
+        const transaction = db.transaction([KEY_PERSONNEL_STORE], 'readonly');
+        const store = transaction.objectStore(KEY_PERSONNEL_STORE);
+        const request = store.get(id);
+
+        request.onerror = () => {
+          console.error('Error getting contact personnel:', request.error);
+          reject(request.error);
+        };
+        request.onsuccess = () => resolve(request.result || null);
+      } catch (error) {
+        console.error('Error in transaction:', error);
+        reject(error);
+      }
+    });
+  } catch (error) {
+    console.error('Error in getContactPersonnel:', error);
+    throw error;
+  }
+};
+
+export const initDB = (): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    console.log('Initializing IndexedDB...');
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onerror = () => {
+      console.error('Error initializing IndexedDB:', request.error);
+      reject(request.error);
+    };
+
+    request.onsuccess = () => {
+      console.log('IndexedDB initialized successfully');
+      const db = request.result;
+      console.log('Available stores:', Array.from(db.objectStoreNames));
+      resolve();
+    };
 
     request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
+      console.log('Upgrading IndexedDB...');
       const db = (event.target as IDBOpenDBRequest).result;
       if (!db.objectStoreNames.contains(CONTACT_STORE)) {
         const store = db.createObjectStore(CONTACT_STORE, { keyPath: 'id' });
@@ -57,15 +120,48 @@ export const initDB = (): Promise<void> => {
         const store = db.createObjectStore(COMPANY_STORE, { keyPath: 'id' });
         store.createIndex('timestamp', 'timestamp');
       }
+      if (!db.objectStoreNames.contains(KEY_PERSONNEL_STORE)) {
+        const store = db.createObjectStore(KEY_PERSONNEL_STORE, { keyPath: 'id' });
+        store.createIndex('timestamp', 'timestamp');
+      }
     };
   });
 };
 
 export const getDB = (): Promise<IDBDatabase> => {
   return new Promise((resolve, reject) => {
+    console.log('Getting IndexedDB connection...');
     const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
+    
+    request.onerror = () => {
+      console.error('Error getting IndexedDB:', request.error);
+      reject(request.error);
+    };
+
+    request.onsuccess = () => {
+      const db = request.result;
+      console.log('Got IndexedDB connection, available stores:', Array.from(db.objectStoreNames));
+      resolve(db);
+    };
+    
+    request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
+      console.log('Upgrading IndexedDB in getDB...');
+      const db = (event.target as IDBOpenDBRequest).result;
+      
+      // Create stores if they don't exist
+      if (!db.objectStoreNames.contains(CONTACT_STORE)) {
+        const store = db.createObjectStore(CONTACT_STORE, { keyPath: 'id' });
+        store.createIndex('timestamp', 'timestamp');
+      }
+      if (!db.objectStoreNames.contains(COMPANY_STORE)) {
+        const store = db.createObjectStore(COMPANY_STORE, { keyPath: 'id' });
+        store.createIndex('timestamp', 'timestamp');
+      }
+      if (!db.objectStoreNames.contains(KEY_PERSONNEL_STORE)) {
+        const store = db.createObjectStore(KEY_PERSONNEL_STORE, { keyPath: 'id' });
+        store.createIndex('timestamp', 'timestamp');
+      }
+    };
   });
 };
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import Masonry from "react-masonry-css";
-import { ContactApiResponse, PersonalityInsightsApiResponse } from "@/types";
+import { ContactApiResponse, KeyPersonnelResponse, PersonalityInsightsApiResponse, Personnel } from "@/types";
 import { Loader2, User2 } from "lucide-react";
 import ContactHeader from "./ContactHeader";
 import ContactBasicInfoCard from "./cards/ContactBasicInfoCard";
@@ -12,41 +12,50 @@ import ContactLocationsCard from "./cards/ContactLocationsCard";
 import ContactPersonalityCard from "./cards/ContactPersonalityCard";
 import ContactCommunicationCard from "./cards/ContactCommunicationCard";
 import ContactInteractionTipsCard from "./cards/ContactInteractionTipsCard";
+import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 
 interface ContactViewProps {
   onToggleDetails: () => void;
   selectedItemName: string | null;
   contactData?: ContactApiResponse;
+  contactApiResponseKeyPersonnel?: KeyPersonnelResponse;
   personalityInsightsData?: PersonalityInsightsApiResponse;
+  onAddContact?: (person: Personnel) => void;
 }
 
 export default function ContactView({ 
   onToggleDetails,
   selectedItemName,
   contactData,
-  personalityInsightsData
+  personalityInsightsData,
+  contactApiResponseKeyPersonnel,
+  onAddContact
  }: ContactViewProps) {
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState("");
 
   useEffect(() => {
-    setLoading(!contactData);
+    // Keep loading true if contactData is undefined (initial load or fetching)
+    // Set to false if we have data or explicit null (error)
+    setLoading(contactData === undefined);
   }, [contactData]);
 
-  // Show empty state if no company is selected
-  console.log("selectedItemName", selectedItemName);
-  if (!selectedItemName) {
+  const keyPersonnelData = contactApiResponseKeyPersonnel?.data;
+  if (!loading && (contactData === null || !contactData?.data)) {
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-        <ContactHeader title="No Contact Selected" onToggleDetails={onToggleDetails} />
+        <ContactHeader 
+          title={!selectedItemName ? "No Contact Selected" : selectedItemName} 
+          onToggleDetails={onToggleDetails} 
+        />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
             <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground max-w-md">
-              Select a contact from the list to view its details.
+              Could not load contact data. The contact may have been deleted or there might be a connection issue.
             </p>
           </div>
-        </div>
+        </div>  
       </div>
     );
   }
@@ -87,6 +96,14 @@ export default function ContactView({
               <ContactCommunicationCard key="communication" data={personalityInsightsData.data} />,
               <ContactInteractionTipsCard key="interaction" data={personalityInsightsData.data} />
             ].filter(Boolean)}
+            {/* Key Personnel */}
+            {keyPersonnelData?.personnel && (
+              <KeyPersonnelCard
+                key="personnel"
+                data={keyPersonnelData.personnel}
+                onAddContact={onAddContact}
+              />
+            )}
           </Masonry>
         )}
       </div>

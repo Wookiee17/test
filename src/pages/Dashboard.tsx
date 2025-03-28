@@ -1,6 +1,15 @@
 import { useState, useEffect } from "react";
 import AppHeader from "@/components/AppHeader";
-import { initDB, getContact, saveContact, getCompany, saveCompany, clearDB } from "@/utils/indexedDB";
+import {
+  initDB,
+  getContact,
+  saveContact,
+  getCompany,
+  saveCompany,
+  clearDB,
+  getContactPersonnel,
+  saveContactPersonnel,
+} from "@/utils/indexedDB";
 import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
@@ -9,6 +18,7 @@ import Notification from "@/components/Notification";
 import {
   API_BASE_URL,
   API_ENDPOINTS,
+  CreateContact,
   GetFeatureAndPermissions,
   GetFeatures,
   GetInstalledIntegrations,
@@ -29,6 +39,7 @@ import {
   PersonalityInsightsApiResponse,
   PlaybookResponseModel,
   BattleCardResponseModel,
+  Personnel,
 } from "@/types";
 // import { useRouter } from "next/navigation";
 import {
@@ -145,6 +156,8 @@ const Dashboard = () => {
   >([]);
   const [companyApiResponseKeyPersonnel, setCompanyApiResponseKeyPersonnel] =
     useState<KeyPersonnelResponse | null>();
+  const [contactApiResponseKeyPersonnel, setContactApiResponseKeyPersonnel] =
+    useState<KeyPersonnelResponse | null>();
   const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>(
     []
   );
@@ -177,7 +190,10 @@ const Dashboard = () => {
   const [companyApiResponseE, setCompanyApiResponseE] =
     useState<CompanyApiResponseSetE | null>(null);
   const [showLogout, setShowLogout] = useState(false);
-  const [notification, setNotification] = useState<{ message: string; type: ToastType } | null>(null);
+  const [notification, setNotification] = useState<{
+    message: string;
+    type: ToastType;
+  } | null>(null);
   const [roleFeaturePermissions, setRoleFeaturePermissions] = useState<
     RoleFeatureModel[]
   >([]);
@@ -186,6 +202,7 @@ const Dashboard = () => {
     useState<string>("details");
   const [selectedItemName, setSelectedItemName] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
   const [loadingRoleAction, setLoadingRoleAction] = useState<
     "create" | "update" | "delete" | null
   >(null);
@@ -209,7 +226,6 @@ const Dashboard = () => {
   }, []);
 
   useEffect(() => {
-    console.log("SelectedMenu: " + selectedMenu);
     if (selectedMenu === "companies") {
       fetchCompanies();
     } else if (selectedMenu === "knowledge-base-groups") {
@@ -253,7 +269,6 @@ const Dashboard = () => {
   }, []);
 
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
-    console.log("Toggling details panel");
     setShowDetailsPanel(!showDetailsPanel);
     if (playbook) {
       setSelectedPlaybook(playbook);
@@ -269,21 +284,80 @@ const Dashboard = () => {
   };
 
   const handleGroupClick = (group: GroupQuestionModel) => {
-    console.log(group);
     setSelectedGroup(group);
     setSelectedSecondaryItem("details");
   };
 
   const handleCustomerClick = (customer: GetCustomerModel) => {
-    console.log(customer);
     setSelectedCustomer(customer);
     setSelectedSecondaryItem("details");
   };
 
   const handleUserClick = (user: User) => {
-    console.log(user);
     setSelectedUser(user);
     setSelectedSecondaryItem("details");
+  };
+
+  const handleAddContactFromPersonnel = async (person: Personnel) => {
+    try {
+      setLoading(true);
+      // Create contact object from personnel data
+      const newContact: Contact = {
+        id: crypto.randomUUID(),
+        firstName: person.name.split(" ")[0],
+        lastName: person.name.split(" ").slice(1).join(" "),
+        displayName: person.name,
+        email: "", // Will need to be filled in by user
+        designation: person.title,
+        linkedin: person.linked_in,
+        isActive: true,
+        userId: "", // Will be set by backend
+        orgId: "", // Will be set by backend
+        createdDate: new Date().toISOString(),
+        modifiedDate: new Date().toISOString(),
+      };
+
+      const response = await fetch(`${API_BASE_URL}/${CreateContact}`, {
+        method: "POST",
+        headers: {
+          authToken: localStorage.getItem("authToken") || "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id: newContact.id,
+          firstName: newContact.firstName,
+          lastName: newContact.lastName,
+          email: newContact.email,
+          designation: newContact.designation,
+          linkedin: newContact.linkedin,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create contact");
+      }
+
+      // Fetch contact data
+      //  await fetchContactData(newContact);
+
+      // Show success notification
+      setNotification({
+        message: `Added ${person.name} as a contact`,
+        type: "success",
+      });
+      setTimeout(() => setNotification(null), 3000);
+    } catch (error) {
+      console.error("Error adding contact:", error);
+      setNotification({
+        message: `Failed to add contact: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`,
+        type: "error",
+      });
+      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleProviderTypeClick = (providerType: string) => {
@@ -299,13 +373,16 @@ const Dashboard = () => {
     if (provider.authType === 1) {
       try {
         const token = localStorage.getItem("authToken");
-        const response = await fetch(`${API_BASE_URL}/F47F7540?providerId=${provider.id}`, {
-          method: "GET",
-          headers: {
-            authToken: token || "",
-            "Content-Type": "application/json",
-          },
-        });
+        const response = await fetch(
+          `${API_BASE_URL}/F47F7540?providerId=${provider.id}`,
+          {
+            method: "GET",
+            headers: {
+              authToken: token || "",
+              "Content-Type": "application/json",
+            },
+          }
+        );
 
         if (!response.ok) {
           const errorText = await response.text();
@@ -315,8 +392,7 @@ const Dashboard = () => {
         }
 
         let data = await response.text();
-        data += '&state=' + localStorage.getItem("orgId") || "";
-        console.log(data);
+        data += "&state=" + localStorage.getItem("orgId") || "";
         if (data) {
           // Open the OAuth URL in a new window
           const width = 600;
@@ -420,7 +496,6 @@ const Dashboard = () => {
   const handleBattleCardTemplateClick = (
     battleCardTemplate: BattleCardTemplateModel
   ) => {
-    console.log(battleCardTemplate);
     setSelectedBattleCardTemplate(battleCardTemplate);
 
     // Navigate to BattleCardTemplateView for viewing template details
@@ -443,7 +518,6 @@ const Dashboard = () => {
   };
 
   const handleKnowledgeGroupClick = (group: KnowledgeGroupQuestionModel) => {
-    console.log(group);
     setSelectedKnowledgeGroup(group);
 
     // Navigate to KnowledgeDetailView for viewing group details
@@ -539,7 +613,6 @@ const Dashboard = () => {
   };
 
   const handleMenuItemClick = async (itemName: string) => {
-    console.log("selectedMenu: " + selectedMenu);
     setSelectedSecondaryItem(itemName);
     if (selectedMenu === "Integrations" && itemName === "All Integrations") {
       await fetchIntegrations();
@@ -561,7 +634,6 @@ const Dashboard = () => {
         case "Permissions":
           break;
         default:
-          console.log("Unknown item:", itemName);
           break;
       }
     } else if (selectedMenu === "companies") {
@@ -575,13 +647,12 @@ const Dashboard = () => {
       }
       setShowAddCompanyForm(false);
     } else if (selectedMenu === "contacts") {
-      console.log("itemName", itemName);
       setContactApiResponse(null);
       setPersonalityInsightsApiResponse(null);
-      setSelectedContact(null); // Clear selected contact first
       const contact = contacts.find((c) => c.id === itemName);
       if (contact) {
         setTimeout(() => {
+          console.log("contact", contact);
           setSelectedContact(contact.firstName + " " + contact.lastName);
           fetchContactData(contact);
         }, 0);
@@ -612,12 +683,17 @@ const Dashboard = () => {
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
       await fetchRoles();
-      setNotification({ message: "Role updated successfully", type: "success" });
+      setNotification({
+        message: "Role updated successfully",
+        type: "success",
+      });
       setTimeout(() => setNotification(null), 3000);
       setSelectedSecondaryItem("details");
     } catch (error) {
-      console.error("Error updating role:", error);
-      setNotification({ message: "Failed to update role. Please try again.", type: "error" });
+      setNotification({
+        message: "Failed to update role. Please try again.",
+        type: "error",
+      });
       setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
@@ -642,7 +718,6 @@ const Dashboard = () => {
   }) => {
     setLoadingRoleAction("create");
     try {
-      console.log(roleData);
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/BA036C5F`, {
         method: "POST",
@@ -656,11 +731,16 @@ const Dashboard = () => {
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
       await fetchRoles();
-      setNotification({ message: "Role created successfully", type: "success" });
+      setNotification({
+        message: "Role created successfully",
+        type: "success",
+      });
       setTimeout(() => setNotification(null), 3000);
     } catch (error) {
-      console.error("Error creating role:", error);
-      setNotification({ message: "Failed to create role. Please try again.", type: "error" });
+      setNotification({
+        message: "Failed to create role. Please try again.",
+        type: "error",
+      });
       setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
@@ -680,14 +760,18 @@ const Dashboard = () => {
 
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      // const data = await response.json();
-      // console.log(data);
       await fetchRoles();
-      setNotification({ message: "Role deleted successfully", type: "success" });
+      setNotification({
+        message: "Role deleted successfully",
+        type: "success",
+      });
       setTimeout(() => setNotification(null), 3000);
     } catch (error) {
       console.error("Error deleting role:", error);
-      setNotification({ message: "Failed to delete role. Please try again.", type: "error" });
+      setNotification({
+        message: "Failed to delete role. Please try again.",
+        type: "error",
+      });
       setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
@@ -702,37 +786,63 @@ const Dashboard = () => {
 
   const handleEditRoleClick = (role: RoleResponseModel) => {
     if (!role) return;
-    console.log(role);
     setSelectedRole(role);
     setSelectedSecondaryItem("edit");
   };
 
   useEffect(() => {
-    initDB().catch(console.error);
+    const initializeDB = async () => {
+      try {
+        await initDB();
+      } catch (error) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Failed to initialize database"
+        );
+      }
+    };
+    initializeDB();
   }, []);
 
   const fetchContactData = async (contactData: Contact) => {
     try {
       const contactId = contactData.email || contactData.linkedin;
       if (!contactId) {
-        throw new Error('Either email or LinkedIn URL is required');
+        throw new Error("Either email or LinkedIn URL is required");
       }
 
-      // Check local cache first
-      const cachedContact = await getContact(contactId);
+      setLoading(true);
+
+      let cachedContactPersonnel = null;
+      let cachedContact = null;
+
+      // Ensure IndexedDB is initialized
+      try {
+        await initDB();
+
+        // First check local cache and show immediately if available
+        [cachedContactPersonnel, cachedContact] = await Promise.all([
+          getContactPersonnel(contactId),
+          getContact(contactId),
+        ]);
+      } catch (error) {
+        console.error(
+          "Error initializing IndexedDB or accessing cache:",
+          error
+        );
+        throw error;
+      }
+
+      if (cachedContactPersonnel) {
+        setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
+      }
       if (cachedContact) {
-        // If we have cached data, show it immediately
         setContactApiResponse(cachedContact.data.contactData);
         setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
-
-        // Check if cache is older than 1 hour
-        const ONE_HOUR = 60 * 60 * 1000;
-        if (Date.now() - cachedContact.timestamp < ONE_HOUR) {
-          return; // Use cached data if less than 1 hour old
-        }
       }
 
-      // Construct API URL
+      // Construct API URL for fresh data fetch
       let finalUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
       if (contactData.email) {
         finalUrl += `email=${contactData.email}&`;
@@ -742,54 +852,137 @@ const Dashboard = () => {
       }
       finalUrl += `&x-client=saleslife&ln=en`;
 
-      // Fetch fresh data
-      setLoading(true);
-      const setBasicPersonDataPromise = fetch(finalUrl, {
-        method: "GET",
-        headers: {
-          accept: "application/json",
-          authToken: localStorage.getItem("authToken") || "",
-          "Content-Type": "application/json",
-        },
-      }).then(async (response) => {
-        if (!response.ok)
-          throw new Error(
-            `Set basic person data HTTP error! status: ${response.status}`
-          );
-        const contactData = await response.json();
-        console.log("Set basic person data:", contactData);
-        setContactApiResponse(contactData);
+      // Start background fetch for fresh data
+      const fetchFreshData = async () => {
+        try {
+          // Fetch basic person data
+          const response = await fetch(finalUrl, {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken: localStorage.getItem("authToken") || "",
+              "Content-Type": "application/json",
+            },
+          });
 
-        const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactData?.data?.id}/391ECA2F?new=false&x-client=saleslife&ln=en`;
+          if (!response.ok) {
+            // Clear all contact-related data
+            console.log("870");
+            setContactApiResponse(null);
+            setLoading(false);
+            
+            const errorMessage = response.status === 400
+              ? 'Could not load contact data: Missing required information'
+              : `Could not load contact data: Server error (${response.status})`;
+            
+            setError(errorMessage);
+            setNotification({
+              message: errorMessage,
+              type: "error"
+            });
+            return;
+          }
 
-        // Fetch personality insights
-        const personalityData = await fetch(personalityInsightsUrl, {
-          method: "GET",
-          headers: {
-            accept: "application/json",
-            authToken: localStorage.getItem("authToken") || "",
-            "Content-Type": "application/json",
-          },
-        }).then(async (response) => {
-          if (!response.ok)
-            throw new Error(
-              `Set personality insights HTTP error! status: ${response.status}`
+          const contactResponse = await response.json();
+
+          // Update UI with contact data immediately
+          setContactApiResponse(contactResponse);
+          console.log("890");
+
+          // Fetch personality insights
+          const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactResponse?.data?.id}/391ECA2F?new=false&x-client=saleslife&ln=en`;
+          const personalityResponse = await fetch(personalityInsightsUrl, {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken: localStorage.getItem("authToken") || "",
+              "Content-Type": "application/json",
+            },
+          }).then((response) => {
+            if (!response.ok) {
+              throw new Error(
+                `Set personality insights HTTP error! status: ${response.status}`
+              );
+            }
+            return response.json();
+          });
+
+          // Fetch key personnel if email is available
+          let keyPersonnelResponse = null;
+          if (contactData.email) {
+            const domain = contactData.email.split("@")[1];
+            const keyPersonnelResult = await fetch(
+              `${GoLang_API_BASE_URL}/EB41E1BB?x-client=saleslife`,
+              {
+                method: "POST",
+                headers: {
+                  accept: "application/json",
+                  Authorization: `Bearer a3e560da-9d36-4890-b421-46db76348cc5`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  domains: [domain],
+                }),
+              }
             );
-          return response.json();
-        });
 
-        console.log("Set personality insights data:", personalityData);
-        setPersonalityInsightsApiResponse(personalityData);
+            if (!keyPersonnelResult.ok) {
+              setContactApiResponseKeyPersonnel(null);
+            }
 
-        // Save to IndexedDB
-        await saveContact(contactId, {
-          contactData,
-          personalityData
-        });
-      });
+            keyPersonnelResponse = await keyPersonnelResult.json();
+          }
+
+          // Update IndexedDB and state atomically
+          await Promise.all([
+            saveContact(contactId, {
+              contactData: contactResponse.data,
+              personalityData: personalityResponse.data,
+              keyPersonnel: keyPersonnelResponse?.data,
+            }),
+            keyPersonnelResponse
+              ? saveContactPersonnel(contactId, keyPersonnelResponse)
+              : Promise.resolve(),
+          ]);
+
+          // Update UI state with fresh data
+          setPersonalityInsightsApiResponse(personalityResponse.data);
+          if (keyPersonnelResponse) {
+            setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
+          }
+        } catch (error) {
+          // Clear data and show error if no cached data
+          if (!cachedContact) {
+            setContactApiResponse(null);
+            setContactApiResponseKeyPersonnel(null);
+            
+            const errorMessage = error instanceof Error ? error.message : "An error occurred";
+            setError(errorMessage);
+            setNotification({
+              message: errorMessage,
+              type: "error"
+            });
+          }
+          if(!cachedContactPersonnel) {
+            setContactApiResponseKeyPersonnel(null);
+          }
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      // Start background fetch
+      fetchFreshData();
     } catch (error) {
-      console.error("Error fetching contact data:", error);
-    } finally {
+      console.error("Error in fetchContactData:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : "An error occurred";
+      setError(errorMessage);
+      setNotification({
+        message: `Failed to fetch contact data: ${errorMessage}`,
+        type: "error",
+      });
+      setTimeout(() => setNotification(null), 3000);
       setLoading(false);
     }
   };
@@ -807,7 +1000,6 @@ const Dashboard = () => {
 
         // If cache is less than 1 hour old, use it
         if (cacheAge < oneHour) {
-          console.log("Using cached company data");
           setCompanyApiResponse(cachedCompany.data.companyData);
           setCompanyApiResponseB(cachedCompany.data.companyDataB);
           setCompanyApiResponseC(cachedCompany.data.companyDataC);
@@ -840,7 +1032,6 @@ const Dashboard = () => {
         if (!response.ok)
           throw new Error(`Set A HTTP error! status: ${response.status}`);
         const data = await response.json();
-        console.log("Set A data:", data);
         setCompanyApiResponse(data);
         return data;
       });
@@ -865,7 +1056,6 @@ const Dashboard = () => {
         if (!response.ok)
           throw new Error(`Set B HTTP error! status: ${response.status}`);
         const data = await response.json();
-        console.log("Set B data:", data);
         setCompanyApiResponseB(data);
         return data;
       });
@@ -890,7 +1080,6 @@ const Dashboard = () => {
         if (!response.ok)
           throw new Error(`Set C HTTP error! status: ${response.status}`);
         const data = await response.json();
-        console.log("Set C data:", data);
         setCompanyApiResponseC(data);
         return data;
       });
@@ -915,7 +1104,6 @@ const Dashboard = () => {
         if (!response.ok)
           throw new Error(`Set D HTTP error! status: ${response.status}`);
         const data = await response.json();
-        console.log("Set D data:", data);
         setCompanyApiResponseD(data);
         return data;
       });
@@ -938,7 +1126,6 @@ const Dashboard = () => {
         if (!response.ok)
           throw new Error(`Set D HTTP error! status: ${response.status}`);
         const data = await response.json();
-        console.log("Set D data:", data);
         setCompanyApiResponseKeyPersonnel(data);
         return data;
       });
@@ -963,7 +1150,6 @@ const Dashboard = () => {
         if (!response.ok)
           throw new Error(`Set E HTTP error! status: ${response.status}`);
         const data = await response.json();
-        console.log("Set E data:", data);
         setCompanyApiResponseE(data);
         return data;
       });
@@ -992,7 +1178,7 @@ const Dashboard = () => {
         companyDataC,
         companyDataD,
         companyDataE,
-        keyPersonnel
+        keyPersonnel,
       });
     } catch (error) {
       console.error("Error fetching company data:", error);
@@ -1185,8 +1371,7 @@ const Dashboard = () => {
       });
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      const data: BattleCardTemplateModel[] = await response.json();
-      console.log(data);
+      const data: BattleCardTemplateModel[] = await response.json();  
       setBattleCardTemplates(data);
     } catch (error) {
       console.error("Error fetching battle card templates:", error);
@@ -1197,17 +1382,21 @@ const Dashboard = () => {
   const fetchManageBattleCards = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.GET_BATTLE_CARDS}`, {
-        method: "GET",
-        headers: {
-          authToken: token || "",
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await fetch(
+        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
+          API_ENDPOINTS.GET_BATTLE_CARDS
+        }`,
+        {
+          method: "GET",
+          headers: {
+            authToken: token || "",
+            "Content-Type": "application/json",
+          },
+        }
+      );
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
       const data: BattleCardResponseModel = await response.json();
-      console.log(data);
       setManageBattleCards(data.data);
     } catch (error) {
       console.error("Error fetching battle card templates:", error);
@@ -1218,17 +1407,21 @@ const Dashboard = () => {
   const fetchPlaybooks = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.GET_PLAYBOOKS}`, {
-        method: "GET",
-        headers: {
-          authToken: token || "",
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await fetch(
+        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
+          API_ENDPOINTS.GET_PLAYBOOKS
+        }`,
+        {
+          method: "GET",
+          headers: {
+            authToken: token || "",
+            "Content-Type": "application/json",
+          },
+        }
+      );
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
       const data: PlaybookResponseModel = await response.json();
-      console.log(data);
       setManagePlaybooks(data.data);
     } catch (error) {
       console.error("Error fetching playbooks:", error);
@@ -1249,7 +1442,6 @@ const Dashboard = () => {
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
       const data: SampleTemplateModel[] = await response.json();
-      console.log(data);
       setManageSampleTemplates(data);
     } catch (error) {
       console.error("Error fetching sample templates:", error);
@@ -1427,7 +1619,6 @@ const Dashboard = () => {
       if (!installedResponse.ok)
         throw new Error(`HTTP error! status: ${installedResponse.status}`);
       const installedData: Integration[] = await installedResponse.json();
-      console.log(installedData);
       setInstalledIntegrations(installedData);
 
       setSelectedProviderType(null);
@@ -1592,7 +1783,10 @@ const Dashboard = () => {
       }
 
       await fetchUsers(); // Refresh user list
-      setNotification({ message: "User created successfully", type: "success" });
+      setNotification({
+        message: "User created successfully",
+        type: "success",
+      });
     } catch (error) {
       console.error("Error creating user:", error);
       setNotification({ message: "Failed to create user", type: "error" });
@@ -1649,19 +1843,24 @@ const Dashboard = () => {
   }) => {
     try {
       const utcNow = new Date().toISOString();
-      const response = await fetch(`${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.CREATE_BATTLE_CARD}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          authToken: localStorage.getItem("authToken") || "",
-        },
-        body: JSON.stringify({
-          CompetitorName: battleCardData.competitorName,
-          CompetitorDomain: battleCardData.competitorDomain,
-          ShowSequence: battleCardData.showSequence,
-          TemplateContentModels: battleCardData.templateContentReturnModels,
-        }),
-      });
+      const response = await fetch(
+        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
+          API_ENDPOINTS.CREATE_BATTLE_CARD
+        }`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+          body: JSON.stringify({
+            CompetitorName: battleCardData.competitorName,
+            CompetitorDomain: battleCardData.competitorDomain,
+            ShowSequence: battleCardData.showSequence,
+            TemplateContentModels: battleCardData.templateContentReturnModels,
+          }),
+        }
+      );
 
       if (!response.ok) {
         throw new Error("Failed to create battle card");
@@ -1669,7 +1868,6 @@ const Dashboard = () => {
       const data = await response.json();
       fetchManageBattleCards();
       setSelectedSecondaryItem(null);
-      
     } catch (error) {
       console.error("Error creating battle card:", error);
     }
@@ -1694,7 +1892,9 @@ const Dashboard = () => {
       };
 
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.SAVE_PLAYBOOK}`,
+        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
+          API_ENDPOINTS.SAVE_PLAYBOOK
+        }`,
         {
           method: "POST",
           headers: {
@@ -1733,7 +1933,6 @@ const Dashboard = () => {
     updatedTemplate: BattleCardTemplateModel
   ) => {
     try {
-      console.log(updatedTemplate);
       const response = await fetch(
         `${API_BASE_URL}/ABC1931F/${updatedTemplate.id}`,
         {
@@ -1767,9 +1966,10 @@ const Dashboard = () => {
 
   const handleUpdateManageBattleCard = async (updatedCard: BattleCardModel) => {
     try {
-      console.log(updatedCard);
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.EDIT_BATTLE_CARD}`,
+        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
+          API_ENDPOINTS.EDIT_BATTLE_CARD
+        }`,
         {
           method: "PUT",
           headers: {
@@ -1834,26 +2034,36 @@ const Dashboard = () => {
     setLoadingRoleAction("delete");
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${GoLang_API_BASE_URL3}/${API_ENDPOINTS.DELETE_PLAYBOOK}/${playbookId}`, {
-        method: "DELETE",
-        headers: {
-          authToken: token || "",
-        },
-      });
+      const response = await fetch(
+        `${GoLang_API_BASE_URL3}/${API_ENDPOINTS.DELETE_PLAYBOOK}/${playbookId}`,
+        {
+          method: "DELETE",
+          headers: {
+            authToken: token || "",
+          },
+        }
+      );
 
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      // const data = await response.json();
-      // console.log(data);
       await fetchPlaybooks();
-      setNotification({ message: "Playbook updated successfully", type: "success" });
+      setNotification({
+        message: "Playbook updated successfully",
+        type: "success",
+      });
       setTimeout(() => setNotification(null), 3000);
       setSelectedSecondaryItem("details");
-      setNotification({ message: "Playbook deleted successfully", type: "success" });
+      setNotification({
+        message: "Playbook deleted successfully",
+        type: "success",
+      });
       setTimeout(() => setNotification(null), 3000);
     } catch (error) {
       console.error("Error deleting playbook:", error);
-      setNotification({ message: "Failed to delete playbook. Please try again.", type: "error" });
+      setNotification({
+        message: "Failed to delete playbook. Please try again.",
+        type: "error",
+      });
       setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
@@ -1888,7 +2098,9 @@ const Dashboard = () => {
       };
 
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${API_ENDPOINTS.EDIT_PLAYBOOK}`,
+        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
+          API_ENDPOINTS.EDIT_PLAYBOOK
+        }`,
         {
           method: "PUT",
           headers: {
@@ -1912,7 +2124,10 @@ const Dashboard = () => {
       // );
     } catch (error) {
       console.error("Error updating playbook:", error);
-      setNotification({ message: "Failed to update playbook. Please try again.", type: "error" });
+      setNotification({
+        message: "Failed to update playbook. Please try again.",
+        type: "error",
+      });
       setTimeout(() => setNotification(null), 3000);
     }
   };
@@ -1964,6 +2179,7 @@ const Dashboard = () => {
               companyApiResponseE={companyApiResponseE}
               companyApiResponseKeyPersonnel={companyApiResponseKeyPersonnel}
               selectedItemName={selectedCompany}
+              onAddContact={handleAddContactFromPersonnel}
             />
             {showCompanyDetailsPanel && <CompanyDetailsPanel />}
           </>
@@ -1980,7 +2196,9 @@ const Dashboard = () => {
               onToggleDetails={toggleContactDetailsPanel}
               selectedItemName={selectedContact}
               contactData={contactApiResponse}
+              contactApiResponseKeyPersonnel={contactApiResponseKeyPersonnel}
               personalityInsightsData={personalityInsightsApiResponse}
+              onAddContact={handleAddContactFromPersonnel}
             />
             {showContactDetailsPanel && <ContactDetailsPanel />}
           </>
@@ -2044,7 +2262,8 @@ const Dashboard = () => {
                   selectedProvider.authType === 1 ? (
                     <div className="flex justify-center items-center h-full">
                       <div className="text-lg text-gray-600">
-                        Please wait while we redirect you to the authentication page...
+                        Please wait while we redirect you to the authentication
+                        page...
                       </div>
                     </div>
                   ) : selectedProvider.authType === 2 ? (
@@ -2326,13 +2545,13 @@ const Dashboard = () => {
           </>
         )}
       </div>
-      {notification && (
+      {/* {notification && (
         <Toast
           message={notification.message}
           type={notification.type}
           onClose={() => setNotification(null)}
         />
-      )}
+      )} */}
     </div>
   );
 };

@@ -27,7 +27,7 @@ import StockInfoCard from "../cards/StockInfoCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
-import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, KeyPersonnelResponse } from "@/types";
+import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, KeyPersonnelResponse, Personnel } from "@/types";
 import { MAndACard } from "../cards/MAndACard";
 import { CommunityEventsCard } from "../cards/CommunityEventsCard";
 import { WorkPolicyCard } from "../cards/WorkPolicyCard";
@@ -48,6 +48,7 @@ interface CompanyViewProps {
   companyApiResponseD?: CompanyApiResponseSetD | null | undefined;
   companyApiResponseE?: CompanyApiResponseSetE | null | undefined;
   companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
+  onAddContact?: (person: Personnel) => void;
 }
 
 export default function CompanyView({ 
@@ -59,6 +60,7 @@ export default function CompanyView({
   companyApiResponseE,
   companyApiResponseKeyPersonnel,
   selectedItemName,
+  onAddContact
  }: CompanyViewProps) {
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState("");
@@ -316,6 +318,7 @@ export default function CompanyView({
               <KeyPersonnelCard
                 key="personnel"
                 data={keyPersonnelData.personnel}
+                onAddContact={onAddContact}
               />
             )}
           </Masonry>
