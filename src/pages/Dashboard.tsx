@@ -1173,8 +1173,9 @@ const Dashboard = () => {
       ]);
 
       // Fetch Set F
+      console.log(companyApiResponse);
       const setFPromise = fetch(
-        `${GoLang_API_BASE_URL}/${contactApiResponse?.data?.id}/E599E491?x-client=saleslife`,
+        `${GoLang_API_BASE_URL}/${companyApiResponse?.data?.id}/E599E491?x-client=saleslife`,
         {
           method: "POST",
           headers: {
