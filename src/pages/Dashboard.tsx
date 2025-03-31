@@ -393,7 +393,9 @@ const Dashboard = () => {
 
         let data = await response.text();
         data += "&state=" + localStorage.getItem("orgId") || "";
+        data += "_" + localStorage.getItem("userId") || "";
         if (data) {
+          console.log(data);
           // Open the OAuth URL in a new window
           const width = 600;
           const height = 700;
