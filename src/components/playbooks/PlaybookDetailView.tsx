@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { PlaybookModel } from "@/types";
-import { X, Save, Pencil } from "lucide-react";
+import { X, Save, Pencil, Plus } from "lucide-react";
 
 interface PlaybookDetailViewProps {
   selectedPlaybook: PlaybookModel;
@@ -24,16 +24,97 @@ export function PlaybookDetailView({
     setEditedPlaybook({ ...selectedPlaybook, headings: selectedPlaybook?.headings || [] });
   }, [selectedPlaybook]);
 
-  const updateHeading = (headingId: string, headingName: string) => {
+  const addHeading = () => {
+    setEditedPlaybook(prev => ({
+      ...prev,
+      headings: [
+        ...(prev?.headings || []),
+        {
+          id: crypto.randomUUID(),
+          name: "",
+          isActive: true,
+          showSequence: (prev?.headings?.length || 0) + 1,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          questions: []
+        }
+      ]
+    }));
+  };
+
+  const addQuestion = (headingId: string) => {
+    setEditedPlaybook(prev => ({
+      ...prev,
+      headings: (prev?.headings || []).map(h => {
+        if (h.id === headingId) {
+          return {
+            ...h,
+            questions: [
+              ...h.questions,
+              {
+                id: crypto.randomUUID(),
+                question: "",
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                isActive: true,
+                showSequence: h.questions.length + 1,
+                answer: "",
+                isAnswerFound: false
+              }
+            ]
+          };
+        }
+        return h;
+      })
+    }));
+  };
+
+  const updateHeading = (headingId: string, headingName: string, sequence?: number) => {
     setEditedPlaybook(prev => ({
       ...prev,
       headings: (prev?.headings || []).map(h => 
-        h.id === headingId ? { ...h, name: headingName } : h
+        h.id === headingId ? { 
+          ...h, 
+          name: headingName,
+          ...(sequence !== undefined && { showSequence: sequence })
+        } : h
       )
     }));
   };
 
-  const updateQuestion = (headingId: string, questionId: string, question: string) => {
+  const deleteHeading = (headingId: string) => {
+    setEditedPlaybook(prev => {
+      const newHeadings = (prev?.headings || []).filter(h => h.id !== headingId);
+      return {
+        ...prev,
+        headings: newHeadings.map((h, index) => ({
+          ...h,
+          showSequence: index + 1
+        }))
+      };
+    });
+  };
+
+  const deleteQuestion = (headingId: string, questionId: string) => {
+    setEditedPlaybook(prev => ({
+      ...prev,
+      headings: (prev?.headings || []).map(h => {
+        if (h.id === headingId) {
+          const newQuestions = h.questions.filter(q => q.id !== questionId);
+          return {
+            ...h,
+            questions: newQuestions.map((q, index) => ({
+              ...q,
+              showSequence: index + 1
+            }))
+          };
+        }
+        return h;
+      })
+    }));
+  };
+
+  const updateQuestion = (headingId: string, questionId: string, question: string, sequence?: number) => {
     setEditedPlaybook(prev => ({
       ...prev,
       headings: (prev?.headings || []).map(h => {
@@ -41,7 +122,11 @@ export function PlaybookDetailView({
           return {
             ...h,
             questions: (h?.questions || []).map(q => 
-              q.id === questionId ? { ...q, question } : q
+              q.id === questionId ? { 
+                ...q, 
+                question,
+                ...(sequence !== undefined && { showSequence: sequence })
+              } : q
             )
           };
         }
@@ -87,6 +172,14 @@ export function PlaybookDetailView({
           {isEditing ? (
             <>
               <button
+                type="button"
+                onClick={addHeading}
+                className="px-3 py-1.5 rounded-md bg-teams-hover teams-transition flex items-center gap-1.5 text-sm hover:bg-teams-hover-darker"
+                disabled={isSaving}
+              >
+                <Plus className="w-4 h-4" /> Add Heading
+              </button>
+              <button
                 onClick={onEditCancel}
                 className="p-2 rounded-md bg-teams-hover teams-transition"
                 disabled={isSaving}
@@ -117,15 +210,39 @@ export function PlaybookDetailView({
           <div key={heading.id} className="bg-teams rounded-lg border border-teams-divider">
             <div className="p-4 border-b border-teams-divider bg-teams-hover">
               {isEditing ? (
-                <input
-                  type="text"
-                  value={heading.name}
-                  onChange={(e) => updateHeading(heading.id, e.target.value)}
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  placeholder="Enter heading name"
-                  required
-                  disabled={isSaving}
-                />
+                <div className="flex gap-4 items-center">
+                  <div className="w-20">
+                    <input
+                      type="number"
+                      value={heading.showSequence}
+                      onChange={(e) => updateHeading(heading.id, heading.name, parseInt(e.target.value))}
+                      className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                      placeholder="Seq"
+                      min="1"
+                      required
+                      disabled={isSaving}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <input
+                      type="text"
+                      value={heading.name}
+                      onChange={(e) => updateHeading(heading.id, e.target.value)}
+                      className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                      placeholder="Enter heading name"
+                      required
+                      disabled={isSaving}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deleteHeading(heading.id)}
+                    className="w-9 h-9 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
+                    disabled={isSaving}
+                  >
+                    <X className="w-5 h-5 text-foreground" />
+                  </button>
+                </div>
               ) : (
                 <h3 className="text-base font-medium">{heading.name}</h3>
               )}
@@ -135,20 +252,54 @@ export function PlaybookDetailView({
               {heading.questions.map((question, qIndex) => (
                 <div key={question.id} className="space-y-2">
                   {isEditing ? (
-                    <input
-                      type="text"
-                      value={question.question}
-                      onChange={(e) => updateQuestion(heading.id, question.id, e.target.value)}
-                      className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                      placeholder="Enter question"
-                      required
-                      disabled={isSaving}
-                    />
+                    <div className="flex gap-4 items-center">
+                      <div className="w-20">
+                        <input
+                          type="number"
+                          value={question.showSequence}
+                          onChange={(e) => updateQuestion(heading.id, question.id, question.question, parseInt(e.target.value))}
+                          className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                          placeholder="Seq"
+                          min="1"
+                          required
+                          disabled={isSaving}
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <input
+                          type="text"
+                          value={question.question}
+                          onChange={(e) => updateQuestion(heading.id, question.id, e.target.value)}
+                          className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                          placeholder="Enter question"
+                          required
+                          disabled={isSaving}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => deleteQuestion(heading.id, question.id)}
+                        className="w-9 h-9 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
+                        disabled={isSaving}
+                      >
+                        <X className="w-5 h-5 text-foreground" />
+                      </button>
+                    </div>
                   ) : (
                     <p className="text-sm">{question.question}</p>
                   )}
                 </div>
               ))}
+              {isEditing && (
+                <button
+                  type="button"
+                  onClick={() => addQuestion(heading.id)}
+                  className="w-full mt-4 px-3 py-2 rounded-md bg-teams-hover teams-transition flex items-center justify-center gap-1 text-sm hover:bg-teams-hover-darker"
+                  disabled={isSaving}
+                >
+                  <Plus className="w-4 h-4" /> Add Question
+                </button>
+              )}
             </div>
           </div>
         ))}
