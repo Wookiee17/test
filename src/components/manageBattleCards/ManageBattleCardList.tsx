@@ -31,8 +31,8 @@ export function ManageBattleCardList({
   const [searchValue, setSearchValue] = useState("");
 
   const filteredBattleCards = manageBattleCards.filter(battleCard => 
-    (battleCard.competitorName || "").toLowerCase().includes(searchValue.toLowerCase()) || 
-    (battleCard.competitorDomain || "").toLowerCase().includes(searchValue.toLowerCase())
+    (battleCard.compititorName || "").toLowerCase().includes(searchValue.toLowerCase()) || 
+    (battleCard.compititorDomain || "").toLowerCase().includes(searchValue.toLowerCase())
   );
 
   return (
@@ -83,11 +83,11 @@ export function ManageBattleCardList({
               >
                 <div className="flex justify-between items-center">
                   <h3 className="text-sm font-medium truncate">
-                    {battleCard.competitorName}
+                    {battleCard.compititorName}
                   </h3>
                 </div>
                 <p className="text-xs text-muted-foreground truncate mt-1">
-                  {battleCard.competitorDomain}
+                  {battleCard.compititorDomain}
                 </p>
               </div>
               <button

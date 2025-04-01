@@ -871,15 +871,16 @@ const Dashboard = () => {
             // Clear all contact-related data
             setContactApiResponse(null);
             setLoading(false);
-            
-            const errorMessage = response.status === 400
-              ? 'Could not load contact data: Missing required information'
-              : `Could not load contact data: Server error (${response.status})`;
-            
+
+            const errorMessage =
+              response.status === 400
+                ? "Could not load contact data: Missing required information"
+                : `Could not load contact data: Server error (${response.status})`;
+
             setError(errorMessage);
             setNotification({
               message: errorMessage,
-              type: "error"
+              type: "error",
             });
             return;
           }
@@ -956,15 +957,16 @@ const Dashboard = () => {
           if (!cachedContact) {
             setContactApiResponse(null);
             setContactApiResponseKeyPersonnel(null);
-            
-            const errorMessage = error instanceof Error ? error.message : "An error occurred";
+
+            const errorMessage =
+              error instanceof Error ? error.message : "An error occurred";
             setError(errorMessage);
             setNotification({
               message: errorMessage,
-              type: "error"
+              type: "error",
             });
           }
-          if(!cachedContactPersonnel) {
+          if (!cachedContactPersonnel) {
             setContactApiResponseKeyPersonnel(null);
           }
         } finally {
@@ -1155,8 +1157,6 @@ const Dashboard = () => {
         return data;
       });
 
-
-
       // Wait for all API calls to complete and collect their results
       const [
         companyData,
@@ -1190,11 +1190,7 @@ const Dashboard = () => {
         if (!response.ok)
           throw new Error(`Set F HTTP error! status: ${response.status}`);
       });
-      const [
-        companyDataF,
-      ] = await Promise.all([
-        setFPromise,
-      ]);      
+      const [companyDataF] = await Promise.all([setFPromise]);
 
       // Save to IndexedDB
       await saveCompany(website, {
@@ -1396,7 +1392,7 @@ const Dashboard = () => {
       });
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      const data: BattleCardTemplateModel[] = await response.json();  
+      const data: BattleCardTemplateModel[] = await response.json();
       setBattleCardTemplates(data);
     } catch (error) {
       console.error("Error fetching battle card templates:", error);
@@ -1408,9 +1404,7 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
-          API_ENDPOINTS.GET_BATTLE_CARDS
-        }`,
+        `${API_BASE_URL}/${API_ENDPOINTS.GET_BATTLE_CARDS}`,
         {
           method: "GET",
           headers: {
@@ -1421,8 +1415,9 @@ const Dashboard = () => {
       );
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      const data: BattleCardResponseModel = await response.json();
-      setManageBattleCards(data.data);
+      const data: BattleCardModel[] = await response.json();
+      console.log(data);
+      setManageBattleCards(data);
     } catch (error) {
       console.error("Error fetching battle card templates:", error);
       setManageBattleCards([]); // Fallback to empty array
@@ -1433,11 +1428,9 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
-          API_ENDPOINTS.GET_PLAYBOOKS
-        }`,
+        `${API_BASE_URL}/${API_ENDPOINTS.GET_PLAYBOOKS}`,
         {
-          method: "GET",
+          method: "POST",
           headers: {
             authToken: token || "",
             "Content-Type": "application/json",
@@ -1869,9 +1862,7 @@ const Dashboard = () => {
     try {
       const utcNow = new Date().toISOString();
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
-          API_ENDPOINTS.CREATE_BATTLE_CARD
-        }`,
+        `${API_BASE_URL}/${API_ENDPOINTS.CREATE_BATTLE_CARD}`,
         {
           method: "POST",
           headers: {
@@ -1879,10 +1870,10 @@ const Dashboard = () => {
             authToken: localStorage.getItem("authToken") || "",
           },
           body: JSON.stringify({
-            CompetitorName: battleCardData.competitorName,
-            CompetitorDomain: battleCardData.competitorDomain,
-            ShowSequence: battleCardData.showSequence,
-            TemplateContentModels: battleCardData.templateContentReturnModels,
+            compititorName: battleCardData.competitorName,
+            compititorDomain: battleCardData.competitorDomain,
+            showSequence: battleCardData.showSequence,
+            templateContentReturnModels: battleCardData.templateContentReturnModels,
           }),
         }
       );
@@ -1890,7 +1881,7 @@ const Dashboard = () => {
       if (!response.ok) {
         throw new Error("Failed to create battle card");
       }
-      const data = await response.json();
+    //  const data = await response.json();
       fetchManageBattleCards();
       setSelectedSecondaryItem(null);
     } catch (error) {
@@ -1905,21 +1896,21 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem("authToken");
       const payload = {
-        name: playbookData.playbookName,
-        headings: playbookData.headings.map((heading) => ({
-          name: heading.name,
-          showSequence: heading.showSequence,
-          questions: heading.questions.map((question) => ({
-            question: question.question,
-            showSequence: question.showSequence,
+        PlaybookName: playbookData.playbookName,
+        HeadingPayloads: playbookData.headings.map((heading) => ({
+          Id: "00000000-0000-0000-0000-000000000000",
+          HeadingName: heading.name,
+          ShowSequence: heading.showSequence,
+          QuestionPayloads: heading.questions.map((question) => ({
+            Id: "00000000-0000-0000-0000-000000000000",
+            Question: question.question,
+            ShowSequence: question.showSequence,
           })),
         })),
       };
 
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
-          API_ENDPOINTS.SAVE_PLAYBOOK
-        }`,
+        `${API_BASE_URL}/${API_ENDPOINTS.SAVE_PLAYBOOK}`,
         {
           method: "POST",
           headers: {
@@ -1992,9 +1983,8 @@ const Dashboard = () => {
   const handleUpdateManageBattleCard = async (updatedCard: BattleCardModel) => {
     try {
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
-          API_ENDPOINTS.EDIT_BATTLE_CARD
-        }`,
+        `${API_BASE_URL}/${
+          API_ENDPOINTS.EDIT_BATTLE_CARD}/${updatedCard.id}`,
         {
           method: "PUT",
           headers: {
@@ -2002,11 +1992,10 @@ const Dashboard = () => {
             authToken: localStorage.getItem("authToken") || "",
           },
           body: JSON.stringify({
-            id: updatedCard.id,
-            isActive: true,
-            competitorName: updatedCard.competitorName,
-            competitorDomain: updatedCard.competitorDomain,
-            templateContentModels: updatedCard.templateContent,
+            compititorName: updatedCard.compititorName,
+            compititorDomain: updatedCard.compititorDomain,
+            showSequence: updatedCard.showSequence,
+            templateContentReturnModels: updatedCard.templateContentReturnModels,
           }),
         }
       );
@@ -2030,7 +2019,7 @@ const Dashboard = () => {
   const handleDeleteBattleCard = async (battleCard: BattleCardModel) => {
     try {
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${API_ENDPOINTS.DELETE_BATTLE_CARD}/${battleCard.id}`,
+        `${API_BASE_URL}/${API_ENDPOINTS.DELETE_BATTLE_CARD}/${battleCard.id}`,
         {
           method: "DELETE",
           headers: {
@@ -2050,6 +2039,7 @@ const Dashboard = () => {
       );
       setSelectedManageBattleCard(null);
       setSelectedSecondaryItem(null);
+      fetchManageBattleCards();
     } catch (error) {
       console.error("Error deleting battle card:", error);
     }
@@ -2060,7 +2050,7 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${API_ENDPOINTS.DELETE_PLAYBOOK}/${playbookId}`,
+        `${API_BASE_URL}/${API_ENDPOINTS.DELETE_PLAYBOOK}/${playbookId}`,
         {
           method: "DELETE",
           headers: {
@@ -2105,27 +2095,21 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem("authToken");
       const payload = {
-        name: playbook.name,
-        isActive: true,
-        id: playbook.id,
-        headings: playbook.headings.map((heading) => ({
-          id: heading.id,
-          isActive: true,
-          name: heading.name,
-          showSequence: heading.showSequence,
-          questions: heading.questions.map((question) => ({
-            id: question.id,
-            isActive: true,
-            question: question.question,
-            showSequence: question.showSequence,
+        PlaybookName: playbook.name,
+        HeadingPayloads: playbook.headings.map((heading) => ({
+          Id: heading.id,
+          HeadingName: heading.name,
+          ShowSequence: heading.showSequence,
+          QuestionPayloads: heading.questions.map((question) => ({
+            Id: question.id,
+            Question: question.question,
+            ShowSequence: question.showSequence,
           })),
         })),
       };
 
       const response = await fetch(
-        `${GoLang_API_BASE_URL3}/${localStorage.getItem("orgId")}/${
-          API_ENDPOINTS.EDIT_PLAYBOOK
-        }`,
+        `${API_BASE_URL}/${playbook.id}/${API_ENDPOINTS.EDIT_PLAYBOOK}`,
         {
           method: "PUT",
           headers: {
@@ -2464,7 +2448,7 @@ const Dashboard = () => {
               templates={battleCardTemplates.map((template) => ({
                 templateId: template.id,
                 templateName: template.templateName,
-                content: "",
+                content: template.templateName,
               }))}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
@@ -2478,7 +2462,7 @@ const Dashboard = () => {
                 templates={battleCardTemplates.map((template) => ({
                   templateId: template.id,
                   templateName: template.templateName,
-                  content: "",
+                  content: template.templateName,
                 }))}
               />
             )}
