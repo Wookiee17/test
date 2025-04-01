@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { GripVertical, Book, Check, X } from "lucide-react";
+import { GripVertical, Book, Check, X, ChevronDown, ChevronRight } from "lucide-react";
 import { PlaybookModel, PlaybookHeadingModel, HeadingQuestionModel } from "@/types/index";
 import { API_BASE_URL, GoLang_API_BASE_URL3 } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
@@ -93,6 +93,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
     playbook
   );
   const [battleCard, setBattleCard] = useState<BattleCardData | null>(null);
+  const [isBattleCardExpanded, setIsBattleCardExpanded] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
@@ -100,6 +101,21 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   const pollingIntervalRef = useRef<NodeJS.Timeout>();
 
   useEffect(() => {
+    if (playbook?.headings) {
+      playbook.headings.sort((a: PlaybookHeadingModel, b: PlaybookHeadingModel) => 
+        (a.showSequence || 0) - (b.showSequence || 0)
+      );
+
+      // Sort questions within each heading by showSequence
+      playbook.headings.forEach((heading: PlaybookHeadingModel) => {
+        if (heading.questions) {
+          heading.questions.sort((a: HeadingQuestionModel, b: HeadingQuestionModel) => 
+            (a.showSequence || 0) - (b.showSequence || 0)
+          );
+        }
+      });
+    }
+
     setCurrentPlaybook(playbook);
   }, [playbook]);
 
@@ -131,7 +147,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
           setBattleCard(null);
         }
       } catch (error) {
-        console.error("Error fetching battle card:", error);
+       // console.error("Error fetching battle card:", error);
         setBattleCard(null);
       }
     };
@@ -272,17 +288,62 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
           </div>
         ) : (
           <div className="p-4 space-y-4">
+            {battleCard && (
+          <div className="p-2 border-b border-input">
+            <div className="bg-card rounded-lg p-4 space-y-4">
+              <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsBattleCardExpanded(!isBattleCardExpanded)}>
+                <div className="flex items-center gap-2">
+                  {isBattleCardExpanded ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
+                  <h3 className="text-lg font-semibold">{battleCard.competitorName}</h3>
+                </div>
+              </div>
+              {isBattleCardExpanded && (
+                <div className="space-y-2">
+                  <p>
+                    {battleCard.competitorDomain}
+                  </p>
+
+                  {battleCard.templateContent &&
+                    battleCard.templateContent.length > 0 && (
+                      <div className="mt-4 space-y-4">
+                        {battleCard.templateContent.map((template) => (
+                          <div
+                            key={template.templateId}
+                            className="bg-muted p-3 rounded"
+                          >
+                            <h5 className="font-medium mb-2">
+                              {template.templateName}
+                            </h5>
+                            <div className="text-sm text-muted-foreground prose prose-sm max-w-none dark:prose-invert overflow-x-auto">
+                              {isMarkdown(template.content) ? (
+                                <ReactMarkdown>
+                                  {formatTableContent(template.content)}
+                                </ReactMarkdown>
+                              ) : (
+                                <p>{template.content}</p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        
             {currentPlaybook.headings?.map((heading) => (
               <div
                 key={heading.id}
-                className="bg-card rounded-lg p-4 border border-input"
+                className="bg-card rounded-lg p-3 border border-input"
               >
                 <h3 className="font-medium mb-3">{heading.name}</h3>
                 <div className="space-y-2">
                   {heading.questions?.map((question, index) => (
                     <div
                       key={question.id}
-                      className={`p-3 rounded-lg bg-muted border ${
+                      className={`p-2 rounded-lg bg-muted border ${
                         question.isAnswerFound
                           ? "border-green-500/30"
                           : "border-input"
@@ -322,49 +383,6 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                 </div>
               </div>
             ))}
-          </div>
-        )}
-
-{battleCard && (
-          <div className="p-4 border-b border-input">
-            <div className="bg-card rounded-lg p-4 space-y-4">
-              <h3 className="text-lg font-semibold">Battle Card</h3>
-              <div className="space-y-2">
-                <p>
-                  <span className="font-medium">Competitor:</span>{" "}
-                  {battleCard.competitorName}
-                </p>
-                <p>
-                  <span className="font-medium">Domain:</span>{" "}
-                  {battleCard.competitorDomain}
-                </p>
-
-                {battleCard.templateContent &&
-                  battleCard.templateContent.length > 0 && (
-                    <div className="mt-4 space-y-4">
-                      {battleCard.templateContent.map((template) => (
-                        <div
-                          key={template.templateId}
-                          className="bg-muted p-3 rounded"
-                        >
-                          <h5 className="font-medium mb-2">
-                            {template.templateName}
-                          </h5>
-                          <div className="text-sm text-muted-foreground prose prose-sm max-w-none dark:prose-invert overflow-x-auto">
-                            {isMarkdown(template.content) ? (
-                              <ReactMarkdown>
-                                {formatTableContent(template.content)}
-                              </ReactMarkdown>
-                            ) : (
-                              <p>{template.content}</p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-              </div>
-            </div>
           </div>
         )}
       </div>
