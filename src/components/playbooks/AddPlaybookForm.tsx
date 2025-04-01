@@ -175,9 +175,15 @@ export function AddPlaybookForm({
       return;
     }
 
+    // Filter out empty questions from each heading
+    const cleanedHeadings = headings.map(heading => ({
+      ...heading,
+      questions: heading.questions.filter(q => q.question.trim() !== "")
+    }));
+
     try {
       setIsSaving(true);
-      await onSubmit({ playbookName, headings });
+      await onSubmit({ playbookName, headings: cleanedHeadings });
     } catch (error) {
       console.error("Error saving playbook:", error);
     } finally {
