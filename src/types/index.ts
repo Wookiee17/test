@@ -407,13 +407,10 @@ export type BattleCardResponseModel = {
 
 export type BattleCardModel = {
   id: string;
-  competitorName: string;
-  competitorDomain: string;
-  isActive: boolean;
+  compititorName: string;
+  compititorDomain: string;
   showSequence: number;
-  createdAt: string;
-  updatedAt: string;
-  templateContent: TemplateContentReturnModel[];
+  templateContentReturnModels: TemplateContentReturnModel[];
 };
 
 export type TemplateContentReturnModel = {

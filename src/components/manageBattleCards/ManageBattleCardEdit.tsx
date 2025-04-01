@@ -27,12 +27,12 @@ export function ManageBattleCardEdit({
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.competitorName.trim()) {
-      newErrors.competitorName = "Competitor name is required";
+    if (!formData.compititorName.trim()) {
+      newErrors.compititorName = "Competitor name is required";
     }
 
-    if (!formData.competitorDomain.trim()) {
-      newErrors.competitorDomain = "Competitor domain is required";
+    if (!formData.compititorDomain.trim()) {
+      newErrors.compititorDomain = "Competitor domain is required";
     }
 
     setErrors(newErrors);
@@ -120,13 +120,13 @@ export function ManageBattleCardEdit({
                 </label>
                 <input
                   type="text"
-                  id="competitorName"
-                  value={formData.competitorName}
-                  onChange={(e) => setFormData({ ...formData, competitorName: e.target.value })}
+                  id="compititorName"
+                  value={formData.compititorName}
+                  onChange={(e) => setFormData({ ...formData, compititorName: e.target.value })}
                   className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                 />
-                {errors.competitorName && (
-                  <p className="text-red-500 text-xs mt-1">{errors.competitorName}</p>
+                {errors.compititorName && (
+                  <p className="text-red-500 text-xs mt-1">{errors.compititorName}</p>
                 )}
               </div>
               <div>
@@ -135,13 +135,13 @@ export function ManageBattleCardEdit({
                 </label>
                 <input
                   type="text"
-                  id="competitorDomain"
-                  value={formData.competitorDomain}
-                  onChange={(e) => setFormData({ ...formData, competitorDomain: e.target.value })}
+                  id="compititorDomain"
+                  value={formData.compititorDomain}
+                  onChange={(e) => setFormData({ ...formData, compititorDomain: e.target.value })}
                   className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                 />
-                {errors.competitorDomain && (
-                  <p className="text-red-500 text-xs mt-1">{errors.competitorDomain}</p>
+                {errors.compititorDomain && (
+                  <p className="text-red-500 text-xs mt-1">{errors.compititorDomain}</p>
                 )}
               </div>
             </div>
@@ -150,7 +150,7 @@ export function ManageBattleCardEdit({
           {/* Template Content */}
           <div className="space-y-4">
             <h4 className="text-sm font-medium">Template Content</h4>
-            {formData.templateContent.map((template, index) => (
+            {formData.templateContentReturnModels.map((template, index) => (
               <div key={template.templateId} className="space-y-2">
                 <label className="block text-sm font-medium">
                   {template.templateName}
@@ -158,14 +158,14 @@ export function ManageBattleCardEdit({
                 <textarea
                   value={template.content}
                   onChange={(e) => {
-                    const updatedTemplates = [...formData.templateContent];
+                    const updatedTemplates = [...formData.templateContentReturnModels];
                     updatedTemplates[index] = {
                       ...template,
                       content: e.target.value,
                     };
                     setFormData({
                       ...formData,
-                      templateContent: updatedTemplates,
+                      templateContentReturnModels: updatedTemplates,
                     });
                   }}
                   className="w-full h-32 px-3 py-2 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary resize-none"

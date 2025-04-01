@@ -136,11 +136,11 @@ export function ManageBattleCardView({
                   <div className="bg-teams rounded-lg">
                     <input
                       type="text"
-                      value={editedData.competitorName}
+                      value={editedData.compititorName}
                       onChange={(e) =>
                         setEditedData({
                           ...editedData,
-                          competitorName: e.target.value,
+                          compititorName: e.target.value,
                         })
                       }
                       className="w-full h-9 px-3 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
@@ -149,7 +149,7 @@ export function ManageBattleCardView({
                   </div>
                 ) : (
                   <p className="text-muted-foreground">
-                    {selectedBattleCard.competitorName}
+                    {selectedBattleCard.compititorName}
                   </p>
                 )}
               </div>
@@ -159,11 +159,11 @@ export function ManageBattleCardView({
                   <div className="bg-teams rounded-lg">
                     <input
                       type="text"
-                      value={editedData.competitorDomain}
+                      value={editedData.compititorDomain}
                       onChange={(e) =>
                         setEditedData({
                           ...editedData,
-                          competitorDomain: e.target.value,
+                          compititorDomain: e.target.value,
                         })
                       }
                       className="w-full h-9 px-3 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
@@ -172,7 +172,7 @@ export function ManageBattleCardView({
                   </div>
                 ) : (
                   <p className="text-muted-foreground">
-                    {selectedBattleCard.competitorDomain}
+                    {selectedBattleCard.compititorDomain}
                   </p>
                 )}
               </div>
@@ -182,7 +182,7 @@ export function ManageBattleCardView({
           {/* Template Content */}
           <div className="space-y-6">
             <h2 className="text-xl font-semibold">Battle Card Content</h2>
-            {(isEditing ? editedData : selectedBattleCard).templateContent.map(
+            {(isEditing ? editedData : selectedBattleCard).templateContentReturnModels.map(
               (template, index) => (
                 <div
                   key={template.templateId}
@@ -202,7 +202,7 @@ export function ManageBattleCardView({
                         value={template.content}
                         onChange={(e) => {
                           const updatedTemplates = [
-                            ...editedData.templateContent,
+                            ...editedData.templateContentReturnModels,
                           ];
                           updatedTemplates[index] = {
                             ...template,
@@ -210,7 +210,7 @@ export function ManageBattleCardView({
                           };
                           setEditedData({
                             ...editedData,
-                            templateContent: updatedTemplates,
+                            templateContentReturnModels: updatedTemplates,
                           });
                         }}
                         className="w-full min-h-[200px] p-4 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
