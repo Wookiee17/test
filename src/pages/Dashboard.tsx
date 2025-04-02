@@ -9,6 +9,8 @@ import {
   clearDB,
   getContactPersonnel,
   saveContactPersonnel,
+  YahooFinanceStockData,
+  YahooFinanceNewsData,
 } from "@/utils/indexedDB";
 import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
@@ -156,6 +158,40 @@ const Dashboard = () => {
   >([]);
   const [companyApiResponseKeyPersonnel, setCompanyApiResponseKeyPersonnel] =
     useState<KeyPersonnelResponse | null>();
+  const [stockGraphApiResponse, setStockGraphApiResponse] = useState<YahooFinanceStockData | null>();
+  const [currentInterval, setCurrentInterval] = useState<'5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo'>('5m');
+
+  const fetchStockData = async (symbol: string, interval: string) => {
+    const response = await fetch(
+      `https://yahoo-finance15.p.rapidapi.com/api/v1/markets/stock/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+      {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          "x-rapidapi-key": "6dbc004074mshb60a75519f63c0dp13e131jsn0560c6970a3b",
+          "x-rapidapi-host": "yahoo-finance15.p.rapidapi.com",
+          "Content-Type": "application/json",
+        }
+      }
+    );
+    if (!response.ok)
+      throw new Error(`Stock graph data HTTP error! status: ${response.status}`);
+    return await response.json();
+  };
+
+  const saveData = async (graphData: YahooFinanceStockData) => {
+    await saveCompany(selectedCompany!, {
+      companyData: companyApiResponse,
+      companyDataB: companyApiResponseB,
+      companyDataC: companyApiResponseC,
+      companyDataD: companyApiResponseD,
+      companyDataE: companyApiResponseE,
+      stockGraphData: graphData,
+      tickerNewsData: tickerNewsResponse,
+      keyPersonnel: companyApiResponseKeyPersonnel
+    });
+  };
+  const [tickerNewsResponse, setTickerNewsResponse] = useState<YahooFinanceNewsData | null>();
   const [contactApiResponseKeyPersonnel, setContactApiResponseKeyPersonnel] =
     useState<KeyPersonnelResponse | null>();
   const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>(
@@ -1009,6 +1045,8 @@ const Dashboard = () => {
           setCompanyApiResponseD(cachedCompany.data.companyDataD);
           setCompanyApiResponseE(cachedCompany.data.companyDataE);
           setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
+          setStockGraphApiResponse(cachedCompany.data.stockGraphData);
+          setTickerNewsResponse(cachedCompany.data.tickerNewsData);
           setLoading(false);
           return;
         }
@@ -1157,7 +1195,7 @@ const Dashboard = () => {
         return data;
       });
 
-      // Wait for all API calls to complete and collect their results
+      // Wait for company data API call to complete
       const [
         companyData,
         companyDataB,
@@ -1188,19 +1226,75 @@ const Dashboard = () => {
         }
       ).then(async (response) => {
         if (!response.ok)
-          throw new Error(`Set F HTTP error! status: ${response.status}`);
+          console.error("Set F HTTP error! status: " + response.status);
       });
-      const [companyDataF] = await Promise.all([setFPromise]);
+      // Wait for Set D and F responses before proceeding
+      const [setDResponse, setFResponse] = await Promise.all([setDPromise, setFPromise]);
+
+      console.log("ticker about to call");
+
+      // Get the ticker symbol from Set D response
+      const tickerSymbol = Object.values(setDResponse.data.stock_info.ticker_info.stock_ticker_symbols)[0];
+
+      const fetchStockData = async (symbol: string, interval: string) => {
+        const response = await fetch(
+          `https://yahoo-finance15.p.rapidapi.com/api/v1/markets/stock/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+        {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            "x-rapidapi-key": "6dbc004074mshb60a75519f63c0dp13e131jsn0560c6970a3b",
+            "x-rapidapi-host": "yahoo-finance15.p.rapidapi.com",
+            "Content-Type": "application/json",
+          }
+        }
+        );
+        if (!response.ok)
+          throw new Error(`Stock graph data HTTP error! status: ${response.status}`);
+        return await response.json();
+      };
+
+      // Initial stock data fetch with 5m interval
+      const stockGraphData = await fetchStockData(tickerSymbol, '5m');
+
+      // Fetch ticker news data
+      const tickerNewsData = await fetch(
+        `https://yahoo-finance15.p.rapidapi.com/api/v1/markets/news?tickers=${tickerSymbol}`,
+        {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            "x-rapidapi-key": "6dbc004074mshb60a75519f63c0dp13e131jsn0560c6970a3b",
+            "x-rapidapi-host": "yahoo-finance15.p.rapidapi.com",
+            "Content-Type": "application/json",
+          },
+        }
+      ).then(async (response) => {
+        if (!response.ok)
+          throw new Error(`Ticker news data HTTP error! status: ${response.status}`);
+        return await response.json();
+      });
+
+      // Update state with stock data
+      setStockGraphApiResponse(stockGraphData);
+      setTickerNewsResponse(tickerNewsData);
+      setCurrentInterval('5m');
 
       // Save to IndexedDB
-      await saveCompany(website, {
-        companyData,
-        companyDataB,
-        companyDataC,
-        companyDataD,
-        companyDataE,
-        keyPersonnel,
-      });
+      const saveData = async (graphData: YahooFinanceStockData) => {
+        await saveCompany(website, {
+          companyData,
+          companyDataB,
+          companyDataC,
+          companyDataD: setDResponse,
+          companyDataE,
+          stockGraphData: graphData,
+          tickerNewsData,
+          keyPersonnel
+        });
+      };
+
+      await saveData(stockGraphData);
     } catch (error) {
       console.error("Error fetching company data:", error);
     } finally {
@@ -2187,8 +2281,20 @@ const Dashboard = () => {
               companyApiResponseD={companyApiResponseD}
               companyApiResponseE={companyApiResponseE}
               companyApiResponseKeyPersonnel={companyApiResponseKeyPersonnel}
+              stockGraphApiResponse={stockGraphApiResponse}
+              tickerNewsResponse={tickerNewsResponse}
               selectedItemName={selectedCompany}
               onAddContact={handleAddContactFromPersonnel}
+              currentInterval={currentInterval}
+              onIntervalChange={async (interval) => {
+                setCurrentInterval(interval);
+                if (selectedCompany && companyApiResponseD?.data?.stock_info?.ticker_info?.stock_ticker_symbols) {
+                  const symbol = Object.values(companyApiResponseD.data.stock_info.ticker_info.stock_ticker_symbols)[0] as string;
+                  const newData = await fetchStockData(symbol, interval);
+                  setStockGraphApiResponse(newData);
+                  await saveData(newData);
+                }
+              }}
             />
             {showCompanyDetailsPanel && <CompanyDetailsPanel />}
           </>

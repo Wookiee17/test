@@ -785,6 +785,8 @@ export interface CompanyApiResponseSetC {
   };
 }
 
+import { YahooFinanceStockData, YahooFinanceNewsData } from '@/utils/indexedDB';
+
 export interface StockInfo {
   ticker_info: {
       stock_ticker_symbols: {
