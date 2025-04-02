@@ -2542,6 +2542,7 @@ const Dashboard = () => {
                 <MeetingPlaybookView
                   playbook={selectedPlaybook}
                   onClose={() => setShowDetailsPanel(false)}
+                  isRecording={false}
                 />
               )}
             </div>
