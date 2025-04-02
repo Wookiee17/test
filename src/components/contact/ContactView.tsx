@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import Masonry from "react-masonry-css";
-import { ContactApiResponse, KeyPersonnelResponse, PersonalityInsightsApiResponse, Personnel } from "@/types";
+import { ContactApiResponse, KeyPersonnelResponse, PersonalityInsightsApiResponse, PersonalityInsightsResponse, Personnel } from "@/types";
 import { Loader2, User2 } from "lucide-react";
 import ContactHeader from "./ContactHeader";
 import ContactBasicInfoCard from "./cards/ContactBasicInfoCard";
@@ -19,7 +19,7 @@ interface ContactViewProps {
   selectedItemName: string | null;
   contactData?: ContactApiResponse;
   contactApiResponseKeyPersonnel?: KeyPersonnelResponse;
-  personalityInsightsData?: PersonalityInsightsApiResponse;
+  personalityInsightsData?: PersonalityInsightsResponse;
   onAddContact?: (person: Personnel) => void;
 }
 
@@ -37,28 +37,44 @@ export default function ContactView({
   useEffect(() => {
     // Keep loading true if contactData is undefined (initial load or fetching)
     // Set to false if we have data or explicit null (error)
-    setLoading(contactData === undefined);
+    setLoading(contactData === undefined || contactData === null);
   }, [contactData]);
 
   const keyPersonnelData = contactApiResponseKeyPersonnel?.data;
-  if (!loading && (contactData === null || !contactData?.data)) {
+  if (loading) {
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ContactHeader 
-          title={!selectedItemName ? "No Contact Selected" : selectedItemName} 
+          title={!selectedItemName ? "Loading..." : selectedItemName} 
           onToggleDetails={onToggleDetails} 
         />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-center p-8">
-            <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground max-w-md">
-              Could not load contact data. The contact may have been deleted or there might be a connection issue.
-            </p>
+          <div className="flex flex-col items-center gap-4">
+            <Loader2 className="w-8 h-8 animate-spin text-teams-icon-hover" />
+            <p className="text-teams-foreground">Loading contact data...</p>
           </div>
         </div>  
       </div>
     );
   }
+  //  else if (contactData === null || !contactData?.data) {
+  //   return (
+  //     <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+  //       <ContactHeader 
+  //         title={!selectedItemName ? "No Contact Selected" : selectedItemName} 
+  //         onToggleDetails={onToggleDetails} 
+  //       />
+  //       <div className="flex-1 flex items-center justify-center">
+  //         <div className="text-center p-8">
+  //           <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+  //           <p className="text-muted-foreground max-w-md">
+  //             Could not load contact data. The contact may have been deleted or there might be a connection issue.
+  //           </p>
+  //         </div>
+  //       </div>  
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
@@ -91,10 +107,10 @@ export default function ContactView({
               <ContactLanguagesCard key="languages" data={contactData.data} />,
               <ContactLocationsCard key="locations" data={contactData.data} />
             ].filter(Boolean)}
-            {personalityInsightsData?.data && [
-              <ContactPersonalityCard key="personality" data={personalityInsightsData.data} />,
-              <ContactCommunicationCard key="communication" data={personalityInsightsData.data} />,
-              <ContactInteractionTipsCard key="interaction" data={personalityInsightsData.data} />
+            {personalityInsightsData && [
+              <ContactPersonalityCard key="personality" data={personalityInsightsData} />,
+              <ContactCommunicationCard key="communication" data={personalityInsightsData} />,
+              <ContactInteractionTipsCard key="interaction" data={personalityInsightsData} />
             ].filter(Boolean)}
             {/* Key Personnel */}
             {keyPersonnelData?.personnel && (

@@ -4,14 +4,16 @@ export interface PersonalityInsightsApiResponse {
   success: boolean;
   status_code: number;
   message: string;
-  data: {
+  data: PersonalityInsightsResponse;
+}
+
+export interface PersonalityInsightsResponse {
     id: string;
     adjectives: string[];
     communication_advice: string;
     what_to_say: string[];
     what_to_avoid: string[];
-    personality_types: string[];
-  };
+    personality_types: string[];  
 }
 
 
