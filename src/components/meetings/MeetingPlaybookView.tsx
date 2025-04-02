@@ -1,6 +1,17 @@
 import React, { useState, useRef, useEffect } from "react";
-import { GripVertical, Book, Check, X, ChevronDown, ChevronRight } from "lucide-react";
-import { PlaybookModel, PlaybookHeadingModel, HeadingQuestionModel } from "@/types/index";
+import {
+  GripVertical,
+  Book,
+  Check,
+  X,
+  ChevronDown,
+  ChevronRight,
+} from "lucide-react";
+import {
+  PlaybookModel,
+  PlaybookHeadingModel,
+  HeadingQuestionModel,
+} from "@/types/index";
 import { API_BASE_URL, GoLang_API_BASE_URL3 } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 
@@ -12,12 +23,9 @@ interface TemplateContent {
 
 interface BattleCardData {
   id: string;
-  competitorName: string;
-  competitorDomain: string;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-  templateContent: TemplateContent[];
+  compititorName: string;
+  compititorDomain: string;
+  templateContentReturnModels: TemplateContent[];
 }
 
 interface BattleCardResponse {
@@ -30,6 +38,7 @@ interface BattleCardResponse {
 interface MeetingPlaybookViewProps {
   playbook: PlaybookModel | null;
   onClose: () => void;
+  isRecording: boolean;
 }
 
 const MIN_WIDTH = 384;
@@ -38,31 +47,28 @@ const POLLING_INTERVAL = 5000; // 5 seconds
 
 // Function to format table content properly
 const formatTableContent = (content: string): string => {
-  if (!content.includes('|')) return content;
+  if (!content.includes("|")) return content;
 
   const lines = content.split(/\n|\|\s*\|/);
   const tableLines = lines
-    .map(line => line.trim())
-    .filter(line => line && !line.match(/^[-|\s]+$/))
-    .map(line => {
+    .map((line) => line.trim())
+    .filter((line) => line && !line.match(/^[-|\s]+$/))
+    .map((line) => {
       // Clean up extra spaces and pipes
-      return `| ${line.split('|')
-        .map(cell => cell.trim())
-        .filter(cell => cell)
-        .join(' | ')} |`;
+      return `| ${line
+        .split("|")
+        .map((cell) => cell.trim())
+        .filter((cell) => cell)
+        .join(" | ")} |`;
     });
 
   if (tableLines.length < 2) return content;
 
   // Insert the separator line after the header
-  const columnCount = tableLines[0].split('|').length - 2;
-  const separator = `|${' --- |'.repeat(columnCount)}`;
-  
-  return [
-    tableLines[0],
-    separator,
-    ...tableLines.slice(1)
-  ].join('\n');
+  const columnCount = tableLines[0].split("|").length - 2;
+  const separator = `|${" --- |".repeat(columnCount)}`;
+
+  return [tableLines[0], separator, ...tableLines.slice(1)].join("\n");
 };
 
 // Function to detect if content is markdown
@@ -81,12 +87,13 @@ const isMarkdown = (content: string): boolean => {
     /^---/, // Horizontal rules
   ];
 
-  return markdownPatterns.some(pattern => pattern.test(content));
+  return markdownPatterns.some((pattern) => pattern.test(content));
 };
 
 const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   playbook,
   onClose,
+  isRecording,
 }) => {
   const [width, setWidth] = useState(MIN_WIDTH);
   const [currentPlaybook, setCurrentPlaybook] = useState<PlaybookModel | null>(
@@ -102,19 +109,21 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
 
   useEffect(() => {
     if (playbook?.headings) {
-      playbook.headings.sort((a: PlaybookHeadingModel, b: PlaybookHeadingModel) => 
-        (a.showSequence || 0) - (b.showSequence || 0)
+      playbook.headings.sort(
+        (a: PlaybookHeadingModel, b: PlaybookHeadingModel) =>
+          (a.showSequence || 0) - (b.showSequence || 0)
       );
 
       // Sort questions within each heading by showSequence
       playbook.headings.forEach((heading: PlaybookHeadingModel) => {
         if (heading.questions) {
-          heading.questions.sort((a: HeadingQuestionModel, b: HeadingQuestionModel) => 
-            (a.showSequence || 0) - (b.showSequence || 0)
+          heading.questions.sort(
+            (a: HeadingQuestionModel, b: HeadingQuestionModel) =>
+              (a.showSequence || 0) - (b.showSequence || 0)
           );
         }
       });
-    }
+    } 
 
     setCurrentPlaybook(playbook);
   }, [playbook]);
@@ -126,9 +135,9 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
 
       try {
         const response = await fetch(
-          `https://4d93dee3.1pageplus.com/AF5C135E?callId=${callId}`,
+          `https://4d93dee3.1pageplus.com/92A1D4D8/${callId}`,
           {
-            method: "POST",
+            method: "GET",
             headers: {
               authToken: "7390d335-c6ac-4bba-8ee6-f3a56dec6fb4",
               "Content-Type": "application/json",
@@ -141,29 +150,23 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
         }
 
         const data = await response.json();
-        if (data && data.data) {
-          setBattleCard(data.data);
+        if (data && data) {
+          setBattleCard(data[0]);
         } else {
           setBattleCard(null);
         }
       } catch (error) {
-       // console.error("Error fetching battle card:", error);
+        // console.error("Error fetching battle card:", error);
         setBattleCard(null);
       }
     };
-
-    // Start polling for battle card
-    fetchBattleCard();
-    const battleCardInterval = setInterval(fetchBattleCard, 5000);
 
     const fetchUpdatedPlaybook = async () => {
       if (!currentPlaybook?.id) return;
 
       try {
         const response = await fetch(
-          `${GoLang_API_BASE_URL3}/BBBE1857/${
-            currentPlaybook.id
-          }/${localStorage.getItem("callId")}`,
+          `${API_BASE_URL}/78097086/${currentPlaybook.id}`,
           {
             headers: {
               authToken: localStorage.getItem("authToken") || "",
@@ -177,44 +180,56 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
         }
 
         const updatedPlaybook = await response.json();
-        
+
         // Sort headings by showSequence
-        if (updatedPlaybook.data?.headings) {
-          updatedPlaybook.data.headings.sort((a: PlaybookHeadingModel, b: PlaybookHeadingModel) => 
-            (a.showSequence || 0) - (b.showSequence || 0)
+        if (updatedPlaybook?.headings) {
+          updatedPlaybook.headings.sort(
+            (a: PlaybookHeadingModel, b: PlaybookHeadingModel) =>
+              (a.showSequence || 0) - (b.showSequence || 0)
           );
 
           // Sort questions within each heading by showSequence
-          updatedPlaybook.data.headings.forEach((heading: PlaybookHeadingModel) => {
-            if (heading.questions) {
-              heading.questions.sort((a: HeadingQuestionModel, b: HeadingQuestionModel) => 
-                (a.showSequence || 0) - (b.showSequence || 0)
-              );
+          updatedPlaybook.headings.forEach(
+            (heading: PlaybookHeadingModel) => {
+              if (heading.questions) {
+                heading.questions.sort(
+                  (a: HeadingQuestionModel, b: HeadingQuestionModel) =>
+                    (a.showSequence || 0) - (b.showSequence || 0)
+                );
+              }
             }
-          });
+          );
         }
 
-        setCurrentPlaybook(updatedPlaybook.data);
+        setCurrentPlaybook(updatedPlaybook);
       } catch (error) {
         console.error("Error fetching playbook:", error);
       }
     };
 
-    if (currentPlaybook?.id) {
+    let battleCardInterval: NodeJS.Timeout;
+    let playbookInterval: NodeJS.Timeout;
+
+    // Only start polling if recording is active
+    if (isRecording && currentPlaybook?.id) {
+      // Initial fetch
+      fetchBattleCard();
       fetchUpdatedPlaybook();
-      pollingIntervalRef.current = setInterval(
-        fetchUpdatedPlaybook,
-        POLLING_INTERVAL
-      );
+
+      // Start polling intervals
+      battleCardInterval = setInterval(fetchBattleCard, POLLING_INTERVAL);
+      playbookInterval = setInterval(fetchUpdatedPlaybook, POLLING_INTERVAL);
     }
 
     return () => {
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
+      if (battleCardInterval) {
+        clearInterval(battleCardInterval);
       }
-      clearInterval(battleCardInterval);
+      if (playbookInterval) {
+        clearInterval(playbookInterval);
+      }
     };
-  }, [currentPlaybook?.id]);
+  }, [currentPlaybook?.id, isRecording]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     isDraggingRef.current = true;
@@ -273,8 +288,6 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        
-
         {!currentPlaybook ? (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center">
             <div className="bg-card rounded-lg p-8 border border-input max-w-sm">
@@ -289,50 +302,59 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
         ) : (
           <div className="p-4 space-y-4">
             {battleCard && (
-          <div className="p-2 border-b border-input">
-            <div className="bg-card rounded-lg p-4 space-y-4">
-              <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsBattleCardExpanded(!isBattleCardExpanded)}>
-                <div className="flex items-center gap-2">
-                  {isBattleCardExpanded ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-                  <h3 className="text-lg font-semibold">{battleCard.competitorName}</h3>
+              <div className="p-2 border-b border-input">
+                <div className="bg-card rounded-lg p-4 space-y-4">
+                  <div
+                    className="flex items-center justify-between cursor-pointer"
+                    onClick={() =>
+                      setIsBattleCardExpanded(!isBattleCardExpanded)
+                    }
+                  >
+                    <div className="flex items-center gap-2">
+                      {isBattleCardExpanded ? (
+                        <ChevronDown className="w-5 h-5" />
+                      ) : (
+                        <ChevronRight className="w-5 h-5" />
+                      )}
+                      <h3 className="text-lg font-semibold">
+                        {battleCard?.compititorName}
+                      </h3>
+                    </div>
+                  </div>
+                  {isBattleCardExpanded && (
+                    <div className="space-y-2">
+                      <p>{battleCard?.compititorDomain}</p>
+
+                      {battleCard?.templateContentReturnModels &&
+                        battleCard.templateContentReturnModels.length > 0 && (
+                          <div className="mt-4 space-y-4">
+                            {battleCard.templateContentReturnModels.map((template) => (
+                              <div
+                                key={template.templateId}
+                                className="bg-muted p-3 rounded"
+                              >
+                                <h5 className="font-medium mb-2">
+                                  {template.templateName}
+                                </h5>
+                                <div className="text-sm text-muted-foreground prose prose-sm max-w-none dark:prose-invert overflow-x-auto">
+                                  {isMarkdown(template.content) ? (
+                                    <ReactMarkdown>
+                                      {formatTableContent(template.content)}
+                                    </ReactMarkdown>
+                                  ) : (
+                                    <p>{template.content}</p>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                    </div>
+                  )}
                 </div>
               </div>
-              {isBattleCardExpanded && (
-                <div className="space-y-2">
-                  <p>
-                    {battleCard.competitorDomain}
-                  </p>
+            )}
 
-                  {battleCard.templateContent &&
-                    battleCard.templateContent.length > 0 && (
-                      <div className="mt-4 space-y-4">
-                        {battleCard.templateContent.map((template) => (
-                          <div
-                            key={template.templateId}
-                            className="bg-muted p-3 rounded"
-                          >
-                            <h5 className="font-medium mb-2">
-                              {template.templateName}
-                            </h5>
-                            <div className="text-sm text-muted-foreground prose prose-sm max-w-none dark:prose-invert overflow-x-auto">
-                              {isMarkdown(template.content) ? (
-                                <ReactMarkdown>
-                                  {formatTableContent(template.content)}
-                                </ReactMarkdown>
-                              ) : (
-                                <p>{template.content}</p>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-        
             {currentPlaybook.headings?.map((heading) => (
               <div
                 key={heading.id}

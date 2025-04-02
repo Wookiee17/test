@@ -120,36 +120,49 @@ export function MeetingDetail({
               <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                 <div className="flex items-start justify-between mb-6">
                   <div>
-                    <h1 className="text-2xl font-semibold mb-2">
+                    <h1 className="text-xl font-semibold mb-2">
                       {selectedMeeting.meetingName}
                     </h1>
                     <div className="flex items-center gap-4 text-muted-foreground">
                       <div className="flex items-center gap-2">
-                        <Calendar className="w-5 h-5" />
-                        <span>{selectedMeeting.startTime}</span>
+                        <Calendar className="w-4 h-4" />
+                        <span className="text-sm">
+                          {new Date(selectedMeeting.startTime).toLocaleDateString('en-US', {
+                            weekday: 'short',
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric'
+                          })}
+                        </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Clock className="w-5 h-5" />
-                        <span>{selectedMeeting.startTime}</span>
+                        <Clock className="w-4 h-4" />
+                        <span className="text-sm">
+                          {new Date(selectedMeeting.startTime).toLocaleTimeString('en-US', {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                            hour12: true
+                          })}
+                        </span>
                       </div>
                     </div>
                   </div>
                 </div>
-                <p className="text-muted-foreground mb-6">
+                <p className="text-sm text-muted-foreground mb-6">
                   {selectedMeeting.description}
                 </p>
                 <div className="space-y-4">
-                  <h2 className="text-lg font-semibold">Agenda</h2>
+                  <h2 className="text-sm font-semibold">Agenda</h2>
                 </div>
               </div>
 
               {/* Attendees Card */}
               <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-lg font-semibold">Attendees</h2>
+                  <h2 className="text-sm font-semibold">Attendees</h2>
                   <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 text-muted-foreground" />
-                    <span className="text-muted-foreground">
+                    <Users className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">
                       {selectedMeeting.attendees.length} people
                     </span>
                   </div>
@@ -178,7 +191,7 @@ export function MeetingDetail({
             <div className="space-y-8">
               {/* Playbook Card */}
               <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                <h2 className="text-lg font-semibold mb-4">Meeting Playbook</h2>
+                <h2 className="text-sm font-semibold mb-4">Meeting Playbook</h2>
                 <div className="relative">
                   <button
                     onClick={() =>
@@ -186,15 +199,15 @@ export function MeetingDetail({
                     }
                     className="w-full flex items-center justify-between gap-2 p-3 rounded-lg bg-muted border border-input transition-colors"
                   >
-                    <span className="text-muted-foreground">
+                    <span className="text-sm text-muted-foreground">
                       {selectedPlaybook
                         ? selectedPlaybook.name
                         : "Select a playbook"}
                     </span>
                     {isPlaybookDropdownOpen ? (
-                      <ChevronUp className="w-5 h-5" />
+                      <ChevronUp className="w-4 h-4" />
                     ) : (
-                      <ChevronDown className="w-5 h-5" />
+                      <ChevronDown className="w-4 h-4" />
                     )}
                   </button>
                   {isPlaybookDropdownOpen && (
@@ -228,7 +241,7 @@ export function MeetingDetail({
 
               {/* Notes Card */}
               <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                <h2 className="text-lg font-semibold mb-4">Meeting Notes</h2>
+                <h2 className="text-sm font-semibold mb-4">Meeting Notes</h2>
                 <textarea
                   placeholder="Add your meeting notes here..."
                   className="w-full h-48 p-3 rounded-lg bg-muted border border-input text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none"
@@ -242,6 +255,7 @@ export function MeetingDetail({
         <MeetingPlaybookView
           playbook={selectedPlaybook}
           onClose={() => setShowPlaybookPanel(false)}
+          isRecording={isRecording}
         />
       )}
     </>
