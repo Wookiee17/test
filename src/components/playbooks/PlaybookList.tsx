@@ -113,7 +113,6 @@ export function PlaybookList({
                   onClick={(e) => {
                     e.stopPropagation();
                     handleEditClick(playbook);
-                    setSelectedSecondaryItem("edit");
                   }}
                   className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
                 >

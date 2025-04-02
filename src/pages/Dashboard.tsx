@@ -42,6 +42,7 @@ import {
   PlaybookResponseModel,
   BattleCardResponseModel,
   Personnel,
+  PersonalityInsightsResponse,
 } from "@/types";
 // import { useRouter } from "next/navigation";
 import {
@@ -216,7 +217,7 @@ const Dashboard = () => {
   const [contactApiResponse, setContactApiResponse] =
     useState<ContactApiResponse | null>(null);
   const [personalityInsightsApiResponse, setPersonalityInsightsApiResponse] =
-    useState<PersonalityInsightsApiResponse | null>(null);
+    useState<PersonalityInsightsResponse | null>(null);
   const [companyApiResponseB, setCompanyApiResponseB] =
     useState<CompanyApiResponseSetB | null>(null);
   const [companyApiResponseC, setCompanyApiResponseC] =
@@ -877,6 +878,7 @@ const Dashboard = () => {
       }
       if (cachedContact) {
         setContactApiResponse(cachedContact.data.contactData);
+        console.log("cachedContact.data", cachedContact.data);
         setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
       }
 
@@ -948,27 +950,38 @@ const Dashboard = () => {
           // Fetch key personnel if email is available
           let keyPersonnelResponse = null;
           if (contactData.email) {
-            const domain = contactData.email.split("@")[1];
-            const keyPersonnelResult = await fetch(
-              `${GoLang_API_BASE_URL}/EB41E1BB?x-client=saleslife`,
-              {
-                method: "POST",
-                headers: {
-                  accept: "application/json",
-                  authToken: localStorage.getItem("authToken") || "",
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                  domains: [domain],
-                }),
-              }
-            );
-
-            if (!keyPersonnelResult.ok) {
+            const domain = contactData.email?.split("@")?.[1];
+            if (!domain) {
               setContactApiResponseKeyPersonnel(null);
+              return;
             }
 
-            keyPersonnelResponse = await keyPersonnelResult.json();
+            try {
+              const keyPersonnelResult = await fetch(
+                `${GoLang_API_BASE_URL}/EB41E1BB?x-client=saleslife`,
+                {
+                  method: "POST",
+                  headers: {
+                    accept: "application/json",
+                    authToken: localStorage.getItem("authToken") || "",
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({
+                    domains: [domain],
+                  }),
+                }
+              );
+
+              if (!keyPersonnelResult.ok) {
+                setContactApiResponseKeyPersonnel(null);
+                return;
+              }
+
+              keyPersonnelResponse = await keyPersonnelResult.json();
+            } catch (error) {
+              console.error("Error fetching key personnel:", error);
+              setContactApiResponseKeyPersonnel(null);
+            }
           }
 
           // Update IndexedDB and state atomically
@@ -984,6 +997,7 @@ const Dashboard = () => {
           ]);
 
           // Update UI state with fresh data
+          console.log("personalityResponse.data", personalityResponse.data);
           setPersonalityInsightsApiResponse(personalityResponse.data);
           if (keyPersonnelResponse) {
             setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
@@ -1255,7 +1269,7 @@ const Dashboard = () => {
       };
 
       // Initial stock data fetch with 5m interval
-      const stockGraphData = await fetchStockData(tickerSymbol, '5m');
+      const stockGraphData = await fetchStockData(tickerSymbol as string, '1h');
 
       // Fetch ticker news data
       const tickerNewsData = await fetch(
@@ -1328,7 +1342,7 @@ const Dashboard = () => {
         `${API_BASE_URL}/${GetFeatureAndPermissions}`,
         {
           method: "GET",
-          headers: {
+          headers: {    
             authToken: token || "",
             "Content-Type": "application/json",
           },
@@ -1604,11 +1618,11 @@ const Dashboard = () => {
         },
         {
           meetingId: "2",
-          meetingName: "Client Presentation: ABC Corp",
-          startTime: "2025-03-14T11:30:00",
-          endTime: "2025-03-14T12:30:00",
+          meetingName: "Client Presentation: Apple",
+          startTime: "2025-04-14T11:30:00",
+          endTime: "2025-04-14T12:30:00",
           description:
-            "Product demo and solution presentation for ABC Corp's executive team",
+            "Product demo and solution presentation for Apple's executive team",
           attendees: [
             {
               attendeeId: "4",
@@ -2180,7 +2194,7 @@ const Dashboard = () => {
   };
 
   const handleEditPlaybookClick = (playbook: PlaybookModel) => {
-    setSelectedPlaybook(playbook);
+    setSelectedManagePlaybook(playbook);
     setSelectedSecondaryItem("edit");
   };
 
@@ -2203,7 +2217,7 @@ const Dashboard = () => {
       };
 
       const response = await fetch(
-        `${API_BASE_URL}/${playbook.id}/${API_ENDPOINTS.EDIT_PLAYBOOK}`,
+        `${API_BASE_URL}/${API_ENDPOINTS.EDIT_PLAYBOOK}/${playbook.id}`,
         {
           method: "PUT",
           headers: {
