@@ -21,6 +21,70 @@ interface ContactCache {
   keyPersonnel: KeyPersonnelResponse;
 }
 
+export interface YahooFinanceStockData {
+  meta: {
+    processedTime: string;
+    currency: string;
+    symbol: string;
+    exchangeName: string;
+    fullExchangeName: string;
+    instrumentType: string;
+    firstTradeDate: number;
+    regularMarketTime: number;
+    hasPrePostMarketData: boolean;
+    gmtoffset: number;
+    timezone: string;
+    exchangeTimezoneName: string;
+    regularMarketPrice: number;
+    fiftyTwoWeekHigh: number;
+    fiftyTwoWeekLow: number;
+    regularMarketDayHigh: number;
+    regularMarketDayLow: number;
+    regularMarketVolume: number;
+    longName: string;
+    shortName: string;
+    chartPreviousClose: number;
+    previousClose: number;
+    scale: number;
+    priceHint: number;
+    dataGranularity: string;
+    range: string;
+    version: string;
+    status: number;
+    copywrite: string;
+  };
+  body: {
+    [timestamp: string]: {
+      date: string;
+      date_utc: number;
+      open: number;
+      high: number;
+      low: number;
+      close: number;
+      volume: number;
+    };
+  };
+}
+
+interface YahooFinanceNewsItem {
+  title: string;
+  link: string;
+  pubDate: string;
+  source: string;
+  guid: string;
+}
+
+export interface YahooFinanceNewsData {
+  meta: {
+    ticker: string | null;
+    processedTime: string;
+    version: string;
+    status: number;
+    copywrite: string;
+  };
+  body: YahooFinanceNewsItem[];
+}
+
 interface CompanyCache {
   companyData: CompanyApiResponse;
   companyDataB: CompanyApiResponseSetB;
@@ -28,6 +92,8 @@ interface CompanyCache {
   companyDataD: CompanyApiResponseSetD;
   companyDataE: CompanyApiResponseSetE;
   keyPersonnel: KeyPersonnelResponse;
+  stockGraphData?: YahooFinanceStockData; // Stock graph data from Yahoo Finance API
+  tickerNewsData?: YahooFinanceNewsData; // Ticker news data from Yahoo Finance API
 }
 
 interface DBContact {

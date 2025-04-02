@@ -1,0 +1,142 @@
+import { YahooFinanceStockData } from "@/utils/indexedDB";
+import { DollarSign } from "lucide-react";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+interface StockGraphCardProps {
+  stockData?: YahooFinanceStockData;
+}
+
+export default function StockGraphCard({ stockData }: StockGraphCardProps) {
+  if (!stockData?.body || Object.keys(stockData.body).length === 0) {
+    return null;
+  }
+
+  const formatDate = (timestamp: number) => {
+    const date = new Date(timestamp * 1000);
+    return new Intl.DateTimeFormat('en-US', { 
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+  };
+
+  const formatTooltipDate = (timestamp: number) => {
+    const date = new Date(timestamp * 1000);
+    return new Intl.DateTimeFormat('en-US', { 
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    }).format(date);
+  };
+
+  // Convert timestamp data to chart format
+  const timestamps = Object.keys(stockData.body).map(Number).sort((a, b) => a - b);
+  const chartData = timestamps.map(timestamp => ({
+    date: formatDate(timestamp),
+    close: Number(stockData.body[timestamp].close.toFixed(2)), // Round to 2 decimal places
+    timestamp // Keep original timestamp for tooltip
+  }));
+
+  return (
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
+      <div className="flex justify-between items-center mb-3">
+        <h2 className="text-lg font-semibold flex items-center text-teams-foreground">
+          <DollarSign className="w-4 h-4 mr-2 text-teams-accent" />
+          Stock Price History
+        </h2>
+      </div>
+      <div className="space-y-4">
+        <div className="h-[400px]">
+          <ResponsiveContainer width="100%" height="100%" debounce={1}>
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis
+                dataKey="date"
+                type="category"
+                tick={(props) => {
+                  const { x, y, payload } = props;
+                  return (
+                    <g transform={`translate(${x},${y})`}>
+                      <text
+                        x={0}
+                        y={0}
+                        dy={16}
+                        textAnchor="end"
+                        transform="rotate(-45)"
+                        fill="#c8c8c8"
+                        style={{ fontSize: '11px' }}
+                      >
+                        {payload.value}
+                      </text>
+                    </g>
+                  );
+                }}
+                height={65}
+                interval={Math.ceil(chartData.length / 6)}
+                padding={{ left: 20, right: 20 }}
+                stroke="#c8c8c8"
+                allowDataOverflow={true}
+              />
+              <YAxis 
+                tick={(props) => {
+                  const { x, y, payload } = props;
+                  return (
+                    <g transform={`translate(${x},${y})`}>
+                      <text
+                        x={0}
+                        y={0}
+                        dx={-10}
+                        textAnchor="end"
+                        fill="#c8c8c8"
+                        style={{ fontSize: '11px' }}
+                      >
+                        ${Number(payload.value).toFixed(2)}
+                      </text>
+                    </g>
+                  );
+                }}
+                domain={['auto', 'auto']}
+                width={70}
+                stroke="#c8c8c8"
+              />
+              <Tooltip
+                labelFormatter={(label, payload) => {
+                  if (payload && payload[0]) {
+                    const timestamp = payload[0].payload.timestamp;
+                    return formatTooltipDate(timestamp);
+                  }
+                  return label;
+                }}
+                formatter={(value: number) => [`$${value.toFixed(2)}`, 'Price']}
+              />
+              <CartesianGrid stroke="#404040" strokeDasharray="3 3" />
+              <Line
+                type="monotone"
+                dataKey="close"
+                stroke="#6264A7"
+                strokeWidth={2}
+                dot={false}
+                name="Close Price"
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    </div>
+  );
+}

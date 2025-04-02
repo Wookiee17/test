@@ -36,10 +36,17 @@ import { ReputationAnalysisCard } from "../cards/ReputationAnalysisCard";
 import { XNewsCard } from "../cards/XNewsCard";
 import { LinkedInNewsCard } from "../cards/LinkedInNewsCard";
 import { AnnualReportSummaryCard } from "../cards/AnnualReportSummaryCard";
+import StockGraphCard from "../cards/StockGraphCard";
+import TickerNewsCard from "../cards/TickerNewsCard";
 import { Loader2, Building2 } from "lucide-react";
 import CompanyHeader from "./CompanyHeader";
+import { YahooFinanceNewsData, YahooFinanceStockData } from "@/utils/indexedDB";
+
+type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 
 interface CompanyViewProps {
+  currentInterval: Interval;
+  onIntervalChange: (interval: Interval) => void;
   onToggleDetails: () => void;
   selectedItemName: string | null;
   companyApiResponse?: CompanyApiResponse | null | undefined;
@@ -47,6 +54,8 @@ interface CompanyViewProps {
   companyApiResponseC?: CompanyApiResponseSetC | null | undefined;
   companyApiResponseD?: CompanyApiResponseSetD | null | undefined;
   companyApiResponseE?: CompanyApiResponseSetE | null | undefined;
+  stockGraphApiResponse?: YahooFinanceStockData | null | undefined;
+  tickerNewsResponse?: YahooFinanceNewsData | null | undefined;
   companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
   onAddContact?: (person: Personnel) => void;
 }
@@ -58,9 +67,13 @@ export default function CompanyView({
   companyApiResponseC,
   companyApiResponseD,
   companyApiResponseE,
+  stockGraphApiResponse,
+  tickerNewsResponse,
   companyApiResponseKeyPersonnel,
   selectedItemName,
-  onAddContact
+  onAddContact,
+  currentInterval,
+  onIntervalChange
  }: CompanyViewProps) {
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState("");
@@ -80,6 +93,8 @@ export default function CompanyView({
   const setCData = companyApiResponseC?.data;
   const setDData = companyApiResponseD?.data;
   const setEData = companyApiResponseE?.data;
+  const stockGraphData = stockGraphApiResponse;
+  const tickerNewsData = tickerNewsResponse;
   const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
 
   // Show empty state if no company is selected
@@ -298,6 +313,18 @@ export default function CompanyView({
                 <InvestorInfoCard
                   key="investor"
                   data={setDData.stock_info.investor_details}
+                />
+              ),
+              stockGraphData && (
+                <StockGraphCard
+                  key="stock-graph"
+                  stockData={stockGraphData}
+                />
+              ),
+              tickerNewsResponse && (
+                <TickerNewsCard
+                  key="ticker-news"
+                  data={tickerNewsResponse}
                 />
               ),
               setDData.stock_info && (
