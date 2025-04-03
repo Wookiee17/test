@@ -164,13 +164,12 @@ const Dashboard = () => {
 
   const fetchStockData = async (symbol: string, interval: string) => {
     const response = await fetch(
-      `https://yahoo-finance15.p.rapidapi.com/api/v1/markets/stock/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+      `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
       {
         method: "GET",
         headers: {
           accept: "application/json",
-          "x-rapidapi-key": "6dbc004074mshb60a75519f63c0dp13e131jsn0560c6970a3b",
-          "x-rapidapi-host": "yahoo-finance15.p.rapidapi.com",
+          authToken: localStorage.getItem("authToken") || "",
           "Content-Type": "application/json",
         }
       }
@@ -1252,13 +1251,12 @@ const Dashboard = () => {
 
       const fetchStockData = async (symbol: string, interval: string) => {
         const response = await fetch(
-          `https://yahoo-finance15.p.rapidapi.com/api/v1/markets/stock/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+          `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
         {
           method: "GET",
           headers: {
             accept: "application/json",
-            "x-rapidapi-key": "6dbc004074mshb60a75519f63c0dp13e131jsn0560c6970a3b",
-            "x-rapidapi-host": "yahoo-finance15.p.rapidapi.com",
+            authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           }
         }
@@ -1273,13 +1271,12 @@ const Dashboard = () => {
 
       // Fetch ticker news data
       const tickerNewsData = await fetch(
-        `https://yahoo-finance15.p.rapidapi.com/api/v1/markets/news?tickers=${tickerSymbol}`,
+        `https://bc4e9f1e.1pageplus.com/api/v2/news?symbol=${tickerSymbol}`,
         {
           method: "GET",
           headers: {
             accept: "application/json",
-            "x-rapidapi-key": "6dbc004074mshb60a75519f63c0dp13e131jsn0560c6970a3b",
-            "x-rapidapi-host": "yahoo-finance15.p.rapidapi.com",
+            authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           },
         }
