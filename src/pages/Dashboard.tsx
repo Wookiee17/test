@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import AppHeader from "@/components/AppHeader";
+import OrgChartPopup from "@/components/OrgChartPopup";
 import {
   initDB,
   getContact,
@@ -192,6 +193,8 @@ const Dashboard = () => {
     });
   };
   const [tickerNewsResponse, setTickerNewsResponse] = useState<YahooFinanceNewsData | null>();
+  const [orgChartEmbedUrl, setOrgChartEmbedUrl] = useState<string>("");
+  const [showOrgChart, setShowOrgChart] = useState(false);
   const [contactApiResponseKeyPersonnel, setContactApiResponseKeyPersonnel] =
     useState<KeyPersonnelResponse | null>();
   const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>(
@@ -1043,6 +1046,34 @@ const Dashboard = () => {
     setLoading(true);
 
     try {
+      // Fetch fresh data
+      // Extract domain from website URL
+      const domainMatch = website.match(/(?:https?:\/\/)?(?:www\.)?([^/]+)/i);
+      const domain = domainMatch ? domainMatch[1] : website;
+
+      console.log("Fetching org chart data for domain:", domain);
+      // Fetch org chart data
+      const orgChartPromise = fetch(
+        `https://bc4e9f1e.1pageplus.com/api/v2/orgchart?domain=${domain}`,
+        {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+        }
+      ).then(async (response) => {
+        if (!response.ok) {
+          console.error("Org chart HTTP error!", response);
+          throw new Error(`Org chart HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        console.log("Org chart data:", data);
+        setOrgChartEmbedUrl(data.embedUrl);
+        setShowOrgChart(true);
+        return data;
+      });
+      
       // Check IndexedDB first
       const cachedCompany = await getCompany(website);
       if (cachedCompany) {
@@ -1065,7 +1096,6 @@ const Dashboard = () => {
         }
       }
 
-      // Fetch fresh data
       // Fetch Set A
       const setAPromise = fetch(
         `${GoLang_API_BASE_URL}/AF39FD55?x-client=saleslife`,
@@ -1216,6 +1246,7 @@ const Dashboard = () => {
         companyDataD,
         keyPersonnel,
         companyDataE,
+        orgChartData,
       ] = await Promise.all([
         setAPromise,
         setBPromise,
@@ -1223,6 +1254,7 @@ const Dashboard = () => {
         setDPromise,
         setKeyPersonnelPromise,
         setEPromise,
+        orgChartPromise,
       ]);
 
       // Fetch Set F
@@ -2297,6 +2329,7 @@ const Dashboard = () => {
               selectedItemName={selectedCompany}
               onAddContact={handleAddContactFromPersonnel}
               currentInterval={currentInterval}
+              orgChartEmbedUrl={orgChartEmbedUrl}
               onIntervalChange={async (interval) => {
                 setCurrentInterval(interval);
                 if (selectedCompany && companyApiResponseD?.data?.stock_info?.ticker_info?.stock_ticker_symbols) {
@@ -2384,6 +2417,7 @@ const Dashboard = () => {
             />
             {selectedSecondaryItem === "details" && (
               <div className="flex-1 overflow-hidden">
+
                 {selectedProvider ? (
                   selectedProvider.authType === 1 ? (
                     <div className="flex justify-center items-center h-full">

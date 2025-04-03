@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import OrgChartPopup from "@/components/OrgChartPopup";
 import ChatHeader from "../ChatHeader";
 import MessageList from "../MessageList";
 import MessageInput from "../MessageInput";
@@ -45,6 +46,7 @@ import { YahooFinanceNewsData, YahooFinanceStockData } from "@/utils/indexedDB";
 type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 
 interface CompanyViewProps {
+  orgChartEmbedUrl?: string;
   currentInterval: Interval;
   onIntervalChange: (interval: Interval) => void;
   onToggleDetails: () => void;
@@ -73,9 +75,11 @@ export default function CompanyView({
   selectedItemName,
   onAddContact,
   currentInterval,
-  onIntervalChange
+  onIntervalChange,
+  orgChartEmbedUrl
  }: CompanyViewProps) {
   const [loading, setLoading] = useState(true);
+  const [showOrgChart, setShowOrgChart] = useState(false);
   const [notification, setNotification] = useState("");
 
   // Check if any data is available
@@ -189,6 +193,33 @@ export default function CompanyView({
             {/* Set B Cards */}
             {setBData?.digital_presence &&
               [
+                orgChartEmbedUrl && (
+                  <div key="org-chart" className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-lg font-semibold flex items-center">Organization Chart</h2>
+                      <div 
+                        onClick={() => setShowOrgChart(true)}
+                        className="flex items-center gap-2 text-teams-link hover:text-teams-link-hover cursor-pointer transition-colors"
+                      >
+                        <span className="text-sm text-muted-foreground mb-1">View Chart</span>
+                        <svg
+                          className="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                          />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                ),
                 <DigitalPresenceCard
                   key="digital"
                   data={setBData.digital_presence}
@@ -327,6 +358,7 @@ export default function CompanyView({
                   data={tickerNewsResponse}
                 />
               ),
+
               setDData.stock_info && (
                 <StockInfoCard
                   key="stock-info"
@@ -382,6 +414,12 @@ export default function CompanyView({
           }
         }
       `}</style>
+      {showOrgChart && orgChartEmbedUrl && (
+        <OrgChartPopup
+          embedUrl={orgChartEmbedUrl}
+          onClose={() => setShowOrgChart(false)}
+        />
+      )}
     </div>
   );
 }
