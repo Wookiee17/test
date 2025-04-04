@@ -40,7 +40,7 @@ export default function InfluencersCard({ data }: InfluencersCardProps) {
                   <div className="text-xs text-gray-500 mt-1 flex items-center gap-1">
                     Source:{' '}
                     {influencer.citations.map((citation, citationIndex) => (
-                      <React.Fragment key={citationIndex}>
+                      <span key={citationIndex}>
                         {citationIndex > 0 && ', '}
                         <a
                           href={citation}
@@ -51,7 +51,7 @@ export default function InfluencersCard({ data }: InfluencersCardProps) {
                           {new URL(citation).hostname}
                           <ExternalLink className="h-3 w-3" />
                         </a>
-                      </React.Fragment>
+                      </span>
                     ))}
                   </div>
                 )}

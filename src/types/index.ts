@@ -977,7 +977,6 @@ export interface CompanyApiResponseSetE {
     work_policy: WorkPolicy;
     recent_org_changes: RecentOrgChange[];
     annual_report_summary: AnnualReportSummary;
-    linkedin_hires: null;
     is_public: boolean;
   };
 }

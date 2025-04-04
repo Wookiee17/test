@@ -45,7 +45,7 @@ export default function StrategicPrioritiesCard({
                   <div className="text-xs text-gray-500 flex items-center gap-1">
                     Source:{' '}
                     {priority.citations.map((citation, citationIndex) => (
-                      <React.Fragment key={citationIndex}>
+                      <span key={citationIndex}>
                         {citationIndex > 0 && ', '}
                         <a
                           href={citation}
@@ -56,7 +56,7 @@ export default function StrategicPrioritiesCard({
                           {new URL(citation).hostname}
                           <ExternalLink className="h-3 w-3" />
                         </a>
-                      </React.Fragment>
+                      </span>
                     ))}
                   </div>
                 )}
