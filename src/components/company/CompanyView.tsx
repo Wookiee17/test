@@ -28,7 +28,7 @@ import StockInfoCard from "../cards/StockInfoCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
-import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, KeyPersonnelResponse, Personnel } from "@/types";
+import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, KeyPersonnelResponse, PeopleYouKnowResponse, Personnel } from "@/types";
 import { MAndACard } from "../cards/MAndACard";
 import { CommunityEventsCard } from "../cards/CommunityEventsCard";
 import { WorkPolicyCard } from "../cards/WorkPolicyCard";
@@ -39,9 +39,12 @@ import { LinkedInNewsCard } from "../cards/LinkedInNewsCard";
 import { AnnualReportSummaryCard } from "../cards/AnnualReportSummaryCard";
 import StockGraphCard from "../cards/StockGraphCard";
 import TickerNewsCard from "../cards/TickerNewsCard";
+import StrategicPrioritiesCard from "../cards/StrategicPrioritiesCard";
+import InfluencersCard from "../cards/InfluencersCard";
 import { Loader2, Building2 } from "lucide-react";
 import CompanyHeader from "./CompanyHeader";
 import { YahooFinanceNewsData, YahooFinanceStockData } from "@/utils/indexedDB";
+import PeopleYouKnowCard from "../cards/PeopleYouKnowCard";
 
 type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 
@@ -56,9 +59,11 @@ interface CompanyViewProps {
   companyApiResponseC?: CompanyApiResponseSetC | null | undefined;
   companyApiResponseD?: CompanyApiResponseSetD | null | undefined;
   companyApiResponseE?: CompanyApiResponseSetE | null | undefined;
+  companyApiResponseF?: CompanyApiResponseSetF | null | undefined;
   stockGraphApiResponse?: YahooFinanceStockData | null | undefined;
   tickerNewsResponse?: YahooFinanceNewsData | null | undefined;
   companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
+  companyApiResponsePeopleYouKnow?: PeopleYouKnowResponse | null | undefined;
   onAddContact?: (person: Personnel) => void;
 }
 
@@ -69,9 +74,11 @@ export default function CompanyView({
   companyApiResponseC,
   companyApiResponseD,
   companyApiResponseE,
+  companyApiResponseF,
   stockGraphApiResponse,
   tickerNewsResponse,
   companyApiResponseKeyPersonnel,
+  companyApiResponsePeopleYouKnow,
   selectedItemName,
   onAddContact,
   currentInterval,
@@ -100,6 +107,9 @@ export default function CompanyView({
   const stockGraphData = stockGraphApiResponse;
   const tickerNewsData = tickerNewsResponse;
   const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
+  const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
+  const setFData = companyApiResponseF?.data;
+  console.log('SetF data:', setFData);
 
   // Show empty state if no company is selected
   if (!selectedItemName) {
@@ -373,12 +383,34 @@ export default function CompanyView({
                 />
               ),
             ].filter(Boolean)}
+            {/* Set F Cards */}
+            {setFData && [
+              setFData.priority && (
+                <StrategicPrioritiesCard
+                  key="strategic-priorities"
+                  data={setFData.priority}
+                />
+              ),
+              setFData.influencers && setFData.influencers.length > 0 && setFData.influencers[0].name !=='' && (
+                <InfluencersCard
+                  key="influencers"
+                  data={setFData.influencers}
+                />
+              ),
+            ].filter(Boolean)}
             {/* Key Personnel */}
             {keyPersonnelData?.personnel && (
               <KeyPersonnelCard
                 key="personnel"
                 data={keyPersonnelData.personnel}
                 onAddContact={onAddContact}
+              />
+            )}
+            {/* People You Know */}
+            {peopleYouKnowData?.contacts && (
+              <PeopleYouKnowCard
+                key="people-you-know"
+                data={peopleYouKnowData.contacts}
               />
             )}
           </Masonry>

@@ -1,0 +1,96 @@
+import React from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ExternalLink, Loader2 } from "lucide-react";
+
+interface StrategicPrioritiesCardProps {
+  data:
+    | {
+        strategic_priority: Array<{
+          name: string;
+          description: string;
+          citations: string[];
+        }>;
+        growth_areas: string[];
+        financial_goals: string[];
+      }
+    | null
+    | undefined;
+}
+
+export default function StrategicPrioritiesCard({
+  data,
+}: StrategicPrioritiesCardProps) {
+  if (!data) {
+    return (
+      <Card className="w-full h-[300px] flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </Card>
+    );
+  }
+
+  return (
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+        Strategic Priorities & Growth
+      </h2>
+      <div className="space-y-4">
+        {data.strategic_priority.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="font-semibold text-lg">Strategic Priorities</h3>
+            {data.strategic_priority.map((priority, index) => (
+              <div key={index} className="space-y-1">
+                <h4 className="font-medium">{priority.name}</h4>
+                <p className="text-sm text-teams-foreground">{priority.description}</p>
+                {priority.citations.length > 0 && (
+                  <div className="text-xs text-gray-500 flex items-center gap-1">
+                    Source:{' '}
+                    {priority.citations.map((citation, citationIndex) => (
+                      <span key={citationIndex}>
+                        {citationIndex > 0 && ', '}
+                        <a
+                          href={citation}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teams-link hover:text-teams-link-hover inline-flex items-center gap-0.5"
+                        >
+                          {new URL(citation).hostname}
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {data.growth_areas.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="font-semibold text-lg">Growth Areas</h3>
+            <ul className="list-disc list-inside space-y-1">
+              {data.growth_areas.map((area, index) => (
+                <li key={index} className="text-sm">
+                  {area}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {data.financial_goals.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="font-semibold text-lg">Financial Goals</h3>
+            <ul className="list-disc list-inside space-y-1">
+              {data.financial_goals.map((goal, index) => (
+                <li key={index} className="text-sm">
+                  {goal}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -624,6 +624,7 @@ export interface CompanyData {
   workforce_overview: WorkforceOverview;
   achievements_recognition: Achievement[];
   financial_overview: FinancialOverview;
+  stock_symbol: string | null;
   is_public: boolean;
 }
 
@@ -682,8 +683,9 @@ export interface Blog {
 }
 
 export interface MediaUpdate {
-  press_releases: unknown[]; // Adjust if structure is known
+  press_releases: Blog[]; // Adjust if structure is known
   blogs: Blog[];
+  news_letters: Blog[];
 }
 
 export interface Technographics {
@@ -902,6 +904,15 @@ export interface KeyPersonnelResponse {
   };
 }
 
+export interface PeopleYouKnowResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    contacts: Personnel[];
+  };
+}
+
 export interface CompanyApiResponseSetD {
   success: boolean;
   status_code: number;
@@ -977,7 +988,33 @@ export interface CompanyApiResponseSetE {
     work_policy: WorkPolicy;
     recent_org_changes: RecentOrgChange[];
     annual_report_summary: AnnualReportSummary;
-    linkedin_hires: null;
+    is_public: boolean;
+  };
+}
+
+// Set F Response Data
+export interface CompanyApiResponseSetF {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    id: string;
+    priority: {
+      strategic_priority: Array<{
+        name: string;
+        description: string;
+        citations: string[];
+      }>;
+      growth_areas: string[];
+      financial_goals: string[];
+    };
+    revenue_sources: null;
+    influencers: Array<{
+      name: string;
+      role: string;
+      influence: string;
+      citations: string[];
+    }>;
     is_public: boolean;
   };
 }

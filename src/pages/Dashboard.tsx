@@ -37,6 +37,7 @@ import {
   MeetingModel,
   KeyPersonnelResponse,
   CompanyApiResponseSetE,
+  CompanyApiResponseSetF,
   Contact,
   ContactApiResponse,
   PersonalityInsightsApiResponse,
@@ -44,6 +45,7 @@ import {
   BattleCardResponseModel,
   Personnel,
   PersonalityInsightsResponse,
+  PeopleYouKnowResponse,
 } from "@/types";
 // import { useRouter } from "next/navigation";
 import {
@@ -160,8 +162,13 @@ const Dashboard = () => {
   >([]);
   const [companyApiResponseKeyPersonnel, setCompanyApiResponseKeyPersonnel] =
     useState<KeyPersonnelResponse | null>();
-  const [stockGraphApiResponse, setStockGraphApiResponse] = useState<YahooFinanceStockData | null>();
-  const [currentInterval, setCurrentInterval] = useState<'5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo'>('5m');
+  const [companyApiResponsePeopleYouKnow, setCompanyApiResponsePeopleYouKnow] =
+    useState<PeopleYouKnowResponse | null>();
+  const [stockGraphApiResponse, setStockGraphApiResponse] =
+    useState<YahooFinanceStockData | null>();
+  const [currentInterval, setCurrentInterval] = useState<
+    "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo"
+  >("5m");
 
   const fetchStockData = async (symbol: string, interval: string) => {
     const response = await fetch(
@@ -172,11 +179,13 @@ const Dashboard = () => {
           accept: "application/json",
           authToken: localStorage.getItem("authToken") || "",
           "Content-Type": "application/json",
-        }
+        },
       }
     );
     if (!response.ok)
-      throw new Error(`Stock graph data HTTP error! status: ${response.status}`);
+      throw new Error(
+        `Stock graph data HTTP error! status: ${response.status}`
+      );
     return await response.json();
   };
 
@@ -187,12 +196,15 @@ const Dashboard = () => {
       companyDataC: companyApiResponseC,
       companyDataD: companyApiResponseD,
       companyDataE: companyApiResponseE,
+      companyDataF: companyApiResponseF,
       stockGraphData: graphData,
       tickerNewsData: tickerNewsResponse,
-      keyPersonnel: companyApiResponseKeyPersonnel
+      keyPersonnel: companyApiResponseKeyPersonnel,
+      peopleYouKnow: companyApiResponsePeopleYouKnow,
     });
   };
-  const [tickerNewsResponse, setTickerNewsResponse] = useState<YahooFinanceNewsData | null>();
+  const [tickerNewsResponse, setTickerNewsResponse] =
+    useState<YahooFinanceNewsData | null>();
   const [orgChartEmbedUrl, setOrgChartEmbedUrl] = useState<string>("");
   const [showOrgChart, setShowOrgChart] = useState(false);
   const [contactApiResponseKeyPersonnel, setContactApiResponseKeyPersonnel] =
@@ -227,7 +239,9 @@ const Dashboard = () => {
   const [companyApiResponseD, setCompanyApiResponseD] =
     useState<CompanyApiResponseSetD | null>(null);
   const [companyApiResponseE, setCompanyApiResponseE] =
-    useState<CompanyApiResponseSetE | null>(null);
+    useState<CompanyApiResponseSetE | null>();
+  const [companyApiResponseF, setCompanyApiResponseF] =
+    useState<CompanyApiResponseSetF | null>();
   const [showLogout, setShowLogout] = useState(false);
   const [notification, setNotification] = useState<{
     message: string;
@@ -929,13 +943,15 @@ const Dashboard = () => {
               message: errorMessage,
               type: "error",
             });
-            
+
             // If we have cached data, restore it after indicating error
             if (cachedContact) {
               console.log("Restoring cached contact data");
               setTimeout(() => {
                 setContactApiResponse(cachedContact.data.contactData);
-                setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
+                setPersonalityInsightsApiResponse(
+                  cachedContact.data.personalityData
+                );
               }, 0);
             }
             return;
@@ -1092,14 +1108,14 @@ const Dashboard = () => {
         setShowOrgChart(true);
         return data;
       });
-      
+
       // Check IndexedDB first
       const cachedCompany = await getCompany(website);
       if (cachedCompany) {
         const now = Date.now();
         const cacheAge = now - cachedCompany.timestamp;
         const oneHour = 60 * 60 * 1000;
-
+        console.log("Cache age:", cacheAge);
         // If cache is less than 1 hour old, use it
         if (cacheAge < oneHour) {
           setCompanyApiResponse(cachedCompany.data.companyData);
@@ -1107,7 +1123,13 @@ const Dashboard = () => {
           setCompanyApiResponseC(cachedCompany.data.companyDataC);
           setCompanyApiResponseD(cachedCompany.data.companyDataD);
           setCompanyApiResponseE(cachedCompany.data.companyDataE);
+          console.log(
+            "cachedCompany.data.companyDataF",
+            cachedCompany.data.companyDataF
+          );
+          setCompanyApiResponseF(cachedCompany.data.companyDataF);
           setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
+          setCompanyApiResponsePeopleYouKnow(cachedCompany.data.peopleYouKnow);
           setStockGraphApiResponse(cachedCompany.data.stockGraphData);
           setTickerNewsResponse(cachedCompany.data.tickerNewsData);
           setLoading(false);
@@ -1227,9 +1249,35 @@ const Dashboard = () => {
         }
       ).then(async (response) => {
         if (!response.ok)
-          throw new Error(`Set D HTTP error! status: ${response.status}`);
+          throw new Error(
+            `Key Personnel HTTP error! status: ${response.status}`
+          );
         const data = await response.json();
         setCompanyApiResponseKeyPersonnel(data);
+        return data;
+      });
+
+      // Fetch People you know api
+      const setPeopleYouKnowPromise = fetch(
+        `${GoLang_API_BASE_URL}/43EDAF7F?domain=${domain}&x-client=saleslife`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            domains: [website],
+          }),
+        }
+      ).then(async (response) => {
+        if (!response.ok)
+          throw new Error(
+            `People You Know HTTP error! status: ${response.status}`
+          );
+        const data = await response.json();
+        setCompanyApiResponsePeopleYouKnow(data);
         return data;
       });
 
@@ -1257,29 +1305,9 @@ const Dashboard = () => {
         return data;
       });
 
-      // Wait for company data API call to complete
-      const [
-        companyData,
-        companyDataB,
-        companyDataC,
-        companyDataD,
-        keyPersonnel,
-        companyDataE,
-        orgChartData,
-      ] = await Promise.all([
-        setAPromise,
-        setBPromise,
-        setCPromise,
-        setDPromise,
-        setKeyPersonnelPromise,
-        setEPromise,
-        orgChartPromise,
-      ]);
-
       // Fetch Set F
-      console.log(companyApiResponse);
       const setFPromise = fetch(
-        `${GoLang_API_BASE_URL}/${companyApiResponse?.data?.id}/E599E491?x-client=saleslife`,
+        `${GoLang_API_BASE_URL}/F2FCBFFE?x-client=saleslife`,
         {
           method: "POST",
           headers: {
@@ -1287,60 +1315,111 @@ const Dashboard = () => {
             authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           },
+          body: JSON.stringify({
+            domain: website,
+            is_email_domain: true,
+            real_time: true,
+          }),
         }
       ).then(async (response) => {
         if (!response.ok)
-          console.error("Set F HTTP error! status: " + response.status);
+          throw new Error(`Set F HTTP error! status: ${response.status}`);
+        const data = await response.json();
+        setCompanyApiResponseF(data);
+        return data;
       });
-      // Wait for Set D and F responses before proceeding
-      const [setDResponse, setFResponse] = await Promise.all([setDPromise, setFPromise]);
+
+       // Get the ticker symbol from Set A response
+       console.log("about to call ticker");
+       const tickerSymbol = companyApiResponse.data.stock_symbol;
+console.log("tickerSymbol", tickerSymbol);
+       const fetchStockData = async (symbol: string, interval: string) => {
+         const response = await fetch(
+           `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+           {
+             method: "GET",
+             headers: {
+               accept: "application/json",
+               authToken: localStorage.getItem("authToken") || "",
+               "Content-Type": "application/json",
+             },
+           }
+         );
+         if (!response.ok)
+           throw new Error(
+             `Stock graph data HTTP error! status: ${response.status}`
+           );
+         return await response.json();
+       };
+ 
+       let stockGraphData = null;
+       let tickerNewsData = null;
+ 
+       // Only fetch stock and news data if we have a ticker symbol
+       if (tickerSymbol) {
+         console.log("Fetching data for ticker:", tickerSymbol);
+         
+         // Fetch stock data
+         stockGraphData = await fetchStockData(tickerSymbol, "1h");
+ 
+         // Fetch ticker news data
+         try {
+           const newsResponse = await fetch(
+             `https://bc4e9f1e.1pageplus.com/api/v2/news?symbol=${tickerSymbol}`,
+             {
+               method: "GET",
+               headers: {
+                 accept: "application/json",
+                 authToken: localStorage.getItem("authToken") || "",
+                 "Content-Type": "application/json",
+               },
+             }
+           );
+           
+           if (!newsResponse.ok) {
+             throw new Error(`Ticker news data HTTP error! status: ${newsResponse.status}`);
+           }
+           
+           tickerNewsData = await newsResponse.json();
+         } catch (error) {
+           console.error("Error fetching ticker news:", error);
+           // Don't throw here, allow the app to continue even if news fetch fails
+         }
+       } else {
+         console.log("No ticker symbol available, skipping stock and news data fetch");
+       }
+ 
+       // Update state with stock data
+       setStockGraphApiResponse(stockGraphData);
+       setTickerNewsResponse(tickerNewsData);
+       setCurrentInterval("5m");
+
+      // Wait for company data API calls to complete
+      const [
+        companyData,
+        companyDataB,
+        companyDataC,
+        companyDataD,
+        keyPersonnel,
+        peopleYouKnow,
+        companyDataE,
+        companyDataF,
+        orgChartData,
+      ] = await Promise.all([
+        setAPromise,
+        setBPromise,
+        setCPromise,
+        setDPromise,
+        setKeyPersonnelPromise,
+        setPeopleYouKnowPromise,
+        setEPromise,
+        setFPromise,
+        orgChartPromise,
+      ]);
 
       console.log("ticker about to call");
 
-      // Get the ticker symbol from Set D response
-      const tickerSymbol = Object.values(setDResponse.data.stock_info.ticker_info.stock_ticker_symbols)[0];
-
-      const fetchStockData = async (symbol: string, interval: string) => {
-        const response = await fetch(
-          `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
-        {
-          method: "GET",
-          headers: {
-            accept: "application/json",
-            authToken: localStorage.getItem("authToken") || "",
-            "Content-Type": "application/json",
-          }
-        }
-        );
-        if (!response.ok)
-          throw new Error(`Stock graph data HTTP error! status: ${response.status}`);
-        return await response.json();
-      };
-
-      // Initial stock data fetch with 5m interval
-      const stockGraphData = await fetchStockData(tickerSymbol as string, '1h');
-
-      // Fetch ticker news data
-      const tickerNewsData = await fetch(
-        `https://bc4e9f1e.1pageplus.com/api/v2/news?symbol=${tickerSymbol}`,
-        {
-          method: "GET",
-          headers: {
-            accept: "application/json",
-            authToken: localStorage.getItem("authToken") || "",
-            "Content-Type": "application/json",
-          },
-        }
-      ).then(async (response) => {
-        if (!response.ok)
-          throw new Error(`Ticker news data HTTP error! status: ${response.status}`);
-        return await response.json();
-      });
-
-      // Update state with stock data
-      setStockGraphApiResponse(stockGraphData);
-      setTickerNewsResponse(tickerNewsData);
-      setCurrentInterval('5m');
+     
 
       // Save to IndexedDB
       const saveData = async (graphData: YahooFinanceStockData) => {
@@ -1348,11 +1427,13 @@ const Dashboard = () => {
           companyData,
           companyDataB,
           companyDataC,
-          companyDataD: setDResponse,
+          companyDataD,
           companyDataE,
+          companyDataF,
           stockGraphData: graphData,
           tickerNewsData,
-          keyPersonnel
+          keyPersonnel,
+          peopleYouKnow,
         });
       };
 
@@ -1390,7 +1471,7 @@ const Dashboard = () => {
         `${API_BASE_URL}/${GetFeatureAndPermissions}`,
         {
           method: "GET",
-          headers: {    
+          headers: {
             authToken: token || "",
             "Content-Type": "application/json",
           },
@@ -2029,7 +2110,8 @@ const Dashboard = () => {
             compititorName: battleCardData.competitorName,
             compititorDomain: battleCardData.competitorDomain,
             showSequence: battleCardData.showSequence,
-            templateContentReturnModels: battleCardData.templateContentReturnModels,
+            templateContentReturnModels:
+              battleCardData.templateContentReturnModels,
           }),
         }
       );
@@ -2037,7 +2119,7 @@ const Dashboard = () => {
       if (!response.ok) {
         throw new Error("Failed to create battle card");
       }
-    //  const data = await response.json();
+      //  const data = await response.json();
       fetchManageBattleCards();
       setSelectedSecondaryItem(null);
     } catch (error) {
@@ -2139,8 +2221,7 @@ const Dashboard = () => {
   const handleUpdateManageBattleCard = async (updatedCard: BattleCardModel) => {
     try {
       const response = await fetch(
-        `${API_BASE_URL}/${
-          API_ENDPOINTS.EDIT_BATTLE_CARD}/${updatedCard.id}`,
+        `${API_BASE_URL}/${API_ENDPOINTS.EDIT_BATTLE_CARD}/${updatedCard.id}`,
         {
           method: "PUT",
           headers: {
@@ -2151,7 +2232,8 @@ const Dashboard = () => {
             compititorName: updatedCard.compititorName,
             compititorDomain: updatedCard.compititorDomain,
             showSequence: updatedCard.showSequence,
-            templateContentReturnModels: updatedCard.templateContentReturnModels,
+            templateContentReturnModels:
+              updatedCard.templateContentReturnModels,
           }),
         }
       );
@@ -2342,7 +2424,9 @@ const Dashboard = () => {
               companyApiResponseC={companyApiResponseC}
               companyApiResponseD={companyApiResponseD}
               companyApiResponseE={companyApiResponseE}
+              companyApiResponseF={companyApiResponseF}
               companyApiResponseKeyPersonnel={companyApiResponseKeyPersonnel}
+              companyApiResponsePeopleYouKnow={companyApiResponsePeopleYouKnow}
               stockGraphApiResponse={stockGraphApiResponse}
               tickerNewsResponse={tickerNewsResponse}
               selectedItemName={selectedCompany}
@@ -2351,8 +2435,11 @@ const Dashboard = () => {
               orgChartEmbedUrl={orgChartEmbedUrl}
               onIntervalChange={async (interval) => {
                 setCurrentInterval(interval);
-                if (selectedCompany && companyApiResponseD?.data?.stock_info?.ticker_info?.stock_ticker_symbols) {
-                  const symbol = Object.values(companyApiResponseD.data.stock_info.ticker_info.stock_ticker_symbols)[0] as string;
+                if (
+                  selectedCompany &&
+                  companyApiResponse?.data?.stock_symbol
+                ) {
+                  const symbol = companyApiResponse?.data?.stock_symbol;
                   const newData = await fetchStockData(symbol, interval);
                   setStockGraphApiResponse(newData);
                   await saveData(newData);
@@ -2437,7 +2524,6 @@ const Dashboard = () => {
             />
             {selectedSecondaryItem === "details" && (
               <div className="flex-1 overflow-hidden">
-
                 {selectedProvider ? (
                   selectedProvider.authType === 1 ? (
                     <div className="flex justify-center items-center h-full">
