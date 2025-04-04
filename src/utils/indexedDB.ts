@@ -13,7 +13,8 @@ import {
   CompanyApiResponseSetD,
   CompanyApiResponseSetE,
   CompanyApiResponseSetF,
-  KeyPersonnelResponse
+  KeyPersonnelResponse,
+  PeopleYouKnowResponse
 } from '@/types';
 
 interface ContactCache {
@@ -94,6 +95,7 @@ interface CompanyCache {
   companyDataE: CompanyApiResponseSetE;
   companyDataF: CompanyApiResponseSetF;
   keyPersonnel: KeyPersonnelResponse;
+  peopleYouKnow: PeopleYouKnowResponse;
   stockGraphData?: YahooFinanceStockData; // Stock graph data from Yahoo Finance API
   tickerNewsData?: YahooFinanceNewsData; // Ticker news data from Yahoo Finance API
 }

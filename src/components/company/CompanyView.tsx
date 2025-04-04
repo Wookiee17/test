@@ -28,7 +28,7 @@ import StockInfoCard from "../cards/StockInfoCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
-import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, KeyPersonnelResponse, Personnel } from "@/types";
+import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, KeyPersonnelResponse, PeopleYouKnowResponse, Personnel } from "@/types";
 import { MAndACard } from "../cards/MAndACard";
 import { CommunityEventsCard } from "../cards/CommunityEventsCard";
 import { WorkPolicyCard } from "../cards/WorkPolicyCard";
@@ -44,6 +44,7 @@ import InfluencersCard from "../cards/InfluencersCard";
 import { Loader2, Building2 } from "lucide-react";
 import CompanyHeader from "./CompanyHeader";
 import { YahooFinanceNewsData, YahooFinanceStockData } from "@/utils/indexedDB";
+import PeopleYouKnowCard from "../cards/PeopleYouKnowCard";
 
 type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 
@@ -62,6 +63,7 @@ interface CompanyViewProps {
   stockGraphApiResponse?: YahooFinanceStockData | null | undefined;
   tickerNewsResponse?: YahooFinanceNewsData | null | undefined;
   companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
+  companyApiResponsePeopleYouKnow?: PeopleYouKnowResponse | null | undefined;
   onAddContact?: (person: Personnel) => void;
 }
 
@@ -76,6 +78,7 @@ export default function CompanyView({
   stockGraphApiResponse,
   tickerNewsResponse,
   companyApiResponseKeyPersonnel,
+  companyApiResponsePeopleYouKnow,
   selectedItemName,
   onAddContact,
   currentInterval,
@@ -104,6 +107,7 @@ export default function CompanyView({
   const stockGraphData = stockGraphApiResponse;
   const tickerNewsData = tickerNewsResponse;
   const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
+  const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
   const setFData = companyApiResponseF?.data;
   console.log('SetF data:', setFData);
 
@@ -387,7 +391,7 @@ export default function CompanyView({
                   data={setFData.priority}
                 />
               ),
-              setFData.influencers && setFData.influencers.length > 0 && (
+              setFData.influencers && setFData.influencers.length > 0 && setFData.influencers[0].name !=='' && (
                 <InfluencersCard
                   key="influencers"
                   data={setFData.influencers}
@@ -400,6 +404,13 @@ export default function CompanyView({
                 key="personnel"
                 data={keyPersonnelData.personnel}
                 onAddContact={onAddContact}
+              />
+            )}
+            {/* People You Know */}
+            {peopleYouKnowData?.contacts && (
+              <PeopleYouKnowCard
+                key="people-you-know"
+                data={peopleYouKnowData.contacts}
               />
             )}
           </Masonry>

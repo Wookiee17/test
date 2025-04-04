@@ -624,6 +624,7 @@ export interface CompanyData {
   workforce_overview: WorkforceOverview;
   achievements_recognition: Achievement[];
   financial_overview: FinancialOverview;
+  stock_symbol: string | null;
   is_public: boolean;
 }
 
@@ -682,8 +683,9 @@ export interface Blog {
 }
 
 export interface MediaUpdate {
-  press_releases: unknown[]; // Adjust if structure is known
+  press_releases: Blog[]; // Adjust if structure is known
   blogs: Blog[];
+  news_letters: Blog[];
 }
 
 export interface Technographics {
@@ -899,6 +901,15 @@ export interface KeyPersonnelResponse {
   message: string;
   data: {
     personnel: Personnel[];
+  };
+}
+
+export interface PeopleYouKnowResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    contacts: Personnel[];
   };
 }
 
