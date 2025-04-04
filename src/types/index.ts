@@ -982,3 +982,30 @@ export interface CompanyApiResponseSetE {
   };
 }
 
+// Set F Response Data
+export interface CompanyApiResponseSetF {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    id: string;
+    priority: {
+      strategic_priority: Array<{
+        name: string;
+        description: string;
+        citations: string[];
+      }>;
+      growth_areas: string[];
+      financial_goals: string[];
+    };
+    revenue_sources: null;
+    influencers: Array<{
+      name: string;
+      role: string;
+      influence: string;
+      citations: string[];
+    }>;
+    is_public: boolean;
+  };
+}
+

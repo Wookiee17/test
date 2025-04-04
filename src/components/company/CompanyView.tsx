@@ -28,7 +28,7 @@ import StockInfoCard from "../cards/StockInfoCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
-import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, KeyPersonnelResponse, Personnel } from "@/types";
+import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, KeyPersonnelResponse, Personnel } from "@/types";
 import { MAndACard } from "../cards/MAndACard";
 import { CommunityEventsCard } from "../cards/CommunityEventsCard";
 import { WorkPolicyCard } from "../cards/WorkPolicyCard";
@@ -39,6 +39,8 @@ import { LinkedInNewsCard } from "../cards/LinkedInNewsCard";
 import { AnnualReportSummaryCard } from "../cards/AnnualReportSummaryCard";
 import StockGraphCard from "../cards/StockGraphCard";
 import TickerNewsCard from "../cards/TickerNewsCard";
+import StrategicPrioritiesCard from "../cards/StrategicPrioritiesCard";
+import InfluencersCard from "../cards/InfluencersCard";
 import { Loader2, Building2 } from "lucide-react";
 import CompanyHeader from "./CompanyHeader";
 import { YahooFinanceNewsData, YahooFinanceStockData } from "@/utils/indexedDB";
@@ -56,6 +58,7 @@ interface CompanyViewProps {
   companyApiResponseC?: CompanyApiResponseSetC | null | undefined;
   companyApiResponseD?: CompanyApiResponseSetD | null | undefined;
   companyApiResponseE?: CompanyApiResponseSetE | null | undefined;
+  companyApiResponseF?: CompanyApiResponseSetF | null | undefined;
   stockGraphApiResponse?: YahooFinanceStockData | null | undefined;
   tickerNewsResponse?: YahooFinanceNewsData | null | undefined;
   companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
@@ -69,6 +72,7 @@ export default function CompanyView({
   companyApiResponseC,
   companyApiResponseD,
   companyApiResponseE,
+  companyApiResponseF,
   stockGraphApiResponse,
   tickerNewsResponse,
   companyApiResponseKeyPersonnel,
@@ -100,6 +104,8 @@ export default function CompanyView({
   const stockGraphData = stockGraphApiResponse;
   const tickerNewsData = tickerNewsResponse;
   const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
+  const setFData = companyApiResponseF?.data;
+  console.log('SetF data:', setFData);
 
   // Show empty state if no company is selected
   if (!selectedItemName) {
@@ -370,6 +376,21 @@ export default function CompanyView({
                 <CorporateInfoCard
                   key="corporate-info"
                   data={setDData.corporate_info}
+                />
+              ),
+            ].filter(Boolean)}
+            {/* Set F Cards */}
+            {setFData && [
+              setFData.priority && (
+                <StrategicPrioritiesCard
+                  key="strategic-priorities"
+                  data={setFData.priority}
+                />
+              ),
+              setFData.influencers && setFData.influencers.length > 0 && (
+                <InfluencersCard
+                  key="influencers"
+                  data={setFData.influencers}
                 />
               ),
             ].filter(Boolean)}

@@ -37,6 +37,7 @@ import {
   MeetingModel,
   KeyPersonnelResponse,
   CompanyApiResponseSetE,
+  CompanyApiResponseSetF,
   Contact,
   ContactApiResponse,
   PersonalityInsightsApiResponse,
@@ -187,6 +188,7 @@ const Dashboard = () => {
       companyDataC: companyApiResponseC,
       companyDataD: companyApiResponseD,
       companyDataE: companyApiResponseE,
+      companyDataF: companyApiResponseF,
       stockGraphData: graphData,
       tickerNewsData: tickerNewsResponse,
       keyPersonnel: companyApiResponseKeyPersonnel
@@ -227,7 +229,9 @@ const Dashboard = () => {
   const [companyApiResponseD, setCompanyApiResponseD] =
     useState<CompanyApiResponseSetD | null>(null);
   const [companyApiResponseE, setCompanyApiResponseE] =
-    useState<CompanyApiResponseSetE | null>(null);
+    useState<CompanyApiResponseSetE | null>();
+  const [companyApiResponseF, setCompanyApiResponseF] =
+    useState<CompanyApiResponseSetF | null>();
   const [showLogout, setShowLogout] = useState(false);
   const [notification, setNotification] = useState<{
     message: string;
@@ -1099,7 +1103,7 @@ const Dashboard = () => {
         const now = Date.now();
         const cacheAge = now - cachedCompany.timestamp;
         const oneHour = 60 * 60 * 1000;
-
+console.log("Cache age:", cacheAge);
         // If cache is less than 1 hour old, use it
         if (cacheAge < oneHour) {
           setCompanyApiResponse(cachedCompany.data.companyData);
@@ -1107,6 +1111,8 @@ const Dashboard = () => {
           setCompanyApiResponseC(cachedCompany.data.companyDataC);
           setCompanyApiResponseD(cachedCompany.data.companyDataD);
           setCompanyApiResponseE(cachedCompany.data.companyDataE);
+          console.log("cachedCompany.data.companyDataF", cachedCompany.data.companyDataF);
+          setCompanyApiResponseF(cachedCompany.data.companyDataF);
           setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
           setStockGraphApiResponse(cachedCompany.data.stockGraphData);
           setTickerNewsResponse(cachedCompany.data.tickerNewsData);
@@ -1227,7 +1233,7 @@ const Dashboard = () => {
         }
       ).then(async (response) => {
         if (!response.ok)
-          throw new Error(`Set D HTTP error! status: ${response.status}`);
+          throw new Error(`Key Personnel HTTP error! status: ${response.status}`);
         const data = await response.json();
         setCompanyApiResponseKeyPersonnel(data);
         return data;
@@ -1257,7 +1263,31 @@ const Dashboard = () => {
         return data;
       });
 
-      // Wait for company data API call to complete
+      // Fetch Set F
+      const setFPromise = fetch(
+        `${GoLang_API_BASE_URL}/F2FCBFFE?x-client=saleslife`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            domain: website,
+            is_email_domain: true,
+            real_time: true,
+          }),
+        }
+      ).then(async (response) => {
+        if (!response.ok)
+          throw new Error(`Set F HTTP error! status: ${response.status}`);
+        const data = await response.json();
+        setCompanyApiResponseF(data);
+        return data;
+      });
+
+      // Wait for company data API calls to complete
       const [
         companyData,
         companyDataB,
@@ -1265,6 +1295,7 @@ const Dashboard = () => {
         companyDataD,
         keyPersonnel,
         companyDataE,
+        companyDataF,
         orgChartData,
       ] = await Promise.all([
         setAPromise,
@@ -1273,32 +1304,14 @@ const Dashboard = () => {
         setDPromise,
         setKeyPersonnelPromise,
         setEPromise,
+        setFPromise,
         orgChartPromise,
       ]);
-
-      // Fetch Set F
-      console.log(companyApiResponse);
-      const setFPromise = fetch(
-        `${GoLang_API_BASE_URL}/${companyApiResponse?.data?.id}/E599E491?x-client=saleslife`,
-        {
-          method: "POST",
-          headers: {
-            accept: "application/json",
-            authToken: localStorage.getItem("authToken") || "",
-            "Content-Type": "application/json",
-          },
-        }
-      ).then(async (response) => {
-        if (!response.ok)
-          console.error("Set F HTTP error! status: " + response.status);
-      });
-      // Wait for Set D and F responses before proceeding
-      const [setDResponse, setFResponse] = await Promise.all([setDPromise, setFPromise]);
 
       console.log("ticker about to call");
 
       // Get the ticker symbol from Set D response
-      const tickerSymbol = Object.values(setDResponse.data.stock_info.ticker_info.stock_ticker_symbols)[0];
+      const tickerSymbol = Object.values(companyDataD.data.stock_info.ticker_info.stock_ticker_symbols)[0];
 
       const fetchStockData = async (symbol: string, interval: string) => {
         const response = await fetch(
@@ -1348,8 +1361,9 @@ const Dashboard = () => {
           companyData,
           companyDataB,
           companyDataC,
-          companyDataD: setDResponse,
+          companyDataD,
           companyDataE,
+          companyDataF,
           stockGraphData: graphData,
           tickerNewsData,
           keyPersonnel
@@ -2342,6 +2356,7 @@ const Dashboard = () => {
               companyApiResponseC={companyApiResponseC}
               companyApiResponseD={companyApiResponseD}
               companyApiResponseE={companyApiResponseE}
+              companyApiResponseF={companyApiResponseF}
               companyApiResponseKeyPersonnel={companyApiResponseKeyPersonnel}
               stockGraphApiResponse={stockGraphApiResponse}
               tickerNewsResponse={tickerNewsResponse}
