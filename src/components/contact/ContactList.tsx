@@ -27,6 +27,7 @@ type SecondaryNavProps = {
   selectedSecondaryItem: string | null;
   onAddContact?: (contact: Omit<Contact, 'id'>) => void;
   refreshContacts?: () => Promise<void>;
+  setSelectedSecondaryItem: (item: string | null) => void;
 };
 
 export default function ContactList({
@@ -35,7 +36,8 @@ export default function ContactList({
   handleGroupClick,
   contacts,
   onAddContact,
-  refreshContacts
+  refreshContacts,
+  setSelectedSecondaryItem
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -545,6 +547,8 @@ export default function ContactList({
 
                     setShowDeleteConfirm(false);
                     setSelectedContactForAction(null);
+                    handleGroupClick(''); // Clear selected contact
+                    setSelectedSecondaryItem(null); // Clear selected secondary item
                     if (refreshContacts) await refreshContacts();
                   } catch (err) {
                     setError(err instanceof Error ? err.message : 'An error occurred');
