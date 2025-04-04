@@ -31,21 +31,52 @@ export default function ContactView({
   contactApiResponseKeyPersonnel,
   onAddContact
  }: ContactViewProps) {
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState("");
 
   useEffect(() => {
-    // Keep loading true if contactData is undefined (initial load or fetching)
-    // Set to false if we have data or explicit null (error)
-    setLoading(contactData === undefined || contactData === null);
-  }, [contactData]);
+    // Log all relevant state changes
+    console.log("ContactView State:", {
+      selectedItemName,
+      contactData,
+      loading,
+      hasData: contactData?.data !== undefined
+    });
+
+    // Only show loading when we have a selected contact and data is being fetched
+    const shouldShowLoading = selectedItemName !== null && contactData === undefined;
+    console.log("Setting loading to:", shouldShowLoading);
+    setLoading(shouldShowLoading);
+  }, [contactData, selectedItemName, loading]);
 
   const keyPersonnelData = contactApiResponseKeyPersonnel?.data;
+
+  // Show 'Select a contact' message when no contact is selected
+  if (!selectedItemName) {
+    return (
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <ContactHeader 
+          title="No Contact Selected" 
+          onToggleDetails={onToggleDetails} 
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center p-8">
+            <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground max-w-md">
+              Select a contact from the list to view their details.
+            </p>
+          </div>
+        </div>  
+      </div>
+    );
+  }
+
+  // Show loading state when fetching data for a selected contact
   if (loading) {
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ContactHeader 
-          title={!selectedItemName ? "Loading..." : selectedItemName} 
+          title={selectedItemName} 
           onToggleDetails={onToggleDetails} 
         />
         <div className="flex-1 flex items-center justify-center">
@@ -57,24 +88,26 @@ export default function ContactView({
       </div>
     );
   }
-  //  else if (contactData === null || !contactData?.data) {
-  //   return (
-  //     <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-  //       <ContactHeader 
-  //         title={!selectedItemName ? "No Contact Selected" : selectedItemName} 
-  //         onToggleDetails={onToggleDetails} 
-  //       />
-  //       <div className="flex-1 flex items-center justify-center">
-  //         <div className="text-center p-8">
-  //           <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-  //           <p className="text-muted-foreground max-w-md">
-  //             Could not load contact data. The contact may have been deleted or there might be a connection issue.
-  //           </p>
-  //         </div>
-  //       </div>  
-  //     </div>
-  //   );
-  // }
+
+  // Show error state when data failed to load
+  if (contactData === null || !contactData?.data) {
+    return (
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <ContactHeader 
+          title={selectedItemName} 
+          onToggleDetails={onToggleDetails} 
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center p-8">
+            <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground max-w-md">
+              Could not load contact data. The contact may have been deleted or there might be a connection issue.
+            </p>
+          </div>
+        </div>  
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">

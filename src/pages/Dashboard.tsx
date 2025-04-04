@@ -894,9 +894,15 @@ const Dashboard = () => {
       }
       finalUrl += `&x-client=saleslife&ln=en`;
 
+      // Clear any existing data first
+      setContactApiResponse(undefined);
+      setContactApiResponseKeyPersonnel(null);
+      setPersonalityInsightsApiResponse(null);
+
       // Start background fetch for fresh data
       const fetchFreshData = async () => {
         try {
+          console.log("Fetching contact data from:", finalUrl);
           // Fetch basic person data
           const response = await fetch(finalUrl, {
             method: "GET",
@@ -908,7 +914,8 @@ const Dashboard = () => {
           });
 
           if (!response.ok) {
-            // Clear all contact-related data
+            console.log("Contact API failed with status:", response.status);
+            // Set contact data to null to indicate error
             setContactApiResponse(null);
             setLoading(false);
 
@@ -922,6 +929,15 @@ const Dashboard = () => {
               message: errorMessage,
               type: "error",
             });
+            
+            // If we have cached data, restore it after indicating error
+            if (cachedContact) {
+              console.log("Restoring cached contact data");
+              setTimeout(() => {
+                setContactApiResponse(cachedContact.data.contactData);
+                setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
+              }, 0);
+            }
             return;
           }
 
@@ -1005,21 +1021,24 @@ const Dashboard = () => {
             setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
           }
         } catch (error) {
-          // Clear data and show error if no cached data
-          if (!cachedContact) {
-            setContactApiResponse(null);
-            setContactApiResponseKeyPersonnel(null);
+          // Always set state to null on API failure
+          setContactApiResponse(null);
+          setContactApiResponseKeyPersonnel(null);
 
-            const errorMessage =
-              error instanceof Error ? error.message : "An error occurred";
-            setError(errorMessage);
-            setNotification({
-              message: errorMessage,
-              type: "error",
-            });
+          const errorMessage =
+            error instanceof Error ? error.message : "An error occurred";
+          setError(errorMessage);
+          setNotification({
+            message: errorMessage,
+            type: "error",
+          });
+
+          // If we have cached data, restore it
+          if (cachedContact) {
+            setContactApiResponse(cachedContact.data);
           }
-          if (!cachedContactPersonnel) {
-            setContactApiResponseKeyPersonnel(null);
+          if (cachedContactPersonnel) {
+            setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
           }
         } finally {
           setLoading(false);
@@ -2346,10 +2365,11 @@ const Dashboard = () => {
           <>
             <ContactList
               contacts={contacts}
-              selectedContact={selectedContact}
               selectedSecondaryItem={selectedSecondaryItem}
+              selectedContact={selectedContact}
               handleGroupClick={handleMenuItemClick}
               refreshContacts={fetchContacts}
+              setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
             <ContactView
               onToggleDetails={toggleContactDetailsPanel}
