@@ -94,7 +94,7 @@ export function ManageBattleCardView({
         <div className="max-w-3xl mx-auto space-y-8">
           {/* Header with Actions */}
           <div className="flex justify-between items-start">
-            <h1 className="text-2xl font-semibold">Battle Card Details</h1>
+            <h1 className="text-lg font-medium">Battle Card Details</h1>
             <div className="flex gap-2">
               {isEditing ? (
                 <>
@@ -144,7 +144,7 @@ export function ManageBattleCardView({
 
           {/* Competitor Info */}
           <div className="space-y-4">
-            <h2 className="text-xl font-semibold">Competitor Information</h2>
+            <h2 className="text-lg font-medium">Competitor Information</h2>
             <div
               className={cn(
                 "grid grid-cols-2 gap-4",
@@ -152,7 +152,7 @@ export function ManageBattleCardView({
               )}
             >
               <div className="space-y-2">
-                <label className="text-sm font-medium">Name</label>
+                <label className="text-sm font-medium text-muted-foreground">Name</label>
                 {isEditing ? (
                   <div className="bg-teams rounded-lg">
                     <input
@@ -175,7 +175,7 @@ export function ManageBattleCardView({
                 )}
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Domain</label>
+                <label className="text-sm font-medium text-muted-foreground">Domain</label>
                 {isEditing ? (
                   <div className="bg-teams rounded-lg">
                     <input
@@ -202,7 +202,7 @@ export function ManageBattleCardView({
 
           {/* Template Content */}
           <div className="space-y-6">
-            <h2 className="text-xl font-semibold">Battle Card Content</h2>
+            <h2 className="text-lg font-medium">Battle Card Content</h2>
             {(isEditing ? editedData : selectedBattleCard).templateContentReturnModels.map(
               (template, index) => (
                 <div
@@ -214,7 +214,7 @@ export function ManageBattleCardView({
                       : "border-b border-teams-divider last:border-b-0"
                   )}
                 >
-                  <h3 className="text-lg font-medium">
+                  <h3 className="text-sm font-medium">
                     {template.templateName}
                   </h3>
                   {isEditing ? (
@@ -239,9 +239,9 @@ export function ManageBattleCardView({
                       />
                     </div>
                   ) : (
-                    <pre className="prose prose-sm max-w-none prose-teams whitespace-pre-wrap">
+                    <div className="w-full p-3 rounded-md bg-teams-input text-sm text-muted-foreground border border-teams-border">
                       {template.content}
-                    </pre>
+                    </div>
                   )}
                 </div>
               )
