@@ -1,5 +1,6 @@
 import { RoleResponseModel } from "@/types";
 import { format } from "date-fns";
+import { RollerCoaster, User, UserRoundCog } from "lucide-react";
 
 interface RoleDetailViewProps {
   role: RoleResponseModel;
@@ -7,6 +8,21 @@ interface RoleDetailViewProps {
 }
 
 export default function RoleDetailView({ role, onEdit }: RoleDetailViewProps) {
+  if (!role) {
+    return (
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center p-8">
+            <UserRoundCog className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground max-w-md">
+              Select a role from the list to view its details.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex-1 p-6 bg-background">
       <div className="max-w-3xl mx-auto">
@@ -25,21 +41,31 @@ export default function RoleDetailView({ role, onEdit }: RoleDetailViewProps) {
             <h2 className="text-lg font-medium mb-4">Role Details</h2>
             <dl className="space-y-4">
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Role Name</dt>
+                <dt className="text-sm font-medium text-muted-foreground">
+                  Role Name
+                </dt>
                 <dd className="mt-1 text-sm">{role?.name}</dd>
               </div>
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Status</dt>
+                <dt className="text-sm font-medium text-muted-foreground">
+                  Status
+                </dt>
                 <dd className="mt-1 text-sm">
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    role?.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                  }`}>
-                    {role?.isActive ? 'Active' : 'Inactive'}
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      role?.isActive
+                        ? "bg-green-100 text-green-800"
+                        : "bg-red-100 text-red-800"
+                    }`}
+                  >
+                    {role?.isActive ? "Active" : "Inactive"}
                   </span>
                 </dd>
               </div>
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Sequence Number</dt>
+                <dt className="text-sm font-medium text-muted-foreground">
+                  Sequence Number
+                </dt>
                 <dd className="mt-1 text-sm">{role?.showSequence}</dd>
               </div>
               {/* <div>
