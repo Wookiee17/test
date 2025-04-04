@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { BattleCardModel } from "@/types";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash2, X, Check, Loader2 } from "lucide-react";
 
 interface ManageBattleCardViewProps {
@@ -25,6 +26,7 @@ export function ManageBattleCardView({
   const contentRef = useRef<HTMLDivElement>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [editedData, setEditedData] = useState<BattleCardModel | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     setEditedData(selectedBattleCard);
@@ -54,8 +56,16 @@ export function ManageBattleCardView({
     setIsSaving(true);
     try {
       await onEdit(editedData);
+      toast({
+        description: "Battle card updated successfully",
+        variant: "default",
+      });
     } catch (error) {
       console.error("Error saving battle card:", error);
+      toast({
+        description: "Failed to update battle card",
+        variant: "destructive",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -63,7 +73,18 @@ export function ManageBattleCardView({
 
   const handleDelete = () => {
     if (window.confirm("Are you sure you want to delete this battle card?")) {
-      onDelete(selectedBattleCard);
+      try {
+        onDelete(selectedBattleCard);
+        toast({
+          description: `Battle card "${selectedBattleCard.compititorName}" has been deleted`,
+          variant: "destructive",
+        });
+      } catch (error) {
+        toast({
+          description: "Failed to delete battle card",
+          variant: "destructive",
+        });
+      }
     }
   };
 
