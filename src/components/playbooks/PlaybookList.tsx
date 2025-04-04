@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Search, Filter, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { Pencil, Trash } from "lucide-react";
 import {
   PlaybookHeadingModel,
   PlaybookModel,
@@ -40,6 +42,7 @@ export function PlaybookList({
   sampleTemplates = [],
 }: PlaybookListProps) {
   const [searchValue, setSearchValue] = useState("");
+  const { toast } = useToast();
 
   const filteredPlaybooks = playbooks?.filter((playbook) =>
     (playbook?.name || "").toLowerCase().includes(searchValue.toLowerCase())
@@ -109,50 +112,30 @@ export function PlaybookList({
                     {playbook?.headings?.length} headings
                   </p>
                 </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleEditClick(playbook);
-                  }}
-                  className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-                >
-                  <svg
-                    className="w-4 h-4 text-foreground"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleEditClick(playbook);
+                    }}
+                    className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
                   >
-                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                    <path d="m15 5 4 4" />
-                  </svg>
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteClick(playbook?.id || "");
-                    setSelectedSecondaryItem("delete");
-                  }}
-                  className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-                >
-                  <svg
-                    className="w-4 h-4 text-foreground"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                    <Pencil className="w-4 h-4 text-foreground" />
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteClick(playbook?.id || "");
+                      toast({
+                        description: `Playbook "${playbook.name}" has been deleted`,
+                        variant: "destructive",
+                      });
+                    }}
+                    className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
                   >
-                    <path d="M3 6h18" />
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                  </svg>
-                </button>
+                    <Trash className="w-4 h-4 text-foreground" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}
@@ -173,8 +156,6 @@ export function PlaybookList({
           />
         </div>
       )}
-
-
     </>
   );
 }
