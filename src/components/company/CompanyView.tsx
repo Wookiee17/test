@@ -263,7 +263,7 @@ export default function CompanyView({
                 key="ecosystem"
                 data={setCData.business_ecosystem}
               />,
-              setCData.corporate_reports && setAData.is_public && (
+              setCData.corporate_reports && setAData?.is_public && (
                 <CorporateReportsCard
                   key="reports"
                   data={setCData.corporate_reports}
