@@ -37,12 +37,12 @@ export default function InfluencersCard({ data }: InfluencersCardProps) {
                 <p className="text-sm text-teams-foreground">{influencer.role}</p>
                 <p className="text-sm text-teams-foreground">{influencer.influence}</p>
                 {influencer.citations.length > 0 && (
-                  <div className="text-xs text-gray-500 mt-1 flex items-center gap-1">
-                    Source:{' '}
-                    {influencer.citations.map((citation, citationIndex) => (
-                      <span key={citationIndex}>
-                        {citationIndex > 0 && ', '}
+                  <div className="text-xs text-gray-500 mt-1">
+                    <div>Source:</div>
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      {influencer.citations.map((citation, citationIndex) => (
                         <a
+                          key={citationIndex}
                           href={citation}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -51,8 +51,8 @@ export default function InfluencersCard({ data }: InfluencersCardProps) {
                           {new URL(citation).hostname}
                           <ExternalLink className="h-3 w-3" />
                         </a>
-                      </span>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>

@@ -20,7 +20,7 @@ interface ContactViewProps {
   contactData?: ContactApiResponse;
   contactApiResponseKeyPersonnel?: KeyPersonnelResponse;
   personalityInsightsData?: PersonalityInsightsResponse;
-  onAddContact?: (person: Personnel) => void;
+  onAddContact?: (person: Personnel) => Promise<void>;
 }
 
 export default function ContactView({ 
@@ -42,7 +42,7 @@ export default function ContactView({
       loading,
       hasData: contactData?.data !== undefined
     });
-
+console.log(contactApiResponseKeyPersonnel);
     // Only show loading when we have a selected contact and data is being fetched
     const shouldShowLoading = selectedItemName !== null && contactData === undefined;
     console.log("Setting loading to:", shouldShowLoading);
@@ -50,6 +50,7 @@ export default function ContactView({
   }, [contactData, selectedItemName, loading]);
 
   const keyPersonnelData = contactApiResponseKeyPersonnel?.data;
+  console.log(keyPersonnelData);
 
   // Show 'Select a contact' message when no contact is selected
   if (!selectedItemName) {

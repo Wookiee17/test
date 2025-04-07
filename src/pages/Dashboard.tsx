@@ -862,6 +862,7 @@ const Dashboard = () => {
 
   const fetchContactData = async (contactData: Contact) => {
     try {
+      console.log("Fetching contact data for:", contactData);
       const contactId = contactData.email || contactData.linkedin;
       if (!contactId) {
         throw new Error("Either email or LinkedIn URL is required");
@@ -1235,7 +1236,7 @@ const Dashboard = () => {
 
       // Fetch Key personnel from org
       const setKeyPersonnelPromise = fetch(
-        `${GoLang_API_BASE_URL}/EB41E1BB?x-client=saleslife`,
+        `${GoLang_API_BASE_URL}/87D072DB?x-client=saleslife`,
         {
           method: "POST",
           headers: {
@@ -1249,9 +1250,7 @@ const Dashboard = () => {
         }
       ).then(async (response) => {
         if (!response.ok)
-          throw new Error(
-            `Key Personnel HTTP error! status: ${response.status}`
-          );
+          console.error(`Key Personnel HTTP error! status: ${response.status}`);
         const data = await response.json();
         setCompanyApiResponseKeyPersonnel(data);
         return data;
@@ -1456,7 +1455,7 @@ console.log("tickerSymbol", tickerSymbol);
         },
       });
       if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
+        console.error(`Features HTTP error! status: ${response.status}`);
       const data = await response.json();
       setFeatures(data || []);
     } catch (error) {
@@ -1478,7 +1477,7 @@ console.log("tickerSymbol", tickerSymbol);
         }
       );
       if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
+        console.error(`Features and Permissions HTTP error! status: ${response.status}`);
       const data = await response.json();
       setFeaturePermissions(data || []);
       return data;
@@ -1495,7 +1494,8 @@ console.log("tickerSymbol", tickerSymbol);
         headers: { authToken: token || "" },
       });
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        console.error(`Roles HTTP error! status: ${response.status}`);
+        return [];
       }
       const data = await response.json();
       setRoles(data);
@@ -1512,10 +1512,14 @@ console.log("tickerSymbol", tickerSymbol);
       const response = await fetch(`${API_BASE_URL}/345C8531`, {
         headers: { authToken: token || "" },
       });
+      if (!response.ok) {
+        console.error(`Users HTTP error! status: ${response.status}`);
+        return [];
+      }
       const data = await response.json();
       setUsers(data);
     } catch (error) {
-      console.error("Error fetching roles:", error);
+      console.error("Error fetching users:", error);
     }
   };
 
@@ -1525,10 +1529,14 @@ console.log("tickerSymbol", tickerSymbol);
       const response = await fetch(`${API_BASE_URL}/839058B0`, {
         headers: { authToken: token || "" },
       });
+      if (!response.ok) {
+        console.error(`Customers HTTP error! status: ${response.status}`);
+        return [];
+      }
       const data = await response.json();
       setCustomers(data);
     } catch (error) {
-      console.error("Error fetching roles:", error);
+      console.error("Error fetching customers:", error);
     }
   };
 
@@ -1567,8 +1575,11 @@ console.log("tickerSymbol", tickerSymbol);
           "Content-Type": "application/json",
         },
       });
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok) {
+        console.error(`Companies HTTP error! status: ${response.status}`);
+        setCompanies([]);
+        return;
+      }
       const data: Company[] = await response.json();
       setCompanies(data);
     } catch (error) {
@@ -1587,8 +1598,10 @@ console.log("tickerSymbol", tickerSymbol);
           "Content-Type": "application/json",
         },
       });
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok) {
+        console.error(`Contacts HTTP error! status: ${response.status}`);
+        setContacts([]);
+      }
       const data: Contact[] = await response.json();
       setContacts(data);
     } catch (error) {
@@ -1607,8 +1620,10 @@ console.log("tickerSymbol", tickerSymbol);
           "Content-Type": "application/json",
         },
       });
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok) {
+        console.error(`Groups HTTP error! status: ${response.status}`);
+        return [];
+      }
       const data: KnowledgeGroupQuestionModel[] = await response.json();
       setKnowledgeGroups(data);
     } catch (error) {
@@ -1627,8 +1642,10 @@ console.log("tickerSymbol", tickerSymbol);
           "Content-Type": "application/json",
         },
       });
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok) {
+        console.error(`Battle Card Templates HTTP error! status: ${response.status}`);
+        return [];
+      }
       const data: BattleCardTemplateModel[] = await response.json();
       setBattleCardTemplates(data);
     } catch (error) {
@@ -1650,8 +1667,10 @@ console.log("tickerSymbol", tickerSymbol);
           },
         }
       );
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok) {
+        console.error(`Battle Cards HTTP error! status: ${response.status}`);
+        return [];
+      }
       const data: BattleCardModel[] = await response.json();
       console.log(data);
       setManageBattleCards(data);
@@ -1674,8 +1693,10 @@ console.log("tickerSymbol", tickerSymbol);
           },
         }
       );
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok) {
+        console.error(`Playbooks HTTP error! status: ${response.status}`);
+        return [];
+      }
       const data: PlaybookResponseModel = await response.json();
       setManagePlaybooks(data.data);
     } catch (error) {
@@ -1694,8 +1715,10 @@ console.log("tickerSymbol", tickerSymbol);
           "Content-Type": "application/json",
         },
       });
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok) {
+        console.error(`Sample Templates HTTP error! status: ${response.status}`);
+        return [];
+      }
       const data: SampleTemplateModel[] = await response.json();
       setManageSampleTemplates(data);
     } catch (error) {
@@ -1715,7 +1738,7 @@ console.log("tickerSymbol", tickerSymbol);
       //   },
       // });
       // if (!response.ok)
-      //   throw new Error(`HTTP error! status: ${response.status}`);
+      //    console.error(`Meetings HTTP error! status: ${response.status}`);
       const dummyMeetings: MeetingModel[] = [
         {
           meetingId: "1",

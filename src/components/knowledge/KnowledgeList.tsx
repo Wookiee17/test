@@ -108,7 +108,7 @@ export default function KnowledgeList({
                   {group.questions.length} Questions
                 </p>
               </div>
-              <button
+              {/* <button
                 onClick={(e) => {
                   e.stopPropagation();
                   handleEditClick(group);
@@ -116,7 +116,7 @@ export default function KnowledgeList({
                 className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
               >
                 <Pencil className="w-4 h-4 text-muted-foreground" />
-              </button>
+              </button> */}
             </div>
           </div>
         ))}
