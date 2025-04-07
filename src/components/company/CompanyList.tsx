@@ -27,7 +27,7 @@ type SecondaryNavProps = {
   className?: string;
   selectedSecondaryItem: string | null;
   onAddCompany?: (company: Omit<Company, 'id'>) => void;
-  refreshCompanies?: () => Promise<void>;
+  refreshCompanies: () => Promise<void>;
   // Removed onEditCompany and onDeleteCompany as we're making API calls directly
 };
 

@@ -64,7 +64,7 @@ interface CompanyViewProps {
   tickerNewsResponse?: YahooFinanceNewsData | null | undefined;
   companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
   companyApiResponsePeopleYouKnow?: PeopleYouKnowResponse | null | undefined;
-  onAddContact?: (person: Personnel) => void;
+  onAddContact?: (person: Personnel) => Promise<void>;
 }
 
 export default function CompanyView({ 
@@ -263,7 +263,7 @@ export default function CompanyView({
                 key="ecosystem"
                 data={setCData.business_ecosystem}
               />,
-              setCData.corporate_reports && (
+              setCData.corporate_reports && setAData.is_public && (
                 <CorporateReportsCard
                   key="reports"
                   data={setCData.corporate_reports}

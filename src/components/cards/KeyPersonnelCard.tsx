@@ -1,21 +1,34 @@
-import React from "react";
+import React, { useState } from "react";
 import { Users2, UserPlus2 } from "lucide-react";
 import { Personnel } from "@/types";
 import { Button } from "@/components/ui/button";
 
 interface KeyPersonnelCardProps {
   data: Personnel[];
-  onAddContact?: (person: Personnel) => void;
+  onAddContact?: (person: Personnel) => Promise<void>;
 }
 
 export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCardProps) {
+  const [addedContacts, setAddedContacts] = useState<Set<string>>(new Set());
+
   if (!data || data.length === 0) return null;
+
+  const handleAddContact = async (person: Personnel) => {
+    if (onAddContact) {
+      try {
+        await onAddContact(person);
+        setAddedContacts(prev => new Set([...prev, person.id]));
+      } catch (error) {
+        console.error('Failed to add contact:', error);
+      }
+    }
+  };
 
   return (
     <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md mb-3">
       <h2 className="text-lg font-semibold mb-2 flex items-center text-teams-foreground">
         <Users2 className="w-4 h-4 mr-2 text-teams-accent" />
-        People you should know
+        Executive Leadership Team
       </h2>
       <div className="flex flex-col space-y-2">
         {data.map((person) => (
@@ -41,12 +54,12 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
                   </p>
                 </div>
               </div>
-              {onAddContact && (
+              {onAddContact && !addedContacts.has(person.id) && (
                 <Button
                   variant="ghost"
                   size="sm"
                   className="h-6 w-6 p-0 ml-2 hover:bg-teams-hover/50 text-teams-accent hover:text-teams-accent/80 flex-shrink-0"
-                  onClick={() => onAddContact(person)}
+                  onClick={() => handleAddContact(person)}
                   title="Add as Contact"
                 >
                   <UserPlus2 className="w-4 h-4" />

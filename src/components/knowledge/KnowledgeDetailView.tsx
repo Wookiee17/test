@@ -513,7 +513,8 @@ export const KnowledgeDetailView = ({
                               {loadingAnswers[question.questionId] ? (
                                 <div className="w-full min-h-[100px] p-3 rounded-md bg-teams-input flex items-center justify-center">
                                   <div className="flex items-center gap-2">
-                                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
+                                    <div 
+                                    className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
                                     <span className="text-sm text-muted-foreground">Loading answer...</span>
                                   </div>
                                 </div>
