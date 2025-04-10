@@ -893,6 +893,7 @@ export interface Personnel {
   linked_in: string;
   title: string;
   profile_pic: string;
+  is_contact: boolean;
 }
 
 export interface KeyPersonnelResponse {
