@@ -357,13 +357,13 @@ export default function CompanyView({
                   data={setDData.stock_info.investor_details}
                 />
               ),
-              stockGraphData && (
+              stockGraphData && setAData?.is_public && (
                 <StockGraphCard
                   key="stock-graph"
                   stockData={stockGraphData}
                 />
               ),
-              tickerNewsResponse && (
+              tickerNewsResponse && setAData?.is_public && (
                 <TickerNewsCard
                   key="ticker-news"
                   data={tickerNewsResponse}

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Users2, UserPlus2, ChevronDown, MoreHorizontal } from "lucide-react";
 import { Personnel } from "@/types";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +16,20 @@ interface KeyPersonnelCardProps {
 }
 
 export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCardProps) {
-  const [addedContacts, setAddedContacts] = useState<Set<string>>(new Set());
+  const [addedContacts, setAddedContacts] = useState<Set<string>>(() => {
+    try {
+      const storedData = localStorage.getItem('personnel') || '[]';
+      const personnel = JSON.parse(storedData);
+      return new Set(
+        personnel
+          .filter((p: Personnel) => p.is_contact)
+          .map((p: Personnel) => p.id)
+      );
+    } catch (error) {
+      console.error('Failed to read from localStorage:', error);
+      return new Set();
+    }
+  });
   const [showAllDialog, setShowAllDialog] = useState(false);
 
   if (!data || data.length === 0) return null;
@@ -28,8 +42,27 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
       try {
         await onAddContact(person);
         setAddedContacts(prev => new Set([...prev, person.id]));
+        
+        // Update local storage
+        const storedData = localStorage.getItem('personnel') || '[]';
+        const personnel = JSON.parse(storedData);
+        const updatedPersonnel = personnel.map((p: Personnel) => 
+          p.id === person.id ? { ...p, is_contact: true } : p
+        );
+        localStorage.setItem('personnel', JSON.stringify(updatedPersonnel));
+        
+        // Show success toast
+        toast({
+          title: "Contact Added",
+          description: `${person.name} has been added to your contacts.`,
+        });
       } catch (error) {
         console.error('Failed to add contact:', error);
+        toast({
+          title: "Error",
+          description: "Failed to add contact. Please try again.",
+          variant: "destructive",
+        });
       }
     }
   };
@@ -54,7 +87,7 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
             </p>
           </div>
         </div>
-        {onAddContact && !addedContacts.has(person.id) && (
+        {onAddContact && !addedContacts.has(person.id) && !person.is_contact && (
           <Button
             variant="ghost"
             size="sm"
@@ -102,7 +135,7 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
       </div>
 
       <Dialog open={showAllDialog} onOpenChange={setShowAllDialog}>
-        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Executive Leadership Team</DialogTitle>
           </DialogHeader>

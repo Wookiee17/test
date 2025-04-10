@@ -863,10 +863,9 @@ const Dashboard = () => {
   const fetchContactData = async (contactData: Contact) => {
     try {
       console.log("Fetching contact data for:", contactData);
-      const contactId = contactData.email || contactData.linkedin;
-      if (!contactId) {
-        throw new Error("Either email or LinkedIn URL is required");
-      }
+      const email = contactData.email?.trim() || null;
+      const linkedin = contactData.linkedin?.trim() || null;
+      const contactId = email || linkedin || contactData.id; // Fallback to id if both are null
 
       setLoading(true);
 
