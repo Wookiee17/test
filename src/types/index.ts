@@ -890,6 +890,7 @@ export interface QuarterlyReport {
 export interface Personnel {
   id: string;
   name: string;
+  email: string;
   linked_in: string;
   title: string;
   profile_pic: string;

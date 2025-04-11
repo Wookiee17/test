@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE_URL, cn, CreateContact, EditContact, DeleteContact } from "@/lib/utils";
+import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
 import { randomUUID } from "crypto";
 
@@ -110,6 +111,12 @@ export default function ContactList({
         });
       }
 
+      // Show success toast
+      toast({
+        title: "Success",
+        description: "Contact created successfully",
+      });
+
       if (refreshContacts) {
         await refreshContacts();
       }
@@ -130,7 +137,15 @@ export default function ContactList({
         orgId: '',
       });
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Failed to create contact');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create contact';
+      setError(errorMessage);
+      
+      // Show error toast
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }
