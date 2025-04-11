@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany } from "@/lib/utils";
+import { toast } from "@/components/ui/use-toast";
 import { Company } from "@/types";
 
 type SecondaryItem = { id: string; name: string };
@@ -146,6 +147,12 @@ export default function CompanyList({
           }
         });
       }
+
+      // Show success toast
+      toast({
+        title: "Success",
+        description: "Company created successfully",
+      });
 
       // Refresh the companies list
       if (refreshCompanies) {
