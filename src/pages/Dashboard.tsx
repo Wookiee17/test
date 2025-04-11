@@ -360,7 +360,7 @@ const Dashboard = () => {
         firstName: person.name.split(" ")[0],
         lastName: person.name.split(" ").slice(1).join(" "),
         displayName: person.name,
-        email: "", // Will need to be filled in by user
+        email: person.email, // Will need to be filled in by user
         designation: person.title,
         linkedin: person.linked_in,
         isActive: true,
