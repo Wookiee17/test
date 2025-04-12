@@ -49,7 +49,7 @@ const iconMap = {
   Roles: UserRoundCog,
   Features: SlidersVertical,
   Prompts: SquareTerminal,
-  Executions: Play,
+  Actions: Play,
 };
 
 interface SidebarItemProps {

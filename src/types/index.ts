@@ -1,3 +1,39 @@
+// Action Types
+export interface Action {
+  id: string | number;
+  name: string;
+  whatId: number;
+  whereId: number;
+  whenId: number;
+  whoId: number;
+  typeId: number;
+  pTypeId?: number; // For backward compatibility
+  displayText: string;
+  whoCanSee: string;
+  isCloned: boolean;
+  canClone: boolean;
+  version: string;
+  createdBy: string;
+  isActive: boolean;
+  userId: string;
+  orgId: string;
+  createdDate: string;
+  modifiedDate: string;
+  actionPrompts?: any;
+  filters: {
+    what: string[];
+    where: string[];
+    when: string[];
+    type: string[];
+    who: string[];
+  };
+}
+
+export interface FilterOption {
+  id: number | string;
+  name: string;
+}
+
 // API Response Types
 
 export interface PersonalityInsightsApiResponse {
@@ -13,7 +49,7 @@ export interface PersonalityInsightsResponse {
     communication_advice: string;
     what_to_say: string[];
     what_to_avoid: string[];
-    personality_types: string[];  
+    personality_types: string[];
 }
 
 
@@ -36,7 +72,7 @@ export interface ContactData {
   last_name: string;
   linkedin_about: string;
   linkedin_url: string;
-  profile_pic: string;  
+  profile_pic: string;
   current_work?: CurrentWork;
   education_list?: Education[];
   email_ids?: EmailIds[];
@@ -165,7 +201,7 @@ export type User = {
   id: string;
   firstName: string;
   lastName: string;
-  email: string;  
+  email: string;
   roles: UserRole[];
   isActive: boolean;
   canAccess: boolean;
@@ -873,7 +909,7 @@ export interface CorporateInfo {
       certifications: string[];
       ethical_recognition: string;
   };
-} 
+}
 export interface QuarterlyReport {
     title: string;
     date: string;
@@ -1020,4 +1056,45 @@ export interface CompanyApiResponseSetF {
     is_public: boolean;
   };
 }
+
+// Action Types
+export type Action = {
+  id: string;
+  name: string;
+  displayText: string;
+  filters: ActionFilter;
+  whatId?: number;
+  whereId?: number;
+  whenId?: number;
+  pTypeId?: number;
+  whoId?: number;
+  canClone: boolean;
+  isActive: boolean;
+  userId: string;
+  whoCanSee?: string;
+  isCloned?: boolean;
+  original?: string;
+  createdDate: string;
+  modifiedDate: string;
+};
+
+export type ActionFilter = {
+  what: string[];
+  where: string[];
+  when: string[];
+  type: string[];
+  who: string[];
+};
+
+export type FilterOption = {
+  id: number;
+  name: string;
+};
+
+export type ActionResponse = {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: Action[];
+};
 
