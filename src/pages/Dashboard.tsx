@@ -97,6 +97,7 @@ import { PlaybookList } from "@/components/playbooks/PlaybookList";
 import { PlaybookDetailView } from "@/components/playbooks/PlaybookDetailView";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
+import PromptManagementView from "@/components/prompts/PromptManagementView";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
@@ -317,6 +318,10 @@ const Dashboard = () => {
       fetchContacts();
     } else if (selectedMenu === "actions") {
       fetchActions();
+    } else if (selectedMenu === "prompts") {
+      // For prompts, we don't need to fetch anything yet as we're using mock data
+      // In a real implementation, you would fetch prompts from an API
+      setSelectedSecondaryItem(null);
     }
   }, [selectedMenu]);
 
@@ -1984,6 +1989,8 @@ console.log("tickerSymbol", tickerSymbol);
             items: [
               { id: "1", name: "Users", moduleId: "CRM", isActive: true },
               { id: "2", name: "Companies", moduleId: "CRM", isActive: true },
+              { id: "3", name: "Actions", moduleId: "CRM", isActive: true },
+              { id: "4", name: "Prompts", moduleId: "CRM", isActive: true },
             ],
           },
         ]);
@@ -2847,6 +2854,10 @@ console.log("tickerSymbol", tickerSymbol);
               refreshActions={fetchActions}
             />
           </>
+        ) : selectedMenu === "prompts" ? (
+          <div className="flex h-full">
+            <PromptManagementView />
+          </div>
         ) : selectedMenu === "ask-vivi" ? (
           <AskVivi />
         ) : selectedMenu === "meetings" ? (

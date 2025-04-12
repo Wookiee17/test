@@ -1,3 +1,9 @@
+// Import prompt types
+import { Prompt, PromptVariable, LLMModel } from './prompt';
+
+// Re-export prompt types
+export type { Prompt, PromptVariable, LLMModel };
+
 // Action Types
 export interface Action {
   id: string | number;
