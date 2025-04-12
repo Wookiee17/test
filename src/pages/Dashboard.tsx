@@ -18,6 +18,8 @@ import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
 import ChatDetailsPanel from "@/components/ChatDetailsPanel";
 import Notification from "@/components/Notification";
+import ActionList from "@/components/action/ActionList";
+import ActionView from "@/components/action/ActionView";
 import {
   API_BASE_URL,
   API_ENDPOINTS,
@@ -46,6 +48,7 @@ import {
   Personnel,
   PersonalityInsightsResponse,
   PeopleYouKnowResponse,
+  Action,
 } from "@/types";
 // import { useRouter } from "next/navigation";
 import {
@@ -125,6 +128,8 @@ const Dashboard = () => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
+  const [selectedAction, setSelectedAction] = useState<string | null>(null);
+  const [actions, setActions] = useState<Action[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
     null
   );
@@ -310,6 +315,8 @@ const Dashboard = () => {
       fetchIntegrations();
     } else if (selectedMenu === "contacts") {
       fetchContacts();
+    } else if (selectedMenu === "actions") {
+      fetchActions();
     }
   }, [selectedMenu]);
 
@@ -319,6 +326,20 @@ const Dashboard = () => {
       setFetchFeaturesAndPermissionsData(permissions);
     };
     fetchData();
+  }, []);
+
+  // Listen for navigation events from ActionView
+  useEffect(() => {
+    const handleNavigateToAction = (event: CustomEvent) => {
+      setSelectedSecondaryItem(event.detail);
+      setSelectedAction(event.detail);
+    };
+
+    window.addEventListener('navigateToAction', handleNavigateToAction as EventListener);
+
+    return () => {
+      window.removeEventListener('navigateToAction', handleNavigateToAction as EventListener);
+    };
   }, []);
 
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
@@ -1349,17 +1370,17 @@ console.log("tickerSymbol", tickerSymbol);
            );
          return await response.json();
        };
- 
+
        let stockGraphData = null;
        let tickerNewsData = null;
- 
+
        // Only fetch stock and news data if we have a ticker symbol
        if (tickerSymbol) {
          console.log("Fetching data for ticker:", tickerSymbol);
-         
+
          // Fetch stock data
          stockGraphData = await fetchStockData(tickerSymbol, "1h");
- 
+
          // Fetch ticker news data
          try {
            const newsResponse = await fetch(
@@ -1373,11 +1394,11 @@ console.log("tickerSymbol", tickerSymbol);
                },
              }
            );
-           
+
            if (!newsResponse.ok) {
              throw new Error(`Ticker news data HTTP error! status: ${newsResponse.status}`);
            }
-           
+
            tickerNewsData = await newsResponse.json();
          } catch (error) {
            console.error("Error fetching ticker news:", error);
@@ -1386,7 +1407,7 @@ console.log("tickerSymbol", tickerSymbol);
        } else {
          console.log("No ticker symbol available, skipping stock and news data fetch");
        }
- 
+
        // Update state with stock data
        setStockGraphApiResponse(stockGraphData);
        setTickerNewsResponse(tickerNewsData);
@@ -1417,7 +1438,7 @@ console.log("tickerSymbol", tickerSymbol);
 
       console.log("ticker about to call");
 
-     
+
 
       // Save to IndexedDB
       const saveData = async (graphData: YahooFinanceStockData) => {
@@ -1606,6 +1627,19 @@ console.log("tickerSymbol", tickerSymbol);
     } catch (error) {
       console.error("Error fetching contacts:", error);
       setContacts([]); // Fallback to empty array
+    }
+  };
+
+  const fetchActions = async () => {
+    try {
+      // We'll let the ActionList component handle the API call and filtering
+      // This is just a placeholder to trigger the refresh
+      console.log("Refreshing actions...");
+      // The actual API call is in the ActionList component
+      setActions([]);
+    } catch (error) {
+      console.error("Error fetching actions:", error);
+      setActions([]); // Fallback to empty array
     }
   };
 
@@ -2794,6 +2828,24 @@ console.log("tickerSymbol", tickerSymbol);
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
               />
             )}
+          </>
+        ) : selectedMenu === "actions" ? (
+          <>
+            <ActionList
+              actions={actions}
+              selectedSecondaryItem={selectedSecondaryItem}
+              selectedMenu={selectedMenu}
+              selectedAction={selectedAction}
+              handleGroupClick={(id) => {
+                setSelectedSecondaryItem(id);
+                setSelectedAction(id);
+              }}
+              refreshActions={fetchActions}
+            />
+            <ActionView
+              selectedActionId={selectedSecondaryItem}
+              refreshActions={fetchActions}
+            />
           </>
         ) : selectedMenu === "ask-vivi" ? (
           <AskVivi />
