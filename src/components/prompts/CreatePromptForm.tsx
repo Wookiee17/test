@@ -150,9 +150,24 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false,
             createdDate: string;
             modifiedDate: string;
             actionPrompts?: unknown;
+            showSequence: number;
+            actionGroupId: number;
           }
 
-          const mappedActions = data.map((item: ApiAction) => ({
+          interface ApiActionGroup {
+            actionGroupName: string;
+            actions: ApiAction[];
+          }
+
+          // Extract all actions from all groups
+          const allActions: ApiAction[] = [];
+          data.forEach((group: ApiActionGroup) => {
+            if (group.actions && Array.isArray(group.actions)) {
+              allActions.push(...group.actions);
+            }
+          });
+
+          const mappedActions = allActions.map((item: ApiAction) => ({
             id: item.id.toString(),
             name: item.name,
             displayText: item.displayText,
@@ -165,11 +180,22 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false,
             whoCanSee: item.whoCanSee,
             isCloned: item.isCloned,
             canClone: item.canClone,
+            version: item.version,
+            createdBy: item.createdBy || '',
             isActive: item.isActive,
             userId: item.userId,
             orgId: item.orgId,
             createdDate: item.createdDate,
-            modifiedDate: item.modifiedDate
+            modifiedDate: item.modifiedDate,
+            showSequence: item.showSequence,
+            actionGroupId: item.actionGroupId,
+            filters: {
+              what: [],
+              where: [],
+              when: [],
+              type: [],
+              who: []
+            }
           }));
 
           setActions(mappedActions);
