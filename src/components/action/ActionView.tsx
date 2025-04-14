@@ -31,7 +31,8 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
       type: [],
       who: []
     },
-    canClone: false
+    canClone: false,
+    showSequence: 0
   });
 
   // Filter options from API
@@ -160,12 +161,15 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
           userId: actionData.userId || "",
           whoCanSee: actionData.whoCanSee || "Everyone",
           isCloned: actionData.isCloned || false,
+          showSequence: actionData.showSequence || 0,
           version: actionData.version || "1.0",
           createdBy: actionData.createdBy || "",
           orgId: actionData.orgId || "",
           createdDate: actionData.createdDate || new Date().toISOString(),
           modifiedDate: actionData.modifiedDate || new Date().toISOString()
         };
+
+        console.log('Mapped action with showSequence:', action.showSequence);
 
         // Find the filter names from their IDs
         const whatOption = filterOptions.what.find(option => option.id === actionData.whatId);
@@ -260,32 +264,61 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
     setError(null);
 
     try {
-      // Find selected filter IDs
-      const selectedWhat = formData.filters?.what?.[0] || "";
-      const selectedWhere = formData.filters?.where?.[0] || "";
-      const selectedWhen = formData.filters?.when?.[0] || "";
-      const selectedType = formData.filters?.type?.[0] || "";
-      const selectedWho = formData.filters?.who?.[0] || "";
+      // Initialize IDs
+      let whatId = 0;
+      let whereId = 0;
+      let whenId = 0;
+      let typeId = 0;
+      let whoId = 0;
 
-      const whatOption = filterOptions.what.find(option => option.name === selectedWhat);
-      const whereOption = filterOptions.where.find(option => option.name === selectedWhere);
-      const whenOption = filterOptions.when.find(option => option.name === selectedWhen);
-      const typeOption = filterOptions.type.find(option => option.name === selectedType);
-      const whoOption = filterOptions.who.find(option => option.name === selectedWho);
+      // Get IDs from selected filter names
+      if (formData.filters?.what?.length > 0) {
+        const selectedWhat = formData.filters.what[0];
+        const whatOption = filterOptions.what.find(option => option.name === selectedWhat);
+        if (whatOption) whatId = whatOption.id as number;
+      }
+
+      if (formData.filters?.where?.length > 0) {
+        const selectedWhere = formData.filters.where[0];
+        const whereOption = filterOptions.where.find(option => option.name === selectedWhere);
+        if (whereOption) whereId = whereOption.id as number;
+      }
+
+      if (formData.filters?.when?.length > 0) {
+        const selectedWhen = formData.filters.when[0];
+        const whenOption = filterOptions.when.find(option => option.name === selectedWhen);
+        if (whenOption) whenId = whenOption.id as number;
+      }
+
+      if (formData.filters?.type?.length > 0) {
+        const selectedType = formData.filters.type[0];
+        const typeOption = filterOptions.type.find(option => option.name === selectedType);
+        if (typeOption) typeId = typeOption.id as number;
+      }
+
+      if (formData.filters?.who?.length > 0) {
+        const selectedWho = formData.filters.who[0];
+        const whoOption = filterOptions.who.find(option => option.name === selectedWho);
+        if (whoOption) whoId = whoOption.id as number;
+      }
 
       // Prepare request payload
       const payload = {
         name: formData.name || "",
-        whatId: whatOption?.id || 0,
-        whereId: whereOption?.id || 0,
-        whenId: whenOption?.id || 0,
-        pTypeId: typeOption?.id || 0,
-        whoId: whoOption?.id || 0,
+        whatId: whatId,
+        whereId: whereId,
+        whenId: whenId,
+        pTypeId: typeId,
+        typeId: typeId,
+        whoId: whoId,
         displayText: formData.displayText || "",
         whoCanSee: "Everyone", // Default value
         isCloned: false,
-        original: ""
+        original: "",
+        showSequence: formData.showSequence || 0
       };
+
+      console.log('Create action payload:', payload);
 
       // Make API call
       const token = localStorage.getItem("authToken");
@@ -339,32 +372,61 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
     setError(null);
 
     try {
-      // Find selected filter IDs
-      const selectedWhat = formData.filters?.what?.[0] || "";
-      const selectedWhere = formData.filters?.where?.[0] || "";
-      const selectedWhen = formData.filters?.when?.[0] || "";
-      const selectedType = formData.filters?.type?.[0] || "";
-      const selectedWho = formData.filters?.who?.[0] || "";
+      // Use the original IDs if no filters are selected, otherwise find the IDs from the selected filter names
+      let whatId = action.whatId || 0;
+      let whereId = action.whereId || 0;
+      let whenId = action.whenId || 0;
+      let typeId = action.typeId || 0;
+      let whoId = action.whoId || 0;
 
-      const whatOption = filterOptions.what.find(option => option.name === selectedWhat);
-      const whereOption = filterOptions.where.find(option => option.name === selectedWhere);
-      const whenOption = filterOptions.when.find(option => option.name === selectedWhen);
-      const typeOption = filterOptions.type.find(option => option.name === selectedType);
-      const whoOption = filterOptions.who.find(option => option.name === selectedWho);
+      // If filters have been changed, get the new IDs
+      if (formData.filters?.what?.length > 0) {
+        const selectedWhat = formData.filters.what[0];
+        const whatOption = filterOptions.what.find(option => option.name === selectedWhat);
+        if (whatOption) whatId = whatOption.id as number;
+      }
+
+      if (formData.filters?.where?.length > 0) {
+        const selectedWhere = formData.filters.where[0];
+        const whereOption = filterOptions.where.find(option => option.name === selectedWhere);
+        if (whereOption) whereId = whereOption.id as number;
+      }
+
+      if (formData.filters?.when?.length > 0) {
+        const selectedWhen = formData.filters.when[0];
+        const whenOption = filterOptions.when.find(option => option.name === selectedWhen);
+        if (whenOption) whenId = whenOption.id as number;
+      }
+
+      if (formData.filters?.type?.length > 0) {
+        const selectedType = formData.filters.type[0];
+        const typeOption = filterOptions.type.find(option => option.name === selectedType);
+        if (typeOption) typeId = typeOption.id as number;
+      }
+
+      if (formData.filters?.who?.length > 0) {
+        const selectedWho = formData.filters.who[0];
+        const whoOption = filterOptions.who.find(option => option.name === selectedWho);
+        if (whoOption) whoId = whoOption.id as number;
+      }
 
       // Prepare request payload
       const payload = {
         id: action.id,
         name: formData.name || "",
-        whatId: whatOption?.id || 0,
-        whereId: whereOption?.id || 0,
-        whenId: whenOption?.id || 0,
-        pTypeId: typeOption?.id || 0,
-        whoId: whoOption?.id || 0,
+        whatId: whatId,
+        whereId: whereId,
+        whenId: whenId,
+        pTypeId: typeId,
+        typeId: typeId,
+        whoId: whoId,
         displayText: formData.displayText || "",
         whoCanSee: "Everyone", // Default value
-        isCloned: action.isCloned || false
+        isCloned: action.isCloned || false,
+        showSequence: formData.showSequence || 0
       };
+
+      console.log('Update action payload:', payload);
 
       // Make API call
       const token = localStorage.getItem("authToken");
@@ -530,6 +592,18 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 onChange={(e) => setFormData({ ...formData, displayText: e.target.value })}
                 placeholder="Enter display text"
                 className="w-full"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Show Sequence</label>
+              <Input
+                type="number"
+                value={formData.showSequence?.toString() || "0"}
+                onChange={(e) => setFormData({ ...formData, showSequence: parseInt(e.target.value) || 0 })}
+                placeholder="Enter sequence number"
+                className="w-full"
+                min="0"
               />
             </div>
 
@@ -806,6 +880,11 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
             <div>
               <h2 className="text-lg font-medium mb-2">Display Text</h2>
               <p className="text-muted-foreground">{action.displayText}</p>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-medium mb-2">Show Sequence</h2>
+              <p className="text-muted-foreground">{action.showSequence || 0}</p>
             </div>
 
             <div>

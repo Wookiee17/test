@@ -84,71 +84,86 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
     }
   };
 
+  // Define a function to fetch prompts
+  const fetchPrompts = async () => {
+    try {
+      const authToken = localStorage.getItem("authToken");
+      if (!authToken) {
+        throw new Error("No auth token found");
+      }
+
+      // Fetch prompts from API
+      const promptsResponse = await fetch(`${API_BASE_URL}/FBAE650B`, {
+        method: 'GET',
+        headers: {
+          'accept': '*/*',
+          'authToken': authToken
+        }
+      });
+
+      if (!promptsResponse.ok) {
+        throw new Error(`Failed to fetch prompts: ${promptsResponse.status}`);
+      }
+
+      const promptsData = await promptsResponse.json();
+      console.log('Prompts API response:', promptsData);
+
+      // Map the API response to our Prompt type
+      // Define a type for the API response
+      interface ApiPrompt {
+        id: number | string;
+        promptName?: string;
+        name?: string;
+        version?: string;
+        llmId?: number | string;
+        variables?: PromptVariable[];
+        promptText?: string;
+        template?: string;
+        isActive?: boolean;
+        createdDate?: string;
+        modifiedDate?: string;
+        actionId?: number | string;
+      }
+
+      const mappedPrompts = promptsData.map((item: ApiPrompt) => ({
+        id: item.id.toString(),
+        name: item.promptName || item.name,
+        version: item.version || '1.0',
+        llmId: item.llmId?.toString() || '',
+        variables: item.variables || [],
+        template: item.promptText || item.template || '',
+        isActive: item.isActive !== undefined ? item.isActive : true,
+        createdDate: item.createdDate || new Date().toISOString(),
+        modifiedDate: item.modifiedDate || new Date().toISOString(),
+        actionId: item.actionId?.toString()
+      }));
+
+      setPrompts(mappedPrompts);
+      return mappedPrompts;
+    } catch (promptsErr) {
+      console.error('Error fetching prompts:', promptsErr);
+      // If API fails, set empty array
+      setPrompts([]);
+      return [];
+    }
+  };
+
   // Fetch prompts and LLM models
   useEffect(() => {
     // Log actionId for debugging
     console.log('Current actionId:', actionId);
     const fetchData = async () => {
       try {
+        setLoading(true);
+        setError(null);
+
         const authToken = localStorage.getItem("authToken");
         if (!authToken) {
           throw new Error("No auth token found");
         }
 
-        // Fetch prompts from API
-        try {
-          const promptsResponse = await fetch(`${API_BASE_URL}/FBAE650B`, {
-            method: 'GET',
-            headers: {
-              'accept': '*/*',
-              'authToken': authToken
-            }
-          });
-
-          if (!promptsResponse.ok) {
-            throw new Error(`Failed to fetch prompts: ${promptsResponse.status}`);
-          }
-
-          const promptsData = await promptsResponse.json();
-          console.log('Prompts API response:', promptsData);
-
-          // Map the API response to our Prompt type
-          // If the API returns a different structure, adjust the mapping accordingly
-          // Define a type for the API response
-          interface ApiPrompt {
-            id: number | string;
-            promptName?: string;
-            name?: string;
-            version?: string;
-            llmId?: number | string;
-            variables?: PromptVariable[];
-            promptText?: string;
-            template?: string;
-            isActive?: boolean;
-            createdDate?: string;
-            modifiedDate?: string;
-            actionId?: number | string;
-          }
-
-          const mappedPrompts = promptsData.map((item: ApiPrompt) => ({
-            id: item.id.toString(),
-            name: item.promptName || item.name,
-            version: item.version || '1.0',
-            llmId: item.llmId?.toString() || '',
-            variables: item.variables || [],
-            template: item.promptText || item.template || '',
-            isActive: item.isActive !== undefined ? item.isActive : true,
-            createdDate: item.createdDate || new Date().toISOString(),
-            modifiedDate: item.modifiedDate || new Date().toISOString(),
-            actionId: item.actionId?.toString()
-          }));
-
-          setPrompts(mappedPrompts);
-        } catch (promptsErr) {
-          console.error('Error fetching prompts:', promptsErr);
-          // If API fails, set empty array
-          setPrompts([]);
-        }
+        // Fetch prompts
+        await fetchPrompts();
 
         // Fetch LLM models from API
         try {
@@ -253,27 +268,28 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         throw new Error(`API error: ${response.status}`);
       }
 
-      const responseData = await response.json();
+      // Try to parse the response, but handle empty responses gracefully
+      let responseText = '';
+      try {
+        responseText = await response.text();
+        if (responseText) {
+          // Just log the response for debugging
+          console.log('Create prompt response:', responseText);
+        }
+      } catch (parseError) {
+        console.warn('Could not read response text:', parseError);
+      }
 
-      // Create a new prompt object with the response data
-      const newPrompt: Prompt = {
-        id: responseData.id || crypto.randomUUID(),
-        ...data,
-        version: "1.0", // Default version
-        isActive: true,
-        createdDate: new Date().toISOString(),
-        modifiedDate: new Date().toISOString(),
-        actionId: data.actionId?.toString()
-      };
-
-      setPrompts([...prompts, newPrompt]);
-      setSelectedPromptId(newPrompt.id);
-      setIsCreating(false);
+      // Fetch the latest prompts to ensure we have the most up-to-date data
+      await fetchPrompts();
 
       toast({
         title: "Success",
         description: "Prompt created successfully",
       });
+
+      // Close the create form
+      setIsCreating(false);
     } catch (err) {
       console.error('Error creating prompt:', err);
       toast({

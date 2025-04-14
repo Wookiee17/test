@@ -17,6 +17,7 @@ type AddActionFormProps = {
     whoCanSee: string;
     isCloned: boolean;
     original: string;
+    showSequence: number;
   }) => Promise<void>;
   isLoading?: boolean;
 };
@@ -33,6 +34,7 @@ export default function AddActionForm({ onClose, onSubmit, isLoading }: AddActio
     whoCanSee: "",
     isCloned: false,
     original: "",
+    showSequence: 0,
   });
 
   const [showPromptManagement, setShowPromptManagement] = useState(false);
@@ -269,6 +271,18 @@ export default function AddActionForm({ onClose, onSubmit, isLoading }: AddActio
           className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
           disabled={isLoading}
           required
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-1">Show Sequence</label>
+        <input
+          type="number"
+          value={formData.showSequence}
+          onChange={(e) => setFormData({ ...formData, showSequence: parseInt(e.target.value) || 0 })}
+          className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+          disabled={isLoading}
+          min="0"
         />
       </div>
 
