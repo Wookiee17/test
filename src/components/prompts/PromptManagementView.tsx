@@ -386,11 +386,26 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
                 whoId: number;
                 typeId: number;
                 displayText: string;
+                showSequence: number;
+                actionGroupId: number;
                 // Add other properties as needed
               }
 
+              interface ApiActionGroup {
+                actionGroupName: string;
+                actions: ApiAction[];
+              }
+
+              // Extract all actions from all groups
+              const allActions: ApiAction[] = [];
+              actionsData.forEach((group: ApiActionGroup) => {
+                if (group.actions && Array.isArray(group.actions)) {
+                  allActions.push(...group.actions);
+                }
+              });
+
               // Map the API response to our Action type
-              const mappedActions = actionsData.map((item: ApiAction) => ({
+              const mappedActions = allActions.map((item: ApiAction) => ({
                 id: item.id,
                 name: item.name,
                 // Include other properties as needed
@@ -399,7 +414,9 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
                 whenId: item.whenId,
                 whoId: item.whoId,
                 typeId: item.typeId,
-                displayText: item.displayText
+                displayText: item.displayText,
+                showSequence: item.showSequence,
+                actionGroupId: item.actionGroupId
               }));
 
               setActions(mappedActions);

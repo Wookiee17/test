@@ -160,9 +160,24 @@ export default function ActionList({
         createdDate: string;
         modifiedDate: string;
         actionPrompts?: unknown;
+        showSequence: number;
+        actionGroupId: number;
       }
 
-      const mappedActions = data.map((item: ApiAction) => {
+      interface ApiActionGroup {
+        actionGroupName: string;
+        actions: ApiAction[];
+      }
+
+      // Extract all actions from all groups
+      const allActions: ApiAction[] = [];
+      data.forEach((group: ApiActionGroup) => {
+        if (group.actions && Array.isArray(group.actions)) {
+          allActions.push(...group.actions);
+        }
+      });
+
+      const mappedActions = allActions.map((item: ApiAction) => {
         const action: Action = {
           id: item.id.toString(),
           name: item.name,
