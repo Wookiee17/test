@@ -21,7 +21,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
   const [error, setError] = useState<string | null>(null);
 
   // Form state for creating/editing
-  const [formData, setFormData] = useState<Partial<Action>>({
+  const [formData, setFormData] = useState<Partial<Action> & { showSequence?: number }>({
     name: "",
     displayText: "",
     filters: {
@@ -139,7 +139,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
         console.log('Action details:', actionData);
 
         // Map the API response to our Action type
-        const action: Action = {
+        const action: Action & { showSequence?: number } = {
           id: actionData.id.toString(),
           name: actionData.name,
           displayText: actionData.displayText,
@@ -430,7 +430,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
 
       // Make API call
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/5ADDDAEA/${action.id}`, {
+      const response = await fetch(`${API_BASE_URL}/41D3547A/${action.id}`, {
         method: "PUT",
         headers: {
           "accept": "*/*",
@@ -478,12 +478,10 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
   const handleFilterChange = (filterType: keyof typeof filterOptions, value: string) => {
     if (!formData.filters) return;
 
+    // For single select, we replace the current value instead of toggling
+    // If the value is already selected, clicking it again will deselect it
     const currentFilters = formData.filters[filterType] || [];
-
-    // Toggle the filter value
-    const updatedFilters = currentFilters.includes(value)
-      ? currentFilters.filter(item => item !== value)
-      : [...currentFilters, value];
+    const updatedFilters = currentFilters.includes(value) ? [] : [value];
 
     setFormData({
       ...formData,
@@ -615,6 +613,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 <div>
                   <label className="block text-sm font-medium mb-2">What</label>
                   <Select
+                    value={formData.filters?.what?.[0] || ""}
                     onValueChange={(value) => {
                       const option = filterOptions.what.find(opt => opt.name === value);
                       if (option) {
@@ -623,7 +622,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                     }}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select options" />
+                      <SelectValue placeholder="Select option" />
                     </SelectTrigger>
                     <SelectContent>
                       {filterOptions.what.map((option) => (
@@ -652,6 +651,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 <div>
                   <label className="block text-sm font-medium mb-2">Where</label>
                   <Select
+                    value={formData.filters?.where?.[0] || ""}
                     onValueChange={(value) => {
                       const option = filterOptions.where.find(opt => opt.name === value);
                       if (option) {
@@ -660,7 +660,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                     }}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select options" />
+                      <SelectValue placeholder="Select option" />
                     </SelectTrigger>
                     <SelectContent>
                       {filterOptions.where.map((option) => (
@@ -689,6 +689,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 <div>
                   <label className="block text-sm font-medium mb-2">When</label>
                   <Select
+                    value={formData.filters?.when?.[0] || ""}
                     onValueChange={(value) => {
                       const option = filterOptions.when.find(opt => opt.name === value);
                       if (option) {
@@ -697,7 +698,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                     }}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select options" />
+                      <SelectValue placeholder="Select option" />
                     </SelectTrigger>
                     <SelectContent>
                       {filterOptions.when.map((option) => (
@@ -726,6 +727,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 <div>
                   <label className="block text-sm font-medium mb-2">Type</label>
                   <Select
+                    value={formData.filters?.type?.[0] || ""}
                     onValueChange={(value) => {
                       const option = filterOptions.type.find(opt => opt.name === value);
                       if (option) {
@@ -734,7 +736,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                     }}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select options" />
+                      <SelectValue placeholder="Select option" />
                     </SelectTrigger>
                     <SelectContent>
                       {filterOptions.type.map((option) => (
@@ -763,6 +765,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 <div>
                   <label className="block text-sm font-medium mb-2">Who</label>
                   <Select
+                    value={formData.filters?.who?.[0] || ""}
                     onValueChange={(value) => {
                       const option = filterOptions.who.find(opt => opt.name === value);
                       if (option) {
@@ -771,7 +774,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                     }}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select options" />
+                      <SelectValue placeholder="Select option" />
                     </SelectTrigger>
                     <SelectContent>
                       {filterOptions.who.map((option) => (
@@ -884,7 +887,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
 
             <div>
               <h2 className="text-lg font-medium mb-2">Show Sequence</h2>
-              <p className="text-muted-foreground">{action.showSequence || 0}</p>
+              <p className="text-muted-foreground">{(action as Action & { showSequence?: number }).showSequence || 0}</p>
             </div>
 
             <div>
