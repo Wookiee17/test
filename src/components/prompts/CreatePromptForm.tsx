@@ -30,7 +30,6 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false 
   const [newVariable, setNewVariable] = useState({
     name: "",
     description: "",
-    defaultValue: "",
     required: true,
   });
 
@@ -84,7 +83,7 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false 
             isActive: item.isActive
           }));
 
-          setLlmModels(mappedLLMs.filter(model => model.isActive));
+          setLlmModels(mappedLLMs.filter((model: LLMModel) => model.isActive));
         } catch (llmErr) {
           console.error('Error fetching LLM models:', llmErr);
           // Fallback to empty array if API fails
@@ -189,6 +188,38 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false 
     });
   };
 
+  // Function to extract variables from template
+  const extractVariablesFromTemplate = (template: string) => {
+    const regex = /\{\{([^}]+)\}\}/g;
+    const matches = [...template.matchAll(regex)];
+    const extractedVarNames = matches.map(match => match[1].trim());
+
+    // Filter out duplicates
+    const uniqueVarNames = [...new Set(extractedVarNames)];
+
+    // Create new variables for ones that don't exist yet
+    const existingVarNames = variables.map(v => v.name);
+    const newVarNames = uniqueVarNames.filter(name => !existingVarNames.includes(name));
+
+    if (newVarNames.length > 0) {
+      const newVars = newVarNames.map(name => ({
+        id: crypto.randomUUID(),
+        name,
+        description: "",
+        required: true
+      }));
+
+      setVariables([...variables, ...newVars]);
+
+      if (newVars.length > 0) {
+        toast({
+          title: "Variables Extracted",
+          description: `Added ${newVars.length} new variable${newVars.length > 1 ? 's' : ''} from template.`,
+        });
+      }
+    }
+  };
+
   const addVariable = () => {
     if (!newVariable.name) {
       toast({
@@ -204,7 +235,6 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false 
     setNewVariable({
       name: "",
       description: "",
-      defaultValue: "",
       required: true,
     });
   };
@@ -291,7 +321,12 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false 
           <label className="block text-sm font-medium mb-1">Prompt Template</label>
           <textarea
             value={formData.template}
-            onChange={(e) => setFormData({ ...formData, template: e.target.value })}
+            onChange={(e) => {
+              const newTemplate = e.target.value;
+              setFormData({ ...formData, template: newTemplate });
+              // Extract variables when template changes
+              extractVariablesFromTemplate(newTemplate);
+            }}
             className="w-full h-32 px-3 py-2 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
             disabled={isLoading}
             placeholder="Enter your prompt template here. Use {'{{variable_name}}'} for variables."
@@ -308,7 +343,7 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false 
 
           <div className="bg-teams-hover/50 rounded-md p-4 mb-4">
             <div className="grid grid-cols-12 gap-3 mb-3">
-              <div className="col-span-3">
+              <div className="col-span-5">
                 <input
                   type="text"
                   value={newVariable.name}
@@ -318,22 +353,12 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false 
                   disabled={isLoading}
                 />
               </div>
-              <div className="col-span-4">
+              <div className="col-span-5">
                 <input
                   type="text"
                   value={newVariable.description}
                   onChange={(e) => setNewVariable({ ...newVariable, description: e.target.value })}
                   placeholder="Description"
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="col-span-3">
-                <input
-                  type="text"
-                  value={newVariable.defaultValue}
-                  onChange={(e) => setNewVariable({ ...newVariable, defaultValue: e.target.value })}
-                  placeholder="Default value"
                   className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                   disabled={isLoading}
                 />
@@ -365,17 +390,15 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false 
             {variables.length > 0 ? (
               <div className="space-y-2 mt-4">
                 <div className="grid grid-cols-12 gap-3 text-xs font-medium text-muted-foreground">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-4">Description</div>
-                  <div className="col-span-3">Default Value</div>
+                  <div className="col-span-5">Name</div>
+                  <div className="col-span-5">Description</div>
                   <div className="col-span-1">Required</div>
                   <div className="col-span-1"></div>
                 </div>
                 {variables.map((variable) => (
                   <div key={variable.id} className="grid grid-cols-12 gap-3 py-2 border-t border-teams-border">
-                    <div className="col-span-3 text-sm">{variable.name}</div>
-                    <div className="col-span-4 text-sm text-muted-foreground">{variable.description}</div>
-                    <div className="col-span-3 text-sm">{variable.defaultValue || "-"}</div>
+                    <div className="col-span-5 text-sm">{variable.name}</div>
+                    <div className="col-span-5 text-sm text-muted-foreground">{variable.description}</div>
                     <div className="col-span-1 text-sm">{variable.required ? "Yes" : "No"}</div>
                     <div className="col-span-1">
                       <button

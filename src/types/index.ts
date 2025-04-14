@@ -1080,6 +1080,7 @@ export type Action = {
   whoCanSee?: string;
   isCloned?: boolean;
   original?: string;
+  showSequence?: number;
   createdDate: string;
   modifiedDate: string;
 };
