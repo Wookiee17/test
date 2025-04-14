@@ -512,6 +512,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
                 onSubmit={handleCreatePrompt}
                 isLoading={loading}
                 initialActionId={selectedActionId}
+                promptToEdit={selectedPromptId ? selectedPrompt : undefined}
               />
             </div>
           ) : selectedPrompt ? (
