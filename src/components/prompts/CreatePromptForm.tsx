@@ -14,9 +14,10 @@ type CreatePromptFormProps = {
     actionId?: number;
   }) => void;
   isLoading?: boolean;
+  initialActionId?: string; // Optional initial action ID
 };
 
-export default function CreatePromptForm({ onClose, onSubmit, isLoading = false }: CreatePromptFormProps) {
+export default function CreatePromptForm({ onClose, onSubmit, isLoading = false, initialActionId }: CreatePromptFormProps) {
   const [formData, setFormData] = useState({
     name: "",
     llmId: "",
@@ -36,6 +37,16 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false 
   const [llmModels, setLlmModels] = useState<LLMModel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Set initial action ID if provided
+  useEffect(() => {
+    if (initialActionId) {
+      const actionIdNum = parseInt(initialActionId, 10);
+      if (!isNaN(actionIdNum)) {
+        setFormData(prev => ({ ...prev, actionId: actionIdNum }));
+      }
+    }
+  }, [initialActionId]);
 
   // Fetch LLM models and actions
   useEffect(() => {

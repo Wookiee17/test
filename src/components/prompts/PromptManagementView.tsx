@@ -13,18 +13,30 @@ type PromptManagementViewProps = {
 };
 
 export default function PromptManagementView({ actionId = undefined, onClose }: PromptManagementViewProps) {
-  // Use actionId directly in the component
+  // Check for actionId in props or localStorage
+  const storedActionId = localStorage.getItem('selectedActionForPrompt');
+  const effectiveActionId = actionId || storedActionId || undefined;
+
   const [prompts, setPrompts] = useState<Prompt[]>([]);
   const [selectedPromptId, setSelectedPromptId] = useState<string | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
+  const [isCreating, setIsCreating] = useState(!!effectiveActionId); // Auto-open create form if we have an action ID
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [llmModels, setLlmModels] = useState<LLMModel[]>([]);
+  const [selectedActionId, setSelectedActionId] = useState<string | undefined>(effectiveActionId);
 
   // Log isCreating state changes
   useEffect(() => {
     console.log('isCreating state changed:', isCreating);
   }, [isCreating]);
+
+  // Clean up when component unmounts
+  useEffect(() => {
+    return () => {
+      // Clear the stored action ID when component unmounts
+      localStorage.removeItem('selectedActionForPrompt');
+    };
+  }, []);
 
   // Handle edit prompt
   const handleEditPrompt = (id: string) => {
@@ -458,7 +470,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
   }
 
   return (
-    <div className="flex flex-col h-full bg-teams">
+    <div className="flex flex-col h-full w-full bg-teams">
       {onClose && (
         <div className="flex justify-end p-2 border-b border-teams-border">
           <button
@@ -471,7 +483,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         </div>
       )}
 
-      <div className="flex flex-1 overflow-hidden w-full">
+      <div className="flex flex-1 overflow-hidden w-full max-w-full">
         <PromptList
           prompts={prompts}
           selectedPromptId={selectedPromptId}
@@ -485,7 +497,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
           onDeletePrompt={handleDeletePrompt}
         />
 
-        <div className="flex-1 overflow-y-auto w-full">
+        <div className="flex-1 overflow-y-auto min-w-0">
           {isCreating ? (
             <div className="w-full h-full">
               <CreatePromptForm
@@ -494,9 +506,12 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
                   if (selectedPromptId) {
                     setSelectedPromptId(selectedPromptId);
                   }
+                  // Clear the selected action ID when closing the form
+                  setSelectedActionId(undefined);
                 }}
                 onSubmit={handleCreatePrompt}
                 isLoading={loading}
+                initialActionId={selectedActionId}
               />
             </div>
           ) : selectedPrompt ? (

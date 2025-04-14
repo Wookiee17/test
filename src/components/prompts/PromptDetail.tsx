@@ -19,7 +19,7 @@ export default function PromptDetail({ prompt, llmModels, actions = [], onEdit, 
   const action = actions.find(action => action.id.toString() === prompt.actionId);
 
   return (
-    <div className="p-6 bg-teams">
+    <div className="p-6 bg-teams overflow-x-hidden">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">{prompt.name}</h1>
         <button
@@ -53,7 +53,7 @@ export default function PromptDetail({ prompt, llmModels, actions = [], onEdit, 
 
         <div>
           <h2 className="text-sm font-medium text-muted-foreground mb-2">Prompt Template</h2>
-          <div className="bg-teams-hover/50 rounded-md p-4 whitespace-pre-wrap font-mono text-sm">
+          <div className="bg-teams-hover/50 rounded-md p-4 whitespace-pre-wrap font-mono text-sm overflow-x-auto max-h-96">
             {prompt.template || "No template provided"}
           </div>
         </div>
@@ -61,22 +61,22 @@ export default function PromptDetail({ prompt, llmModels, actions = [], onEdit, 
         <div>
           <h2 className="text-sm font-medium text-muted-foreground mb-2">Variables</h2>
           {prompt.variables && prompt.variables.length > 0 ? (
-            <div className="bg-teams-hover/50 rounded-md overflow-hidden">
-              <table className="w-full text-sm">
+            <div className="bg-teams-hover/50 rounded-md overflow-x-auto">
+              <table className="w-full text-sm table-fixed">
                 <thead className="bg-teams-hover">
                   <tr>
-                    <th className="px-4 py-2 text-left font-medium">Name</th>
-                    <th className="px-4 py-2 text-left font-medium">Description</th>
-                    <th className="px-4 py-2 text-left font-medium">Default Value</th>
-                    <th className="px-4 py-2 text-left font-medium">Required</th>
+                    <th className="px-4 py-2 text-left font-medium w-1/4">Name</th>
+                    <th className="px-4 py-2 text-left font-medium w-1/3">Description</th>
+                    <th className="px-4 py-2 text-left font-medium w-1/4">Default Value</th>
+                    <th className="px-4 py-2 text-left font-medium w-1/6">Required</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-teams-border">
                   {prompt.variables.map((variable) => (
                     <tr key={variable.id}>
-                      <td className="px-4 py-3">{variable.name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{variable.description}</td>
-                      <td className="px-4 py-3">{variable.defaultValue || "-"}</td>
+                      <td className="px-4 py-3 truncate">{variable.name}</td>
+                      <td className="px-4 py-3 text-muted-foreground truncate">{variable.description}</td>
+                      <td className="px-4 py-3 truncate">{variable.defaultValue || "-"}</td>
                       <td className="px-4 py-3">{variable.required ? "Yes" : "No"}</td>
                     </tr>
                   ))}
