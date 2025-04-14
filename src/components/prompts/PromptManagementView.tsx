@@ -1,0 +1,513 @@
+import { useState, useEffect } from "react";
+import { Loader2, X } from "lucide-react";
+import { Prompt, LLMModel, PromptVariable } from "@/types";
+import { PromptList } from "./PromptList";
+import CreatePromptForm from "./CreatePromptForm";
+import PromptDetail from "./PromptDetail";
+import { toast } from "@/components/ui/use-toast";
+import { API_BASE_URL } from "@/lib/utils";
+
+type PromptManagementViewProps = {
+  actionId?: string; // Optional action ID if coming from an action
+  onClose?: () => void; // Optional callback to close the view
+};
+
+export default function PromptManagementView({ actionId = undefined, onClose }: PromptManagementViewProps) {
+  // Use actionId directly in the component
+  const [prompts, setPrompts] = useState<Prompt[]>([]);
+  const [selectedPromptId, setSelectedPromptId] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [llmModels, setLlmModels] = useState<LLMModel[]>([]);
+
+  // Log isCreating state changes
+  useEffect(() => {
+    console.log('isCreating state changed:', isCreating);
+  }, [isCreating]);
+
+  // Handle edit prompt
+  const handleEditPrompt = (id: string) => {
+    setSelectedPromptId(id);
+    setIsCreating(true);
+  };
+
+  // Handle delete prompt
+  const handleDeletePrompt = async (id: string) => {
+    try {
+      const authToken = localStorage.getItem("authToken");
+      if (!authToken) {
+        throw new Error("No auth token found");
+      }
+
+      // Show loading toast
+      toast({
+        title: "Deleting prompt...",
+        description: "Please wait while we delete the prompt.",
+      });
+
+      // Call API to delete prompt
+      const response = await fetch(`${API_BASE_URL}/BC1412F4/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'accept': '*/*',
+          'authToken': authToken
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to delete prompt: ${response.status}`);
+      }
+
+      console.log(`Prompt ${id} deleted successfully`);
+
+      // Remove the deleted prompt from the local state
+      setPrompts(prompts.filter(prompt => prompt.id !== id));
+
+      // If the deleted prompt was selected, clear the selection
+      if (selectedPromptId === id) {
+        setSelectedPromptId(null);
+      }
+
+      // Show success toast
+      toast({
+        title: "Success",
+        description: "Prompt deleted successfully",
+      });
+    } catch (error) {
+      console.error('Error deleting prompt:', error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to delete prompt",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Fetch prompts and LLM models
+  useEffect(() => {
+    // Log actionId for debugging
+    console.log('Current actionId:', actionId);
+    const fetchData = async () => {
+      try {
+        const authToken = localStorage.getItem("authToken");
+        if (!authToken) {
+          throw new Error("No auth token found");
+        }
+
+        // Fetch prompts from API
+        try {
+          const promptsResponse = await fetch(`${API_BASE_URL}/FBAE650B`, {
+            method: 'GET',
+            headers: {
+              'accept': '*/*',
+              'authToken': authToken
+            }
+          });
+
+          if (!promptsResponse.ok) {
+            throw new Error(`Failed to fetch prompts: ${promptsResponse.status}`);
+          }
+
+          const promptsData = await promptsResponse.json();
+          console.log('Prompts API response:', promptsData);
+
+          // Map the API response to our Prompt type
+          // If the API returns a different structure, adjust the mapping accordingly
+          // Define a type for the API response
+          interface ApiPrompt {
+            id: number | string;
+            promptName?: string;
+            name?: string;
+            version?: string;
+            llmId?: number | string;
+            variables?: PromptVariable[];
+            promptText?: string;
+            template?: string;
+            isActive?: boolean;
+            createdDate?: string;
+            modifiedDate?: string;
+            actionId?: number | string;
+          }
+
+          const mappedPrompts = promptsData.map((item: ApiPrompt) => ({
+            id: item.id.toString(),
+            name: item.promptName || item.name,
+            version: item.version || '1.0',
+            llmId: item.llmId?.toString() || '',
+            variables: item.variables || [],
+            template: item.promptText || item.template || '',
+            isActive: item.isActive !== undefined ? item.isActive : true,
+            createdDate: item.createdDate || new Date().toISOString(),
+            modifiedDate: item.modifiedDate || new Date().toISOString(),
+            actionId: item.actionId?.toString()
+          }));
+
+          setPrompts(mappedPrompts);
+        } catch (promptsErr) {
+          console.error('Error fetching prompts:', promptsErr);
+          // If API fails, set empty array
+          setPrompts([]);
+        }
+
+        // Fetch LLM models from API
+        try {
+          const llmResponse = await fetch(`${API_BASE_URL}/8C5E15C1`, {
+            method: 'GET',
+            headers: {
+              'accept': '*/*',
+              'authToken': authToken
+            }
+          });
+
+          if (!llmResponse.ok) {
+            throw new Error(`Failed to fetch LLM models: ${llmResponse.status}`);
+          }
+
+          const llmData = await llmResponse.json();
+          console.log('LLM API response:', llmData);
+
+          // Map the API response to our LLMModel type
+          interface ApiLLM {
+            id: number;
+            name: string;
+            model: string;
+            key: string;
+            isActive: boolean;
+            createdDate: string;
+            modifiedDate: string;
+          }
+
+          const mappedLLMs = llmData.map((item: ApiLLM) => ({
+            id: item.id.toString(),
+            name: item.name,
+            provider: item.model.split('/')[0] || 'Unknown',  // Extract provider from model if available
+            version: 'latest',
+            description: item.model,
+            isActive: item.isActive
+          }));
+
+          setLlmModels(mappedLLMs.filter((model: LLMModel) => model.isActive));
+        } catch (llmErr) {
+          console.error('Error fetching LLM models:', llmErr);
+          // Fallback to empty array if API fails
+          setLlmModels([]);
+        }
+
+        // Loading is complete
+        setLoading(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to fetch data");
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [actionId]);
+
+  const handleCreatePrompt = async (data: {
+    name: string;
+    llmId: string;
+    variables: {
+      id: string;
+      name: string;
+      description: string;
+      required: boolean;
+      defaultValue?: string;
+    }[];
+    template: string;
+    actionId?: number;
+  }) => {
+    try {
+      console.log('handleCreatePrompt called with data:', data);
+
+      const authToken = localStorage.getItem("authToken");
+      if (!authToken) {
+        throw new Error("No auth token found");
+      }
+
+      // Prepare the variable list for the API
+      const variableList = data.variables.map(v => v.name);
+
+      // Prepare the API payload
+      const payload = {
+        promptName: data.name,
+        promptText: data.template,
+        actionId: data.actionId || 0,
+        llmId: parseInt(data.llmId),
+        variableList: variableList
+      };
+
+      // Call the API to create the prompt
+      const response = await fetch(`${API_BASE_URL}/93CFCC33`, {
+        method: 'POST',
+        headers: {
+          'accept': '*/*',
+          'Content-Type': 'application/json',
+          'authToken': authToken
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status}`);
+      }
+
+      const responseData = await response.json();
+
+      // Create a new prompt object with the response data
+      const newPrompt: Prompt = {
+        id: responseData.id || crypto.randomUUID(),
+        ...data,
+        version: "1.0", // Default version
+        isActive: true,
+        createdDate: new Date().toISOString(),
+        modifiedDate: new Date().toISOString(),
+        actionId: data.actionId?.toString()
+      };
+
+      setPrompts([...prompts, newPrompt]);
+      setSelectedPromptId(newPrompt.id);
+      setIsCreating(false);
+
+      toast({
+        title: "Success",
+        description: "Prompt created successfully",
+      });
+    } catch (err) {
+      console.error('Error creating prompt:', err);
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to create prompt",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // State for storing the detailed prompt data
+  const [selectedPromptDetails, setSelectedPromptDetails] = useState<Prompt | null>(null);
+  // Define a type for actions
+  interface Action {
+    id: number | string;
+    name: string;
+    whatId?: number;
+    whereId?: number;
+    whenId?: number;
+    whoId?: number;
+    typeId?: number;
+    displayText?: string;
+    // Add other properties as needed
+  }
+
+  const [actions, setActions] = useState<Action[]>([]);
+  const [promptDetailsLoading, setPromptDetailsLoading] = useState(false);
+
+  // Fetch prompt details when selectedPromptId changes
+  useEffect(() => {
+    if (!selectedPromptId) {
+      setSelectedPromptDetails(null);
+      return;
+    }
+
+    const fetchPromptDetails = async () => {
+      setPromptDetailsLoading(true);
+      try {
+        const authToken = localStorage.getItem("authToken");
+        if (!authToken) {
+          throw new Error("No auth token found");
+        }
+
+        // Fetch prompt details from API
+        const response = await fetch(`${API_BASE_URL}/6DF22646/${selectedPromptId}`, {
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+            'authToken': authToken
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch prompt details: ${response.status}`);
+        }
+
+        const promptData = await response.json();
+        console.log('Prompt details API response:', promptData);
+
+        // Fetch actions if not already fetched
+        if (actions.length === 0) {
+          try {
+            const actionsResponse = await fetch(`${API_BASE_URL}/40A64C8B`, {
+              method: 'GET',
+              headers: {
+                'accept': '*/*',
+                'authToken': authToken
+              }
+            });
+
+            if (actionsResponse.ok) {
+              const actionsData = await actionsResponse.json();
+              console.log('Actions API response:', actionsData);
+
+              // Define a type for the API response
+              interface ApiAction {
+                id: number;
+                name: string;
+                whatId: number;
+                whereId: number;
+                whenId: number;
+                whoId: number;
+                typeId: number;
+                displayText: string;
+                // Add other properties as needed
+              }
+
+              // Map the API response to our Action type
+              const mappedActions = actionsData.map((item: ApiAction) => ({
+                id: item.id,
+                name: item.name,
+                // Include other properties as needed
+                whatId: item.whatId,
+                whereId: item.whereId,
+                whenId: item.whenId,
+                whoId: item.whoId,
+                typeId: item.typeId,
+                displayText: item.displayText
+              }));
+
+              setActions(mappedActions);
+            }
+          } catch (error) {
+            console.error('Error fetching actions:', error);
+          }
+        }
+
+        // Map the API response to our Prompt type
+        const mappedPrompt: Prompt = {
+          id: selectedPromptId,
+          name: promptData.promptName || '',
+          version: '1.0', // Default version
+          llmId: promptData.llmId?.toString() || '',
+          variables: Array.isArray(promptData.variableList)
+            ? promptData.variableList.map((name: string) => ({
+                id: crypto.randomUUID(),
+                name,
+                description: `Variable: ${name}`,  // Add a description for better display
+                required: true,
+                defaultValue: ''  // Add an empty default value
+              }))
+            : [],
+          template: promptData.promptText || '',
+          isActive: true,
+          createdDate: new Date().toISOString(),
+          modifiedDate: new Date().toISOString(),
+          actionId: promptData.actionId?.toString() || ''
+        };
+
+        setSelectedPromptDetails(mappedPrompt);
+      } catch (error) {
+        console.error('Error fetching prompt details:', error);
+        toast({
+          title: "Error",
+          description: "Failed to fetch prompt details",
+          variant: "destructive",
+        });
+        // Fallback to the prompt from the list
+        const fallbackPrompt = prompts.find(p => p.id === selectedPromptId);
+        setSelectedPromptDetails(fallbackPrompt || null);
+      } finally {
+        setPromptDetailsLoading(false);
+      }
+    };
+
+    fetchPromptDetails();
+  }, [selectedPromptId, prompts, actions.length]);
+
+  // Use the detailed prompt data if available, otherwise fall back to the prompt from the list
+  const selectedPrompt = selectedPromptDetails || (selectedPromptId ? prompts.find(p => p.id === selectedPromptId) : null);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 text-red-500">
+        <p>Error: {error}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full bg-teams">
+      {onClose && (
+        <div className="flex justify-end p-2 border-b border-teams-border">
+          <button
+            onClick={onClose}
+            className="w-8 h-8 flex items-center justify-center rounded-md bg-teams-hover text-foreground hover:bg-teams-hover/80 teams-transition"
+            aria-label="Close prompt management"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-1 overflow-hidden w-full">
+        <PromptList
+          prompts={prompts}
+          selectedPromptId={selectedPromptId}
+          onSelectPrompt={setSelectedPromptId}
+          onAddPrompt={() => {
+            console.log('Add prompt clicked');
+            setIsCreating(true);
+            setSelectedPromptId(null);
+          }}
+          onEditPrompt={handleEditPrompt}
+          onDeletePrompt={handleDeletePrompt}
+        />
+
+        <div className="flex-1 overflow-y-auto w-full">
+          {isCreating ? (
+            <div className="w-full h-full">
+              <CreatePromptForm
+                onClose={() => {
+                  setIsCreating(false);
+                  if (selectedPromptId) {
+                    setSelectedPromptId(selectedPromptId);
+                  }
+                }}
+                onSubmit={handleCreatePrompt}
+                isLoading={loading}
+              />
+            </div>
+          ) : selectedPrompt ? (
+            <div className="w-full h-full">
+              <PromptDetail
+                prompt={selectedPrompt}
+                llmModels={llmModels}
+                actions={actions}
+                onEdit={() => setIsCreating(true)}
+                isLoading={promptDetailsLoading}
+              />
+            </div>
+          ) : (
+            <div className="w-full h-full grid place-items-center">
+              <div className="flex flex-col items-center justify-center text-muted-foreground text-center px-4 max-w-md">
+                <p className="mb-6 text-lg">Select a prompt from the list or create a new one</p>
+                <button
+                  onClick={() => setIsCreating(true)}
+                  className="px-6 py-2.5 rounded-md bg-primary text-white text-sm font-medium teams-transition hover:bg-primary/90"
+                >
+                  Create New Prompt
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

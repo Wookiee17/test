@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { FilterOption } from "@/types";
+import PromptManagementView from "../prompts/PromptManagementView";
 
 type AddActionFormProps = {
   onClose: () => void;
@@ -16,7 +17,7 @@ type AddActionFormProps = {
     whoCanSee: string;
     isCloned: boolean;
     original: string;
-  }) => void;
+  }) => Promise<void>;
   isLoading?: boolean;
 };
 
@@ -33,6 +34,9 @@ export default function AddActionForm({ onClose, onSubmit, isLoading }: AddActio
     isCloned: false,
     original: "",
   });
+
+  const [showPromptManagement, setShowPromptManagement] = useState(false);
+  const [createdActionId, setCreatedActionId] = useState<string | null>(null);
 
   const [options, setOptions] = useState<{
     what: FilterOption[];
@@ -104,9 +108,22 @@ export default function AddActionForm({ onClose, onSubmit, isLoading }: AddActio
     fetchOptions();
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(formData);
+    try {
+      // Call the onSubmit function provided by the parent component
+      await onSubmit(formData);
+
+      // In a real implementation, we would get the created action ID from the response
+      // For now, we'll use a mock ID
+      const mockActionId = "action-" + Date.now().toString();
+      setCreatedActionId(mockActionId);
+
+      // Show the prompt management view
+      setShowPromptManagement(true);
+    } catch (error) {
+      console.error("Error creating action:", error);
+    }
   };
 
   if (loading) {
@@ -125,6 +142,20 @@ export default function AddActionForm({ onClose, onSubmit, isLoading }: AddActio
     );
   }
 
+  // If showPromptManagement is true, render the PromptManagementView component
+  if (showPromptManagement && createdActionId) {
+    return (
+      <PromptManagementView
+        actionId={createdActionId}
+        onClose={() => {
+          setShowPromptManagement(false);
+          onClose(); // Close the entire form
+        }}
+      />
+    );
+  }
+
+  // Otherwise, render the action form
   return (
     <form onSubmit={handleSubmit} className="p-4 space-y-4">
       <div>
@@ -267,7 +298,7 @@ export default function AddActionForm({ onClose, onSubmit, isLoading }: AddActio
           disabled={isLoading}
         >
           {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-          Create Action
+          Create Action and Build Prompt
         </button>
       </div>
     </form>
