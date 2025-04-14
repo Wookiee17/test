@@ -393,11 +393,11 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                           >
                             {question.question}
                           </p>
-                          {question.answer && (
+                          {/* {question.answer && (
                             <div className="mt-2 text-sm bg-card p-3 rounded border border-input">
                               <p className="mt-1">{question.answer}</p>
                             </div>
-                          )}
+                          )} */}
                         </div>
                       </div>
                     </div>
