@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Prompt } from "@/types";
 
@@ -8,6 +8,8 @@ interface PromptListProps {
   selectedPromptId?: string | null;
   onSelectPrompt: (id: string) => void;
   onAddPrompt: () => void;
+  onEditPrompt?: (id: string) => void;
+  onDeletePrompt?: (id: string) => void;
   className?: string;
 }
 
@@ -16,6 +18,8 @@ export function PromptList({
   selectedPromptId,
   onSelectPrompt,
   onAddPrompt,
+  onEditPrompt,
+  onDeletePrompt,
   className,
 }: PromptListProps) {
   const [searchValue, setSearchValue] = useState("");
@@ -73,9 +77,37 @@ export function PromptList({
                       <h3 className="font-medium text-foreground truncate">
                         {prompt.name}
                       </h3>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 teams-transition">
+                        {onEditPrompt && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onEditPrompt(prompt.id);
+                            }}
+                            className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
+                            aria-label={`Edit ${prompt.name}`}
+                          >
+                            <Pencil className="w-3.5 h-3.5 text-foreground" />
+                          </button>
+                        )}
+                        {onDeletePrompt && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (confirm(`Are you sure you want to delete "${prompt.name}"?`)) {
+                                onDeletePrompt(prompt.id);
+                              }
+                            }}
+                            className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-red-500/20"
+                            aria-label={`Delete ${prompt.name}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-foreground" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <p className="text-sm text-muted-foreground mt-1 truncate">
-                      Version: {prompt.version}
+                      {prompt.version ? `Version: ${prompt.version}` : 'No version'}
                     </p>
                   </div>
                 </div>

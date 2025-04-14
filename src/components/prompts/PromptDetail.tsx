@@ -6,13 +6,17 @@ import { Prompt, LLMModel } from "@/types";
 type PromptDetailProps = {
   prompt: Prompt;
   llmModels: LLMModel[];
+  actions?: { id: number | string; name: string; [key: string]: any }[];
   onEdit: () => void;
   isLoading?: boolean;
 };
 
-export default function PromptDetail({ prompt, llmModels, onEdit, isLoading = false }: PromptDetailProps) {
+export default function PromptDetail({ prompt, llmModels, actions = [], onEdit, isLoading = false }: PromptDetailProps) {
   // Find the LLM model that matches the prompt's llmId
   const llmModel = llmModels.find(model => model.id === prompt.llmId);
+
+  // Find the action that matches the prompt's actionId
+  const action = actions.find(action => action.id.toString() === prompt.actionId);
 
   return (
     <div className="p-6 bg-teams">
@@ -32,23 +36,20 @@ export default function PromptDetail({ prompt, llmModels, onEdit, isLoading = fa
         <div className="grid grid-cols-2 gap-6">
           <div>
             <h2 className="text-sm font-medium text-muted-foreground mb-1">Version</h2>
-            <p className="text-base">{prompt.version}</p>
+            <p className="text-base">{prompt.version || 'N/A'}</p>
           </div>
           <div>
             <h2 className="text-sm font-medium text-muted-foreground mb-1">LLM Model</h2>
-            <p className="text-base">{llmModel ? `${llmModel.name} (${llmModel.provider})` : prompt.llmId}</p>
+            <p className="text-base">{llmModel ? `${llmModel.name} - ${llmModel.description}` : prompt.llmId || 'N/A'}</p>
           </div>
         </div>
 
         <div>
-          <h2 className="text-sm font-medium text-muted-foreground mb-1">Created</h2>
-          <p className="text-base">{format(new Date(prompt.createdDate), "MMMM d, yyyy 'at' h:mm a")}</p>
+          <h2 className="text-sm font-medium text-muted-foreground mb-1">Associated Action</h2>
+          <p className="text-base">{action ? action.name : (prompt.actionId ? `Action ID: ${prompt.actionId}` : 'None')}</p>
         </div>
 
-        <div>
-          <h2 className="text-sm font-medium text-muted-foreground mb-1">Last Modified</h2>
-          <p className="text-base">{format(new Date(prompt.modifiedDate), "MMMM d, yyyy 'at' h:mm a")}</p>
-        </div>
+        {/* Created and Modified dates removed as requested */}
 
         <div>
           <h2 className="text-sm font-medium text-muted-foreground mb-2">Prompt Template</h2>

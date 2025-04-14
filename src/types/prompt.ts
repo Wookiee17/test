@@ -2,7 +2,7 @@
 export interface Prompt {
   id: string;
   name: string;
-  version: string;
+  version?: string;
   llmId: string;
   variables: PromptVariable[];
   template: string;

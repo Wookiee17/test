@@ -8,7 +8,6 @@ type CreatePromptFormProps = {
   onClose: () => void;
   onSubmit: (data: {
     name: string;
-    version: string;
     llmId: string;
     variables: PromptVariable[];
     template: string;
@@ -20,7 +19,6 @@ type CreatePromptFormProps = {
 export default function CreatePromptForm({ onClose, onSubmit, isLoading = false }: CreatePromptFormProps) {
   const [formData, setFormData] = useState({
     name: "",
-    version: "1.0",
     llmId: "",
     template: "",
     actionId: 0,
@@ -242,30 +240,16 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false 
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6" style={{ zIndex: 1000 }}>
-        <div className="grid grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-medium mb-1">Name</label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-              disabled={isLoading}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">Version</label>
-            <input
-              type="text"
-              value={formData.version}
-              onChange={(e) => setFormData({ ...formData, version: e.target.value })}
-              className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-              disabled={isLoading}
-              required
-            />
-          </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">Name</label>
+          <input
+            type="text"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+            disabled={isLoading}
+            required
+          />
         </div>
 
         <div>

@@ -314,6 +314,11 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
 
       setIsSaving(false);
       setIsEditing(false);
+
+      // Dispatch a custom event to refresh the action list
+      window.dispatchEvent(new CustomEvent('refreshActionsList'));
+
+      // Call the refreshActions prop to update the parent component
       refreshActions();
 
       // If we're in add mode, go back to the action list
@@ -395,6 +400,11 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
 
       setIsSaving(false);
       setIsEditing(false);
+
+      // Dispatch a custom event to refresh the action list
+      window.dispatchEvent(new CustomEvent('refreshActionsList'));
+
+      // Call the refreshActions prop to update the parent component
       refreshActions();
     } catch (err: Error | unknown) {
       const errorMessage = err instanceof Error ? err.message : "Failed to update action";
