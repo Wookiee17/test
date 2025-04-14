@@ -15,24 +15,35 @@ type CreatePromptFormProps = {
   }) => void;
   isLoading?: boolean;
   initialActionId?: string; // Optional initial action ID
+  promptToEdit?: {
+    id: string;
+    name: string;
+    llmId: string;
+    variables: PromptVariable[];
+    template: string;
+    actionId?: string;
+  }; // Optional prompt to edit
 };
 
-export default function CreatePromptForm({ onClose, onSubmit, isLoading = false, initialActionId }: CreatePromptFormProps) {
+export default function CreatePromptForm({ onClose, onSubmit, isLoading = false, initialActionId, promptToEdit }: CreatePromptFormProps) {
   const [formData, setFormData] = useState({
-    name: "",
-    llmId: "",
-    template: "",
-    actionId: 0,
+    name: promptToEdit?.name || "",
+    llmId: promptToEdit?.llmId || "",
+    template: promptToEdit?.template || "",
+    actionId: promptToEdit?.actionId ? parseInt(promptToEdit.actionId, 10) : 0,
   });
 
   const [actions, setActions] = useState<Action[]>([]);
 
-  const [variables, setVariables] = useState<PromptVariable[]>([]);
+  const [variables, setVariables] = useState<PromptVariable[]>(promptToEdit?.variables || []);
   const [newVariable, setNewVariable] = useState({
     name: "",
     description: "",
     required: true,
   });
+
+  // Track if we're in edit mode
+  const isEditMode = !!promptToEdit;
 
   const [llmModels, setLlmModels] = useState<LLMModel[]>([]);
   const [loading, setLoading] = useState(true);
@@ -265,7 +276,7 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false,
   return (
     <div className="bg-teams p-6 rounded-md w-full max-w-4xl mx-auto">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-bold">Create New Prompt</h2>
+        <h2 className="text-xl font-bold">{isEditMode ? 'Edit Prompt' : 'Create New Prompt'}</h2>
         <button
           onClick={onClose}
           className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -447,7 +458,7 @@ export default function CreatePromptForm({ onClose, onSubmit, isLoading = false,
             disabled={isLoading}
           >
             {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-            Create Prompt
+            {isEditMode ? 'Update Prompt' : 'Create Prompt'}
           </button>
         </div>
       </form>
