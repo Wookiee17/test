@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Search, Filter, Plus, Pencil, Trash2, X, Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Action, FilterOption } from "@/types";
@@ -16,8 +16,7 @@ type SecondaryNavProps = {
 export default function ActionList({
   selectedSecondaryItem,
   handleGroupClick,
-  actions,
-  refreshActions
+  actions
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showFilters, setShowFilters] = useState(false);
@@ -34,7 +33,7 @@ export default function ActionList({
     type: [],
     who: []
   });
-  
+
   const [filterOptions, setFilterOptions] = useState<{
     what: FilterOption[];
     where: FilterOption[];
@@ -48,8 +47,7 @@ export default function ActionList({
     type: [],
     who: []
   });
-  
-  const [filterOptionsLoading, setFilterOptionsLoading] = useState(true);
+
   const [localActions, setLocalActions] = useState<Action[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +55,6 @@ export default function ActionList({
   // Fetch filter options
   useEffect(() => {
     const fetchFilterOptions = async () => {
-      setFilterOptionsLoading(true);
       try {
         const token = localStorage.getItem("authToken");
         const headers = {
@@ -113,11 +110,8 @@ export default function ActionList({
           type: mapToFilterOptions(typeData),
           who: mapToFilterOptions(whoData)
         });
-
-        setFilterOptionsLoading(false);
       } catch (error) {
         console.error("Error fetching filter options:", error);
-        setFilterOptionsLoading(false);
       }
     };
 
@@ -125,7 +119,7 @@ export default function ActionList({
   }, []);
 
   // Function to fetch actions from API
-  const fetchActions = async () => {
+  const fetchActions = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -235,7 +229,7 @@ export default function ActionList({
       setLoading(false);
       console.error("Error fetching actions:", err);
     }
-  };
+  }, [filterOptions]);
 
   // Listen for action refresh events
   useEffect(() => {
@@ -251,12 +245,12 @@ export default function ActionList({
     return () => {
       window.removeEventListener('refreshActionsList', handleRefreshActions as EventListener);
     };
-  }, []);
+  }, [fetchActions]);
 
   // Fetch actions when component mounts or filter options change
   useEffect(() => {
     fetchActions();
-  }, [filterOptions]);
+  }, [filterOptions, fetchActions]);
 
   // Get filtered actions based on search input and active filters
   const getFilteredActions = () => {
@@ -296,44 +290,219 @@ export default function ActionList({
 
   // Render the component
   return (
-    <div className="h-full flex flex-col bg-teams border-r border-teams-border">
-      <div className="p-4 border-b border-teams-border">
-        <h2 className="text-lg font-semibold mb-3">Actions</h2>
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search actions..."
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              className="w-full h-10 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
+    <div className="w-80 h-full flex flex-col bg-teams border-r border-teams-border">
+      <div className="p-4 flex justify-between items-center border-b border-teams-border">
+        <h2 className="text-xl font-semibold">Actions</h2>
+        <div className="flex gap-2">
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`w-10 h-10 flex items-center justify-center rounded-md ${showFilters ? 'bg-teams-hover' : 'hover:bg-teams-hover'}`}
+            className={`w-8 h-8 rounded-md flex items-center justify-center ${showFilters ? 'bg-teams-hover' : 'bg-teams-hover teams-transition'}`}
             aria-label="Toggle filters"
           >
-            <Filter className="w-4 h-4" />
+            <Filter className="w-5 h-5 text-foreground" />
           </button>
           <button
             onClick={() => {
               handleGroupClick("add");
             }}
-            className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-teams-hover"
+            className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
             aria-label="Add action"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-5 h-5 text-foreground" />
           </button>
         </div>
       </div>
+
+      <div className="px-4 mb-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="Search actions..."
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+      </div>
+
+      {showFilters && (
+        <div className="px-4 pb-3 border-b border-teams-border">
+          <div className="bg-teams-hover rounded-md p-3 mb-2">
+            <h3 className="text-sm font-medium mb-3">Filters</h3>
+
+            <div className="space-y-4">
+              {/* What filter */}
+              <div>
+                <label className="block text-xs font-medium mb-2">What</label>
+                <div className="flex flex-wrap gap-2">
+                  {filterOptions.what.map((option) => (
+                    <button
+                      key={option.id}
+                      onClick={() => {
+                        const isActive = activeFilters.what.includes(option.name);
+                        setActiveFilters({
+                          ...activeFilters,
+                          what: isActive
+                            ? activeFilters.what.filter(name => name !== option.name)
+                            : [...activeFilters.what, option.name]
+                        });
+                      }}
+                      className={`px-2 py-1 rounded-md text-xs ${activeFilters.what.includes(option.name) ? 'bg-teams-hover' : 'bg-teams-input'}`}
+                    >
+                      {option.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Where filter */}
+              <div>
+                <label className="block text-xs font-medium mb-2">Where</label>
+                <div className="flex flex-wrap gap-2">
+                  {filterOptions.where.map((option) => (
+                    <button
+                      key={option.id}
+                      onClick={() => {
+                        const isActive = activeFilters.where.includes(option.name);
+                        setActiveFilters({
+                          ...activeFilters,
+                          where: isActive
+                            ? activeFilters.where.filter(name => name !== option.name)
+                            : [...activeFilters.where, option.name]
+                        });
+                      }}
+                      className={`px-2 py-1 rounded-md text-xs ${activeFilters.where.includes(option.name) ? 'bg-teams-hover' : 'bg-teams-input'}`}
+                    >
+                      {option.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* When filter */}
+              <div>
+                <label className="block text-xs font-medium mb-2">When</label>
+                <div className="flex flex-wrap gap-2">
+                  {filterOptions.when.map((option) => (
+                    <button
+                      key={option.id}
+                      onClick={() => {
+                        const isActive = activeFilters.when.includes(option.name);
+                        setActiveFilters({
+                          ...activeFilters,
+                          when: isActive
+                            ? activeFilters.when.filter(name => name !== option.name)
+                            : [...activeFilters.when, option.name]
+                        });
+                      }}
+                      className={`px-2 py-1 rounded-md text-xs ${activeFilters.when.includes(option.name) ? 'bg-teams-hover' : 'bg-teams-input'}`}
+                    >
+                      {option.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Type filter */}
+              <div>
+                <label className="block text-xs font-medium mb-2">Type</label>
+                <div className="flex flex-wrap gap-2">
+                  {filterOptions.type.map((option) => (
+                    <button
+                      key={option.id}
+                      onClick={() => {
+                        const isActive = activeFilters.type.includes(option.name);
+                        setActiveFilters({
+                          ...activeFilters,
+                          type: isActive
+                            ? activeFilters.type.filter(name => name !== option.name)
+                            : [...activeFilters.type, option.name]
+                        });
+                      }}
+                      className={`px-2 py-1 rounded-md text-xs ${activeFilters.type.includes(option.name) ? 'bg-teams-hover' : 'bg-teams-input'}`}
+                    >
+                      {option.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Who filter */}
+              <div>
+                <label className="block text-xs font-medium mb-2">Who</label>
+                <div className="flex flex-wrap gap-2">
+                  {filterOptions.who.map((option) => (
+                    <button
+                      key={option.id}
+                      onClick={() => {
+                        const isActive = activeFilters.who.includes(option.name);
+                        setActiveFilters({
+                          ...activeFilters,
+                          who: isActive
+                            ? activeFilters.who.filter(name => name !== option.name)
+                            : [...activeFilters.who, option.name]
+                        });
+                      }}
+                      className={`px-2 py-1 rounded-md text-xs ${activeFilters.who.includes(option.name) ? 'bg-teams-hover' : 'bg-teams-input'}`}
+                    >
+                      {option.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Clear filters button */}
+              {Object.values(activeFilters).some(filters => filters.length > 0) && (
+                <div className="flex justify-end">
+                  <button
+                    onClick={() => setActiveFilters({
+                      what: [],
+                      where: [],
+                      when: [],
+                      type: [],
+                      who: []
+                    })}
+                    className="px-3 py-1 text-xs rounded-md bg-teams-hover hover:bg-teams-hover/90 teams-transition"
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Active filter pills */}
+          {Object.entries(activeFilters).some(([_, filters]) => filters.length > 0) && (
+            <div className="flex flex-wrap gap-2 mt-2">
+              {Object.entries(activeFilters).map(([filterType, filters]) =>
+                filters.map(filter => (
+                  <div key={`${filterType}-${filter}`} className="bg-teams-hover text-foreground px-2 py-1 rounded-md text-xs flex items-center">
+                    <span className="text-muted-foreground mr-1">{filterType}:</span> {filter}
+                    <button
+                      onClick={() => {
+                        setActiveFilters({
+                          ...activeFilters,
+                          [filterType]: activeFilters[filterType as keyof typeof activeFilters].filter(f => f !== filter)
+                        });
+                      }}
+                      className="ml-1 text-foreground hover:text-foreground/80"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto">
         {loading && localActions.length === 0 ? (
           <div className="flex-1 flex items-center justify-center h-full">
             <div className="flex flex-col items-center">
-              <Loader2 className="w-8 h-8 animate-spin mb-2" />
+              <Loader2 className="w-8 h-8 animate-spin mb-2 text-teams-icon-hover" />
               <p className="text-sm text-muted-foreground">Loading actions...</p>
             </div>
           </div>
@@ -347,14 +516,18 @@ export default function ActionList({
               <p className="text-xs text-muted-foreground">{error}</p>
               <button
                 onClick={() => fetchActions()}
-                className="mt-4 px-3 py-1 text-xs rounded-md bg-teams-hover hover:bg-teams-hover/90"
+                className="mt-4 px-3 py-1 text-xs rounded-md bg-teams-hover hover:bg-teams-hover/90 teams-transition"
               >
                 Retry
               </button>
             </div>
           </div>
         ) : (
-          getFilteredActions().map((action) => (
+          getFilteredActions().length === 0 ? (
+            <div className="px-4 py-3 text-sm text-muted-foreground">
+              No actions found
+            </div>
+          ) : getFilteredActions().map((action) => (
             <div
               key={action.id}
               className={`group px-4 py-3 cursor-pointer teams-transition ${selectedSecondaryItem === action.id ? 'bg-teams-hover' : 'hover:bg-teams-hover'}`}
@@ -362,11 +535,11 @@ export default function ActionList({
             >
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-medium text-foreground truncate">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-sm font-medium truncate">
                       {action.name}
                     </h3>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 teams-transition">
+                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -377,7 +550,7 @@ export default function ActionList({
                         className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
                         aria-label={`Edit ${action.name}`}
                       >
-                        <Pencil className="w-3.5 h-3.5 text-foreground" />
+                        <Pencil className="w-4 h-4 text-foreground" />
                       </button>
                       <button
                         onClick={(e) => {
@@ -387,14 +560,14 @@ export default function ActionList({
                             console.log(`Delete action: ${action.id}`);
                           }
                         }}
-                        className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-red-500/20"
+                        className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-red-500"
                         aria-label={`Delete ${action.name}`}
                       >
-                        <Trash2 className="w-3.5 h-3.5 text-foreground" />
+                        <Trash2 className="w-4 h-4 text-foreground" />
                       </button>
                     </div>
                   </div>
-                  <p className="text-sm text-muted-foreground mt-1 truncate">
+                  <p className="text-xs text-muted-foreground truncate mt-1">
                     {action.displayText}
                   </p>
                 </div>

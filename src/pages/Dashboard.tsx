@@ -340,10 +340,23 @@ const Dashboard = () => {
       setSelectedAction(event.detail);
     };
 
+    const handleNavigateToMenu = (event: CustomEvent) => {
+      setSelectedMenu(event.detail);
+    };
+
+    const handleCreatePromptWithAction = (event: CustomEvent) => {
+      // Store the action ID to pass to the PromptManagementView
+      localStorage.setItem('selectedActionForPrompt', event.detail);
+    };
+
     window.addEventListener('navigateToAction', handleNavigateToAction as EventListener);
+    window.addEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
+    window.addEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
 
     return () => {
       window.removeEventListener('navigateToAction', handleNavigateToAction as EventListener);
+      window.removeEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
+      window.removeEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
     };
   }, []);
 
@@ -2855,9 +2868,7 @@ console.log("tickerSymbol", tickerSymbol);
             />
           </>
         ) : selectedMenu === "prompts" ? (
-          <div className="flex h-full">
-            <PromptManagementView />
-          </div>
+          <PromptManagementView />
         ) : selectedMenu === "ask-vivi" ? (
           <AskVivi />
         ) : selectedMenu === "meetings" ? (

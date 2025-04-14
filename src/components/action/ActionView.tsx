@@ -354,8 +354,18 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
       // Call the refreshActions prop to update the parent component
       refreshActions();
 
-      // If we're in add mode, go back to the action list
-      if (selectedActionId === "add") {
+      // Get the created action ID from the response
+      const createdActionId = data?.id?.toString() || null;
+
+      // Navigate to the prompts page with the newly created action
+      if (createdActionId) {
+        // First, dispatch an event to change the menu to prompts
+        window.dispatchEvent(new CustomEvent('navigateToMenu', { detail: 'prompts' }));
+
+        // Then, pass the action ID to the prompt creation page
+        window.dispatchEvent(new CustomEvent('createPromptWithAction', { detail: createdActionId }));
+      } else {
+        // If we don't have an action ID, just go back to the action list
         window.dispatchEvent(new CustomEvent('navigateToAction', { detail: null }));
       }
     } catch (err: Error | unknown) {
