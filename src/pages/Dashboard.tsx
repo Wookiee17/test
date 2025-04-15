@@ -113,10 +113,11 @@ import CustomerView from "@/components/customer/CustomerView";
 import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
 import IntegrationList from "@/components/integrations/IntegrationList";
 import ApiToken from "@/components/integrations/ApiToken";
-import { Provider } from "@/types";
+import { Provider, LinkedInPostsResponse } from "@/types";
 import UploadForm from "@/components/integrations/UploadForm";
 import ContactList from "@/components/contact/ContactList";
 import ContactView from "@/components/contact/ContactView";
+import { LinkedInPost } from "@/types/linkedin";
 
 const Dashboard = () => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
@@ -156,6 +157,7 @@ const Dashboard = () => {
   const [featurePermissions, setFeaturePermissions] = useState<
     FeatureWithPermission[]
   >([]);
+  const [linkedInPosts, setLinkedInPosts] = useState<LinkedInPostsResponse | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [customers, setCustomers] = useState<GetCustomerModel[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -238,6 +240,8 @@ const Dashboard = () => {
     useState<ContactApiResponse | null>(null);
   const [personalityInsightsApiResponse, setPersonalityInsightsApiResponse] =
     useState<PersonalityInsightsResponse | null>(null);
+  const [linkedInPostsApiResponse, setLinkedInPostsApiResponse] =
+    useState<LinkedInPost[] | null>(null);
   const [companyApiResponseB, setCompanyApiResponseB] =
     useState<CompanyApiResponseSetB | null>(null);
   const [companyApiResponseC, setCompanyApiResponseC] =
@@ -743,6 +747,7 @@ const Dashboard = () => {
     } else if (selectedMenu === "contacts") {
       setContactApiResponse(null);
       setPersonalityInsightsApiResponse(null);
+      setLinkedInPostsApiResponse(null);
       const contact = contacts.find((c) => c.id === itemName);
       if (contact) {
         setTimeout(() => {
@@ -935,6 +940,7 @@ const Dashboard = () => {
         setContactApiResponse(cachedContact.data.contactData);
         console.log("cachedContact.data", cachedContact.data);
         setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
+        setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
       }
 
       // Construct API URL for fresh data fetch
@@ -951,6 +957,7 @@ const Dashboard = () => {
       setContactApiResponse(undefined);
       setContactApiResponseKeyPersonnel(null);
       setPersonalityInsightsApiResponse(null);
+      setLinkedInPostsApiResponse(null);
 
       // Start background fetch for fresh data
       const fetchFreshData = async () => {
@@ -991,6 +998,7 @@ const Dashboard = () => {
                 setPersonalityInsightsApiResponse(
                   cachedContact.data.personalityData
                 );
+                setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
               }, 0);
             }
             return;
@@ -1000,7 +1008,6 @@ const Dashboard = () => {
 
           // Update UI with contact data immediately
           setContactApiResponse(contactResponse);
-          console.log("890");
 
           // Fetch personality insights
           const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactResponse?.data?.id}/391ECA2F?new=false&x-client=saleslife&ln=en`;
@@ -1019,6 +1026,27 @@ const Dashboard = () => {
             }
             return response.json();
           });
+
+          const fetchPostsAndComments = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${contactResponse?.data?.linkedin_url}`;
+          console.log('Fetching LinkedIn posts from:', fetchPostsAndComments);
+          const linkedInPostsResponse = await fetch(fetchPostsAndComments, {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken: localStorage.getItem("authToken") || "",
+              "Content-Type": "application/json",
+            },
+          }).then((response) => {
+            if (!response.ok) {
+              throw new Error(
+                `Set LinkedIn posts HTTP error! status: ${response.status}`
+              );
+            }
+            return response.json() as Promise<LinkedInPostsResponse>;
+          });
+          console.log('LinkedIn posts response:', linkedInPostsResponse);
+          console.log('Setting LinkedIn posts:', linkedInPostsResponse?.data?.posts || []);
+          setLinkedInPostsApiResponse(linkedInPostsResponse?.data?.posts || []);
 
           // Fetch key personnel if email is available
           let keyPersonnelResponse = null;
@@ -1063,6 +1091,7 @@ const Dashboard = () => {
               contactData: contactResponse.data,
               personalityData: personalityResponse.data,
               keyPersonnel: keyPersonnelResponse?.data,
+              linkedInPosts: linkedInPostsResponse?.data?.posts,
             }),
             keyPersonnelResponse
               ? saveContactPersonnel(contactId, keyPersonnelResponse)
@@ -2540,6 +2569,7 @@ console.log("tickerSymbol", tickerSymbol);
               contactData={contactApiResponse}
               contactApiResponseKeyPersonnel={contactApiResponseKeyPersonnel}
               personalityInsightsData={personalityInsightsApiResponse}
+              linkedInPostsData={linkedInPostsApiResponse}
               onAddContact={handleAddContactFromPersonnel}
             />
             {showContactDetailsPanel && <ContactDetailsPanel />}
