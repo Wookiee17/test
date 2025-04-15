@@ -33,6 +33,8 @@ import IndustryNewsCard from "../cards/IndustryNewsCard";
 import MarketAnalysisCard from "../cards/MarketAnalysisCard";
 import MediaUpdateCard from "../cards/MediaUpdateCard";
 import ProductsCard from "../cards/ProductsCard";
+import ServicesCard from "../cards/ServicesCard";
+import IntellectualPropertyCard from "../cards/IntellectualPropertyCard";
 import TechnographicsCard from "../cards/TechnographicsCard";
 import TestimonialsCard from "../cards/TestimonialsCard";
 import StockInfoCard from "../cards/StockInfoCard";
@@ -272,10 +274,22 @@ export default function CompanyView({
                   key="digital"
                   data={setBData.digital_presence}
                 />,
-                setBData.products_and_intellectual_property && (
+                setBData.products && (
                   <ProductsCard
                     key="products"
-                    data={setBData.products_and_intellectual_property}
+                    data={setBData.products}
+                  />
+                ),
+                setBData.services && (
+                  <ServicesCard
+                    key="services"
+                    data={setBData.services}
+                  />
+                ),
+                setBData.intellectual_property && (
+                  <IntellectualPropertyCard
+                    key="intellectual-property"
+                    data={setBData.intellectual_property}
                   />
                 ),
                 setBData.customer_insights && (
