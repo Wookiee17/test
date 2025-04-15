@@ -183,10 +183,10 @@ export default function CompanyView({
                     otherLocations={setAData.branding_operations?.other_locations}
                   />,
                   <PastChampionsCard key="past-champions" />,
-                  <WorkforceCard
-                    key="workforce"
-                    data={setAData.workforce_overview}
-                  />,
+                  // <WorkforceCard
+                  //   key="workforce"
+                  //   data={setAData.workforce_overview}
+                  // />,
                   setFData?.revenue_sources && (
                     <RevenueSourcesCard
                       key="revenue-sources"
