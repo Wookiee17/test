@@ -696,6 +696,36 @@ export interface ProductTypes {
   description: string;
 }
 
+export interface Products {
+  product_types: ProductTypes[];
+  product_features: string[];
+  usp_uvp: string;
+  product_roadmap: string[];
+  target_audience: string[];
+  competitive_edge: string[];
+  roi_metrics: string[];
+  integration_options: string[];
+  case_studies: unknown[];
+}
+
+export interface Services {
+  pricing: string[];
+  subscription: string[];
+  support_tiers: string[];
+  implementation: string;
+  success_metrics: string[];
+  customization: string[];
+  case_studies: unknown[];
+}
+
+export interface IntellectualProperty {
+  patents_intellectual: string[];
+  patent_details: string[];
+  innovation_summary: string;
+  licensing_options: string[];
+  protected_markets: string[];
+}
+
 export interface ProductsAndIntellectualProperty {
   pricing: string[];
   subscription: string[];
@@ -742,10 +772,13 @@ export interface Technographics {
 export interface CompanyDataSetB {
   id: string;
   digital_presence: DigitalPresence;
-  products_and_intellectual_property: ProductsAndIntellectualProperty;
+  products: Products;
+  services: Services;
+  intellectual_property: IntellectualProperty;
   customer_insights: CustomerInsights;
   media_update: MediaUpdate;
   technographics: Technographics;
+  is_public: boolean;
 }
 
 export interface CompanyApiResponseSetB {

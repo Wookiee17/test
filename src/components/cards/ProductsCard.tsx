@@ -2,31 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ProductsAndIntellectualProperty } from "@/types";
+import { Products } from "@/types";
 
 interface ProductsCardProps {
-  data: ProductsAndIntellectualProperty;
+  data: Products;
 }
 
-const ProductsContent = ({ data, truncate = false }: { data: ProductsAndIntellectualProperty, truncate?: boolean }) => (
+const ProductsContent = ({ data, truncate = false }: { data: Products, truncate?: boolean }) => (
   <div className="space-y-4">
-    {data?.pricing?.length > 0 && (
-      <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Pricing</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
-          {data?.pricing?.join(", ")}
-        </p>
-      </div>
-    )}
-
-    {data?.subscription?.length > 0 && (
-      <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Subscription</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
-          {data?.subscription?.join(", ")}
-        </p>
-      </div>
-    )}
 
     {data?.product_types?.length > 0 && (
       <div>
@@ -61,12 +44,58 @@ const ProductsContent = ({ data, truncate = false }: { data: ProductsAndIntellec
       </div>
     )}
 
-    {data?.product_roadmap && (
+    {data?.product_roadmap?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Product Roadmap</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
-          {data?.product_roadmap}
-        </p>
+        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+          {data?.product_roadmap?.map((item, index) => (
+            <li key={index} className="text-sm text-teams-foreground">{item}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+
+    {data?.target_audience?.length > 0 && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Target Audience</h3>
+        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+          {data?.target_audience?.map((item, index) => (
+            <li key={index} className="text-sm text-teams-foreground">{item}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+
+    {data?.competitive_edge?.length > 0 && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Competitive Edge</h3>
+        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+          {data?.competitive_edge?.map((item, index) => (
+            <li key={index} className="text-sm text-teams-foreground">{item}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+
+    {data?.roi_metrics?.length > 0 && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">ROI Metrics</h3>
+        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+          {data?.roi_metrics?.map((item, index) => (
+            <li key={index} className="text-sm text-teams-foreground">{item}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+
+    {data?.integration_options?.length > 0 && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Integration Options</h3>
+        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+          {data?.integration_options?.map((item, index) => (
+            <li key={index} className="text-sm text-teams-foreground">{item}</li>
+          ))}
+        </ul>
       </div>
     )}
   </div>
@@ -89,17 +118,19 @@ export default function ProductsCard({ data }: ProductsCardProps) {
   }, [data]);
 
   const hasData =
-    data?.pricing?.length > 0 ||
-    data?.subscription?.length > 0 ||
     data?.product_types?.length > 0 ||
     data?.product_features?.length > 0 ||
     data?.usp_uvp ||
-    data?.product_roadmap;
+    data?.product_roadmap?.length > 0 ||
+    data?.target_audience?.length > 0 ||
+    data?.competitive_edge?.length > 0 ||
+    data?.roi_metrics?.length > 0 ||
+    data?.integration_options?.length > 0;
   if (!hasData) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Services</h2>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Products</h2>
       <div ref={contentRef} className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
         <ProductsContent data={data} truncate={showMore} />
       </div>
