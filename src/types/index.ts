@@ -665,6 +665,11 @@ export interface CompanyData {
   financial_overview: FinancialOverview;
   stock_symbol: string | null;
   is_public: boolean;
+  revenue_sources?: Array<{
+    source: string;
+    description: string;
+    contribution: string;
+  }>;
 }
 
 // Full API Response
@@ -1049,10 +1054,15 @@ export interface CompanyApiResponseSetF {
       growth_areas: string[];
       financial_goals: string[];
     };
-    revenue_sources: null;
+    revenue_sources: Array<{
+      source: string;
+      description: string;
+      contribution: string;
+    }>;
     influencers: Array<{
       name: string;
       role: string;
+      
       influence: string;
       citations: string[];
     }>;
