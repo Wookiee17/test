@@ -57,7 +57,7 @@ export default function AchievementsCard({ data }: AchievementsCardProps) {
     <div className="bg-teams p-4 rounded-lg shadow-md mb-4 border border-teams-border text-teams-foreground">
       <h2 className="text-lg font-semibold mb-3 flex items-center">
         <Trophy className="w-5 h-5 mr-2 text-teams-accent" />
-        Achievements and Recognition
+        Industry awards and recognition
       </h2>
       <div ref={contentRef} className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
         <AchievementsList data={data} truncate={showMore} />
@@ -73,7 +73,7 @@ export default function AchievementsCard({ data }: AchievementsCardProps) {
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
-                <DialogTitle>Achievements and Recognition</DialogTitle>
+                <DialogTitle>Industry awards and recognition</DialogTitle>
               </DialogHeader>
               <div className="max-h-[60vh] overflow-y-auto pr-2">
                 <AchievementsList data={data} />

@@ -56,7 +56,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
       <div className="flex justify-between items-center mb-3">
         <h2 className="text-lg font-semibold flex items-center text-teams-foreground">
           <DollarSign className="w-4 h-4 mr-2 text-teams-accent" />
-          Stock Price History
+          Stock Price
         </h2>
       </div>
       <div className="space-y-4">

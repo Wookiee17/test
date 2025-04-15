@@ -45,6 +45,7 @@ import { Loader2, Building2 } from "lucide-react";
 import CompanyHeader from "./CompanyHeader";
 import { YahooFinanceNewsData, YahooFinanceStockData } from "@/utils/indexedDB";
 import PeopleYouKnowCard from "../cards/PeopleYouKnowCard";
+import PastChampionsCard from "../cards/PastChampionsCard";
 
 type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 
@@ -298,6 +299,7 @@ export default function CompanyView({
                   changes={setEData.recent_org_changes}
                 />
               ),
+              <PastChampionsCard key="past-champions" />,
               setEData?.annual_report_summary && (
                 <AnnualReportSummaryCard
                   key="annual-report"
