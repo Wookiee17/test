@@ -34,6 +34,7 @@ import { CommunityEventsCard } from "../cards/CommunityEventsCard";
 import { WorkPolicyCard } from "../cards/WorkPolicyCard";
 import { RecentOrgChangesCard } from "../cards/RecentOrgChangesCard";
 import { ReputationAnalysisCard } from "../cards/ReputationAnalysisCard";
+import { RevenueSourcesCard } from "../cards/RevenueSourcesCard";
 import { XNewsCard } from "../cards/XNewsCard";
 import { LinkedInNewsCard } from "../cards/LinkedInNewsCard";
 import { AnnualReportSummaryCard } from "../cards/AnnualReportSummaryCard";
@@ -180,7 +181,18 @@ export default function CompanyView({
                     key="locations"
                     headquarters={setAData.branding_operations?.headquarters}
                     otherLocations={setAData.branding_operations?.other_locations}
-                  />
+                  />,
+                  <PastChampionsCard key="past-champions" />,
+                  <WorkforceCard
+                    key="workforce"
+                    data={setAData.workforce_overview}
+                  />,
+                  setFData?.revenue_sources && (
+                    <RevenueSourcesCard
+                      key="revenue-sources"
+                      data={setFData.revenue_sources}
+                    />
+                  ),
                 ],
                 setAData.funding_events && (
                   <FundingEventsCard key="funding" data={setAData.funding_events} />
