@@ -13,6 +13,8 @@ import ContactPersonalityCard from "./cards/ContactPersonalityCard";
 import ContactCommunicationCard from "./cards/ContactCommunicationCard";
 import ContactInteractionTipsCard from "./cards/ContactInteractionTipsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
+import LinkedInPostsCard from "./cards/LinkedInPostsCard";
+import { LinkedInPost } from "@/types/linkedin";
 
 interface ContactViewProps {
   onToggleDetails: () => void;
@@ -20,6 +22,7 @@ interface ContactViewProps {
   contactData?: ContactApiResponse;
   contactApiResponseKeyPersonnel?: KeyPersonnelResponse;
   personalityInsightsData?: PersonalityInsightsResponse;
+  linkedInPostsData?: LinkedInPost[];
   onAddContact?: (person: Personnel) => Promise<void>;
 }
 
@@ -28,6 +31,7 @@ export default function ContactView({
   selectedItemName,
   contactData,
   personalityInsightsData,
+  linkedInPostsData,
   contactApiResponseKeyPersonnel,
   onAddContact
  }: ContactViewProps) {
@@ -152,6 +156,13 @@ console.log(contactApiResponseKeyPersonnel);
                 key="personnel"
                 data={keyPersonnelData.personnel}
                 onAddContact={onAddContact}
+              />
+            )}
+            {/* LinkedIn Posts */}
+            {linkedInPostsData && (
+              <LinkedInPostsCard
+                key="linkedin-posts"
+                posts={linkedInPostsData}
               />
             )}
           </Masonry>

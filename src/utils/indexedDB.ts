@@ -14,13 +14,16 @@ import {
   CompanyApiResponseSetE,
   CompanyApiResponseSetF,
   KeyPersonnelResponse,
-  PeopleYouKnowResponse
+  PeopleYouKnowResponse,
+  LinkedInPostsResponse
 } from '@/types';
+import { LinkedInPost } from '@/types/linkedin';
 
 interface ContactCache {
   contactData: ContactApiResponse;
   personalityData: PersonalityInsightsApiResponse;
   keyPersonnel: KeyPersonnelResponse;
+  linkedInPosts: LinkedInPost[];
 }
 
 export interface YahooFinanceStockData {

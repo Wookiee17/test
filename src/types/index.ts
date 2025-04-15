@@ -1,42 +1,39 @@
 // Import prompt types
 import { Prompt, PromptVariable, LLMModel } from './prompt';
+import { LinkedInPostsResponse } from './linkedin';
 
 // Re-export prompt types
-export type { Prompt, PromptVariable, LLMModel };
+export type { Prompt, PromptVariable, LLMModel, LinkedInPostsResponse };
 
 // Action Types
 export interface Action {
-  id: string | number;
+  id: string;
   name: string;
-  whatId: number;
-  whereId: number;
-  whenId: number;
-  whoId: number;
-  typeId: number;
-  pTypeId?: number; // For backward compatibility
   displayText: string;
-  whoCanSee: string;
-  isCloned: boolean;
+  filters: ActionFilter;
+  whatId?: number;
+  whereId?: number;
+  whenId?: number;
+  pTypeId?: number;
+  whoId?: number;
+  typeId?: number;
   canClone: boolean;
-  version: string;
-  createdBy: string;
   isActive: boolean;
   userId: string;
-  orgId: string;
+  whoCanSee?: string;
+  isCloned?: boolean;
+  original?: string;
+  showSequence?: number;
   createdDate: string;
   modifiedDate: string;
-  actionPrompts?: any;
-  filters: {
-    what: string[];
-    where: string[];
-    when: string[];
-    type: string[];
-    who: string[];
-  };
+  version?: string;
+  createdBy?: string;
+  orgId?: string;
+  actionPrompts?: Record<string, unknown>;
 }
 
 export interface FilterOption {
-  id: number | string;
+  id: number;
   name: string;
 }
 
@@ -1064,44 +1061,18 @@ export interface CompanyApiResponseSetF {
 }
 
 // Action Types
-export type Action = {
-  id: string;
-  name: string;
-  displayText: string;
-  filters: ActionFilter;
-  whatId?: number;
-  whereId?: number;
-  whenId?: number;
-  pTypeId?: number;
-  whoId?: number;
-  canClone: boolean;
-  isActive: boolean;
-  userId: string;
-  whoCanSee?: string;
-  isCloned?: boolean;
-  original?: string;
-  showSequence?: number;
-  createdDate: string;
-  modifiedDate: string;
-};
-
-export type ActionFilter = {
+export interface ActionFilter {
   what: string[];
   where: string[];
   when: string[];
   type: string[];
   who: string[];
-};
+}
 
-export type FilterOption = {
-  id: number;
-  name: string;
-};
-
-export type ActionResponse = {
+export interface ActionResponse {
   success: boolean;
   status_code: number;
   message: string;
   data: Action[];
-};
+}
 
