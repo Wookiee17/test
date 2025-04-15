@@ -1198,6 +1198,7 @@ const Dashboard = () => {
           setCompanyApiResponseF(cachedCompany.data.companyDataF);
           setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
           setCompanyApiResponsePeopleYouKnow(cachedCompany.data.peopleYouKnow);
+          
           setStockGraphApiResponse(cachedCompany.data.stockGraphData);
           setTickerNewsResponse(cachedCompany.data.tickerNewsData);
           setLoading(false);

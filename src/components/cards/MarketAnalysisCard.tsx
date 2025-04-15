@@ -74,7 +74,7 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Market Analysis</h2>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Industry insights</h2>
       <div ref={contentRef} className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
         <MarketAnalysisContent data={data} truncate={showMore} />
       </div>
