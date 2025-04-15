@@ -5,17 +5,28 @@ import MessageList from "../MessageList";
 import MessageInput from "../MessageInput";
 import { GoLang_API_BASE_URL } from "@/lib/utils";
 import Masonry from "react-masonry-css";
-import CompanyOverviewCard from "../cards/CompanyOverviewCard";
-import HistoryCard from "../cards/HistoryCard";
-import BrandingCard from "../cards/BrandingCard";
-import FundingEventsCard from "../cards/FundingEventsCard";
-import WorkforceCard from "../cards/WorkforceCard";
+import CompanyOverviewCard from "@/components/cards/CompanyOverviewCard";
+import HistoryCard from "@/components/cards/HistoryCard";
+import BrandingCard from "@/components/cards/BrandingCard";
+import { HeadquartersCard } from "@/components/cards/HeadquartersCard";
+import { OtherOfficesCard } from "@/components/cards/OtherOfficesCard";
+import EarningsCallCard from "@/components/cards/EarningsCallCard";
+import YoyGrowthCard from "@/components/cards/YOYGrowthCard";
+import CompetitorFinanceCard from "@/components/cards/CompetitorFinanceCard";
+import LinkedInHiresCard from "@/components/cards/LinkedInHiresCard";
+import NetworkIntroCard from "@/components/cards/NetworkIntroCard";
+import OrgIntroCard from "@/components/cards/OrgIntroCard";
+import HeatMapCard from "@/components/cards/HeatMapCard";
+import InvestorIntroCard from "@/components/cards/InvestorIntroCard";
+import PastChampionsCard from "@/components/cards/PastChampionsCard";
+import FundingEventsCard from "@/components/cards/FundingEventsCard";
+import WorkforceCard from "@/components/cards/WorkforceCard";
 import AchievementsCard from "../cards/AchievementsCard";
 import FinancialOverviewCard from "../cards/FinancialOverviewCard";
 import RevenueCard from "../cards/RevenueCard";
 import BusinessEcosystemCard from "../cards/BusinessEcosystemCard";
-import CompanyNewsCard from "../cards/CompanyNewsCard";
 import CompetitorsCard from "../cards/CompetitorsCard";
+import { NewsCard } from "../cards/NewsCard";
 import CorporateReportsCard from "../cards/CorporateReportsCard";
 import DigitalPresenceCard from "../cards/DigitalPresenceCard";
 import IndustryNewsCard from "../cards/IndustryNewsCard";
@@ -35,6 +46,7 @@ import { WorkPolicyCard } from "../cards/WorkPolicyCard";
 import { RecentOrgChangesCard } from "../cards/RecentOrgChangesCard";
 import { ReputationAnalysisCard } from "../cards/ReputationAnalysisCard";
 import { RevenueSourcesCard } from "../cards/RevenueSourcesCard";
+
 import { XNewsCard } from "../cards/XNewsCard";
 import { LinkedInNewsCard } from "../cards/LinkedInNewsCard";
 import { AnnualReportSummaryCard } from "../cards/AnnualReportSummaryCard";
@@ -46,7 +58,7 @@ import { Loader2, Building2 } from "lucide-react";
 import CompanyHeader from "./CompanyHeader";
 import { YahooFinanceNewsData, YahooFinanceStockData } from "@/utils/indexedDB";
 import PeopleYouKnowCard from "../cards/PeopleYouKnowCard";
-import PastChampionsCard from "../cards/PastChampionsCard";
+
 import LocationsCard from "../cards/LocationsCard";
 
 type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
@@ -177,16 +189,22 @@ export default function CompanyView({
                     key="branding"
                     data={setAData.branding_operations}
                   />,
-                  <LocationsCard
-                    key="locations"
+                  <HeadquartersCard
+                    key="headquarters"
                     headquarters={setAData.branding_operations?.headquarters}
+                  />,
+                  <OtherOfficesCard
+                    key="other-offices"
                     otherLocations={setAData.branding_operations?.other_locations}
                   />,
-                  <PastChampionsCard key="past-champions" />,
-                  // <WorkforceCard
-                  //   key="workforce"
-                  //   data={setAData.workforce_overview}
-                  // />,
+                  <EarningsCallCard key="earnings-call" />,
+                  <YoyGrowthCard key="yoy-growth" />,
+                  <CompetitorFinanceCard key="competitor-finance" />,
+                  <LinkedInHiresCard key="linkedin-hires" />,
+                  <NetworkIntroCard key="network-intro" />,
+                  <OrgIntroCard key="org-intro" />,
+                  <HeatMapCard key="heat-map" />,
+                  <InvestorIntroCard key="investor-intro" />,
                   setFData?.revenue_sources && (
                     <RevenueSourcesCard
                       key="revenue-sources"
@@ -330,16 +348,11 @@ export default function CompanyView({
                   data={setCData.market_analysis}
                 />
               ),
-              setCData.company_news && (
-                <CompanyNewsCard
-                  key="company-news"
-                  data={setCData.company_news}
-                />
-              ),
-              setCData.industry_news && setCData.industry_news.length > 0 && (
-                <IndustryNewsCard
-                  key="industry-news"
-                  data={setCData.industry_news}
+              (setCData.company_news || setCData.industry_news) && (
+                <NewsCard
+                  key="news"
+                  companyNews={setCData.company_news || []}
+                  industryNews={setCData.industry_news || []}
                 />
               ),
               setCData.competitors && (

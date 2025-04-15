@@ -16,7 +16,7 @@ export default function TechnographicsCard({ data }: TechnographicsCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Technographics</h2>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Tech stack </h2>
       <div className="space-y-4">
         {data?.crm?.length > 0 && (
           <div>
