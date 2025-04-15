@@ -31,7 +31,7 @@ export default function StrategicPrioritiesCard({
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
-        Strategic Priorities & Growth
+      CEO Outlook/Strategic plans
       </h2>
       <div className="space-y-4">
         {data.strategic_priority.length > 0 && (

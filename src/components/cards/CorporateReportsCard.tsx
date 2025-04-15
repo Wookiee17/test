@@ -21,7 +21,7 @@ export default function CorporateReportsCard({ data }: CorporateReportsCardProps
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg shadow-md mb-4 border border-teams-border">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Corporate Reports</h2>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">10-Ks</h2>
       <div className="space-y-4">
         {data.annual_reports?.length > 0 && (
           <div>

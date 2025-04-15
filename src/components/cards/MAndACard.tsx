@@ -8,7 +8,7 @@ export const MAndACard = ({ data }: MAndACardProps) => {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
-        Mergers & Acquisitions
+      M&A
       </h2>
       <div className="space-y-4">
         {data.map((item, index) => (
