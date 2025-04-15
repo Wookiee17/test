@@ -46,6 +46,7 @@ import CompanyHeader from "./CompanyHeader";
 import { YahooFinanceNewsData, YahooFinanceStockData } from "@/utils/indexedDB";
 import PeopleYouKnowCard from "../cards/PeopleYouKnowCard";
 import PastChampionsCard from "../cards/PastChampionsCard";
+import LocationsCard from "../cards/LocationsCard";
 
 type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 
@@ -170,12 +171,17 @@ export default function CompanyView({
                     data={setAData.history_future_outlook}
                   />
                 ),
-                setAData.branding_operations && (
+                setAData.branding_operations && [
                   <BrandingCard
                     key="branding"
                     data={setAData.branding_operations}
+                  />,
+                  <LocationsCard
+                    key="locations"
+                    headquarters={setAData.branding_operations?.headquarters}
+                    otherLocations={setAData.branding_operations?.other_locations}
                   />
-                ),
+                ],
                 setAData.funding_events && (
                   <FundingEventsCard key="funding" data={setAData.funding_events} />
                 ),
@@ -344,7 +350,9 @@ export default function CompanyView({
               ),
               setCData.reputation_analysis && 
               (setCData.reputation_analysis.google_reviews.length > 0 ||
-                 setCData.reputation_analysis.analyst_ratings !=='') && (
+                 setCData.reputation_analysis.analyst_ratings !=='' || setCData.reputation_analysis.forecasts !=='' 
+                 || setCData.reputation_analysis.glassdoor_reviews.length > 0 || 
+                 setCData.reputation_analysis.g2_reviews.length > 0) && (
                 <ReputationAnalysisCard
                   key="reputation"
                   data={setCData.reputation_analysis}

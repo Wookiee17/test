@@ -8,10 +8,16 @@ interface WorkforceCardProps {
 
 export default function WorkforceCard({ data }: WorkforceCardProps) {
   if (!data.total_headcount && !data.dept_headcount) return null;
+  const formatDepartmentName = (name: string) => {
+    return name
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
   const sortedDepts = data.dept_headcount
     ? Object.entries(data.dept_headcount)
         .sort(([, a], [, b]) => (b || 0) - (a || 0))
-        .map(([dept, count]) => `${dept}: ${count}`)
     : null;
 
   return (
@@ -21,14 +27,21 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
         Workforce Overview
       </h2>
       <div className="space-y-4">
-        <div>
+        <div className="mb-4">
           <h3 className="text-xs text-muted-foreground mb-1">Total Headcount</h3>
-          <p className="text-sm text-teams-foreground">{data?.total_headcount}</p>
+          <p className="text-2xl font-semibold text-teams-foreground">{data?.total_headcount}</p>
         </div>
-        {sortedDepts && (
+        {sortedDepts && sortedDepts.length > 0 && (
           <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Department Headcount</h3>
-            <p className="text-sm text-teams-foreground">{sortedDepts.join(", ")}</p>
+            <h3 className="text-xs text-muted-foreground mb-2">Department Headcount</h3>
+            <div className="space-y-2">
+              {sortedDepts.map(([dept, count], index) => (
+                <div key={index} className="flex justify-between items-center py-1 border-b border-teams-border last:border-b-0">
+                  <span className="text-sm text-teams-foreground">{formatDepartmentName(dept)}</span>
+                  <span className="text-sm font-medium text-teams-foreground">{count}</span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
