@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import AppHeader from "@/components/AppHeader";
 import OrgChartPopup from "@/components/OrgChartPopup";
 import {
@@ -120,6 +121,15 @@ import ContactView from "@/components/contact/ContactView";
 import { LinkedInPost } from "@/types/linkedin";
 
 const Dashboard = () => {
+  // Get route parameters
+  const { companyId, contactId } = useParams<{ companyId?: string; contactId?: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Parse query parameters
+  const queryParams = new URLSearchParams(location.search);
+  const searchParam = queryParams.get('search');
+
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
   const [showCompanyDetailsPanel, setShowCompanyDetailsPanel] = useState(false);
   const [showContactDetailsPanel, setShowContactDetailsPanel] = useState(false);
@@ -287,6 +297,42 @@ const Dashboard = () => {
     };
     init();
   }, []);
+
+  // Handle route parameters when component mounts
+  useEffect(() => {
+    const handleRouteParams = async () => {
+      if (companyId) {
+        // Set the menu to companies
+        setSelectedMenu("companies");
+        // Fetch companies and find the one with matching ID
+        await fetchCompanies();
+        const company = companies.find(c => c.id === companyId);
+        if (company) {
+          setSelectedCompany(company.name);
+          setSelectedSecondaryItem(company.website);
+          fetchCompanyData(company.website);
+        }
+      } else if (contactId) {
+        // Set the menu to contacts
+        setSelectedMenu("contacts");
+        // Fetch contacts and find the one with matching ID
+        await fetchContacts();
+        const contact = contacts.find(c => c.id === contactId);
+        if (contact) {
+          setSelectedContact(contact.firstName + " " + contact.lastName);
+          setSelectedSecondaryItem(contact.id);
+          fetchContactData(contact);
+
+          // If there's a search parameter, it will be automatically used by ContactList
+          // through the initialSearchValue prop we added
+        }
+      }
+    };
+
+    // Only run this effect once when the component mounts
+    handleRouteParams();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId, contactId, location.search]);
 
   useEffect(() => {
     if (selectedMenu === "companies") {
@@ -737,6 +783,9 @@ const Dashboard = () => {
     } else if (selectedMenu === "companies") {
       const company = companies.find((c) => c.website === itemName);
       if (company && company.website) {
+        // Update URL to reflect the selected company
+        navigate(`/dashboard/company/${company.id}`);
+
         setCompanyApiResponse(null);
         setCompanyApiResponseB(null);
         setCompanyApiResponseC(null);
@@ -750,6 +799,9 @@ const Dashboard = () => {
       setLinkedInPostsApiResponse(null);
       const contact = contacts.find((c) => c.id === itemName);
       if (contact) {
+        // Update URL to reflect the selected contact
+        navigate(`/dashboard/contact/${contact.id}`);
+
         setTimeout(() => {
           console.log("contact", contact);
           setSelectedContact(contact.firstName + " " + contact.lastName);
@@ -1198,7 +1250,7 @@ const Dashboard = () => {
           setCompanyApiResponseF(cachedCompany.data.companyDataF);
           setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
           setCompanyApiResponsePeopleYouKnow(cachedCompany.data.peopleYouKnow);
-          
+
           setStockGraphApiResponse(cachedCompany.data.stockGraphData);
           setTickerNewsResponse(cachedCompany.data.tickerNewsData);
           setLoading(false);
@@ -2566,6 +2618,7 @@ console.log("tickerSymbol", tickerSymbol);
               handleGroupClick={handleMenuItemClick}
               refreshContacts={fetchContacts}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
+              initialSearchValue={searchParam || ""}
             />
             <ContactView
               onToggleDetails={toggleContactDetailsPanel}
