@@ -21,7 +21,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
   const [error, setError] = useState<string | null>(null);
 
   // Form state for creating/editing
-  const [formData, setFormData] = useState<Partial<Action> & { showSequence?: number }>({
+  const [formData, setFormData] = useState<Partial<Action> & { showSequence?: number, actionGroupId?: number, condition?: string }>({
     name: "",
     displayText: "",
     filters: {
@@ -32,7 +32,9 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
       who: []
     },
     canClone: false,
-    showSequence: 0
+    showSequence: 0,
+    actionGroupId: 0,
+    condition: ""
   });
 
   // Filter options from API
@@ -41,7 +43,8 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
     where: [],
     when: [],
     type: [],
-    who: []
+    who: [],
+    actionGroups: []
   });
 
   // Fetch filter options from API
@@ -56,16 +59,17 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
         };
 
         // Fetch filter options from API
-        const [whatResponse, whereResponse, whenResponse, typeResponse, whoResponse] = await Promise.all([
+        const [whatResponse, whereResponse, whenResponse, typeResponse, whoResponse, actionGroupResponse] = await Promise.all([
           fetch(`${API_BASE_URL}/2D8741EB`, { method: "GET", headers }),
           fetch(`${API_BASE_URL}/EE56831E`, { method: "GET", headers }),
           fetch(`${API_BASE_URL}/8E4ABA50`, { method: "GET", headers }),
           fetch(`${API_BASE_URL}/0CC2076A`, { method: "GET", headers }),
           fetch(`${API_BASE_URL}/6089441A`, { method: "GET", headers }),
+          fetch(`${API_BASE_URL}/AD6C8106`, { method: "GET", headers }),
         ]);
 
         // Check if all responses are ok
-        if (!whatResponse.ok || !whereResponse.ok || !whenResponse.ok || !typeResponse.ok || !whoResponse.ok) {
+        if (!whatResponse.ok || !whereResponse.ok || !whenResponse.ok || !typeResponse.ok || !whoResponse.ok || !actionGroupResponse.ok) {
           throw new Error("Failed to fetch filter options");
         }
 
@@ -75,8 +79,9 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
         const whenData = await whenResponse.json();
         const typeData = await typeResponse.json();
         const whoData = await whoResponse.json();
+        const actionGroupData = await actionGroupResponse.json();
 
-        console.log("API responses:", { whatData, whereData, whenData, typeData, whoData });
+        console.log("API responses:", { whatData, whereData, whenData, typeData, whoData, actionGroupData });
 
         // Define a type for the API response items
         interface ApiItem {
@@ -87,12 +92,38 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
           modifiedDate: string;
         }
 
+        // Define a type for the action group API response
+        interface ActionGroupItem {
+          id: number;
+          name: string;
+          description: string;
+          createdDate: string;
+          modifiedDate: string;
+          showSequence: number;
+          isActive: boolean;
+        }
+
+        console.log('Action Group Data raw:', actionGroupData);
+        console.log('Action Group Data type:', typeof actionGroupData);
+        console.log('Action Group Data is array?', Array.isArray(actionGroupData));
+        if (Array.isArray(actionGroupData)) {
+          console.log('Action Group Data first item:', actionGroupData[0]);
+        } else if (actionGroupData.data && Array.isArray(actionGroupData.data)) {
+          console.log('Action Group Data data first item:', actionGroupData.data[0]);
+        }
+
         const options = {
           what: whatData.map((item: ApiItem) => ({ id: item.id, name: item.name })),
           where: whereData.map((item: ApiItem) => ({ id: item.id, name: item.name })),
           when: whenData.map((item: ApiItem) => ({ id: item.id, name: item.name })),
           type: typeData.map((item: ApiItem) => ({ id: item.id, name: item.name })),
-          who: whoData.map((item: ApiItem) => ({ id: item.id, name: item.name }))
+          who: whoData.map((item: ApiItem) => ({ id: item.id, name: item.name })),
+          // Handle the action group data based on the actual API response structure
+          actionGroups: Array.isArray(actionGroupData)
+            ? actionGroupData.filter((item: ActionGroupItem) => item.isActive).map((item: ActionGroupItem) => ({ id: item.id, name: item.name }))
+            : actionGroupData.data
+              ? actionGroupData.data.filter((item: ActionGroupItem) => item.isActive).map((item: ActionGroupItem) => ({ id: item.id, name: item.name }))
+              : []
         };
 
         setFilterOptions(options);
@@ -106,7 +137,8 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
           where: [],
           when: [],
           type: [],
-          who: []
+          who: [],
+          actionGroups: []
         });
         setLoading(false);
       }
@@ -139,7 +171,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
         console.log('Action details:', actionData);
 
         // Map the API response to our Action type
-        const action: Action & { showSequence?: number } = {
+        const action: Action & { showSequence?: number, actionGroupId?: number, condition?: string } = {
           id: actionData.id.toString(),
           name: actionData.name,
           displayText: actionData.displayText,
@@ -162,6 +194,8 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
           whoCanSee: actionData.whoCanSee || "Everyone",
           isCloned: actionData.isCloned || false,
           showSequence: actionData.showSequence || 0,
+          actionGroupId: actionData.actionGroupId || 0,
+          condition: actionData.condition || "",
           version: actionData.version || "1.0",
           createdBy: actionData.createdBy || "",
           orgId: actionData.orgId || "",
@@ -211,7 +245,10 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
           type: [],
           who: []
         },
-        canClone: false
+        canClone: false,
+        showSequence: 0,
+        actionGroupId: 0,
+        condition: ""
       });
     } else if (selectedActionId === "details") {
       // Handle "details" action separately - don't make API call
@@ -315,7 +352,9 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
         whoCanSee: "Everyone", // Default value
         isCloned: false,
         original: "",
-        showSequence: formData.showSequence || 0
+        showSequence: formData.showSequence || 0,
+        actionGroupId: formData.actionGroupId || 0,
+        condition: formData.condition || ""
       };
 
       console.log('Create action payload:', payload);
@@ -433,7 +472,9 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
         displayText: formData.displayText || "",
         whoCanSee: "Everyone", // Default value
         isCloned: action.isCloned || false,
-        showSequence: formData.showSequence || 0
+        showSequence: formData.showSequence || 0,
+        actionGroupId: formData.actionGroupId || 0,
+        condition: formData.condition || ""
       };
 
       console.log('Update action payload:', payload);
@@ -604,6 +645,16 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
             </div>
 
             <div>
+              <label className="block text-sm font-medium mb-2">Condition</label>
+              <textarea
+                value={formData.condition || ""}
+                onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
+                placeholder="Enter condition for this action"
+                className="w-full h-24 px-3 py-2 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+
+            <div>
               <label className="block text-sm font-medium mb-2">Show Sequence</label>
               <Input
                 type="number"
@@ -613,6 +664,36 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 className="w-full"
                 min="0"
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Action Group</label>
+              <Select
+                value={formData.actionGroupId?.toString() || "0"}
+                onValueChange={(value) => {
+                  setFormData({ ...formData, actionGroupId: parseInt(value) || 0 });
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select Action Group" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">None</SelectItem>
+                  {filterOptions.actionGroups && filterOptions.actionGroups.length > 0 ? (
+                    filterOptions.actionGroups.map((option) => (
+                      <SelectItem key={option.id} value={option.id.toString()}>
+                        {option.name}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="" disabled>No Action Groups Available</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              {/* Debug info */}
+              <div className="text-xs text-gray-500 mt-1">
+                Action Groups Count: {filterOptions.actionGroups ? filterOptions.actionGroups.length : 0}
+              </div>
             </div>
 
             <div>
@@ -896,8 +977,27 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
             </div>
 
             <div>
+              <h2 className="text-lg font-medium mb-2">Condition</h2>
+              <p className="text-muted-foreground">
+                {(action as Action & { condition?: string }).condition || 'No condition specified'}
+              </p>
+            </div>
+
+            <div>
               <h2 className="text-lg font-medium mb-2">Show Sequence</h2>
               <p className="text-muted-foreground">{(action as Action & { showSequence?: number }).showSequence || 0}</p>
+            </div>
+
+            <div>
+              <h2 className="text-lg font-medium mb-2">Action Group</h2>
+              <p className="text-muted-foreground">
+                {(() => {
+                  const actionWithGroup = action as Action & { actionGroupId?: number };
+                  return actionWithGroup.actionGroupId && actionWithGroup.actionGroupId > 0 ?
+                    filterOptions.actionGroups.find(g => g.id === actionWithGroup.actionGroupId)?.name || 'None' :
+                    'None';
+                })()}
+              </p>
             </div>
 
             <div>
