@@ -38,15 +38,16 @@ export default function ContactList({
   contacts,
   onAddContact,
   refreshContacts,
-  setSelectedSecondaryItem
-}: SecondaryNavProps) {
+  setSelectedSecondaryItem,
+  initialSearchValue = ""
+}: SecondaryNavProps & { initialSearchValue?: string }) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [selectedContactForAction, setSelectedContactForAction] = useState<Contact | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useState(initialSearchValue);
   const [newContact, setNewContact] = useState<Contact>({
     id: crypto.randomUUID(),
     firstName: "",
@@ -102,7 +103,7 @@ export default function ContactList({
       }
 
       const data = await response.json();
-      
+
       if (onAddContact) {
         onAddContact({
           ...newContact,
@@ -139,7 +140,7 @@ export default function ContactList({
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to create contact';
       setError(errorMessage);
-      
+
       // Show error toast
       toast({
         title: "Error",
@@ -154,9 +155,14 @@ export default function ContactList({
   const filteredContacts = contacts?.filter(contact => {
     if (!searchValue) return true;
     const searchLower = searchValue.toLowerCase();
+
+    // Create full name for searching
+    const fullName = `${contact.firstName || ''} ${contact.lastName || ''}`.toLowerCase().trim();
+
     return (
       contact.firstName?.toLowerCase().includes(searchLower) ||
       contact.lastName?.toLowerCase().includes(searchLower) ||
+      fullName.includes(searchLower) ||
       contact.email?.toLowerCase().includes(searchLower) ||
       contact.designation?.toLowerCase().includes(searchLower)
     );
@@ -173,7 +179,7 @@ export default function ContactList({
           <button className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition">
             <Filter className="w-5 h-5 text-foreground" />
           </button>
-          <button 
+          <button
             onClick={() => setShowAddModal(true)}
             className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
           >
@@ -187,7 +193,7 @@ export default function ContactList({
         <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-lg font-semibold">Add Contact</h3>
-            <button 
+            <button
               onClick={() => setShowAddModal(false)}
               className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
               disabled={isSubmitting}
@@ -360,7 +366,7 @@ export default function ContactList({
           <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Edit Contact</h3>
-              <button 
+              <button
                 onClick={() => {
                   setShowEditModal(false);
                   setSelectedContactForAction(null);
@@ -379,10 +385,10 @@ export default function ContactList({
             <form onSubmit={async (e) => {
               e.preventDefault();
               if (!selectedContactForAction) return;
-              
+
               setError(null);
               setIsSubmitting(true);
-              
+
               try {
                 const response = await fetch(`${API_BASE_URL}/${EditContact}/${selectedContactForAction.id}`, {
                   method: 'PUT',
@@ -402,7 +408,7 @@ export default function ContactList({
                 if (!response.ok) {
                   throw new Error('Failed to update contact');
                 }
-                
+
                 setShowEditModal(false);
                 setSelectedContactForAction(null);
                 if (refreshContacts) await refreshContacts();
@@ -511,7 +517,7 @@ export default function ContactList({
           <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Delete Contact</h3>
-              <button 
+              <button
                 onClick={() => {
                   setShowDeleteConfirm(false);
                   setSelectedContactForAction(null);
@@ -544,10 +550,10 @@ export default function ContactList({
               <button
                 onClick={async () => {
                   if (!selectedContactForAction) return;
-                  
+
                   setError(null);
                   setIsSubmitting(true);
-                  
+
                   try {
                     const response = await fetch(`${API_BASE_URL}/${DeleteContact}/${selectedContactForAction.id}`, {
                       method: 'DELETE',

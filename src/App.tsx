@@ -50,6 +50,16 @@ const App = () => {
                   <Dashboard />
                 </AuthWrapper>
               } />
+              <Route path="/dashboard/company/:companyId" element={
+                <AuthWrapper>
+                  <Dashboard />
+                </AuthWrapper>
+              } />
+              <Route path="/dashboard/contact/:contactId" element={
+                <AuthWrapper>
+                  <Dashboard />
+                </AuthWrapper>
+              } />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
