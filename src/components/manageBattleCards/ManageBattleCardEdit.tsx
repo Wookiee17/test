@@ -113,7 +113,7 @@ export function ManageBattleCardEdit({
           {/* Competitor Information */}
           <div className="space-y-4">
             <h4 className="text-sm font-medium">Competitor Information</h4>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div>
                 <label htmlFor="compititorName" className="block text-sm font-medium mb-1">
                   Competitor Name
@@ -130,7 +130,7 @@ export function ManageBattleCardEdit({
                 )}
               </div>
               <div>
-                <label htmlFor="competitorDomain" className="block text-sm font-medium mb-1">
+                <label htmlFor="compititorDomain" className="block text-sm font-medium mb-1">
                   Competitor Domain
                 </label>
                 <input
@@ -143,6 +143,18 @@ export function ManageBattleCardEdit({
                 {errors.compititorDomain && (
                   <p className="text-red-500 text-xs mt-1">{errors.compititorDomain}</p>
                 )}
+              </div>
+              <div>
+                <label htmlFor="aka" className="block text-sm font-medium mb-1">
+                  Competitor AKA
+                </label>
+                <input
+                  type="text"
+                  id="aka"
+                  value={formData.aka || ""}
+                  onChange={(e) => setFormData({ ...formData, aka: e.target.value })}
+                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                />
               </div>
             </div>
           </div>

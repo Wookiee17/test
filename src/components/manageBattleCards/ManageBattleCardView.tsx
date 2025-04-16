@@ -147,7 +147,7 @@ export function ManageBattleCardView({
             <h2 className="text-lg font-medium">Competitor Information</h2>
             <div
               className={cn(
-                "grid grid-cols-2 gap-4",
+                "grid grid-cols-3 gap-4",
                 isEditing && "bg-teams-hover rounded-lg p-4"
               )}
             >
@@ -194,6 +194,29 @@ export function ManageBattleCardView({
                 ) : (
                   <p className="text-muted-foreground">
                     {selectedBattleCard.compititorDomain}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">AKA</label>
+                {isEditing ? (
+                  <div className="bg-teams rounded-lg">
+                    <input
+                      type="text"
+                      value={editedData.aka || ""}
+                      onChange={(e) =>
+                        setEditedData({
+                          ...editedData,
+                          aka: e.target.value,
+                        })
+                      }
+                      className="w-full h-9 px-3 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                      placeholder="Enter competitor AKA"
+                    />
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">
+                    {selectedBattleCard.aka || ""}
                   </p>
                 )}
               </div>

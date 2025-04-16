@@ -11,7 +11,7 @@ interface ManageBattleCardListProps {
   manageBattleCards?: BattleCardModel[]; 
   className?: string;
   selectedSecondaryItem: string | null; 
-  onAddBattleCard?: (battleCardData: { competitorName: string; competitorDomain: string; showSequence: number; templateContentReturnModels: TemplateContentReturnModel[] }) => void;
+  onAddBattleCard?: (battleCardData: { competitorName: string; competitorDomain: string; aka: string; showSequence: number; templateContentReturnModels: TemplateContentReturnModel[] }) => void;
   templates: TemplateContentReturnModel[];
   setSelectedSecondaryItem: (item: string | null) => void;
 }

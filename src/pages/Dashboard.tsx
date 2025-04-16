@@ -2199,6 +2199,7 @@ console.log("tickerSymbol", tickerSymbol);
   const handleAddBattleCard = async (battleCardData: {
     competitorName: string;
     competitorDomain: string;
+    aka: string;
     showSequence: number;
     templateContentReturnModels: TemplateContentReturnModel[];
   }) => {
@@ -2215,6 +2216,7 @@ console.log("tickerSymbol", tickerSymbol);
           body: JSON.stringify({
             compititorName: battleCardData.competitorName,
             compititorDomain: battleCardData.competitorDomain,
+            aka: battleCardData.aka || "",
             showSequence: battleCardData.showSequence,
             templateContentReturnModels:
               battleCardData.templateContentReturnModels,
@@ -2337,6 +2339,7 @@ console.log("tickerSymbol", tickerSymbol);
           body: JSON.stringify({
             compititorName: updatedCard.compititorName,
             compititorDomain: updatedCard.compititorDomain,
+            aka: updatedCard.aka || "",
             showSequence: updatedCard.showSequence,
             templateContentReturnModels:
               updatedCard.templateContentReturnModels,

@@ -450,6 +450,7 @@ export type BattleCardModel = {
   id: string;
   compititorName: string;
   compititorDomain: string;
+  aka?: string;
   showSequence: number;
   templateContentReturnModels: TemplateContentReturnModel[];
 };
