@@ -6,6 +6,7 @@ interface AddManageBattleCardViewProps {
   onSubmit: (data: {
     competitorName: string;
     competitorDomain: string;
+    aka: string;
     showSequence: number;
     templateContentReturnModels: TemplateContentReturnModel[];
   }) => void;
@@ -21,6 +22,7 @@ export function AddManageBattleCardView({
   const [formData, setFormData] = useState({
     competitorName: "",
     competitorDomain: "",
+    aka: "",
     showSequence: 0,
     templateContentReturnModels: templates.map((template) => ({
       ...template,
@@ -41,6 +43,8 @@ export function AddManageBattleCardView({
     if (!formData.competitorDomain.trim()) {
       newErrors.competitorDomain = "Competitor domain is required";
     }
+
+    // AKA field is optional, so no validation required
 
     // Validate that at least one template has content
     if (
@@ -81,7 +85,7 @@ export function AddManageBattleCardView({
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-2 gap-4 mb-6">
+          <div className="grid grid-cols-3 gap-4 mb-6">
             <div>
               <label
                 htmlFor="competitorName"
@@ -108,7 +112,7 @@ export function AddManageBattleCardView({
 
             <div>
               <label
-                htmlFor="compititorDomain"
+                htmlFor="competitorDomain"
                 className="block text-sm font-medium mb-1"
               >
                 Competitor Domain
@@ -128,6 +132,25 @@ export function AddManageBattleCardView({
                   {errors.competitorDomain}
                 </p>
               )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="aka"
+                className="block text-sm font-medium mb-1"
+              >
+                Competitor AKA
+              </label>
+              <input
+                type="text"
+                id="aka"
+                value={formData.aka}
+                onChange={(e) =>
+                  setFormData({ ...formData, aka: e.target.value })
+                }
+                className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                placeholder="Enter competitor AKA"
+              />
             </div>
           </div>
 
