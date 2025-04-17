@@ -58,7 +58,7 @@ const AppHeader = () => {
             <Moon className="w-5 h-5 text-muted-foreground" />
           )}
         </button>
-        <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
+        {/* <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
           <Video className="w-5 h-5 text-muted-foreground" />
         </button>
         <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
@@ -66,7 +66,7 @@ const AppHeader = () => {
         </button>
         <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
           <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
-        </button>
+        </button> */}
         <div className="relative">
           <div 
             className="teams-avatar w-8 h-8 cursor-pointer"
