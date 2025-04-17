@@ -27,6 +27,7 @@ export default function UploadForm({ provider, onBack, onSubmit, isEditing = fal
       "text/csv": [".csv"],
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
       "application/vnd.ms-excel": [".xls"],
+      "application/json": [".json"],
     },
   });
 
@@ -59,7 +60,7 @@ export default function UploadForm({ provider, onBack, onSubmit, isEditing = fal
                 : "Drag and drop a file here, or click to select"}
             </p>
             <p className="mt-3 text-sm text-muted-foreground">
-              Supported formats: CSV, XLSX, XLS
+              Supported formats: CSV, XLSX, XLS, JSON
             </p>
           </div>
 
