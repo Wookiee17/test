@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { OTPInput } from "@/components/ui/otp-input";
 import { API_BASE_URL } from "@/lib/utils";
+import { DateTime } from 'luxon';
 
 export function Verify() {
   const navigate = useNavigate();
@@ -53,6 +54,36 @@ export function Verify() {
         localStorage.setItem('orgId', data.orgId);
         localStorage.setItem('email', data.userEmail);
         localStorage.setItem('userId', data.userId);
+        
+        // Set timezone value directly for India (+5:30)
+        const dt = DateTime.local();
+        const offsetMinutes = dt.offset; // Offset in minutes (e.g., 330 for +05:30)
+        const sign = offsetMinutes >= 0 ? '+' : '-';
+    const hours = Math.floor(Math.abs(offsetMinutes) / 60)
+      .toString()
+      .padStart(2, '0');
+    const minutes = (Math.abs(offsetMinutes) % 60).toString().padStart(2, '0');
+    const formattedOffset = `${sign}${hours}:${minutes}`;
+        
+        // Send timezone to the API
+        try {
+          const authToken = data.token.id;
+          const timezoneResponse = await fetch(`${API_BASE_URL}/8D4196C7?settingId=019642f3-12a7-797f-a9fa-a05bf03bf60e&settingValue=${formattedOffset}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "authToken": authToken,
+              "Authorization": `Bearer ${authToken}`
+            }
+          });
+          
+          if (!timezoneResponse.ok) {
+            console.error("Failed to save timezone setting");
+          }
+        } catch (timezoneError) {
+          console.error("Timezone setting error:", timezoneError);
+        }
+        
         navigate("/dashboard");
       }
     } catch (error) {
