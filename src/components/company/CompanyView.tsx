@@ -448,13 +448,13 @@ export default function CompanyView({
               ),
             ].filter(Boolean)}
             {/* Key Personnel */}
-            {keyPersonnelData?.personnel && (
-              <KeyPersonnelCard
-                key="personnel"
-                data={keyPersonnelData.personnel}
-                onAddContact={onAddContact}
-              />
-            )}
+              {keyPersonnelData?.personnel && (
+                <KeyPersonnelCard
+                  key="personnel"
+                  data={keyPersonnelData.personnel}
+                  onAddContact={onAddContact}
+                />
+              )}
             {/* People You Know */}
             {peopleYouKnowData?.contacts && (
               <PeopleYouKnowCard

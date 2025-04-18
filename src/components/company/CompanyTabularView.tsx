@@ -1,0 +1,566 @@
+import React, { useState, useEffect } from "react";
+import OrgChartPopup from "@/components/OrgChartPopup";
+import Masonry from "react-masonry-css";
+import CompanyHeader from "./CompanyHeader";
+import CompanyOverviewCard from "../cards/CompanyOverviewCard";
+import HistoryCard from "../cards/HistoryCard";
+import BrandingCard from "../cards/BrandingCard";
+import { HeadquartersCard } from "../cards/HeadquartersCard";
+import { OtherOfficesCard } from "../cards/OtherOfficesCard";
+import { RecentOrgChangesCard } from "../cards/RecentOrgChangesCard";
+import PeopleYouKnowCard from "../cards/PeopleYouKnowCard";
+import InfluencersCard from "../cards/InfluencersCard";
+import AchievementsCard from "../cards/AchievementsCard";
+import { NewsCard } from "../cards/NewsCard";
+import IndustryNewsCard from "../cards/IndustryNewsCard";
+import { XNewsCard } from "../cards/XNewsCard";
+import { LinkedInNewsCard } from "../cards/LinkedInNewsCard";
+import { ReputationAnalysisCard } from "../cards/ReputationAnalysisCard";
+import { AnnualReportSummaryCard } from "../cards/AnnualReportSummaryCard";
+import { CommunityEventsCard } from "../cards/CommunityEventsCard";
+import CompetitorsCard from "../cards/CompetitorsCard";
+import MarketAnalysisCard from "../cards/MarketAnalysisCard";
+import BusinessEcosystemCard from "../cards/BusinessEcosystemCard";
+import CorporateReportsCard from "../cards/CorporateReportsCard";
+import StockInfoCard from "../cards/StockInfoCard";
+import StockGraphCard from "../cards/StockGraphCard";
+import TickerNewsCard from "../cards/TickerNewsCard";
+import FinancialOverviewCard from "../cards/FinancialOverviewCard";
+import FundingEventsCard from "../cards/FundingEventsCard";
+import TestimonialsCard from "../cards/TestimonialsCard";
+import StrategicPrioritiesCard from "../cards/StrategicPrioritiesCard";
+import MediaUpdateCard from "../cards/MediaUpdateCard";
+import CorporateInfoCard from "../cards/CorporateInfoCard";
+import InvestorInfoCard from "../cards/InvestorInfoCard";
+import KeyPersonnelCard from "../cards/KeyPersonnelCard";
+import KeyPersonaIdentificationCard from "../cards/KeyPersonaIdentificationCard";
+import EarningCallTranscriptsCard from "../cards/EarningCallTranscriptsCard";
+import IntellectualPropertyCard from "../cards/IntellectualPropertyCard";
+import DigitalPresenceCard from "../cards/DigitalPresenceCard";
+import { WorkPolicyCard } from "../cards/WorkPolicyCard";
+import { MAndACard } from "../cards/MAndACard";
+import { RevenueSourcesCard } from "../cards/RevenueSourcesCard";
+import { Loader2, Building2 } from "lucide-react";
+import { YahooFinanceStockData, YahooFinanceNewsData } from "@/utils/indexedDB";
+import ProductsCard from "../cards/ProductsCard";
+import ServicesCard from "../cards/ServicesCard";
+import TechnographicsCard from "../cards/TechnographicsCard";
+import YoyGrowthCard from "../cards/YOYGrowthCard";
+import WorkforceCard from "../cards/WorkforceCard";
+import WhyDoAnythingCard from "../cards/WhyDoAnythingCard";
+import WhyNowCard from "../cards/WhyNowCard";
+import WhyUsCard from "../cards/WhyUsCard";
+import {
+  CompanyApiResponse,
+  CompanyApiResponseSetB,
+  CompanyApiResponseSetC,
+  CompanyApiResponseSetD,
+  CompanyApiResponseSetE,
+  CompanyApiResponseSetF,
+  KeyPersonnelResponse,
+  PeopleYouKnowResponse,
+  Personnel,
+} from "@/types";
+
+type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
+
+// Define tab categories
+type TabCategory =
+  | "corporate intelligence"
+  | "financial intelligence"
+  | "social"
+  | "industry landscape"
+  | "personnel"
+  | "all"
+  | "sales intelligence";
+
+interface CompanyTabularViewProps {
+  orgChartEmbedUrl?: string;
+  currentInterval: Interval;
+  onIntervalChange: (interval: Interval) => void;
+  onToggleDetails: () => void;
+  selectedItemName: string | null;
+  companyApiResponse?: CompanyApiResponse | null | undefined;
+  companyApiResponseB?: CompanyApiResponseSetB | null | undefined;
+  companyApiResponseC?: CompanyApiResponseSetC | null | undefined;
+  companyApiResponseD?: CompanyApiResponseSetD | null | undefined;
+  companyApiResponseE?: CompanyApiResponseSetE | null | undefined;
+  companyApiResponseF?: CompanyApiResponseSetF | null | undefined;
+  stockGraphApiResponse?: YahooFinanceStockData;
+  tickerNewsResponse?: YahooFinanceNewsData;
+  companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
+  companyApiResponsePeopleYouKnow?: PeopleYouKnowResponse | null | undefined;
+  onAddContact?: (person: Personnel) => Promise<void>;
+}
+
+export default function CompanyTabularView({
+  onToggleDetails,
+  companyApiResponse,
+  companyApiResponseB,
+  companyApiResponseC,
+  companyApiResponseD,
+  companyApiResponseE,
+  companyApiResponseF,
+  stockGraphApiResponse,
+  tickerNewsResponse,
+  companyApiResponseKeyPersonnel,
+  companyApiResponsePeopleYouKnow,
+  selectedItemName,
+  onAddContact,
+  currentInterval,
+  onIntervalChange,
+  orgChartEmbedUrl,
+}: CompanyTabularViewProps) {
+  const [showOrgChart, setShowOrgChart] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabCategory>("all");
+  const [loading, setLoading] = useState(true);
+
+  // Prepare data
+  const setAData = companyApiResponse?.data;
+  const setBData = companyApiResponseB?.data;
+  const setCData = companyApiResponseC?.data;
+  const setDData = companyApiResponseD?.data;
+  const setEData = companyApiResponseE?.data;
+  const setFData = companyApiResponseF?.data;
+  const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
+  const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
+  const stockGraphData = stockGraphApiResponse;
+
+  useEffect(() => {
+    if (
+      companyApiResponse &&
+      companyApiResponseB &&
+      companyApiResponseC &&
+      companyApiResponseD &&
+      companyApiResponseE &&
+      companyApiResponseF
+    ) {
+      setLoading(false);
+    }
+  }, [
+    companyApiResponse,
+    companyApiResponseB,
+    companyApiResponseC,
+    companyApiResponseD,
+    companyApiResponseE,
+    companyApiResponseF,
+  ]);
+
+  // Define cards for each category
+
+  const getCorporateIntelligenceCards = () => {
+    return [
+      setAData?.company_overview && (
+        <CompanyOverviewCard
+          key="company-overview"
+          data={setAData.company_overview}
+        />
+      ),
+      // History card - if it exists in the API
+      setAData?.history_future_outlook && (
+        <HistoryCard key="history" data={setAData.history_future_outlook} />
+      ),
+
+      setAData.workforce_overview && (
+        <WorkforceCard key="workforce" data={setAData.workforce_overview} />
+      ),
+
+      setAData?.branding_operations &&
+        [
+          <BrandingCard key="branding" data={setAData.branding_operations} />,
+          <HeadquartersCard
+            key="headquarters"
+            headquarters={setAData.branding_operations?.headquarters}
+          />,
+          <OtherOfficesCard
+            key="other-offices"
+            otherLocations={setAData.branding_operations?.other_locations}
+          />,
+        ].filter(Boolean),
+
+      keyPersonnelData?.personnel && (
+        <KeyPersonnelCard
+          key="personnel"
+          data={keyPersonnelData.personnel}
+          onAddContact={onAddContact}
+        />
+      ),
+
+      setDData.corporate_info && (
+        <CorporateInfoCard
+          key="corporate-info"
+          data={setDData.corporate_info}
+        />
+      ),
+
+      setEData?.work_policy && (
+        <WorkPolicyCard key="work-policy" policy={setEData.work_policy} />
+      ),
+      setFData?.revenue_sources && (
+        <RevenueSourcesCard
+          key="revenue-sources"
+          data={setFData.revenue_sources}
+        />
+      ),
+
+      setBData?.products && (
+        <ProductsCard key="products" data={setBData.products} />
+      ),
+      setBData?.services && (
+        <ServicesCard key="services" data={setBData.services} />
+      ),
+
+      setBData?.technographics && (
+        <TechnographicsCard
+          key="technographics"
+          data={setBData.technographics}
+        />
+      ),
+      setCData?.business_ecosystem && (
+        <BusinessEcosystemCard
+          key="ecosystem"
+          data={setCData.business_ecosystem}
+        />
+      ),
+    ].filter(Boolean);
+  };
+
+  const getFinancialIntelligenceCards = () => {
+    return [
+      stockGraphData && setAData?.is_public && (
+        <StockGraphCard key="stock-graph" stockData={stockGraphData} />
+      ),
+      tickerNewsResponse && setAData?.is_public && (
+        <TickerNewsCard key="ticker-news" data={tickerNewsResponse} />
+      ),
+      <EarningCallTranscriptsCard key="earning-calls" />,
+      setDData?.stock_info && (
+        <StockInfoCard key="stock-info" data={setDData.stock_info} />
+      ),
+      setEData?.annual_report_summary && (
+        <AnnualReportSummaryCard
+          key="annual-report"
+          data={setEData.annual_report_summary}
+        />
+      ),
+      setCData?.corporate_reports && setAData?.is_public && (
+        <CorporateReportsCard key="reports" data={setCData.corporate_reports} />
+      ),
+      setAData?.achievements_recognition && (
+        <AchievementsCard
+          key="achievements"
+          data={setAData.achievements_recognition}
+        />
+      ),
+      setFData?.priority && (
+        <StrategicPrioritiesCard
+          key="strategic-priorities"
+          data={setFData.priority}
+        />
+      ),
+      setAData?.company_overview && <YoyGrowthCard key="yoy-growth" />,
+      setEData?.m_and_a && <MAndACard key="ma" data={setEData.m_and_a} />,
+    ].filter(Boolean);
+  };
+
+  const getPersonnelCards = () => {
+    return [
+      keyPersonnelData?.personnel && (
+        <KeyPersonnelCard
+          key="personnel"
+          data={keyPersonnelData.personnel}
+          onAddContact={onAddContact}
+        />
+      ),
+      <KeyPersonaIdentificationCard key="key-persona" />,
+      setEData?.recent_org_changes && (
+        <RecentOrgChangesCard
+          key="changes"
+          changes={setEData.recent_org_changes}
+        />
+      ),
+      peopleYouKnowData?.contacts && (
+        <PeopleYouKnowCard
+          key="people-you-know"
+          data={peopleYouKnowData.contacts}
+        />
+      ),
+      orgChartEmbedUrl && (
+        <div
+          key="org-chart"
+          className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold flex items-center">
+              Organization Chart
+            </h2>
+            <div
+              onClick={() => setShowOrgChart(true)}
+              className="flex items-center gap-2 text-teams-link hover:text-teams-link-hover cursor-pointer transition-colors"
+            >
+              <span className="text-sm text-muted-foreground mb-1">
+                View Chart
+              </span>
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+      ),
+    ].filter(Boolean);
+  };
+
+  const getSocialCards = () => {
+    return [
+      setBData?.digital_presence && (
+        <DigitalPresenceCard key="digital" data={setBData.digital_presence} />
+      ),
+      (setCData?.company_news || setCData?.industry_news) && (
+        <NewsCard
+          key="news"
+          companyNews={setCData?.company_news || []}
+          industryNews={setCData?.industry_news || []}
+        />
+      ),
+      setCData?.industry_news && setCData.industry_news.length > 0 && (
+        <IndustryNewsCard key="industry-news" data={setCData.industry_news} />
+      ),
+      setCData?.x_news &&
+        setCData.x_news.length > 0 &&
+        setCData.x_news[0].news_title !== "" && (
+          <XNewsCard key="x-news" data={setCData.x_news} />
+        ),
+      setBData.media_update && (
+        <MediaUpdateCard key="media" data={setBData.media_update} />
+      ),
+      setCData?.linkedin_news &&
+        setCData.linkedin_news.length > 0 &&
+        setCData.linkedin_news[0].news_title !== "" && (
+          <LinkedInNewsCard key="linkedin-news" data={setCData.linkedin_news} />
+        ),
+      setEData?.community_events && setEData.community_events.length > 0 && (
+        <CommunityEventsCard
+          key="community-events"
+          events={setEData.community_events}
+        />
+      ),
+    ].filter(Boolean);
+  };
+
+  const getSalesIntelligenceCards = () => {
+    return [
+      <WhyDoAnythingCard key="why-do-anything" />,
+      <WhyNowCard key="why-now" />,
+      <WhyUsCard key="why-us" />,
+    ].filter(Boolean);
+  };
+
+  const getIndustryLandscapeCards = () => {
+    return [
+      setCData?.market_analysis && (
+        <MarketAnalysisCard key="market" data={setCData.market_analysis} />
+      ),
+      setCData?.competitors && (
+        <CompetitorsCard key="competitors" data={setCData.competitors} />
+      ),
+      setCData?.reputation_analysis &&
+        (setCData.reputation_analysis.google_reviews.length > 0 ||
+          setCData.reputation_analysis.analyst_ratings !== "" ||
+          setCData.reputation_analysis.forecasts !== "" ||
+          setCData.reputation_analysis.glassdoor_reviews.length > 0 ||
+          setCData.reputation_analysis.g2_reviews.length > 0) && (
+          <ReputationAnalysisCard
+            key="reputation"
+            data={setCData.reputation_analysis}
+          />
+        ),
+      setBData?.customer_insights && (
+        <TestimonialsCard
+          key="testimonials"
+          data={setBData.customer_insights}
+        />
+      ),
+      setFData?.influencers &&
+        setFData.influencers.length > 0 &&
+        setFData.influencers[0].name !== "" && (
+          <InfluencersCard key="influencers" data={setFData.influencers} />
+        ),
+    ].filter(Boolean);
+  };
+
+  // Get all cards
+  const getAllCards = () => {
+    return [
+      ...getCorporateIntelligenceCards(),
+      ...getFinancialIntelligenceCards(),
+      ...getPersonnelCards(),
+      ...getSocialCards(),
+      ...getIndustryLandscapeCards(),
+      ...getSalesIntelligenceCards(),
+    ];
+  };
+
+  // Get cards based on active tab
+  const getActiveTabCards = () => {
+    switch (activeTab) {
+      case "corporate intelligence":
+        return getCorporateIntelligenceCards();
+      case "financial intelligence":
+        return getFinancialIntelligenceCards();
+      case "industry landscape":
+        return getIndustryLandscapeCards();
+      case "personnel":
+        return getPersonnelCards();
+      case "social":
+        return getSocialCards();
+      case "sales intelligence":
+        return getSalesIntelligenceCards();
+      case "all":
+      default:
+        return getAllCards();
+    }
+  };
+
+  // Show empty state if no company is selected
+  if (!selectedItemName) {
+    return (
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <CompanyHeader title="No Company Selected" />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center p-8">
+            <Building2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground max-w-md">
+              Select a company from the list to view its details.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+      <CompanyHeader
+        title={selectedItemName}
+        onToggleDetails={onToggleDetails}
+      />
+
+      {/* Tabs with styling similar to the screenshot */}
+      <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
+        {[
+          "all",
+          "corporate intelligence",
+          "financial intelligence",
+          "social",
+          "industry landscape",
+          "personnel",
+          "sales intelligence"
+        ].map((tab) => (
+          <button
+            key={tab}
+            className={`
+              px-6 py-2 font-medium text-sm relative overflow-hidden
+              transition-all duration-300 ease-in-out rounded-t-lg
+              ${
+                activeTab === tab
+                  ? "text-white bg-black/80 font-semibold"
+                  : "text-teams-foreground hover:text-white hover:bg-black/50"
+              }
+              focus:outline-none focus:ring-0 mx-1 first:ml-0 last:mr-0
+            `}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setActiveTab(tab as TabCategory);
+            }}
+          >
+            {/* Tab text with scale animation on active */}
+            <span
+              className={`
+                relative z-10 capitalize block transition-transform duration-200
+                ${activeTab === tab ? "transform scale-105" : ""}
+              `}
+            >
+              {tab}
+            </span>
+
+            {/* Subtle glow effect for active tab */}
+            {activeTab === tab && (
+              <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
+            )}
+
+            {/* Ripple effect on click */}
+            <span
+              className={`
+                absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
+                w-0 h-0 rounded-full bg-white opacity-20
+                ${activeTab === tab ? "animate-ripple" : ""}
+              `}
+            />
+          </button>
+        ))}
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4">
+        <div
+          className="transition-opacity duration-300 ease-in-out"
+          style={{ opacity: loading ? 0.5 : 1 }}
+        >
+          {loading ? (
+            <div className="h-full flex items-center justify-center">
+              <div className="flex flex-col items-center gap-4">
+                <Loader2 className="h-8 w-8 animate-spin text-teams-icon-hover" />
+                <p className="text-teams-foreground">Loading company data...</p>
+              </div>
+            </div>
+          ) : (
+            <Masonry
+              breakpointCols={{
+                default: 3,
+                1600: 3,
+                1200: 2,
+                700: 1,
+              }}
+              className="flex w-auto -ml-4 masonry-grid"
+              columnClassName="pl-4 masonry-grid_column"
+            >
+              {getActiveTabCards()}
+            </Masonry>
+          )}
+        </div>
+      </div>
+
+      <style>{`
+        .masonry-grid {
+          display: flex;
+          width: auto;
+        }
+        .masonry-grid_column {
+          background-clip: padding-box;
+        }
+        .masonry-grid_column > div {
+          margin-bottom: 16px;
+        }
+      `}</style>
+
+      {showOrgChart && orgChartEmbedUrl && (
+        <OrgChartPopup
+          embedUrl={orgChartEmbedUrl}
+          onClose={() => setShowOrgChart(false)}
+        />
+      )}
+    </div>
+  );
+}
