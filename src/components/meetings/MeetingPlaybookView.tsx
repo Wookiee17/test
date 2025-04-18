@@ -319,7 +319,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                     onClick={() => setIsBattleCardExpanded(!isBattleCardExpanded)}
                   >
                     <div className="flex items-center gap-2">
-                      <Swords className="w-4 h-4 text-primary" />
+                      <Swords className="w-4 h-4 text-red-500" />
                       <h3 className="font-medium">
                         Battle Cards ({battleCards.length})
                       </h3>
