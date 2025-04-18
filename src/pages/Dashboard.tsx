@@ -119,6 +119,7 @@ import UploadForm from "@/components/integrations/UploadForm";
 import ContactList from "@/components/contact/ContactList";
 import ContactView from "@/components/contact/ContactView";
 import { LinkedInPost } from "@/types/linkedin";
+import CompanyTabularView from "@/components/company/CompanyTabularView";
 
 const Dashboard = () => {
   // Get route parameters
@@ -2578,7 +2579,7 @@ console.log("tickerSymbol", tickerSymbol);
               handleGroupClick={handleMenuItemClick}
               refreshCompanies={fetchCompanies}
             />
-            <CompanyView
+            <CompanyTabularView
               onToggleDetails={toggleCompanyDetailsPanel}
               companyApiResponse={companyApiResponse}
               companyApiResponseB={companyApiResponseB}
