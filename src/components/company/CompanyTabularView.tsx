@@ -61,6 +61,12 @@ import {
   PeopleYouKnowResponse,
   Personnel,
 } from "@/types";
+import PastChampionsCard from "../cards/PastChampionsCard";
+import HeatMapCard from "../cards/HeatMapCard";
+import LinkedInHiresCard from "../cards/LinkedInHiresCard";
+import NetworkIntroCard from "../cards/NetworkIntroCard";
+import InvestorIntroCard from "../cards/InvestorIntroCard";
+import OrgIntroCard from "../cards/OrgIntroCard";
 
 type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 
@@ -161,7 +167,7 @@ export default function CompanyTabularView({
         <HistoryCard key="history" data={setAData.history_future_outlook} />
       ),
 
-      setAData.workforce_overview && (
+      setAData && setAData.workforce_overview && (
         <WorkforceCard key="workforce" data={setAData.workforce_overview} />
       ),
 
@@ -186,7 +192,7 @@ export default function CompanyTabularView({
         />
       ),
 
-      setDData.corporate_info && (
+      setDData && setDData.corporate_info && (
         <CorporateInfoCard
           key="corporate-info"
           data={setDData.corporate_info}
@@ -234,7 +240,7 @@ export default function CompanyTabularView({
         <TickerNewsCard key="ticker-news" data={tickerNewsResponse} />
       ),
       <EarningCallTranscriptsCard key="earning-calls" />,
-      setDData?.stock_info && (
+      setDData && setDData.stock_info && (
         <StockInfoCard key="stock-info" data={setDData.stock_info} />
       ),
       setEData?.annual_report_summary && (
@@ -252,7 +258,7 @@ export default function CompanyTabularView({
           data={setAData.achievements_recognition}
         />
       ),
-      setFData?.priority && (
+      setFData && setFData.priority && (
         <StrategicPrioritiesCard
           key="strategic-priorities"
           data={setFData.priority}
@@ -265,13 +271,6 @@ export default function CompanyTabularView({
 
   const getPersonnelCards = () => {
     return [
-      keyPersonnelData?.personnel && (
-        <KeyPersonnelCard
-          key="personnel"
-          data={keyPersonnelData.personnel}
-          onAddContact={onAddContact}
-        />
-      ),
       <KeyPersonaIdentificationCard key="key-persona" />,
       setEData?.recent_org_changes && (
         <RecentOrgChangesCard
@@ -285,6 +284,12 @@ export default function CompanyTabularView({
           data={peopleYouKnowData.contacts}
         />
       ),
+      <PastChampionsCard key="past-champions" />,
+      <HeatMapCard key="heat-map" />,
+      <NetworkIntroCard key="network-intro" />,
+      <OrgIntroCard key="org-intro" />,
+      <InvestorIntroCard key="investor-intro" />,
+      <LinkedInHiresCard key="linkedin-hires" />,
       orgChartEmbedUrl && (
         <div
           key="org-chart"
@@ -334,15 +339,12 @@ export default function CompanyTabularView({
           industryNews={setCData?.industry_news || []}
         />
       ),
-      setCData?.industry_news && setCData.industry_news.length > 0 && (
-        <IndustryNewsCard key="industry-news" data={setCData.industry_news} />
-      ),
       setCData?.x_news &&
         setCData.x_news.length > 0 &&
         setCData.x_news[0].news_title !== "" && (
           <XNewsCard key="x-news" data={setCData.x_news} />
         ),
-      setBData.media_update && (
+      setBData && setBData.media_update && (
         <MediaUpdateCard key="media" data={setBData.media_update} />
       ),
       setCData?.linkedin_news &&
@@ -466,7 +468,7 @@ export default function CompanyTabularView({
           "social",
           "industry landscape",
           "personnel",
-          "sales intelligence"
+          "sales intelligence",
         ].map((tab) => (
           <button
             key={tab}
