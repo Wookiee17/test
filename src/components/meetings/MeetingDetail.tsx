@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Mic,
+  Loader2,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MeetingModel, PlaybookModel } from "@/types/index";
@@ -40,6 +41,12 @@ export function MeetingDetail({
     useState<PlaybookModel | null>(null);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
+  const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(playbooks.length === 0);
+
+  useEffect(() => {
+    // Update loading state when playbooks prop changes
+    setIsPlaybooksLoading(playbooks.length === 0);
+  }, [playbooks]);
 
   const handleRecordClick = async () => {
     if (selectedPlaybook) {
@@ -204,7 +211,9 @@ export function MeetingDetail({
                         ? selectedPlaybook.name
                         : "Select a playbook"}
                     </span>
-                    {isPlaybookDropdownOpen ? (
+                    {isPlaybooksLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : isPlaybookDropdownOpen ? (
                       <ChevronUp className="w-4 h-4" />
                     ) : (
                       <ChevronDown className="w-4 h-4" />
@@ -212,15 +221,26 @@ export function MeetingDetail({
                   </button>
                   {isPlaybookDropdownOpen && (
                     <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-input rounded-lg overflow-hidden z-10">
-                      {playbooks.map((playbook) => (
-                        <button
-                          key={playbook.id}
-                          className="w-full text-left p-3 hover:bg-muted transition-colors"
-                          onClick={() => handlePlaybookSelect(playbook)}
-                        >
-                          <p className="font-medium mb-1">{playbook.name}</p>
-                        </button>
-                      ))}
+                      {isPlaybooksLoading ? (
+                        <div className="p-4 flex justify-center items-center">
+                          <Loader2 className="w-5 h-5 animate-spin text-teams-icon-DEFAULT" />
+                          <span className="ml-2 text-sm">Loading playbooks...</span>
+                        </div>
+                      ) : playbooks.length === 0 ? (
+                        <div className="p-4 text-center text-sm text-muted-foreground">
+                          No playbooks available
+                        </div>
+                      ) : (
+                        playbooks.map((playbook) => (
+                          <button
+                            key={playbook.id}
+                            className="w-full text-left p-3 hover:bg-muted transition-colors"
+                            onClick={() => handlePlaybookSelect(playbook)}
+                          >
+                            <p className="font-medium mb-1">{playbook.name}</p>
+                          </button>
+                        ))
+                      )}
                     </div>
                   )}
                 </div>
