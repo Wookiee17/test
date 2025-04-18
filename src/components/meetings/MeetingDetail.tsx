@@ -252,7 +252,7 @@ export function MeetingDetail({
                     >
                       <Mic className="w-5 h-5" />
                       <span>
-                        {isRecording ? "Stop Recording" : "Start Recording"}
+                        {isRecording ? "Stop Listening" : "Start Listening"}
                       </span>
                     </button>
                   </div>
