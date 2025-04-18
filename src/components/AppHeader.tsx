@@ -10,6 +10,14 @@ const AppHeader = () => {
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTeamsTheme();
   
+  const handleGoBack = () => {
+    navigate(-1); // Navigate back in history
+  };
+  
+  const handleGoForward = () => {
+    navigate(1); // Navigate forward in history
+  };
+  
   const handleLogout = async () => {
     setShowProfileMenu(false);
     try {
@@ -29,20 +37,26 @@ const AppHeader = () => {
   return (
     <header className="h-12 bg-teams-header border-b border-teams-divider flex items-center px-4 z-10">
       <div className="flex items-center gap-2">
-        <ChevronLeft className="w-5 h-5 text-muted-foreground cursor-pointer hover:text-foreground teams-transition" />
-        <ChevronRight className="w-5 h-5 text-muted-foreground cursor-pointer hover:text-foreground teams-transition" />
+        <ChevronLeft 
+          onClick={handleGoBack} 
+          className="w-5 h-5 text-muted-foreground cursor-pointer hover:text-foreground teams-transition" 
+        />
+        <ChevronRight 
+          onClick={handleGoForward} 
+          className="w-5 h-5 text-muted-foreground cursor-pointer hover:text-foreground teams-transition" 
+        />
       </div>
       
       <div className="flex-1 mx-4 relative">
         <div className="max-w-xl relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          {/* <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
             placeholder="Search (⌘+E)"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             className="w-full h-8 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-          />
+          /> */}
         </div>
       </div>
       
