@@ -43,7 +43,7 @@ export default function IntegrationCard({
         {isInstalled && <CheckCircle className="w-5 h-5 text-green-500" />}
         {isInstalled && onEdit && (
           <button
-            onClick={() => onEdit(provider)}
+            onClick={() => onInstall?.(provider)}
             className="p-1.5 rounded-md hover:bg-teams-hover teams-transition group"
             title="Edit Integration"
           >

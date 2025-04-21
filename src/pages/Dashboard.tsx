@@ -544,11 +544,22 @@ const Dashboard = () => {
           const height = 700;
           const left = window.screen.width / 2 - width / 2;
           const top = window.screen.height / 2 - height / 2;
-          window.open(
+          const oauthWindow = window.open(
             data,
             "oauth-window",
             `width=${width},height=${height},left=${left},top=${top}`
           );
+          
+          // Set up an interval to check if the window was closed
+          if (oauthWindow) {
+            const checkWindowClosed = setInterval(() => {
+              if (oauthWindow.closed) {
+                clearInterval(checkWindowClosed);
+                // Refresh integrations when the OAuth window is closed
+                fetchIntegrations();
+              }
+            }, 1000);
+          }
         }
       } catch (error) {
         console.error("Error initiating OAuth flow:", error);
@@ -595,11 +606,26 @@ const Dashboard = () => {
         const height = 700;
         const left = window.screen.width / 2 - width / 2;
         const top = window.screen.height / 2 - height / 2;
-        window.open(
+        const oauthWindow = window.open(
           data.url,
           "oauth-window",
           `width=${width},height=${height},left=${left},top=${top}`
         );
+        
+        // Set up an interval to check if the window was closed
+        if (oauthWindow) {
+          const checkWindowClosed = setInterval(() => {
+            if (oauthWindow.closed) {
+              clearInterval(checkWindowClosed);
+              // Refresh integrations when the OAuth window is closed
+              fetchIntegrations();
+            }
+          }, 1000);
+        }
+      } else {
+        // If no URL is returned, it means the API key was accepted directly
+        // Refresh the integrations list
+        fetchIntegrations();
       }
     } catch (error) {
       console.error("Error initiating OAuth flow:", error);
@@ -627,6 +653,9 @@ const Dashboard = () => {
         );
       }
       setSelectedProvider(null);
+      
+      // Refresh integrations after successful file upload
+      fetchIntegrations();
     } catch (error) {
       console.error("Error uploading file:", error);
     }
