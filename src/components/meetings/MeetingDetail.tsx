@@ -8,6 +8,8 @@ import {
   ChevronUp,
   Mic,
   Loader2,
+  Mail,
+  User,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MeetingModel, PlaybookModel } from "@/types/index";
@@ -27,6 +29,41 @@ interface MeetingDetailProps {
   playbooks?: PlaybookModel[];
   setSelectedSecondaryItem: (item: string | null) => void;
 }
+
+// Helper function to get initials from a name
+const getInitials = (name: string): string => {
+  if (!name) return '?';
+  
+  // Handle email addresses by extracting the part before @
+  if (name.includes('@')) {
+    name = name.split('@')[0];
+  }
+  
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) {
+    return parts[0].charAt(0).toUpperCase();
+  } else {
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  }
+};
+
+// Function to generate a consistent color based on name
+const getAvatarColor = (name: string): string => {
+  const colors = [
+    'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-red-500', 
+    'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-teal-500'
+  ];
+  
+  // Simple hash function to get a consistent index
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  
+  // Use the hash to select a color
+  const index = Math.abs(hash) % colors.length;
+  return colors[index];
+};
 
 export function MeetingDetail({
   selectedMeeting,
@@ -175,22 +212,38 @@ export function MeetingDetail({
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {selectedMeeting.attendees.map((attendee) => (
-                    <div
-                      key={attendee.attendeeId}
-                      className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group"
-                    >
-                      <div className="w-10 h-10 rounded-full bg-teams-icon-DEFAULT/20 flex items-center justify-center text-teams-icon-DEFAULT group-hover:bg-teams-icon-DEFAULT group-hover:text-white transition-colors">
-                        {attendee.attendeeName.charAt(0)}
+                  {selectedMeeting.attendees.map((attendee) => {
+                    const initials = getInitials(attendee.attendeeName);
+                    const avatarColor = getAvatarColor(attendee.attendeeName);
+                    const isOrganizer = attendee.attendeeRole.toLowerCase() === 'organizer';
+                    
+                    return (
+                      <div
+                        key={attendee.attendeeId}
+                        className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group"
+                      >
+                        <div className={`w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-medium shadow-sm`}>
+                          {initials}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1">
+                            <p className="font-medium group-hover:text-teams-icon-DEFAULT transition-colors truncate">
+                              {attendee.attendeeName}
+                            </p>
+                            {isOrganizer && (
+                              <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
+                                Organizer
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                            <Mail className="w-3 h-3" />
+                            <span className="truncate">{attendee.attendeeEmail}</span>
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-medium group-hover:text-teams-icon-DEFAULT transition-colors">
-                          {attendee.attendeeName}
-                        </p>
-                        <p className="text-sm text-muted-foreground">Sales</p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>

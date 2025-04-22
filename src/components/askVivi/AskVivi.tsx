@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Settings, Image, Loader2, Send, Calendar, Users, Clock } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, API_BASE_URL } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
+import { MeetingModel } from "@/types";
 
 interface Message {
   id: string;
@@ -21,47 +22,165 @@ interface CalendarCard {
   description: string;
 }
 
+// Event API response types
+interface EventReturnModel {
+  nowList: Event[];
+  todayList: Event[];
+  reminderList: Event[];
+  tomorrowList: Event[];
+  attendeesList: EventAttendee[];
+}
+
+interface Event {
+  id: string;
+  eventid?: string;
+  start?: Date;
+  end?: Date;
+  lstart?: number;
+  lend?: number;
+  description?: string;
+  subject?: string;
+  icaluid?: string;
+  location?: string;
+  calid?: string;
+  htmlbody?: string;
+  url?: string;
+  link?: string;
+  isorganizer?: boolean;
+  isallday?: boolean;
+  providerid?: string;
+  repeat?: string;
+  notes?: string;
+  createddate?: Date;
+  modifieddate?: Date;
+  userid?: string;
+  isactive: boolean;
+  onlinemeetinglink?: string;
+  eventAttendees: EventAttendee[];
+  eventAttachments: EventAttachment[];
+}
+
+interface EventAttendee {
+  id: string;
+  eventid?: string;
+  name?: string;
+  email?: string;
+  isorganizer?: boolean;
+  isuser?: boolean;
+  contactid?: string;
+  createddate: Date;
+  modifieddate: Date;
+  userid?: string;
+  isactive?: boolean;
+  profileimage?: string;
+}
+
+interface EventAttachment {
+  id: string;
+  eventid?: string;
+  attachid?: string;
+  lastmodifieddate?: string;
+  name?: string;
+  contenttype?: string;
+  size?: number;
+  contentbytes?: string;
+}
+
 export function AskVivi() {
   const navigate = useNavigate();
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [displayEvents, setDisplayEvents] = useState<Event[]>([]);
+  const [isLoadingEvents, setIsLoadingEvents] = useState(false);
+  const [eventsError, setEventsError] = useState<string | null>(null);
+  
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
-  const dummyCalendarData: CalendarCard[] = [
-    {
-      id: "1",
-      title: "Sales Team Weekly Sync",
-      date: "Today",
-      time: "2:00 PM",
-      attendees: 12,
-      type: "Virtual",
-      description: "Weekly sync to discuss sales pipeline, targets, and upcoming opportunities"
-    },
-    {
-      id: "2",
-      title: "Client Presentation: ABC Corp",
-      date: "Tomorrow",
-      time: "11:30 AM",
-      attendees: 8,
-      type: "In-Person",
-      description: "Product demo and solution presentation for ABC Corp's executive team"
-    },
-    {
-      id: "3",
-      title: "Q1 Performance Review",
-      date: "Mar 15",
-      time: "3:45 PM",
-      attendees: 4,
-      type: "Virtual",
-      description: "Quarterly performance review and goal setting for Q2"
+  // Function to fetch events from the API
+  const fetchEvents = useCallback(async () => {
+    setIsLoadingEvents(true);
+    setEventsError(null);
+    
+    try {
+      // Get authToken from localStorage
+      const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
+      
+      // Make the API call
+      const response = await fetch(`${API_BASE_URL}/E5C28662?fetchOnline=true`, {
+        method: 'POST',
+        headers: {
+          'authToken': authToken,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status}`);
+      }
+      
+      const data: EventReturnModel = await response.json();
+      
+      // Combine today and tomorrow events
+      const todayEvents = data.todayList || [];
+      const tomorrowEvents = data.tomorrowList || [];
+      
+      // Combine and limit to only 3 items
+      const combinedEvents = [...todayEvents, ...tomorrowEvents].slice(0, 3);
+      setDisplayEvents(combinedEvents);
+      
+    } catch (err) {
+      console.error('Error fetching events:', err);
+      setEventsError(err instanceof Error ? err.message : 'Failed to fetch events');
+    } finally {
+      setIsLoadingEvents(false);
     }
-  ];
+  }, []);
 
-  const handleMeetingClick = (meetingId: string) => {
-    navigate(`/meeting/${meetingId}`);
+  // Initial setup
+  useEffect(() => {
+    adjustTextareaHeight();
+    fetchEvents();
+  }, [fetchEvents]);
+
+  // Format date for display
+  const formatDate = (dateString?: Date) => {
+    if (!dateString) return '';
+    
+    const date = new Date(dateString);
+    const today = new Date();
+    const tomorrow = new Date();
+    tomorrow.setDate(today.getDate() + 1);
+    
+    if (date.toDateString() === today.toDateString()) {
+      return 'Today';
+    } else if (date.toDateString() === tomorrow.toDateString()) {
+      return 'Tomorrow';
+    } else {
+      return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+  };
+
+  // Format time for display
+  const formatTime = (dateString?: Date) => {
+    if (!dateString) return '';
+    
+    const date = new Date(dateString);
+    return date.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+  };
+
+  const handleMeetingClick = (event: Event) => {
+    // Navigate to meeting detail with both id and eventId
+    navigate(`/meeting/${event.id}?eventId=${event.eventid || ''}`);
   };
 
   const scrollToBottom = () => {
@@ -202,36 +321,50 @@ export function AskVivi() {
         <div className="w-full max-w-2xl mt-8">
           <div className="mb-8">
             <h3 className="text-lg font-semibold mb-4">Upcoming Meetings</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {dummyCalendarData.map((meeting) => (
-                <button
-                  key={meeting.id}
-                  onClick={() => handleMeetingClick(meeting.id)}
-                  className="bg-muted/50 rounded-lg p-4 text-left teams-transition"
-                >
-                  <div className="flex items-start justify-between mb-2">
-                    <h4 className="font-medium text-sm line-clamp-2">{meeting.title}</h4>
-                    <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50">
-                      {meeting.type}
-                    </span>
-                  </div>
-                  <div className="space-y-2 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4" />
-                      <span>{meeting.date}</span>
+            {isLoadingEvents ? (
+              <div className="flex justify-center items-center h-32">
+                <Loader2 className="w-6 h-6 animate-spin text-foreground" />
+              </div>
+            ) : eventsError ? (
+              <div className="p-4 text-sm text-red-500 bg-red-50 rounded-lg">
+                {eventsError}
+              </div>
+            ) : displayEvents.length === 0 ? (
+              <div className="p-4 text-sm text-muted-foreground bg-muted/30 rounded-lg text-center">
+                No upcoming meetings found.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {displayEvents.map((event) => (
+                  <button
+                    key={event.id}
+                    onClick={() => handleMeetingClick(event)}
+                    className="bg-muted/50 rounded-lg p-4 text-left teams-transition hover:bg-muted"
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <h4 className="font-medium text-sm line-clamp-2">{event.subject || 'Untitled Meeting'}</h4>
+                      <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50">
+                        {event.isorganizer ? 'Organizer' : 'Attendee'}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4" />
-                      <span>{meeting.time}</span>
+                    <div className="space-y-2 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4" />
+                        <span>{formatDate(event.start)}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-4 h-4" />
+                        <span>{formatTime(event.start)}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Users className="w-4 h-4" />
+                        <span>{event.eventAttendees?.length || 0} attendees</span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Users className="w-4 h-4" />
-                      <span>{meeting.attendees} attendees</span>
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <form onSubmit={handleSubmit} className="relative">
