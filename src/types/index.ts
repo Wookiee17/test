@@ -377,7 +377,9 @@ export type MeetingModel = {
   endTime: string;
   description: string;
   attendees: MeetingAttendeeModel[];
+  eventId?: string; // Adding optional eventId field for API calls
 };
+
 export type MeetingAttendeeModel = {
   attendeeId: string;
   attendeeName: string;
@@ -1119,4 +1121,3 @@ export interface ActionResponse {
   message: string;
   data: Action[];
 }
-
