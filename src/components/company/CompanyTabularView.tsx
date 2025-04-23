@@ -74,9 +74,9 @@ type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 type TabCategory =
   | "corporate intelligence"
   | "financial intelligence"
-  | "social"
-  | "industry landscape"
-  | "personnel"
+  | "social intelligence"
+  | "industry intelligence"
+  | "prospecting intelligence"
   | "all"
   | "sales intelligence";
 
@@ -421,11 +421,11 @@ export default function CompanyTabularView({
         return getCorporateIntelligenceCards();
       case "financial intelligence":
         return getFinancialIntelligenceCards();
-      case "industry landscape":
+      case "industry intelligence":
         return getIndustryLandscapeCards();
-      case "personnel":
+      case "prospecting intelligence":
         return getPersonnelCards();
-      case "social":
+      case "social intelligence":
         return getSocialCards();
       case "sales intelligence":
         return getSalesIntelligenceCards();
@@ -465,9 +465,9 @@ export default function CompanyTabularView({
           "all",
           "corporate intelligence",
           "financial intelligence",
-          "social",
-          "industry landscape",
-          "personnel",
+          "social intelligence",
+          "industry intelligence",
+          "prospecting intelligence",
           "sales intelligence",
         ].map((tab) => (
           <button
