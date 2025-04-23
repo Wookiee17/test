@@ -74,16 +74,63 @@ export function MeetingDetail({
   const navigate = useNavigate();
   const { id } = useParams();
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
-  const [selectedPlaybook, setSelectedPlaybook] =
-    useState<PlaybookModel | null>(null);
-  const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
+  const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookModel | null>(null);
+  const [showPlaybookPanel, setShowPlaybookPanel] = useState(() => {
+    // Initialize from localStorage if available
+    const storedPanelState = localStorage.getItem(`playbook_panel_${selectedMeeting.meetingId}`);
+    return storedPanelState === 'true';
+  });
+  const [isRecording, setIsRecording] = useState(() => {
+    // Initialize from localStorage if available
+    const storedRecordingState = localStorage.getItem(`recording_${selectedMeeting.meetingId}`);
+    return storedRecordingState === 'true';
+  });
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(playbooks.length === 0);
+
+  // Load the selected playbook from localStorage when playbooks are available
+  useEffect(() => {
+    if (playbooks.length > 0 && selectedMeeting?.meetingId) {
+      const storedPlaybookId = localStorage.getItem(`playbook_${selectedMeeting.meetingId}`);
+      if (storedPlaybookId) {
+        const savedPlaybook = playbooks.find(playbook => playbook.id === storedPlaybookId);
+        if (savedPlaybook) {
+          setSelectedPlaybook(savedPlaybook);
+          
+          // If we restored a playbook and the panel was open, set the secondary item
+          const storedPanelState = localStorage.getItem(`playbook_panel_${selectedMeeting.meetingId}`);
+          if (storedPanelState === 'true') {
+            setSelectedSecondaryItem("playbook");
+          }
+        }
+      }
+    }
+  }, [playbooks, selectedMeeting?.meetingId, setSelectedSecondaryItem]);
 
   useEffect(() => {
     // Update loading state when playbooks prop changes
     setIsPlaybooksLoading(playbooks.length === 0);
   }, [playbooks]);
+
+  // Update localStorage when recording state changes
+  useEffect(() => {
+    if (selectedMeeting?.meetingId) {
+      localStorage.setItem(`recording_${selectedMeeting.meetingId}`, isRecording.toString());
+    }
+  }, [isRecording, selectedMeeting?.meetingId]);
+
+  // Update localStorage when selected playbook changes
+  useEffect(() => {
+    if (selectedMeeting?.meetingId && selectedPlaybook) {
+      localStorage.setItem(`playbook_${selectedMeeting.meetingId}`, selectedPlaybook.id);
+    }
+  }, [selectedPlaybook, selectedMeeting?.meetingId]);
+
+  // Update localStorage when playbook panel visibility changes
+  useEffect(() => {
+    if (selectedMeeting?.meetingId) {
+      localStorage.setItem(`playbook_panel_${selectedMeeting.meetingId}`, showPlaybookPanel.toString());
+    }
+  }, [showPlaybookPanel, selectedMeeting?.meetingId]);
 
   const handleRecordClick = async () => {
     if (selectedPlaybook) {

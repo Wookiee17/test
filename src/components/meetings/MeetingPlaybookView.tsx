@@ -45,7 +45,7 @@ interface MeetingPlaybookViewProps {
 
 const MIN_WIDTH = 384;
 const MAX_WIDTH_PERCENTAGE = 50;
-const POLLING_INTERVAL = 7000; // 7 seconds
+const POLLING_INTERVAL = 5000; // 5 seconds
 
 // Function to format table content properly
 const formatTableContent = (content: string): string => {
