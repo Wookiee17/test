@@ -17,7 +17,7 @@ export default function BrandingCard({ data }: BrandingCardProps) {
         <img src={data.logo} alt="Company Logo" className="w-16 h-16 mb-2" />
       )}
       {data.contact_details && (
-        <div className="flex items-center mb-2">0
+        <div className="flex items-center mb-2">
           <Phone className="w-5 h-5 mr-2 text-teams-accent" />
           <p className="text-sm text-teams-foreground">{data.contact_details}</p>
         </div>
