@@ -120,6 +120,7 @@ export default function CompanyTabularView({
   const [showOrgChart, setShowOrgChart] = useState(false);
   const [activeTab, setActiveTab] = useState<TabCategory>("all");
   const [loading, setLoading] = useState(true);
+  const [previousCompany, setPreviousCompany] = useState<string | null>(null);
 
   // Prepare data
   const setAData = companyApiResponse?.data;
@@ -132,6 +133,15 @@ export default function CompanyTabularView({
   const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
   const stockGraphData = stockGraphApiResponse;
 
+  // Reset loading state when switching companies
+  useEffect(() => {
+    if (selectedItemName !== previousCompany) {
+      setLoading(true);
+      setPreviousCompany(selectedItemName);
+    }
+  }, [selectedItemName, previousCompany]);
+
+  // Check if all data is loaded
   useEffect(() => {
     if (
       companyApiResponse &&
