@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2 } from "lucide-react";
-import { format } from "date-fns";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn, CreateContact, EditContact, DeleteContact } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
@@ -48,6 +48,9 @@ export default function ContactList({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchValue, setSearchValue] = useState(initialSearchValue);
+  const [showFilters, setShowFilters] = useState(false);
+  const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [newContact, setNewContact] = useState<Contact>({
     id: crypto.randomUUID(),
     firstName: "",
@@ -152,7 +155,8 @@ export default function ContactList({
     }
   };
 
-  const filteredContacts = contacts?.filter(contact => {
+  // Filter and sort contacts
+  const filteredContacts = contacts?.filter((contact) => {
     if (!searchValue) return true;
     const searchLower = searchValue.toLowerCase();
 
@@ -168,15 +172,44 @@ export default function ContactList({
     );
   }) || [];
 
+  // Sort contacts based on current sort settings
+  const sortedContacts = [...filteredContacts].sort((a, b) => {
+    if (sortBy === 'name') {
+      const nameA = `${a.firstName} ${a.lastName}`.toLowerCase();
+      const nameB = `${b.firstName} ${b.lastName}`.toLowerCase();
+      return sortOrder === 'asc' 
+        ? nameA.localeCompare(nameB) 
+        : nameB.localeCompare(nameA);
+    } else {
+      // Sort by modification date
+      return sortOrder === 'asc' 
+        ? compareDesc(parseISO(b.modifiedDate), parseISO(a.modifiedDate))
+        : compareDesc(parseISO(a.modifiedDate), parseISO(b.modifiedDate));
+    }
+  });
+
+  const toggleSortOrder = () => {
+    setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+  };
+
+  const handleSortByChange = (newSortBy: 'name' | 'date') => {
+    if (sortBy === newSortBy) {
+      toggleSortOrder();
+    } else {
+      setSortBy(newSortBy);
+      setSortOrder('asc');
+    }
+  };
+
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center">
         <h2 className="text-xl font-semibold">Contacts</h2>
         <div className="flex gap-2">
-          <button className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition">
-            <MoreHorizontal className="w-5 h-5 text-foreground" />
-          </button>
-          <button className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition">
+          <button 
+            onClick={() => setShowFilters(!showFilters)}
+            className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+          >
             <Filter className="w-5 h-5 text-foreground" />
           </button>
           <button
@@ -188,177 +221,135 @@ export default function ContactList({
         </div>
       </div>
 
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold">Add Contact</h3>
-            <button
-              onClick={() => setShowAddModal(false)}
-              className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-              disabled={isSubmitting}
+      {showFilters && (
+        <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
+          <div className="text-sm font-medium mb-2">Sort by:</div>
+          <div className="flex flex-col gap-2">
+            <button 
+              onClick={() => handleSortByChange('name')}
+              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'name' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
             >
-              <X className="w-5 h-5 text-foreground" />
+              <span>Name</span>
+              {sortBy === 'name' && (
+                sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+            <button 
+              onClick={() => handleSortByChange('date')}
+              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'date' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+            >
+              <span>Last Modified</span>
+              {sortBy === 'date' && (
+                sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+              )}
             </button>
           </div>
-          {error && (
-            <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
-              {error}
-            </div>
-          )}
-          <form onSubmit={handleSubmit}>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  First Name
-                  <span className="text-xs text-gray-400 ml-1">(Fill at least one: First Name, Last Name, Email, or LinkedIn)</span>
-                </label>
-                <input
-                  type="text"
-                  value={newContact.firstName}
-                  onChange={(e) => setNewContact({ ...newContact, firstName: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Last Name</label>
-                <input
-                  type="text"
-                  value={newContact.lastName}
-                  onChange={(e) => setNewContact({ ...newContact, lastName: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Email</label>
-                <input
-                  type="email"
-                  value={newContact.email}
-                  onChange={(e) => setNewContact({ ...newContact, email: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">LinkedIn</label>
-                <input
-                  type="url"
-                  value={newContact.linkedin}
-                  onChange={(e) => setNewContact({ ...newContact, linkedin: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  placeholder="https://linkedin.com/in/username"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Designation</label>
-                <input
-                  type="text"
-                  value={newContact.designation}
-                  onChange={(e) => setNewContact({ ...newContact, designation: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div className="flex justify-end gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-md bg-teams-hover text-sm font-medium teams-transition"
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-md bg-primary text-white text-sm font-medium teams-transition flex items-center gap-2"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Creating...
-                    </>
-                  ) : (
-                    'Create Contact'
-                  )}
-                </button>
-              </div>
-            </div>
-          </form>
         </div>
-      </div>
       )}
 
-      <div className="px-4 mb-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Search contacts..."
-            value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
-            className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
-        {filteredContacts.map((contact) => (
-          <div
-            key={contact.id}
-            onClick={() => handleGroupClick(contact.id)}
-            className={cn(
-              "group px-4 py-3 cursor-pointer teams-transition",
-              selectedSecondaryItem === contact.id
-                ? "bg-teams-hover"
-                : "hover:bg-teams-hover"
-            )}
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex-1 min-w-0">
-                <div className="flex justify-between items-center">
-                  <h3 className={cn("text-sm font-medium truncate")}>
-                    {contact.firstName} {contact.lastName}
-                  </h3>
-                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedContactForAction(contact);
-                        setShowEditModal(true);
-                      }}
-                      className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
-                    >
-                      <Pencil className="w-4 h-4 text-foreground" />
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedContactForAction(contact);
-                        setShowDeleteConfirm(true);
-                      }}
-                      className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-red-500"
-                    >
-                      <Trash2 className="w-4 h-4 text-foreground" />
-                    </button>
-                  </div>
-                </div>
-                <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
-                  {contact.designation || contact.email}
-                </p>
-              </div>
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Add Contact</h3>
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                disabled={isSubmitting}
+              >
+                <X className="w-5 h-5 text-foreground" />
+              </button>
             </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
+                {error}
+              </div>
+            )}
+            <form onSubmit={handleSubmit}>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    First Name
+                    <span className="text-xs text-gray-400 ml-1">(Fill at least one: First Name, Last Name, Email, or LinkedIn)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newContact.firstName}
+                    onChange={(e) => setNewContact({ ...newContact, firstName: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Last Name</label>
+                  <input
+                    type="text"
+                    value={newContact.lastName}
+                    onChange={(e) => setNewContact({ ...newContact, lastName: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={newContact.email}
+                    onChange={(e) => setNewContact({ ...newContact, email: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">LinkedIn</label>
+                  <input
+                    type="url"
+                    value={newContact.linkedin}
+                    onChange={(e) => setNewContact({ ...newContact, linkedin: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder="https://linkedin.com/in/username"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Designation</label>
+                  <input
+                    type="text"
+                    value={newContact.designation}
+                    onChange={(e) => setNewContact({ ...newContact, designation: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div className="flex justify-end gap-3 mt-6">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddModal(false)}
+                    className="px-4 py-2 rounded-md bg-teams-hover text-sm font-medium teams-transition"
+                    disabled={isSubmitting}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-md bg-primary text-white text-sm font-medium teams-transition flex items-center gap-2"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      'Create Contact'
+                    )}
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
-        ))}
-        {filteredContacts.length === 0 && (
-          <div className="px-4 py-3 text-sm text-muted-foreground">
-            No contacts found
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Edit Modal */}
       {showEditModal && selectedContactForAction && (
@@ -587,6 +578,73 @@ export default function ContactList({
           </div>
         </div>
       )}
+      <div className="px-4 mb-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="Search contacts..."
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {sortedContacts.map((contact) => (
+          <div
+            key={contact.id}
+            onClick={() => handleGroupClick(contact.id)}
+            className={cn(
+              "group px-4 py-3 cursor-pointer teams-transition",
+              selectedSecondaryItem === contact.id
+                ? "bg-teams-hover"
+                : "hover:bg-teams-hover"
+            )}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between items-center">
+                  <h3 className={cn("text-sm font-medium truncate")}>
+                    {contact.firstName} {contact.lastName}
+                  </h3>
+                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedContactForAction(contact);
+                        setShowEditModal(true);
+                      }}
+                      className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
+                    >
+                      <Pencil className="w-4 h-4 text-foreground" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedContactForAction(contact);
+                        setShowDeleteConfirm(true);
+                      }}
+                      className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-red-500"
+                    >
+                      <Trash2 className="w-4 h-4 text-foreground" />
+                    </button>
+                  </div>
+                </div>
+                <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
+                  {contact.designation || contact.email}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+        {sortedContacts.length === 0 && (
+          <div className="px-4 py-3 text-sm text-muted-foreground">
+            No contacts found
+          </div>
+        )}
+      </div>
     </div>
   );
 }
