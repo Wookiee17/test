@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2 } from "lucide-react";
-import { format } from "date-fns";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Company } from "@/types";
@@ -49,6 +49,9 @@ export default function CompanyList({
   const [selectedCompanyForAction, setSelectedCompanyForAction] = useState<Company | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [newCompany, setNewCompany] = useState<Omit<Company, 'id'>>({
     name: "",
     website: "",
@@ -221,15 +224,54 @@ export default function CompanyList({
     }
   };
 
+  // Filter and sort companies
+  const filteredCompanies = companies?.filter((company) => {
+    if (!searchValue) return true;
+    const searchLower = searchValue.toLowerCase();
+    
+    return company.name.toLowerCase().includes(searchLower) || 
+           (company.domain && company.domain.toLowerCase().includes(searchLower)) ||
+           (company.website && company.website.toLowerCase().includes(searchLower));
+  }) || [];
+
+  // Sort companies based on current sort settings
+  const sortedCompanies = [...filteredCompanies].sort((a, b) => {
+    if (sortBy === 'name') {
+      const nameA = a.name.toLowerCase();
+      const nameB = b.name.toLowerCase();
+      return sortOrder === 'asc' 
+        ? nameA.localeCompare(nameB) 
+        : nameB.localeCompare(nameA);
+    } else {
+      // Sort by modification date
+      return sortOrder === 'asc' 
+        ? compareDesc(parseISO(b.modifiedDate), parseISO(a.modifiedDate))
+        : compareDesc(parseISO(a.modifiedDate), parseISO(b.modifiedDate));
+    }
+  });
+
+  const toggleSortOrder = () => {
+    setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+  };
+
+  const handleSortByChange = (newSortBy: 'name' | 'date') => {
+    if (sortBy === newSortBy) {
+      toggleSortOrder();
+    } else {
+      setSortBy(newSortBy);
+      setSortOrder('asc');
+    }
+  };
+
   return (
-    <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
+    <div className={cn("w-80 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
       <div className="p-4 flex justify-between items-center">
         <h2 className="text-xl font-semibold">Companies</h2>
         <div className="flex gap-2">
-          <button className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition">
-            <MoreHorizontal className="w-5 h-5 text-foreground" />
-          </button>
-          <button className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition">
+          <button 
+            onClick={() => setShowFilters(!showFilters)}
+            className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+          >
             <Filter className="w-5 h-5 text-foreground" />
           </button>
           <button 
@@ -241,81 +283,107 @@ export default function CompanyList({
         </div>
       </div>
 
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold">Add Company</h3>
+      {showFilters && (
+        <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
+          <div className="text-sm font-medium mb-2">Sort by:</div>
+          <div className="flex flex-col gap-2">
             <button 
-              onClick={() => setShowAddModal(false)}
-              className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-              disabled={isSubmitting}
+              onClick={() => handleSortByChange('name')}
+              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'name' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
             >
-              <X className="w-5 h-5 text-foreground" />
+              <span>Name</span>
+              {sortBy === 'name' && (
+                sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+            <button 
+              onClick={() => handleSortByChange('date')}
+              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'date' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+            >
+              <span>Last Modified</span>
+              {sortBy === 'date' && (
+                sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+              )}
             </button>
           </div>
-          {error && (
-            <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
-              {error}
-            </div>
-          )}
-          <form onSubmit={handleSubmit}>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">Company Name</label>
-                <input
-                  type="text"
-                  value={newCompany.name}
-                  onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  required
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Website</label>
-                <input
-                  type="url"
-                  value={newCompany.website}
-                  onChange={(e) => setNewCompany({ ...newCompany, website: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  required
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Other Domains</label>
-                <input
-                  type="text"
-                  value={newCompany.otherDomains}
-                  onChange={(e) => setNewCompany({ ...newCompany, otherDomains: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  placeholder="domain1.com, domain2.com"
-                  disabled={isSubmitting}
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-3 mt-6">
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="px-4 py-2 rounded-md bg-teams-hover teams-transition"
-                disabled={isSubmitting}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-md bg-teams-icon-hover text-white teams-transition flex items-center gap-2"
-                disabled={isSubmitting}
-              >
-                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                Add Company
-              </button>
-            </div>
-          </form>
         </div>
-      </div>
+      )}
+
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Add Company</h3>
+              <button 
+                onClick={() => setShowAddModal(false)}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                disabled={isSubmitting}
+              >
+                <X className="w-5 h-5 text-foreground" />
+              </button>
+            </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
+                {error}
+              </div>
+            )}
+            <form onSubmit={handleSubmit}>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Company Name</label>
+                  <input
+                    type="text"
+                    value={newCompany.name}
+                    onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    required
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Website</label>
+                  <input
+                    type="url"
+                    value={newCompany.website}
+                    onChange={(e) => setNewCompany({ ...newCompany, website: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    required
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Other Domains</label>
+                  <input
+                    type="text"
+                    value={newCompany.otherDomains}
+                    onChange={(e) => setNewCompany({ ...newCompany, otherDomains: e.target.value })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder="domain1.com, domain2.com"
+                    disabled={isSubmitting}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-md bg-teams-hover teams-transition"
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-md bg-teams-icon-hover text-white teams-transition flex items-center gap-2"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Add Company
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       <div className="px-4 mb-3">
@@ -332,7 +400,7 @@ export default function CompanyList({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {companies.map((company) => (
+        {sortedCompanies.map((company) => (
           <div
             key={company.id}
             className={cn(
@@ -380,7 +448,13 @@ export default function CompanyList({
             </div>
           </div>
         ))}
+        {sortedCompanies.length === 0 && (
+          <div className="px-4 py-3 text-sm text-muted-foreground">
+            No companies found
+          </div>
+        )}
       </div>
+
       {/* Edit Modal */}
       {showEditModal && selectedCompanyForAction && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
