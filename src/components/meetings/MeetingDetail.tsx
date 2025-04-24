@@ -12,10 +12,11 @@ import {
   User,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-import { MeetingModel, PlaybookModel } from "@/types/index";
+import { MeetingModel, PlaybookModel, MeetingAttendeeModel } from "@/types/index";
 import ChatHeader from "../ChatHeader";
 import MeetingPlaybookView from "./MeetingPlaybookView";
 import { API_BASE_URL } from "@/lib/utils";
+import { toast } from "@/components/ui/use-toast";
 
 interface PlaybookOption {
   id: string;
@@ -197,6 +198,20 @@ export function MeetingDetail({
     setShowPlaybookPanel(!showPlaybookPanel);
   };
 
+  // Handle navigation to contact page when an attendee is clicked
+  const handleAttendeeClick = (attendee: MeetingAttendeeModel & { contactId?: string }) => {
+    console.log(attendee);
+    
+    // Navigate to the dashboard with contacts view and search parameter
+    navigate(`/dashboard/contact/${attendee.attendeeId}?search=${encodeURIComponent(attendee.attendeeEmail)}`);
+    
+    // Show a toast notification to help the user
+    toast({
+      title: "Contact Search",
+      description: `Searching for ${attendee.attendeeName}`,
+    });
+  };
+
   return (
     <>
       <div className="flex-1 h-full bg-background text-foreground overflow-auto">
@@ -267,7 +282,8 @@ export function MeetingDetail({
                     return (
                       <div
                         key={attendee.attendeeId}
-                        className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group"
+                        className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer"
+                        onClick={() => handleAttendeeClick(attendee)}
                       >
                         <div className={`w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-medium shadow-sm`}>
                           {initials}
