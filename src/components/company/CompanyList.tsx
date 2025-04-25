@@ -1,9 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import { format, parseISO, compareDesc } from "date-fns";
-import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany } from "@/lib/utils";
+import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Company } from "@/types";
+
+// Helper function to generate UUID in browser
+function generateUUID() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
 
 type SecondaryItem = { id: string; name: string };
 type SecondaryGroup = { name: string; items: SecondaryItem[] };
@@ -37,7 +46,7 @@ export default function CompanyList({
   selectedMenu,
   selectedCompany,
   handleGroupClick,
-  companies,
+  companies: initialCompanies,
   className,
   onAddCompany,
   refreshCompanies
@@ -52,6 +61,19 @@ export default function CompanyList({
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  
+  // Lazy loading states
+  const [companies, setCompanies] = useState<Company[]>(initialCompanies || []);
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [filter, setFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const loadingRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isFetchingRef = useRef(false);
+  
   const [newCompany, setNewCompany] = useState<Omit<Company, 'id'>>({
     name: "",
     website: "",
@@ -107,6 +129,165 @@ export default function CompanyList({
     }
   });
 
+  // Fetch companies with pagination
+  const fetchCompanies = useCallback(async (pageNum: number, filterType: 'alphabetical' | 'latest', isInitialLoad = false) => {
+    // Prevent multiple simultaneous API calls
+    if (isLoading || isFetchingRef.current) return;
+    
+    isFetchingRef.current = true;
+    setIsLoading(true);
+    
+    try {
+      console.log(`Fetching companies: page=${pageNum}, filter=${filterType}`);
+      const response = await fetch(`${API_BASE_URL}/${GetCompanies}?page=${pageNum}&pageSize=${pageSize}&filter=${filterType}`, {
+        method: 'GET',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch companies');
+      }
+
+      const data = await response.json();
+      console.log(`Received ${data.companies.length} companies, hasMore: ${data.hasMore}`);
+      
+      // Update companies state
+      setCompanies(prev => isInitialLoad || pageNum === 1 ? data.companies : [...prev, ...data.companies]);
+      setHasMore(data.hasMore);
+      setPage(pageNum);
+    } catch (err) {
+      console.error('Error fetching companies:', err);
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : 'Failed to load companies',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+      isFetchingRef.current = false;
+    }
+  }, [pageSize]);
+
+  // Load more companies when scrolled to bottom
+  const loadMoreCompanies = useCallback(() => {
+    if (!hasMore || isLoading || isFetchingRef.current) return;
+    
+    console.log('Loading more companies, page:', page + 1);
+    fetchCompanies(page + 1, filter);
+  }, [fetchCompanies, hasMore, isLoading, page, filter]);
+
+  // Initialize intersection observer for infinite scrolling
+  useEffect(() => {
+    // Disconnect previous observer if exists
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+    }
+
+    // Create new observer
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+        if (entry.isIntersecting && hasMore && !isLoading && !isFetchingRef.current) {
+          loadMoreCompanies();
+        }
+      },
+      { 
+        threshold: 0.1, 
+        rootMargin: "100px" 
+      }
+    );
+
+    // Observe loading element if it exists
+    if (loadingRef.current) {
+      observerRef.current.observe(loadingRef.current);
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, [loadMoreCompanies, hasMore, isLoading]);
+
+  // Alternative approach: manual scroll detection with debounce
+  const handleScroll = useCallback(() => {
+    if (!containerRef.current || isLoading || !hasMore || isFetchingRef.current) return;
+    
+    const container = containerRef.current;
+    const { scrollTop, scrollHeight, clientHeight } = container;
+    
+    // Check if scrolled to bottom (with a small threshold)
+    if (scrollHeight - scrollTop - clientHeight < 50) {
+      loadMoreCompanies();
+    }
+  }, [loadMoreCompanies, isLoading, hasMore]);
+
+  // Add scroll event listener with debounce
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    
+    // Debounce scroll handler to prevent too many calls
+    let scrollTimeout: number | null = null;
+    
+    const debouncedScrollHandler = () => {
+      if (scrollTimeout) {
+        window.clearTimeout(scrollTimeout);
+      }
+      
+      scrollTimeout = window.setTimeout(() => {
+        handleScroll();
+      }, 200); // 200ms debounce
+    };
+    
+    container.addEventListener('scroll', debouncedScrollHandler);
+    
+    return () => {
+      if (scrollTimeout) {
+        window.clearTimeout(scrollTimeout);
+      }
+      container.removeEventListener('scroll', debouncedScrollHandler);
+    };
+  }, [handleScroll]);
+
+  // Initial fetch - only once on component mount
+  useEffect(() => {
+    // Only fetch if no initial companies were provided
+    if (!initialCompanies || initialCompanies.length === 0) {
+      fetchCompanies(1, filter, true);
+    } else {
+      setCompanies(initialCompanies);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Refetch when filter changes
+  useEffect(() => {
+    if (sortBy === 'name') {
+      setFilter('alphabetical');
+    } else {
+      setFilter('latest');
+    }
+    
+    // Only reset and fetch if the filter has actually changed
+    if ((sortBy === 'name' && filter !== 'alphabetical') || 
+        (sortBy === 'date' && filter !== 'latest')) {
+      // Reset pagination and fetch with new filter
+      setPage(1);
+      fetchCompanies(1, sortBy === 'name' ? 'alphabetical' : 'latest', true);
+    }
+  }, [sortBy, fetchCompanies, filter]);
+
+  // Custom refresh function that uses our pagination
+  const handleRefreshCompanies = useCallback(async () => {
+    await fetchCompanies(1, filter, true);
+    if (refreshCompanies) {
+      await refreshCompanies();
+    }
+  }, [fetchCompanies, filter, refreshCompanies]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -122,7 +303,7 @@ export default function CompanyList({
         body: JSON.stringify({
           Name: newCompany.name,
           Website: newCompany.website,
-          OtherDomains: newCompany.otherDomains
+          OtherDomains: newCompany.otherDomains,
         })
       });
 
@@ -131,25 +312,6 @@ export default function CompanyList({
       }
 
       const data = await response.json();
-      
-      if (onAddCompany) {
-        onAddCompany({
-          ...newCompany,
-          createdDate: new Date().toISOString(),
-          modifiedDate: new Date().toISOString(),
-          data: {
-            ...newCompany.data,
-            company_overview: {
-              ...newCompany.data.company_overview,
-              name: newCompany.name
-            },
-            branding_operations: {
-              ...newCompany.data.branding_operations,
-              domain: newCompany.website
-            }
-          }
-        });
-      }
 
       // Show success toast
       toast({
@@ -157,12 +319,10 @@ export default function CompanyList({
         description: "Company created successfully",
       });
 
-      // Refresh the companies list
-      if (refreshCompanies) {
-        await refreshCompanies();
-      }
+      // Refresh companies list
+      await handleRefreshCompanies();
 
-      setShowAddModal(false);
+      // Reset form and close modal
       setNewCompany({
         name: "",
         website: "",
@@ -217,6 +377,7 @@ export default function CompanyList({
           }
         }
       });
+      setShowAddModal(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -225,30 +386,28 @@ export default function CompanyList({
   };
 
   // Filter and sort companies
-  const filteredCompanies = companies?.filter((company) => {
-    if (!searchValue) return true;
-    const searchLower = searchValue.toLowerCase();
-    
-    return company.name.toLowerCase().includes(searchLower) || 
-           (company.domain && company.domain.toLowerCase().includes(searchLower)) ||
-           (company.website && company.website.toLowerCase().includes(searchLower));
-  }) || [];
-
-  // Sort companies based on current sort settings
-  const sortedCompanies = [...filteredCompanies].sort((a, b) => {
-    if (sortBy === 'name') {
-      const nameA = a.name.toLowerCase();
-      const nameB = b.name.toLowerCase();
-      return sortOrder === 'asc' 
-        ? nameA.localeCompare(nameB) 
-        : nameB.localeCompare(nameA);
-    } else {
-      // Sort by modification date
-      return sortOrder === 'asc' 
-        ? compareDesc(parseISO(b.modifiedDate), parseISO(a.modifiedDate))
-        : compareDesc(parseISO(a.modifiedDate), parseISO(b.modifiedDate));
-    }
-  });
+  const sortedCompanies = [...companies]
+    .filter((company) => {
+      if (!searchValue) return true;
+      const searchLower = searchValue.toLowerCase();
+      return (
+        (company.name && company.name.toLowerCase().includes(searchLower)) ||
+        (company.website && company.website.toLowerCase().includes(searchLower))
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === 'name') {
+        const nameA = a.name.toLowerCase();
+        const nameB = b.name.toLowerCase();
+        return sortOrder === 'asc'
+          ? nameA.localeCompare(nameB)
+          : nameB.localeCompare(nameA);
+      } else {
+        return sortOrder === 'asc'
+          ? new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime()
+          : new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
+      }
+    });
 
   const toggleSortOrder = () => {
     setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
@@ -399,18 +558,22 @@ export default function CompanyList({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div 
+        ref={containerRef} 
+        className="flex-1 overflow-y-auto"
+      >
         {sortedCompanies.map((company) => (
           <div
             key={company.id}
+            onClick={() => handleGroupClick(company.id)}
             className={cn(
-              "px-4 py-3 cursor-pointer teams-transition group",
-              selectedCompany === company.name
+              "group px-4 py-3 cursor-pointer teams-transition",
+              selectedSecondaryItem === company.id
                 ? "bg-teams-hover"
                 : "hover:bg-teams-hover"
             )}
           >
-            <div className="flex items-start gap-3" onClick={() => handleGroupClick(company.website)}>
+            <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-center">
                   <h3 className={cn("text-sm font-medium truncate")}>
@@ -439,20 +602,42 @@ export default function CompanyList({
                     </button>
                   </div>
                 </div>
-                <p
-                  className={cn("text-xs text-muted-foreground truncate mt-1")}
-                >
+                <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
                   {company.website}
                 </p>
               </div>
             </div>
           </div>
         ))}
-        {sortedCompanies.length === 0 && (
+        {sortedCompanies.length === 0 && !isLoading && (
           <div className="px-4 py-3 text-sm text-muted-foreground">
             No companies found
           </div>
         )}
+        
+        {/* Loading indicator for infinite scroll */}
+        <div 
+          ref={loadingRef} 
+          className="py-4 flex justify-center"
+          style={{ minHeight: '40px' }}
+        >
+          {isLoading && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Loading more companies...</span>
+            </div>
+          )}
+          {!isLoading && hasMore && sortedCompanies.length > 0 && (
+            <div className="text-xs text-muted-foreground">
+              Scroll for more
+            </div>
+          )}
+          {!hasMore && sortedCompanies.length > 0 && (
+            <div className="text-xs text-muted-foreground">
+              No more companies
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Edit Modal */}

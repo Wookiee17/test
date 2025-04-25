@@ -1741,7 +1741,7 @@ console.log("tickerSymbol", tickerSymbol);
   const fetchContacts = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/D19EDEBA`, {
+      const response = await fetch(`${API_BASE_URL}/D19EDEBA?page=1&pageSize=10`, {
         method: "GET",
         headers: {
           authToken: token || "",

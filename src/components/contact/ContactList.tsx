@@ -1,10 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import { format, parseISO, compareDesc } from "date-fns";
-import { API_BASE_URL, cn, CreateContact, EditContact, DeleteContact } from "@/lib/utils";
+import { API_BASE_URL, cn, CreateContact, EditContact, DeleteContact, GetContacts } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
-import { randomUUID } from "crypto";
+
+// Helper function to generate UUID in browser
+function generateUUID() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
 
 type SecondaryItem = { id: string; name: string };
 type SecondaryGroup = { name: string; items: SecondaryItem[] };
@@ -35,7 +43,7 @@ export default function ContactList({
   selectedSecondaryItem,
   selectedContact,
   handleGroupClick,
-  contacts,
+  contacts: initialContacts,
   onAddContact,
   refreshContacts,
   setSelectedSecondaryItem,
@@ -51,8 +59,21 @@ export default function ContactList({
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+
+  // Lazy loading states
+  const [contacts, setContacts] = useState<Contact[]>(initialContacts || []);
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [filter, setFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const loadingRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isFetchingRef = useRef(false);
+
   const [newContact, setNewContact] = useState<Contact>({
-    id: crypto.randomUUID(),
+    id: generateUUID(),
     firstName: "",
     lastName: "",
     displayName: "",
@@ -65,6 +86,157 @@ export default function ContactList({
     modifiedDate: new Date().toISOString(),
     orgId: "", // This should be set by the parent component
   });
+
+  // Fetch contacts with pagination
+  const fetchContacts = useCallback(async (pageNum: number, filterType: 'alphabetical' | 'latest', isInitialLoad = false) => {
+    // Prevent multiple simultaneous API calls
+    if (isLoading || isFetchingRef.current) return;
+    
+    isFetchingRef.current = true;
+    setIsLoading(true);
+    
+    try {
+      console.log(`Fetching contacts: page=${pageNum}, filter=${filterType}`);
+      const response = await fetch(`${API_BASE_URL}/${GetContacts}?page=${pageNum}&pageSize=${pageSize}&filter=${filterType}`, {
+        method: 'GET',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch contacts');
+      }
+
+      const data = await response.json();
+      console.log(`Received ${data.contacts.length} contacts, hasMore: ${data.hasMore}`);
+      
+      // Update contacts state
+      setContacts(prev => isInitialLoad || pageNum === 1 ? data.contacts : [...prev, ...data.contacts]);
+      setHasMore(data.hasMore);
+      setPage(pageNum);
+    } catch (err) {
+      console.error('Error fetching contacts:', err);
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : 'Failed to load contacts',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+      isFetchingRef.current = false;
+    }
+  }, [pageSize]);
+
+  // Load more contacts when scrolled to bottom
+  const loadMoreContacts = useCallback(() => {
+    if (!hasMore || isLoading || isFetchingRef.current) return;
+    
+    console.log('Loading more contacts, page:', page + 1);
+    fetchContacts(page + 1, filter);
+  }, [fetchContacts, hasMore, isLoading, page, filter]);
+
+  // Initialize intersection observer for infinite scrolling
+  useEffect(() => {
+    // Disconnect previous observer if exists
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+    }
+
+    // Create new observer
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+        if (entry.isIntersecting && hasMore && !isLoading && !isFetchingRef.current) {
+          loadMoreContacts();
+        }
+      },
+      { 
+        threshold: 0.1, 
+        rootMargin: "100px" 
+      }
+    );
+
+    // Observe loading element if it exists
+    if (loadingRef.current) {
+      observerRef.current.observe(loadingRef.current);
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, [loadMoreContacts, hasMore, isLoading]);
+
+  // Alternative approach: manual scroll detection with debounce
+  const handleScroll = useCallback(() => {
+    if (!containerRef.current || isLoading || !hasMore || isFetchingRef.current) return;
+    
+    const container = containerRef.current;
+    const { scrollTop, scrollHeight, clientHeight } = container;
+    
+    // Check if scrolled to bottom (with a small threshold)
+    if (scrollHeight - scrollTop - clientHeight < 50) {
+      loadMoreContacts();
+    }
+  }, [loadMoreContacts, isLoading, hasMore]);
+
+  // Add scroll event listener with debounce
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    
+    // Debounce scroll handler to prevent too many calls
+    let scrollTimeout: number | null = null;
+    
+    const debouncedScrollHandler = () => {
+      if (scrollTimeout) {
+        window.clearTimeout(scrollTimeout);
+      }
+      
+      scrollTimeout = window.setTimeout(() => {
+        handleScroll();
+      }, 200); // 200ms debounce
+    };
+    
+    container.addEventListener('scroll', debouncedScrollHandler);
+    
+    return () => {
+      if (scrollTimeout) {
+        window.clearTimeout(scrollTimeout);
+      }
+      container.removeEventListener('scroll', debouncedScrollHandler);
+    };
+  }, [handleScroll]);
+
+  // Initial fetch - only once on component mount
+  useEffect(() => {
+    // Only fetch if no initial contacts were provided
+    if (!initialContacts || initialContacts.length === 0) {
+      fetchContacts(1, filter, true);
+    } else {
+      setContacts(initialContacts);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Refetch when filter changes
+  useEffect(() => {
+    if (sortBy === 'name') {
+      setFilter('alphabetical');
+    } else {
+      setFilter('latest');
+    }
+    
+    // Only reset and fetch if the filter has actually changed
+    if ((sortBy === 'name' && filter !== 'alphabetical') || 
+        (sortBy === 'date' && filter !== 'latest')) {
+      // Reset pagination and fetch with new filter
+      setPage(1);
+      fetchContacts(1, sortBy === 'name' ? 'alphabetical' : 'latest', true);
+    }
+  }, [sortBy, fetchContacts, filter]);
 
   const validateForm = () => {
     if (!newContact.firstName && !newContact.lastName && !newContact.email && !newContact.linkedin) {
@@ -122,71 +294,59 @@ export default function ContactList({
       });
 
       if (refreshContacts) {
-        await refreshContacts();
+        await handleRefreshContacts();
       }
 
-      setShowAddModal(false);
+      // Reset form
       setNewContact({
-        id: crypto.randomUUID(),
-        firstName: '',
-        lastName: '',
-        displayName: '',
-        email: '',
-        designation: '',
-        linkedin: '',
+        id: generateUUID(),
+        firstName: "",
+        lastName: "",
+        displayName: "",
+        email: "",
+        designation: "",
+        linkedin: "",
         isActive: true,
-        userId: '',
+        userId: "",
         createdDate: new Date().toISOString(),
         modifiedDate: new Date().toISOString(),
-        orgId: '',
+        orgId: "",
       });
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create contact';
-      setError(errorMessage);
 
-      // Show error toast
-      toast({
-        title: "Error",
-        description: errorMessage,
-        variant: "destructive",
-      });
+      // Close modal
+      setShowAddModal(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   // Filter and sort contacts
-  const filteredContacts = contacts?.filter((contact) => {
-    if (!searchValue) return true;
-    const searchLower = searchValue.toLowerCase();
-
-    // Create full name for searching
-    const fullName = `${contact.firstName || ''} ${contact.lastName || ''}`.toLowerCase().trim();
-
-    return (
-      contact.firstName?.toLowerCase().includes(searchLower) ||
-      contact.lastName?.toLowerCase().includes(searchLower) ||
-      fullName.includes(searchLower) ||
-      contact.email?.toLowerCase().includes(searchLower) ||
-      contact.designation?.toLowerCase().includes(searchLower)
-    );
-  }) || [];
-
-  // Sort contacts based on current sort settings
-  const sortedContacts = [...filteredContacts].sort((a, b) => {
-    if (sortBy === 'name') {
-      const nameA = `${a.firstName} ${a.lastName}`.toLowerCase();
-      const nameB = `${b.firstName} ${b.lastName}`.toLowerCase();
-      return sortOrder === 'asc' 
-        ? nameA.localeCompare(nameB) 
-        : nameB.localeCompare(nameA);
-    } else {
-      // Sort by modification date
-      return sortOrder === 'asc' 
-        ? compareDesc(parseISO(b.modifiedDate), parseISO(a.modifiedDate))
-        : compareDesc(parseISO(a.modifiedDate), parseISO(b.modifiedDate));
-    }
-  });
+  const sortedContacts = [...contacts]
+    .filter((contact) => {
+      if (!searchValue) return true;
+      const searchLower = searchValue.toLowerCase();
+      return (
+        (contact.firstName && contact.firstName.toLowerCase().includes(searchLower)) ||
+        (contact.lastName && contact.lastName.toLowerCase().includes(searchLower)) ||
+        (contact.email && contact.email.toLowerCase().includes(searchLower)) ||
+        (contact.designation && contact.designation.toLowerCase().includes(searchLower))
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === 'name') {
+        const nameA = `${a.firstName} ${a.lastName}`.toLowerCase();
+        const nameB = `${b.firstName} ${b.lastName}`.toLowerCase();
+        return sortOrder === 'asc'
+          ? nameA.localeCompare(nameB)
+          : nameB.localeCompare(nameA);
+      } else {
+        return sortOrder === 'asc'
+          ? new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime()
+          : new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
+      }
+    });
 
   const toggleSortOrder = () => {
     setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
@@ -200,6 +360,13 @@ export default function ContactList({
       setSortOrder('asc');
     }
   };
+
+  const handleRefreshContacts = useCallback(async () => {
+    await fetchContacts(1, filter);
+    if (refreshContacts) {
+      await refreshContacts();
+    }
+  }, [fetchContacts, filter, refreshContacts]);
 
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
@@ -591,7 +758,10 @@ export default function ContactList({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div 
+        ref={containerRef} 
+        className="flex-1 overflow-y-auto"
+      >
         {sortedContacts.map((contact) => (
           <div
             key={contact.id}
@@ -639,11 +809,35 @@ export default function ContactList({
             </div>
           </div>
         ))}
-        {sortedContacts.length === 0 && (
+        {sortedContacts.length === 0 && !isLoading && (
           <div className="px-4 py-3 text-sm text-muted-foreground">
             No contacts found
           </div>
         )}
+        
+        {/* Loading indicator for infinite scroll */}
+        <div 
+          ref={loadingRef} 
+          className="py-4 flex justify-center"
+          style={{ minHeight: '40px' }}
+        >
+          {isLoading && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Loading more contacts...</span>
+            </div>
+          )}
+          {!isLoading && hasMore && sortedContacts.length > 0 && (
+            <div className="text-xs text-muted-foreground">
+              Scroll for more
+            </div>
+          )}
+          {!hasMore && sortedContacts.length > 0 && (
+            <div className="text-xs text-muted-foreground">
+              No more contacts
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

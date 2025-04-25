@@ -27,6 +27,8 @@ export const DeleteCompany = 'B16D1E38';
 export const CreateContact = '29E47320';
 export const EditContact = '1DD34893';
 export const DeleteContact = '374EAE39';
+export const GetContacts = 'F19EDEBA';
+export const GetCompanies = 'F06762A0';
 
 export const API_ENDPOINTS = {
   GET_FEATURES: "features",
@@ -51,5 +53,3 @@ export const API_ENDPOINTS = {
   DELETE_BATTLE_CARD: "8CE8759A",
   EDIT_BATTLE_CARD: "8F478704",
 } as const;
-
-
