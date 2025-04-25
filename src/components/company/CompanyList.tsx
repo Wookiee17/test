@@ -38,6 +38,7 @@ type SecondaryNavProps = {
   selectedSecondaryItem: string | null;
   onAddCompany?: (company: Omit<Company, 'id'>) => void;
   refreshCompanies: () => Promise<void>;
+  setSelectedSecondaryItem?: (item: string | null) => void;
   // Removed onEditCompany and onDeleteCompany as we're making API calls directly
 };
 
@@ -49,7 +50,8 @@ export default function CompanyList({
   companies: initialCompanies,
   className,
   onAddCompany,
-  refreshCompanies
+  refreshCompanies,
+  setSelectedSecondaryItem
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
@@ -203,8 +205,14 @@ export default function CompanyList({
       
       console.log(`Search returned ${companiesArray.length} companies, hasMore: ${hasMoreResults}`);
       
-      // Update companies state
-      setCompanies(prev => isNewSearch ? companiesArray : [...prev, ...companiesArray]);
+      // Update companies state - replace the companies list with search results for new searches
+      if (isNewSearch) {
+        console.log('Setting new search results:', companiesArray);
+        setCompanies(companiesArray);
+      } else {
+        console.log('Appending search results:', companiesArray);
+        setCompanies(prev => [...prev, ...companiesArray]);
+      }
       setHasMore(hasMoreResults);
       setPage(pageNum);
     } catch (err) {
@@ -679,7 +687,12 @@ export default function CompanyList({
         {sortedCompanies.map((company) => (
           <div
             key={company.id}
-            onClick={() => handleGroupClick(company.id)}
+            onClick={() => {
+              handleGroupClick(company.id);
+              if (setSelectedSecondaryItem) {
+                setSelectedSecondaryItem(company.id);
+              }
+            }}
             className={cn(
               "group px-4 py-3 cursor-pointer teams-transition",
               selectedSecondaryItem === company.id
