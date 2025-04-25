@@ -10,6 +10,7 @@ import {
   Loader2,
   Mail,
   User,
+  Building2,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MeetingModel, PlaybookModel, MeetingAttendeeModel } from "@/types/index";
@@ -24,8 +25,19 @@ interface PlaybookOption {
   description: string;
 }
 
+// Add interface for company data
+interface CompanyModel {
+  name: string;
+  domain?: string;
+}
+
+// Extend the MeetingModel type to include companies
+interface ExtendedMeetingModel extends MeetingModel {
+  companies?: CompanyModel[];
+}
+
 interface MeetingDetailProps {
-  selectedMeeting: MeetingModel;
+  selectedMeeting: ExtendedMeetingModel;
   onToggleDetails: () => void;
   playbooks?: PlaybookModel[];
   setSelectedSecondaryItem: (item: string | null) => void;
@@ -87,6 +99,7 @@ export function MeetingDetail({
     return storedRecordingState === 'true';
   });
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(playbooks.length === 0);
+  const [companies, setCompanies] = useState<CompanyModel[]>(selectedMeeting.companies || []);
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
@@ -132,6 +145,14 @@ export function MeetingDetail({
       localStorage.setItem(`playbook_panel_${selectedMeeting.meetingId}`, showPlaybookPanel.toString());
     }
   }, [showPlaybookPanel, selectedMeeting?.meetingId]);
+
+  // Fetch companies associated with the meeting
+  useEffect(() => {
+    // Update companies when selectedMeeting changes
+    if (selectedMeeting && selectedMeeting.companies) {
+      setCompanies(selectedMeeting.companies);
+    }
+  }, [selectedMeeting]);
 
   const handleRecordClick = async () => {
     if (selectedPlaybook) {
@@ -261,6 +282,38 @@ export function MeetingDetail({
                   <h2 className="text-sm font-semibold">Agenda</h2>
                 </div>
               </div>
+
+              {/* Companies Card - New section */}
+              {companies.length > 0 && (
+                <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-sm font-semibold">Associated Companies</h2>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {companies.map((company, index) => (
+                      <div 
+                        key={`company-${index}-${company.name}`}
+                        className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer"
+                        
+                      >
+                        <div className="w-10 h-10 rounded-md bg-teams-hover flex items-center justify-center text-primary font-medium shadow-sm">
+                          <Building2 className="w-5 h-5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium group-hover:text-teams-icon-DEFAULT transition-colors truncate">
+                            {company.name}
+                          </p>
+                          {company.domain && (
+                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                              <span className="truncate">{company.domain}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Attendees Card */}
               <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">

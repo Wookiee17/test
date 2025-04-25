@@ -14,6 +14,16 @@ interface EventReturnModel {
   attendeesList: EventAttendee[];
 }
 
+interface EventDetailReturnModel {
+  eventData: Event;
+  companies: EventCompanyModel[];
+}
+
+interface EventCompanyModel {
+  name: string;
+  domain?: string;
+}
+
 interface Event {
   id: string;
   eventid?: string;
@@ -204,6 +214,65 @@ export function MeetingList({
     fetchEvents();
   }, [fetchEvents]);
 
+  // Function to fetch meeting details when a meeting is clicked
+  const fetchMeetingDetails = useCallback(async (meeting: MeetingModel) => {
+    if (!meeting.eventId) {
+      console.warn('No eventId available for this meeting');
+      handleMeetingClick(meeting);
+      return;
+    }
+
+    setIsLoadingMeetingDetails(true);
+    
+    try {
+      // Get authToken from localStorage
+      const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
+      
+      console.log(`Fetching meeting details for eventId=${meeting.eventId}, id=${meeting.meetingId}`);
+      
+      // Make the API call
+      const response = await fetch(`${API_BASE_URL}/B32B822F?eventId=${meeting.eventId}&id=${meeting.meetingId}`, {
+        method: 'POST',
+        headers: {
+          'authToken': authToken,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status}`);
+      }
+      
+      // Process the response
+      const detailData: EventDetailReturnModel = await response.json();
+      console.log('Meeting details response:', detailData);
+      
+      if (!detailData.eventData) {
+        throw new Error('No event data returned from API');
+      }
+      
+      // Convert the detailed event to MeetingModel format
+      const updatedMeeting = convertEventToMeetingModel(detailData.eventData);
+      
+      // Add the companies data to the meeting object
+      const meetingWithCompanies = {
+        ...updatedMeeting,
+        companies: detailData.companies || []
+      };
+      
+      // Call the original handleMeetingClick with the updated meeting including companies
+      handleMeetingClick(meetingWithCompanies);
+    } catch (err) {
+      console.error('Error fetching meeting details:', err);
+      
+      // Still call handleMeetingClick even if the API call fails
+      // This ensures the UI still responds to the user's click
+      handleMeetingClick(meeting);
+    } finally {
+      setIsLoadingMeetingDetails(false);
+    }
+  }, [handleMeetingClick]);
+
   // Filter meetings based on search value
   const filteredMeetings = localMeetings.filter(meeting => {
     const searchLower = searchValue.toLowerCase();
@@ -245,36 +314,49 @@ export function MeetingList({
         key={meeting.meetingId}
         className={cn(
           "px-4 py-3 cursor-pointer hover:bg-teams-hover teams-transition border-b border-teams-divider group",
-          selectedMeeting?.meetingId === meeting.meetingId && "bg-teams-hover"
+          selectedMeeting?.meetingId === meeting.meetingId && "bg-teams-hover",
+          isLoadingMeetingDetails && selectedMeeting?.meetingId === meeting.meetingId && "opacity-70"
         )}
-        onClick={() => handleMeetingClick(meeting)}
+        onClick={() => fetchMeetingDetails(meeting)}
       >
         <div className="flex items-start">
           <div className="w-11 h-11 rounded-md flex flex-col items-center justify-center mr-3 flex-shrink-0 shadow-sm overflow-hidden group-hover:bg-teams-hover/90 transition-all duration-200">
             <Calendar className="w-5 h-5 bg-teams-hover mb-0.5" strokeWidth={1.5} />
-            <span className="text-[10px] font-medium bg-teams-hover leading-tight">
-              {isToday ? 'TODAY' : new Date(meeting.startTime).getDate()}
+            <span className={cn("text-[10px] font-medium bg-teams-hover leading-tight", isToday && "text-[8px]")}>
+              {isToday ? "TODAY" : new Date(meeting.startTime).getDate()}
             </span>
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-medium truncate group-hover:text-primary transition-colors duration-200">{meeting.meetingName}</h3>
-            <div className="flex items-center mt-1">
-              <span className="inline-block w-2 h-2 rounded-full bg-teams-hover mr-1.5 border border-primary/30"></span>
-              <p className="text-xs text-muted-foreground truncate">
-                {formatDate(meeting.startTime)} • {formatTime(meeting.startTime)}
-              </p>
+            <div className="flex justify-between items-start">
+              <div className="flex-1">
+                <h3 className="text-sm font-medium truncate group-hover:text-primary transition-colors duration-200">
+                  {meeting.meetingName}
+                  {isLoadingMeetingDetails && selectedMeeting?.meetingId === meeting.meetingId && (
+                    <span className="inline-block ml-2 animate-pulse">
+                      <span className="sr-only">Loading...</span>
+                      <span className="inline-block h-2 w-2 rounded-full bg-primary"></span>
+                    </span>
+                  )}
+                </h3>
+                <div className="flex items-center mt-1">
+                  <span className="inline-block w-2 h-2 rounded-full bg-teams-hover mr-1.5 border border-primary/30"></span>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {formatDate(meeting.startTime)} • {formatTime(meeting.startTime)}
+                  </p>
+                </div>
+                <div className="flex items-center mt-1.5">
+                  <p className="text-xs text-muted-foreground truncate flex items-center">
+                    <span className="inline-flex items-center justify-center bg-teams-hover rounded-full w-4 h-4 mr-1.5">
+                      <span className="text-[9px] text-primary">{meeting.attendees.length}</span>
+                    </span>
+                    {meeting.attendees.length} attendee{meeting.attendees.length !== 1 ? 's' : ''}
+                  </p>
+                </div>
+              </div>
+              <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                <FileEdit className="w-3.5 h-3.5 text-primary ml-2 mt-1" />
+              </div>
             </div>
-            <div className="flex items-center mt-1.5">
-              <p className="text-xs text-muted-foreground truncate flex items-center">
-                <span className="inline-flex items-center justify-center bg-teams-hover rounded-full w-4 h-4 mr-1.5">
-                  <span className="text-[9px] text-primary">{meeting.attendees.length}</span>
-                </span>
-                {meeting.attendees.length} attendee{meeting.attendees.length !== 1 ? 's' : ''}
-              </p>
-            </div>
-          </div>
-          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-            <FileEdit className="w-3.5 h-3.5 text-primary ml-2 mt-1" />
           </div>
         </div>
       </div>
