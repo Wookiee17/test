@@ -109,7 +109,7 @@ export function AskVivi() {
       const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
       
       // Make the API call
-      const response = await fetch(`${API_BASE_URL}/E5C28662?fetchOnline=true`, {
+      const response = await fetch(`${API_BASE_URL}/CD2B5156?fetchOnline=true`, {
         method: 'POST',
         headers: {
           'authToken': authToken,
