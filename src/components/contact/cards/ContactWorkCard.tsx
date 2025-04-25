@@ -2,6 +2,7 @@ import { Calendar, MoreHorizontal } from "lucide-react";
 import { ContactData } from "@/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { capitalizeFirstLetter } from "@/lib/utils";
 
 interface ContactWorkCardProps {
   data: ContactData;
@@ -17,9 +18,9 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
 
   const WorkItem = ({ work }: { work: typeof data.work_list[0] }) => (
     <div className="border-l-2 border-teams-divider pl-3">
-      <p className="text-sm font-medium">{work.company_name}</p>
+      <p className="text-sm font-medium">{capitalizeFirstLetter(work.company_name)}</p>
       <p className="text-xs text-muted-foreground">
-        {work.position || work.role}
+        {capitalizeFirstLetter(work.position || work.role)}
       </p>
       <p className="text-xs text-muted-foreground flex items-center gap-1">
         <Calendar className="w-3 h-3" />
@@ -34,7 +35,7 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
             rel="noopener noreferrer"
             className="text-teams-link hover:underline"
           >
-            {work.domain}
+            {capitalizeFirstLetter(work.domain)}
           </a>
         </p>
       )}
