@@ -811,7 +811,7 @@ const Dashboard = () => {
           break;
       }
     } else if (selectedMenu === "companies") {
-      const company = companies.find((c) => c.website === itemName);
+      const company = companies.find((c) => c.id === itemName);
       if (company && company.website) {
         // Update URL to reflect the selected company
         navigate(`/dashboard/company/${company.id}`);
@@ -2607,6 +2607,7 @@ console.log("tickerSymbol", tickerSymbol);
               selectedSecondaryItem={selectedSecondaryItem}
               handleGroupClick={handleMenuItemClick}
               refreshCompanies={fetchCompanies}
+              setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
             <CompanyTabularView
               onToggleDetails={toggleCompanyDetailsPanel}
