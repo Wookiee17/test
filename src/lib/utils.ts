@@ -32,6 +32,16 @@ export const GetCompanies = 'F06762A0';
 export const SearchCompanies = 'CC70ADA0';
 export const SearchContacts = '0DD9175F';
 
+/**
+ * Capitalizes the first letter of a string
+ * @param text The text to capitalize
+ * @returns The text with the first letter capitalized
+ */
+export function capitalizeFirstLetter(text: string | null | undefined): string {
+  if (!text) return '';
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export const API_ENDPOINTS = {
   GET_FEATURES: "features",
   GET_FEATURE_PERMISSIONS: "feature-permissions",

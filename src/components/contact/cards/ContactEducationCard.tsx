@@ -2,6 +2,7 @@ import { Calendar, MoreHorizontal } from "lucide-react";
 import { ContactData } from "@/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { capitalizeFirstLetter } from "@/lib/utils";
 
 interface ContactEducationCardProps {
   data: ContactData;
@@ -17,8 +18,8 @@ export default function ContactEducationCard({ data }: ContactEducationCardProps
 
   const EducationItem = ({ edu }: { edu: typeof data.education_list[0] }) => (
     <div key={edu.id} className="border-l-2 border-teams-divider pl-3">
-      <p className="text-sm font-medium">{edu.school_name}</p>
-      <p className="text-xs text-muted-foreground">{edu.study}</p>
+      <p className="text-sm font-medium">{capitalizeFirstLetter(edu.school_name)}</p>
+      <p className="text-xs text-muted-foreground">{capitalizeFirstLetter(edu.study)}</p>
       <p className="text-xs text-muted-foreground flex items-center gap-1">
         <Calendar className="w-3 h-3" />
         {edu.from} - {edu.is_current ? "Present" : edu.to}
