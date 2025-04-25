@@ -1,10 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import { format, parseISO, compareDesc } from "date-fns";
-import { API_BASE_URL, cn, CreateContact, EditContact, DeleteContact } from "@/lib/utils";
+import { API_BASE_URL, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
-import { randomUUID } from "crypto";
+
+// Helper function to generate UUID in browser
+function generateUUID() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
 
 type SecondaryItem = { id: string; name: string };
 type SecondaryGroup = { name: string; items: SecondaryItem[] };
@@ -35,7 +43,7 @@ export default function ContactList({
   selectedSecondaryItem,
   selectedContact,
   handleGroupClick,
-  contacts,
+  contacts: initialContacts,
   onAddContact,
   refreshContacts,
   setSelectedSecondaryItem,
@@ -51,8 +59,23 @@ export default function ContactList({
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+
+  // Lazy loading states
+  const [contacts, setContacts] = useState<Contact[]>(initialContacts || []);
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [filter, setFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
+  const [isSearching, setIsSearching] = useState(false);
+  const searchTimeoutRef = useRef<number | null>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const loadingRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isFetchingRef = useRef(false);
+
   const [newContact, setNewContact] = useState<Contact>({
-    id: crypto.randomUUID(),
+    id: generateUUID(),
     firstName: "",
     lastName: "",
     displayName: "",
@@ -65,6 +88,338 @@ export default function ContactList({
     modifiedDate: new Date().toISOString(),
     orgId: "", // This should be set by the parent component
   });
+
+  // Fetch contacts with pagination
+  const fetchContacts = useCallback(async (pageNum: number, filterType: 'alphabetical' | 'latest', isInitialLoad = false) => {
+    // Skip if already loading or if we're in search mode
+    if (isLoading || isFetchingRef.current || isSearching) return;
+    
+    isFetchingRef.current = true;
+    setIsLoading(true);
+    
+    try {
+      console.log(`Fetching contacts: page=${pageNum}, filter=${filterType}, current state page=${page}`);
+      const response = await fetch(`${API_BASE_URL}/${GetContacts}?page=${pageNum}&pageSize=${pageSize}&filter=${filterType}`, {
+        method: 'GET',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch contacts');
+      }
+
+      const data = await response.json();
+      console.log(`Received ${data.contacts.length} contacts, hasMore: ${data.hasMore}`);
+      
+      // Update contacts state
+      setContacts(prev => isInitialLoad || pageNum === 1 ? data.contacts : [...prev, ...data.contacts]);
+      setHasMore(data.hasMore);
+      setPage(pageNum);
+    } catch (err) {
+      console.error('Error fetching contacts:', err);
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : 'Failed to load contacts',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+      isFetchingRef.current = false;
+    }
+  }, [pageSize, isLoading, isSearching, page]);
+
+  // Search contacts API
+  const searchContacts = useCallback(async (query: string, pageNum: number, isNewSearch = false) => {
+    if (!query.trim() || (isLoading && !isNewSearch) || isFetchingRef.current) return;
+    
+    isFetchingRef.current = true;
+    setIsLoading(true);
+    setIsSearching(true);
+    
+    try {
+      console.log(`Searching contacts: query=${query}, page=${pageNum}`);
+      const response = await fetch(`${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(query)}&page=${pageNum}&pageSize=${pageSize}`, {
+        method: 'GET',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to search contacts');
+      }
+
+      const data = await response.json();
+      console.log('Search response:', data);
+      
+      // Handle different response formats
+      // If data is an array, it's the contacts array directly
+      const contactsArray = Array.isArray(data) ? data : data.contacts || [];
+      const hasMoreResults = Array.isArray(data) ? contactsArray.length === pageSize : (data.hasMore || false);
+      
+      console.log(`Search returned ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
+      
+      // Update contacts state
+      setContacts(prev => isNewSearch ? contactsArray : [...prev, ...contactsArray]);
+      setHasMore(hasMoreResults);
+      setPage(pageNum);
+    } catch (err) {
+      console.error('Error searching contacts:', err);
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : 'Failed to search contacts',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+      isFetchingRef.current = false;
+    }
+  }, [pageSize, isLoading]);
+
+  // Handle search input changes with debounce
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchValue(value);
+    
+    // Clear any existing timeout
+    if (searchTimeoutRef.current) {
+      window.clearTimeout(searchTimeoutRef.current);
+    }
+    
+    // If search is cleared, reset to normal fetch mode
+    if (!value.trim()) {
+      console.log('Search cleared, resetting to full contact list with page 1');
+      
+      // Reset all search-related state in one go
+      // This prevents multiple re-renders that could trigger unwanted API calls
+      setIsSearching(false);
+      setPage(1);
+      setHasMore(true);
+      
+      // Use a flag to prevent other effects from triggering API calls
+      isFetchingRef.current = true;
+      
+      // Delay the API call to ensure all state updates are processed
+      setTimeout(() => {
+        console.log('Executing delayed fetch after search clear with forced page 1');
+        // Force page 1 in the API call regardless of state
+        fetch(`${API_BASE_URL}/${GetContacts}?page=1&pageSize=${pageSize}&filter=${filter}`, {
+          method: 'GET',
+          headers: {
+            'authToken': localStorage.getItem('authToken') || '',
+          }
+        })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Failed to fetch contacts');
+          }
+          return response.json();
+        })
+        .then(data => {
+          console.log(`Received ${data.contacts.length} contacts after search clear, hasMore: ${data.hasMore}`);
+          setContacts(data.contacts || []);
+          setHasMore(data.hasMore || false);
+          setPage(1); // Reinforce page 1
+        })
+        .catch(err => {
+          console.error('Error fetching contacts after search clear:', err);
+          toast({
+            title: "Error",
+            description: err instanceof Error ? err.message : 'Failed to load contacts',
+            variant: "destructive",
+          });
+        })
+        .finally(() => {
+          isFetchingRef.current = false;
+          setIsLoading(false);
+        });
+      }, 50);
+      
+      return;
+    }
+    
+    // Set a new timeout for the search
+    searchTimeoutRef.current = window.setTimeout(() => {
+      console.log('Search timeout triggered, searching with page 1');
+      setPage(1);
+      searchContacts(value, 1, true);
+    }, 500); // 500ms debounce
+  }, [filter, pageSize, searchContacts]);
+
+  // Add a clear search button
+  const clearSearch = useCallback(() => {
+    console.log('Clear search button clicked, resetting to page 1');
+    
+    // Reset search value first
+    setSearchValue('');
+    
+    // Reset all search-related state in one go
+    setIsSearching(false);
+    setPage(1);
+    setHasMore(true);
+    
+    // Use a flag to prevent other effects from triggering API calls
+    isFetchingRef.current = true;
+    setIsLoading(true);
+    
+    // Make a direct API call with forced page 1
+    console.log('Making direct API call after clear button with forced page 1');
+    fetch(`${API_BASE_URL}/${GetContacts}?page=1&pageSize=${pageSize}&filter=${filter}`, {
+      method: 'GET',
+      headers: {
+        'authToken': localStorage.getItem('authToken') || '',
+      }
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Failed to fetch contacts');
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log(`Received ${data.contacts.length} contacts after clear button, hasMore: ${data.hasMore}`);
+      setContacts(data.contacts || []);
+      setHasMore(data.hasMore || false);
+      setPage(1); // Reinforce page 1
+    })
+    .catch(err => {
+      console.error('Error fetching contacts after clear button:', err);
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : 'Failed to load contacts',
+        variant: "destructive",
+      });
+    })
+    .finally(() => {
+      isFetchingRef.current = false;
+      setIsLoading(false);
+    });
+  }, [filter, pageSize]);
+
+  // Load more contacts when scrolled to bottom
+  const loadMoreContacts = useCallback(() => {
+    if (!hasMore || isLoading || isFetchingRef.current) return;
+    
+    if (isSearching && searchValue.trim()) {
+      console.log('Loading more search results, page:', page + 1);
+      searchContacts(searchValue, page + 1);
+    } else {
+      console.log('Loading more contacts, page:', page + 1);
+      fetchContacts(page + 1, filter);
+    }
+  }, [fetchContacts, hasMore, isLoading, page, filter, isSearching, searchValue, searchContacts]);
+
+  // Initialize intersection observer for infinite scrolling
+  useEffect(() => {
+    // Disconnect previous observer if exists
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+    }
+
+    // Create new observer
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+        if (entry.isIntersecting && hasMore && !isLoading && !isFetchingRef.current) {
+          loadMoreContacts();
+        }
+      },
+      { 
+        threshold: 0.1, 
+        rootMargin: "100px" 
+      }
+    );
+
+    // Observe loading element if it exists
+    if (loadingRef.current) {
+      observerRef.current.observe(loadingRef.current);
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, [loadMoreContacts, hasMore, isLoading]);
+
+  // Alternative approach: manual scroll detection with debounce
+  const handleScroll = useCallback(() => {
+    if (!containerRef.current || isLoading || !hasMore || isFetchingRef.current) return;
+    
+    const container = containerRef.current;
+    const { scrollTop, scrollHeight, clientHeight } = container;
+    
+    // Check if scrolled to bottom (with a small threshold)
+    if (scrollHeight - scrollTop - clientHeight < 50) {
+      loadMoreContacts();
+    }
+  }, [loadMoreContacts, isLoading, hasMore]);
+
+  // Add scroll event listener with debounce
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    
+    // Debounce scroll handler to prevent too many calls
+    let scrollTimeout: number | null = null;
+    
+    const debouncedScrollHandler = () => {
+      if (scrollTimeout) {
+        window.clearTimeout(scrollTimeout);
+      }
+      
+      scrollTimeout = window.setTimeout(() => {
+        handleScroll();
+      }, 200); // 200ms debounce
+    };
+    
+    container.addEventListener('scroll', debouncedScrollHandler);
+    
+    return () => {
+      if (scrollTimeout) {
+        window.clearTimeout(scrollTimeout);
+      }
+      container.removeEventListener('scroll', debouncedScrollHandler);
+    };
+  }, [handleScroll]);
+
+  // Initial fetch - only once on component mount
+  useEffect(() => {
+    // Only fetch if no initial contacts were provided
+    if (!initialContacts || initialContacts.length === 0) {
+      fetchContacts(1, filter, true);
+    } else {
+      setContacts(initialContacts);
+    }
+    
+    // Cleanup search timeout on unmount
+    return () => {
+      if (searchTimeoutRef.current) {
+        window.clearTimeout(searchTimeoutRef.current);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Refetch when filter changes (only if not in search mode)
+  useEffect(() => {
+    if (isSearching) return;
+    
+    if (sortBy === 'name') {
+      setFilter('alphabetical');
+    } else {
+      setFilter('latest');
+    }
+    
+    // Only reset and fetch if the filter has actually changed
+    if ((sortBy === 'name' && filter !== 'alphabetical') || 
+        (sortBy === 'date' && filter !== 'latest')) {
+      // Reset pagination and fetch with new filter
+      setPage(1);
+      fetchContacts(1, sortBy === 'name' ? 'alphabetical' : 'latest', true);
+    }
+  }, [sortBy, fetchContacts, filter, isSearching]);
 
   const validateForm = () => {
     if (!newContact.firstName && !newContact.lastName && !newContact.email && !newContact.linkedin) {
@@ -122,71 +477,59 @@ export default function ContactList({
       });
 
       if (refreshContacts) {
-        await refreshContacts();
+        await handleRefreshContacts();
       }
 
-      setShowAddModal(false);
+      // Reset form
       setNewContact({
-        id: crypto.randomUUID(),
-        firstName: '',
-        lastName: '',
-        displayName: '',
-        email: '',
-        designation: '',
-        linkedin: '',
+        id: generateUUID(),
+        firstName: "",
+        lastName: "",
+        displayName: "",
+        email: "",
+        designation: "",
+        linkedin: "",
         isActive: true,
-        userId: '',
+        userId: "",
         createdDate: new Date().toISOString(),
         modifiedDate: new Date().toISOString(),
-        orgId: '',
+        orgId: "",
       });
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create contact';
-      setError(errorMessage);
 
-      // Show error toast
-      toast({
-        title: "Error",
-        description: errorMessage,
-        variant: "destructive",
-      });
+      // Close modal
+      setShowAddModal(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   // Filter and sort contacts
-  const filteredContacts = contacts?.filter((contact) => {
-    if (!searchValue) return true;
-    const searchLower = searchValue.toLowerCase();
-
-    // Create full name for searching
-    const fullName = `${contact.firstName || ''} ${contact.lastName || ''}`.toLowerCase().trim();
-
-    return (
-      contact.firstName?.toLowerCase().includes(searchLower) ||
-      contact.lastName?.toLowerCase().includes(searchLower) ||
-      fullName.includes(searchLower) ||
-      contact.email?.toLowerCase().includes(searchLower) ||
-      contact.designation?.toLowerCase().includes(searchLower)
-    );
-  }) || [];
-
-  // Sort contacts based on current sort settings
-  const sortedContacts = [...filteredContacts].sort((a, b) => {
-    if (sortBy === 'name') {
-      const nameA = `${a.firstName} ${a.lastName}`.toLowerCase();
-      const nameB = `${b.firstName} ${b.lastName}`.toLowerCase();
-      return sortOrder === 'asc' 
-        ? nameA.localeCompare(nameB) 
-        : nameB.localeCompare(nameA);
-    } else {
-      // Sort by modification date
-      return sortOrder === 'asc' 
-        ? compareDesc(parseISO(b.modifiedDate), parseISO(a.modifiedDate))
-        : compareDesc(parseISO(a.modifiedDate), parseISO(b.modifiedDate));
-    }
-  });
+  const sortedContacts = [...contacts]
+    .filter((contact) => {
+      if (!searchValue) return true;
+      const searchLower = searchValue.toLowerCase();
+      return (
+        (contact.firstName && contact.firstName.toLowerCase().includes(searchLower)) ||
+        (contact.lastName && contact.lastName.toLowerCase().includes(searchLower)) ||
+        (contact.email && contact.email.toLowerCase().includes(searchLower)) ||
+        (contact.designation && contact.designation.toLowerCase().includes(searchLower))
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === 'name') {
+        const nameA = `${a.firstName} ${a.lastName}`.toLowerCase();
+        const nameB = `${b.firstName} ${b.lastName}`.toLowerCase();
+        return sortOrder === 'asc'
+          ? nameA.localeCompare(nameB)
+          : nameB.localeCompare(nameA);
+      } else {
+        return sortOrder === 'asc'
+          ? new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime()
+          : new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
+      }
+    });
 
   const toggleSortOrder = () => {
     setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
@@ -200,6 +543,13 @@ export default function ContactList({
       setSortOrder('asc');
     }
   };
+
+  const handleRefreshContacts = useCallback(async () => {
+    await fetchContacts(1, filter);
+    if (refreshContacts) {
+      await refreshContacts();
+    }
+  }, [fetchContacts, filter, refreshContacts]);
 
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
@@ -585,13 +935,24 @@ export default function ContactList({
             type="text"
             placeholder="Search contacts..."
             value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
-            className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+            onChange={(e) => handleSearchChange(e.target.value)}
+            className="w-full h-9 pl-9 pr-10 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
           />
+          {searchValue && (
+            <button
+              onClick={clearSearch}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover teams-transition"
+            >
+              <X className="w-3 h-3 text-foreground" />
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div 
+        ref={containerRef} 
+        className="flex-1 overflow-y-auto"
+      >
         {sortedContacts.map((contact) => (
           <div
             key={contact.id}
@@ -639,11 +1000,35 @@ export default function ContactList({
             </div>
           </div>
         ))}
-        {sortedContacts.length === 0 && (
+        {contacts.length === 0 && !isLoading && (
           <div className="px-4 py-3 text-sm text-muted-foreground">
-            No contacts found
+            {searchValue ? "No contacts found matching your search" : "No contacts found"}
           </div>
         )}
+        
+        {/* Loading indicator for infinite scroll */}
+        <div 
+          ref={loadingRef} 
+          className="py-4 flex justify-center"
+          style={{ minHeight: '40px' }}
+        >
+          {isLoading && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Loading {isSearching ? "search results" : "more contacts"}...</span>
+            </div>
+          )}
+          {!isLoading && hasMore && contacts.length > 0 && (
+            <div className="text-xs text-muted-foreground">
+              Scroll for more
+            </div>
+          )}
+          {!hasMore && contacts.length > 0 && (
+            <div className="text-xs text-muted-foreground">
+              {isSearching ? "No more search results" : "No more contacts"}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
