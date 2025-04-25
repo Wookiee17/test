@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import { format, parseISO, compareDesc } from "date-fns";
-import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies } from "@/lib/utils";
+import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies, SearchCompanies } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Company } from "@/types";
 
@@ -69,6 +69,8 @@ export default function CompanyList({
   const [hasMore, setHasMore] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [filter, setFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
+  const [isSearching, setIsSearching] = useState(false);
+  const searchTimeoutRef = useRef<number | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadingRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -131,14 +133,14 @@ export default function CompanyList({
 
   // Fetch companies with pagination
   const fetchCompanies = useCallback(async (pageNum: number, filterType: 'alphabetical' | 'latest', isInitialLoad = false) => {
-    // Prevent multiple simultaneous API calls
-    if (isLoading || isFetchingRef.current) return;
+    // Skip if already loading or if we're in search mode
+    if (isLoading || isFetchingRef.current || isSearching) return;
     
     isFetchingRef.current = true;
     setIsLoading(true);
     
     try {
-      console.log(`Fetching companies: page=${pageNum}, filter=${filterType}`);
+      console.log(`Fetching companies: page=${pageNum}, filter=${filterType}, current state page=${page}`);
       const response = await fetch(`${API_BASE_URL}/${GetCompanies}?page=${pageNum}&pageSize=${pageSize}&filter=${filterType}`, {
         method: 'GET',
         headers: {
@@ -168,15 +170,187 @@ export default function CompanyList({
       setIsLoading(false);
       isFetchingRef.current = false;
     }
-  }, [pageSize]);
+  }, [pageSize, isLoading, isSearching]);
+
+  // Search companies API
+  const searchCompanies = useCallback(async (query: string, pageNum: number, isNewSearch = false) => {
+    if (!query.trim() || (isLoading && !isNewSearch) || isFetchingRef.current) return;
+    
+    isFetchingRef.current = true;
+    setIsLoading(true);
+    setIsSearching(true);
+    
+    try {
+      console.log(`Searching companies: query=${query}, page=${pageNum}`);
+      const response = await fetch(`${API_BASE_URL}/${SearchCompanies}?query=${encodeURIComponent(query)}&page=${pageNum}&pageSize=${pageSize}`, {
+        method: 'GET',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to search companies');
+      }
+
+      const data = await response.json();
+      console.log('Search response:', data);
+      
+      // Handle different response formats
+      // If data is an array, it's the companies array directly
+      const companiesArray = Array.isArray(data) ? data : data.companies || [];
+      const hasMoreResults = Array.isArray(data) ? companiesArray.length === pageSize : (data.hasMore || false);
+      
+      console.log(`Search returned ${companiesArray.length} companies, hasMore: ${hasMoreResults}`);
+      
+      // Update companies state
+      setCompanies(prev => isNewSearch ? companiesArray : [...prev, ...companiesArray]);
+      setHasMore(hasMoreResults);
+      setPage(pageNum);
+    } catch (err) {
+      console.error('Error searching companies:', err);
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : 'Failed to search companies',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+      isFetchingRef.current = false;
+    }
+  }, [pageSize, isLoading]);
+
+  // Handle search input changes with debounce
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchValue(value);
+    
+    // Clear any existing timeout
+    if (searchTimeoutRef.current) {
+      window.clearTimeout(searchTimeoutRef.current);
+    }
+    
+    // If search is cleared, reset to normal fetch mode
+    if (!value.trim()) {
+      console.log('Search cleared, resetting to full company list with page 1');
+      
+      // Reset all search-related state in one go
+      // This prevents multiple re-renders that could trigger unwanted API calls
+      setIsSearching(false);
+      setPage(1);
+      setHasMore(true);
+      
+      // Use a flag to prevent other effects from triggering API calls
+      isFetchingRef.current = true;
+      
+      // Delay the API call to ensure all state updates are processed
+      setTimeout(() => {
+        console.log('Executing delayed fetch after search clear with forced page 1');
+        // Force page 1 in the API call regardless of state
+        fetch(`${API_BASE_URL}/${GetCompanies}?page=1&pageSize=${pageSize}&filter=${filter}`, {
+          method: 'GET',
+          headers: {
+            'authToken': localStorage.getItem('authToken') || '',
+          }
+        })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Failed to fetch companies');
+          }
+          return response.json();
+        })
+        .then(data => {
+          console.log(`Received ${data.companies.length} companies after search clear, hasMore: ${data.hasMore}`);
+          setCompanies(data.companies || []);
+          setHasMore(data.hasMore || false);
+          setPage(1); // Reinforce page 1
+        })
+        .catch(err => {
+          console.error('Error fetching companies after search clear:', err);
+          toast({
+            title: "Error",
+            description: err instanceof Error ? err.message : 'Failed to load companies',
+            variant: "destructive",
+          });
+        })
+        .finally(() => {
+          isFetchingRef.current = false;
+          setIsLoading(false);
+        });
+      }, 50);
+      
+      return;
+    }
+    
+    // Set a new timeout for the search
+    searchTimeoutRef.current = window.setTimeout(() => {
+      console.log('Search timeout triggered, searching with page 1');
+      setPage(1);
+      searchCompanies(value, 1, true);
+    }, 500); // 500ms debounce
+  }, [filter, pageSize]);
+
+  // Add a clear search button
+  const clearSearch = useCallback(() => {
+    console.log('Clear search button clicked, resetting to page 1');
+    
+    // Reset search value first
+    setSearchValue('');
+    
+    // Reset all search-related state in one go
+    setIsSearching(false);
+    setPage(1);
+    setHasMore(true);
+    
+    // Use a flag to prevent other effects from triggering API calls
+    isFetchingRef.current = true;
+    setIsLoading(true);
+    
+    // Make a direct API call with forced page 1
+    console.log('Making direct API call after clear button with forced page 1');
+    fetch(`${API_BASE_URL}/${GetCompanies}?page=1&pageSize=${pageSize}&filter=${filter}`, {
+      method: 'GET',
+      headers: {
+        'authToken': localStorage.getItem('authToken') || '',
+      }
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Failed to fetch companies');
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log(`Received ${data.companies.length} companies after clear button, hasMore: ${data.hasMore}`);
+      setCompanies(data.companies || []);
+      setHasMore(data.hasMore || false);
+      setPage(1); // Reinforce page 1
+    })
+    .catch(err => {
+      console.error('Error fetching companies after clear button:', err);
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : 'Failed to load companies',
+        variant: "destructive",
+      });
+    })
+    .finally(() => {
+      isFetchingRef.current = false;
+      setIsLoading(false);
+    });
+  }, [filter, pageSize]);
 
   // Load more companies when scrolled to bottom
   const loadMoreCompanies = useCallback(() => {
     if (!hasMore || isLoading || isFetchingRef.current) return;
     
-    console.log('Loading more companies, page:', page + 1);
-    fetchCompanies(page + 1, filter);
-  }, [fetchCompanies, hasMore, isLoading, page, filter]);
+    if (isSearching && searchValue.trim()) {
+      console.log('Loading more search results, page:', page + 1);
+      searchCompanies(searchValue, page + 1);
+    } else {
+      console.log('Loading more companies, page:', page + 1);
+      fetchCompanies(page + 1, filter);
+    }
+  }, [fetchCompanies, hasMore, isLoading, page, filter, isSearching, searchValue, searchCompanies]);
 
   // Initialize intersection observer for infinite scrolling
   useEffect(() => {
@@ -260,11 +434,20 @@ export default function CompanyList({
     } else {
       setCompanies(initialCompanies);
     }
+    
+    // Cleanup search timeout on unmount
+    return () => {
+      if (searchTimeoutRef.current) {
+        window.clearTimeout(searchTimeoutRef.current);
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Refetch when filter changes
+  // Refetch when filter changes (only if not in search mode)
   useEffect(() => {
+    if (isSearching) return;
+    
     if (sortBy === 'name') {
       setFilter('alphabetical');
     } else {
@@ -278,7 +461,7 @@ export default function CompanyList({
       setPage(1);
       fetchCompanies(1, sortBy === 'name' ? 'alphabetical' : 'latest', true);
     }
-  }, [sortBy, fetchCompanies, filter]);
+  }, [sortBy, fetchCompanies, filter, isSearching]);
 
   // Custom refresh function that uses our pagination
   const handleRefreshCompanies = useCallback(async () => {
@@ -468,93 +651,24 @@ export default function CompanyList({
         </div>
       )}
 
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Add Company</h3>
-              <button 
-                onClick={() => setShowAddModal(false)}
-                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-                disabled={isSubmitting}
-              >
-                <X className="w-5 h-5 text-foreground" />
-              </button>
-            </div>
-            {error && (
-              <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
-                {error}
-              </div>
-            )}
-            <form onSubmit={handleSubmit}>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1">Company Name</label>
-                  <input
-                    type="text"
-                    value={newCompany.name}
-                    onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
-                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                    required
-                    disabled={isSubmitting}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Website</label>
-                  <input
-                    type="url"
-                    value={newCompany.website}
-                    onChange={(e) => setNewCompany({ ...newCompany, website: e.target.value })}
-                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                    required
-                    disabled={isSubmitting}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Other Domains</label>
-                  <input
-                    type="text"
-                    value={newCompany.otherDomains}
-                    onChange={(e) => setNewCompany({ ...newCompany, otherDomains: e.target.value })}
-                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                    placeholder="domain1.com, domain2.com"
-                    disabled={isSubmitting}
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-md bg-teams-hover teams-transition"
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-md bg-teams-icon-hover text-white teams-transition flex items-center gap-2"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Add Company
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       <div className="px-4 mb-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Filter by name"
+            placeholder="Search companies..."
             value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
-            className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+            onChange={(e) => handleSearchChange(e.target.value)}
+            className="w-full h-9 pl-9 pr-10 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
           />
+          {searchValue && (
+            <button
+              onClick={clearSearch}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover teams-transition"
+            >
+              <X className="w-3 h-3 text-foreground" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -603,15 +717,15 @@ export default function CompanyList({
                   </div>
                 </div>
                 <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
-                  {company.website}
+                  {company.website || company.domain}
                 </p>
               </div>
             </div>
           </div>
         ))}
-        {sortedCompanies.length === 0 && !isLoading && (
+        {companies.length === 0 && !isLoading && (
           <div className="px-4 py-3 text-sm text-muted-foreground">
-            No companies found
+            {searchValue ? "No companies found matching your search" : "No companies found"}
           </div>
         )}
         
@@ -624,17 +738,17 @@ export default function CompanyList({
           {isLoading && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Loading more companies...</span>
+              <span>Loading {isSearching ? "search results" : "more companies"}...</span>
             </div>
           )}
-          {!isLoading && hasMore && sortedCompanies.length > 0 && (
+          {!isLoading && hasMore && companies.length > 0 && (
             <div className="text-xs text-muted-foreground">
               Scroll for more
             </div>
           )}
-          {!hasMore && sortedCompanies.length > 0 && (
+          {!hasMore && companies.length > 0 && (
             <div className="text-xs text-muted-foreground">
-              No more companies
+              {isSearching ? "No more search results" : "No more companies"}
             </div>
           )}
         </div>

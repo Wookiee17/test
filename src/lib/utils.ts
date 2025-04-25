@@ -29,6 +29,8 @@ export const EditContact = '1DD34893';
 export const DeleteContact = '374EAE39';
 export const GetContacts = 'F19EDEBA';
 export const GetCompanies = 'F06762A0';
+export const SearchCompanies = 'CC70ADA0';
+export const SearchContacts = '0DD9175F';
 
 export const API_ENDPOINTS = {
   GET_FEATURES: "features",
