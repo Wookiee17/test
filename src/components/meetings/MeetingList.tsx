@@ -117,12 +117,6 @@ export function MeetingList({
   const [error, setError] = useState<string | null>(null);
   const [isLoadingMeetingDetails, setIsLoadingMeetingDetails] = useState(false);
   
-  // State for categorized meetings
-  const [nowMeetings, setNowMeetings] = useState<MeetingModel[]>([]);
-  const [todayMeetings, setTodayMeetings] = useState<MeetingModel[]>([]);
-  const [reminderMeetings, setReminderMeetings] = useState<MeetingModel[]>([]);
-  const [tomorrowMeetings, setTomorrowMeetings] = useState<MeetingModel[]>([]);
-
   // Function to fetch events from the API
   const fetchEvents = useCallback(async () => {
     setIsLoading(true);
@@ -158,8 +152,8 @@ export function MeetingList({
       
       console.log(`Fetching events with fetchOnline=${fetchOnline}, isFirstLoad=${isFirstLoad}`);
       
-      // Make the API call
-      const response = await fetch(`${API_BASE_URL}/E5C28662?fetchOnline=${fetchOnline}`, {
+      // Make the API call with the new endpoint
+      const response = await fetch(`${API_BASE_URL}/CD2B5156?fetchOnline=${fetchOnline}`, {
         method: 'POST',
         headers: {
           'authToken': authToken,
@@ -173,21 +167,25 @@ export function MeetingList({
       
       const data: EventReturnModel = await response.json();
       
-      // Convert events to MeetingModel format by category
-      const nowMeetings = data.nowList.map(event => convertEventToMeetingModel(event));
-      const todayMeetings = data.todayList.map(event => convertEventToMeetingModel(event));
-      const reminderMeetings = data.reminderList.map(event => convertEventToMeetingModel(event));
-      const tomorrowMeetings = data.tomorrowList.map(event => convertEventToMeetingModel(event));
+      console.log('API Response data:', data);
       
-      // Update state for each category
-      setNowMeetings(nowMeetings);
-      setTodayMeetings(todayMeetings);
-      setReminderMeetings(reminderMeetings);
-      setTomorrowMeetings(tomorrowMeetings);
+      // Combine all events from different lists
+      const allEvents = [
+        ...(data.nowList || []),
+        ...(data.todayList || []),
+        ...(data.tomorrowList || []),
+        ...(data.reminderList || [])
+      ];
       
-      // Combine all meetings for search functionality
-      const allMeetings = [...nowMeetings, ...todayMeetings, ...reminderMeetings, ...tomorrowMeetings];
-      setLocalMeetings(allMeetings);
+      console.log('Combined events:', allEvents.length);
+      
+      // Convert events to MeetingModel format
+      const upcomingMeetings = allEvents
+        .filter(event => event && typeof event === 'object')
+        .map(event => convertEventToMeetingModel(event));
+      
+      // Update state with all meetings
+      setLocalMeetings(upcomingMeetings);
     } catch (err) {
       console.error('Error fetching events:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch meetings');
@@ -201,74 +199,21 @@ export function MeetingList({
     }
   }, [meetings]);
 
-  // Function to fetch meeting details when a meeting is clicked
-  const fetchMeetingDetails = useCallback(async (meeting: MeetingModel) => {
-    if (!meeting.eventId) {
-      console.warn('No eventId available for this meeting');
-      handleMeetingClick(meeting);
-      setSelectedSecondaryItem("details");
-      return;
-    }
-
-    setIsLoadingMeetingDetails(true);
-    
-    try {
-      // Get authToken from localStorage
-      const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
-      
-      // Make the API call
-      const response = await fetch(`${API_BASE_URL}/B32B822F?eventId=${meeting.eventId}&id=${meeting.meetingId}`, {
-        method: 'POST',
-        headers: {
-          'authToken': authToken,
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      if (!response.ok) {
-        throw new Error(`API error: ${response.status}`);
-      }
-      
-      // Process the response - update the meeting with detailed data
-      const detailedEvent: Event = await response.json();
-      
-      // Convert the detailed event to MeetingModel format
-      const updatedMeeting = convertEventToMeetingModel(detailedEvent);
-      
-      // Call the original handleMeetingClick with the updated meeting
-      handleMeetingClick(updatedMeeting);
-      setSelectedSecondaryItem("details");
-    } catch (err) {
-      console.error('Error fetching meeting details:', err);
-      
-      // Still call handleMeetingClick even if the API call fails
-      // This ensures the UI still responds to the user's click
-      handleMeetingClick(meeting);
-      setSelectedSecondaryItem("details");
-    } finally {
-      setIsLoadingMeetingDetails(false);
-    }
-  }, [handleMeetingClick, setSelectedSecondaryItem]);
-
-  // Fetch events when component mounts
+  // Fetch events on component mount
   useEffect(() => {
     fetchEvents();
-    
-    // Set up a refresh interval (e.g., every hour)
-    const intervalId = setInterval(() => {
-      fetchEvents();
-    }, 60 * 60 * 1000); // 1 hour
-    
-    // Clean up interval on component unmount
-    return () => clearInterval(intervalId);
   }, [fetchEvents]);
 
-  // Update localMeetings when meetings prop changes
-  useEffect(() => {
-    if (meetings.length > 0 && !isLoading) {
-      setLocalMeetings(meetings);
-    }
-  }, [meetings, isLoading]);
+  // Filter meetings based on search value
+  const filteredMeetings = localMeetings.filter(meeting => {
+    const searchLower = searchValue.toLowerCase();
+    return (
+      meeting.meetingName.toLowerCase().includes(searchLower) ||
+      meeting.description.toLowerCase().includes(searchLower)
+    );
+  });
+
+  const hasFilteredMeetings = filteredMeetings.length > 0;
 
   // Helper function to format date
   const formatDate = (dateString: string) => {
@@ -290,94 +235,48 @@ export function MeetingList({
     });
   };
 
-  const filteredMeetings = localMeetings.filter(meeting => 
-    (meeting.meetingName || "").toLowerCase().includes(searchValue.toLowerCase())
-  );
-  
-  // Filter each category with search term
-  const filteredNowMeetings = nowMeetings.filter(meeting => 
-    (meeting.meetingName || "").toLowerCase().includes(searchValue.toLowerCase())
-  );
-  
-  const filteredTodayMeetings = todayMeetings.filter(meeting => 
-    (meeting.meetingName || "").toLowerCase().includes(searchValue.toLowerCase())
-  );
-  
-  const filteredReminderMeetings = reminderMeetings.filter(meeting => 
-    (meeting.meetingName || "").toLowerCase().includes(searchValue.toLowerCase())
-  );
-  
-  const filteredTomorrowMeetings = tomorrowMeetings.filter(meeting => 
-    (meeting.meetingName || "").toLowerCase().includes(searchValue.toLowerCase())
-  );
-  
-  // Check if we have any meetings to display after filtering
-  const hasFilteredMeetings = 
-    filteredNowMeetings.length > 0 || 
-    filteredTodayMeetings.length > 0 || 
-    filteredReminderMeetings.length > 0 || 
-    filteredTomorrowMeetings.length > 0;
-
   // Helper function to render a meeting item
-  const renderMeetingItem = (meeting: MeetingModel, isReminder: boolean = false) => (
-    <div
-      key={meeting.meetingId}
-      className={cn(
-        "px-4 py-3 cursor-pointer teams-transition border-b border-teams-divider last:border-b-0",
-        selectedMeeting?.meetingId === meeting.meetingId
-          ? "bg-teams-hover"
-          : "hover:bg-teams-hover"
-      )}
-    >
-      <div className="flex items-start gap-3">
-        <div 
-          className="flex-1 min-w-0" 
-          onClick={() => {
-            fetchMeetingDetails(meeting);
-          }}
-        >
-          <div className="flex justify-between items-center">
-            <h3 className="text-sm font-medium truncate">
-              {meeting.meetingName}
-            </h3>
-            {isLoadingMeetingDetails && selectedMeeting?.meetingId === meeting.meetingId && (
-              <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-primary ml-2"></div>
-            )}
-          </div>
-          <div className="flex items-center gap-2 mt-1">
-            {isReminder ? (
-              <>
-                <Calendar className="w-3 h-3 text-muted-foreground" />
-                <p className="text-xs text-muted-foreground truncate">
-                  {formatDate(meeting.startTime)} • {formatTime(meeting.startTime)}
-                </p>
-                <FileEdit className="w-3 h-3 text-muted-foreground ml-auto" />
-              </>
-            ) : (
-              <p className="text-xs text-muted-foreground truncate">
-                {formatTime(meeting.startTime)} • {meeting.attendees.length} attendees
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  // Helper function to render a section with title
-  const renderSection = (title: string, meetings: MeetingModel[], isReminder: boolean = false) => {
+  const renderMeetingItem = (meeting: MeetingModel) => {
+    // Calculate if meeting is today
+    const isToday = new Date(meeting.startTime).toDateString() === new Date().toDateString();
+    
     return (
-      <div className="mb-4">
-        <div className="px-4 py-2 bg-teams-hover/30">
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{title}</h2>
-        </div>
-        {meetings.length > 0 ? (
-          meetings.map(meeting => renderMeetingItem(meeting, isReminder))
-        ) : (
-          <div className="px-4 py-6 text-center">
-            <p className="text-xs text-muted-foreground">No {title.toLowerCase()} meetings found</p>
-          </div>
+      <div 
+        key={meeting.meetingId}
+        className={cn(
+          "px-4 py-3 cursor-pointer hover:bg-teams-hover teams-transition border-b border-teams-divider group",
+          selectedMeeting?.meetingId === meeting.meetingId && "bg-teams-hover"
         )}
+        onClick={() => handleMeetingClick(meeting)}
+      >
+        <div className="flex items-start">
+          <div className="w-11 h-11 rounded-md flex flex-col items-center justify-center mr-3 flex-shrink-0 shadow-sm overflow-hidden group-hover:bg-teams-hover/90 transition-all duration-200">
+            <Calendar className="w-5 h-5 bg-teams-hover mb-0.5" strokeWidth={1.5} />
+            <span className="text-[10px] font-medium bg-teams-hover leading-tight">
+              {isToday ? 'TODAY' : new Date(meeting.startTime).getDate()}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="text-sm font-medium truncate group-hover:text-primary transition-colors duration-200">{meeting.meetingName}</h3>
+            <div className="flex items-center mt-1">
+              <span className="inline-block w-2 h-2 rounded-full bg-teams-hover mr-1.5 border border-primary/30"></span>
+              <p className="text-xs text-muted-foreground truncate">
+                {formatDate(meeting.startTime)} • {formatTime(meeting.startTime)}
+              </p>
+            </div>
+            <div className="flex items-center mt-1.5">
+              <p className="text-xs text-muted-foreground truncate flex items-center">
+                <span className="inline-flex items-center justify-center bg-teams-hover rounded-full w-4 h-4 mr-1.5">
+                  <span className="text-[9px] text-primary">{meeting.attendees.length}</span>
+                </span>
+                {meeting.attendees.length} attendee{meeting.attendees.length !== 1 ? 's' : ''}
+              </p>
+            </div>
+          </div>
+          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+            <FileEdit className="w-3.5 h-3.5 text-primary ml-2 mt-1" />
+          </div>
+        </div>
       </div>
     );
   };
@@ -427,12 +326,12 @@ export function MeetingList({
               No meetings found.
             </div>
           ) : (
-            <>
-              {renderSection("Happening Now", filteredNowMeetings)}
-              {renderSection("Today", filteredTodayMeetings)}
-              {renderSection("Reminders", filteredReminderMeetings, true)}
-              {renderSection("Tomorrow", filteredTomorrowMeetings)}
-            </>
+            <div className="mb-4">
+              <div className="px-4 py-2 bg-teams-hover/30">
+                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Upcoming Meetings</h2>
+              </div>
+              {filteredMeetings.map(meeting => renderMeetingItem(meeting))}
+            </div>
           )}
         </div>
       </div>
