@@ -105,7 +105,7 @@ export function Login() {
           </form>
         </Form>
 
-        <div className="relative">
+        {/* <div className="relative">
           <div className="absolute inset-0 flex items-center">
             <span className="w-full border-t border-teams-divider" />
           </div>
@@ -114,9 +114,9 @@ export function Login() {
               Or continue with
             </span>
           </div>
-        </div>
+        </div> */}
 
-        <div className="flex gap-4">
+        {/* <div className="flex gap-4">
           <Button variant="outline" className="w-full" onClick={() => {}}>
             <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
               <path
@@ -139,7 +139,7 @@ export function Login() {
             </svg>
             Google
           </Button>
-        </div>
+        </div> */}
       </div>
     </AuthLayout>
   );
