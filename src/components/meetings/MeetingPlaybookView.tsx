@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   GripVertical,
   Book,
@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Shield,
   Swords,
+  Loader2,
 } from "lucide-react";
 import {
   PlaybookModel,
@@ -45,9 +46,17 @@ interface MeetingPlaybookViewProps {
 
 const MIN_WIDTH = 384;
 const MAX_WIDTH_PERCENTAGE = 50;
-const POLLING_INTERVAL = 5000; // 5 seconds
+// Primary WebSocket URL
+const WS_URL = "wss://9d038aba.1pageplus.com/ws";
+// Fallback URL in case the primary one fails - using a different URL
+const FALLBACK_WS_URL = "wss://9d038aba.1pageplus.com/ws";
+// Maximum number of reconnection attempts
+const MAX_RECONNECT_ATTEMPTS = 5;
+// Connection timeout in milliseconds
+const CONNECTION_TIMEOUT = 8000;
+// Ping interval in milliseconds
+const PING_INTERVAL = 20000;
 
-// Function to format table content properly
 const formatTableContent = (content: string): string => {
   if (!content.includes("|")) return content;
 
@@ -73,7 +82,6 @@ const formatTableContent = (content: string): string => {
   return [tableLines[0], separator, ...tableLines.slice(1)].join("\n");
 };
 
-// Function to detect if content is markdown
 const isMarkdown = (content: string): boolean => {
   // Common markdown patterns
   const markdownPatterns = [
@@ -104,11 +112,471 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   const [battleCards, setBattleCards] = useState<BattleCardData[]>([]);
   const [isBattleCardExpanded, setIsBattleCardExpanded] = useState(false);
   const [expandedBattleCards, setExpandedBattleCards] = useState<Record<string, boolean>>({});
+  const [isLoading, setIsLoading] = useState(false);
+  const [wsConnected, setWsConnected] = useState(false);
+  const [wsError, setWsError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
   const startWidthRef = useRef(0);
-  const pollingIntervalRef = useRef<NodeJS.Timeout>();
+  const wsRef = useRef<WebSocket | null>(null);
+  const prevIsRecordingRef = useRef<boolean | null>(null);
+  const pingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const callIdRef = useRef<string | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const setupWebSocketRef = useRef<(() => void) | null>(null);
+
+  // Define fetchBattleCardsByIds first since it has no dependencies on other functions
+  const fetchBattleCardsByIds = useCallback(async (battleCardIds: string[]) => {
+    if (!battleCardIds || battleCardIds.length === 0) {
+      console.log("No battle card IDs provided");
+      return;
+    }
+
+    try {
+      console.log(`Fetching battle cards for IDs: ${battleCardIds.join(', ')}`);
+      
+      const response = await fetch(
+        `https://4d93dee3.1pageplus.com/785C48E1`,
+        {
+          method: "POST",
+          headers: {
+            authToken: "7390d335-c6ac-4bba-8ee6-f3a56dec6fb4",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            BattleCardIds: battleCardIds
+          })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch battle cards: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log("Battle cards data received:", data);
+      
+      if (data && Array.isArray(data)) {
+        setBattleCards(data);
+        // Auto-expand the battle card section when new battle cards are received
+        setIsBattleCardExpanded(true);
+      } else {
+        console.log("Received invalid battle cards data format");
+      }
+    } catch (error) {
+      console.error("Error fetching battle cards by IDs:", error);
+    }
+  }, []);
+
+  const fetchBattleCard = useCallback(async () => {
+    const callId = localStorage.getItem("callId");
+    if (!callId) return;
+
+    try {
+      const response = await fetch(
+        `https://4d93dee3.1pageplus.com/92A1D4D8/${callId}`,
+        {
+          method: "GET",
+          headers: {
+            authToken: "7390d335-c6ac-4bba-8ee6-f3a56dec6fb4",
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch battle card");
+      }
+
+      const data = await response.json();
+      if (data && Array.isArray(data)) {
+        setBattleCards(data);
+      } else {
+        setBattleCards([]);
+      }
+    } catch (error) {
+      // console.error("Error fetching battle card:", error);
+      setBattleCards([]);
+    }
+  }, []);
+
+  // Function to handle reconnection logic
+  const handleReconnect = useCallback(() => {
+    // Clear any existing ping interval
+    if (pingIntervalRef.current) {
+      clearInterval(pingIntervalRef.current);
+      pingIntervalRef.current = null;
+    }
+    
+    // Reset the WebSocket reference
+    if (wsRef.current) {
+      try {
+        wsRef.current.close();
+      } catch (e) {
+        // Ignore errors during close
+      }
+      wsRef.current = null;
+    }
+    
+    // Only attempt reconnection if recording is active
+    if (!isRecording) {
+      console.log("Recording is not active, skipping reconnection");
+      return;
+    }
+    
+    // Increment reconnection attempts
+    reconnectAttemptsRef.current += 1;
+    
+    // Calculate backoff delay (exponential backoff)
+    const delay = Math.min(1000 * Math.pow(1.5, reconnectAttemptsRef.current), 10000);
+    
+    console.log(`Scheduling reconnection attempt ${reconnectAttemptsRef.current} in ${delay}ms`);
+    
+    // If we've exceeded maximum reconnection attempts, stop trying
+    if (reconnectAttemptsRef.current > MAX_RECONNECT_ATTEMPTS) {
+      console.log(`Exceeded maximum reconnection attempts (${MAX_RECONNECT_ATTEMPTS}), giving up`);
+      setWsError(`Failed to connect after ${MAX_RECONNECT_ATTEMPTS} attempts`);
+      return;
+    }
+    
+    // Schedule reconnection
+    reconnectTimeoutRef.current = setTimeout(() => {
+      console.log(`Attempting reconnection #${reconnectAttemptsRef.current}`);
+      if (setupWebSocketRef.current) {
+        setupWebSocketRef.current();
+      }
+    }, delay);
+  }, [isRecording, wsError]);
+
+  // Function to establish WebSocket connection - simplified based on working example
+  const setupWebSocket = useCallback(() => {
+    // Clear any existing reconnection timeout
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+
+    // Get the latest callId from localStorage
+    callIdRef.current = localStorage.getItem("callId");
+    
+    if (!callIdRef.current || !currentPlaybook?.id) {
+      console.log("Cannot setup WebSocket: missing callId or playbook ID");
+      console.log("Current callId:", callIdRef.current);
+      console.log("Current playbook ID:", currentPlaybook?.id);
+      setWsError("Missing call ID or playbook ID");
+      return;
+    }
+
+    // Reset error state
+    setWsError(null);
+    setWsConnected(false);
+
+    // Close any existing connection
+    if (wsRef.current) {
+      console.log("Closing existing WebSocket connection");
+      try {
+        wsRef.current.close();
+      } catch (err) {
+        console.error("Error closing existing WebSocket:", err);
+      }
+      wsRef.current = null;
+    }
+
+    // Clear any existing ping interval
+    if (pingIntervalRef.current) {
+      clearInterval(pingIntervalRef.current);
+      pingIntervalRef.current = null;
+    }
+
+    console.log(`Setting up WebSocket connection to: ${WS_URL}`);
+    console.log("Using callId for WebSocket:", callIdRef.current);
+    
+    try {
+      // Create new WebSocket connection - simplified approach from working example
+      const ws = new WebSocket(WS_URL);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        console.log("WebSocket connected, subscribing to call_id:", callIdRef.current);
+        setWsConnected(true);
+        setWsError(null);
+        
+        // Subscribe to updates for this call - using the exact format from the working example
+        try {
+          const subscribeMessage = JSON.stringify({ 
+            action: "subscribe", 
+            call_id: callIdRef.current 
+          });
+          console.log("Sending WebSocket subscription:", subscribeMessage);
+          ws.send(subscribeMessage);
+          
+          // Set up a ping every 30 seconds to keep the connection alive
+          pingIntervalRef.current = setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) {
+              try {
+                console.log("Sending ping to keep WebSocket alive");
+                ws.send(JSON.stringify({ action: "ping" }));
+              } catch (pingError) {
+                console.error("Error sending ping:", pingError);
+                clearInterval(pingIntervalRef.current!);
+                pingIntervalRef.current = null;
+              }
+            }
+          }, 30000);
+        } catch (openError) {
+          console.error("Error in onopen handler:", openError);
+          setWsError("Error subscribing to updates");
+        }
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          console.log("Raw WebSocket message received:", event.data);
+          const message = JSON.parse(event.data);
+          console.log("WebSocket notification received (parsed):", message);
+          
+          // Handle answer updates based on the specified format:
+          // {"call_id":"f64f182c-9ba0-4137-99ed-f56ef8f31d1d","question_id":"979e817d-9271-4381-8fef-a2be176901e1","answer_found":true,"type":"answer"}
+          if (
+            message.type === "answer" && 
+            message.answer_found === true && 
+            message.question_id && 
+            message.call_id === callIdRef.current
+          ) {
+            console.log(`Answer found for question ID: ${message.question_id}`);
+            
+            // Update the playbook with the answer found status
+            setCurrentPlaybook((prevPlaybook) => {
+              if (!prevPlaybook) {
+                console.log("No current playbook to update");
+                return null;
+              }
+              
+              // Create a deep copy of the playbook
+              const updatedPlaybook = { ...prevPlaybook };
+              let questionFound = false;
+              
+              // Update all headings and questions
+              if (updatedPlaybook.headings) {
+                updatedPlaybook.headings = updatedPlaybook.headings.map(heading => {
+                  if (!heading.questions) return heading;
+                  
+                  // Update the specific question that matches the question_id
+                  const updatedQuestions = heading.questions.map(question => {
+                    if (question.id === message.question_id) {
+                      questionFound = true;
+                      console.log(`Updating question: ${question.question} to answered`);
+                      return { ...question, isAnswerFound: true };
+                    }
+                    return question;
+                  });
+                  
+                  return { ...heading, questions: updatedQuestions };
+                });
+              }
+              
+              if (!questionFound) {
+                console.log(`Question ID ${message.question_id} not found in playbook`);
+              }
+              
+              return updatedPlaybook;
+            });
+          } else if (message.type === "battlecard" && 
+                    message.call_id === callIdRef.current && 
+                    message.battlecard_ids && 
+                    Array.isArray(message.battlecard_ids) && 
+                    message.battlecard_ids.length > 0) {
+            // Handle battlecard message format:
+            // {"call_id":"cbfa8140-6d59-4d54-8188-3f38e3cd435d","battlecard_ids":["8a498455-a3b1-47e9-b6a6-fe8f191f0b03","49ac0516-0e01-46be-b2ec-b43df96cb18a"],"type":"battlecard"}
+            console.log(`Battlecard IDs received: ${message.battlecard_ids.join(', ')}`);
+            
+            // Call the /785C48E1 API endpoint with the battlecard IDs
+            fetchBattleCardsByIds(message.battlecard_ids);
+          } else if (message.type === "pong") {
+            console.log("Received pong from server");
+          } else {
+            console.log("Message does not match expected format or conditions:", message);
+          }
+        } catch (messageError) {
+          console.error("Error handling WebSocket message:", messageError);
+          console.log("Raw message that caused error:", event.data);
+        }
+      };
+
+      ws.onclose = (event) => {
+        console.log(`WebSocket disconnected with code: ${event.code}, reason: ${event.reason || 'No reason provided'}`);
+        setWsConnected(false);
+        
+        // Clear any existing ping interval
+        if (pingIntervalRef.current) {
+          clearInterval(pingIntervalRef.current);
+          pingIntervalRef.current = null;
+        }
+        
+        // Attempt to reconnect if recording is still active
+        if (isRecording) {
+          console.log("Recording is still active, attempting to reconnect...");
+          reconnectAttemptsRef.current += 1;
+          
+          if (reconnectAttemptsRef.current <= MAX_RECONNECT_ATTEMPTS) {
+            const delay = Math.min(1000 * Math.pow(1.5, reconnectAttemptsRef.current), 10000);
+            console.log(`Reconnecting in ${delay}ms (attempt ${reconnectAttemptsRef.current}/${MAX_RECONNECT_ATTEMPTS})`);
+            
+            reconnectTimeoutRef.current = setTimeout(() => {
+              if (setupWebSocketRef.current) {
+                setupWebSocketRef.current();
+              }
+            }, delay);
+          } else {
+            console.log(`Exceeded maximum reconnection attempts (${MAX_RECONNECT_ATTEMPTS})`);
+            setWsError(`Failed to reconnect after ${MAX_RECONNECT_ATTEMPTS} attempts`);
+          }
+        }
+      };
+
+      ws.onerror = (error) => {
+        console.error("WebSocket error:", error);
+        setWsConnected(false);
+        setWsError("Connection error occurred");
+      };
+    } catch (error) {
+      console.error("Error setting up WebSocket:", error);
+      setWsConnected(false);
+      setWsError("Failed to create WebSocket connection");
+    }
+  }, [currentPlaybook, isRecording, fetchBattleCardsByIds]);
+
+  // Store the setupWebSocket function in a ref to avoid circular dependencies
+  useEffect(() => {
+    setupWebSocketRef.current = setupWebSocket;
+  }, [setupWebSocket]);
+
+  // Call the fetchUpdatedPlaybook function to refresh data
+  const refreshPlaybookData = useCallback(async () => {
+    if (!currentPlaybook?.id) {
+      console.log("Cannot refresh playbook: no current playbook ID");
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const playbookId = currentPlaybook.id;
+      console.log(`Fetching updated playbook data on recording start for ID: ${playbookId}`);
+      
+      // Get the latest callId from localStorage
+      const newCallId = localStorage.getItem("callId");
+      if (!newCallId) {
+        console.error("No callId found in localStorage");
+        setWsError("No call ID available");
+        setIsLoading(false);
+        return;
+      }
+      
+      callIdRef.current = newCallId;
+      console.log("Using callId for API call:", callIdRef.current);
+      
+      const response = await fetch(
+        `${API_BASE_URL}/78097086/${playbookId}`,
+        {
+          headers: {
+            authToken: localStorage.getItem("authToken") || "",
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`Failed to fetch playbook on recording start: ${response.status} ${response.statusText}`, errorText);
+        setWsError(`Failed to fetch playbook: ${response.status}`);
+        throw new Error(`Failed to fetch playbook: ${response.status} ${response.statusText}`);
+      }
+
+      const updatedPlaybook = await response.json();
+      console.log("Updated playbook data received:", updatedPlaybook);
+
+      // Sort headings by showSequence
+      if (updatedPlaybook?.headings) {
+        updatedPlaybook.headings.sort(
+          (a: PlaybookHeadingModel, b: PlaybookHeadingModel) =>
+            (a.showSequence || 0) - (b.showSequence || 0)
+        );
+
+        // Sort questions within each heading by showSequence
+        updatedPlaybook.headings.forEach(
+          (heading: PlaybookHeadingModel) => {
+            if (heading.questions) {
+              heading.questions.sort(
+                (a: HeadingQuestionModel, b: HeadingQuestionModel) =>
+                  (a.showSequence || 0) - (b.showSequence || 0)
+              );
+            }
+          }
+        );
+      }
+
+      console.log("Setting updated playbook state");
+      setCurrentPlaybook(updatedPlaybook);
+      
+      // Reset WebSocket connection state
+      setWsConnected(false);
+      setWsError(null);
+      reconnectAttemptsRef.current = 0;
+      
+      // After fetching the updated playbook, establish the WebSocket connection
+      if (setupWebSocketRef.current) {
+        setupWebSocketRef.current();
+      }
+    } catch (error) {
+      console.error("Error fetching playbook on recording start:", error);
+      if (!wsError) {
+        setWsError("Failed to fetch playbook data");
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentPlaybook, wsError]);
+
+  // Handle mouse events for resizing
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    if (!isDraggingRef.current) return;
+
+    const parentWidth = containerRef.current?.parentElement?.clientWidth || 0;
+    const maxWidth = Math.min((parentWidth * MAX_WIDTH_PERCENTAGE) / 100, 800);
+    const delta = startXRef.current - e.clientX;
+    const newWidth = Math.min(
+      Math.max(startWidthRef.current + delta, MIN_WIDTH),
+      maxWidth
+    );
+    setWidth(newWidth);
+  }, []);
+
+  const handleMouseUp = useCallback(() => {
+    isDraggingRef.current = false;
+    document.removeEventListener("mousemove", handleMouseMove);
+    document.removeEventListener("mouseup", handleMouseUp);
+    document.body.style.cursor = "";
+    document.body.style.userSelect = "";
+  }, [handleMouseMove]);
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    isDraggingRef.current = true;
+    startXRef.current = e.clientX;
+    startWidthRef.current = width;
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+    document.body.style.cursor = "ew-resize";
+    document.body.style.userSelect = "none";
+  }, [width, handleMouseMove, handleMouseUp]);
+
+  const toggleBattleCard = useCallback((id: string) => {
+    setExpandedBattleCards(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  }, []);
 
   useEffect(() => {
     if (playbook?.headings) {
@@ -132,145 +600,113 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   }, [playbook]);
 
   useEffect(() => {
-    const fetchBattleCard = async () => {
-      const callId = localStorage.getItem("callId");
-      if (!callId) return;
-
-      try {
-        const response = await fetch(
-          `https://4d93dee3.1pageplus.com/92A1D4D8/${callId}`,
-          {
-            method: "GET",
-            headers: {
-              authToken: "7390d335-c6ac-4bba-8ee6-f3a56dec6fb4",
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch battle card");
-        }
-
-        const data = await response.json();
-        if (data && Array.isArray(data)) {
-          setBattleCards(data);
+    console.log("Recording state effect triggered - Current:", isRecording, "Previous:", prevIsRecordingRef.current);
+    
+    // Check if recording state changed from false to true
+    if (isRecording && prevIsRecordingRef.current === false) {
+      console.log("Recording started (false->true), refreshing playbook data");
+      refreshPlaybookData();
+    } else if (isRecording && prevIsRecordingRef.current === null) {
+      // Special case for initial mount when recording is already true
+      console.log("Initial recording state is true, refreshing playbook data");
+      
+      // Delay the API call slightly to ensure currentPlaybook is properly initialized
+      setTimeout(() => {
+        if (currentPlaybook?.id) {
+          refreshPlaybookData();
         } else {
-          setBattleCards([]);
+          console.log("No playbook ID available for initial recording state");
         }
-      } catch (error) {
-        // console.error("Error fetching battle card:", error);
-        setBattleCards([]);
+      }, 500);
+    } else {
+      console.log("Recording state changed but not from false->true:", 
+        isRecording ? "recording started" : "recording stopped", 
+        "Previous state:", prevIsRecordingRef.current);
+    }
+
+    // Update the ref for the next render
+    prevIsRecordingRef.current = isRecording;
+  }, [isRecording, currentPlaybook, refreshPlaybookData]);
+
+  useEffect(() => {
+    callIdRef.current = localStorage.getItem("callId");
+    console.log("Recording state changed:", isRecording, "Call ID:", callIdRef.current);
+    
+    // Start WebSocket when recording starts, close it when recording stops
+    if (isRecording) {
+      console.log("Recording is active, setting up WebSocket");
+      if (setupWebSocketRef.current) {
+        setupWebSocketRef.current();
+      }
+    } else if (!isRecording && prevIsRecordingRef.current) {
+      console.log("Recording stopped, closing WebSocket");
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+      
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
+      }
+    }
+    
+    // Cleanup function
+    return () => {
+      console.log("Component unmounting or dependencies changing, cleaning up WebSocket");
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+      
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
       }
     };
+  }, [isRecording, currentPlaybook?.id]);
 
-    const fetchUpdatedPlaybook = async () => {
-      if (!currentPlaybook?.id) return;
-
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/78097086/${currentPlaybook.id}`,
-          {
-            headers: {
-              authToken: localStorage.getItem("authToken") || "",
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch playbook");
-        }
-
-        const updatedPlaybook = await response.json();
-
-        // Sort headings by showSequence
-        if (updatedPlaybook?.headings) {
-          updatedPlaybook.headings.sort(
-            (a: PlaybookHeadingModel, b: PlaybookHeadingModel) =>
-              (a.showSequence || 0) - (b.showSequence || 0)
-          );
-
-          // Sort questions within each heading by showSequence
-          updatedPlaybook.headings.forEach(
-            (heading: PlaybookHeadingModel) => {
-              if (heading.questions) {
-                heading.questions.sort(
-                  (a: HeadingQuestionModel, b: HeadingQuestionModel) =>
-                    (a.showSequence || 0) - (b.showSequence || 0)
-                );
-              }
-            }
-          );
-        }
-
-        setCurrentPlaybook(updatedPlaybook);
-      } catch (error) {
-        console.error("Error fetching playbook:", error);
-      }
-    };
-
-    let battleCardInterval: NodeJS.Timeout;
-    let playbookInterval: NodeJS.Timeout;
-
-    // Start polling if we have a valid playbook ID, regardless of recording state
+  useEffect(() => {
+    // Initial fetch for battle card and playbook
     if (currentPlaybook?.id) {
-      // Initial fetch
       fetchBattleCard();
-      fetchUpdatedPlaybook();
-
-      // Start polling intervals
-      battleCardInterval = setInterval(fetchBattleCard, POLLING_INTERVAL);
-      playbookInterval = setInterval(fetchUpdatedPlaybook, POLLING_INTERVAL);
     }
 
     return () => {
-      if (battleCardInterval) {
-        clearInterval(battleCardInterval);
-      }
-      if (playbookInterval) {
-        clearInterval(playbookInterval);
+      // Clean up WebSocket connection on unmount
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
       }
     };
-  }, [currentPlaybook?.id]);
+  }, [currentPlaybook?.id, fetchBattleCard]);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    isDraggingRef.current = true;
-    startXRef.current = e.clientX;
-    startWidthRef.current = width;
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
-    document.body.style.cursor = "ew-resize";
-    document.body.style.userSelect = "none";
-  };
-
-  const handleMouseMove = (e: MouseEvent) => {
-    if (!isDraggingRef.current) return;
-
-    const parentWidth = containerRef.current?.parentElement?.clientWidth || 0;
-    const maxWidth = Math.min((parentWidth * MAX_WIDTH_PERCENTAGE) / 100, 800);
-    const delta = startXRef.current - e.clientX;
-    const newWidth = Math.min(
-      Math.max(startWidthRef.current + delta, MIN_WIDTH),
-      maxWidth
-    );
-    setWidth(newWidth);
-  };
-
-  const handleMouseUp = () => {
-    isDraggingRef.current = false;
-    document.removeEventListener("mousemove", handleMouseMove);
-    document.removeEventListener("mouseup", handleMouseUp);
-    document.body.style.cursor = "";
-    document.body.style.userSelect = "";
-  };
-
-  const toggleBattleCard = (id: string) => {
-    setExpandedBattleCards(prev => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
-  };
+  useEffect(() => {
+    // Clean up resources on unmount or when dependencies change
+    return () => {
+      // Clear any reconnection timeout
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+      
+      // Clear any ping interval
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
+      }
+      
+      // Close WebSocket connection
+      if (wsRef.current) {
+        try {
+          wsRef.current.close();
+        } catch (e) {
+          // Ignore errors during close
+        }
+        wsRef.current = null;
+      }
+    };
+  }, []);
 
   return (
     <div
@@ -286,9 +722,12 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       </div>
 
       <div className="h-14 border-b border-input px-4 flex items-center justify-between">
-        <h2 className="font-semibold">
-          {currentPlaybook ? currentPlaybook.name : "Meeting Playbook"}
-        </h2>
+        <div className="flex items-center">
+          <h2 className="font-semibold">
+            {currentPlaybook ? currentPlaybook.name : "Meeting Playbook"}
+          </h2>
+          
+        </div>
         <button
           onClick={onClose}
           className="p-1 rounded-lg bg-muted text-foreground transition-colors"
@@ -298,7 +737,17 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {!currentPlaybook ? (
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center h-full p-8 text-center">
+            <div className="bg-card rounded-lg p-8 border border-input max-w-sm">
+              <Loader2 className="w-12 h-12 text-muted-foreground mb-4 mx-auto animate-spin" />
+              <h3 className="text-lg font-medium mb-2">Loading Playbook</h3>
+              <p className="text-sm text-muted-foreground">
+                Fetching the latest playbook data...
+              </p>
+            </div>
+          </div>
+        ) : !currentPlaybook ? (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center">
             <div className="bg-card rounded-lg p-8 border border-input max-w-sm">
               <Book className="w-12 h-12 text-muted-foreground mb-4 mx-auto" />
