@@ -276,7 +276,8 @@ export function AskVivi() {
               <div className="h-full flex flex-col items-center justify-center text-muted-foreground py-16">
                 <img src={viviLogo} alt="Vivi" className="w-32 h-32 mb-8 object-contain" />
                 <h2 className="text-3xl font-semibold mb-4 text-foreground">How can I help you?</h2>
-                <p className="text-lg">Ask me anything about your work, tasks, or general questions.</p>
+                <p className="text-lg">Coming soon...</p>
+                {/* <p className="text-lg">Ask me anything about your work, tasks, or general questions.</p> */}
               </div>
             ) : (
               <>

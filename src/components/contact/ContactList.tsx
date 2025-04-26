@@ -573,7 +573,15 @@ export default function ContactList({
 
       {showFilters && (
         <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
-          <div className="text-sm font-medium mb-2">Sort by:</div>
+          <div className="flex justify-between items-center mb-2">
+            <div className="text-sm font-medium">Sort by:</div>
+            <button 
+              onClick={() => setShowFilters(false)}
+              className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
+            >
+              <X className="w-4 h-4 text-foreground" />
+            </button>
+          </div>
           <div className="flex flex-col gap-2">
             <button 
               onClick={() => handleSortByChange('name')}
