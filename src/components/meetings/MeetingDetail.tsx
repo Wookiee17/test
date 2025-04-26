@@ -420,7 +420,7 @@ export function MeetingDetail({
                       className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${isRecording ? "bg-red-600" : "bg-teams-icon-hover"} text-white hover:opacity-90 transition-colors`}
                     >
                       <Mic className="w-5 h-5" />
-                      <span>
+                      <span className="font-medium text-sm">
                         {isRecording ? "Stop Listening" : "Start Listening"}
                       </span>
                     </button>
