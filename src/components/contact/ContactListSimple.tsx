@@ -58,7 +58,7 @@ export default function ContactListSimple({
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-  
+
   // Local refs for infinite scrolling
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadingRef = useRef<HTMLDivElement>(null);
@@ -94,9 +94,9 @@ export default function ContactListSimple({
           onLoadMore();
         }
       },
-      { 
-        threshold: 0.1, 
-        rootMargin: "100px" 
+      {
+        threshold: 0.1,
+        rootMargin: "100px"
       }
     );
 
@@ -230,7 +230,7 @@ export default function ContactListSimple({
       <div className="p-4 flex justify-between items-center">
         <h2 className="text-xl font-semibold">Contacts</h2>
         <div className="flex gap-2">
-          <button 
+          <button
             onClick={() => setShowFilters(!showFilters)}
             className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
           >
@@ -249,7 +249,7 @@ export default function ContactListSimple({
         <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">Sort by:</div>
-            <button 
+            <button
               onClick={() => setShowFilters(false)}
               className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
             >
@@ -257,7 +257,7 @@ export default function ContactListSimple({
             </button>
           </div>
           <div className="flex flex-col gap-2">
-            <button 
+            <button
               onClick={() => handleSortByChange('name')}
               className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'name' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
             >
@@ -266,7 +266,7 @@ export default function ContactListSimple({
                 sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
               )}
             </button>
-            <button 
+            <button
               onClick={() => handleSortByChange('date')}
               className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'date' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
             >
@@ -381,6 +381,341 @@ export default function ContactListSimple({
           )}
         </div>
       </div>
+
+      {/* Add Contact Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Add New Contact</h3>
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                disabled={isSubmitting}
+              >
+                <X className="w-5 h-5 text-foreground" />
+              </button>
+            </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
+                {error}
+              </div>
+            )}
+            <form onSubmit={handleSubmit}>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">First Name</label>
+                  <input
+                    type="text"
+                    value={newContact.firstName}
+                    onChange={(e) => setNewContact({...newContact, firstName: e.target.value})}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Last Name</label>
+                  <input
+                    type="text"
+                    value={newContact.lastName}
+                    onChange={(e) => setNewContact({...newContact, lastName: e.target.value})}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={newContact.email}
+                    onChange={(e) => setNewContact({...newContact, email: e.target.value})}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Designation</label>
+                  <input
+                    type="text"
+                    value={newContact.designation}
+                    onChange={(e) => setNewContact({...newContact, designation: e.target.value})}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">LinkedIn</label>
+                  <input
+                    type="url"
+                    value={newContact.linkedin}
+                    onChange={(e) => setNewContact({...newContact, linkedin: e.target.value})}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder="https://linkedin.com/in/username"
+                    disabled={isSubmitting}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-md bg-teams-hover teams-transition"
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-md bg-teams-icon-hover text-white teams-transition flex items-center gap-2"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Add Contact
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Contact Modal */}
+      {showEditModal && selectedContactForAction && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Edit Contact</h3>
+              <button
+                onClick={() => {
+                  setShowEditModal(false);
+                  setSelectedContactForAction(null);
+                }}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                disabled={isSubmitting}
+              >
+                <X className="w-5 h-5 text-foreground" />
+              </button>
+            </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
+                {error}
+              </div>
+            )}
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              if (!selectedContactForAction) return;
+
+              setError(null);
+              setIsSubmitting(true);
+
+              try {
+                const response = await fetch(`${API_BASE_URL}/${EditContact}/${selectedContactForAction.id}`, {
+                  method: 'PUT',
+                  headers: {
+                    'authToken': localStorage.getItem('authToken') || '',
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    firstName: selectedContactForAction.firstName,
+                    lastName: selectedContactForAction.lastName,
+                    email: selectedContactForAction.email,
+                    designation: selectedContactForAction.designation,
+                    linkedin: selectedContactForAction.linkedin,
+                  })
+                });
+
+                if (!response.ok) {
+                  throw new Error('Failed to update contact');
+                }
+
+                // Show success toast
+                toast({
+                  title: "Success",
+                  description: "Contact updated successfully",
+                });
+
+                setShowEditModal(false);
+                setSelectedContactForAction(null);
+                if (refreshContacts) await refreshContacts(1, true);
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'An error occurred');
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">First Name</label>
+                  <input
+                    type="text"
+                    value={selectedContactForAction.firstName}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      firstName: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Last Name</label>
+                  <input
+                    type="text"
+                    value={selectedContactForAction.lastName}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      lastName: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={selectedContactForAction.email}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      email: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Designation</label>
+                  <input
+                    type="text"
+                    value={selectedContactForAction.designation}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      designation: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">LinkedIn</label>
+                  <input
+                    type="url"
+                    value={selectedContactForAction.linkedin}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      linkedin: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder="https://linkedin.com/in/username"
+                    disabled={isSubmitting}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditModal(false);
+                    setSelectedContactForAction(null);
+                  }}
+                  className="px-4 py-2 rounded-md bg-teams-hover teams-transition"
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-md bg-teams-icon-hover text-white teams-transition flex items-center gap-2"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && selectedContactForAction && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Delete Contact</h3>
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setSelectedContactForAction(null);
+                }}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                disabled={isSubmitting}
+              >
+                <X className="w-5 h-5 text-foreground" />
+              </button>
+            </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
+                {error}
+              </div>
+            )}
+            <p className="text-sm mb-6">
+              Are you sure you want to delete <strong>{selectedContactForAction.firstName} {selectedContactForAction.lastName}</strong>? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setSelectedContactForAction(null);
+                }}
+                className="px-4 py-2 rounded-md bg-teams-hover teams-transition"
+                disabled={isSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  if (!selectedContactForAction) return;
+
+                  setError(null);
+                  setIsSubmitting(true);
+
+                  try {
+                    const response = await fetch(`${API_BASE_URL}/${DeleteContact}/${selectedContactForAction.id}`, {
+                      method: 'DELETE',
+                      headers: {
+                        'authToken': localStorage.getItem('authToken') || '',
+                      }
+                    });
+
+                    if (!response.ok) {
+                      throw new Error('Failed to delete contact');
+                    }
+
+                    // Show success toast
+                    toast({
+                      title: "Success",
+                      description: "Contact deleted successfully",
+                    });
+
+                    setShowDeleteConfirm(false);
+                    setSelectedContactForAction(null);
+                    if (refreshContacts) await refreshContacts(1, true);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'An error occurred');
+                  } finally {
+                    setIsSubmitting(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-md bg-red-500 text-white teams-transition flex items-center gap-2"
+                disabled={isSubmitting}
+              >
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                Delete Contact
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
