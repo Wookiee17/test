@@ -94,7 +94,7 @@ export function AskVivi() {
   const [displayEvents, setDisplayEvents] = useState<Event[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
-  
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -103,11 +103,11 @@ export function AskVivi() {
   const fetchEvents = useCallback(async () => {
     setIsLoadingEvents(true);
     setEventsError(null);
-    
+
     try {
       // Get authToken from localStorage
       const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
-      
+
       // Make the API call
       const response = await fetch(`${API_BASE_URL}/CD2B5156?fetchOnline=true`, {
         method: 'POST',
@@ -116,21 +116,21 @@ export function AskVivi() {
           'Content-Type': 'application/json'
         }
       });
-      
+
       if (!response.ok) {
         throw new Error(`API error: ${response.status}`);
       }
-      
+
       const data: EventReturnModel = await response.json();
-      
+
       // Combine today and tomorrow events
       const todayEvents = data.todayList || [];
       const tomorrowEvents = data.tomorrowList || [];
-      
+
       // Combine and limit to only 3 items
       const combinedEvents = [...todayEvents, ...tomorrowEvents].slice(0, 3);
       setDisplayEvents(combinedEvents);
-      
+
     } catch (err) {
       console.error('Error fetching events:', err);
       setEventsError(err instanceof Error ? err.message : 'Failed to fetch events');
@@ -148,12 +148,12 @@ export function AskVivi() {
   // Format date for display
   const formatDate = (dateString?: Date) => {
     if (!dateString) return '';
-    
+
     const date = new Date(dateString);
     const today = new Date();
     const tomorrow = new Date();
     tomorrow.setDate(today.getDate() + 1);
-    
+
     if (date.toDateString() === today.toDateString()) {
       return 'Today';
     } else if (date.toDateString() === tomorrow.toDateString()) {
@@ -169,7 +169,7 @@ export function AskVivi() {
   // Format time for display
   const formatTime = (dateString?: Date) => {
     if (!dateString) return '';
-    
+
     const date = new Date(dateString);
     return date.toLocaleTimeString('en-US', {
       hour: 'numeric',
@@ -179,8 +179,8 @@ export function AskVivi() {
   };
 
   const handleMeetingClick = (event: Event) => {
-    // Navigate to meeting detail with both id and eventId
-    navigate(`/meeting/${event.id}?eventId=${event.eventid || ''}`);
+    // Navigate to meeting detail with both id and eventId using the new route structure
+    navigate(`/m/${event.id}?eventId=${event.eventid || ''}`);
   };
 
   const scrollToBottom = () => {
@@ -204,7 +204,7 @@ export function AskVivi() {
   const formatTimestamp = (date: Date) => {
     const now = new Date();
     const diffInDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-    
+
     if (diffInDays === 0) {
       return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
     } else if (diffInDays === 1) {
@@ -267,7 +267,7 @@ export function AskVivi() {
   return (
     <div className="flex-1 h-full bg-background text-foreground flex flex-col">
       <div className="flex-1 flex flex-col items-center justify-center max-w-7xl mx-auto w-full px-4 py-8">
-        <div 
+        <div
           ref={chatContainerRef}
           className="flex-1 w-full overflow-y-auto flex flex-col-reverse"
         >

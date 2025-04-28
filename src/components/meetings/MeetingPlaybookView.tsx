@@ -337,17 +337,17 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
           const message = JSON.parse(event.data);
           console.log("WebSocket notification received (parsed):", message);
           
-          // Handle answer updates based on the specified format:
-          // {"call_id":"f64f182c-9ba0-4137-99ed-f56ef8f31d1d","question_id":"979e817d-9271-4381-8fef-a2be176901e1","answer_found":true,"type":"answer"}
+          // Handle question_asked updates based on the specified format:
+          // {"call_id":"f64f182c-9ba0-4137-99ed-f56ef8f31d1d","question_id":"979e817d-9271-4381-8fef-a2be176901e1","question_asked":false,"type":"question_asked"}
           if (
-            message.type === "answer" && 
-            message.answer_found === true && 
+            message.type === "question_asked" && 
             message.question_id && 
+            typeof message.question_asked === 'boolean' &&
             message.call_id === callIdRef.current
           ) {
-            console.log(`Answer found for question ID: ${message.question_id}`);
+            console.log(`Question asked update for question ID: ${message.question_id}, status: ${message.question_asked}`);
             
-            // Update the playbook with the answer found status
+            // Update the playbook with the question asked status based on the question_asked value
             setCurrentPlaybook((prevPlaybook) => {
               if (!prevPlaybook) {
                 console.log("No current playbook to update");
@@ -367,8 +367,8 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                   const updatedQuestions = heading.questions.map(question => {
                     if (question.id === message.question_id) {
                       questionFound = true;
-                      console.log(`Updating question: ${question.question} to answered`);
-                      return { ...question, isAnswerFound: true };
+                      console.log(`Updating question: ${question.question} to isQuestionAsked: ${message.question_asked}`);
+                      return { ...question, isQuestionAsked: message.question_asked };
                     }
                     return question;
                   });
@@ -845,14 +845,14 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                     <div
                       key={question.id}
                       className={`p-2 rounded-lg bg-muted border ${
-                        question.isAnswerFound
+                        question.isQuestionAsked
                           ? "border-green-500/30"
                           : "border-input"
                       }`}
                     >
                       <div className="flex items-start gap-3">
                         <div className="flex-shrink-0 mt-1">
-                          {question.isAnswerFound ? (
+                          {question.isQuestionAsked ? (
                             <div className="w-5 h-5 rounded-full bg-green-500/20 flex items-center justify-center">
                               <Check className="w-3 h-3 text-green-500" />
                             </div>
@@ -865,7 +865,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                         <div className="flex-1">
                           <p
                             className={`text-sm ${
-                              question.isAnswerFound
+                              question.isQuestionAsked
                                 ? "line-through text-muted-foreground"
                                 : ""
                             }`}

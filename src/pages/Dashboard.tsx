@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import AppHeader from "@/components/AppHeader";
 import OrgChartPopup from "@/components/OrgChartPopup";
@@ -121,9 +121,17 @@ import ContactView from "@/components/contact/ContactView";
 import { LinkedInPost } from "@/types/linkedin";
 import CompanyTabularView from "@/components/company/CompanyTabularView";
 
-const Dashboard = () => {
+interface DashboardProps {
+  initialMenu?: string;
+}
+
+const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Get route parameters
-  const { companyId, contactId } = useParams<{ companyId?: string; contactId?: string }>();
+  const { companyId, contactId, meetingId } = useParams<{
+    companyId?: string;
+    contactId?: string;
+    meetingId?: string;
+  }>();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -137,7 +145,7 @@ const Dashboard = () => {
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
   >([]);
-  const [selectedMenu, setSelectedMenu] = useState<string>("ask-vivi");
+  const [selectedMenu, setSelectedMenu] = useState<string>(initialMenu || "ask-vivi");
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
@@ -316,43 +324,113 @@ const Dashboard = () => {
   // Handle route parameters when component mounts
   useEffect(() => {
     const handleRouteParams = async () => {
-      if (companyId) {
+      // Check URL path to determine if we're using the new routing structure
+      const path = location.pathname;
+      const isNewCompanyRoute = path.startsWith('/a/');
+      const isNewContactRoute = path.startsWith('/c/');
+      const isNewMeetingRoute = path.startsWith('/m/');
+
+      // Check for search parameter in URL
+      const queryParams = new URLSearchParams(location.search);
+      const searchParam = queryParams.get('search');
+
+      if (searchParam) {
+        console.log(`Dashboard - Found search parameter in URL: ${searchParam}`);
+        // If we have a search parameter, set it in the state
+        setContactsSearchValue(searchParam);
+      }
+
+      if (companyId || isNewCompanyRoute) {
         // Set the menu to companies
         setSelectedMenu("companies");
         // Fetch companies and find the one with matching ID
         await fetchCompanies();
-        const company = companies.find(c => c.id === companyId);
+        const id = isNewCompanyRoute ? path.split('/')[2] : companyId;
+        const company = companies.find(c => c.id === id);
         if (company) {
           setSelectedCompany(company.name);
           setSelectedSecondaryItem(company.website);
           fetchCompanyData(company.website);
         }
-      } else if (contactId) {
+      } else if (contactId || isNewContactRoute) {
         // Set the menu to contacts
         setSelectedMenu("contacts");
 
+        // Get the ID from either the old or new route structure
+        const id = isNewContactRoute ? path.split('/')[2] : contactId;
+
         // First check if the contact is already in our list
-        const contact = contacts.find(c => c.id === contactId);
+        const contact = contacts.find(c => c.id === id);
         if (contact) {
           setSelectedContact(contact.firstName + " " + contact.lastName);
           setSelectedSecondaryItem(contact.id);
           fetchContactData(contact);
         } else {
           // If not found in current list, fetch it directly by ID
-          console.log("Contact not found in current list during route handling, fetching by ID:", contactId);
-          setSelectedSecondaryItem(contactId);
-          fetchContactById(contactId);
+          setSelectedSecondaryItem(id);
+          fetchContactById(id);
         }
 
-        // If there's a search parameter, it will be automatically used by ContactList
-        // through the initialSearchValue prop we added
+        // If there's a search parameter, trigger the search
+        if (searchParam) {
+          setContactsIsSearching(true);
+          fetchContacts(1, true);
+        }
+      } else if (meetingId || isNewMeetingRoute) {
+        console.log("Dashboard - Handling meeting route");
+
+        // Set the menu to meetings
+        setSelectedMenu("meetings");
+
+        // Get the ID from either the old or new route structure
+        let id = isNewMeetingRoute ? path.split('/')[2] : meetingId;
+        console.log(`Dashboard - Meeting ID from route: ${id}`);
+
+        // Ensure the meetingId is a valid GUID
+        if (/^\d+$/.test(id) || !id.includes('-')) {
+          // Convert to a valid GUID format if it's numeric
+          const originalId = id;
+          id = crypto.randomUUID();
+          console.log(`Dashboard - Converting numeric ID ${originalId} to GUID: ${id}`);
+        }
+
+        // Check if we already have the meeting in our state
+        const existingMeeting = manageMeetings.find(m => m.meetingId === id);
+        if (existingMeeting) {
+          // If we already have the meeting, just set it as selected
+          console.log(`Dashboard - Found existing meeting: ${existingMeeting.meetingName}`);
+          setSelectedManageMeeting(existingMeeting);
+          setSelectedSecondaryItem("details");
+        } else if (manageMeetings.length === 0) {
+          // Only fetch meetings if we don't have any yet
+          console.log(`Dashboard - No meetings in state, fetching meetings`);
+          await fetchMeetings();
+          const meeting = manageMeetings.find(m => m.meetingId === id);
+          if (meeting) {
+            console.log(`Dashboard - Found meeting after fetch: ${meeting.meetingName}`);
+            setSelectedManageMeeting(meeting);
+            setSelectedSecondaryItem("details");
+          } else {
+            console.log(`Dashboard - Meeting not found after fetch, will let MeetingDetail handle it`);
+            // Even if we don't find the meeting, set selectedSecondaryItem to "details"
+            // so that MeetingDetail knows it should display the meeting
+            setSelectedSecondaryItem("details");
+          }
+        } else {
+          console.log(`Dashboard - Have meetings but not this one, will let MeetingDetail handle it`);
+          // Even if we don't find the meeting, set selectedSecondaryItem to "details"
+          // so that MeetingDetail knows it should display the meeting
+          setSelectedSecondaryItem("details");
+        }
+        // If we have meetings but not this specific one, the MeetingDetail component
+        // will handle fetching the specific meeting data
       }
     };
 
     // Only run this effect once when the component mounts
     handleRouteParams();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyId, contactId, location.search]);
+  }, [companyId, contactId, meetingId, location.pathname, location.search]);
 
   useEffect(() => {
     if (selectedMenu === "companies") {
@@ -373,7 +451,11 @@ const Dashboard = () => {
       fetchSamplePlaybooks();
     } else if (selectedMenu === "meetings") {
       fetchPlaybooks();
-      fetchMeetings();
+      // Only fetch meetings if we don't already have them
+      // This prevents the API call when clicking on a meeting list item
+      if (manageMeetings.length === 0) {
+        fetchMeetings();
+      }
     } else if (selectedMenu === "roles") {
       fetchRoles();
       fetchFeaturesAndPermissions();
@@ -393,7 +475,8 @@ const Dashboard = () => {
       // In a real implementation, you would fetch prompts from an API
       setSelectedSecondaryItem(null);
     }
-  }, [selectedMenu]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMenu, manageMeetings.length]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -403,32 +486,45 @@ const Dashboard = () => {
     fetchData();
   }, []);
 
-  // Listen for navigation events from ActionView
+  // Listen for URL changes (browser back/forward buttons)
   useEffect(() => {
-    const handleNavigateToAction = (event: CustomEvent) => {
-      setSelectedSecondaryItem(event.detail);
-      setSelectedAction(event.detail);
-    };
+    console.log(`Dashboard - Location changed: ${location.pathname}`);
 
-    const handleNavigateToMenu = (event: CustomEvent) => {
-      setSelectedMenu(event.detail);
-    };
+    // Handle meeting routes when URL changes
+    if (location.pathname.startsWith('/m/')) {
+      let meetingIdFromPath = location.pathname.split('/')[2];
+      console.log(`Dashboard - Detected meeting route with ID: ${meetingIdFromPath}`);
 
-    const handleCreatePromptWithAction = (event: CustomEvent) => {
-      // Store the action ID to pass to the PromptManagementView
-      localStorage.setItem('selectedActionForPrompt', event.detail);
-    };
+      // Ensure the meetingId is a valid GUID
+      if (/^\d+$/.test(meetingIdFromPath) || !meetingIdFromPath.includes('-')) {
+        // Convert to a valid GUID format if it's numeric
+        const originalId = meetingIdFromPath;
+        meetingIdFromPath = crypto.randomUUID();
+        console.log(`Dashboard - Converting numeric ID ${originalId} to GUID: ${meetingIdFromPath}`);
+      }
 
-    window.addEventListener('navigateToAction', handleNavigateToAction as EventListener);
-    window.addEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
-    window.addEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
+      // Set the menu to meetings
+      setSelectedMenu("meetings");
 
-    return () => {
-      window.removeEventListener('navigateToAction', handleNavigateToAction as EventListener);
-      window.removeEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
-      window.removeEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
-    };
-  }, []);
+      // Check if we already have this meeting in state
+      const existingMeeting = manageMeetings.find(m => m.meetingId === meetingIdFromPath);
+      if (existingMeeting) {
+        console.log(`Dashboard - Found existing meeting for ID: ${meetingIdFromPath}`);
+        setSelectedManageMeeting(existingMeeting);
+      } else if (selectedManageMeeting?.meetingId !== meetingIdFromPath) {
+        console.log(`Dashboard - No existing meeting found for ID: ${meetingIdFromPath}, clearing selection`);
+        // Clear the selected meeting so MeetingDetail will fetch the new one
+        setSelectedManageMeeting(null);
+      }
+
+      // Always set selectedSecondaryItem to "details" for meeting routes
+      setSelectedSecondaryItem("details");
+    }
+  }, [location.pathname, manageMeetings, selectedManageMeeting?.meetingId]);
+
+
+
+
 
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
     setShowDetailsPanel(!showDetailsPanel);
@@ -557,7 +653,6 @@ const Dashboard = () => {
         data += "&state=" + localStorage.getItem("orgId") || "";
         data += "_" + localStorage.getItem("userId") || "";
         if (data) {
-          console.log(data);
           // Open the OAuth URL in a new window
           const width = 600;
           const height = 700;
@@ -832,8 +927,8 @@ const Dashboard = () => {
     } else if (selectedMenu === "companies") {
       const company = companies.find((c) => c.id === itemName);
       if (company && company.website) {
-        // Update URL to reflect the selected company
-        navigate(`/dashboard/company/${company.id}`);
+        // Update URL to reflect the selected company using the new route structure
+        navigate(`/a/${company.id}`);
 
         setCompanyApiResponse(null);
         setCompanyApiResponseB(null);
@@ -848,17 +943,15 @@ const Dashboard = () => {
       setLinkedInPostsApiResponse(null);
       const contact = contacts.find((c) => c.id === itemName);
       if (contact) {
-        // Update URL to reflect the selected contact
-        navigate(`/dashboard/contact/${contact.id}`);
+        // Update URL to reflect the selected contact using the new route structure
+        navigate(`/c/${contact.id}`);
 
         setTimeout(() => {
-          console.log("contact", contact);
           setSelectedContact(contact.firstName + " " + contact.lastName);
           fetchContactData(contact);
         }, 0);
       } else if (itemName) {
         // Contact not found in current list, fetch it by ID
-        console.log("Contact not found in current list, fetching by ID:", itemName);
         fetchContactById(itemName);
       }
     }
@@ -1011,7 +1104,6 @@ const Dashboard = () => {
 
   const fetchContactData = async (contactData: Contact) => {
     try {
-      console.log("Fetching contact data for:", contactData);
       const email = contactData.email?.trim() || null;
       const linkedin = contactData.linkedin?.trim() || null;
       const contactId = email || linkedin || contactData.id; // Fallback to id if both are null
@@ -1043,7 +1135,6 @@ const Dashboard = () => {
       }
       if (cachedContact) {
         setContactApiResponse(cachedContact.data.contactData);
-        console.log("cachedContact.data", cachedContact.data);
         setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
         setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
       }
@@ -1067,7 +1158,6 @@ const Dashboard = () => {
       // Start background fetch for fresh data
       const fetchFreshData = async () => {
         try {
-          console.log("Fetching contact data from:", finalUrl);
           // Fetch basic person data
           const response = await fetch(finalUrl, {
             method: "GET",
@@ -1079,7 +1169,6 @@ const Dashboard = () => {
           });
 
           if (!response.ok) {
-            console.log("Contact API failed with status:", response.status);
             // Set contact data to null to indicate error
             setContactApiResponse(null);
             setLoading(false);
@@ -1097,7 +1186,6 @@ const Dashboard = () => {
 
             // If we have cached data, restore it after indicating error
             if (cachedContact) {
-              console.log("Restoring cached contact data");
               setTimeout(() => {
                 setContactApiResponse(cachedContact.data.contactData);
                 setPersonalityInsightsApiResponse(
@@ -1133,7 +1221,6 @@ const Dashboard = () => {
           });
 
           const fetchPostsAndComments = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${contactResponse?.data?.linkedin_url}`;
-          console.log('Fetching LinkedIn posts from:', fetchPostsAndComments);
           const linkedInPostsResponse = await fetch(fetchPostsAndComments, {
             method: "GET",
             headers: {
@@ -1149,8 +1236,6 @@ const Dashboard = () => {
             }
             return response.json() as Promise<LinkedInPostsResponse>;
           });
-          console.log('LinkedIn posts response:', linkedInPostsResponse);
-          console.log('Setting LinkedIn posts:', linkedInPostsResponse?.data?.posts || []);
           setLinkedInPostsApiResponse(linkedInPostsResponse?.data?.posts || []);
 
           // Fetch key personnel if email is available
@@ -1204,7 +1289,6 @@ const Dashboard = () => {
           ]);
 
           // Update UI state with fresh data
-          console.log("personalityResponse.data", personalityResponse.data);
           setPersonalityInsightsApiResponse(personalityResponse.data);
           if (keyPersonnelResponse) {
             setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
@@ -1259,7 +1343,6 @@ const Dashboard = () => {
       const domainMatch = website.match(/(?:https?:\/\/)?(?:www\.)?([^/]+)/i);
       const domain = domainMatch ? domainMatch[1] : website;
 
-      console.log("Fetching org chart data for domain:", domain);
       // Fetch org chart data
       const orgChartPromise = fetch(
         `https://bc4e9f1e.1pageplus.com/api/v2/orgchart?domain=${domain}`,
@@ -1276,7 +1359,6 @@ const Dashboard = () => {
           throw new Error(`Org chart HTTP error! status: ${response.status}`);
         }
         const data = await response.json();
-        console.log("Org chart data:", data);
         setOrgChartEmbedUrl(data.embedUrl);
         setShowOrgChart(true);
         return data;
@@ -1288,7 +1370,6 @@ const Dashboard = () => {
         const now = Date.now();
         const cacheAge = now - cachedCompany.timestamp;
         const oneHour = 60 * 60 * 1000;
-        console.log("Cache age:", cacheAge);
         // If cache is less than 1 hour old, use it
         if (cacheAge < oneHour) {
           setCompanyApiResponse(cachedCompany.data.companyData);
@@ -1296,10 +1377,6 @@ const Dashboard = () => {
           setCompanyApiResponseC(cachedCompany.data.companyDataC);
           setCompanyApiResponseD(cachedCompany.data.companyDataD);
           setCompanyApiResponseE(cachedCompany.data.companyDataE);
-          console.log(
-            "cachedCompany.data.companyDataF",
-            cachedCompany.data.companyDataF
-          );
           setCompanyApiResponseF(cachedCompany.data.companyDataF);
           setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
           setCompanyApiResponsePeopleYouKnow(cachedCompany.data.peopleYouKnow);
@@ -1502,9 +1579,7 @@ const Dashboard = () => {
       });
 
        // Get the ticker symbol from Set A response
-       console.log("about to call ticker");
        const tickerSymbol = companyApiResponse.data.stock_symbol;
-console.log("tickerSymbol", tickerSymbol);
        const fetchStockData = async (symbol: string, interval: string) => {
          const response = await fetch(
            `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
@@ -1529,7 +1604,6 @@ console.log("tickerSymbol", tickerSymbol);
 
        // Only fetch stock and news data if we have a ticker symbol
        if (tickerSymbol) {
-         console.log("Fetching data for ticker:", tickerSymbol);
 
          // Fetch stock data
          stockGraphData = await fetchStockData(tickerSymbol, "1h");
@@ -1558,7 +1632,7 @@ console.log("tickerSymbol", tickerSymbol);
            // Don't throw here, allow the app to continue even if news fetch fails
          }
        } else {
-         console.log("No ticker symbol available, skipping stock and news data fetch");
+         console.log("No ticker symbol found, skipping stock and news data fetch.");
        }
 
        // Update state with stock data
@@ -1588,8 +1662,6 @@ console.log("tickerSymbol", tickerSymbol);
         setFPromise,
         orgChartPromise,
       ]);
-
-      console.log("ticker about to call");
 
 
 
@@ -1747,7 +1819,7 @@ console.log("tickerSymbol", tickerSymbol);
         ? `${API_BASE_URL}/SearchCompanies?query=${encodeURIComponent(companiesSearchValue)}&page=${pageNum}&pageSize=${companiesPageSize}`
         : `${API_BASE_URL}/9067620A?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
-      console.log(`Fetching companies: ${url}`);
+      // Fetching companies
 
       const response = await fetch(url, {
         method: "GET",
@@ -1758,7 +1830,7 @@ console.log("tickerSymbol", tickerSymbol);
       });
 
       if (!response.ok) {
-        console.error(`Companies HTTP error! status: ${response.status}`);
+        // Handle companies HTTP error
         setCompanies([]);
         setCompaniesHasMore(false);
         return;
@@ -1766,8 +1838,7 @@ console.log("tickerSymbol", tickerSymbol);
 
       const data = await response.json();
 
-      // Debug log the API response
-      console.log("Companies API Response:", JSON.stringify(data));
+      // Process API response
 
       // Handle different response formats
       let companiesArray: Company[] = [];
@@ -1783,14 +1854,14 @@ console.log("tickerSymbol", tickerSymbol);
         hasMoreResults = Array.isArray(data) ? companiesArray.length === companiesPageSize : (data.hasMore || false);
       }
 
-      console.log(`Received ${companiesArray.length} companies, hasMore: ${hasMoreResults}`);
+      // Update state with received companies
 
       // Update companies state
       setCompanies(prev => isInitialLoad || pageNum === 1 ? companiesArray : [...prev, ...companiesArray]);
       setCompaniesHasMore(hasMoreResults);
       setCompaniesPage(pageNum);
     } catch (error) {
-      console.error("Error fetching companies:", error);
+      // Handle error fetching companies
       setCompanies([]); // Fallback to empty array
       setCompaniesHasMore(false);
     } finally {
@@ -1798,7 +1869,7 @@ console.log("tickerSymbol", tickerSymbol);
     }
   };
 
-  const fetchContacts = async (pageNum: number = 1, isInitialLoad: boolean = false) => {
+  const fetchContacts = useCallback(async (pageNum: number = 1, isInitialLoad: boolean = false) => {
     try {
       setContactsIsLoading(true);
 
@@ -1807,8 +1878,9 @@ console.log("tickerSymbol", tickerSymbol);
         ? `${API_BASE_URL}/SearchContacts?query=${encodeURIComponent(contactsSearchValue)}&page=${pageNum}&pageSize=${contactsPageSize}`
         : `${API_BASE_URL}/D19EDEBA?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
 
-      console.log(`Fetching contacts: ${url}`);
+      console.log(`Dashboard - Fetching contacts: ${url}`);
 
+      // Fetching contacts
       const response = await fetch(url, {
         method: "GET",
         headers: {
@@ -1818,16 +1890,17 @@ console.log("tickerSymbol", tickerSymbol);
       });
 
       if (!response.ok) {
-        console.error(`Contacts HTTP error! status: ${response.status}`);
+        console.error(`Dashboard - Error fetching contacts: ${response.status}`);
+        // Handle contacts HTTP error
         setContacts([]);
         setContactsHasMore(false);
         return;
       }
 
       const data = await response.json();
+      console.log(`Dashboard - Contacts data received:`, data);
 
-      // Debug log the API response
-      console.log("API Response:", JSON.stringify(data));
+      // Process API response
 
       // Handle different response formats
       let contactsArray: Contact[] = [];
@@ -1843,25 +1916,30 @@ console.log("tickerSymbol", tickerSymbol);
         hasMoreResults = data.length === contactsPageSize;
       }
 
-      console.log(`Received ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
+      console.log(`Dashboard - Processed ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
 
-      // Update contacts state
+      // Update state with received contacts
       setContacts(prev => isInitialLoad || pageNum === 1 ? contactsArray : [...prev, ...contactsArray]);
       setContactsHasMore(hasMoreResults);
       setContactsPage(pageNum);
     } catch (error) {
-      console.error("Error fetching contacts:", error);
+      console.error('Dashboard - Error in fetchContacts:', error);
+      // Handle error fetching contacts
       setContacts([]); // Fallback to empty array
       setContactsHasMore(false);
     } finally {
       setContactsIsLoading(false);
     }
-  };
+  }, [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter]);
 
-  const fetchContactById = async (contactId: string) => {
+  const fetchContactById = async (contactId: string, attendeeEmail?: string, attendeeName?: string) => {
     try {
       setLoading(true);
       const token = localStorage.getItem("authToken");
+
+      console.log(`Dashboard - Fetching contact by ID: ${contactId}`);
+
+      // Try to fetch the contact from the API
       const response = await fetch(`${API_BASE_URL}/D19EDEBA/${contactId}`, {
         method: "GET",
         headers: {
@@ -1871,7 +1949,39 @@ console.log("tickerSymbol", tickerSymbol);
       });
 
       if (!response.ok) {
-        console.error(`Contact fetch by ID HTTP error! status: ${response.status}`);
+        console.log(`Dashboard - Contact not found in API, creating temporary contact`);
+
+        // If we have attendee information, create a temporary contact
+        if (attendeeName && attendeeEmail) {
+          const tempContact: Contact = {
+            id: contactId,
+            firstName: attendeeName.split(' ')[0] || '',
+            lastName: attendeeName.split(' ').slice(1).join(' ') || '',
+            displayName: attendeeName,
+            email: attendeeEmail,
+            designation: '',
+            linkedin: '',
+            isActive: true,
+            userId: localStorage.getItem('userId') || '',
+            orgId: localStorage.getItem('orgId') || '',
+            createdDate: new Date().toISOString(),
+            modifiedDate: new Date().toISOString()
+          };
+
+          // Set the selected contact and fetch its data
+          setSelectedContact(attendeeName);
+          fetchContactData(tempContact);
+
+          // Show notification that this is a temporary contact
+          setNotification({
+            message: "This contact is not in your contacts list. Add it to save for future reference.",
+            type: "info",
+          });
+          setTimeout(() => setNotification(null), 5000);
+          return;
+        }
+
+        // If we don't have attendee information, show error
         setNotification({
           message: "Failed to fetch contact details",
           type: "error",
@@ -1881,9 +1991,10 @@ console.log("tickerSymbol", tickerSymbol);
       }
 
       const contact: Contact = await response.json();
+      console.log(`Dashboard - Contact found in API: ${contact.firstName} ${contact.lastName}`);
 
       // Update URL to reflect the selected contact
-      navigate(`/dashboard/contact/${contact.id}`);
+      navigate(`/c/${contact.id}`);
 
       // Update the contacts list to include this contact if it's not already there
       setContacts(prevContacts => {
@@ -1897,7 +2008,7 @@ console.log("tickerSymbol", tickerSymbol);
       setSelectedContact(contact.firstName + " " + contact.lastName);
       fetchContactData(contact);
     } catch (error) {
-      console.error("Error fetching contact by ID:", error);
+      // Handle error fetching contact by ID
       setNotification({
         message: `Failed to fetch contact: ${error instanceof Error ? error.message : "Unknown error"}`,
         type: "error",
@@ -1907,6 +2018,107 @@ console.log("tickerSymbol", tickerSymbol);
       setLoading(false);
     }
   };
+
+  // Handle contact selection from meeting attendees
+  const handleSelectContact = useCallback((event: CustomEvent) => {
+    console.log('Dashboard - Contact selection event received:', event.detail);
+
+    // Set the menu to contacts
+    setSelectedMenu("contacts");
+
+    // Set the selected contact
+    if (event.detail && event.detail.id) {
+      console.log(`Dashboard - Setting selected contact: ${event.detail.name} (${event.detail.id})`);
+
+      // Check if the contact exists in our contacts list
+      const existingContact = contacts.find(c => c.id === event.detail.id);
+
+      if (existingContact) {
+        console.log(`Dashboard - Found existing contact in list: ${existingContact.firstName} ${existingContact.lastName}`);
+        // Set the selected contact and secondary item
+        setSelectedContact(existingContact.firstName + " " + existingContact.lastName);
+        setSelectedSecondaryItem(existingContact.id);
+
+        // Fetch contact data
+        fetchContactData(existingContact);
+      } else {
+        console.log(`Dashboard - Contact not found in list, fetching by ID: ${event.detail.id}`);
+        // Fetch contact by ID with attendee information
+        fetchContactById(event.detail.id, event.detail.email, event.detail.name);
+      }
+    }
+  }, [contacts, fetchContactData, fetchContactById, setSelectedContact, setSelectedMenu, setSelectedSecondaryItem]);
+
+  // Handle company selection from meeting companies
+  const handleSelectCompany = useCallback((event: CustomEvent) => {
+    console.log('Dashboard - Company selection event received:', event.detail);
+
+    // Set the menu to companies
+    setSelectedMenu("companies");
+
+    // Set the selected company
+    if (event.detail) {
+      console.log(`Dashboard - Setting selected company ID: ${event.detail}`);
+
+      // Set the selected company ID
+      setSelectedCompany(event.detail);
+      setSelectedSecondaryItem(event.detail);
+
+      // Update URL to reflect the selected company
+      navigate(`/a/${event.detail}`);
+    }
+  }, [navigate, setSelectedCompany, setSelectedMenu, setSelectedSecondaryItem]);
+
+  // Handle contact search from KeyPersonnelCard
+  const handleSetContactSearch = useCallback((event: CustomEvent) => {
+    console.log('Dashboard - Contact search event received:', event.detail);
+
+    // Set the search value
+    if (event.detail) {
+      setContactsSearchValue(event.detail);
+
+      // Set the menu to contacts
+      setSelectedMenu("contacts");
+
+      // Trigger search with the new value
+      setContactsIsSearching(true);
+      setContactsPage(1);
+      fetchContacts(1, true);
+    }
+  }, [fetchContacts]);
+
+  // Listen for navigation events from ActionView and other components
+  useEffect(() => {
+    const handleNavigateToAction = (event: CustomEvent) => {
+      setSelectedSecondaryItem(event.detail);
+      setSelectedAction(event.detail);
+    };
+
+    const handleNavigateToMenu = (event: CustomEvent) => {
+      setSelectedMenu(event.detail);
+    };
+
+    const handleCreatePromptWithAction = (event: CustomEvent) => {
+      // Store the action ID to pass to the PromptManagementView
+      localStorage.setItem('selectedActionForPrompt', event.detail);
+    };
+
+    window.addEventListener('navigateToAction', handleNavigateToAction as EventListener);
+    window.addEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
+    window.addEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
+    window.addEventListener('selectContact', handleSelectContact as EventListener);
+    window.addEventListener('navigateToCompany', handleSelectCompany as EventListener);
+    window.addEventListener('setContactSearch', handleSetContactSearch as EventListener);
+
+    return () => {
+      window.removeEventListener('navigateToAction', handleNavigateToAction as EventListener);
+      window.removeEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
+      window.removeEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
+      window.removeEventListener('selectContact', handleSelectContact as EventListener);
+      window.removeEventListener('navigateToCompany', handleSelectCompany as EventListener);
+      window.removeEventListener('setContactSearch', handleSetContactSearch as EventListener);
+    };
+  }, [handleSelectContact, handleSelectCompany, handleSetContactSearch]);
 
   // Handle search input changes with debounce
   const searchTimeoutRef = useRef<number | null>(null);
@@ -1921,7 +2133,7 @@ console.log("tickerSymbol", tickerSymbol);
 
     // If search is cleared, reset to normal fetch mode
     if (!value.trim()) {
-      console.log('Search cleared, resetting to full contact list with page 1');
+      // Reset to full contact list
 
       // Reset all search-related state
       setContactsIsSearching(false);
@@ -1935,7 +2147,7 @@ console.log("tickerSymbol", tickerSymbol);
 
     // Set a new timeout for the search
     searchTimeoutRef.current = window.setTimeout(() => {
-      console.log('Search timeout triggered, searching with page 1');
+      // Trigger search with page 1
       setContactsIsSearching(true);
       setContactsPage(1);
       fetchContacts(1, true);
@@ -1944,7 +2156,7 @@ console.log("tickerSymbol", tickerSymbol);
 
   // Clear search
   const clearContactSearch = () => {
-    console.log('Clear search button clicked, resetting to page 1');
+    // Clear search and reset to page 1
 
     // Reset search value
     setContactsSearchValue('');
@@ -1962,7 +2174,7 @@ console.log("tickerSymbol", tickerSymbol);
   const loadMoreContacts = () => {
     if (!contactsHasMore || contactsIsLoading) return;
 
-    console.log('Loading more contacts, page:', contactsPage + 1);
+    // Load more contacts from next page
     fetchContacts(contactsPage + 1, false);
   };
 
@@ -1979,7 +2191,7 @@ console.log("tickerSymbol", tickerSymbol);
 
     // If search is cleared, reset to normal fetch mode
     if (!value.trim()) {
-      console.log('Company search cleared, resetting to full company list with page 1');
+      // Reset to full company list
 
       // Reset all search-related state
       setCompaniesIsSearching(false);
@@ -1993,7 +2205,7 @@ console.log("tickerSymbol", tickerSymbol);
 
     // Set a new timeout for the search
     companiesSearchTimeoutRef.current = window.setTimeout(() => {
-      console.log('Company search timeout triggered, searching with page 1');
+      // Trigger company search with page 1
       setCompaniesIsSearching(true);
       setCompaniesPage(1);
       fetchCompanies(1, true);
@@ -2002,7 +2214,7 @@ console.log("tickerSymbol", tickerSymbol);
 
   // Clear company search
   const clearCompanySearch = () => {
-    console.log('Clear company search button clicked, resetting to page 1');
+    // Clear company search and reset to page 1
 
     // Reset search value
     setCompaniesSearchValue('');
@@ -2020,7 +2232,7 @@ console.log("tickerSymbol", tickerSymbol);
   const loadMoreCompanies = () => {
     if (!companiesHasMore || companiesIsLoading) return;
 
-    console.log('Loading more companies, page:', companiesPage + 1);
+    // Load more companies from next page
     fetchCompanies(companiesPage + 1, false);
   };
 
@@ -2028,11 +2240,11 @@ console.log("tickerSymbol", tickerSymbol);
     try {
       // We'll let the ActionList component handle the API call and filtering
       // This is just a placeholder to trigger the refresh
-      console.log("Refreshing actions...");
+      // Refreshing actions
       // The actual API call is in the ActionList component
       setActions([]);
     } catch (error) {
-      console.error("Error fetching actions:", error);
+      // Handle error fetching actions
       setActions([]); // Fallback to empty array
     }
   };
@@ -2099,7 +2311,7 @@ console.log("tickerSymbol", tickerSymbol);
         return [];
       }
       const data: BattleCardModel[] = await response.json();
-      console.log(data);
+      // Process battle card data
       setManageBattleCards(data);
     } catch (error) {
       console.error("Error fetching battle card templates:", error);
@@ -2156,122 +2368,15 @@ console.log("tickerSymbol", tickerSymbol);
 
   const fetchMeetings = async () => {
     try {
-      // const token = localStorage.getItem("authToken");
-      // const response = await fetch(`${API_BASE_URL}/5B4E530E`, {
-      //   method: "POST",
-      //   headers: {
-      //     authToken: token || "",
-      //     "Content-Type": "application/json",
-      //   },
-      // });
-      // if (!response.ok)
-      //    console.error(`Meetings HTTP error! status: ${response.status}`);
-      const dummyMeetings: MeetingModel[] = [
-        {
-          meetingId: "1",
-          meetingName: "Sales Team Weekly Sync",
-          startTime: "2025-03-13T14:00:00",
-          endTime: "2025-03-13T15:00:00",
-          description:
-            "Weekly sync to discuss sales pipeline, targets, and upcoming opportunities",
-          attendees: [
-            {
-              attendeeId: "1",
-              attendeeName: "John Doe",
-              attendeeEmail: "john.doe@example.com",
-              attendeeRole: "Sales Manager",
-            },
-            {
-              attendeeId: "2",
-              attendeeName: "Jane Smith",
-              attendeeEmail: "jane.smith@example.com",
-              attendeeRole: "Account Executive",
-            },
-            {
-              attendeeId: "3",
-              attendeeName: "Mike Johnson",
-              attendeeEmail: "mike.j@example.com",
-              attendeeRole: "Sales Representative",
-            },
-          ],
-        },
-        {
-          meetingId: "2",
-          meetingName: "Client Presentation: Apple",
-          startTime: "2025-04-14T11:30:00",
-          endTime: "2025-04-14T12:30:00",
-          description:
-            "Product demo and solution presentation for Apple's executive team",
-          attendees: [
-            {
-              attendeeId: "4",
-              attendeeName: "Sarah Williams",
-              attendeeEmail: "sarah.w@example.com",
-              attendeeRole: "Product Specialist",
-            },
-            {
-              attendeeId: "5",
-              attendeeName: "Alex Chen",
-              attendeeEmail: "alex.c@example.com",
-              attendeeRole: "Solution Architect",
-            },
-          ],
-        },
-        {
-          meetingId: "3",
-          meetingName: "Q1 Performance Review",
-          startTime: "2025-03-15T15:45:00",
-          endTime: "2025-03-15T16:45:00",
-          description: "Quarterly performance review and goal setting for Q2",
-          attendees: [
-            {
-              attendeeId: "6",
-              attendeeName: "Emily Brown",
-              attendeeEmail: "emily.b@example.com",
-              attendeeRole: "HR Manager",
-            },
-            {
-              attendeeId: "7",
-              attendeeName: "David Wilson",
-              attendeeEmail: "david.w@example.com",
-              attendeeRole: "Department Head",
-            },
-          ],
-        },
-        {
-          meetingId: "4",
-          meetingName: "Product Roadmap Planning",
-          startTime: "2025-03-16T10:00:00",
-          endTime: "2025-03-16T11:30:00",
-          description:
-            "Strategic planning session for Q2 product features and releases",
-          attendees: [
-            {
-              attendeeId: "8",
-              attendeeName: "Rachel Green",
-              attendeeEmail: "rachel.g@example.com",
-              attendeeRole: "Product Manager",
-            },
-            {
-              attendeeId: "9",
-              attendeeName: "Tom Harris",
-              attendeeEmail: "tom.h@example.com",
-              attendeeRole: "Tech Lead",
-            },
-            {
-              attendeeId: "10",
-              attendeeName: "Lisa Wong",
-              attendeeEmail: "lisa.w@example.com",
-              attendeeRole: "UX Designer",
-            },
-          ],
-        },
-      ];
+      // Set empty array to let MeetingList component handle the API call
+      setManageMeetings([]);
 
-      const data: MeetingModel[] = await dummyMeetings;
-      setManageMeetings(data);
+      // Clear the session storage flag to force a fresh fetch in MeetingList
+      sessionStorage.removeItem('hasFetchedEventsInSession');
+
+      console.log('Dashboard - Cleared meetings data to let MeetingList fetch from API');
     } catch (error) {
-      console.error("Error fetching meetings:", error);
+      console.error("Error in fetchMeetings:", error);
       setManageMeetings([]); // Fallback to empty array
     }
   };
@@ -3279,14 +3384,13 @@ console.log("tickerSymbol", tickerSymbol);
               setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
             <div className="flex flex-1">
-              {selectedManageMeeting && (
-                <MeetingDetail
-                  selectedMeeting={selectedManageMeeting}
-                  playbooks={managePlaybooks}
-                  setSelectedSecondaryItem={setSelectedSecondaryItem}
-                  onToggleDetails={toggleDetailsPanel}
-                />
-              )}
+              {/* Always render MeetingDetail when in meetings menu, it will handle loading states internally */}
+              <MeetingDetail
+                selectedMeeting={selectedManageMeeting}
+                playbooks={managePlaybooks}
+                setSelectedSecondaryItem={setSelectedSecondaryItem}
+                onToggleDetails={toggleDetailsPanel}
+              />
               {showDetailsPanel && (
                 <MeetingPlaybookView
                   playbook={selectedPlaybook}

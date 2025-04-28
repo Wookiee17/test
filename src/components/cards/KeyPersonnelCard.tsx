@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Users2, UserPlus2, ChevronDown, MoreHorizontal, Loader2 } from "lucide-react";
 import { Personnel } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,32 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useNavigate } from "react-router-dom";
+
+// Dispatch a custom event to set the search parameter in the Dashboard component
+const dispatchSearchEvent = (searchParam: string) => {
+  if (!searchParam || !searchParam.trim()) {
+    console.error('Attempted to dispatch empty search parameter');
+    return false;
+  }
+
+  try {
+    // Create a custom event with the search parameter
+    const searchEvent = new CustomEvent('setContactSearch', {
+      detail: searchParam.trim()
+    });
+
+    // Dispatch the event
+    window.dispatchEvent(searchEvent);
+    console.log(`Dispatched search event with parameter: ${searchParam.trim()}`);
+    return true;
+  } catch (error) {
+    console.error('Failed to dispatch search event:', error);
+    return false;
+  }
+};
+
+// We no longer need the useContactSearch hook since we're using a different approach
+// with the custom event and URL parameters;
 
 interface KeyPersonnelCardProps {
   data: Personnel[];
@@ -17,7 +42,9 @@ interface KeyPersonnelCardProps {
 }
 
 export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCardProps) {
-  const navigate = useNavigate();
+  // We no longer need to use the useContactSearch hook since we're using a different approach
+  // with custom events and URL parameters
+
   const [addedContacts, setAddedContacts] = useState<Set<string>>(() => {
     try {
       const storedData = localStorage.getItem('personnel') || '[]';
@@ -81,30 +108,81 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
   };
 
   const handlePersonnelClick = (person: Personnel) => {
-    // Ensure we're using the full name for search
-    const searchName = person.name.trim();
+    console.log('Personnel clicked:', person);
 
-    if (person.is_contact) {
-      // If already a contact, navigate to the contact page with search parameter
-      navigate(`/dashboard/contact/${person.id}?search=${encodeURIComponent(searchName)}`);
-    } else {
-      // If not a contact, ask user if they want to add as contact first
-      if (window.confirm(`${person.name} is not in your contacts. Would you like to add them first?`)) {
-        // If user confirms, add as contact
-        if (onAddContact) {
-          onAddContact(person).then(() => {
-            // After adding, navigate to the contact page with search parameter
-            navigate(`/dashboard/contact/${person.id}?search=${encodeURIComponent(searchName)}`);
-          }).catch(error => {
-            console.error('Failed to add contact:', error);
+    // Determine the search parameter to use
+    let searchParam = '';
+
+    // First priority: use email if available
+    if (person.email && person.email.trim()) {
+      searchParam = person.email.trim();
+      console.log(`Using email for search: ${searchParam}`);
+    }
+    // Second priority: use name if email is not available
+    else if (person.name && person.name.trim()) {
+      searchParam = person.name.trim();
+      console.log(`Using name for search: ${searchParam}`);
+    }
+
+    // If we have a search parameter, dispatch the search event and navigate
+    if (searchParam) {
+      // Dispatch the search event
+      const dispatched = dispatchSearchEvent(searchParam);
+
+      if (!dispatched) {
+        // If dispatching failed, show an error
+        toast({
+          title: "Warning",
+          description: "Unable to set search parameter. Search may not work correctly.",
+          variant: "destructive",
+        });
+      }
+
+      // Check if the person is already a contact
+      if (person.is_contact) {
+        // If already a contact, navigate directly to the contacts page
+        console.log(`Navigating to contacts page with search: ${searchParam}`);
+
+        // Use navigate instead of direct location change to keep React Router state
+        // This will trigger the Dashboard component to update
+        window.location.href = `/c?search=${encodeURIComponent(searchParam)}`;
+      } else {
+        // If not a contact, ask user if they want to add as contact first
+        if (window.confirm(`${person.name} is not in your contacts. Would you like to add them first?`)) {
+          // If user confirms, add as contact
+          if (onAddContact) {
             toast({
-              title: "Error",
-              description: "Failed to add contact. Please try again.",
-              variant: "destructive",
+              title: "Adding Contact",
+              description: `Adding ${person.name} to your contacts...`,
             });
-          });
+
+            onAddContact(person).then(() => {
+              // After adding, navigate to the contacts page
+              console.log(`Contact added, navigating to contacts page with search: ${searchParam}`);
+              window.location.href = `/c?search=${encodeURIComponent(searchParam)}`;
+            }).catch(error => {
+              console.error('Failed to add contact:', error);
+              toast({
+                title: "Error",
+                description: "Failed to add contact. Please try again.",
+                variant: "destructive",
+              });
+            });
+          }
+        } else {
+          // If user declines to add as contact, still navigate to contacts page with search
+          console.log(`Navigating to contacts page with search: ${searchParam}`);
+          window.location.href = `/c?search=${encodeURIComponent(searchParam)}`;
         }
       }
+    } else {
+      // If no search parameter is available, show an error
+      console.error('No email or name available for search');
+      toast({
+        title: "Navigation Error",
+        description: "Unable to search for this person - no email or name available.",
+        variant: "destructive",
+      });
     }
   };
 

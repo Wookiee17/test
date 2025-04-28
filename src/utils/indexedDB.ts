@@ -140,8 +140,6 @@ export const saveContactPersonnel = async (id: string, data: KeyPersonnelRespons
 export const getContactPersonnel = async (id: string): Promise<DBKeyPersonnel | null> => {
   try {
     const db = await getDB();
-    console.log('Getting contact personnel for id:', id);
-    console.log('Available stores:', Array.from(db.objectStoreNames));
     
     return new Promise((resolve, reject) => {
       try {
@@ -150,12 +148,10 @@ export const getContactPersonnel = async (id: string): Promise<DBKeyPersonnel | 
         const request = store.get(id);
 
         request.onerror = () => {
-          console.error('Error getting contact personnel:', request.error);
           reject(request.error);
         };
         request.onsuccess = () => resolve(request.result || null);
       } catch (error) {
-        console.error('Error in transaction:', error);
         reject(error);
       }
     });
@@ -167,7 +163,6 @@ export const getContactPersonnel = async (id: string): Promise<DBKeyPersonnel | 
 
 export const initDB = (): Promise<void> => {
   return new Promise((resolve, reject) => {
-    console.log('Initializing IndexedDB...');
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
     request.onerror = () => {
@@ -176,14 +171,11 @@ export const initDB = (): Promise<void> => {
     };
 
     request.onsuccess = () => {
-      console.log('IndexedDB initialized successfully');
       const db = request.result;
-      console.log('Available stores:', Array.from(db.objectStoreNames));
       resolve();
     };
 
     request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
-      console.log('Upgrading IndexedDB...');
       const db = (event.target as IDBOpenDBRequest).result;
       if (!db.objectStoreNames.contains(CONTACT_STORE)) {
         const store = db.createObjectStore(CONTACT_STORE, { keyPath: 'id' });
@@ -203,7 +195,6 @@ export const initDB = (): Promise<void> => {
 
 export const getDB = (): Promise<IDBDatabase> => {
   return new Promise((resolve, reject) => {
-    console.log('Getting IndexedDB connection...');
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     
     request.onerror = () => {
@@ -213,12 +204,10 @@ export const getDB = (): Promise<IDBDatabase> => {
 
     request.onsuccess = () => {
       const db = request.result;
-      console.log('Got IndexedDB connection, available stores:', Array.from(db.objectStoreNames));
       resolve(db);
     };
     
     request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
-      console.log('Upgrading IndexedDB in getDB...');
       const db = (event.target as IDBOpenDBRequest).result;
       
       // Create stores if they don't exist
