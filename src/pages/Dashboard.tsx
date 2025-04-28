@@ -339,7 +339,6 @@ const Dashboard = () => {
           fetchContactData(contact);
         } else {
           // If not found in current list, fetch it directly by ID
-          console.log("Contact not found in current list during route handling, fetching by ID:", contactId);
           setSelectedSecondaryItem(contactId);
           fetchContactById(contactId);
         }
@@ -557,7 +556,6 @@ const Dashboard = () => {
         data += "&state=" + localStorage.getItem("orgId") || "";
         data += "_" + localStorage.getItem("userId") || "";
         if (data) {
-          console.log(data);
           // Open the OAuth URL in a new window
           const width = 600;
           const height = 700;
@@ -852,13 +850,11 @@ const Dashboard = () => {
         navigate(`/dashboard/contact/${contact.id}`);
 
         setTimeout(() => {
-          console.log("contact", contact);
           setSelectedContact(contact.firstName + " " + contact.lastName);
           fetchContactData(contact);
         }, 0);
       } else if (itemName) {
         // Contact not found in current list, fetch it by ID
-        console.log("Contact not found in current list, fetching by ID:", itemName);
         fetchContactById(itemName);
       }
     }
@@ -1011,7 +1007,6 @@ const Dashboard = () => {
 
   const fetchContactData = async (contactData: Contact) => {
     try {
-      console.log("Fetching contact data for:", contactData);
       const email = contactData.email?.trim() || null;
       const linkedin = contactData.linkedin?.trim() || null;
       const contactId = email || linkedin || contactData.id; // Fallback to id if both are null
@@ -1043,7 +1038,6 @@ const Dashboard = () => {
       }
       if (cachedContact) {
         setContactApiResponse(cachedContact.data.contactData);
-        console.log("cachedContact.data", cachedContact.data);
         setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
         setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
       }
@@ -1067,7 +1061,6 @@ const Dashboard = () => {
       // Start background fetch for fresh data
       const fetchFreshData = async () => {
         try {
-          console.log("Fetching contact data from:", finalUrl);
           // Fetch basic person data
           const response = await fetch(finalUrl, {
             method: "GET",
@@ -1079,7 +1072,6 @@ const Dashboard = () => {
           });
 
           if (!response.ok) {
-            console.log("Contact API failed with status:", response.status);
             // Set contact data to null to indicate error
             setContactApiResponse(null);
             setLoading(false);
@@ -1097,7 +1089,6 @@ const Dashboard = () => {
 
             // If we have cached data, restore it after indicating error
             if (cachedContact) {
-              console.log("Restoring cached contact data");
               setTimeout(() => {
                 setContactApiResponse(cachedContact.data.contactData);
                 setPersonalityInsightsApiResponse(
@@ -1133,7 +1124,6 @@ const Dashboard = () => {
           });
 
           const fetchPostsAndComments = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${contactResponse?.data?.linkedin_url}`;
-          console.log('Fetching LinkedIn posts from:', fetchPostsAndComments);
           const linkedInPostsResponse = await fetch(fetchPostsAndComments, {
             method: "GET",
             headers: {
@@ -1149,8 +1139,6 @@ const Dashboard = () => {
             }
             return response.json() as Promise<LinkedInPostsResponse>;
           });
-          console.log('LinkedIn posts response:', linkedInPostsResponse);
-          console.log('Setting LinkedIn posts:', linkedInPostsResponse?.data?.posts || []);
           setLinkedInPostsApiResponse(linkedInPostsResponse?.data?.posts || []);
 
           // Fetch key personnel if email is available
@@ -1204,7 +1192,6 @@ const Dashboard = () => {
           ]);
 
           // Update UI state with fresh data
-          console.log("personalityResponse.data", personalityResponse.data);
           setPersonalityInsightsApiResponse(personalityResponse.data);
           if (keyPersonnelResponse) {
             setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
@@ -1259,7 +1246,6 @@ const Dashboard = () => {
       const domainMatch = website.match(/(?:https?:\/\/)?(?:www\.)?([^/]+)/i);
       const domain = domainMatch ? domainMatch[1] : website;
 
-      console.log("Fetching org chart data for domain:", domain);
       // Fetch org chart data
       const orgChartPromise = fetch(
         `https://bc4e9f1e.1pageplus.com/api/v2/orgchart?domain=${domain}`,
@@ -1276,7 +1262,6 @@ const Dashboard = () => {
           throw new Error(`Org chart HTTP error! status: ${response.status}`);
         }
         const data = await response.json();
-        console.log("Org chart data:", data);
         setOrgChartEmbedUrl(data.embedUrl);
         setShowOrgChart(true);
         return data;
@@ -1288,7 +1273,6 @@ const Dashboard = () => {
         const now = Date.now();
         const cacheAge = now - cachedCompany.timestamp;
         const oneHour = 60 * 60 * 1000;
-        console.log("Cache age:", cacheAge);
         // If cache is less than 1 hour old, use it
         if (cacheAge < oneHour) {
           setCompanyApiResponse(cachedCompany.data.companyData);
@@ -1296,10 +1280,6 @@ const Dashboard = () => {
           setCompanyApiResponseC(cachedCompany.data.companyDataC);
           setCompanyApiResponseD(cachedCompany.data.companyDataD);
           setCompanyApiResponseE(cachedCompany.data.companyDataE);
-          console.log(
-            "cachedCompany.data.companyDataF",
-            cachedCompany.data.companyDataF
-          );
           setCompanyApiResponseF(cachedCompany.data.companyDataF);
           setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
           setCompanyApiResponsePeopleYouKnow(cachedCompany.data.peopleYouKnow);
@@ -1502,9 +1482,7 @@ const Dashboard = () => {
       });
 
        // Get the ticker symbol from Set A response
-       console.log("about to call ticker");
        const tickerSymbol = companyApiResponse.data.stock_symbol;
-console.log("tickerSymbol", tickerSymbol);
        const fetchStockData = async (symbol: string, interval: string) => {
          const response = await fetch(
            `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
@@ -1529,7 +1507,6 @@ console.log("tickerSymbol", tickerSymbol);
 
        // Only fetch stock and news data if we have a ticker symbol
        if (tickerSymbol) {
-         console.log("Fetching data for ticker:", tickerSymbol);
 
          // Fetch stock data
          stockGraphData = await fetchStockData(tickerSymbol, "1h");
@@ -1558,7 +1535,7 @@ console.log("tickerSymbol", tickerSymbol);
            // Don't throw here, allow the app to continue even if news fetch fails
          }
        } else {
-         console.log("No ticker symbol available, skipping stock and news data fetch");
+         console.log("No ticker symbol found, skipping stock and news data fetch.");
        }
 
        // Update state with stock data
@@ -1588,8 +1565,6 @@ console.log("tickerSymbol", tickerSymbol);
         setFPromise,
         orgChartPromise,
       ]);
-
-      console.log("ticker about to call");
 
 
 
@@ -1747,7 +1722,7 @@ console.log("tickerSymbol", tickerSymbol);
         ? `${API_BASE_URL}/SearchCompanies?query=${encodeURIComponent(companiesSearchValue)}&page=${pageNum}&pageSize=${companiesPageSize}`
         : `${API_BASE_URL}/9067620A?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
-      console.log(`Fetching companies: ${url}`);
+      // Fetching companies
 
       const response = await fetch(url, {
         method: "GET",
@@ -1758,7 +1733,7 @@ console.log("tickerSymbol", tickerSymbol);
       });
 
       if (!response.ok) {
-        console.error(`Companies HTTP error! status: ${response.status}`);
+        // Handle companies HTTP error
         setCompanies([]);
         setCompaniesHasMore(false);
         return;
@@ -1766,8 +1741,7 @@ console.log("tickerSymbol", tickerSymbol);
 
       const data = await response.json();
 
-      // Debug log the API response
-      console.log("Companies API Response:", JSON.stringify(data));
+      // Process API response
 
       // Handle different response formats
       let companiesArray: Company[] = [];
@@ -1783,14 +1757,14 @@ console.log("tickerSymbol", tickerSymbol);
         hasMoreResults = Array.isArray(data) ? companiesArray.length === companiesPageSize : (data.hasMore || false);
       }
 
-      console.log(`Received ${companiesArray.length} companies, hasMore: ${hasMoreResults}`);
+      // Update state with received companies
 
       // Update companies state
       setCompanies(prev => isInitialLoad || pageNum === 1 ? companiesArray : [...prev, ...companiesArray]);
       setCompaniesHasMore(hasMoreResults);
       setCompaniesPage(pageNum);
     } catch (error) {
-      console.error("Error fetching companies:", error);
+      // Handle error fetching companies
       setCompanies([]); // Fallback to empty array
       setCompaniesHasMore(false);
     } finally {
@@ -1807,7 +1781,7 @@ console.log("tickerSymbol", tickerSymbol);
         ? `${API_BASE_URL}/SearchContacts?query=${encodeURIComponent(contactsSearchValue)}&page=${pageNum}&pageSize=${contactsPageSize}`
         : `${API_BASE_URL}/D19EDEBA?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
 
-      console.log(`Fetching contacts: ${url}`);
+      // Fetching contacts
 
       const response = await fetch(url, {
         method: "GET",
@@ -1818,7 +1792,7 @@ console.log("tickerSymbol", tickerSymbol);
       });
 
       if (!response.ok) {
-        console.error(`Contacts HTTP error! status: ${response.status}`);
+        // Handle contacts HTTP error
         setContacts([]);
         setContactsHasMore(false);
         return;
@@ -1826,8 +1800,7 @@ console.log("tickerSymbol", tickerSymbol);
 
       const data = await response.json();
 
-      // Debug log the API response
-      console.log("API Response:", JSON.stringify(data));
+      // Process API response
 
       // Handle different response formats
       let contactsArray: Contact[] = [];
@@ -1843,14 +1816,14 @@ console.log("tickerSymbol", tickerSymbol);
         hasMoreResults = data.length === contactsPageSize;
       }
 
-      console.log(`Received ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
+      // Update state with received contacts
 
       // Update contacts state
       setContacts(prev => isInitialLoad || pageNum === 1 ? contactsArray : [...prev, ...contactsArray]);
       setContactsHasMore(hasMoreResults);
       setContactsPage(pageNum);
     } catch (error) {
-      console.error("Error fetching contacts:", error);
+      // Handle error fetching contacts
       setContacts([]); // Fallback to empty array
       setContactsHasMore(false);
     } finally {
@@ -1871,7 +1844,7 @@ console.log("tickerSymbol", tickerSymbol);
       });
 
       if (!response.ok) {
-        console.error(`Contact fetch by ID HTTP error! status: ${response.status}`);
+        // Handle contact fetch by ID HTTP error
         setNotification({
           message: "Failed to fetch contact details",
           type: "error",
@@ -1897,7 +1870,7 @@ console.log("tickerSymbol", tickerSymbol);
       setSelectedContact(contact.firstName + " " + contact.lastName);
       fetchContactData(contact);
     } catch (error) {
-      console.error("Error fetching contact by ID:", error);
+      // Handle error fetching contact by ID
       setNotification({
         message: `Failed to fetch contact: ${error instanceof Error ? error.message : "Unknown error"}`,
         type: "error",
@@ -1921,7 +1894,7 @@ console.log("tickerSymbol", tickerSymbol);
 
     // If search is cleared, reset to normal fetch mode
     if (!value.trim()) {
-      console.log('Search cleared, resetting to full contact list with page 1');
+      // Reset to full contact list
 
       // Reset all search-related state
       setContactsIsSearching(false);
@@ -1935,7 +1908,7 @@ console.log("tickerSymbol", tickerSymbol);
 
     // Set a new timeout for the search
     searchTimeoutRef.current = window.setTimeout(() => {
-      console.log('Search timeout triggered, searching with page 1');
+      // Trigger search with page 1
       setContactsIsSearching(true);
       setContactsPage(1);
       fetchContacts(1, true);
@@ -1944,7 +1917,7 @@ console.log("tickerSymbol", tickerSymbol);
 
   // Clear search
   const clearContactSearch = () => {
-    console.log('Clear search button clicked, resetting to page 1');
+    // Clear search and reset to page 1
 
     // Reset search value
     setContactsSearchValue('');
@@ -1962,7 +1935,7 @@ console.log("tickerSymbol", tickerSymbol);
   const loadMoreContacts = () => {
     if (!contactsHasMore || contactsIsLoading) return;
 
-    console.log('Loading more contacts, page:', contactsPage + 1);
+    // Load more contacts from next page
     fetchContacts(contactsPage + 1, false);
   };
 
@@ -1979,7 +1952,7 @@ console.log("tickerSymbol", tickerSymbol);
 
     // If search is cleared, reset to normal fetch mode
     if (!value.trim()) {
-      console.log('Company search cleared, resetting to full company list with page 1');
+      // Reset to full company list
 
       // Reset all search-related state
       setCompaniesIsSearching(false);
@@ -1993,7 +1966,7 @@ console.log("tickerSymbol", tickerSymbol);
 
     // Set a new timeout for the search
     companiesSearchTimeoutRef.current = window.setTimeout(() => {
-      console.log('Company search timeout triggered, searching with page 1');
+      // Trigger company search with page 1
       setCompaniesIsSearching(true);
       setCompaniesPage(1);
       fetchCompanies(1, true);
@@ -2002,7 +1975,7 @@ console.log("tickerSymbol", tickerSymbol);
 
   // Clear company search
   const clearCompanySearch = () => {
-    console.log('Clear company search button clicked, resetting to page 1');
+    // Clear company search and reset to page 1
 
     // Reset search value
     setCompaniesSearchValue('');
@@ -2020,7 +1993,7 @@ console.log("tickerSymbol", tickerSymbol);
   const loadMoreCompanies = () => {
     if (!companiesHasMore || companiesIsLoading) return;
 
-    console.log('Loading more companies, page:', companiesPage + 1);
+    // Load more companies from next page
     fetchCompanies(companiesPage + 1, false);
   };
 
@@ -2028,11 +2001,11 @@ console.log("tickerSymbol", tickerSymbol);
     try {
       // We'll let the ActionList component handle the API call and filtering
       // This is just a placeholder to trigger the refresh
-      console.log("Refreshing actions...");
+      // Refreshing actions
       // The actual API call is in the ActionList component
       setActions([]);
     } catch (error) {
-      console.error("Error fetching actions:", error);
+      // Handle error fetching actions
       setActions([]); // Fallback to empty array
     }
   };
@@ -2099,7 +2072,7 @@ console.log("tickerSymbol", tickerSymbol);
         return [];
       }
       const data: BattleCardModel[] = await response.json();
-      console.log(data);
+      // Process battle card data
       setManageBattleCards(data);
     } catch (error) {
       console.error("Error fetching battle card templates:", error);
