@@ -76,7 +76,7 @@ import {
   User,
   RoleFeatureModel, // Import RoleFeatureModel
 } from "@/types";
-import CompanyList from "@/components/company/CompanyList";
+import CompanyListSimple from "@/components/company/CompanyListSimple";
 import CompanyView from "@/components/company/CompanyView";
 import CompanyDetailsPanel from "@/components/company/CompanyDetailsPanel";
 import ContactDetailsPanel from "@/components/contact/ContactDetailPanel";
@@ -172,6 +172,13 @@ const Dashboard = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [customers, setCustomers] = useState<GetCustomerModel[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [companiesPage, setCompaniesPage] = useState(1);
+  const [companiesPageSize] = useState(10);
+  const [companiesHasMore, setCompaniesHasMore] = useState(true);
+  const [companiesIsLoading, setCompaniesIsLoading] = useState(false);
+  const [companiesFilter, setCompaniesFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
+  const [companiesSearchValue, setCompaniesSearchValue] = useState("");
+  const [companiesIsSearching, setCompaniesIsSearching] = useState(false);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsPage, setContactsPage] = useState(1);
   const [contactsPageSize] = useState(10);
@@ -1731,26 +1738,63 @@ console.log("tickerSymbol", tickerSymbol);
   //   }
   // };
 
-  const fetchCompanies = async () => {
+  const fetchCompanies = async (pageNum: number = 1, isInitialLoad: boolean = false) => {
     try {
+      setCompaniesIsLoading(true);
+
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/9067620A`, {
+      const url = companiesIsSearching && companiesSearchValue.trim()
+        ? `${API_BASE_URL}/SearchCompanies?query=${encodeURIComponent(companiesSearchValue)}&page=${pageNum}&pageSize=${companiesPageSize}`
+        : `${API_BASE_URL}/9067620A?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
+
+      console.log(`Fetching companies: ${url}`);
+
+      const response = await fetch(url, {
         method: "GET",
         headers: {
           authToken: token || "",
           "Content-Type": "application/json",
         },
       });
+
       if (!response.ok) {
         console.error(`Companies HTTP error! status: ${response.status}`);
         setCompanies([]);
+        setCompaniesHasMore(false);
         return;
       }
-      const data: Company[] = await response.json();
-      setCompanies(data);
+
+      const data = await response.json();
+
+      // Debug log the API response
+      console.log("Companies API Response:", JSON.stringify(data));
+
+      // Handle different response formats
+      let companiesArray: Company[] = [];
+      let hasMoreResults = false;
+
+      if (companiesIsSearching) {
+        // Search API response format
+        companiesArray = Array.isArray(data) ? data : data.companies || [];
+        hasMoreResults = Array.isArray(data) ? companiesArray.length === companiesPageSize : (data.hasMore || false);
+      } else {
+        // Regular companies API response format - direct array in this API
+        companiesArray = Array.isArray(data) ? data : data.companies || [];
+        hasMoreResults = Array.isArray(data) ? companiesArray.length === companiesPageSize : (data.hasMore || false);
+      }
+
+      console.log(`Received ${companiesArray.length} companies, hasMore: ${hasMoreResults}`);
+
+      // Update companies state
+      setCompanies(prev => isInitialLoad || pageNum === 1 ? companiesArray : [...prev, ...companiesArray]);
+      setCompaniesHasMore(hasMoreResults);
+      setCompaniesPage(pageNum);
     } catch (error) {
       console.error("Error fetching companies:", error);
       setCompanies([]); // Fallback to empty array
+      setCompaniesHasMore(false);
+    } finally {
+      setCompaniesIsLoading(false);
     }
   };
 
@@ -1920,6 +1964,64 @@ console.log("tickerSymbol", tickerSymbol);
 
     console.log('Loading more contacts, page:', contactsPage + 1);
     fetchContacts(contactsPage + 1, false);
+  };
+
+  // Handle company search input changes with debounce
+  const companiesSearchTimeoutRef = useRef<number | null>(null);
+
+  const handleCompanySearchChange = (value: string) => {
+    setCompaniesSearchValue(value);
+
+    // Clear any existing timeout
+    if (companiesSearchTimeoutRef.current) {
+      window.clearTimeout(companiesSearchTimeoutRef.current);
+    }
+
+    // If search is cleared, reset to normal fetch mode
+    if (!value.trim()) {
+      console.log('Company search cleared, resetting to full company list with page 1');
+
+      // Reset all search-related state
+      setCompaniesIsSearching(false);
+      setCompaniesPage(1);
+      setCompaniesHasMore(true);
+
+      // Fetch companies with page 1
+      fetchCompanies(1, true);
+      return;
+    }
+
+    // Set a new timeout for the search
+    companiesSearchTimeoutRef.current = window.setTimeout(() => {
+      console.log('Company search timeout triggered, searching with page 1');
+      setCompaniesIsSearching(true);
+      setCompaniesPage(1);
+      fetchCompanies(1, true);
+    }, 500); // 500ms debounce
+  };
+
+  // Clear company search
+  const clearCompanySearch = () => {
+    console.log('Clear company search button clicked, resetting to page 1');
+
+    // Reset search value
+    setCompaniesSearchValue('');
+
+    // Reset all search-related state
+    setCompaniesIsSearching(false);
+    setCompaniesPage(1);
+    setCompaniesHasMore(true);
+
+    // Fetch companies with page 1
+    fetchCompanies(1, true);
+  };
+
+  // Load more companies
+  const loadMoreCompanies = () => {
+    if (!companiesHasMore || companiesIsLoading) return;
+
+    console.log('Loading more companies, page:', companiesPage + 1);
+    fetchCompanies(companiesPage + 1, false);
   };
 
   const fetchActions = async () => {
@@ -2762,7 +2864,7 @@ console.log("tickerSymbol", tickerSymbol);
 
         {selectedMenu === "companies" ? (
           <>
-            <CompanyList
+            <CompanyListSimple
               companies={companies}
               selectedMenu={selectedMenu}
               selectedCompany={selectedCompany}
@@ -2770,6 +2872,13 @@ console.log("tickerSymbol", tickerSymbol);
               handleGroupClick={handleMenuItemClick}
               refreshCompanies={fetchCompanies}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
+              searchValue={companiesSearchValue}
+              onSearchChange={handleCompanySearchChange}
+              onClearSearch={clearCompanySearch}
+              isLoading={companiesIsLoading}
+              hasMore={companiesHasMore}
+              onLoadMore={loadMoreCompanies}
+              isSearching={companiesIsSearching}
             />
             <CompanyTabularView
               onToggleDetails={toggleCompanyDetailsPanel}
