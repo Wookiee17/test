@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { MenuItem } from "@/types";
 import viviLogo from "@/assets/vivi-logo.png";
+import { useNavigate } from "react-router-dom";
 
 const iconMap = {
   Companies: Building,
@@ -73,6 +74,8 @@ export default function Sidebar({
   fetchIntegrations?: () => void;
   fetchCompanies?: () => void;
 }) {
+  const navigate = useNavigate();
+
   const SidebarItem = ({
     icon,
     label,
@@ -141,11 +144,21 @@ export default function Sidebar({
                       }
                       label={item.name}
                       active={isSelected}
-                      onClick={() =>
-                        setSelectedMenu(
-                          item.name.toLowerCase().replace(/\s+/g, "-")
-                        )
-                      }
+                      onClick={() => {
+                        const menuName = item.name.toLowerCase().replace(/\s+/g, "-");
+                        setSelectedMenu(menuName);
+
+                        // Navigate to the new routes for specific menu items
+                        if (menuName === "ask-vivi") {
+                          navigate("/ask-vivi");
+                        } else if (menuName === "contacts") {
+                          navigate("/c");
+                        } else if (menuName === "companies") {
+                          navigate("/a");
+                        } else if (menuName === "meetings") {
+                          navigate("/m");
+                        }
+                      }}
                     />
                   </li>
                 );

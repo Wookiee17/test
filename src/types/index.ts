@@ -439,6 +439,7 @@ export type HeadingQuestionModel = {
   createdAt: string;
   updatedAt: string;
   isActive: boolean;
+  isQuestionAsked: boolean;
   isAnswerFound: boolean;
 };
 

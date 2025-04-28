@@ -27,6 +27,7 @@ interface PlaybookOption {
 
 // Add interface for company data
 interface CompanyModel {
+  id: string;
   name: string;
   domain?: string;
 }
@@ -83,42 +84,47 @@ export function MeetingDetail({
   onToggleDetails,
   playbooks = [],
   setSelectedSecondaryItem,
-}: MeetingDetailProps) {
+}: MeetingDetailProps): JSX.Element {
   const navigate = useNavigate();
-  const { id } = useParams();
+  const { meetingId } = useParams();
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
   const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookModel | null>(null);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(() => {
     // Initialize from localStorage if available
-    const storedPanelState = localStorage.getItem(`playbook_panel_${selectedMeeting.meetingId}`);
+    const id = selectedMeeting?.meetingId || meetingId;
+    const storedPanelState = localStorage.getItem(`playbook_panel_${id}`);
     return storedPanelState === 'true';
   });
   const [isRecording, setIsRecording] = useState(() => {
     // Initialize from localStorage if available
-    const storedRecordingState = localStorage.getItem(`recording_${selectedMeeting.meetingId}`);
+    const id = selectedMeeting?.meetingId || meetingId;
+    const storedRecordingState = localStorage.getItem(`recording_${id}`);
     return storedRecordingState === 'true';
   });
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(playbooks.length === 0);
-  const [companies, setCompanies] = useState<CompanyModel[]>(selectedMeeting.companies || []);
+  const [companies, setCompanies] = useState<CompanyModel[]>(selectedMeeting?.companies || []);
+  const [loading, setLoading] = useState(!selectedMeeting && !!meetingId);
+  const [meetingData, setMeetingData] = useState<ExtendedMeetingModel | null>(selectedMeeting || null);
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
-    if (playbooks.length > 0 && selectedMeeting?.meetingId) {
-      const storedPlaybookId = localStorage.getItem(`playbook_${selectedMeeting.meetingId}`);
+    if (playbooks.length > 0 && (selectedMeeting?.meetingId || meetingId)) {
+      const id = selectedMeeting?.meetingId || meetingId;
+      const storedPlaybookId = localStorage.getItem(`playbook_${id}`);
       if (storedPlaybookId) {
         const savedPlaybook = playbooks.find(playbook => playbook.id === storedPlaybookId);
         if (savedPlaybook) {
           setSelectedPlaybook(savedPlaybook);
 
           // If we restored a playbook and the panel was open, set the secondary item
-          const storedPanelState = localStorage.getItem(`playbook_panel_${selectedMeeting.meetingId}`);
+          const storedPanelState = localStorage.getItem(`playbook_panel_${id}`);
           if (storedPanelState === 'true') {
             setSelectedSecondaryItem("playbook");
           }
         }
       }
     }
-  }, [playbooks, selectedMeeting?.meetingId, setSelectedSecondaryItem]);
+  }, [playbooks, selectedMeeting?.meetingId, meetingId, setSelectedSecondaryItem]);
 
   useEffect(() => {
     // Update loading state when playbooks prop changes
@@ -127,24 +133,134 @@ export function MeetingDetail({
 
   // Update localStorage when recording state changes
   useEffect(() => {
-    if (selectedMeeting?.meetingId) {
-      localStorage.setItem(`recording_${selectedMeeting.meetingId}`, isRecording.toString());
+    const id = selectedMeeting?.meetingId || meetingId;
+    if (id) {
+      localStorage.setItem(`recording_${id}`, isRecording.toString());
     }
-  }, [isRecording, selectedMeeting?.meetingId]);
+  }, [isRecording, selectedMeeting?.meetingId, meetingId]);
 
   // Update localStorage when selected playbook changes
   useEffect(() => {
-    if (selectedMeeting?.meetingId && selectedPlaybook) {
-      localStorage.setItem(`playbook_${selectedMeeting.meetingId}`, selectedPlaybook.id);
+    const id = selectedMeeting?.meetingId || meetingId;
+    if (id && selectedPlaybook) {
+      localStorage.setItem(`playbook_${id}`, selectedPlaybook.id);
     }
-  }, [selectedPlaybook, selectedMeeting?.meetingId]);
+  }, [selectedPlaybook, selectedMeeting?.meetingId, meetingId]);
 
   // Update localStorage when playbook panel visibility changes
   useEffect(() => {
-    if (selectedMeeting?.meetingId) {
-      localStorage.setItem(`playbook_panel_${selectedMeeting.meetingId}`, showPlaybookPanel.toString());
+    const id = selectedMeeting?.meetingId || meetingId;
+    if (id) {
+      localStorage.setItem(`playbook_panel_${id}`, showPlaybookPanel.toString());
     }
-  }, [showPlaybookPanel, selectedMeeting?.meetingId]);
+  }, [showPlaybookPanel, selectedMeeting?.meetingId, meetingId]);
+
+  // Listen for URL changes (browser back/forward buttons)
+  useEffect(() => {
+    // This effect will run whenever the URL changes
+    console.log(`MeetingDetail - URL changed, meetingId from params: ${meetingId}`);
+
+    // If we have a meetingId from the URL and it doesn't match the current selectedMeeting
+    if (meetingId && (!selectedMeeting || selectedMeeting.meetingId !== meetingId)) {
+      console.log(`MeetingDetail - Need to fetch new meeting data for ID: ${meetingId}`);
+      // Reset meeting data and fetch new data
+      setMeetingData(null);
+      setLoading(true);
+    }
+  }, [meetingId, selectedMeeting]);
+
+  // Fetch meeting data if loaded directly from URL or when meetingId changes
+  useEffect(() => {
+    console.log(`MeetingDetail useEffect - meetingId: ${meetingId}, selectedMeeting: ${selectedMeeting ? 'exists' : 'null'}`);
+
+    const fetchMeetingData = async () => {
+      // Fetch data if we have a meetingId and either:
+      // 1. We don't have a selectedMeeting, or
+      // 2. The selectedMeeting doesn't match the current meetingId
+      if (meetingId && (!selectedMeeting || selectedMeeting.meetingId !== meetingId)) {
+        console.log(`Starting to fetch meeting data for ID: ${meetingId}`);
+        setLoading(true);
+        try {
+          const authToken = localStorage.getItem("authToken") || "";
+
+          console.log(`Fetching meeting data for ID: ${meetingId}`);
+
+          // Ensure the meetingId is a valid GUID for the API call
+          let meetingIdForApi = meetingId;
+
+          // Check if the ID is numeric or not in GUID format
+          if (/^\d+$/.test(meetingIdForApi) || !meetingIdForApi.includes('-')) {
+            // Use a default GUID if needed
+            meetingIdForApi = crypto.randomUUID();
+            console.log(`Converting numeric ID ${meetingId} to GUID for API call: ${meetingIdForApi}`);
+          }
+
+          // Fetch meeting data
+          const response = await fetch(`${API_BASE_URL}/B32B822F?id=${meetingIdForApi}`, {
+            method: 'POST',
+            headers: {
+              'authToken': authToken,
+              'Content-Type': 'application/json'
+            }
+          });
+
+          if (!response.ok) {
+            throw new Error(`API error: ${response.status}`);
+          }
+
+          const data = await response.json();
+          console.log('MeetingDetail - API response:', data);
+
+          if (data && data.eventData) {
+            console.log('MeetingDetail - Found event data, creating meeting object');
+            const meeting: ExtendedMeetingModel = {
+              meetingId: data.eventData.id || meetingId,
+              meetingName: data.eventData.subject || "Untitled Meeting",
+              description: data.eventData.description || "",
+              startTime: data.eventData.starttime || new Date().toISOString(),
+              endTime: data.eventData.endtime || new Date().toISOString(),
+              attendees: data.eventData.attendees?.map((a: { id: string; name?: string; email: string; isorganizer?: boolean }) => ({
+                attendeeId: a.id,
+                attendeeName: a.name || a.email,
+                attendeeEmail: a.email,
+                attendeeRole: a.isorganizer ? "Organizer" : "Attendee"
+              })) || [],
+              eventId: data.eventData.eventid,
+              companies: data.companies || []
+            };
+
+            console.log('MeetingDetail - Created meeting object:', meeting);
+            setMeetingData(meeting);
+            setCompanies(data.companies || []);
+          } else {
+            console.log('MeetingDetail - No event data found in API response');
+
+            // If we don't have event data, create a dummy meeting object
+            // This ensures we show something even if the API doesn't return data
+            const dummyMeeting: ExtendedMeetingModel = {
+              meetingId: meetingId,
+              meetingName: "Meeting Details",
+              description: "Meeting details are not available.",
+              startTime: new Date().toISOString(),
+              endTime: new Date().toISOString(),
+              attendees: [],
+              eventId: "",
+              companies: []
+            };
+
+            console.log('MeetingDetail - Created dummy meeting object:', dummyMeeting);
+            setMeetingData(dummyMeeting);
+          }
+        } catch (error) {
+          console.error("Error fetching meeting data:", error);
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchMeetingData();
+  }, [meetingId, selectedMeeting]);
 
   // Fetch companies associated with the meeting
   useEffect(() => {
@@ -221,23 +337,124 @@ export function MeetingDetail({
 
   // Handle navigation to contact page when an attendee is clicked
   const handleAttendeeClick = (attendee: MeetingAttendeeModel & { contactId?: string }) => {
-    console.log(attendee);
+    console.log('Attendee clicked:', attendee);
 
-    // Navigate to the dashboard with contacts view and search parameter
-    navigate(`/dashboard/contact/${attendee.attendeeId}?search=${encodeURIComponent(attendee.attendeeEmail)}`);
+    // Use the contactId if available, otherwise use attendeeId
+    const contactId = attendee.contactId || attendee.attendeeId;
+
+    // Create a custom event to notify the Dashboard component to select this contact
+    const selectContactEvent = new CustomEvent('selectContact', {
+      detail: {
+        id: contactId,
+        name: attendee.attendeeName,
+        email: attendee.attendeeEmail
+      }
+    });
+    window.dispatchEvent(selectContactEvent);
+
+    // Navigate to the contact view using the new route structure
+    navigate(`/c/${contactId}`);
 
     // Show a toast notification to help the user
     toast({
-      title: "Contact Search",
-      description: `Searching for ${attendee.attendeeName}`,
+      title: "Navigating to Contact",
+      description: `Loading contact details for ${attendee.attendeeName}`,
     });
   };
+
+  // Handle navigation to company page when a company card is clicked
+  const handleCompanyClick = (company: CompanyModel) => {
+    console.log('Company clicked:', company);
+
+    if (!company.id) {
+      console.error('Company ID is missing, cannot navigate');
+      toast({
+        title: "Navigation Error",
+        description: "Cannot navigate to company details: Missing company ID",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Create a custom event to notify the Dashboard component to select this company
+    const selectCompanyEvent = new CustomEvent('navigateToCompany', {
+      detail: company.id
+    });
+    window.dispatchEvent(selectCompanyEvent);
+
+    // Navigate to the company view using the new route structure
+    navigate(`/a/${company.id}`);
+
+    // Show a toast notification to help the user
+    toast({
+      title: "Navigating to Company",
+      description: `Loading company details for ${company.name}`,
+    });
+  };
+
+  // If no companies are set, use mock data
+  useEffect(() => {
+    if (companies.length === 0) {
+      setCompanies([
+        {
+          id: "a1b2c3d4-e5f6-4a5b-9c8d-1e2f3a4b5c6d", // Using GUID format
+          name: "Acme Corporation",
+          domain: "acmecorp.com"
+        },
+        {
+          id: "b2c3d4e5-f6a7-5b6c-0d1e-2f3a4b5c6d7e", // Using GUID format
+          name: "Globex Industries",
+          domain: "globex-industries.com"
+        }
+      ]);
+    }
+  }, [companies.length]);
+
+  // Use meetingData if selectedMeeting is not available
+  const meeting = selectedMeeting || meetingData;
+
+  // Show loading state
+  if (loading) {
+    return (
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <ChatHeader
+          chatName="Loading Meeting..."
+          onToggleDetails={handleToggleDetails}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-4">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teams-icon-DEFAULT"></div>
+            <p className="text-muted-foreground">Loading meeting details...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state if no meeting data is available
+  if (!meeting) {
+    return (
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <ChatHeader
+          chatName="Meeting Not Found"
+          onToggleDetails={handleToggleDetails}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center p-8">
+            <p className="text-muted-foreground max-w-md">
+              The meeting you're looking for could not be found. It may have been deleted or you may not have access to it.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
-          chatName={selectedMeeting.meetingName}
+          chatName={meeting.meetingName}
           onToggleDetails={handleToggleDetails}
         />
         <div className="flex-1 overflow-y-auto p-4">
@@ -249,13 +466,13 @@ export function MeetingDetail({
                   <div className="flex items-start justify-between mb-4">
                     <div>
                       <h1 className="text-xl font-semibold mb-2">
-                        {selectedMeeting.meetingName}
+                        {meeting.meetingName}
                       </h1>
                       <div className="flex items-center gap-4 text-muted-foreground">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4" />
                           <span className="text-sm">
-                            {new Date(selectedMeeting.startTime).toLocaleDateString('en-US', {
+                            {new Date(meeting.startTime).toLocaleDateString('en-US', {
                               weekday: 'short',
                               month: 'short',
                               day: 'numeric',
@@ -266,7 +483,7 @@ export function MeetingDetail({
                         <div className="flex items-center gap-2">
                           <Clock className="w-4 h-4" />
                           <span className="text-sm">
-                            {new Date(selectedMeeting.startTime).toLocaleTimeString('en-US', {
+                            {new Date(meeting.startTime).toLocaleTimeString('en-US', {
                               hour: 'numeric',
                               minute: '2-digit',
                               hour12: true
@@ -277,7 +494,7 @@ export function MeetingDetail({
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground mb-4">
-                    {selectedMeeting.description}
+                    {meeting.description}
                   </p>
                   <div className="space-y-2">
                     <h2 className="text-sm font-semibold">Agenda</h2>
@@ -295,6 +512,7 @@ export function MeetingDetail({
                         <div
                           key={`company-${index}-${company.name}`}
                           className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer"
+                          onClick={() => handleCompanyClick(company)}
                         >
                           <div className="w-10 h-10 rounded-md bg-teams-hover flex items-center justify-center text-primary font-medium shadow-sm">
                             <Building2 className="w-5 h-5" />
@@ -322,12 +540,12 @@ export function MeetingDetail({
                     <div className="flex items-center gap-2">
                       <Users className="w-4 h-4 text-muted-foreground" />
                       <span className="text-xs text-muted-foreground">
-                        {selectedMeeting.attendees.length} people
+                        {meeting.attendees.length} people
                       </span>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {selectedMeeting.attendees.map((attendee) => {
+                    {meeting.attendees.map((attendee) => {
                       const initials = getInitials(attendee.attendeeName);
                       const avatarColor = getAvatarColor(attendee.attendeeName);
                       const isOrganizer = attendee.attendeeRole.toLowerCase() === 'organizer';

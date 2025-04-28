@@ -11,7 +11,8 @@ import ContactLanguagesCard from "./cards/ContactLanguagesCard";
 import ContactLocationsCard from "./cards/ContactLocationsCard";
 import ContactPersonalityCard from "./cards/ContactPersonalityCard";
 import ContactCommunicationCard from "./cards/ContactCommunicationCard";
-import ContactInteractionTipsCard from "./cards/ContactInteractionTipsCard";
+import ContactWhatToSayCard from "./cards/ContactWhatToSayCard";
+import ContactWhatNotToSayCard from "./cards/ContactWhatNotToSayCard";
 import ContactInterestsCard from "./cards/ContactInterestsCard";
 import ContactFollowUpActionsCard from "./cards/ContactFollowUpActionsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
@@ -162,7 +163,8 @@ export default function ContactView({
             {personalityInsightsData && [
               <ContactPersonalityCard key="personality" data={personalityInsightsData} />,
               <ContactCommunicationCard key="communication" data={personalityInsightsData} />,
-              <ContactInteractionTipsCard key="interaction" data={personalityInsightsData} />,
+              <ContactWhatToSayCard key="what-to-say" data={personalityInsightsData} />,
+              <ContactWhatNotToSayCard key="what-not-to-say" data={personalityInsightsData} />,
               <ContactInterestsCard key="interests" data={personalityInsightsData} />,
               <ContactFollowUpActionsCard key="follow-up-actions" data={personalityInsightsData} />
             ].filter(Boolean)}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import AppHeader from "@/components/AppHeader";
 import OrgChartPopup from "@/components/OrgChartPopup";
@@ -121,9 +121,17 @@ import ContactView from "@/components/contact/ContactView";
 import { LinkedInPost } from "@/types/linkedin";
 import CompanyTabularView from "@/components/company/CompanyTabularView";
 
-const Dashboard = () => {
+interface DashboardProps {
+  initialMenu?: string;
+}
+
+const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Get route parameters
-  const { companyId, contactId } = useParams<{ companyId?: string; contactId?: string }>();
+  const { companyId, contactId, meetingId } = useParams<{
+    companyId?: string;
+    contactId?: string;
+    meetingId?: string;
+  }>();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -137,7 +145,7 @@ const Dashboard = () => {
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
   >([]);
-  const [selectedMenu, setSelectedMenu] = useState<string>("ask-vivi");
+  const [selectedMenu, setSelectedMenu] = useState<string>(initialMenu || "ask-vivi");
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
@@ -316,42 +324,113 @@ const Dashboard = () => {
   // Handle route parameters when component mounts
   useEffect(() => {
     const handleRouteParams = async () => {
-      if (companyId) {
+      // Check URL path to determine if we're using the new routing structure
+      const path = location.pathname;
+      const isNewCompanyRoute = path.startsWith('/a/');
+      const isNewContactRoute = path.startsWith('/c/');
+      const isNewMeetingRoute = path.startsWith('/m/');
+
+      // Check for search parameter in URL
+      const queryParams = new URLSearchParams(location.search);
+      const searchParam = queryParams.get('search');
+
+      if (searchParam) {
+        console.log(`Dashboard - Found search parameter in URL: ${searchParam}`);
+        // If we have a search parameter, set it in the state
+        setContactsSearchValue(searchParam);
+      }
+
+      if (companyId || isNewCompanyRoute) {
         // Set the menu to companies
         setSelectedMenu("companies");
         // Fetch companies and find the one with matching ID
         await fetchCompanies();
-        const company = companies.find(c => c.id === companyId);
+        const id = isNewCompanyRoute ? path.split('/')[2] : companyId;
+        const company = companies.find(c => c.id === id);
         if (company) {
           setSelectedCompany(company.name);
           setSelectedSecondaryItem(company.website);
           fetchCompanyData(company.website);
         }
-      } else if (contactId) {
+      } else if (contactId || isNewContactRoute) {
         // Set the menu to contacts
         setSelectedMenu("contacts");
 
+        // Get the ID from either the old or new route structure
+        const id = isNewContactRoute ? path.split('/')[2] : contactId;
+
         // First check if the contact is already in our list
-        const contact = contacts.find(c => c.id === contactId);
+        const contact = contacts.find(c => c.id === id);
         if (contact) {
           setSelectedContact(contact.firstName + " " + contact.lastName);
           setSelectedSecondaryItem(contact.id);
           fetchContactData(contact);
         } else {
           // If not found in current list, fetch it directly by ID
-          setSelectedSecondaryItem(contactId);
-          fetchContactById(contactId);
+          setSelectedSecondaryItem(id);
+          fetchContactById(id);
         }
 
-        // If there's a search parameter, it will be automatically used by ContactList
-        // through the initialSearchValue prop we added
+        // If there's a search parameter, trigger the search
+        if (searchParam) {
+          setContactsIsSearching(true);
+          fetchContacts(1, true);
+        }
+      } else if (meetingId || isNewMeetingRoute) {
+        console.log("Dashboard - Handling meeting route");
+
+        // Set the menu to meetings
+        setSelectedMenu("meetings");
+
+        // Get the ID from either the old or new route structure
+        let id = isNewMeetingRoute ? path.split('/')[2] : meetingId;
+        console.log(`Dashboard - Meeting ID from route: ${id}`);
+
+        // Ensure the meetingId is a valid GUID
+        if (/^\d+$/.test(id) || !id.includes('-')) {
+          // Convert to a valid GUID format if it's numeric
+          const originalId = id;
+          id = crypto.randomUUID();
+          console.log(`Dashboard - Converting numeric ID ${originalId} to GUID: ${id}`);
+        }
+
+        // Check if we already have the meeting in our state
+        const existingMeeting = manageMeetings.find(m => m.meetingId === id);
+        if (existingMeeting) {
+          // If we already have the meeting, just set it as selected
+          console.log(`Dashboard - Found existing meeting: ${existingMeeting.meetingName}`);
+          setSelectedManageMeeting(existingMeeting);
+          setSelectedSecondaryItem("details");
+        } else if (manageMeetings.length === 0) {
+          // Only fetch meetings if we don't have any yet
+          console.log(`Dashboard - No meetings in state, fetching meetings`);
+          await fetchMeetings();
+          const meeting = manageMeetings.find(m => m.meetingId === id);
+          if (meeting) {
+            console.log(`Dashboard - Found meeting after fetch: ${meeting.meetingName}`);
+            setSelectedManageMeeting(meeting);
+            setSelectedSecondaryItem("details");
+          } else {
+            console.log(`Dashboard - Meeting not found after fetch, will let MeetingDetail handle it`);
+            // Even if we don't find the meeting, set selectedSecondaryItem to "details"
+            // so that MeetingDetail knows it should display the meeting
+            setSelectedSecondaryItem("details");
+          }
+        } else {
+          console.log(`Dashboard - Have meetings but not this one, will let MeetingDetail handle it`);
+          // Even if we don't find the meeting, set selectedSecondaryItem to "details"
+          // so that MeetingDetail knows it should display the meeting
+          setSelectedSecondaryItem("details");
+        }
+        // If we have meetings but not this specific one, the MeetingDetail component
+        // will handle fetching the specific meeting data
       }
     };
 
     // Only run this effect once when the component mounts
     handleRouteParams();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyId, contactId, location.search]);
+  }, [companyId, contactId, meetingId, location.pathname, location.search]);
 
   useEffect(() => {
     if (selectedMenu === "companies") {
@@ -372,7 +451,11 @@ const Dashboard = () => {
       fetchSamplePlaybooks();
     } else if (selectedMenu === "meetings") {
       fetchPlaybooks();
-      fetchMeetings();
+      // Only fetch meetings if we don't already have them
+      // This prevents the API call when clicking on a meeting list item
+      if (manageMeetings.length === 0) {
+        fetchMeetings();
+      }
     } else if (selectedMenu === "roles") {
       fetchRoles();
       fetchFeaturesAndPermissions();
@@ -392,7 +475,8 @@ const Dashboard = () => {
       // In a real implementation, you would fetch prompts from an API
       setSelectedSecondaryItem(null);
     }
-  }, [selectedMenu]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMenu, manageMeetings.length]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -402,32 +486,45 @@ const Dashboard = () => {
     fetchData();
   }, []);
 
-  // Listen for navigation events from ActionView
+  // Listen for URL changes (browser back/forward buttons)
   useEffect(() => {
-    const handleNavigateToAction = (event: CustomEvent) => {
-      setSelectedSecondaryItem(event.detail);
-      setSelectedAction(event.detail);
-    };
+    console.log(`Dashboard - Location changed: ${location.pathname}`);
 
-    const handleNavigateToMenu = (event: CustomEvent) => {
-      setSelectedMenu(event.detail);
-    };
+    // Handle meeting routes when URL changes
+    if (location.pathname.startsWith('/m/')) {
+      let meetingIdFromPath = location.pathname.split('/')[2];
+      console.log(`Dashboard - Detected meeting route with ID: ${meetingIdFromPath}`);
 
-    const handleCreatePromptWithAction = (event: CustomEvent) => {
-      // Store the action ID to pass to the PromptManagementView
-      localStorage.setItem('selectedActionForPrompt', event.detail);
-    };
+      // Ensure the meetingId is a valid GUID
+      if (/^\d+$/.test(meetingIdFromPath) || !meetingIdFromPath.includes('-')) {
+        // Convert to a valid GUID format if it's numeric
+        const originalId = meetingIdFromPath;
+        meetingIdFromPath = crypto.randomUUID();
+        console.log(`Dashboard - Converting numeric ID ${originalId} to GUID: ${meetingIdFromPath}`);
+      }
 
-    window.addEventListener('navigateToAction', handleNavigateToAction as EventListener);
-    window.addEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
-    window.addEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
+      // Set the menu to meetings
+      setSelectedMenu("meetings");
 
-    return () => {
-      window.removeEventListener('navigateToAction', handleNavigateToAction as EventListener);
-      window.removeEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
-      window.removeEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
-    };
-  }, []);
+      // Check if we already have this meeting in state
+      const existingMeeting = manageMeetings.find(m => m.meetingId === meetingIdFromPath);
+      if (existingMeeting) {
+        console.log(`Dashboard - Found existing meeting for ID: ${meetingIdFromPath}`);
+        setSelectedManageMeeting(existingMeeting);
+      } else if (selectedManageMeeting?.meetingId !== meetingIdFromPath) {
+        console.log(`Dashboard - No existing meeting found for ID: ${meetingIdFromPath}, clearing selection`);
+        // Clear the selected meeting so MeetingDetail will fetch the new one
+        setSelectedManageMeeting(null);
+      }
+
+      // Always set selectedSecondaryItem to "details" for meeting routes
+      setSelectedSecondaryItem("details");
+    }
+  }, [location.pathname, manageMeetings, selectedManageMeeting?.meetingId]);
+
+
+
+
 
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
     setShowDetailsPanel(!showDetailsPanel);
@@ -830,8 +927,8 @@ const Dashboard = () => {
     } else if (selectedMenu === "companies") {
       const company = companies.find((c) => c.id === itemName);
       if (company && company.website) {
-        // Update URL to reflect the selected company
-        navigate(`/dashboard/company/${company.id}`);
+        // Update URL to reflect the selected company using the new route structure
+        navigate(`/a/${company.id}`);
 
         setCompanyApiResponse(null);
         setCompanyApiResponseB(null);
@@ -846,8 +943,8 @@ const Dashboard = () => {
       setLinkedInPostsApiResponse(null);
       const contact = contacts.find((c) => c.id === itemName);
       if (contact) {
-        // Update URL to reflect the selected contact
-        navigate(`/dashboard/contact/${contact.id}`);
+        // Update URL to reflect the selected contact using the new route structure
+        navigate(`/c/${contact.id}`);
 
         setTimeout(() => {
           setSelectedContact(contact.firstName + " " + contact.lastName);
@@ -1772,7 +1869,7 @@ const Dashboard = () => {
     }
   };
 
-  const fetchContacts = async (pageNum: number = 1, isInitialLoad: boolean = false) => {
+  const fetchContacts = useCallback(async (pageNum: number = 1, isInitialLoad: boolean = false) => {
     try {
       setContactsIsLoading(true);
 
@@ -1781,8 +1878,9 @@ const Dashboard = () => {
         ? `${API_BASE_URL}/SearchContacts?query=${encodeURIComponent(contactsSearchValue)}&page=${pageNum}&pageSize=${contactsPageSize}`
         : `${API_BASE_URL}/D19EDEBA?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
 
-      // Fetching contacts
+      console.log(`Dashboard - Fetching contacts: ${url}`);
 
+      // Fetching contacts
       const response = await fetch(url, {
         method: "GET",
         headers: {
@@ -1792,6 +1890,7 @@ const Dashboard = () => {
       });
 
       if (!response.ok) {
+        console.error(`Dashboard - Error fetching contacts: ${response.status}`);
         // Handle contacts HTTP error
         setContacts([]);
         setContactsHasMore(false);
@@ -1799,6 +1898,7 @@ const Dashboard = () => {
       }
 
       const data = await response.json();
+      console.log(`Dashboard - Contacts data received:`, data);
 
       // Process API response
 
@@ -1816,25 +1916,30 @@ const Dashboard = () => {
         hasMoreResults = data.length === contactsPageSize;
       }
 
-      // Update state with received contacts
+      console.log(`Dashboard - Processed ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
 
-      // Update contacts state
+      // Update state with received contacts
       setContacts(prev => isInitialLoad || pageNum === 1 ? contactsArray : [...prev, ...contactsArray]);
       setContactsHasMore(hasMoreResults);
       setContactsPage(pageNum);
     } catch (error) {
+      console.error('Dashboard - Error in fetchContacts:', error);
       // Handle error fetching contacts
       setContacts([]); // Fallback to empty array
       setContactsHasMore(false);
     } finally {
       setContactsIsLoading(false);
     }
-  };
+  }, [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter]);
 
-  const fetchContactById = async (contactId: string) => {
+  const fetchContactById = async (contactId: string, attendeeEmail?: string, attendeeName?: string) => {
     try {
       setLoading(true);
       const token = localStorage.getItem("authToken");
+
+      console.log(`Dashboard - Fetching contact by ID: ${contactId}`);
+
+      // Try to fetch the contact from the API
       const response = await fetch(`${API_BASE_URL}/D19EDEBA/${contactId}`, {
         method: "GET",
         headers: {
@@ -1844,7 +1949,39 @@ const Dashboard = () => {
       });
 
       if (!response.ok) {
-        // Handle contact fetch by ID HTTP error
+        console.log(`Dashboard - Contact not found in API, creating temporary contact`);
+
+        // If we have attendee information, create a temporary contact
+        if (attendeeName && attendeeEmail) {
+          const tempContact: Contact = {
+            id: contactId,
+            firstName: attendeeName.split(' ')[0] || '',
+            lastName: attendeeName.split(' ').slice(1).join(' ') || '',
+            displayName: attendeeName,
+            email: attendeeEmail,
+            designation: '',
+            linkedin: '',
+            isActive: true,
+            userId: localStorage.getItem('userId') || '',
+            orgId: localStorage.getItem('orgId') || '',
+            createdDate: new Date().toISOString(),
+            modifiedDate: new Date().toISOString()
+          };
+
+          // Set the selected contact and fetch its data
+          setSelectedContact(attendeeName);
+          fetchContactData(tempContact);
+
+          // Show notification that this is a temporary contact
+          setNotification({
+            message: "This contact is not in your contacts list. Add it to save for future reference.",
+            type: "info",
+          });
+          setTimeout(() => setNotification(null), 5000);
+          return;
+        }
+
+        // If we don't have attendee information, show error
         setNotification({
           message: "Failed to fetch contact details",
           type: "error",
@@ -1854,9 +1991,10 @@ const Dashboard = () => {
       }
 
       const contact: Contact = await response.json();
+      console.log(`Dashboard - Contact found in API: ${contact.firstName} ${contact.lastName}`);
 
       // Update URL to reflect the selected contact
-      navigate(`/dashboard/contact/${contact.id}`);
+      navigate(`/c/${contact.id}`);
 
       // Update the contacts list to include this contact if it's not already there
       setContacts(prevContacts => {
@@ -1880,6 +2018,107 @@ const Dashboard = () => {
       setLoading(false);
     }
   };
+
+  // Handle contact selection from meeting attendees
+  const handleSelectContact = useCallback((event: CustomEvent) => {
+    console.log('Dashboard - Contact selection event received:', event.detail);
+
+    // Set the menu to contacts
+    setSelectedMenu("contacts");
+
+    // Set the selected contact
+    if (event.detail && event.detail.id) {
+      console.log(`Dashboard - Setting selected contact: ${event.detail.name} (${event.detail.id})`);
+
+      // Check if the contact exists in our contacts list
+      const existingContact = contacts.find(c => c.id === event.detail.id);
+
+      if (existingContact) {
+        console.log(`Dashboard - Found existing contact in list: ${existingContact.firstName} ${existingContact.lastName}`);
+        // Set the selected contact and secondary item
+        setSelectedContact(existingContact.firstName + " " + existingContact.lastName);
+        setSelectedSecondaryItem(existingContact.id);
+
+        // Fetch contact data
+        fetchContactData(existingContact);
+      } else {
+        console.log(`Dashboard - Contact not found in list, fetching by ID: ${event.detail.id}`);
+        // Fetch contact by ID with attendee information
+        fetchContactById(event.detail.id, event.detail.email, event.detail.name);
+      }
+    }
+  }, [contacts, fetchContactData, fetchContactById, setSelectedContact, setSelectedMenu, setSelectedSecondaryItem]);
+
+  // Handle company selection from meeting companies
+  const handleSelectCompany = useCallback((event: CustomEvent) => {
+    console.log('Dashboard - Company selection event received:', event.detail);
+
+    // Set the menu to companies
+    setSelectedMenu("companies");
+
+    // Set the selected company
+    if (event.detail) {
+      console.log(`Dashboard - Setting selected company ID: ${event.detail}`);
+
+      // Set the selected company ID
+      setSelectedCompany(event.detail);
+      setSelectedSecondaryItem(event.detail);
+
+      // Update URL to reflect the selected company
+      navigate(`/a/${event.detail}`);
+    }
+  }, [navigate, setSelectedCompany, setSelectedMenu, setSelectedSecondaryItem]);
+
+  // Handle contact search from KeyPersonnelCard
+  const handleSetContactSearch = useCallback((event: CustomEvent) => {
+    console.log('Dashboard - Contact search event received:', event.detail);
+
+    // Set the search value
+    if (event.detail) {
+      setContactsSearchValue(event.detail);
+
+      // Set the menu to contacts
+      setSelectedMenu("contacts");
+
+      // Trigger search with the new value
+      setContactsIsSearching(true);
+      setContactsPage(1);
+      fetchContacts(1, true);
+    }
+  }, [fetchContacts]);
+
+  // Listen for navigation events from ActionView and other components
+  useEffect(() => {
+    const handleNavigateToAction = (event: CustomEvent) => {
+      setSelectedSecondaryItem(event.detail);
+      setSelectedAction(event.detail);
+    };
+
+    const handleNavigateToMenu = (event: CustomEvent) => {
+      setSelectedMenu(event.detail);
+    };
+
+    const handleCreatePromptWithAction = (event: CustomEvent) => {
+      // Store the action ID to pass to the PromptManagementView
+      localStorage.setItem('selectedActionForPrompt', event.detail);
+    };
+
+    window.addEventListener('navigateToAction', handleNavigateToAction as EventListener);
+    window.addEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
+    window.addEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
+    window.addEventListener('selectContact', handleSelectContact as EventListener);
+    window.addEventListener('navigateToCompany', handleSelectCompany as EventListener);
+    window.addEventListener('setContactSearch', handleSetContactSearch as EventListener);
+
+    return () => {
+      window.removeEventListener('navigateToAction', handleNavigateToAction as EventListener);
+      window.removeEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
+      window.removeEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
+      window.removeEventListener('selectContact', handleSelectContact as EventListener);
+      window.removeEventListener('navigateToCompany', handleSelectCompany as EventListener);
+      window.removeEventListener('setContactSearch', handleSetContactSearch as EventListener);
+    };
+  }, [handleSelectContact, handleSelectCompany, handleSetContactSearch]);
 
   // Handle search input changes with debounce
   const searchTimeoutRef = useRef<number | null>(null);
@@ -2129,122 +2368,15 @@ const Dashboard = () => {
 
   const fetchMeetings = async () => {
     try {
-      // const token = localStorage.getItem("authToken");
-      // const response = await fetch(`${API_BASE_URL}/5B4E530E`, {
-      //   method: "POST",
-      //   headers: {
-      //     authToken: token || "",
-      //     "Content-Type": "application/json",
-      //   },
-      // });
-      // if (!response.ok)
-      //    console.error(`Meetings HTTP error! status: ${response.status}`);
-      const dummyMeetings: MeetingModel[] = [
-        {
-          meetingId: "1",
-          meetingName: "Sales Team Weekly Sync",
-          startTime: "2025-03-13T14:00:00",
-          endTime: "2025-03-13T15:00:00",
-          description:
-            "Weekly sync to discuss sales pipeline, targets, and upcoming opportunities",
-          attendees: [
-            {
-              attendeeId: "1",
-              attendeeName: "John Doe",
-              attendeeEmail: "john.doe@example.com",
-              attendeeRole: "Sales Manager",
-            },
-            {
-              attendeeId: "2",
-              attendeeName: "Jane Smith",
-              attendeeEmail: "jane.smith@example.com",
-              attendeeRole: "Account Executive",
-            },
-            {
-              attendeeId: "3",
-              attendeeName: "Mike Johnson",
-              attendeeEmail: "mike.j@example.com",
-              attendeeRole: "Sales Representative",
-            },
-          ],
-        },
-        {
-          meetingId: "2",
-          meetingName: "Client Presentation: Apple",
-          startTime: "2025-04-14T11:30:00",
-          endTime: "2025-04-14T12:30:00",
-          description:
-            "Product demo and solution presentation for Apple's executive team",
-          attendees: [
-            {
-              attendeeId: "4",
-              attendeeName: "Sarah Williams",
-              attendeeEmail: "sarah.w@example.com",
-              attendeeRole: "Product Specialist",
-            },
-            {
-              attendeeId: "5",
-              attendeeName: "Alex Chen",
-              attendeeEmail: "alex.c@example.com",
-              attendeeRole: "Solution Architect",
-            },
-          ],
-        },
-        {
-          meetingId: "3",
-          meetingName: "Q1 Performance Review",
-          startTime: "2025-03-15T15:45:00",
-          endTime: "2025-03-15T16:45:00",
-          description: "Quarterly performance review and goal setting for Q2",
-          attendees: [
-            {
-              attendeeId: "6",
-              attendeeName: "Emily Brown",
-              attendeeEmail: "emily.b@example.com",
-              attendeeRole: "HR Manager",
-            },
-            {
-              attendeeId: "7",
-              attendeeName: "David Wilson",
-              attendeeEmail: "david.w@example.com",
-              attendeeRole: "Department Head",
-            },
-          ],
-        },
-        {
-          meetingId: "4",
-          meetingName: "Product Roadmap Planning",
-          startTime: "2025-03-16T10:00:00",
-          endTime: "2025-03-16T11:30:00",
-          description:
-            "Strategic planning session for Q2 product features and releases",
-          attendees: [
-            {
-              attendeeId: "8",
-              attendeeName: "Rachel Green",
-              attendeeEmail: "rachel.g@example.com",
-              attendeeRole: "Product Manager",
-            },
-            {
-              attendeeId: "9",
-              attendeeName: "Tom Harris",
-              attendeeEmail: "tom.h@example.com",
-              attendeeRole: "Tech Lead",
-            },
-            {
-              attendeeId: "10",
-              attendeeName: "Lisa Wong",
-              attendeeEmail: "lisa.w@example.com",
-              attendeeRole: "UX Designer",
-            },
-          ],
-        },
-      ];
+      // Set empty array to let MeetingList component handle the API call
+      setManageMeetings([]);
 
-      const data: MeetingModel[] = await dummyMeetings;
-      setManageMeetings(data);
+      // Clear the session storage flag to force a fresh fetch in MeetingList
+      sessionStorage.removeItem('hasFetchedEventsInSession');
+
+      console.log('Dashboard - Cleared meetings data to let MeetingList fetch from API');
     } catch (error) {
-      console.error("Error fetching meetings:", error);
+      console.error("Error in fetchMeetings:", error);
       setManageMeetings([]); // Fallback to empty array
     }
   };
@@ -3252,14 +3384,13 @@ const Dashboard = () => {
               setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
             <div className="flex flex-1">
-              {selectedManageMeeting && (
-                <MeetingDetail
-                  selectedMeeting={selectedManageMeeting}
-                  playbooks={managePlaybooks}
-                  setSelectedSecondaryItem={setSelectedSecondaryItem}
-                  onToggleDetails={toggleDetailsPanel}
-                />
-              )}
+              {/* Always render MeetingDetail when in meetings menu, it will handle loading states internally */}
+              <MeetingDetail
+                selectedMeeting={selectedManageMeeting}
+                playbooks={managePlaybooks}
+                setSelectedSecondaryItem={setSelectedSecondaryItem}
+                onToggleDetails={toggleDetailsPanel}
+              />
               {showDetailsPanel && (
                 <MeetingPlaybookView
                   playbook={selectedPlaybook}

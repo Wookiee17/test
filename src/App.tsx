@@ -45,6 +45,8 @@ const App = () => {
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/auth/login" element={<Login />} />
               <Route path="/auth/verify" element={<Verify />} />
+
+              {/* Original dashboard routes */}
               <Route path="/dashboard" element={
                 <AuthWrapper>
                   <Dashboard />
@@ -60,6 +62,44 @@ const App = () => {
                   <Dashboard />
                 </AuthWrapper>
               } />
+
+              {/* New simplified routes */}
+              <Route path="/ask-vivi" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="ask-vivi" />
+                </AuthWrapper>
+              } />
+              <Route path="/c" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="contacts" />
+                </AuthWrapper>
+              } />
+              <Route path="/c/:contactId" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="contacts" />
+                </AuthWrapper>
+              } />
+              <Route path="/a" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="companies" />
+                </AuthWrapper>
+              } />
+              <Route path="/a/:companyId" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="companies" />
+                </AuthWrapper>
+              } />
+              <Route path="/m" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="meetings" />
+                </AuthWrapper>
+              } />
+              <Route path="/m/:meetingId" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="meetings" />
+                </AuthWrapper>
+              } />
+
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
