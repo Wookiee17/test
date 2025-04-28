@@ -12,6 +12,8 @@ import ContactLocationsCard from "./cards/ContactLocationsCard";
 import ContactPersonalityCard from "./cards/ContactPersonalityCard";
 import ContactCommunicationCard from "./cards/ContactCommunicationCard";
 import ContactInteractionTipsCard from "./cards/ContactInteractionTipsCard";
+import ContactInterestsCard from "./cards/ContactInterestsCard";
+import ContactFollowUpActionsCard from "./cards/ContactFollowUpActionsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { LinkedInPost } from "@/types/linkedin";
@@ -42,19 +44,31 @@ export default function ContactView({
     // Log all relevant state changes
     console.log("ContactView State:", {
       selectedItemName,
-      contactData,
+      contactData: contactData || 'No contact data',
       loading,
       hasData: contactData?.data !== undefined
     });
-console.log(contactApiResponseKeyPersonnel);
+    
+    // Add null check before logging
+    if (contactApiResponseKeyPersonnel) {
+      console.log("Key Personnel:", contactApiResponseKeyPersonnel);
+    } else {
+      console.log("Key Personnel: Not available");
+    }
+    
     // Only show loading when we have a selected contact and data is being fetched
     const shouldShowLoading = selectedItemName !== null && contactData === undefined;
     console.log("Setting loading to:", shouldShowLoading);
     setLoading(shouldShowLoading);
-  }, [contactData, selectedItemName, loading]);
+  }, [contactData, selectedItemName, loading, contactApiResponseKeyPersonnel]);
 
+  // Add null check before accessing data
   const keyPersonnelData = contactApiResponseKeyPersonnel?.data;
-  console.log(keyPersonnelData);
+  if (keyPersonnelData) {
+    console.log("Key Personnel Data:", keyPersonnelData);
+  } else {
+    console.log("Key Personnel Data: Not available");
+  }
 
   // Show 'Select a contact' message when no contact is selected
   if (!selectedItemName) {
@@ -148,7 +162,9 @@ console.log(contactApiResponseKeyPersonnel);
             {personalityInsightsData && [
               <ContactPersonalityCard key="personality" data={personalityInsightsData} />,
               <ContactCommunicationCard key="communication" data={personalityInsightsData} />,
-              <ContactInteractionTipsCard key="interaction" data={personalityInsightsData} />
+              <ContactInteractionTipsCard key="interaction" data={personalityInsightsData} />,
+              <ContactInterestsCard key="interests" data={personalityInsightsData} />,
+              <ContactFollowUpActionsCard key="follow-up-actions" data={personalityInsightsData} />
             ].filter(Boolean)}
             {/* Key Personnel */}
             {keyPersonnelData?.personnel && (
