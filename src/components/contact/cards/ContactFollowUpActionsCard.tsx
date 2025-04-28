@@ -1,0 +1,23 @@
+import { PersonalityInsightsApiResponse } from "@/types";
+
+interface ContactFollowUpActionsCardProps {
+  data: PersonalityInsightsApiResponse["data"];
+}
+
+export default function ContactFollowUpActionsCard({ data }: ContactFollowUpActionsCardProps) {
+  if (!data.follow_up_actions || Object.keys(data.follow_up_actions).length === 0) return null;
+  
+  return (
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Follow-up Actions</h2>
+      <div className="space-y-4">
+        {Object.entries(data.follow_up_actions).map(([title, description], index) => (
+          <div key={index} className="mb-3">
+            <h3 className="text-sm font-medium mb-1 text-teams-primary">{title}</h3>
+            <p className="text-sm text-teams-foreground">{description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

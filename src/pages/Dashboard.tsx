@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import AppHeader from "@/components/AppHeader";
 import OrgChartPopup from "@/components/OrgChartPopup";
@@ -116,7 +116,7 @@ import IntegrationList from "@/components/integrations/IntegrationList";
 import ApiToken from "@/components/integrations/ApiToken";
 import { Provider, LinkedInPostsResponse } from "@/types";
 import UploadForm from "@/components/integrations/UploadForm";
-import ContactList from "@/components/contact/ContactList";
+import ContactListSimple from "@/components/contact/ContactListSimple";
 import ContactView from "@/components/contact/ContactView";
 import { LinkedInPost } from "@/types/linkedin";
 import CompanyTabularView from "@/components/company/CompanyTabularView";
@@ -173,6 +173,13 @@ const Dashboard = () => {
   const [customers, setCustomers] = useState<GetCustomerModel[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [contactsPage, setContactsPage] = useState(1);
+  const [contactsPageSize] = useState(10);
+  const [contactsHasMore, setContactsHasMore] = useState(true);
+  const [contactsIsLoading, setContactsIsLoading] = useState(false);
+  const [contactsFilter, setContactsFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
+  const [contactsSearchValue, setContactsSearchValue] = useState("");
+  const [contactsIsSearching, setContactsIsSearching] = useState(false);
   const [knowledgeGroups, setKnowledgeGroups] = useState<
     KnowledgeGroupQuestionModel[]
   >([]);
@@ -316,17 +323,22 @@ const Dashboard = () => {
       } else if (contactId) {
         // Set the menu to contacts
         setSelectedMenu("contacts");
-        // Fetch contacts and find the one with matching ID
-        await fetchContacts();
+
+        // First check if the contact is already in our list
         const contact = contacts.find(c => c.id === contactId);
         if (contact) {
           setSelectedContact(contact.firstName + " " + contact.lastName);
           setSelectedSecondaryItem(contact.id);
           fetchContactData(contact);
-
-          // If there's a search parameter, it will be automatically used by ContactList
-          // through the initialSearchValue prop we added
+        } else {
+          // If not found in current list, fetch it directly by ID
+          console.log("Contact not found in current list during route handling, fetching by ID:", contactId);
+          setSelectedSecondaryItem(contactId);
+          fetchContactById(contactId);
         }
+
+        // If there's a search parameter, it will be automatically used by ContactList
+        // through the initialSearchValue prop we added
       }
     };
 
@@ -549,7 +561,7 @@ const Dashboard = () => {
             "oauth-window",
             `width=${width},height=${height},left=${left},top=${top}`
           );
-          
+
           // Set up an interval to check if the window was closed
           if (oauthWindow) {
             const checkWindowClosed = setInterval(() => {
@@ -611,7 +623,7 @@ const Dashboard = () => {
           "oauth-window",
           `width=${width},height=${height},left=${left},top=${top}`
         );
-        
+
         // Set up an interval to check if the window was closed
         if (oauthWindow) {
           const checkWindowClosed = setInterval(() => {
@@ -653,7 +665,7 @@ const Dashboard = () => {
         );
       }
       setSelectedProvider(null);
-      
+
       // Refresh integrations after successful file upload
       fetchIntegrations();
     } catch (error) {
@@ -837,6 +849,10 @@ const Dashboard = () => {
           setSelectedContact(contact.firstName + " " + contact.lastName);
           fetchContactData(contact);
         }, 0);
+      } else if (itemName) {
+        // Contact not found in current list, fetch it by ID
+        console.log("Contact not found in current list, fetching by ID:", itemName);
+        fetchContactById(itemName);
       }
     }
   };
@@ -1738,26 +1754,172 @@ console.log("tickerSymbol", tickerSymbol);
     }
   };
 
-  const fetchContacts = async () => {
+  const fetchContacts = async (pageNum: number = 1, isInitialLoad: boolean = false) => {
     try {
+      setContactsIsLoading(true);
+
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/D19EDEBA?page=1&pageSize=10`, {
+      const url = contactsIsSearching && contactsSearchValue.trim()
+        ? `${API_BASE_URL}/SearchContacts?query=${encodeURIComponent(contactsSearchValue)}&page=${pageNum}&pageSize=${contactsPageSize}`
+        : `${API_BASE_URL}/D19EDEBA?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+
+      console.log(`Fetching contacts: ${url}`);
+
+      const response = await fetch(url, {
         method: "GET",
         headers: {
           authToken: token || "",
           "Content-Type": "application/json",
         },
       });
+
       if (!response.ok) {
         console.error(`Contacts HTTP error! status: ${response.status}`);
         setContacts([]);
+        setContactsHasMore(false);
+        return;
       }
-      const data: Contact[] = await response.json();
-      setContacts(data);
+
+      const data = await response.json();
+
+      // Debug log the API response
+      console.log("API Response:", JSON.stringify(data));
+
+      // Handle different response formats
+      let contactsArray: Contact[] = [];
+      let hasMoreResults = false;
+
+      if (contactsIsSearching) {
+        // Search API response format
+        contactsArray = Array.isArray(data) ? data : data.contacts || [];
+        hasMoreResults = Array.isArray(data) ? contactsArray.length === contactsPageSize : (data.hasMore || false);
+      } else {
+        // Regular contacts API response format - direct array in this API
+        contactsArray = data;
+        hasMoreResults = data.length === contactsPageSize;
+      }
+
+      console.log(`Received ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
+
+      // Update contacts state
+      setContacts(prev => isInitialLoad || pageNum === 1 ? contactsArray : [...prev, ...contactsArray]);
+      setContactsHasMore(hasMoreResults);
+      setContactsPage(pageNum);
     } catch (error) {
       console.error("Error fetching contacts:", error);
       setContacts([]); // Fallback to empty array
+      setContactsHasMore(false);
+    } finally {
+      setContactsIsLoading(false);
     }
+  };
+
+  const fetchContactById = async (contactId: string) => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/D19EDEBA/${contactId}`, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        console.error(`Contact fetch by ID HTTP error! status: ${response.status}`);
+        setNotification({
+          message: "Failed to fetch contact details",
+          type: "error",
+        });
+        setTimeout(() => setNotification(null), 3000);
+        return;
+      }
+
+      const contact: Contact = await response.json();
+
+      // Update URL to reflect the selected contact
+      navigate(`/dashboard/contact/${contact.id}`);
+
+      // Update the contacts list to include this contact if it's not already there
+      setContacts(prevContacts => {
+        if (!prevContacts.some(c => c.id === contact.id)) {
+          return [...prevContacts, contact];
+        }
+        return prevContacts;
+      });
+
+      // Set the selected contact and fetch its data
+      setSelectedContact(contact.firstName + " " + contact.lastName);
+      fetchContactData(contact);
+    } catch (error) {
+      console.error("Error fetching contact by ID:", error);
+      setNotification({
+        message: `Failed to fetch contact: ${error instanceof Error ? error.message : "Unknown error"}`,
+        type: "error",
+      });
+      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle search input changes with debounce
+  const searchTimeoutRef = useRef<number | null>(null);
+
+  const handleContactSearchChange = (value: string) => {
+    setContactsSearchValue(value);
+
+    // Clear any existing timeout
+    if (searchTimeoutRef.current) {
+      window.clearTimeout(searchTimeoutRef.current);
+    }
+
+    // If search is cleared, reset to normal fetch mode
+    if (!value.trim()) {
+      console.log('Search cleared, resetting to full contact list with page 1');
+
+      // Reset all search-related state
+      setContactsIsSearching(false);
+      setContactsPage(1);
+      setContactsHasMore(true);
+
+      // Fetch contacts with page 1
+      fetchContacts(1, true);
+      return;
+    }
+
+    // Set a new timeout for the search
+    searchTimeoutRef.current = window.setTimeout(() => {
+      console.log('Search timeout triggered, searching with page 1');
+      setContactsIsSearching(true);
+      setContactsPage(1);
+      fetchContacts(1, true);
+    }, 500); // 500ms debounce
+  };
+
+  // Clear search
+  const clearContactSearch = () => {
+    console.log('Clear search button clicked, resetting to page 1');
+
+    // Reset search value
+    setContactsSearchValue('');
+
+    // Reset all search-related state
+    setContactsIsSearching(false);
+    setContactsPage(1);
+    setContactsHasMore(true);
+
+    // Fetch contacts with page 1
+    fetchContacts(1, true);
+  };
+
+  // Load more contacts
+  const loadMoreContacts = () => {
+    if (!contactsHasMore || contactsIsLoading) return;
+
+    console.log('Loading more contacts, page:', contactsPage + 1);
+    fetchContacts(contactsPage + 1, false);
   };
 
   const fetchActions = async () => {
@@ -2642,7 +2804,7 @@ console.log("tickerSymbol", tickerSymbol);
           </>
         ) : selectedMenu === "contacts" ? (
           <>
-            <ContactList
+            <ContactListSimple
               contacts={contacts}
               selectedSecondaryItem={selectedSecondaryItem}
               selectedContact={selectedContact}
@@ -2650,6 +2812,13 @@ console.log("tickerSymbol", tickerSymbol);
               refreshContacts={fetchContacts}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
               initialSearchValue={searchParam || ""}
+              searchValue={contactsSearchValue}
+              onSearchChange={handleContactSearchChange}
+              onClearSearch={clearContactSearch}
+              isLoading={contactsIsLoading}
+              hasMore={contactsHasMore}
+              onLoadMore={loadMoreContacts}
+              isSearching={contactsIsSearching}
             />
             <ContactView
               onToggleDetails={toggleContactDetailsPanel}

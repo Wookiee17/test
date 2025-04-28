@@ -53,8 +53,9 @@ export interface PersonalityInsightsResponse {
     what_to_say: string[];
     what_to_avoid: string[];
     personality_types: string[];
+    interests?: string;
+    follow_up_actions?: Record<string, string>;
 }
-
 
 export interface ContactApiResponse {
   status_code: number;
@@ -823,7 +824,6 @@ export interface News {
   citations: string[];
 }
 
-
 export interface Competitor {
   competitor_name: string;
   products: string[];
@@ -1098,7 +1098,6 @@ export interface CompanyApiResponseSetF {
     influencers: Array<{
       name: string;
       role: string;
-      
       influence: string;
       citations: string[];
     }>;
