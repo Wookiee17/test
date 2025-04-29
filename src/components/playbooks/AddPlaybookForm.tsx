@@ -29,11 +29,11 @@ export function AddPlaybookForm({
       );
       if (template) {
         const newHeadings: PlaybookHeadingModel[] =
-          template.sampleHeadingModels.map((h) => ({
+          template.sampleHeadingModels.map((h, index) => ({
             id: crypto.randomUUID(),
             name: h.headingName,
             isActive: true,
-            showSequence: 0,
+            showSequence: index + 1, // Set sequential number starting from 1
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             questions: h.sampleQuestionModels.map((q) => ({
@@ -45,6 +45,7 @@ export function AddPlaybookForm({
               showSequence: q.showSequence,
               answer: "",
               isAnswerFound: false,
+              isQuestionAsked: false,
             })),
           }));
         setHeadings(newHeadings);
@@ -83,6 +84,7 @@ export function AddPlaybookForm({
                 isActive: true,
                 showSequence: heading.questions.length + 1,
                 answer: "",
+                isQuestionAsked: false,
                 isAnswerFound: false,
               },
             ],

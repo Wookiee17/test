@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { PlaybookModel } from "@/types";
 import { X, Save, Pencil, Plus } from "lucide-react";
 
@@ -19,27 +19,67 @@ export function PlaybookDetailView({
 }: PlaybookDetailViewProps) {
   const [editedPlaybook, setEditedPlaybook] = useState<PlaybookModel>({ ...selectedPlaybook, headings: selectedPlaybook?.headings || [] });
   const [isSaving, setIsSaving] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setEditedPlaybook({ ...selectedPlaybook, headings: selectedPlaybook?.headings || [] });
   }, [selectedPlaybook]);
 
+  // Effect to scroll to bottom when headings are added
+  useEffect(() => {
+    // Only scroll if we're in edit mode and headings exist
+    if (isEditing && editedPlaybook?.headings?.length > 0) {
+      scrollToBottom();
+    }
+  }, [isEditing, editedPlaybook?.headings?.length]);
+
+  const scrollToBottom = () => {
+    // First attempt immediate scroll
+    if (contentRef.current) {
+      contentRef.current.scrollTop = contentRef.current.scrollHeight;
+    }
+    
+    // Then try with a short delay
+    setTimeout(() => {
+      if (contentRef.current) {
+        contentRef.current.scrollTop = contentRef.current.scrollHeight;
+      }
+    }, 100);
+    
+    // Finally try with a longer delay to ensure DOM has updated
+    setTimeout(() => {
+      if (contentRef.current) {
+        contentRef.current.scrollTo({
+          top: contentRef.current.scrollHeight,
+          behavior: 'smooth'
+        });
+      }
+    }, 300);
+  };
+
   const addHeading = () => {
-    setEditedPlaybook(prev => ({
-      ...prev,
-      headings: [
-        ...(prev?.headings || []),
-        {
-          id: crypto.randomUUID(),
-          name: "",
-          isActive: true,
-          showSequence: (prev?.headings?.length || 0) + 1,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          questions: []
-        }
-      ]
-    }));
+    setEditedPlaybook(prev => {
+      const newHeadingSequence = (prev?.headings?.length || 0) + 1;
+      return {
+        ...prev,
+        headings: [
+          ...(prev?.headings || []),
+          {
+            id: crypto.randomUUID(),
+            name: "",
+            isActive: true,
+            showSequence: newHeadingSequence,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            questions: []
+          }
+        ]
+      };
+    });
+    
+    // Scroll to bottom after adding a heading
+    scrollToBottom();
   };
 
   const addQuestion = (headingId: string) => {
@@ -59,6 +99,7 @@ export function PlaybookDetailView({
                 isActive: true,
                 showSequence: h.questions.length + 1,
                 answer: "",
+                isQuestionAsked: false,
                 isAnswerFound: false
               }
             ]
@@ -148,7 +189,7 @@ export function PlaybookDetailView({
   };
 
   return (
-    <div className="flex-1 h-full bg-teams overflow-hidden flex flex-col">
+    <div ref={containerRef} className="flex-1 h-full bg-teams overflow-y-auto flex flex-col">
       <div className="flex justify-between items-center p-4 border-b border-teams-divider">
         <div>
           <h2 className="text-xl font-semibold">
@@ -205,7 +246,7 @@ export function PlaybookDetailView({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+      <div ref={contentRef} className="flex-1 overflow-y-auto p-6 space-y-6">
         {((isEditing ? editedPlaybook : selectedPlaybook)?.headings || []).map((heading, index) => (
           <div key={heading.id} className="bg-teams rounded-lg border border-teams-divider">
             <div className="p-4 border-b border-teams-divider bg-teams-hover">
