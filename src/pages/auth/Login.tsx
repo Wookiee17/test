@@ -238,27 +238,29 @@ export function Login() {
           </div>
 
           <div className="flex justify-center">
-            <div className="w-full">
-              <GoogleLogin
-                onSuccess={handleGoogleLogin}
-                onError={() => {
-                  console.error("Google Login Failed");
-                  toast({
-                    variant: "destructive",
-                    title: "Authentication Error",
-                    description:
-                      "Google authentication failed. Please try again.",
-                  });
-                }}
-                useOneTap={false}
-                theme="outline"
-                size="large"
-                text="continue_with"
-                shape="rectangular"
-                width="100%"
-                context="signin"
-                ux_mode="popup"
-              />
+            <div className="w-full flex justify-center items-center">
+              <div style={{ width: '100%', maxWidth: '320px', margin: '0 auto' }}>
+                <GoogleLogin
+                  onSuccess={handleGoogleLogin}
+                  onError={() => {
+                    console.error("Google Login Failed");
+                    toast({
+                      variant: "destructive",
+                      title: "Authentication Error",
+                      description:
+                        "Google authentication failed. Please try again.",
+                    });
+                  }}
+                  useOneTap={false}
+                  theme="outline"
+                  size="large"
+                  text="continue_with"
+                  shape="rectangular"
+                  width="100%"
+                  context="signin"
+                  ux_mode="popup"
+                />
+              </div>
             </div>
           </div>
         </div>
