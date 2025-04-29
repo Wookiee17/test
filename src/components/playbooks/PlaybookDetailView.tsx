@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { PlaybookModel } from "@/types";
-import { X, Save, Pencil, Plus } from "lucide-react";
+import { X, Save, Pencil, Plus, Loader2 } from "lucide-react";
 
 interface PlaybookDetailViewProps {
   selectedPlaybook: PlaybookModel;
@@ -229,10 +229,14 @@ export function PlaybookDetailView({
               </button>
               <button
                 onClick={handleSave}
-                className="p-2 rounded-md bg-teams-hover teams-transition"
+                className="p-2 rounded-md bg-teams-hover teams-transition flex items-center gap-1"
                 disabled={isSaving}
               >
-                <Save className="w-5 h-5 text-teams-icon-hover" />
+                {isSaving ? (
+                  <Loader2 className="w-5 h-5 animate-spin text-teams-icon-hover" />
+                ) : (
+                  <Save className="w-5 h-5 text-teams-icon-hover" />
+                )}
               </button>
             </>
           ) : (
