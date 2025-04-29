@@ -274,6 +274,21 @@ export function MeetingDetail({
     if (selectedPlaybook) {
       if (!isRecording) {
         try {
+          // If playbook panel is not open, open it when starting listening
+          if (!showPlaybookPanel) {
+            setShowPlaybookPanel(true);
+            
+            // Save the panel state to localStorage
+            const id = selectedMeeting?.meetingId || meetingId;
+            if (id) {
+              localStorage.setItem(`playbook_panel_${id}`, 'true');
+            }
+          }
+          
+          // Reset battle card data in localStorage before starting recording
+          // This ensures the MeetingPlaybookView will start with fresh battle card data
+          localStorage.removeItem("battleCardData");
+          
           setIsRecording(true);
           const response = await fetch(
             `${API_BASE_URL}/36946D9B?playbookId=${selectedPlaybook.id}`,
@@ -317,6 +332,13 @@ export function MeetingDetail({
           link.href = url;
           link.click();
           setIsRecording(false);
+          
+          // When stopping, we don't close the playbook panel
+          // Just update the recording state in localStorage
+          const id = selectedMeeting?.meetingId || meetingId;
+          if (id) {
+            localStorage.setItem(`recording_${id}`, 'false');
+          }
         } catch (e) {
           console.error("Error stopping recording:", e);
         }
