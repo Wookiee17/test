@@ -605,10 +605,19 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
     // Check if recording state changed from false to true
     if (isRecording && prevIsRecordingRef.current === false) {
       console.log("Recording started (false->true), refreshing playbook data");
+      // Reset battle card data when recording starts
+      setBattleCards([]);
+      setExpandedBattleCards({});
+      setIsBattleCardExpanded(false);
       refreshPlaybookData();
     } else if (isRecording && prevIsRecordingRef.current === null) {
       // Special case for initial mount when recording is already true
       console.log("Initial recording state is true, refreshing playbook data");
+      
+      // Reset battle card data on initial recording
+      setBattleCards([]);
+      setExpandedBattleCards({});
+      setIsBattleCardExpanded(false);
       
       // Delay the API call slightly to ensure currentPlaybook is properly initialized
       setTimeout(() => {
