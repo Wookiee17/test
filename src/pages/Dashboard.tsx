@@ -185,10 +185,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesPage, setCompaniesPage] = useState(1);
   const [companiesPageSize] = useState(10);
   const [companiesHasMore, setCompaniesHasMore] = useState(true);
-  const [companiesIsLoading, setCompaniesIsLoading] = useState(false);
   const [companiesFilter, setCompaniesFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
   const [companiesSearchValue, setCompaniesSearchValue] = useState("");
   const [companiesIsSearching, setCompaniesIsSearching] = useState(false);
+  const [companiesIsLoading, setCompaniesIsLoading] = useState(false);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsPage, setContactsPage] = useState(1);
   const [contactsPageSize] = useState(10);
@@ -1823,7 +1823,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       const token = localStorage.getItem("authToken");
       const url = companiesIsSearching && companiesSearchValue.trim()
-        ? `${API_BASE_URL}/SearchCompanies?query=${encodeURIComponent(companiesSearchValue)}&page=${pageNum}&pageSize=${companiesPageSize}`
+        ? `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(companiesSearchValue)}&page=${pageNum}&pageSize=${companiesPageSize}`
         : `${API_BASE_URL}/9067620A?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
       // Fetching companies
@@ -1881,8 +1881,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setContactsIsLoading(true);
 
       const token = localStorage.getItem("authToken");
-      // Check both state and search value to determine which API to call
-      const isSearchActive = contactsIsSearching && contactsSearchValue.trim() !== '';
+      
+      // Check if search is active - only use contactsIsSearching state to determine API
+      const isSearchActive = contactsIsSearching;
       const url = isSearchActive
         ? `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactsSearchValue)}&page=${pageNum}&pageSize=${contactsPageSize}`
         : `${API_BASE_URL}/D19EDEBA?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
@@ -1917,13 +1918,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       let hasMoreResults = false;
 
       if (isSearchActive) {
-        // Search API response format
-        contactsArray = Array.isArray(data) ? data : data.contacts || [];
-        hasMoreResults = Array.isArray(data) ? contactsArray.length === contactsPageSize : (data.hasMore || false);
+        // Search API response format - ensure we handle all possible response formats
+        if (Array.isArray(data)) {
+          contactsArray = data;
+          hasMoreResults = data.length === contactsPageSize;
+        } else if (data.contacts && Array.isArray(data.contacts)) {
+          contactsArray = data.contacts;
+          hasMoreResults = data.hasMore || contactsArray.length === contactsPageSize;
+        } else {
+          console.error('Dashboard - Unexpected search response format:', data);
+        }
       } else {
         // Regular contacts API response format - direct array in this API
-        contactsArray = data;
-        hasMoreResults = data.length === contactsPageSize;
+        contactsArray = Array.isArray(data) ? data : [];
+        hasMoreResults = contactsArray.length === contactsPageSize;
       }
 
       console.log(`Dashboard - Processed ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
@@ -2134,17 +2142,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const searchTimeoutRef = useRef<number | null>(null);
 
   const handleContactSearchChange = (value: string) => {
-    setContactsSearchValue(value);
-
     // Clear any existing timeout
     if (searchTimeoutRef.current) {
       window.clearTimeout(searchTimeoutRef.current);
     }
 
+    // Update the search value
+    setContactsSearchValue(value);
+
     // If search is cleared, reset to normal fetch mode
     if (!value.trim()) {
-      // Reset to full contact list
-
       // Reset all search-related state
       setContactsIsSearching(false);
       setContactsPage(1);
@@ -2155,40 +2162,128 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       return;
     }
 
-    // Set a new timeout for the search
+    // Set a debounce for search
     searchTimeoutRef.current = window.setTimeout(() => {
-      console.log(`Dashboard - Searching for contacts with query: ${value}`);
+      console.log(`Dashboard - Searching contacts with query: ${value}`);
       
-      // First update the searching state
+      // First update the searching state - do this BEFORE calling fetchContacts
       setContactsIsSearching(true);
       
-      // Make sure we're in search mode before making the API call
+      // Reset page to 1 for new search
       setContactsPage(1);
       
-      // Use a small delay to ensure state updates are processed
-      setTimeout(() => {
-        // Double check we're still in search mode with the same query
-        if (value.trim()) {
-          fetchContacts(1, true);
+      // Use direct fetch instead of setTimeout to avoid race conditions
+      // Only call the search API with the current search value
+      const token = localStorage.getItem("authToken");
+      const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(value)}&page=1&pageSize=${contactsPageSize}`;
+      
+      console.log(`Dashboard - Searching contacts directly: ${url}`);
+      
+      setContactsIsLoading(true);
+      
+      fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`Error searching contacts: ${response.status}`);
         }
-      }, 10);
+        return response.json();
+      })
+      .then(data => {
+        console.log(`Dashboard - Search results received:`, data);
+        
+        // Process search API response
+        let contactsArray: Contact[] = [];
+        let hasMoreResults = false;
+        
+        if (Array.isArray(data)) {
+          contactsArray = data;
+          hasMoreResults = data.length === contactsPageSize;
+        } else if (data.contacts && Array.isArray(data.contacts)) {
+          contactsArray = data.contacts;
+          hasMoreResults = data.hasMore || contactsArray.length === contactsPageSize;
+        } else {
+          console.error('Dashboard - Unexpected search response format:', data);
+        }
+        
+        // Replace contacts completely, don't append
+        setContacts(contactsArray);
+        setContactsHasMore(hasMoreResults);
+      })
+      .catch(error => {
+        console.error('Dashboard - Error searching contacts:', error);
+        setContacts([]);
+        setContactsHasMore(false);
+      })
+      .finally(() => {
+        setContactsIsLoading(false);
+      });
     }, 500); // 500ms debounce
   };
 
   // Clear search
   const clearContactSearch = () => {
-    // Clear search and reset to page 1
+    // Clear any existing timeout
+    if (searchTimeoutRef.current) {
+      window.clearTimeout(searchTimeoutRef.current);
+    }
 
-    // Reset search value
-    setContactsSearchValue('');
-
-    // Reset all search-related state
+    // First reset search-related state
     setContactsIsSearching(false);
+    
+    // Force page to 1 explicitly
     setContactsPage(1);
     setContactsHasMore(true);
+    
+    // Then reset search value
+    setContactsSearchValue('');
 
-    // Fetch contacts with page 1
-    fetchContacts(1, true);
+    // Use direct fetch instead of setTimeout to avoid race conditions
+    // Only call the regular API, not the search API
+    const token = localStorage.getItem("authToken");
+    const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+    
+    console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
+    
+    setContactsIsLoading(true);
+    
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Error fetching contacts: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log(`Dashboard - Contacts data received after clearing search:`, data);
+      
+      // Process regular contacts API response
+      const contactsArray = Array.isArray(data) ? data : [];
+      const hasMoreResults = contactsArray.length === contactsPageSize;
+      
+      // Replace contacts completely, don't append
+      setContacts(contactsArray);
+      setContactsHasMore(hasMoreResults);
+    })
+    .catch(error => {
+      console.error('Dashboard - Error clearing search:', error);
+      setContacts([]);
+      setContactsHasMore(false);
+    })
+    .finally(() => {
+      setContactsIsLoading(false);
+    });
   };
 
   // Load more contacts
@@ -2196,7 +2291,73 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     if (!contactsHasMore || contactsIsLoading) return;
 
     // Load more contacts from next page
-    fetchContacts(contactsPage + 1, false);
+    const nextPage = contactsPage + 1;
+    console.log(`Dashboard - Loading more contacts, page ${nextPage}`);
+    
+    // Set the next page
+    setContactsPage(nextPage);
+    
+    // Use direct fetch to load more contacts
+    const token = localStorage.getItem("authToken");
+    const isSearchActive = contactsIsSearching;
+    const url = isSearchActive
+      ? `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactsSearchValue)}&page=${nextPage}&pageSize=${contactsPageSize}`
+      : `${API_BASE_URL}/D19EDEBA?page=${nextPage}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+    
+    console.log(`Dashboard - Loading more contacts: ${url}`);
+    
+    setContactsIsLoading(true);
+    
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Error loading more contacts: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log(`Dashboard - Additional contacts data received:`, data);
+      
+      // Process API response
+      let contactsArray: Contact[] = [];
+      let hasMoreResults = false;
+      
+      if (isSearchActive) {
+        // Search API response format
+        if (Array.isArray(data)) {
+          contactsArray = data;
+          hasMoreResults = data.length === contactsPageSize;
+        } else if (data.contacts && Array.isArray(data.contacts)) {
+          contactsArray = data.contacts;
+          hasMoreResults = data.hasMore || contactsArray.length === contactsPageSize;
+        } else {
+          console.error('Dashboard - Unexpected search response format:', data);
+        }
+      } else {
+        // Regular contacts API response format
+        contactsArray = Array.isArray(data) ? data : [];
+        hasMoreResults = contactsArray.length === contactsPageSize;
+      }
+      
+      console.log(`Dashboard - Processed ${contactsArray.length} additional contacts, hasMore: ${hasMoreResults}`);
+      
+      // Append new contacts to existing ones
+      setContacts(prev => [...prev, ...contactsArray]);
+      setContactsHasMore(hasMoreResults);
+    })
+    .catch(error => {
+      console.error('Dashboard - Error loading more contacts:', error);
+      setContactsHasMore(false);
+    })
+    .finally(() => {
+      setContactsIsLoading(false);
+    });
   };
 
   // Handle company search input changes with debounce
@@ -2212,8 +2373,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // If search is cleared, reset to normal fetch mode
     if (!value.trim()) {
-      // Reset to full company list
-
       // Reset all search-related state
       setCompaniesIsSearching(false);
       setCompaniesPage(1);
@@ -2226,27 +2385,125 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Set a new timeout for the search
     companiesSearchTimeoutRef.current = window.setTimeout(() => {
-      // Trigger company search with page 1
+      console.log(`Dashboard - Searching companies with query: ${value}`);
+      
+      // First update the searching state - do this BEFORE making API call
       setCompaniesIsSearching(true);
+      
+      // Reset page to 1 for new search
       setCompaniesPage(1);
-      fetchCompanies(1, true);
+      
+      // Use direct fetch instead of setTimeout to avoid race conditions
+      // Only call the search API with the current search value
+      const token = localStorage.getItem("authToken");
+      const url = `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(value)}&page=1&pageSize=${companiesPageSize}`;
+      
+      console.log(`Dashboard - Searching companies directly: ${url}`);
+      
+      setCompaniesIsLoading(true);
+      
+      fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`Error searching companies: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        console.log(`Dashboard - Company search results received:`, data);
+        
+        // Process search API response
+        let companiesArray: Company[] = [];
+        let hasMoreResults = false;
+        
+        if (Array.isArray(data)) {
+          companiesArray = data;
+          hasMoreResults = data.length === companiesPageSize;
+        } else if (data.companies && Array.isArray(data.companies)) {
+          companiesArray = data.companies;
+          hasMoreResults = data.hasMore || companiesArray.length === companiesPageSize;
+        } else {
+          console.error('Dashboard - Unexpected company search response format:', data);
+          companiesArray = [];
+          hasMoreResults = false;
+        }
+        
+        // Replace companies completely, don't append
+        setCompanies(companiesArray);
+        setCompaniesHasMore(hasMoreResults);
+      })
+      .catch(error => {
+        console.error('Dashboard - Error searching companies:', error);
+        setCompanies([]);
+        setCompaniesHasMore(false);
+      })
+      .finally(() => {
+        setCompaniesIsLoading(false);
+      });
     }, 500); // 500ms debounce
   };
 
   // Clear company search
   const clearCompanySearch = () => {
-    // Clear company search and reset to page 1
+    // Clear any existing timeout
+    if (companiesSearchTimeoutRef.current) {
+      window.clearTimeout(companiesSearchTimeoutRef.current);
+    }
 
-    // Reset search value
-    setCompaniesSearchValue('');
-
-    // Reset all search-related state
+    // First reset search-related state BEFORE updating the search value
     setCompaniesIsSearching(false);
     setCompaniesPage(1);
     setCompaniesHasMore(true);
+    
+    // Then reset search value
+    setCompaniesSearchValue('');
 
-    // Fetch companies with page 1
-    fetchCompanies(1, true);
+    // Use direct fetch instead of fetchCompanies
+    const token = localStorage.getItem("authToken");
+    const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
+    
+    console.log(`Dashboard - Clearing company search, fetching companies: ${url}`);
+    
+    setCompaniesIsLoading(true);
+    
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Error fetching companies: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log(`Dashboard - Companies data received after clearing search:`, data);
+      
+      // Process regular companies API response
+      const companiesArray = Array.isArray(data) ? data : [];
+      const hasMoreResults = companiesArray.length === companiesPageSize;
+      
+      // Replace companies completely, don't append
+      setCompanies(companiesArray);
+      setCompaniesHasMore(hasMoreResults);
+    })
+    .catch(error => {
+      console.error('Dashboard - Error clearing company search:', error);
+      setCompanies([]);
+      setCompaniesHasMore(false);
+    })
+    .finally(() => {
+      setCompaniesIsLoading(false);
+    });
   };
 
   // Load more companies
@@ -2254,7 +2511,73 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     if (!companiesHasMore || companiesIsLoading) return;
 
     // Load more companies from next page
-    fetchCompanies(companiesPage + 1, false);
+    const nextPage = companiesPage + 1;
+    console.log(`Dashboard - Loading more companies, page ${nextPage}`);
+    
+    // Set the next page
+    setCompaniesPage(nextPage);
+    
+    // Use direct fetch to load more companies
+    const token = localStorage.getItem("authToken");
+    const isSearchActive = companiesIsSearching;
+    const url = isSearchActive
+      ? `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(companiesSearchValue)}&page=${nextPage}&pageSize=${companiesPageSize}`
+      : `${API_BASE_URL}/9067620A?page=${nextPage}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
+    
+    console.log(`Dashboard - Loading more companies: ${url}`);
+    
+    setCompaniesIsLoading(true);
+    
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Error loading more companies: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log(`Dashboard - Additional companies data received:`, data);
+      
+      // Process API response
+      let companiesArray: Company[] = [];
+      let hasMoreResults = false;
+      
+      if (isSearchActive) {
+        // Search API response format
+        if (Array.isArray(data)) {
+          companiesArray = data;
+          hasMoreResults = data.length === companiesPageSize;
+        } else if (data.companies && Array.isArray(data.companies)) {
+          companiesArray = data.companies;
+          hasMoreResults = data.hasMore || companiesArray.length === companiesPageSize;
+        } else {
+          console.error('Dashboard - Unexpected search response format:', data);
+        }
+      } else {
+        // Regular companies API response format
+        companiesArray = Array.isArray(data) ? data : [];
+        hasMoreResults = companiesArray.length === companiesPageSize;
+      }
+      
+      console.log(`Dashboard - Processed ${companiesArray.length} additional companies, hasMore: ${hasMoreResults}`);
+      
+      // Append new companies to existing ones
+      setCompanies(prev => [...prev, ...companiesArray]);
+      setCompaniesHasMore(hasMoreResults);
+    })
+    .catch(error => {
+      console.error('Dashboard - Error loading more companies:', error);
+      setCompaniesHasMore(false);
+    })
+    .finally(() => {
+      setCompaniesIsLoading(false);
+    });
   };
 
   const fetchActions = async () => {
