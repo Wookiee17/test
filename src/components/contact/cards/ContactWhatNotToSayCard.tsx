@@ -5,6 +5,12 @@ interface ContactWhatNotToSayCardProps {
 }
 
 export default function ContactWhatNotToSayCard({ data }: ContactWhatNotToSayCardProps) {
+  // Add defensive checks to prevent "Cannot read properties of undefined (reading 'length')" errors
+  if (!data || !data.what_to_avoid) {
+    console.log("Missing what_to_avoid data:", data);
+    return null;
+  }
+
   if (data.what_to_avoid.length === 0) {
     return null;
   }

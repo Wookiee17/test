@@ -5,6 +5,12 @@ interface ContactInterestsCardProps {
 }
 
 export default function ContactInterestsCard({ data }: ContactInterestsCardProps) {
+  // Add defensive checks to prevent errors
+  if (!data) {
+    console.log("Missing data in ContactInterestsCard");
+    return null;
+  }
+  
   if (!data.interests) return null;
   
   return (

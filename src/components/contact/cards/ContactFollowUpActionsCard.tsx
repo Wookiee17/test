@@ -5,6 +5,12 @@ interface ContactFollowUpActionsCardProps {
 }
 
 export default function ContactFollowUpActionsCard({ data }: ContactFollowUpActionsCardProps) {
+  // Add defensive checks to prevent errors
+  if (!data) {
+    console.log("Missing data in ContactFollowUpActionsCard");
+    return null;
+  }
+  
   if (!data.follow_up_actions || Object.keys(data.follow_up_actions).length === 0) return null;
   
   return (

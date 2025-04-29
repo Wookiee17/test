@@ -24,7 +24,7 @@ interface ContactViewProps {
   selectedItemName: string | null;
   contactData?: ContactApiResponse;
   contactApiResponseKeyPersonnel?: KeyPersonnelResponse;
-  personalityInsightsData?: PersonalityInsightsResponse;
+  personalityInsightsData?: PersonalityInsightsApiResponse;
   linkedInPostsData?: LinkedInPost[];
   onAddContact?: (person: Personnel) => Promise<void>;
 }
@@ -57,11 +57,15 @@ export default function ContactView({
       console.log("Key Personnel: Not available");
     }
     
+    // Add debug logs for personality insights and LinkedIn posts
+    console.log("Personality Insights Data:", personalityInsightsData);
+    console.log("LinkedIn Posts Data:", linkedInPostsData);
+    
     // Only show loading when we have a selected contact and data is being fetched
     const shouldShowLoading = selectedItemName !== null && contactData === undefined;
     console.log("Setting loading to:", shouldShowLoading);
     setLoading(shouldShowLoading);
-  }, [contactData, selectedItemName, loading, contactApiResponseKeyPersonnel]);
+  }, [contactData, selectedItemName, loading, contactApiResponseKeyPersonnel, personalityInsightsData, linkedInPostsData]);
 
   // Add null check before accessing data
   const keyPersonnelData = contactApiResponseKeyPersonnel?.data;
@@ -160,13 +164,13 @@ export default function ContactView({
               <ContactLanguagesCard key="languages" data={contactData.data} />,
               <ContactLocationsCard key="locations" data={contactData.data} />
             ].filter(Boolean)}
-            {personalityInsightsData && [
-              <ContactPersonalityCard key="personality" data={personalityInsightsData} />,
-              <ContactCommunicationCard key="communication" data={personalityInsightsData} />,
-              <ContactWhatToSayCard key="what-to-say" data={personalityInsightsData} />,
-              <ContactWhatNotToSayCard key="what-not-to-say" data={personalityInsightsData} />,
-              <ContactInterestsCard key="interests" data={personalityInsightsData} />,
-              <ContactFollowUpActionsCard key="follow-up-actions" data={personalityInsightsData} />
+            {personalityInsightsData && personalityInsightsData.data && [
+              <ContactPersonalityCard key="personality" data={personalityInsightsData.data} />,
+              <ContactCommunicationCard key="communication" data={personalityInsightsData.data} />,
+              <ContactWhatToSayCard key="what-to-say" data={personalityInsightsData.data} />,
+              <ContactWhatNotToSayCard key="what-not-to-say" data={personalityInsightsData.data} />,
+              <ContactInterestsCard key="interests" data={personalityInsightsData.data} />,
+              <ContactFollowUpActionsCard key="follow-up-actions" data={personalityInsightsData.data} />
             ].filter(Boolean)}
             {/* Key Personnel */}
             {keyPersonnelData?.personnel && (
