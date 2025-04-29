@@ -185,10 +185,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesPage, setCompaniesPage] = useState(1);
   const [companiesPageSize] = useState(10);
   const [companiesHasMore, setCompaniesHasMore] = useState(true);
-  const [companiesIsLoading, setCompaniesIsLoading] = useState(false);
   const [companiesFilter, setCompaniesFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
   const [companiesSearchValue, setCompaniesSearchValue] = useState("");
   const [companiesIsSearching, setCompaniesIsSearching] = useState(false);
+  const [companiesIsLoading, setCompaniesIsLoading] = useState(false);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsPage, setContactsPage] = useState(1);
   const [contactsPageSize] = useState(10);
@@ -1927,8 +1927,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           hasMoreResults = data.hasMore || contactsArray.length === contactsPageSize;
         } else {
           console.error('Dashboard - Unexpected search response format:', data);
-          contactsArray = [];
-          hasMoreResults = false;
         }
       } else {
         // Regular contacts API response format - direct array in this API
@@ -2375,8 +2373,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // If search is cleared, reset to normal fetch mode
     if (!value.trim()) {
-      // Reset to full company list
-
       // Reset all search-related state
       setCompaniesIsSearching(false);
       setCompaniesPage(1);
@@ -2389,27 +2385,125 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Set a new timeout for the search
     companiesSearchTimeoutRef.current = window.setTimeout(() => {
-      // Trigger company search with page 1
+      console.log(`Dashboard - Searching companies with query: ${value}`);
+      
+      // First update the searching state - do this BEFORE making API call
       setCompaniesIsSearching(true);
+      
+      // Reset page to 1 for new search
       setCompaniesPage(1);
-      fetchCompanies(1, true);
+      
+      // Use direct fetch instead of setTimeout to avoid race conditions
+      // Only call the search API with the current search value
+      const token = localStorage.getItem("authToken");
+      const url = `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(value)}&page=1&pageSize=${companiesPageSize}`;
+      
+      console.log(`Dashboard - Searching companies directly: ${url}`);
+      
+      setCompaniesIsLoading(true);
+      
+      fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`Error searching companies: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        console.log(`Dashboard - Company search results received:`, data);
+        
+        // Process search API response
+        let companiesArray: Company[] = [];
+        let hasMoreResults = false;
+        
+        if (Array.isArray(data)) {
+          companiesArray = data;
+          hasMoreResults = data.length === companiesPageSize;
+        } else if (data.companies && Array.isArray(data.companies)) {
+          companiesArray = data.companies;
+          hasMoreResults = data.hasMore || companiesArray.length === companiesPageSize;
+        } else {
+          console.error('Dashboard - Unexpected company search response format:', data);
+          companiesArray = [];
+          hasMoreResults = false;
+        }
+        
+        // Replace companies completely, don't append
+        setCompanies(companiesArray);
+        setCompaniesHasMore(hasMoreResults);
+      })
+      .catch(error => {
+        console.error('Dashboard - Error searching companies:', error);
+        setCompanies([]);
+        setCompaniesHasMore(false);
+      })
+      .finally(() => {
+        setCompaniesIsLoading(false);
+      });
     }, 500); // 500ms debounce
   };
 
   // Clear company search
   const clearCompanySearch = () => {
-    // Clear company search and reset to page 1
+    // Clear any existing timeout
+    if (companiesSearchTimeoutRef.current) {
+      window.clearTimeout(companiesSearchTimeoutRef.current);
+    }
 
-    // Reset search value
-    setCompaniesSearchValue('');
-
-    // Reset all search-related state
+    // First reset search-related state BEFORE updating the search value
     setCompaniesIsSearching(false);
     setCompaniesPage(1);
     setCompaniesHasMore(true);
+    
+    // Then reset search value
+    setCompaniesSearchValue('');
 
-    // Fetch companies with page 1
-    fetchCompanies(1, true);
+    // Use direct fetch instead of fetchCompanies
+    const token = localStorage.getItem("authToken");
+    const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
+    
+    console.log(`Dashboard - Clearing company search, fetching companies: ${url}`);
+    
+    setCompaniesIsLoading(true);
+    
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Error fetching companies: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log(`Dashboard - Companies data received after clearing search:`, data);
+      
+      // Process regular companies API response
+      const companiesArray = Array.isArray(data) ? data : [];
+      const hasMoreResults = companiesArray.length === companiesPageSize;
+      
+      // Replace companies completely, don't append
+      setCompanies(companiesArray);
+      setCompaniesHasMore(hasMoreResults);
+    })
+    .catch(error => {
+      console.error('Dashboard - Error clearing company search:', error);
+      setCompanies([]);
+      setCompaniesHasMore(false);
+    })
+    .finally(() => {
+      setCompaniesIsLoading(false);
+    });
   };
 
   // Load more companies
@@ -2427,7 +2521,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const token = localStorage.getItem("authToken");
     const isSearchActive = companiesIsSearching;
     const url = isSearchActive
-      ? `${API_BASE_URL}/SearchCompanies?query=${encodeURIComponent(companiesSearchValue)}&page=${nextPage}&pageSize=${companiesPageSize}`
+      ? `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(companiesSearchValue)}&page=${nextPage}&pageSize=${companiesPageSize}`
       : `${API_BASE_URL}/9067620A?page=${nextPage}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
     
     console.log(`Dashboard - Loading more companies: ${url}`);
