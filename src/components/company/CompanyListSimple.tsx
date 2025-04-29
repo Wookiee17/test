@@ -182,7 +182,8 @@ export default function CompanyListSimple({
       // Show success toast
       toast({
         title: "Success",
-        description: "Company created successfully",
+        description: `Company "${newCompany.name}" created successfully`,
+        variant: "default",
       });
 
       // Refresh companies list
@@ -246,6 +247,12 @@ export default function CompanyListSimple({
       setShowAddModal(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
+      // Show error toast
+      toast({
+        title: "Error",
+        description: "Failed to create company. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -568,11 +575,24 @@ export default function CompanyListSimple({
                   throw new Error('Failed to update company');
                 }
                 
+                // Show success toast
+                toast({
+                  title: "Success",
+                  description: `Company "${selectedCompanyForAction.name}" updated successfully`,
+                  variant: "default",
+                });
+                
                 setShowEditModal(false);
                 setSelectedCompanyForAction(null);
                 if (refreshCompanies) await refreshCompanies(1, true);
               } catch (err) {
                 setError(err instanceof Error ? err.message : 'An error occurred');
+                // Show error toast
+                toast({
+                  title: "Error",
+                  description: "Failed to update company. Please try again.",
+                  variant: "destructive",
+                });
               } finally {
                 setIsSubmitting(false);
               }
@@ -702,11 +722,24 @@ export default function CompanyListSimple({
                       throw new Error('Failed to delete company');
                     }
 
+                    // Show success toast
+                    toast({
+                      title: "Success",
+                      description: `Company "${selectedCompanyForAction.name}" deleted successfully`,
+                      variant: "default",
+                    });
+
                     setShowDeleteConfirm(false);
                     setSelectedCompanyForAction(null);
                     if (refreshCompanies) await refreshCompanies(1, true);
                   } catch (err) {
                     setError(err instanceof Error ? err.message : 'An error occurred');
+                    // Show error toast
+                    toast({
+                      title: "Error",
+                      description: "Failed to delete company. Please try again.",
+                      variant: "destructive",
+                    });
                   } finally {
                     setIsSubmitting(false);
                   }

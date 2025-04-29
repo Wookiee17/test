@@ -164,7 +164,8 @@ export default function ContactListSimple({
       // Show success toast
       toast({
         title: "Success",
-        description: "Contact created successfully",
+        description: `Contact "${newContact.firstName} ${newContact.lastName}" created successfully`,
+        variant: "default",
       });
 
       if (refreshContacts) {
@@ -191,6 +192,12 @@ export default function ContactListSimple({
       setShowAddModal(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
+      // Show error toast
+      toast({
+        title: "Error",
+        description: "Failed to create contact. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -530,16 +537,23 @@ export default function ContactListSimple({
                 // Show success toast
                 toast({
                   title: "Success",
-                  description: "Contact updated successfully",
+                  description: `Contact "${selectedContactForAction.firstName} ${selectedContactForAction.lastName}" updated successfully`,
+                  variant: "default",
                 });
 
-                setShowEditModal(false);
-                setSelectedContactForAction(null);
                 if (refreshContacts) await refreshContacts(1, true);
               } catch (err) {
                 setError(err instanceof Error ? err.message : 'An error occurred');
+                // Show error toast
+                toast({
+                  title: "Error",
+                  description: "Failed to update contact. Please try again.",
+                  variant: "destructive",
+                });
               } finally {
                 setIsSubmitting(false);
+                setShowEditModal(false);
+                setSelectedContactForAction(null);
               }
             }}>
               <div className="space-y-4">
@@ -694,7 +708,8 @@ export default function ContactListSimple({
                     // Show success toast
                     toast({
                       title: "Success",
-                      description: "Contact deleted successfully",
+                      description: `Contact "${selectedContactForAction.firstName} ${selectedContactForAction.lastName}" deleted successfully`,
+                      variant: "default",
                     });
 
                     setShowDeleteConfirm(false);
@@ -702,6 +717,12 @@ export default function ContactListSimple({
                     if (refreshContacts) await refreshContacts(1, true);
                   } catch (err) {
                     setError(err instanceof Error ? err.message : 'An error occurred');
+                    // Show error toast
+                    toast({
+                      title: "Error",
+                      description: "Failed to delete contact. Please try again.",
+                      variant: "destructive",
+                    });
                   } finally {
                     setIsSubmitting(false);
                   }
