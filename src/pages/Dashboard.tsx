@@ -272,7 +272,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactApiResponse, setContactApiResponse] =
     useState<ContactApiResponse | null>(null);
   const [personalityInsightsApiResponse, setPersonalityInsightsApiResponse] =
-    useState<PersonalityInsightsResponse | null>(null);
+    useState<PersonalityInsightsApiResponse | null>(null);
   const [linkedInPostsApiResponse, setLinkedInPostsApiResponse] =
     useState<LinkedInPost[] | null>(null);
   const [companyApiResponseB, setCompanyApiResponseB] =
@@ -304,6 +304,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   >(null);
   const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
     useState<RoleFeatureModel[]>([]);
+  const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(false);
 
   useEffect(() => {
     const init = async () => {
@@ -1219,6 +1220,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             }
             return response.json();
           });
+          console.log("Personality Insights API Response:", personalityResponse);
 
           const fetchPostsAndComments = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${contactResponse?.data?.linkedin_url}`;
           const linkedInPostsResponse = await fetch(fetchPostsAndComments, {
@@ -1236,51 +1238,52 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             }
             return response.json() as Promise<LinkedInPostsResponse>;
           });
-          setLinkedInPostsApiResponse(linkedInPostsResponse?.data?.posts || []);
+          console.log("LinkedIn Posts API Response:", linkedInPostsResponse);
 
           // Fetch key personnel if email is available
-          let keyPersonnelResponse = null;
+           const keyPersonnelResponse = null;
           if (contactData.email) {
             const domain = contactData.email?.split("@")?.[1];
             if (!domain) {
               setContactApiResponseKeyPersonnel(null);
               return;
             }
-
-            try {
-              const keyPersonnelResult = await fetch(
-                `${GoLang_API_BASE_URL}/EB41E1BB?x-client=saleslife`,
-                {
-                  method: "POST",
-                  headers: {
-                    accept: "application/json",
-                    authToken: localStorage.getItem("authToken") || "",
-                    "Content-Type": "application/json",
-                  },
-                  body: JSON.stringify({
-                    domains: [domain],
-                  }),
-                }
-              );
-
-              if (!keyPersonnelResult.ok) {
-                setContactApiResponseKeyPersonnel(null);
-                return;
-              }
-
-              keyPersonnelResponse = await keyPersonnelResult.json();
-            } catch (error) {
-              console.error("Error fetching key personnel:", error);
-              setContactApiResponseKeyPersonnel(null);
-            }
           }
+
+          //   try {
+          //     const keyPersonnelResult = await fetch(
+          //       `${GoLang_API_BASE_URL}/EB41E1BB?x-client=saleslife`,
+          //       {
+          //         method: "POST",
+          //         headers: {
+          //           accept: "application/json",
+          //           authToken: localStorage.getItem("authToken") || "",
+          //           "Content-Type": "application/json",
+          //         },
+          //         body: JSON.stringify({
+          //           domains: [domain],
+          //         }),
+          //       }
+          //     );
+
+          //     if (!keyPersonnelResult.ok) {
+          //       setContactApiResponseKeyPersonnel(null);
+          //       return;
+          //     }
+
+          //     keyPersonnelResponse = await keyPersonnelResult.json();
+          //   } catch (error) {
+          //     console.error("Error fetching key personnel:", error);
+          //     setContactApiResponseKeyPersonnel(null);
+          //   }
+          // }
 
           // Update IndexedDB and state atomically
           await Promise.all([
             saveContact(contactId, {
               contactData: contactResponse.data,
-              personalityData: personalityResponse.data,
-              keyPersonnel: keyPersonnelResponse?.data,
+              personalityData: personalityResponse,
+              keyPersonnel: keyPersonnelResponse?.data ,
               linkedInPosts: linkedInPostsResponse?.data?.posts,
             }),
             keyPersonnelResponse
@@ -1289,10 +1292,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           ]);
 
           // Update UI state with fresh data
-          setPersonalityInsightsApiResponse(personalityResponse.data);
+          console.log("Setting personality insights data:", personalityResponse);
+          setPersonalityInsightsApiResponse(personalityResponse);
           if (keyPersonnelResponse) {
             setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
           }
+          setLinkedInPostsApiResponse(linkedInPostsResponse?.data?.posts || []);
         } catch (error) {
           // Always set state to null on API failure
           setContactApiResponse(null);
@@ -1874,11 +1879,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setContactsIsLoading(true);
 
       const token = localStorage.getItem("authToken");
-      const url = contactsIsSearching && contactsSearchValue.trim()
-        ? `${API_BASE_URL}/SearchContacts?query=${encodeURIComponent(contactsSearchValue)}&page=${pageNum}&pageSize=${contactsPageSize}`
+      // Check both state and search value to determine which API to call
+      const isSearchActive = contactsIsSearching && contactsSearchValue.trim() !== '';
+      const url = isSearchActive
+        ? `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactsSearchValue)}&page=${pageNum}&pageSize=${contactsPageSize}`
         : `${API_BASE_URL}/D19EDEBA?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
 
       console.log(`Dashboard - Fetching contacts: ${url}`);
+      console.log(`Dashboard - Search active: ${isSearchActive}, Search value: ${contactsSearchValue}`);
 
       // Fetching contacts
       const response = await fetch(url, {
@@ -1906,7 +1914,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       let contactsArray: Contact[] = [];
       let hasMoreResults = false;
 
-      if (contactsIsSearching) {
+      if (isSearchActive) {
         // Search API response format
         contactsArray = Array.isArray(data) ? data : data.contacts || [];
         hasMoreResults = Array.isArray(data) ? contactsArray.length === contactsPageSize : (data.hasMore || false);
@@ -2147,10 +2155,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Set a new timeout for the search
     searchTimeoutRef.current = window.setTimeout(() => {
-      // Trigger search with page 1
+      console.log(`Dashboard - Searching for contacts with query: ${value}`);
+      
+      // First update the searching state
       setContactsIsSearching(true);
+      
+      // Make sure we're in search mode before making the API call
       setContactsPage(1);
-      fetchContacts(1, true);
+      
+      // Use a small delay to ensure state updates are processed
+      setTimeout(() => {
+        // Double check we're still in search mode with the same query
+        if (value.trim()) {
+          fetchContacts(1, true);
+        }
+      }, 10);
     }, 500); // 500ms debounce
   };
 
@@ -2320,6 +2339,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const fetchPlaybooks = async () => {
+    setIsPlaybooksLoading(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(
@@ -2341,6 +2361,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } catch (error) {
       console.error("Error fetching playbooks:", error);
       setManagePlaybooks([]); // Fallback to empty array
+    } finally {
+      setIsPlaybooksLoading(false);
     }
   };
 
@@ -3339,6 +3361,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               onAddPlaybook={handleAddPlaybook}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
               sampleTemplates={manageSampleTemplates}
+              isLoading={isPlaybooksLoading}
             />
             {selectedManagePlaybook && selectedSecondaryItem !== "add" && (
               <PlaybookDetailView

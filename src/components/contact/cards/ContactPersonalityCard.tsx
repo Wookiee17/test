@@ -5,6 +5,12 @@ interface ContactPersonalityCardProps {
 }
 
 export default function ContactPersonalityCard({ data }: ContactPersonalityCardProps) {
+  // Add defensive checks to prevent "Cannot read properties of undefined (reading 'length')" errors
+  if (!data || !data.adjectives || !data.personality_types) {
+    console.log("Missing personality data:", data);
+    return null;
+  }
+
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Personality Traits</h2>

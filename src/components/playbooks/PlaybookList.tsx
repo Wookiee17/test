@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Filter, Plus } from "lucide-react";
+import { Search, Filter, Plus, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash } from "lucide-react";
@@ -26,6 +26,7 @@ interface PlaybookListProps {
   }) => void;
   setSelectedSecondaryItem: (item: string | null) => void;
   sampleTemplates: SampleTemplateModel[];
+  isLoading?: boolean;
 }
 
 export function PlaybookList({
@@ -40,6 +41,7 @@ export function PlaybookList({
   onAddPlaybook,
   setSelectedSecondaryItem,
   sampleTemplates = [],
+  isLoading = false,
 }: PlaybookListProps) {
   const [searchValue, setSearchValue] = useState("");
   const { toast } = useToast();
@@ -59,9 +61,9 @@ export function PlaybookList({
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
           <h2 className="text-xl font-semibold">Playbooks</h2>
           <div className="flex gap-2">
-            <button className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition">
+            {/* <button className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition">
               <Filter className="w-5 h-5 text-foreground" />
-            </button>
+            </button> */}
             <button
               onClick={() => setSelectedSecondaryItem("add")}
               className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -85,60 +87,73 @@ export function PlaybookList({
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {filteredPlaybooks?.map((playbook) => (
-            <div
-              key={playbook?.id}
-              className={cn(
-                "px-4 py-3 cursor-pointer teams-transition border-b border-teams-divider last:border-b-0",
-                selectedPlaybook?.id === playbook?.id
-                  ? "bg-teams-hover"
-                  : "hover:bg-teams-hover"
-              )}
-            >
-              <div className="flex items-start gap-3">
-                <div
-                  className="flex-1 min-w-0"
-                  onClick={() => {
-                    handlePlaybookClick(playbook);
-                    setSelectedSecondaryItem("details");
-                  }}
-                >
-                  <div className="flex justify-between items-center">
-                    <h3 className="text-sm font-medium truncate">
-                      {playbook?.name}
-                    </h3>
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center h-full py-8">
+              <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
+              <p className="text-sm text-muted-foreground">Loading playbooks...</p>
+            </div>
+          ) : filteredPlaybooks.length > 0 ? (
+            filteredPlaybooks?.map((playbook) => (
+              <div
+                key={playbook?.id}
+                className={cn(
+                  "px-4 py-3 cursor-pointer teams-transition border-b border-teams-divider last:border-b-0",
+                  selectedPlaybook?.id === playbook?.id
+                    ? "bg-teams-hover"
+                    : "hover:bg-teams-hover"
+                )}
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    className="flex-1 min-w-0"
+                    onClick={() => {
+                      handlePlaybookClick(playbook);
+                      setSelectedSecondaryItem("details");
+                    }}
+                  >
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-medium truncate">
+                        {playbook?.name}
+                      </h3>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate mt-1">
+                      {playbook?.headings?.length} headings
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground truncate mt-1">
-                    {playbook?.headings?.length} headings
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleEditClick(playbook);
-                    }}
-                    className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-                  >
-                    <Pencil className="w-4 h-4 text-foreground" />
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteClick(playbook?.id || "");
-                      toast({
-                        description: `Playbook "${playbook.name}" has been deleted`,
-                        variant: "destructive",
-                      });
-                    }}
-                    className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-                  >
-                    <Trash className="w-4 h-4 text-foreground" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEditClick(playbook);
+                      }}
+                      className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                    >
+                      <Pencil className="w-4 h-4 text-foreground" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteClick(playbook?.id || "");
+                        toast({
+                          description: `Playbook "${playbook.name}" has been deleted`,
+                          variant: "destructive",
+                        });
+                      }}
+                      className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                    >
+                      <Trash className="w-4 h-4 text-foreground" />
+                    </button>
+                  </div>
                 </div>
               </div>
+            ))
+          ) : (
+            <div className="flex flex-col items-center justify-center h-64 py-8">
+              <p className="text-sm text-muted-foreground">
+                {searchValue ? "No playbooks found matching your search" : "No playbooks found"}
+              </p>
             </div>
-          ))}
+          )}
         </div>
       </div>
 
