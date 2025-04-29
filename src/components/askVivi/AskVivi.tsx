@@ -98,6 +98,25 @@ export function AskVivi() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const mainContainerRef = useRef<HTMLDivElement>(null);
+
+  // Function to adjust content based on screen height
+  const adjustContentToScreen = useCallback(() => {
+    if (mainContainerRef.current) {
+      const viewportHeight = window.innerHeight;
+      mainContainerRef.current.style.height = `${viewportHeight}px`;
+      
+      if (chatContainerRef.current) {
+        const headerHeight = 64; // Approximate header height
+        const inputHeight = textareaRef.current?.offsetHeight || 44;
+        const calendarSectionHeight = 300; // Approximate calendar section height
+        const padding = 48; // Additional padding
+        
+        const availableHeight = viewportHeight - headerHeight - inputHeight - calendarSectionHeight - padding;
+        chatContainerRef.current.style.maxHeight = `${availableHeight}px`;
+      }
+    }
+  }, []);
 
   // Function to fetch events from the API
   const fetchEvents = useCallback(async () => {
@@ -143,7 +162,12 @@ export function AskVivi() {
   useEffect(() => {
     adjustTextareaHeight();
     fetchEvents();
-  }, [fetchEvents]);
+    adjustContentToScreen();
+    window.addEventListener('resize', adjustContentToScreen);
+    return () => {
+      window.removeEventListener('resize', adjustContentToScreen);
+    };
+  }, [fetchEvents, adjustContentToScreen]);
 
   // Format date for display
   const formatDate = (dateString?: Date) => {
@@ -265,11 +289,12 @@ export function AskVivi() {
   };
 
   return (
-    <div className="flex-1 h-full bg-background text-foreground flex flex-col">
-      <div className="flex-1 flex flex-col items-center justify-center max-w-7xl mx-auto w-full px-4 py-8">
+    <div ref={mainContainerRef} className="flex-1 h-full bg-background text-foreground flex flex-col">
+      <div className="flex-1 flex flex-col items-center justify-center max-w-7xl mx-auto w-full px-4 py-6 overflow-hidden">
         <div
           ref={chatContainerRef}
-          className="flex-1 w-full overflow-y-auto flex flex-col-reverse"
+          className="w-full max-w-2xl mb-4 overflow-y-auto flex-1 flex flex-col-reverse"
+          style={{ minHeight: '200px', maxHeight: 'calc(100vh - 400px)' }}
         >
           <div className="space-y-6">
             {messages.length === 0 ? (
@@ -319,28 +344,28 @@ export function AskVivi() {
           </div>
         </div>
 
-        <div className="w-full max-w-2xl mt-8">
-          <div className="mb-8">
-            <h3 className="text-lg font-semibold mb-4">Upcoming Meetings</h3>
+        <div className="w-full max-w-2xl">
+          <div className="mb-4">
+            <h3 className="text-lg font-semibold mb-3">Upcoming Meetings</h3>
             {isLoadingEvents ? (
-              <div className="flex justify-center items-center h-32">
+              <div className="flex justify-center items-center h-24">
                 <Loader2 className="w-6 h-6 animate-spin text-foreground" />
               </div>
             ) : eventsError ? (
-              <div className="p-4 text-sm text-red-500 bg-red-50 rounded-lg">
+              <div className="p-3 text-sm text-red-500 bg-red-50 rounded-lg">
                 {eventsError}
               </div>
             ) : displayEvents.length === 0 ? (
-              <div className="p-4 text-sm text-muted-foreground bg-muted/30 rounded-lg text-center">
+              <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-lg text-center">
                 No upcoming meetings found.
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 {displayEvents.map((event) => (
                   <button
                     key={event.id}
                     onClick={() => handleMeetingClick(event)}
-                    className="bg-muted/50 rounded-lg p-4 text-left teams-transition hover:bg-muted"
+                    className="bg-muted/50 rounded-lg p-3 text-left teams-transition hover:bg-muted"
                   >
                     <div className="flex items-start justify-between mb-2">
                       <h4 className="font-medium text-sm line-clamp-2">{event.subject || 'Untitled Meeting'}</h4>
@@ -348,7 +373,7 @@ export function AskVivi() {
                         {event.isorganizer ? 'Organizer' : 'Attendee'}
                       </span>
                     </div>
-                    <div className="space-y-2 text-sm text-muted-foreground">
+                    <div className="space-y-1 text-sm text-muted-foreground">
                       <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4" />
                         <span>{formatDate(event.start)}</span>
@@ -376,10 +401,18 @@ export function AskVivi() {
                 setQuestion(e.target.value);
                 adjustTextareaHeight();
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  if (question.trim() && !isLoading) {
+                    handleSubmit(e);
+                  }
+                }
+              }}
               placeholder="Ask me anything..."
               className="w-full rounded-lg pl-4 pr-12 py-3 bg-card border border-input focus:outline-none focus:ring-1 focus:ring-ring resize-none text-foreground"
               rows={1}
-              style={{ minHeight: '44px' }}
+              style={{ minHeight: '44px', maxHeight: '120px' }}
             />
             <button
               type="submit"
