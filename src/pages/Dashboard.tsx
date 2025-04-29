@@ -120,6 +120,7 @@ import ContactListSimple from "@/components/contact/ContactListSimple";
 import ContactView from "@/components/contact/ContactView";
 import { LinkedInPost } from "@/types/linkedin";
 import CompanyTabularView from "@/components/company/CompanyTabularView";
+import { useToast } from "@/hooks/use-toast";
 
 interface DashboardProps {
   initialMenu?: string;
@@ -134,6 +135,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const { toast } = useToast();
 
   // Parse query parameters
   const queryParams = new URLSearchParams(location.search);
@@ -2354,13 +2356,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       );
       if (!response.ok) {
         console.error(`Playbooks HTTP error! status: ${response.status}`);
+        setManagePlaybooks([]);
         return [];
       }
       const data: PlaybookResponseModel = await response.json();
       setManagePlaybooks(data.data);
+      return data.data; // Return the playbooks data
     } catch (error) {
       console.error("Error fetching playbooks:", error);
       setManagePlaybooks([]); // Fallback to empty array
+      return [];
     } finally {
       setIsPlaybooksLoading(false);
     }
@@ -2745,11 +2750,27 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
 
       const result = await response.json();
-      fetchPlaybooks();
-      setManagePlaybooks([...managePlaybooks, result]);
+      // Fetch updated playbooks list
+      const updatedPlaybooks = await fetchPlaybooks();
+      
+      // Update the state with the latest data from the server
+      setManagePlaybooks(updatedPlaybooks);
+      
+      // Show success toast
+      toast({
+        description: `Playbook "${playbookData.playbookName}" has been created successfully`,
+        variant: "default",
+      });
+      
+      // Reset the UI state
       setSelectedSecondaryItem(null);
     } catch (error) {
       console.error("Error saving playbook:", error);
+      // Show error toast
+      toast({
+        description: "Failed to create playbook. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -2881,25 +2902,30 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
+      
+      // Refresh the playbooks list
       await fetchPlaybooks();
-      setNotification({
-        message: "Playbook updated successfully",
-        type: "success",
+      
+      // Reset selected playbook if the deleted one was selected
+      if (selectedManagePlaybook?.id === playbookId) {
+        setSelectedManagePlaybook(null);
+      }
+      
+      // Show success toast
+      toast({
+        description: "Playbook deleted successfully",
+        variant: "default",
       });
-      setTimeout(() => setNotification(null), 3000);
-      setSelectedSecondaryItem("details");
-      setNotification({
-        message: "Playbook deleted successfully",
-        type: "success",
-      });
-      setTimeout(() => setNotification(null), 3000);
+      
+      // Go back to the main list view
+      setSelectedSecondaryItem(null);
     } catch (error) {
       console.error("Error deleting playbook:", error);
-      setNotification({
-        message: "Failed to delete playbook. Please try again.",
-        type: "error",
+      // Show error toast
+      toast({
+        description: "Failed to delete playbook. Please try again.",
+        variant: "destructive",
       });
-      setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
     }
@@ -2944,20 +2970,32 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const result = await response.json();
-      fetchPlaybooks();
-      // setManagePlaybooks((prevPlaybooks) =>
-      //   prevPlaybooks.map((p) =>
-      //     p.id === playbook.id ? result : p
-      //   )
-      // );
+      // Refresh the playbooks list
+      const updatedPlaybooks = await fetchPlaybooks();
+      
+      // Update the selected playbook with the latest data
+      const updatedPlaybook = updatedPlaybooks.find(p => p.id === playbook.id);
+      if (updatedPlaybook) {
+        setSelectedManagePlaybook(updatedPlaybook);
+      }
+
+      // Show success toast
+      toast({
+        description: `Playbook "${playbook.name}" has been updated successfully`,
+        variant: "default",
+      });
+      
+      // Go back to the details view
+      setSelectedSecondaryItem("details");
     } catch (error) {
       console.error("Error updating playbook:", error);
-      setNotification({
-        message: "Failed to update playbook. Please try again.",
-        type: "error",
+      // Show error toast
+      toast({
+        description: "Failed to update playbook. Please try again.",
+        variant: "destructive",
       });
-      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setLoadingRoleAction(null);
     }
   };
 
