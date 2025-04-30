@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Search, Filter, Plus, FileEdit, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getEventsApiUrl } from "@/lib/eventCache";
 import { MeetingModel, PlaybookModel, SampleTemplateModel } from "@/types";
 import { MeetingDetail } from "./MeetingDetail";
 import { API_BASE_URL } from "@/lib/utils";
@@ -165,13 +166,13 @@ export function MeetingList({
       // Get authToken from localStorage
       const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
 
-      // Always fetch online data
-      const fetchOnline = true;
+      console.log(`MeetingList - Fetching events from API`);
 
-      console.log(`MeetingList - Fetching events from API with fetchOnline=${fetchOnline}`);
-
-      // Make the API call with the CD2B5156 endpoint (this is the correct events API)
-      const response = await fetch(`${API_BASE_URL}/CD2B5156?fetchOnline=${fetchOnline}`, {
+      // Use the utility function to get the API URL with appropriate fetchOnline parameter
+      const apiUrl = getEventsApiUrl(API_BASE_URL);
+      
+      // Make the API call
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'authToken': authToken,

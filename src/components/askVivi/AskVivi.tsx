@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Settings, Image, Loader2, Send, Calendar, Users, Clock } from "lucide-react";
-import { cn, API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, cn } from "@/lib/utils";
+import { getEventsApiUrl } from "@/lib/eventCache";
 import { useNavigate } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
 import { MeetingModel } from "@/types";
@@ -127,8 +128,11 @@ export function AskVivi() {
       // Get authToken from localStorage
       const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
 
+      // Use the utility function to get the API URL with appropriate fetchOnline parameter
+      const apiUrl = getEventsApiUrl(API_BASE_URL);
+      
       // Make the API call
-      const response = await fetch(`${API_BASE_URL}/CD2B5156?fetchOnline=true`, {
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'authToken': authToken,

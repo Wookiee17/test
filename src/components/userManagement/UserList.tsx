@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Search, Filter, Plus, MoreHorizontal, Pencil } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, Pencil, Upload } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
 import {
@@ -63,6 +63,7 @@ export default function UserList({
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
+  const [importingUsers, setImportingUsers] = useState(false);
 
   const handleAddUser = (userData: {
     firstName: string;
@@ -72,6 +73,32 @@ export default function UserList({
   }) => {
     onAddUser?.(userData);
     setShowAddForm(false);
+  };
+
+  const handleImportUsers = async () => {
+    try {
+      setImportingUsers(true);
+      const response = await fetch(`${API_BASE_URL}/users/import`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to import users');
+      }
+      
+      // Refresh the user list after import
+      // This assumes there's a parent component that will refetch users
+      // when this component re-renders
+      alert('Users imported successfully');
+    } catch (error) {
+      console.error('Error importing users:', error);
+      alert('Failed to import users');
+    } finally {
+      setImportingUsers(false);
+    }
   };
 
   const filteredUsers = users?.filter(
@@ -98,6 +125,16 @@ export default function UserList({
             <Plus className="w-5 h-5 text-muted-foreground" />
           </button>
         </div>
+      </div>
+      <div className="px-4 mb-2">
+        <button
+          onClick={handleImportUsers}
+          disabled={importingUsers}
+          className="w-full h-9 rounded-md bg-primary text-sm bg-teams-icon-hover text-white teams-transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Upload className="w-4 h-4" />
+          {importingUsers ? "Importing..." : "Import Users"}
+        </button>
       </div>
 
       <div className="px-4 mb-3">
@@ -136,6 +173,21 @@ export default function UserList({
                   <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
                     {user.email}
                   </p>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {user.canAccess && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                        App Access
+                      </span>
+                    )}
+                    {user.roles.map((role) => (
+                      <span 
+                        key={role.id} 
+                        className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
+                      >
+                        {role.name}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
               <button
