@@ -100,7 +100,6 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
                 value={formData.lastName}
                 onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
                 className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
-                required
                 disabled={isLoading}
               />
             </div>
