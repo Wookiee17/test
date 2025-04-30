@@ -119,7 +119,7 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1 text-foreground">Phone</label>
+            <label className="block text-sm font-medium mb-1 text-foreground">Phone <span className="text-muted-foreground font-normal">(Optional)</span></label>
             <input
               type="tel"
               value={formData.phone}

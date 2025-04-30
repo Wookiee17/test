@@ -22,14 +22,11 @@ const AppHeader = () => {
     setShowProfileMenu(false);
     try {
       await clearDB(); // Clear IndexedDB
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('orgId');
-      // Force a page reload to clear any cached state
+      localStorage.clear();
       window.location.href = '/auth/login';
     } catch (error) {
       console.error('Error clearing IndexedDB:', error);
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('orgId');
+      localStorage.clear();
       window.location.href = '/auth/login';
     }
   };

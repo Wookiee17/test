@@ -66,13 +66,12 @@ export default function AddCustomerForm({ onClose, onSubmit }: AddCustomerFormPr
           </div>
           
           <div>
-            <label className="block text-sm font-medium mb-1 text-foreground">Phone</label>
+            <label className="block text-sm font-medium mb-1 text-foreground">Phone <span className="text-muted-foreground font-normal">(Optional)</span></label>
             <input
               type="number"
               value={formData.phone}
               onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
-              required
               disabled={isLoading}
             />
           </div>
