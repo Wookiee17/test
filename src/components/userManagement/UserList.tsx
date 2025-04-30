@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Search, Filter, Plus, MoreHorizontal, Pencil, Upload } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, Pencil, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
 import {
@@ -78,24 +78,25 @@ export default function UserList({
   const handleImportUsers = async () => {
     try {
       setImportingUsers(true);
-      const response = await fetch(`${API_BASE_URL}/users/import`, {
+      
+      // Get authToken from localStorage
+      const authToken = localStorage.getItem('authToken') || ''; // Default token as fallback
+      
+      // Call the /6F82B4CC endpoint for importing users
+      await fetch(`${API_BASE_URL}/6F82B4CC`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'authToken': authToken
         },
       });
       
-      if (!response.ok) {
-        throw new Error('Failed to import users');
-      }
-      
-      // Refresh the user list after import
-      // This assumes there's a parent component that will refetch users
-      // when this component re-renders
-      alert('Users imported successfully');
+      // No need to check response.ok since there will be no response
+      // Just show success message
+      alert('Users import process started successfully');
     } catch (error) {
       console.error('Error importing users:', error);
-      alert('Failed to import users');
+      alert('Failed to start user import process');
     } finally {
       setImportingUsers(false);
     }
@@ -112,12 +113,12 @@ export default function UserList({
       <div className="p-4 flex justify-between items-center">
         <h2 className="text-xl font-semibold">Users</h2>
         <div className="flex gap-2">
-          <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
+          {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
           </button>
           <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <Filter className="w-5 h-5 text-muted-foreground" />
-          </button>
+          </button> */}
           <button
             onClick={() => setShowAddForm(true)}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -132,8 +133,8 @@ export default function UserList({
           disabled={importingUsers}
           className="w-full h-9 rounded-md bg-primary text-sm bg-teams-icon-hover text-white teams-transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <Upload className="w-4 h-4" />
-          {importingUsers ? "Importing..." : "Import Users"}
+          <RefreshCw className="w-4 h-4" />
+          {importingUsers ? "Syncing..." : "Sync Users"}
         </button>
       </div>
 
