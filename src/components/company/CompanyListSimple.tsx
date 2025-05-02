@@ -177,7 +177,7 @@ export default function CompanyListSimple({
         throw new Error('Failed to create company');
       }
 
-      const data = await response.json();
+    //  const data = await response.json();
 
       // Show success toast
       toast({
