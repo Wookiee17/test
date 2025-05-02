@@ -936,6 +936,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setCompanyApiResponse(null);
         setCompanyApiResponseB(null);
         setCompanyApiResponseC(null);
+        setCompanyApiResponseD(null);
+        setCompanyApiResponseE(null);
+        setCompanyApiResponseF(null);
+        
         setSelectedCompany(company.name);
         await fetchCompanyData(company.website);
       }
@@ -1461,7 +1465,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       ).then(async (response) => {
         if (!response.ok)
-          throw new Error(`Set C HTTP error! status: ${response.status}`);
+          console.error(`Set C HTTP error! status: ${response.status}`);
         const data = await response.json();
         setCompanyApiResponseC(data);
         return data;
@@ -1485,7 +1489,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       ).then(async (response) => {
         if (!response.ok)
-          throw new Error(`Set D HTTP error! status: ${response.status}`);
+          console.error(`Set D HTTP error! status: ${response.status}`);
         const data = await response.json();
         setCompanyApiResponseD(data);
         return data;
@@ -1529,7 +1533,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       ).then(async (response) => {
         if (!response.ok)
-          throw new Error(
+          console.error(
             `People You Know HTTP error! status: ${response.status}`
           );
         const data = await response.json();
@@ -1555,7 +1559,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       ).then(async (response) => {
         if (!response.ok)
-          throw new Error(`Set E HTTP error! status: ${response.status}`);
+          console.error(`Set E HTTP error! status: ${response.status}`);
         const data = await response.json();
         setCompanyApiResponseE(data);
         return data;
@@ -1579,7 +1583,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       ).then(async (response) => {
         if (!response.ok)
-          throw new Error(`Set F HTTP error! status: ${response.status}`);
+          console.error(`Set F HTTP error! status: ${response.status}`);
         const data = await response.json();
         setCompanyApiResponseF(data);
         return data;
@@ -1587,6 +1591,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
        // Get the ticker symbol from Set A response
        const tickerSymbol = companyApiResponse.data.stock_symbol;
+       console.log("tickerSymbol", tickerSymbol);
        const fetchStockData = async (symbol: string, interval: string) => {
          const response = await fetch(
            `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
@@ -1600,7 +1605,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
            }
          );
          if (!response.ok)
-           throw new Error(
+           console.error(
              `Stock graph data HTTP error! status: ${response.status}`
            );
          return await response.json();
