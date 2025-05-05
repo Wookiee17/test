@@ -310,7 +310,7 @@ export function MeetingDetail({
             localStorage.setItem("callId", data.callId);
           }
 
-          const url = `saleslife://${localStorage.getItem('email')}`;
+          const url = `sl://start?email=${localStorage.getItem('email')}`;
           try {
             window.open(url, "_blank");
             const link = document.createElement("a");
@@ -326,7 +326,7 @@ export function MeetingDetail({
         }
       } else {
         try {
-          const url = "saleslife://stop";
+          const url = "sl://stop";
           window.open(url, "_blank");
           const link = document.createElement("a");
           link.href = url;
