@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Separator } from "@/components/ui/separator";
 
@@ -100,6 +100,32 @@ export function OnboardingForm() {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || "Failed to complete onboarding");
+      }
+
+      // Extract domains from keyAccounts
+      const domains = data.keyAccounts
+        .split(',')
+        .map(domain => domain.trim())
+        .filter(domain => domain !== "");
+
+      // Submit domains to the GoLang API
+      const userId = localStorage.getItem("userId") || "";
+      const domainsResponse = await fetch(`${GoLang_API_BASE_URL}/20340A70?user_id=${userId}&source=web`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "authToken": token,
+          "accept": "application/json"
+        },
+        body: JSON.stringify({
+          domains: domains
+        }),
+      });
+
+      if (!domainsResponse.ok) {
+        console.error("Failed to submit domains, but continuing with onboarding");
+      } else {
+        console.log("Domains submitted successfully");
       }
 
       toast({
