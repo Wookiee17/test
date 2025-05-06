@@ -43,7 +43,7 @@ export function WelcomePage() {
             Thanks for joining SalesLife!
           </h1>
           <p className="text-muted-foreground">
-           We will mail you once your SalesLife account is ready
+           You will receive an email once your SalesLife account is ready
           </p>
         </div>
 
