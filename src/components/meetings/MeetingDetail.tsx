@@ -374,6 +374,14 @@ export function MeetingDetail({
     });
     window.dispatchEvent(selectContactEvent);
 
+    // Create a custom event to set the search field value to the attendee's email
+    if (attendee.attendeeEmail) {
+      const setContactSearchEvent = new CustomEvent('setContactSearch', {
+        detail: attendee.attendeeEmail
+      });
+      window.dispatchEvent(setContactSearchEvent);
+    }
+
     // Navigate to the contact view using the new route structure
     navigate(`/c/${contactId}`);
 
