@@ -1,9 +1,11 @@
 import { GetCustomerModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Pencil } from "lucide-react";
+import { Pencil, Mail, Check, Loader2 } from "lucide-react";
 import { useState } from "react";
 import ChatHeader from "../ChatHeader";
+import { API_BASE_URL } from "@/lib/utils";
+import { toast } from "@/components/ui/use-toast";
 
 interface CustomerDetailViewProps {
   customer: GetCustomerModel;
@@ -18,6 +20,8 @@ export default function CustomerDetailView({
   onToggleDetails,
   className,
 }: CustomerDetailViewProps) {
+  const [sendingEmailTo, setSendingEmailTo] = useState<string | null>(null);
+  
   // Sort users by access status and last access time
   const users = [...customer.customerUserList].sort((a, b) => {
     // First sort by access status
@@ -27,6 +31,7 @@ export default function CustomerDetailView({
     // Then sort by last access time (most recent first)
     return new Date(b.lastAccessTime).getTime() - new Date(a.lastAccessTime).getTime();
   });
+  
   if (!customer) {
     return (
       <div
@@ -39,6 +44,49 @@ export default function CustomerDetailView({
     );
   }
 
+  const handleSendWelcomeEmail = async (userId: string, userEmail: string) => {
+    setSendingEmailTo(userId);
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/BF39B5EB?userId=${userId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "authToken": token || "",
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to send welcome email: ${response.statusText}`);
+      }
+
+      // Update the local state to show the email has been sent
+      const updatedUsers = customer.customerUserList.map(user => 
+        user.userId === userId ? { ...user, isWelcomeEmailSent: true } : user
+      );
+      
+      // Here we're just updating the local state, in a real app you might want to
+      // update the customer object in the parent component or refetch data
+      customer.customerUserList = updatedUsers;
+      
+      toast({
+        title: "Welcome email sent",
+        description: `Welcome email has been sent to ${userEmail}`,
+        duration: 3000,
+      });
+    } catch (error) {
+      console.error("Error sending welcome email:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to send welcome email. Please try again.",
+        duration: 3000,
+      });
+    } finally {
+      setSendingEmailTo(null);
+    }
+  };
+
   return (
     <div
       className={cn(
@@ -48,7 +96,7 @@ export default function CustomerDetailView({
     >
       <ChatHeader chatName={customer.name} onToggleDetails={onToggleDetails} />
       <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="max-w-3xl mx-auto space-y-8 p-6 pb-20">
+        <div className="max-w-5xl mx-auto space-y-8 p-6 pb-20">
           <div className="bg-teams-secondary rounded-lg p-6 space-y-6">
             <div className="space-y-4">
               <div>
@@ -104,8 +152,17 @@ export default function CustomerDetailView({
               <h3 className="text-sm font-medium text-muted-foreground mb-4">
                 Users
               </h3>
-              <div className="bg-teams rounded-lg overflow-hidden">
-                <table className="w-full">
+              <div className="bg-teams rounded-lg overflow-hidden w-full">
+                <table className="w-full table-fixed">
+                  <colgroup>
+                    <col style={{ width: "15%" }} />
+                    <col style={{ width: "20%" }} />
+                    <col style={{ width: "10%" }} />
+                    <col style={{ width: "12%" }} />
+                    <col style={{ width: "15%" }} />
+                    <col style={{ width: "13%" }} />
+                    <col style={{ width: "15%" }} />
+                  </colgroup>
                   <thead>
                     <tr className="border-b border-teams-border">
                       <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
@@ -122,6 +179,12 @@ export default function CustomerDetailView({
                       </th>
                       <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
                         Last Access
+                      </th>
+                      <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
+                        Welcome Email
+                      </th>
+                      <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
+                        Actions
                       </th>
                     </tr>
                   </thead>
@@ -152,12 +215,48 @@ export default function CustomerDetailView({
                         <td className="py-2 px-4 text-sm text-muted-foreground">
                           {format(new Date(user.lastAccessTime), "PPp")}
                         </td>
+                        <td className="py-2 px-4 text-sm">
+                          <span
+                            className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
+                              user.isWelcomeEmailSent
+                                ? "bg-green-100 text-green-700"
+                                : "bg-yellow-100 text-yellow-700"
+                            }`}
+                          >
+                            {user.isWelcomeEmailSent ? "Sent" : "Not Sent"}
+                          </span>
+                        </td>
+                        <td className="py-2 px-4 text-sm">
+                          {!user.isWelcomeEmailSent && (
+                            <button
+                              onClick={() => handleSendWelcomeEmail(user.userId, user.email)}
+                              disabled={sendingEmailTo === user.userId}
+                              className="inline-flex items-center px-2 py-1 rounded-md text-xs bg-teams-icon-hover text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {sendingEmailTo === user.userId ? (
+                                <>
+                                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                                  Sending...
+                                </>
+                              ) : (
+                                <>
+                                  <Mail className="w-3 h-3 mr-1" />
+                                  Send Welcome Email
+                                </>
+                              )}
+                            </button>
+                          )}
+                          {user.isWelcomeEmailSent && (
+                            <span className="inline-flex items-center text-green-600 text-xs">
+                              <Check className="w-3 h-3 mr-1" />
+                              Email Sent
+                            </span>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-
-
               </div>
             </div>
           </div>

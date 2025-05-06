@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Filter, Plus, MoreHorizontal, Pencil } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, Pencil, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GetCustomerModel } from "@/types";
 import AddCustomerForm from "./AddCustomerForm";
@@ -26,6 +26,7 @@ type SecondaryNavProps = {
   className?: string;
   selectedSecondaryItem: string | null; 
   onAddCustomer?: (customerData: { name: string; email: string; phone: string }) => Promise<void>;
+  isLoading?: boolean;
 };
 
 export default function CustomerList({
@@ -35,6 +36,7 @@ export default function CustomerList({
   customers,
   className,
   onAddCustomer,
+  isLoading = false,
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
@@ -84,39 +86,54 @@ export default function CustomerList({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {filteredCustomers?.map((customer) => (
-          <div
-            key={customer.id}
-            className={cn(
-              "px-4 py-3 cursor-pointer teams-transition",
-              selectedSecondaryItem === customer.name
-                ? "bg-teams-hover"
-                : "hover:bg-teams-hover"
-            )}
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex-1 min-w-0" onClick={() => handleCustomerClick(customer)}>
-                <div className="flex justify-between items-center">
-                  <h3 className={cn("text-sm font-medium truncate")}>
-                    {customer.name}
-                  </h3>
-                </div>
-                <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
-                  {customer.email}
-                </p>
-              </div>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleEditClick(customer);
-                }}
-                className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
-              >
-                <Pencil className="w-4 h-4 text-muted-foreground" />
-              </button>
-            </div>
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center h-full">
+            <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
+            <p className="text-sm text-muted-foreground">Loading customers...</p>
           </div>
-        ))}
+        ) : filteredCustomers && filteredCustomers.length > 0 ? (
+          filteredCustomers.map((customer) => (
+            <div
+              key={customer.id}
+              className={cn(
+                "px-4 py-3 cursor-pointer teams-transition",
+                selectedSecondaryItem === customer.name
+                  ? "bg-teams-hover"
+                  : "hover:bg-teams-hover"
+              )}
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex-1 min-w-0" onClick={() => handleCustomerClick(customer)}>
+                  <div className="flex justify-between items-center">
+                    <h3 className={cn("text-sm font-medium truncate")}>
+                      {customer.name}
+                    </h3>
+                  </div>
+                  <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
+                    {customer.email}
+                  </p>
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleEditClick(customer);
+                  }}
+                  className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+                >
+                  <Pencil className="w-4 h-4 text-muted-foreground" />
+                </button>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-sm p-4 text-center">
+            {searchValue ? (
+              <p>No customers found matching "{searchValue}"</p>
+            ) : (
+              <p>No customers found. Add your first customer using the + button above.</p>
+            )}
+          </div>
+        )}
       </div>
 
       {showAddForm && (

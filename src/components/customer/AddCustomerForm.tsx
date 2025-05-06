@@ -3,14 +3,15 @@ import { Loader2, X } from 'lucide-react';
 
 interface AddCustomerFormProps {
   onClose: () => void;
-  onSubmit: (customerData: { name: string; email: string; phone: string }) => Promise<void>;
+  onSubmit: (customerData: { name: string; email: string; phone: string; isTrial: boolean }) => Promise<void>;
 }
 
 export default function AddCustomerForm({ onClose, onSubmit }: AddCustomerFormProps) {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    phone: ''
+    phone: '',
+    isTrial: false
   });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -74,6 +75,20 @@ export default function AddCustomerForm({ onClose, onSubmit }: AddCustomerFormPr
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               disabled={isLoading}
             />
+          </div>
+          
+          <div className="flex items-center">
+            <input
+              type="checkbox"
+              id="isTrial"
+              checked={formData.isTrial}
+              onChange={(e) => setFormData(prev => ({ ...prev, isTrial: e.target.checked }))}
+              className="h-4 w-4 rounded border-teams-input text-primary focus:ring-primary focus:ring-offset-0"
+              disabled={isLoading}
+            />
+            <label htmlFor="isTrial" className="ml-2 block text-sm text-foreground">
+              Trial Account
+            </label>
           </div>
           
           <div className="flex justify-end gap-3 mt-6">

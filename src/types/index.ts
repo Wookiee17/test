@@ -322,6 +322,7 @@ export type CustomerUserModel = {
   canAccess: boolean;
   lastAccessTime: string;
   role: string;
+  isWelcomeEmailSent?: boolean;
 };
 
 export type RoleResponseModel = {
