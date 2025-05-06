@@ -181,6 +181,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [linkedInPosts, setLinkedInPosts] = useState<LinkedInPostsResponse | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [customers, setCustomers] = useState<GetCustomerModel[]>([]);
+  const [isCustomersLoading, setIsCustomersLoading] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [companiesPage, setCompaniesPage] = useState(1);
   const [companiesPageSize] = useState(10);
@@ -1781,6 +1782,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const fetchCustomers = async () => {
+    setIsCustomersLoading(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/839058B0`, {
@@ -1794,6 +1796,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setCustomers(data);
     } catch (error) {
       console.error("Error fetching customers:", error);
+    } finally {
+      setIsCustomersLoading(false);
     }
   };
 
@@ -2892,6 +2896,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     name: string;
     email: string;
     phone: string;
+    isTrial: boolean;
   }) => {
     try {
       const utcNow = new Date("2025-03-08T07:22:32Z").toISOString(); // Converting local time to UTC
@@ -2909,6 +2914,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           CreatedDate: utcNow,
           ModifiedDate: utcNow,
           IsActive: true,
+          IsTrial: customerData.isTrial
         }),
       });
 
@@ -3557,6 +3563,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               handleCustomerClick={handleCustomerClick}
               handleEditClick={handleEditCustomer}
               onAddCustomer={handleAddCustomer}
+              isLoading={isCustomersLoading}
             />
             {selectedSecondaryItem === "details" && selectedCustomer && (
               <CustomerDetailView
