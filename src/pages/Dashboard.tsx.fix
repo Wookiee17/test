@@ -1,0 +1,14 @@
+    if (!response.ok) {
+      throw new Error("Failed to create contact");
+    }
+
+    // Only try to parse JSON if the response has JSON content
+    const contentType = response.headers.get("content-type");
+    if (contentType && contentType.includes("application/json")) {
+      await response.json();
+    }
+
+    // Refresh contacts list
+    await fetchContacts(1, true);
+
+    // Show success notification

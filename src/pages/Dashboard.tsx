@@ -617,8 +617,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error("Failed to create contact");
       }
 
-      // Fetch contact data
-      //  await fetchContactData(newContact);
+     // const responseData = await response.json();
+
+      // Refresh contacts list
+      await fetchContacts(1, true);
 
       // Show success notification
       setNotification({
