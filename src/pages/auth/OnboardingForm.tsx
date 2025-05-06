@@ -31,7 +31,7 @@ const onboardingSchema = z.object({
   name: z.string().min(1, "Name is required"),
   email: z.string().email("Please enter a valid email address").min(1, "Email is required"),
   linkedinProfile: z.string().min(1, "LinkedIn profile is required"),
-  xProfile: z.string().min(1, "X.com profile is required"),
+  xProfile: z.string().optional(),
   industry: z.string().min(1, "Please select an industry"),
   keyAccounts: z.string().min(1, "Key accounts are required"),
   targetRoles: z.string().min(1, "Target roles are required"),
@@ -82,7 +82,7 @@ export function OnboardingForm() {
           Name: data.name,
           WorkEmail: data.email,
           LinkedInProfile: data.linkedinProfile,
-          XProfile: data.xProfile,
+          XProfile: data.xProfile || "",
           Industry: data.industry,
           KeyAccounts: data.keyAccounts,
           RolesToTalkTo: data.targetRoles
@@ -206,13 +206,12 @@ export function OnboardingForm() {
                         name="xProfile"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">X.com Profile *</FormLabel>
+                            <FormLabel className="text-sm font-medium">X.com Profile</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
                                 placeholder="https://x.com/yourhandle" 
                                 className="h-10 focus-visible:ring-primary/50"
-                                required
                               />
                             </FormControl>
                             <FormMessage />
