@@ -305,6 +305,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [loadingRoleAction, setLoadingRoleAction] = useState<
     "create" | "update" | "delete" | null
   >(null);
+  const [loadingUsers, setLoadingUsers] = useState(false);
   const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
     useState<RoleFeatureModel[]>([]);
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(false);
@@ -1782,6 +1783,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const fetchUsers = async () => {
+    setLoadingUsers(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/345C8531`, {
@@ -1795,6 +1797,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setUsers(data);
     } catch (error) {
       console.error("Error fetching users:", error);
+    } finally {
+      setLoadingUsers(false);
     }
   };
 
@@ -2951,6 +2955,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     phone: string;
     roleList: { roleId: string }[];
   }) => {
+    setLoadingUsers(true);
     try {
       setLoadingRoleAction("create");
       const response = await fetch(`${API_BASE_URL}/890297CE`, {
@@ -2981,6 +2986,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.error("Error creating user:", error);
       setNotification({ message: "Failed to create user", type: "error" });
     } finally {
+      setLoadingUsers(false);
       setLoadingRoleAction(null);
     }
   };
@@ -3551,7 +3557,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               handleEditClick={handleEditUser}
               onAddUser={handleAddUser}
               fetchRoles={fetchRoles}
-              isLoading={!!loadingRoleAction}
+              isLoading={loadingUsers}
             />
             {selectedSecondaryItem === "details" && selectedUser && (
               <UserDetailView

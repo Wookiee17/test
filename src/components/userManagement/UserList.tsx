@@ -152,64 +152,77 @@ export default function UserList({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {filteredUsers?.map((user) => (
-          <div
-            key={user.id}
-            className={cn(
-              "px-4 py-3 cursor-pointer teams-transition group",
-              selectedUser?.id === user.id
-                ? "bg-teams-hover"
-                : "hover:bg-teams-hover"
-            )}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div
-                className="flex-1 min-w-0"
-                onClick={() => handleUserClick(user)}
-              >
-                <div className="min-w-0">
-                  <h3 className={cn("text-sm font-medium truncate")}>
-                    {user.firstName + " " + user.lastName}
-                  </h3>
-                  <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
-                    {user.email}
-                  </p>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {user.canAccess && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                        App Access
-                      </span>
-                    )}
-                    {user.roles.map((role) => (
-                      <span 
-                        key={role.id} 
-                        className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
-                      >
-                        {role.name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleEditClick({
-                    id: user.id,
-                    firstName: user.firstName,
-                    lastName: user.lastName,
-                    email: user.email,
-                    canAccess: user.canAccess,
-                    roles: user.roles.map((role) => ({ roleId: role.id })),
-                  });
-                }}
-                className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-teams-hover/50 teams-transition shrink-0 opacity-0 group-hover:opacity-100"
-              >
-                <Pencil className="w-4 h-4 text-muted-foreground" />
-              </button>
+        {isLoading ? (
+          <div className="flex items-center justify-center h-32">
+            <div className="flex flex-col items-center gap-2">
+              <RefreshCw className="w-6 h-6 animate-spin text-teams-icon-hover" />
+              <p className="text-sm text-muted-foreground">Loading users...</p>
             </div>
           </div>
-        ))}
+        ) : filteredUsers?.length === 0 ? (
+          <div className="flex items-center justify-center h-32">
+            <p className="text-sm text-muted-foreground">No users found</p>
+          </div>
+        ) : (
+          filteredUsers?.map((user) => (
+            <div
+              key={user.id}
+              className={cn(
+                "px-4 py-3 cursor-pointer teams-transition group",
+                selectedUser?.id === user.id
+                  ? "bg-teams-hover"
+                  : "hover:bg-teams-hover"
+              )}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div
+                  className="flex-1 min-w-0"
+                  onClick={() => handleUserClick(user)}
+                >
+                  <div className="min-w-0">
+                    <h3 className={cn("text-sm font-medium truncate")}>
+                      {user.firstName + " " + user.lastName}
+                    </h3>
+                    <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
+                      {user.email}
+                    </p>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {user.canAccess && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                          App Access
+                        </span>
+                      )}
+                      {user.roles.map((role) => (
+                        <span 
+                          key={role.id} 
+                          className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
+                        >
+                          {role.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleEditClick({
+                      id: user.id,
+                      firstName: user.firstName,
+                      lastName: user.lastName,
+                      email: user.email,
+                      canAccess: user.canAccess,
+                      roles: user.roles.map((role) => ({ roleId: role.id })),
+                    });
+                  }}
+                  className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-teams-hover/50 teams-transition shrink-0 opacity-0 group-hover:opacity-100"
+                >
+                  <Pencil className="w-4 h-4 text-muted-foreground" />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
       </div>
 
       {showAddForm && (
