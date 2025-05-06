@@ -139,9 +139,9 @@ export function Login() {
         localStorage.setItem("email", data.userEmail);
         localStorage.setItem("userId", data.userId);
 
-        // Set timezone value directly for India (+5:30)
+        // Set timezone value
         const dt = DateTime.local();
-        const offsetMinutes = dt.offset; // Offset in minutes (e.g., 330 for +05:30)
+        const offsetMinutes = dt.offset; // Offset in minutes
         const sign = offsetMinutes >= 0 ? "+" : "-";
         const hours = Math.floor(Math.abs(offsetMinutes) / 60)
           .toString()
@@ -173,7 +173,29 @@ export function Login() {
           console.error("Timezone setting error:", timezoneError);
         }
 
-        navigate("/dashboard");
+        // Check onboarding and enrichment status
+        console.log(data.isOnboardingDone);
+        console.log(data.isEnrichmentDone);
+        if (data.isOnboardingDone == false) {
+          // If onboarding is done, navigate to the onboarding form
+          navigate("/auth/onboarding", { 
+            state: { 
+              userData: { 
+                email: data.userEmail,
+                firstName: data.userEmail || ""
+              } 
+            } 
+          });
+        } else {
+          // If onboarding is not done, check enrichment status
+          if (data.isEnrichmentDone) {
+            // If enrichment is done, navigate to dashboard
+            navigate("/dashboard");
+          } else {
+            // If enrichment is not done, navigate to welcome page
+            navigate("/auth/welcome");
+          }
+        }
       }
     } catch (error) {
       console.error("Google login error:", error);

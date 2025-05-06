@@ -8,6 +8,8 @@ import { useState, useEffect } from "react";
 import NotFound from "./pages/NotFound";
 import { Login } from "./pages/auth/Login";
 import { Verify } from "./pages/auth/Verify";
+import { OnboardingForm } from "./pages/auth/OnboardingForm";
+import { WelcomePage } from "./pages/auth/WelcomePage";
 import { MeetingDetail } from "./components/meetings/MeetingDetail";
 import Dashboard from "./pages/Dashboard";
 import "@/styles/globals.css";
@@ -45,6 +47,8 @@ const App = () => {
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/auth/login" element={<Login />} />
               <Route path="/auth/verify" element={<Verify />} />
+              <Route path="/auth/onboarding" element={<OnboardingForm />} />
+              <Route path="/auth/welcome" element={<WelcomePage />} />
 
               {/* Original dashboard routes */}
               <Route path="/dashboard" element={

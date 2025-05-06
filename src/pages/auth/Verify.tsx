@@ -59,11 +59,11 @@ export function Verify() {
         const dt = DateTime.local();
         const offsetMinutes = dt.offset; // Offset in minutes (e.g., 330 for +05:30)
         const sign = offsetMinutes >= 0 ? '+' : '-';
-    const hours = Math.floor(Math.abs(offsetMinutes) / 60)
-      .toString()
-      .padStart(2, '0');
-    const minutes = (Math.abs(offsetMinutes) % 60).toString().padStart(2, '0');
-    const formattedOffset = `${sign}${hours}:${minutes}`;
+        const hours = Math.floor(Math.abs(offsetMinutes) / 60)
+          .toString()
+          .padStart(2, '0');
+        const minutes = (Math.abs(offsetMinutes) % 60).toString().padStart(2, '0');
+        const formattedOffset = `${sign}${hours}:${minutes}`;
         
         // Send timezone to the API
         try {
@@ -84,7 +84,29 @@ export function Verify() {
           console.error("Timezone setting error:", timezoneError);
         }
         
-        navigate("/dashboard");
+        // Check onboarding and enrichment status
+        console.log(data.isOnboardingDone);
+        console.log(data.isEnrichmentDone);
+        if (data.isOnboardingDone == false) {
+          // If onboarding is done, navigate to the onboarding form
+          navigate("/auth/onboarding", { 
+            state: { 
+              userData: { 
+                email: data.userEmail,
+                firstName: data.name || ""
+              } 
+            } 
+          });
+        } else {
+          // If onboarding is not done, check enrichment status
+          if (data.isEnrichmentDone) {
+            // If enrichment is done, navigate to dashboard
+            navigate("/dashboard");
+          } else {
+            // If enrichment is not done, navigate to welcome page
+            navigate("/auth/welcome");
+          }
+        }
       }
     } catch (error) {
       console.error("Verification error:", error);
