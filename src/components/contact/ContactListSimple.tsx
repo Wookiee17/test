@@ -151,7 +151,11 @@ export default function ContactListSimple({
         throw new Error('Failed to create contact');
       }
 
-      await response.json();
+      // Check if the response has content before parsing
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        await response.json();
+      }
 
       if (onAddContact) {
         onAddContact({
@@ -173,20 +177,20 @@ export default function ContactListSimple({
       }
 
       // Reset form
-      setNewContact({
-        id: generateUUID(),
-        firstName: "",
-        lastName: "",
-        displayName: "",
-        email: "",
-        designation: "",
-        linkedin: "",
-        isActive: true,
-        userId: "",
-        createdDate: new Date().toISOString(),
-        modifiedDate: new Date().toISOString(),
-        orgId: "",
-      });
+      // setNewContact({
+      //   id: generateUUID(),
+      //   firstName: "",
+      //   lastName: "",
+      //   displayName: "",
+      //   email: "",
+      //   designation: "",
+      //   linkedin: "",
+      //   isActive: true,
+      //   userId: "",
+      //   createdDate: new Date().toISOString(),
+      //   modifiedDate: new Date().toISOString(),
+      //   orgId: "",
+      // });
 
       // Close modal
       setShowAddModal(false);
