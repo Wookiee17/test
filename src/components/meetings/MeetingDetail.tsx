@@ -458,14 +458,18 @@ export function MeetingDetail({
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
-          chatName="Meeting Not Found"
+          chatName="Meeting Details"
           onToggleDetails={handleToggleDetails}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
-            <p className="text-muted-foreground max-w-md">
-              The meeting you're looking for could not be found. It may have been deleted or you may not have access to it.
-            </p>
+            <div className="flex flex-col items-center justify-center gap-4">
+              <Calendar className="w-12 h-12 text-muted-foreground opacity-50" />
+              <h3 className="text-lg font-medium">No Meeting Selected</h3>
+              <p className="text-muted-foreground max-w-md">
+                Please select a meeting from the list to view its details.
+              </p>
+            </div>
           </div>
         </div>
       </div>

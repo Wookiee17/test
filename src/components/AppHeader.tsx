@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
@@ -7,6 +7,8 @@ import { clearDB } from '@/utils/indexedDB';
 const AppHeader = () => {
   const [searchValue, setSearchValue] = useState("");
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileButtonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTeamsTheme();
   
@@ -30,6 +32,30 @@ const AppHeader = () => {
       window.location.href = '/auth/login';
     }
   };
+  
+  // Handle click outside to close the profile menu
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        profileMenuRef.current && 
+        !profileMenuRef.current.contains(event.target as Node) &&
+        profileButtonRef.current && 
+        !profileButtonRef.current.contains(event.target as Node)
+      ) {
+        setShowProfileMenu(false);
+      }
+    };
+
+    // Add event listener when the menu is shown
+    if (showProfileMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    // Clean up the event listener
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showProfileMenu]);
   
   return (
     <header className="h-12 bg-teams-header border-b border-teams-divider flex items-center px-4 z-10">
@@ -80,13 +106,17 @@ const AppHeader = () => {
         </button> */}
         <div className="relative">
           <div 
+            ref={profileButtonRef}
             className="teams-avatar w-8 h-8 cursor-pointer"
             onClick={() => setShowProfileMenu(!showProfileMenu)}
           >
             <span>{localStorage.getItem('email')?.[0]?.toUpperCase() || 'U'}</span>
           </div>
           {showProfileMenu && (
-            <div className="absolute right-0 mt-2 w-64 bg-teams-header rounded-md shadow-lg py-1 border border-teams-divider">
+            <div 
+              ref={profileMenuRef}
+              className="absolute right-0 mt-2 w-64 bg-teams-header rounded-md shadow-lg py-1 border border-teams-divider z-[100]"
+            >
               <div className="px-4 py-2 border-b border-teams-divider">
                 <div className="text-sm font-medium">Account:</div>
                 <div className="text-sm text-muted-foreground mt-1">

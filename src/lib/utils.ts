@@ -42,6 +42,20 @@ export function capitalizeFirstLetter(text: string | null | undefined): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/**
+ * Converts a string to Title Case (capitalizes the first letter of each word)
+ * @param text The text to convert to Title Case
+ * @returns The text in Title Case format
+ */
+export function toTitleCase(text: string | null | undefined): string {
+  if (!text) return '';
+  return text
+    .toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
 export const API_ENDPOINTS = {
   GET_FEATURES: "features",
   GET_FEATURE_PERMISSIONS: "feature-permissions",

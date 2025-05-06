@@ -3100,7 +3100,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const result = await response.json();
+     // const result = await response.json();
       // Fetch updated playbooks list
       const updatedPlaybooks = await fetchPlaybooks();
       

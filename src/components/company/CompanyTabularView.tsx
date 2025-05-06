@@ -249,7 +249,7 @@ export default function CompanyTabularView({
       tickerNewsResponse && setAData?.is_public && (
         <TickerNewsCard key="ticker-news" data={tickerNewsResponse} />
       ),
-      <EarningCallTranscriptsCard key="earning-calls" />,
+      setAData?.is_public  && <EarningCallTranscriptsCard key="earning-calls" />,
       setDData && setDData.stock_info && (
         <StockInfoCard key="stock-info" data={setDData.stock_info} />
       ),

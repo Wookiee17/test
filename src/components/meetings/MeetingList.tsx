@@ -326,6 +326,7 @@ export function MeetingList({
   });
 
   const hasFilteredMeetings = filteredMeetings.length > 0;
+  const isSearching = searchValue.trim() !== "";
 
   // Helper function to format date
   const formatDate = (dateString: string) => {
@@ -439,16 +440,21 @@ export function MeetingList({
 
         <div className="flex-1 overflow-y-auto">
           {isLoading ? (
-            <div className="flex justify-center items-center h-32">
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+            <div className="flex flex-col justify-center items-center h-32">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mb-2"></div>
+              <p className="text-sm text-muted-foreground">Loading meetings...</p>
             </div>
           ) : error ? (
             <div className="p-4 text-sm text-red-500">
               {error}
             </div>
+          ) : isSearching && !hasFilteredMeetings ? (
+            <div className="flex flex-col justify-center items-center h-32">
+              <p className="text-sm text-muted-foreground">No meetings found matching "{searchValue}"</p>
+            </div>
           ) : !hasFilteredMeetings ? (
-            <div className="p-4 text-sm text-muted-foreground">
-              No meetings found.
+            <div className="flex flex-col justify-center items-center h-32">
+              <p className="text-sm text-muted-foreground">No meetings available</p>
             </div>
           ) : (
             <div className="mb-4">
