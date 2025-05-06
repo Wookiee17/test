@@ -54,6 +54,8 @@ export function Verify() {
         localStorage.setItem('orgId', data.orgId);
         localStorage.setItem('email', data.userEmail);
         localStorage.setItem('userId', data.userId);
+        localStorage.setItem("isOnboardingDone", data.isOnboardingDone);
+        localStorage.setItem("isEnrichmentDone", data.isEnrichmentDone);
         
         // Set timezone value directly for India (+5:30)
         const dt = DateTime.local();
