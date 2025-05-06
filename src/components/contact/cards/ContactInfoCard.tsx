@@ -6,6 +6,11 @@ interface ContactInfoCardProps {
 }
 
 export default function ContactInfoCard({ data }: ContactInfoCardProps) {
+  // Filter out additional emails that match the primary email
+  const filteredAdditionalEmails = data.email_ids?.filter(
+    emailObj => emailObj.email_address.toLowerCase() !== data.email?.toLowerCase()
+  );
+
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Contact Information</h2>
@@ -15,10 +20,10 @@ export default function ContactInfoCard({ data }: ContactInfoCardProps) {
               <strong>Primary Email:</strong> {data.email}
             </p>
           )}
-          {data.email_ids && data.email_ids.length > 0 && (
+          {filteredAdditionalEmails && filteredAdditionalEmails.length > 0 && (
             <div className="space-y-1">
               <strong className="text-sm">Additional Emails:</strong>
-              {data.email_ids.map((email) => (
+              {filteredAdditionalEmails.map((email) => (
                 <p key={email.id} className="text-sm pl-4">
                   {email.email_address}
                   {email.is_personal && " (Personal)"}

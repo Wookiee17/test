@@ -1,5 +1,6 @@
 import { ContactData, ContactApiResponse } from "@/types";
 import { User2 } from "lucide-react";
+import { toTitleCase } from "@/lib/utils";
 
 interface ContactBasicInfoCardProps {
   data: ContactData | ContactApiResponse;
@@ -16,7 +17,7 @@ export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps
           {profilePic ? (
             <img
               src={profilePic}
-              alt={`${contactData.first_name} ${contactData.last_name}`}
+              alt={`${toTitleCase(contactData.first_name)} ${toTitleCase(contactData.last_name)}`}
               className="w-20 h-20 rounded-full object-cover border-2 border-teams-border"
             />
           ) : (
@@ -28,7 +29,7 @@ export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps
         <div className="flex-grow space-y-2 min-w-0">
           {contactData.display_name && (
             <p className="text-sm">
-              {contactData.display_name}
+              {toTitleCase(contactData.display_name)}
             </p>
           )}
           {(contactData.email || contactData.email_ids?.length > 0) && (

@@ -125,7 +125,7 @@ export default function ContactView({
           <div className="text-center p-8">
             <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground max-w-md">
-              Could not load contact data. The contact may have been deleted or there might be a connection issue.
+              Please add LinkedIn or email to find insights for this contact.
             </p>
           </div>
         </div>  
