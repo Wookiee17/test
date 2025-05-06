@@ -138,6 +138,8 @@ export function Login() {
         localStorage.setItem("orgId", data.orgId);
         localStorage.setItem("email", data.userEmail);
         localStorage.setItem("userId", data.userId);
+        localStorage.setItem("isOnboardingDone", data.isOnboardingDone);
+        localStorage.setItem("isEnrichmentDone", data.isEnrichmentDone);
 
         // Set timezone value
         const dt = DateTime.local();

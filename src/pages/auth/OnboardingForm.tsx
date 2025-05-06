@@ -33,7 +33,15 @@ const onboardingSchema = z.object({
   linkedinProfile: z.string().min(1, "LinkedIn profile is required"),
   xProfile: z.string().optional(),
   industry: z.string().min(1, "Please select an industry"),
-  keyAccounts: z.string().min(1, "Key accounts are required"),
+  keyAccounts: z.string()
+    .min(1, "Key accounts are required")
+    .refine(
+      (value) => {
+        const accounts = value.split(',').filter(account => account.trim() !== '');
+        return accounts.length <= 20;
+      },
+      { message: "You can only add up to 20 key accounts" }
+    ),
   targetRoles: z.string().min(1, "Target roles are required"),
 });
 

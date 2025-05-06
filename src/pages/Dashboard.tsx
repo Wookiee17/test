@@ -315,9 +315,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Initialize IndexedDB
         await initDB();
         const token = localStorage.getItem("authToken");
-        if (token) {
-          fetchMenuItems();
+        const isOnboardingDone = localStorage.getItem("isOnboardingDone");
+        const isEnrichmentDone = localStorage.getItem("isEnrichmentDone");
+        
+        if (!token) {
+          navigate("/auth/login");
+          return;
         }
+        
+        // Check onboarding and enrichment status
+        if (isOnboardingDone === "false") {
+          navigate("/auth/onboarding");
+          return;
+        }
+        
+        if (isEnrichmentDone === "false") {
+          navigate("/auth/welcome");
+          return;
+        }
+        
+        fetchMenuItems();
       } catch (error) {
         console.error("Error initializing:", error);
       }
