@@ -108,9 +108,9 @@ export function OnboardingForm() {
         .map(domain => domain.trim())
         .filter(domain => domain !== "");
 
-      // Submit domains to the GoLang API
+      // Submit domains to the GoLang API (fire and forget)
       const userId = localStorage.getItem("userId") || "";
-      const domainsResponse = await fetch(`${GoLang_API_BASE_URL}/20340A70?user_id=${userId}&source=web`, {
+      fetch(`${GoLang_API_BASE_URL}/20340A70?user_id=${userId}&source=web`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -120,13 +120,10 @@ export function OnboardingForm() {
         body: JSON.stringify({
           domains: domains
         }),
+      }).catch(error => {
+        // Just log any errors, but don't wait or block the flow
+        console.error("Error submitting domains:", error);
       });
-
-      if (!domainsResponse.ok) {
-        console.error("Failed to submit domains, but continuing with onboarding");
-      } else {
-        console.log("Domains submitted successfully");
-      }
 
       toast({
         title: "Onboarding Complete",
