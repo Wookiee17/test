@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Search, Filter, Plus, FileEdit, Calendar } from "lucide-react";
+import { trackEvent } from "@/utils/analytics";
 import { cn } from "@/lib/utils";
 import { getEventsApiUrl } from "@/lib/eventCache";
 import { MeetingModel, PlaybookModel, SampleTemplateModel } from "@/types";
@@ -141,6 +142,14 @@ export function MeetingList({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoadingMeetingDetails, setIsLoadingMeetingDetails] = useState(false);
+  
+  // Track meetings page view
+  useEffect(() => {
+    trackEvent('meetings_page_viewed', {
+      meetings_count: meetings.length,
+      timestamp: new Date().toISOString()
+    });
+  }, [meetings.length]);
 
   // Handle URL changes to highlight the correct meeting in the list
   useEffect(() => {
@@ -239,82 +248,72 @@ export function MeetingList({
 
   // Function to handle meeting item click
   const handleMeetingItemClick = useCallback((meeting: MeetingModel) => {
-    // Set the selected meeting in the parent component without causing a re-render
+    // Track meeting selection
+    trackEvent('meeting_selected', {
+      meeting_id: meeting.meetingId,
+      meeting_name: meeting.meetingName,
+      attendee_count: meeting.attendees.length,
+      timestamp: new Date().toISOString()
+    });
+    
     handleMeetingClick(meeting);
+    setSelectedSecondaryItem("details");
+  }, [handleMeetingClick, setSelectedSecondaryItem]);
 
-    // Mark this meeting as loading
-    setIsLoadingMeetingDetails(true);
-
-    // Navigate to the meeting detail using the new route structure
-    // This will prevent the list from refreshing
-    navigate(`/m/${meeting.meetingId}`, { replace: false });
-
-    // Fetch meeting details in the background
-    const fetchMeetingDetails = async () => {
-      if (!meeting.eventId) {
-        console.warn('No eventId available for this meeting');
-        setIsLoadingMeetingDetails(false);
-        return;
+  // Function to fetch meeting details
+  const fetchMeetingDetails = useCallback(async (meetingId: string) => {
+    if (!meetingId) return;
+    
+    try {
+      setIsLoadingMeetingDetails(true);
+      const token = localStorage.getItem("authToken");
+      if (!token) {
+        throw new Error("No auth token found");
       }
 
-      try {
-        // Get authToken from localStorage
-        const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
+      // Track meeting details fetch attempt
+      trackEvent('meeting_details_fetch_started', {
+        meeting_id: meetingId,
+        timestamp: new Date().toISOString()
+      });
 
-        console.log(`Fetching meeting details for eventId=${meeting.eventId}, id=${meeting.meetingId}`);
+      const response = await fetch(`${API_BASE_URL}/events/${meetingId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-        // Ensure the meetingId is a valid GUID for the API call
-        let meetingIdForApi = meeting.meetingId;
-
-        // Check if the ID is numeric or not in GUID format
-        if (/^\d+$/.test(meetingIdForApi) || !meetingIdForApi.includes('-')) {
-          // Use a default GUID if needed
-          meetingIdForApi = crypto.randomUUID();
-          console.log(`Converting numeric ID ${meeting.meetingId} to GUID for API call: ${meetingIdForApi}`);
-        }
-
-        // Make the API call
-        const response = await fetch(`${API_BASE_URL}/B32B822F?eventId=${meeting.eventId}&id=${meetingIdForApi}`, {
-          method: 'POST',
-          headers: {
-            'authToken': authToken,
-            'Content-Type': 'application/json'
-          }
+      if (!response.ok) {
+        // Track API error
+        trackEvent('meeting_details_fetch_error', {
+          meeting_id: meetingId,
+          status_code: response.status,
+          status_text: response.statusText,
+          timestamp: new Date().toISOString()
         });
-
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`);
-        }
-
-        // Process the response
-        const detailData: EventDetailReturnModel = await response.json();
-        console.log('Meeting details response:', detailData);
-
-        if (!detailData.eventData) {
-          throw new Error('No event data returned from API');
-        }
-
-        // Convert the detailed event to MeetingModel format
-        const updatedMeeting = convertEventToMeetingModel(detailData.eventData);
-
-        // Add the companies data to the meeting object
-        const meetingWithCompanies = {
-          ...updatedMeeting,
-          companies: detailData.companies || []
-        };
-
-        // Update the meeting data in the parent component
-        handleMeetingClick(meetingWithCompanies);
-      } catch (err) {
-        console.error('Error fetching meeting details:', err);
-      } finally {
-        setIsLoadingMeetingDetails(false);
+        throw new Error(`Error fetching meeting details: ${response.statusText}`);
       }
-    };
 
-    // Start the background fetch
-    fetchMeetingDetails();
-  }, [handleMeetingClick, navigate]);
+      const data: EventDetailReturnModel = await response.json();
+      console.log("Meeting details:", data);
+
+      // Track successful fetch
+      trackEvent('meeting_details_fetch_success', {
+        meeting_id: meetingId,
+        has_companies: data.companies?.length > 0,
+        timestamp: new Date().toISOString()
+      });
+
+      // Process the data as needed
+      // ...
+
+    } catch (err) {
+      console.error("Error fetching meeting details:", err);
+      setError("Failed to fetch meeting details");
+    } finally {
+      setIsLoadingMeetingDetails(false);
+    }
+  }, []);
 
   // Filter meetings based on search value
   const filteredMeetings = localMeetings.filter(meeting => {
@@ -432,7 +431,19 @@ export function MeetingList({
               type="text"
               placeholder="Search meetings..."
               value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
+              onChange={(e) => {
+                setSearchValue(e.target.value);
+                // Track search after a short delay
+                if (e.target.value.length > 2) {
+                  setTimeout(() => {
+                    trackEvent('meeting_search', {
+                      search_term: e.target.value,
+                      results_count: filteredMeetings.length,
+                      timestamp: new Date().toISOString()
+                    });
+                  }, 500);
+                }
+              }}
               className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>

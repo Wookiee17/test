@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { trackEvent } from "@/utils/analytics";
 import Masonry from "react-masonry-css";
 import { ContactApiResponse, KeyPersonnelResponse, PersonalityInsightsApiResponse, PersonalityInsightsResponse, Personnel } from "@/types";
 import { Loader2, User2 } from "lucide-react";
@@ -65,6 +66,18 @@ export default function ContactView({
     const shouldShowLoading = selectedItemName !== null && contactData === undefined;
     console.log("Setting loading to:", shouldShowLoading);
     setLoading(shouldShowLoading);
+    
+    // Track contact view if we have a selected contact
+    if (selectedItemName) {
+      trackEvent('contact_viewed', {
+        contact_name: selectedItemName,
+        has_data: contactData?.data !== undefined,
+        has_key_personnel: contactApiResponseKeyPersonnel?.data?.personnel?.length > 0,
+        has_personality_insights: !!personalityInsightsData?.data,
+        has_linkedin_posts: Array.isArray(linkedInPostsData) && linkedInPostsData.length > 0,
+        timestamp: new Date().toISOString()
+      });
+    }
   }, [contactData, selectedItemName, loading, contactApiResponseKeyPersonnel, personalityInsightsData, linkedInPostsData]);
 
   // Add null check before accessing data

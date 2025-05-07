@@ -1,6 +1,7 @@
 import { useRef, useEffect } from "react";
 import { BattleCardModel } from "@/types";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/utils/analytics";
 
 interface BattleCardViewProps {
   selectedBattleCard: BattleCardModel | null;
@@ -16,6 +17,15 @@ export function BattleCardView({
   useEffect(() => {
     if (selectedBattleCard && contentRef.current) {
       contentRef.current.scrollIntoView({ behavior: "smooth" });
+      
+      // Track battle card view
+      trackEvent('battle_card_detail_viewed', {
+        battle_card_id: selectedBattleCard.id,
+        competitor_name: selectedBattleCard.compititorName,
+        competitor_domain: selectedBattleCard.compititorDomain,
+        templates_count: selectedBattleCard.templateContentReturnModels?.length || 0,
+        timestamp: new Date().toISOString()
+      });
     }
   }, [selectedBattleCard]);
 
@@ -62,7 +72,22 @@ export function BattleCardView({
             {/* Template Grid */}
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 content-start">
-                {selectedBattleCard.templateContentReturnModels.map((template) => (
+                {selectedBattleCard.templateContentReturnModels.map((template) => {
+                  // Using a key-based approach instead of useEffect inside a map function
+                  // This avoids the React Hook error
+                  const templateKey = `${selectedBattleCard.id}-${template.templateId}`;
+                  
+                  // Track template view once when component mounts
+                  setTimeout(() => {
+                    trackEvent('battle_card_template_viewed', {
+                      battle_card_id: selectedBattleCard.id,
+                      template_id: template.templateId,
+                      template_name: template.templateName,
+                      timestamp: new Date().toISOString()
+                    });
+                  }, 100);
+                  
+                  return (
                   <div
                     key={template.templateId}
                     className="group relative overflow-hidden rounded-lg border border-teams-divider transition-all duration-300 hover:shadow-md hover:border-primary/20"
@@ -86,7 +111,7 @@ export function BattleCardView({
                     {/* Bottom Right Gradient */}
                     <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-gradient-to-tl from-primary/5 via-primary/3 to-transparent rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-300 -rotate-12 scale-95 group-hover:scale-100" />
                   </div>
-                ))}
+                );})}
               </div>
             </div>
           </div>

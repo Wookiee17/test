@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { trackEvent } from "@/utils/analytics";
 import {
   ArrowLeft,
   Calendar,
@@ -119,7 +120,7 @@ export function MeetingDetail({
           // If we restored a playbook and the panel was open, set the secondary item
           const storedPanelState = localStorage.getItem(`playbook_panel_${id}`);
           if (storedPanelState === 'true') {
-            setSelectedSecondaryItem("playbook");
+            setShowPlaybookPanel(true);
           }
         }
       }
@@ -271,25 +272,35 @@ export function MeetingDetail({
   }, [selectedMeeting]);
 
   const handleRecordClick = async () => {
+    const newRecordingState = !isRecording;
+    setIsRecording(newRecordingState);
+    
+    // Track recording state change
+    trackEvent(newRecordingState ? 'meeting_recording_started' : 'meeting_recording_stopped', {
+      meeting_id: selectedMeeting?.meetingId || meetingId || '',
+      meeting_name: selectedMeeting?.meetingName || meetingData?.meetingName || '',
+      playbook_id: selectedPlaybook?.id || '',
+      playbook_name: selectedPlaybook?.name || '',
+      timestamp: new Date().toISOString()
+    });
+    
+    // Save recording state to localStorage
+    const id = selectedMeeting?.meetingId || meetingId;
+    localStorage.setItem(`recording_${id}`, newRecordingState.toString());
+    
+    // If starting recording, open the playbook panel if it's not already open
+    if (newRecordingState && !showPlaybookPanel) {
+      setShowPlaybookPanel(true);
+      localStorage.setItem(`playbook_panel_${id}`, 'true');
+    }
+
     if (selectedPlaybook) {
       if (!isRecording) {
         try {
-          // If playbook panel is not open, open it when starting listening
-          if (!showPlaybookPanel) {
-            setShowPlaybookPanel(true);
-            
-            // Save the panel state to localStorage
-            const id = selectedMeeting?.meetingId || meetingId;
-            if (id) {
-              localStorage.setItem(`playbook_panel_${id}`, 'true');
-            }
-          }
-          
           // Reset battle card data in localStorage before starting recording
           // This ensures the MeetingPlaybookView will start with fresh battle card data
           localStorage.removeItem("battleCardData");
           
-          setIsRecording(true);
           const response = await fetch(
             `${API_BASE_URL}/36946D9B?playbookId=${selectedPlaybook.id}`,
             {
@@ -347,10 +358,17 @@ export function MeetingDetail({
   };
 
   const handlePlaybookSelect = (playbook: PlaybookModel) => {
+    // Track playbook selection
+    trackEvent('meeting_playbook_selected', {
+      meeting_id: selectedMeeting?.meetingId || meetingId || '',
+      playbook_id: playbook.id,
+      playbook_name: playbook.name,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedPlaybook(playbook);
     setIsPlaybookDropdownOpen(false);
-    setShowPlaybookPanel(true);
-    setSelectedSecondaryItem("playbook");
+    localStorage.setItem(`playbook_${selectedMeeting?.meetingId || meetingId}`, playbook.id);
   };
 
   const handleToggleDetails = () => {
@@ -359,54 +377,62 @@ export function MeetingDetail({
 
   // Handle navigation to contact page when an attendee is clicked
   const handleAttendeeClick = (attendee: MeetingAttendeeModel & { contactId?: string }) => {
-    console.log('Attendee clicked:', attendee);
-
-    // Use the contactId if available, otherwise use attendeeId
-    const contactId = attendee.contactId || attendee.attendeeId;
-
-    // Create a custom event to notify the Dashboard component to select this contact
-    const selectContactEvent = new CustomEvent('selectContact', {
-      detail: {
-        id: contactId,
-        name: attendee.attendeeName,
-        email: attendee.attendeeEmail
+    // Track attendee click
+    trackEvent('meeting_attendee_clicked', {
+      meeting_id: selectedMeeting?.meetingId || meetingId || '',
+      attendee_id: attendee.attendeeId,
+      attendee_name: attendee.attendeeName,
+      attendee_role: attendee.attendeeRole,
+      has_contact_id: !!attendee.contactId,
+      timestamp: new Date().toISOString()
+    });
+    
+    // If there's a contactId, navigate to the contact page
+    if (attendee.contactId) {
+      navigate(`/contact/${attendee.contactId}`);
+    } else {
+      // Try to find a contact by email
+      const email = attendee.attendeeEmail;
+      if (!email) {
+        toast({
+          title: "No contact information",
+          description: "This attendee doesn't have contact information available.",
+          variant: "destructive",
+        });
+        return;
       }
-    });
-    window.dispatchEvent(selectContactEvent);
 
-    // Create a custom event to set the search field value to the attendee's email
-    if (attendee.attendeeEmail) {
-      const setContactSearchEvent = new CustomEvent('setContactSearch', {
-        detail: attendee.attendeeEmail
+      // Show a toast notification
+      toast({
+        title: "Contact not found",
+        description: "This attendee doesn't have a contact profile yet.",
+        variant: "destructive",
       });
-      window.dispatchEvent(setContactSearchEvent);
     }
-
-    // Navigate to the contact view using the new route structure
-    navigate(`/c/${contactId}`);
-
-    // Show a toast notification to help the user
-    toast({
-      title: "Navigating to Contact",
-      description: `Loading contact details for ${attendee.attendeeName}`,
-    });
   };
 
   // Handle navigation to company page when a company card is clicked
   const handleCompanyClick = (company: CompanyModel) => {
-    console.log('Company clicked:', company);
-
+    // Track company click
+    trackEvent('meeting_company_clicked', {
+      meeting_id: selectedMeeting?.meetingId || meetingId || '',
+      company_id: company.id || '',
+      company_name: company.name,
+      has_domain: !!company.domain,
+      timestamp: new Date().toISOString()
+    });
+    
     if (!company.id) {
-      console.error('Company ID is missing, cannot navigate');
       toast({
-        title: "Navigation Error",
-        description: "Cannot navigate to company details: Missing company ID",
-        variant: "destructive"
+        title: "Company not found",
+        description: "This company doesn't have a profile in the system.",
+        variant: "destructive",
       });
       return;
     }
 
-    // Create a custom event to notify the Dashboard component to select this company
+    // Navigate to the company page
+    navigate(`/company/${company.id}`);
     const selectCompanyEvent = new CustomEvent('navigateToCompany', {
       detail: company.id
     });

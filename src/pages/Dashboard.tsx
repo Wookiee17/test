@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { trackEvent, trackDashboardPage } from "@/utils/analytics";
 import AppHeader from "@/components/AppHeader";
 import OrgChartPopup from "@/components/OrgChartPopup";
 import {
@@ -343,8 +344,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     init();
   }, []);
 
-  // Handle route parameters when component mounts
   useEffect(() => {
+    // Track dashboard page view
+    trackEvent('dashboard_page_viewed', {
+      initial_menu: initialMenu || 'default',
+      timestamp: new Date().toISOString()
+    });
+    
     const handleRouteParams = async () => {
       // Check URL path to determine if we're using the new routing structure
       const path = location.pathname;
@@ -452,7 +458,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Only run this effect once when the component mounts
     handleRouteParams();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyId, contactId, meetingId, location.pathname, location.search]);
+  }, [companyId, contactId, meetingId, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     if (selectedMenu === "companies") {
@@ -544,10 +550,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [location.pathname, manageMeetings, selectedManageMeeting?.meetingId]);
 
-
-
-
-
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
     setShowDetailsPanel(!showDetailsPanel);
     if (playbook) {
@@ -579,6 +581,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const handleAddContactFromPersonnel = async (person: Personnel) => {
+    // Track contact creation from personnel
+    trackEvent('contact_creation_from_personnel', {
+      person_name: person.name,
+      timestamp: new Date().toISOString()
+    });
     try {
       setLoading(true);
       // Create contact object from personnel data
@@ -815,21 +822,57 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const handleManageBattleCardClick = (battleCard: BattleCardModel) => {
+    // Track battle card selection
+    trackEvent('battle_card_selected', {
+      battle_card_id: battleCard.id,
+      battle_card_title: battleCard.compititorName || 'Untitled',
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedManageBattleCard(battleCard);
     setSelectedSecondaryItem("details");
   };
 
   const handleManagePlaybookClick = (playbook: PlaybookModel) => {
+    // Track playbook selection
+    trackEvent('playbook_selected', {
+      playbook_id: playbook.id,
+      playbook_name: playbook.name,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedManagePlaybook(playbook);
     setSelectedSecondaryItem("details");
   };
 
   const handleManageMeetingClick = (meeting: MeetingModel) => {
+    // Track meeting selection
+    trackEvent('meeting_selected', {
+      meeting_id: meeting.meetingId,
+      meeting_name: meeting.meetingName,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedManageMeeting(meeting);
     setSelectedSecondaryItem("details");
+    
+    // Track meeting selection
+    trackEvent("meeting_selected", {
+      meeting_id: meeting.meetingId,
+      meeting_name: meeting.meetingName,
+      attendee_count: meeting.attendees?.length || 0
+    });
   };
 
   const handleKnowledgeGroupClick = (group: KnowledgeGroupQuestionModel) => {
+    // Track knowledge group selection
+    trackEvent('knowledge_group_selected', {
+      group_id: group.groupId,
+      group_name: group.name,
+      question_count: group.questions?.length || 0,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedKnowledgeGroup(group);
 
     // Navigate to KnowledgeDetailView for viewing group details
@@ -1104,13 +1147,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const handleRoleClick = (role: RoleResponseModel) => {
-    if (!role) return;
+    // Track role selection
+    trackEvent('role_selected', {
+      role_id: role.id,
+      role_name: role.name,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedRole(role);
     setSelectedSecondaryItem("details");
   };
 
   const handleEditRoleClick = (role: RoleResponseModel) => {
-    if (!role) return;
+    // Track role edit initiation
+    trackEvent('role_edit_initiated', {
+      role_id: role.id,
+      role_name: role.name,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedRole(role);
     setSelectedSecondaryItem("edit");
   };
@@ -1130,7 +1185,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     initializeDB();
   }, []);
 
-  const fetchContactData = async (contactData: Contact) => {
+  const fetchContactData = useCallback(async (contactData: Contact) => {
     try {
       const email = contactData.email?.trim() || null;
       const linkedin = contactData.linkedin?.trim() || null;
@@ -1364,7 +1419,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setTimeout(() => setNotification(null), 3000);
       setLoading(false);
     }
-  };
+  }, [
+    setLoading, 
+    setContactApiResponseKeyPersonnel, 
+    setContactApiResponse, 
+    setPersonalityInsightsApiResponse, 
+    setLinkedInPostsApiResponse, 
+    setError, 
+    setNotification, 
+    setSelectedContact, 
+    setSelectedSecondaryItem
+  ]);
 
   const fetchCompanyData = async (website: string) => {
     setLoading(true);
@@ -1982,7 +2047,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter]);
 
-  const fetchContactById = async (contactId: string, attendeeEmail?: string, attendeeName?: string) => {
+  const fetchContactById = useCallback(async (contactId: string, attendeeEmail?: string, attendeeName?: string) => {
     try {
       setLoading(true);
       const token = localStorage.getItem("authToken");
@@ -2067,7 +2132,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [API_BASE_URL, navigate, setLoading, setSelectedContact, setNotification, setContacts, fetchContactData]);
 
   // Handle contact selection from meeting attendees
   const handleSelectContact = useCallback((event: CustomEvent) => {
@@ -2137,38 +2202,63 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [fetchContacts]);
 
-  // Listen for navigation events from ActionView and other components
+  // Track dashboard view and set up event listeners
   useEffect(() => {
-    const handleNavigateToAction = (event: CustomEvent) => {
-      setSelectedSecondaryItem(event.detail);
-      setSelectedAction(event.detail);
+    // Track dashboard view with PostHog and Clarity
+    trackDashboardPage({
+      initialMenu,
+      companyId,
+      contactId,
+      meetingId
+    });
+    
+    // Define event handlers for custom events
+    interface NavigationEventDetail {
+      type: string;
+      actionId?: string;
+      contactId?: string;
+      companyId?: string;
+      meetingId?: string;
+      menuId?: string;
+    }
+    
+    const handleNavigationEvent = (event: CustomEvent<NavigationEventDetail>) => {
+      const detail = event.detail;
+      
+      if (detail?.type === 'action' && detail.actionId) {
+        setSelectedSecondaryItem('details');
+        setSelectedAction(detail.actionId);
+      } else if (detail?.type === 'menu' && detail.menuId) {
+        setSelectedMenu(detail.menuId);
+      }
     };
-
-    const handleNavigateToMenu = (event: CustomEvent) => {
-      setSelectedMenu(event.detail);
-    };
-
-    const handleCreatePromptWithAction = (event: CustomEvent) => {
-      // Store the action ID to pass to the PromptManagementView
-      localStorage.setItem('selectedActionForPrompt', event.detail);
-    };
-
-    window.addEventListener('navigateToAction', handleNavigateToAction as EventListener);
-    window.addEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
-    window.addEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
+    
+    // Add event listeners
+    window.addEventListener('navigate', handleNavigationEvent as EventListener);
+    // Add event listeners for custom events
     window.addEventListener('selectContact', handleSelectContact as EventListener);
     window.addEventListener('navigateToCompany', handleSelectCompany as EventListener);
     window.addEventListener('setContactSearch', handleSetContactSearch as EventListener);
 
     return () => {
-      window.removeEventListener('navigateToAction', handleNavigateToAction as EventListener);
-      window.removeEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
-      window.removeEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
+      // Clean up event listeners
+      window.removeEventListener('navigate', handleNavigationEvent as EventListener);
       window.removeEventListener('selectContact', handleSelectContact as EventListener);
       window.removeEventListener('navigateToCompany', handleSelectCompany as EventListener);
       window.removeEventListener('setContactSearch', handleSetContactSearch as EventListener);
     };
-  }, [handleSelectContact, handleSelectCompany, handleSetContactSearch]);
+  }, [
+    initialMenu,
+    companyId,
+    contactId,
+    meetingId,
+    handleSelectContact,
+    handleSelectCompany,
+    handleSetContactSearch,
+    setSelectedSecondaryItem,
+    setSelectedAction,
+    setSelectedMenu
+  ]);
 
   // Handle search input changes with debounce
   const searchTimeoutRef = useRef<number | null>(null);

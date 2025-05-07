@@ -2,6 +2,7 @@ import { Search, Filter, X, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BattleCardModel } from "@/types";
 import { useState, useEffect, useRef } from "react";
+import { trackEvent } from "@/utils/analytics";
 
 interface BattleCardListProps {
   selectedMenu: string;
@@ -28,6 +29,14 @@ export default function BattleCardList({
   const [filteredBattleCards, setFilteredBattleCards] = useState<BattleCardModel[]>(battleCards);
   const [isSearching, setIsSearching] = useState(false);
   const searchTimeoutRef = useRef<number | null>(null);
+  
+  // Track battle cards page view
+  useEffect(() => {
+    trackEvent('battle_cards_page_viewed', {
+      battle_cards_count: battleCards.length,
+      timestamp: new Date().toISOString()
+    });
+  }, [battleCards.length]);
 
   // Update filtered battle cards when search term or battle cards change
   useEffect(() => {
@@ -67,9 +76,26 @@ export default function BattleCardList({
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
+    
+    // Track search after a short delay
+    if (e.target.value.length > 2) {
+      setTimeout(() => {
+        trackEvent('battle_card_search', {
+          search_term: e.target.value,
+          timestamp: new Date().toISOString()
+        });
+      }, 500);
+    }
   };
 
   const clearSearch = () => {
+    // Track search clear
+    if (searchTerm) {
+      trackEvent('battle_card_search_cleared', {
+        previous_search_term: searchTerm,
+        timestamp: new Date().toISOString()
+      });
+    }
     setSearchTerm("");
   };
 
@@ -116,7 +142,17 @@ export default function BattleCardList({
                   ? "bg-teams-selected"
                   : "hover:bg-teams-hover"
               )}
-              onClick={() => handleBattleCardClick(battleCard)}
+              onClick={() => {
+                // Track battle card selection
+                trackEvent('battle_card_selected', {
+                  battle_card_id: battleCard.id,
+                  competitor_name: battleCard.compititorName,
+                  competitor_domain: battleCard.compititorDomain,
+                  templates_count: battleCard.templateContentReturnModels?.length || 0,
+                  timestamp: new Date().toISOString()
+                });
+                handleBattleCardClick(battleCard);
+              }}
             >
               <div className="flex justify-between items-center">
                 <h3 className="text-sm font-medium truncate">

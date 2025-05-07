@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { trackEvent } from "@/utils/analytics";
 import { Search, Filter, Plus, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -45,6 +46,15 @@ export function PlaybookList({
 }: PlaybookListProps) {
   const [searchValue, setSearchValue] = useState("");
   const { toast } = useToast();
+  
+  // Track playbooks page view
+  useEffect(() => {
+    trackEvent('playbooks_page_viewed', {
+      playbooks_count: playbooks.length,
+      sample_templates_count: sampleTemplates.length,
+      timestamp: new Date().toISOString()
+    });
+  }, [playbooks.length, sampleTemplates.length]);
 
   const filteredPlaybooks = playbooks?.filter((playbook) =>
     (playbook?.name || "").toLowerCase().includes(searchValue.toLowerCase())
@@ -65,7 +75,13 @@ export function PlaybookList({
               <Filter className="w-5 h-5 text-foreground" />
             </button> */}
             <button
-              onClick={() => setSelectedSecondaryItem("add")}
+              onClick={() => {
+                // Track add playbook click
+                trackEvent('add_playbook_clicked', {
+                  timestamp: new Date().toISOString()
+                });
+                setSelectedSecondaryItem("add");
+              }}
               className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
             >
               <Plus className="w-5 h-5 text-foreground" />
@@ -80,7 +96,19 @@ export function PlaybookList({
               type="text"
               placeholder="Search playbooks..."
               value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
+              onChange={(e) => {
+              setSearchValue(e.target.value);
+              // Track search after a short delay
+              if (e.target.value.length > 2) {
+                setTimeout(() => {
+                  trackEvent('playbook_search', {
+                    search_term: e.target.value,
+                    results_count: filteredPlaybooks.length,
+                    timestamp: new Date().toISOString()
+                  });
+                }, 500);
+              }
+            }}
               className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -107,6 +135,13 @@ export function PlaybookList({
                   <div
                     className="flex-1 min-w-0"
                     onClick={() => {
+                      // Track playbook selection
+                      trackEvent('playbook_selected', {
+                        playbook_id: playbook.id,
+                        playbook_name: playbook.name,
+                        headings_count: playbook.headings?.length || 0,
+                        timestamp: new Date().toISOString()
+                      });
                       handlePlaybookClick(playbook);
                       setSelectedSecondaryItem("details");
                     }}
@@ -124,6 +159,12 @@ export function PlaybookList({
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
+                        // Track playbook edit click
+                        trackEvent('playbook_edit_clicked', {
+                          playbook_id: playbook.id,
+                          playbook_name: playbook.name,
+                          timestamp: new Date().toISOString()
+                        });
                         handleEditClick(playbook);
                       }}
                       className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -133,6 +174,12 @@ export function PlaybookList({
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
+                        // Track playbook delete click
+                        trackEvent('playbook_delete_clicked', {
+                          playbook_id: playbook.id,
+                          playbook_name: playbook.name,
+                          timestamp: new Date().toISOString()
+                        });
                         handleDeleteClick(playbook?.id || "");
                         toast({
                           description: `Playbook "${playbook.name}" has been deleted`,
