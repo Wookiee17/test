@@ -78,8 +78,21 @@ export function OnboardingForm() {
     const token = localStorage.getItem("authToken");
     if (!token) {
       navigate("/auth/login");
+      return;
     }
-  }, [navigate]);
+    
+    // Check if email is empty and navigate back to login if it is
+    if (!userData.email) {
+      localStorage.removeItem("authToken");
+      trackEvent('navigation', {
+        destination: 'login',
+        source: 'onboarding',
+        reason: 'missing_email',
+        timestamp: new Date().toISOString()
+      });
+      navigate("/auth/login");
+    }
+  }, [navigate, userData]);
 
   const onSubmit = async (data: OnboardingFormData) => {
     setIsLoading(true);
@@ -119,8 +132,7 @@ export function OnboardingForm() {
         throw new Error(errorData.message || "Failed to complete onboarding");
       } else
       {
-        localStorage.setItem("onboardingCompleted", "true");
-        
+        localStorage.setItem("onboardingCompleted", "true");        
         // Track successful onboarding completion
         trackEvent("onboarding_completed", {
           industry: data.industry,
@@ -150,9 +162,11 @@ export function OnboardingForm() {
           domains: domains
         }),
       }).catch(error => {
+        localStorage.removeItem("authToken");
         // Just log any errors, but don't wait or block the flow
         console.error("Error submitting domains:", error);
       });
+      localStorage.removeItem("authToken");
       
       // Track domain enrichment request
       trackEvent("domain_enrichment_requested", {
