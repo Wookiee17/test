@@ -11,6 +11,8 @@ export function WelcomePage() {
     // Track welcome page view
     trackWelcomePage();
     
+    // Check for token and clear it after showing welcome page
+    // This ensures that refreshing the page will redirect to login
     const token = localStorage.getItem("authToken");
     if (!token) {
       // Track unauthorized access attempt
@@ -20,6 +22,17 @@ export function WelcomePage() {
         timestamp: new Date().toISOString()
       });
       navigate("/auth/login");
+    } else {
+      // Clear the auth token so refreshing redirects to login
+      // This is intentional to ensure security and proper flow
+      localStorage.removeItem("authToken");
+      
+      // Track token cleared event
+      trackEvent('auth_token_cleared', {
+        page: 'welcome',
+        reason: 'security_flow',
+        timestamp: new Date().toISOString()
+      });
     }
   }, [navigate]);
 
