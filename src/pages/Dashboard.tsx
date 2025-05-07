@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { trackEvent } from "@/utils/analytics";
+import { trackEvent, trackDashboardPage } from "@/utils/analytics";
 import AppHeader from "@/components/AppHeader";
 import OrgChartPopup from "@/components/OrgChartPopup";
 import {
@@ -458,7 +458,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Only run this effect once when the component mounts
     handleRouteParams();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyId, contactId, meetingId, location.pathname, location.search]);
+  }, [companyId, contactId, meetingId, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     if (selectedMenu === "companies") {
@@ -825,7 +825,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Track battle card selection
     trackEvent('battle_card_selected', {
       battle_card_id: battleCard.id,
-      battle_card_title: battleCard.title || 'Untitled',
+      battle_card_title: battleCard.compititorName || 'Untitled',
       timestamp: new Date().toISOString()
     });
     
@@ -857,7 +857,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setSelectedSecondaryItem("details");
     
     // Track meeting selection
-    posthog.capture("meeting_selected", {
+    trackEvent("meeting_selected", {
       meeting_id: meeting.meetingId,
       meeting_name: meeting.meetingName,
       attendee_count: meeting.attendees?.length || 0
@@ -1185,7 +1185,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     initializeDB();
   }, []);
 
-  const fetchContactData = async (contactData: Contact) => {
+  const fetchContactData = useCallback(async (contactData: Contact) => {
     try {
       const email = contactData.email?.trim() || null;
       const linkedin = contactData.linkedin?.trim() || null;
@@ -1419,7 +1419,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setTimeout(() => setNotification(null), 3000);
       setLoading(false);
     }
-  };
+  }, [
+    setLoading, 
+    setContactApiResponseKeyPersonnel, 
+    setContactApiResponse, 
+    setPersonalityInsightsApiResponse, 
+    setLinkedInPostsApiResponse, 
+    setError, 
+    setNotification, 
+    setSelectedContact, 
+    setSelectedSecondaryItem
+  ]);
 
   const fetchCompanyData = async (website: string) => {
     setLoading(true);
@@ -2037,7 +2047,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter]);
 
-  const fetchContactById = async (contactId: string, attendeeEmail?: string, attendeeName?: string) => {
+  const fetchContactById = useCallback(async (contactId: string, attendeeEmail?: string, attendeeName?: string) => {
     try {
       setLoading(true);
       const token = localStorage.getItem("authToken");
@@ -2122,7 +2132,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [API_BASE_URL, navigate, setLoading, setSelectedContact, setNotification, setContacts, fetchContactData]);
 
   // Handle contact selection from meeting attendees
   const handleSelectContact = useCallback((event: CustomEvent) => {
@@ -2192,38 +2202,63 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [fetchContacts]);
 
-  // Listen for navigation events from ActionView and other components
+  // Track dashboard view and set up event listeners
   useEffect(() => {
-    const handleNavigateToAction = (event: CustomEvent) => {
-      setSelectedSecondaryItem(event.detail);
-      setSelectedAction(event.detail);
+    // Track dashboard view with PostHog and Clarity
+    trackDashboardPage({
+      initialMenu,
+      companyId,
+      contactId,
+      meetingId
+    });
+    
+    // Define event handlers for custom events
+    interface NavigationEventDetail {
+      type: string;
+      actionId?: string;
+      contactId?: string;
+      companyId?: string;
+      meetingId?: string;
+      menuId?: string;
+    }
+    
+    const handleNavigationEvent = (event: CustomEvent<NavigationEventDetail>) => {
+      const detail = event.detail;
+      
+      if (detail?.type === 'action' && detail.actionId) {
+        setSelectedSecondaryItem('details');
+        setSelectedAction(detail.actionId);
+      } else if (detail?.type === 'menu' && detail.menuId) {
+        setSelectedMenu(detail.menuId);
+      }
     };
-
-    const handleNavigateToMenu = (event: CustomEvent) => {
-      setSelectedMenu(event.detail);
-    };
-
-    const handleCreatePromptWithAction = (event: CustomEvent) => {
-      // Store the action ID to pass to the PromptManagementView
-      localStorage.setItem('selectedActionForPrompt', event.detail);
-    };
-
-    window.addEventListener('navigateToAction', handleNavigateToAction as EventListener);
-    window.addEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
-    window.addEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
+    
+    // Add event listeners
+    window.addEventListener('navigate', handleNavigationEvent as EventListener);
+    // Add event listeners for custom events
     window.addEventListener('selectContact', handleSelectContact as EventListener);
     window.addEventListener('navigateToCompany', handleSelectCompany as EventListener);
     window.addEventListener('setContactSearch', handleSetContactSearch as EventListener);
 
     return () => {
-      window.removeEventListener('navigateToAction', handleNavigateToAction as EventListener);
-      window.removeEventListener('navigateToMenu', handleNavigateToMenu as EventListener);
-      window.removeEventListener('createPromptWithAction', handleCreatePromptWithAction as EventListener);
+      // Clean up event listeners
+      window.removeEventListener('navigate', handleNavigationEvent as EventListener);
       window.removeEventListener('selectContact', handleSelectContact as EventListener);
       window.removeEventListener('navigateToCompany', handleSelectCompany as EventListener);
       window.removeEventListener('setContactSearch', handleSetContactSearch as EventListener);
     };
-  }, [handleSelectContact, handleSelectCompany, handleSetContactSearch]);
+  }, [
+    initialMenu,
+    companyId,
+    contactId,
+    meetingId,
+    handleSelectContact,
+    handleSelectCompany,
+    handleSetContactSearch,
+    setSelectedSecondaryItem,
+    setSelectedAction,
+    setSelectedMenu
+  ]);
 
   // Handle search input changes with debounce
   const searchTimeoutRef = useRef<number | null>(null);

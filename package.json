@@ -15,6 +15,7 @@
     "@emotion/styled": "^11.14.0",
     "@fluentui/react-components": "^9.61.2",
     "@hookform/resolvers": "^3.9.0",
+    "@microsoft/clarity": "^1.0.0",
     "@mui/material": "^6.4.8",
     "@radix-ui/react-accordion": "^1.2.0",
     "@radix-ui/react-alert-dialog": "^1.1.1",

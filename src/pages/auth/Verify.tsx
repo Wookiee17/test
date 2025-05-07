@@ -5,7 +5,7 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { OTPInput } from "@/components/ui/otp-input";
 import { API_BASE_URL } from "@/lib/utils";
 import { DateTime } from 'luxon';
-import { trackEvent, identifyUser } from "@/utils/analytics";
+import { trackEvent, identifyUser, trackVerifyPage } from "@/utils/analytics";
 
 export function Verify() {
   const navigate = useNavigate();
@@ -16,11 +16,7 @@ export function Verify() {
   
   // Track verification page view
   useEffect(() => {
-    trackEvent('auth_page_viewed', {
-      page: 'verify',
-      has_email: !!email,
-      timestamp: new Date().toISOString()
-    });
+    trackVerifyPage(!!email);
   }, [email]);
 
   useEffect(() => {

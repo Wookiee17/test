@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { trackEvent, identifyUser } from "@/utils/analytics";
+import { trackEvent, identifyUser, trackOnboardingPage } from "@/utils/analytics";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,11 +58,7 @@ export function OnboardingForm() {
   
   // Track onboarding page view
   useEffect(() => {
-    trackEvent('auth_page_viewed', {
-      page: 'onboarding',
-      has_user_data: Object.keys(userData).length > 0,
-      timestamp: new Date().toISOString()
-    });
+    trackOnboardingPage(Object.keys(userData).length > 0);
   }, [userData]);
 
   const form = useForm<OnboardingFormData>({
@@ -178,10 +174,8 @@ export function OnboardingForm() {
         x_profile: data.xProfile || undefined,
         key_accounts_count: domains.length,
         target_roles: data.targetRoles,
-        $set: {
-          onboarded_at: new Date().toISOString()
-        }
-      });  
+        onboarded_at: new Date().toISOString()
+      });
 
       // Navigate to dashboard after successful onboarding
       trackEvent('navigation', {

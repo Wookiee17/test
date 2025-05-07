@@ -2,17 +2,14 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { Button } from "@/components/ui/button";
-import { trackEvent } from "@/utils/analytics";
+import { trackEvent, trackWelcomePage } from "@/utils/analytics";
 
 export function WelcomePage() {
   const navigate = useNavigate();
 
   useEffect(() => {
     // Track welcome page view
-    trackEvent('auth_page_viewed', {
-      page: 'welcome',
-      timestamp: new Date().toISOString()
-    });
+    trackWelcomePage();
     
     const token = localStorage.getItem("authToken");
     if (!token) {

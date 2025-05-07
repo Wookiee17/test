@@ -5,7 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { useState, useEffect } from "react";
+import { initAnalytics } from "./utils/analytics";
 import { PostHogProvider } from "./components/providers/PostHogProvider";
+import { ClarityProvider } from "./components/providers/ClarityProvider";
 import { PageViewTracker } from "./components/analytics/PageViewTracker";
 import NotFound from "./pages/NotFound";
 import { Login } from "./pages/auth/Login";
@@ -38,9 +40,14 @@ const AuthWrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 const App = () => {
+  // Initialize analytics services
+  useEffect(() => {
+    initAnalytics();
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <PostHogProvider>
+        <ClarityProvider>
         <ThemeProvider defaultTheme="dark" attribute="class">
           <TooltipProvider>
             <Toaster />
@@ -113,6 +120,7 @@ const App = () => {
           </BrowserRouter>
           </TooltipProvider>
         </ThemeProvider>
+        </ClarityProvider>
       </PostHogProvider>
     </QueryClientProvider>
   );

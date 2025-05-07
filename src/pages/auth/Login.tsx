@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { DateTime } from 'luxon';
 import { zodResolver } from "@hookform/resolvers/zod";
-import { trackEvent } from "@/utils/analytics";
+import { trackEvent, trackLoginPage } from "@/utils/analytics";
 import posthog from "posthog-js";
 import {
   GoogleOAuthProvider,
@@ -36,10 +36,7 @@ export function Login() {
   
   // Track page view with additional context
   useEffect(() => {
-    trackEvent('auth_page_viewed', {
-      page: 'login',
-      timestamp: new Date().toISOString()
-    });
+    trackLoginPage();
   }, []);
 
   useEffect(() => {
