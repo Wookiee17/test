@@ -78,8 +78,21 @@ export function OnboardingForm() {
     const token = localStorage.getItem("authToken");
     if (!token) {
       navigate("/auth/login");
+      return;
     }
-  }, [navigate]);
+    
+    // Check if email is empty and navigate back to login if it is
+    if (!userData.email) {
+      localStorage.removeItem("authToken");
+      trackEvent('navigation', {
+        destination: 'login',
+        source: 'onboarding',
+        reason: 'missing_email',
+        timestamp: new Date().toISOString()
+      });
+      navigate("/auth/login");
+    }
+  }, [navigate, userData]);
 
   const onSubmit = async (data: OnboardingFormData) => {
     setIsLoading(true);
@@ -120,6 +133,8 @@ export function OnboardingForm() {
       } else
       {
         localStorage.setItem("onboardingCompleted", "true");
+
+        localStorage.removeItem("authToken");
         
         // Track successful onboarding completion
         trackEvent("onboarding_completed", {
