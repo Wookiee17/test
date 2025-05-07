@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { useState, useEffect } from "react";
+import { PostHogProvider } from "./components/providers/PostHogProvider";
+import { PageViewTracker } from "./components/analytics/PageViewTracker";
 import NotFound from "./pages/NotFound";
 import { Login } from "./pages/auth/Login";
 import { Verify } from "./pages/auth/Verify";
@@ -38,11 +40,13 @@ const AuthWrapper = ({ children }: { children: React.ReactNode }) => {
 const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider defaultTheme="dark" attribute="class">
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
+      <PostHogProvider>
+        <ThemeProvider defaultTheme="dark" attribute="class">
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+            <PageViewTracker />
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/auth/login" element={<Login />} />
@@ -107,8 +111,9 @@ const App = () => {
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
-        </TooltipProvider>
-      </ThemeProvider>
+          </TooltipProvider>
+        </ThemeProvider>
+      </PostHogProvider>
     </QueryClientProvider>
   );
 };

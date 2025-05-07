@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { trackEvent } from "@/utils/analytics";
 import AppHeader from "@/components/AppHeader";
 import OrgChartPopup from "@/components/OrgChartPopup";
 import {
@@ -343,8 +344,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     init();
   }, []);
 
-  // Handle route parameters when component mounts
   useEffect(() => {
+    // Track dashboard page view
+    trackEvent('dashboard_page_viewed', {
+      initial_menu: initialMenu || 'default',
+      timestamp: new Date().toISOString()
+    });
+    
     const handleRouteParams = async () => {
       // Check URL path to determine if we're using the new routing structure
       const path = location.pathname;
@@ -544,10 +550,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [location.pathname, manageMeetings, selectedManageMeeting?.meetingId]);
 
-
-
-
-
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
     setShowDetailsPanel(!showDetailsPanel);
     if (playbook) {
@@ -579,6 +581,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const handleAddContactFromPersonnel = async (person: Personnel) => {
+    // Track contact creation from personnel
+    trackEvent('contact_creation_from_personnel', {
+      person_name: person.name,
+      timestamp: new Date().toISOString()
+    });
     try {
       setLoading(true);
       // Create contact object from personnel data
@@ -815,21 +822,57 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const handleManageBattleCardClick = (battleCard: BattleCardModel) => {
+    // Track battle card selection
+    trackEvent('battle_card_selected', {
+      battle_card_id: battleCard.id,
+      battle_card_title: battleCard.title || 'Untitled',
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedManageBattleCard(battleCard);
     setSelectedSecondaryItem("details");
   };
 
   const handleManagePlaybookClick = (playbook: PlaybookModel) => {
+    // Track playbook selection
+    trackEvent('playbook_selected', {
+      playbook_id: playbook.id,
+      playbook_name: playbook.name,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedManagePlaybook(playbook);
     setSelectedSecondaryItem("details");
   };
 
   const handleManageMeetingClick = (meeting: MeetingModel) => {
+    // Track meeting selection
+    trackEvent('meeting_selected', {
+      meeting_id: meeting.meetingId,
+      meeting_name: meeting.meetingName,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedManageMeeting(meeting);
     setSelectedSecondaryItem("details");
+    
+    // Track meeting selection
+    posthog.capture("meeting_selected", {
+      meeting_id: meeting.meetingId,
+      meeting_name: meeting.meetingName,
+      attendee_count: meeting.attendees?.length || 0
+    });
   };
 
   const handleKnowledgeGroupClick = (group: KnowledgeGroupQuestionModel) => {
+    // Track knowledge group selection
+    trackEvent('knowledge_group_selected', {
+      group_id: group.groupId,
+      group_name: group.name,
+      question_count: group.questions?.length || 0,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedKnowledgeGroup(group);
 
     // Navigate to KnowledgeDetailView for viewing group details
@@ -1104,13 +1147,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const handleRoleClick = (role: RoleResponseModel) => {
-    if (!role) return;
+    // Track role selection
+    trackEvent('role_selected', {
+      role_id: role.id,
+      role_name: role.name,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedRole(role);
     setSelectedSecondaryItem("details");
   };
 
   const handleEditRoleClick = (role: RoleResponseModel) => {
-    if (!role) return;
+    // Track role edit initiation
+    trackEvent('role_edit_initiated', {
+      role_id: role.id,
+      role_name: role.name,
+      timestamp: new Date().toISOString()
+    });
+    
     setSelectedRole(role);
     setSelectedSecondaryItem("edit");
   };

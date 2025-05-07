@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Settings, Image, Loader2, Send, Calendar, Users, Clock } from "lucide-react";
 import { API_BASE_URL, cn } from "@/lib/utils";
+import { trackEvent } from "@/utils/analytics";
 import { getEventsApiUrl } from "@/lib/eventCache";
 import { useNavigate } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
@@ -95,6 +96,13 @@ export function AskVivi() {
   const [displayEvents, setDisplayEvents] = useState<Event[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
+  
+  // Track component mount
+  useEffect(() => {
+    trackEvent('ask_vivi_opened', {
+      timestamp: new Date().toISOString()
+    });
+  }, []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -123,6 +131,10 @@ export function AskVivi() {
   const fetchEvents = useCallback(async () => {
     setIsLoadingEvents(true);
     setEventsError(null);
+    
+    trackEvent('ask_vivi_fetch_events', {
+      timestamp: new Date().toISOString()
+    });
 
     try {
       // Get authToken from localStorage
@@ -207,8 +219,32 @@ export function AskVivi() {
   };
 
   const handleMeetingClick = (event: Event) => {
-    // Navigate to meeting detail with both id and eventId using the new route structure
-    navigate(`/m/${event.id}?eventId=${event.eventid || ''}`);
+    // Track meeting click
+    trackEvent('ask_vivi_meeting_click', {
+      meeting_id: event.id,
+      meeting_title: event.subject || 'Untitled Meeting',
+      meeting_date: event.start?.toISOString(),
+      attendee_count: event.eventAttendees?.length || 0,
+      is_organizer: event.isorganizer || false,
+      timestamp: new Date().toISOString()
+    });
+    
+    // Convert the event to a MeetingModel format
+    const meeting: MeetingModel = {
+      meetingId: event.id,
+      meetingName: event.subject || 'Untitled Meeting',
+      startTime: event.start?.toISOString() || new Date().toISOString(),
+      endTime: event.end?.toISOString() || new Date().toISOString(),
+      description: event.description || '',
+      attendees: event.eventAttendees?.map(a => ({
+        attendeeId: a.id,
+        attendeeName: a.name || '',
+        attendeeEmail: a.email || '',
+        attendeeRole: a.isorganizer ? 'Organizer' : 'Attendee'
+      })) || []
+    };
+
+    navigate(`/dashboard/meetings/${meeting.meetingId}`);
   };
 
   const scrollToBottom = () => {
@@ -246,17 +282,34 @@ export function AskVivi() {
     e.preventDefault();
     if (!question.trim() || isLoading) return;
 
-    const newMessage: Message = {
-      id: crypto.randomUUID(),
-      text: question,
+    // Add user message to the chat
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      text: question.trim(),
       isUser: true,
-      timestamp: new Date()
+      timestamp: new Date(),
     };
 
-    setMessages(prev => [...prev, newMessage]);
+    setMessages((prev) => [...prev, userMessage]);
+    setQuestion("");
     setIsLoading(true);
+    adjustTextareaHeight();
 
+    // Track user question
+    trackEvent("ask_vivi_question", {
+      question_length: question.trim().length,
+      question_text: question.trim(),
+      timestamp: new Date().toISOString()
+    });
+
+    // Scroll to bottom after adding user message
+    scrollToBottom();
+
+    // Track API call start
+    const apiCallStartTime = Date.now();
+    
     try {
+      // Call API
       const response = await fetch(`https://d92bc054.1pageplus.com/query?question=${encodeURIComponent(question)}`, {
         method: "GET",
       });
@@ -267,28 +320,42 @@ export function AskVivi() {
 
       const data = await response.json();
       const aiMessage: Message = {
-        id: crypto.randomUUID(),
-        text: data.answer || "I apologize, but I couldn't process your request at the moment.",
+        id: Date.now().toString(),
+        text: data.answer || "I'm sorry, I couldn't find an answer to that.",
         isUser: false,
-        timestamp: new Date()
+        timestamp: new Date(),
       };
 
-      setMessages(prev => [...prev, aiMessage]);
+      setMessages((prev) => [...prev, aiMessage]);
+
+      // Track bot response
+      trackEvent("ask_vivi_response", {
+        response_length: aiMessage.text.length,
+        has_answer: !!data.answer,
+        response_time_ms: Date.now() - new Date(userMessage.timestamp).getTime(),
+        timestamp: new Date().toISOString()
+      });
     } catch (error) {
-      console.error("Error:", error);
+      console.error("Error fetching answer:", error);
+
+      // Add error message to the chat
       const errorMessage: Message = {
-        id: crypto.randomUUID(),
-        text: "I apologize, but I encountered an error. Please try again.",
+        id: Date.now().toString(),
+        text: "Sorry, there was an error processing your request. Please try again.",
         isUser: false,
-        timestamp: new Date()
+        timestamp: new Date(),
       };
-      setMessages(prev => [...prev, errorMessage]);
+
+      setMessages((prev) => [...prev, errorMessage]);
+
+      // Track error
+      trackEvent("ask_vivi_error", {
+        error_type: "fetch_error",
+        error_message: error instanceof Error ? error.message : "Unknown error",
+        timestamp: new Date().toISOString()
+      });
     } finally {
       setIsLoading(false);
-      setQuestion("");
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
-      }
     }
   };
 

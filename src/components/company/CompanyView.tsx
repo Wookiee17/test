@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { trackEvent } from "@/utils/analytics";
 import OrgChartPopup from "@/components/OrgChartPopup";
 import ChatHeader from "../ChatHeader";
 import MessageList from "../MessageList";
@@ -102,9 +103,23 @@ export default function CompanyView({
   onIntervalChange,
   orgChartEmbedUrl
  }: CompanyViewProps) {
-  const [loading, setLoading] = useState(true);
-  const [showOrgChart, setShowOrgChart] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState("");
+  const [showOrgChart, setShowOrgChart] = useState(false);
+  
+  // Track when a company is viewed
+  useEffect(() => {
+    if (selectedItemName) {
+      trackEvent('company_viewed', {
+        company_name: selectedItemName,
+        has_data: !!companyApiResponse?.data,
+        has_key_personnel: !!companyApiResponseKeyPersonnel?.data?.personnel?.length,
+        has_people_you_know: !!companyApiResponsePeopleYouKnow?.data?.contacts?.length,
+        is_public_company: companyApiResponse?.data?.is_public || false,
+        timestamp: new Date().toISOString()
+      });
+    }
+  }, [selectedItemName, companyApiResponse, companyApiResponseKeyPersonnel, companyApiResponsePeopleYouKnow]);
 
   // Check if any data is available
   const hasPartialData = companyApiResponse || companyApiResponseB || companyApiResponseC || companyApiResponseD || companyApiResponseE;
@@ -247,7 +262,19 @@ export default function CompanyView({
                     <div className="flex items-center justify-between">
                       <h2 className="text-lg font-semibold flex items-center">Organization Chart</h2>
                       <div 
-                        onClick={() => setShowOrgChart(true)}
+                        onClick={() => {
+                          const handleViewOrgChart = () => {
+                            // Track when user views org chart
+                            if (selectedItemName) {
+                              trackEvent('org_chart_viewed', {
+                                company_name: selectedItemName,
+                                timestamp: new Date().toISOString()
+                              });
+                            }
+                            setShowOrgChart(true);
+                          };
+                          handleViewOrgChart();
+                        }}
                         className="flex items-center gap-2 text-teams-link hover:text-teams-link-hover cursor-pointer transition-colors"
                       >
                         <span className="text-sm text-muted-foreground mb-1">View Chart</span>

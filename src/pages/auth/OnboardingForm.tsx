@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { trackEvent, identifyUser } from "@/utils/analytics";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,7 +52,18 @@ export function OnboardingForm() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
-  const userData = location.state?.userData || {};
+  
+  // Use useMemo to prevent userData from changing on every render
+  const userData = useMemo(() => location.state?.userData || {}, [location.state?.userData]);
+  
+  // Track onboarding page view
+  useEffect(() => {
+    trackEvent('auth_page_viewed', {
+      page: 'onboarding',
+      has_user_data: Object.keys(userData).length > 0,
+      timestamp: new Date().toISOString()
+    });
+  }, [userData]);
 
   const form = useForm<OnboardingFormData>({
     resolver: zodResolver(onboardingSchema),
@@ -75,6 +87,15 @@ export function OnboardingForm() {
 
   const onSubmit = async (data: OnboardingFormData) => {
     setIsLoading(true);
+    // Track onboarding form submission attempt
+    trackEvent("onboarding_form_submit_attempt", {
+      industry: data.industry,
+      has_linkedin: !!data.linkedinProfile,
+      has_x_profile: !!data.xProfile,
+      num_key_accounts: data.keyAccounts.split(',').filter(account => account.trim() !== '').length,
+      timestamp: new Date().toISOString()
+    });
+    
     try {
       const token = localStorage.getItem("authToken");
       
@@ -100,6 +121,18 @@ export function OnboardingForm() {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || "Failed to complete onboarding");
+      } else
+      {
+        localStorage.setItem("onboardingCompleted", "true");
+        
+        // Track successful onboarding completion
+        trackEvent("onboarding_completed", {
+          industry: data.industry,
+          has_linkedin: !!data.linkedinProfile,
+          has_x_profile: !!data.xProfile,
+          num_key_accounts: data.keyAccounts.split(',').filter(account => account.trim() !== '').length,
+          timestamp: new Date().toISOString()
+        });
       }
 
       // Extract domains from keyAccounts
@@ -124,22 +157,54 @@ export function OnboardingForm() {
         // Just log any errors, but don't wait or block the flow
         console.error("Error submitting domains:", error);
       });
-
-      toast({
-        title: "Onboarding Complete",
-        description: "Your profile has been successfully updated.",
-        duration: 3000
+      
+      // Track domain enrichment request
+      trackEvent("domain_enrichment_requested", {
+        num_domains: domains.length,
+        timestamp: new Date().toISOString()
       });
 
+      toast({
+        title: "Onboarding completed",
+        description: "Your account has been set up successfully.",
+      });
+      
+      // Identify user in PostHog
+      identifyUser(userId, {
+        name: data.name,
+        email: data.email,
+        industry: data.industry,
+        linkedin_profile: data.linkedinProfile,
+        x_profile: data.xProfile || undefined,
+        key_accounts_count: domains.length,
+        target_roles: data.targetRoles,
+        $set: {
+          onboarded_at: new Date().toISOString()
+        }
+      });  
+
       // Navigate to dashboard after successful onboarding
+      trackEvent('navigation', {
+        destination: 'welcome',
+        source: 'onboarding',
+        timestamp: new Date().toISOString()
+      });
       navigate("/auth/welcome");
       
     } catch (error) {
       console.error("Onboarding error:", error);
+      
+      // Track onboarding failure
+      trackEvent("onboarding_failed", {
+        error_message: error instanceof Error ? error.message : "Unknown error",
+        industry: data.industry,
+        timestamp: new Date().toISOString()
+      });
+      
       toast({
         variant: "destructive",
-        title: "Onboarding Error",
-        description: error instanceof Error ? error.message : "An error occurred during onboarding",
+        title: "Onboarding failed",
+        description: error instanceof Error ? error.message : "Failed to complete onboarding",
       });
     } finally {
       setIsLoading(false);

@@ -4,6 +4,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { DateTime } from 'luxon';
 import { zodResolver } from "@hookform/resolvers/zod";
+import { trackEvent } from "@/utils/analytics";
+import posthog from "posthog-js";
 import {
   GoogleOAuthProvider,
   GoogleLogin,
@@ -31,6 +33,14 @@ type EmailFormData = z.infer<typeof emailSchema>;
 export function Login() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Track page view with additional context
+  useEffect(() => {
+    trackEvent('auth_page_viewed', {
+      page: 'login',
+      timestamp: new Date().toISOString()
+    });
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem("authToken");
@@ -48,6 +58,17 @@ export function Login() {
 
   const onSubmit = async (data: EmailFormData) => {
     setIsLoading(true);
+    
+    // Track login attempt
+    trackEvent('email_login_attempt', {
+      email_domain: data.email.split('@')[1],
+      timestamp: new Date().toISOString()
+    });
+    // Track email login attempt
+    posthog.capture("email_login_attempt", {
+      email_domain: data.email.split('@')[1]
+    });
+    
     try {
       const response = await fetch(`${API_BASE_URL}/DF083EE3`, {
         method: "POST",
@@ -72,9 +93,33 @@ export function Login() {
         });
         throw new Error(errorMessage);
       }
+      // Track successful email verification request
+      posthog.capture("email_verification_sent", {
+        email_domain: data.email.split('@')[1]
+      });
+      
+      // Track successful email verification request
+      trackEvent('email_verification_sent', {
+        email_domain: data.email.split('@')[1],
+        timestamp: new Date().toISOString()
+      });
+      
       navigate("/auth/verify", { state: { email: data.email } });
     } catch (error) {
       console.error("Login error:", error);
+      
+      // Track login error
+      trackEvent('email_login_error', {
+        error_message: error instanceof Error ? error.message : "Unknown error",
+        email_domain: data.email.split('@')[1],
+        timestamp: new Date().toISOString()
+      });
+      
+      // Track login error
+      posthog.capture("email_login_error", {
+        error_message: error instanceof Error ? error.message : "Unknown error",
+        email_domain: data.email.split('@')[1]
+      });
     } finally {
       setIsLoading(false);
     }
@@ -82,6 +127,14 @@ export function Login() {
 
   const handleGoogleLogin = async (credentialResponse: CredentialResponse) => {
     setIsLoading(true);
+    
+    // Track Google login attempt
+    trackEvent('google_login_attempt', {
+      timestamp: new Date().toISOString()
+    });
+    // Track Google login attempt
+    posthog.capture("google_login_attempt");
+    
     try {
       console.log(credentialResponse);
 
@@ -180,6 +233,10 @@ export function Login() {
         console.log(data.isEnrichmentDone);
         if (data.isOnboardingDone == false) {
           // If onboarding is done, navigate to the onboarding form
+          posthog.capture("google_login_success", {
+            requires_onboarding: true,
+            email_domain: data.userEmail.split('@')[1]
+          });
           navigate("/auth/onboarding", { 
             state: { 
               userData: { 
@@ -192,15 +249,30 @@ export function Login() {
           // If onboarding is not done, check enrichment status
           if (data.isEnrichmentDone) {
             // If enrichment is done, navigate to dashboard
+            posthog.capture("google_login_success", {
+              requires_onboarding: false,
+              requires_enrichment: false,
+              email_domain: data.userEmail.split('@')[1]
+            });
             navigate("/dashboard");
           } else {
             // If enrichment is not done, navigate to welcome page
+            posthog.capture("google_login_success", {
+              requires_onboarding: false,
+              requires_enrichment: true,
+              email_domain: data.userEmail.split('@')[1]
+            });
             navigate("/auth/welcome");
           }
         }
       }
     } catch (error) {
       console.error("Google login error:", error);
+      
+      // Track Google login error
+      posthog.capture("google_login_error", {
+        error_message: error instanceof Error ? error.message : "Unknown error"
+      });
     } finally {
       setIsLoading(false);
     }
@@ -268,6 +340,13 @@ export function Login() {
                   onSuccess={handleGoogleLogin}
                   onError={() => {
                     console.error("Google Login Failed");
+                    
+                    // Track Google login error
+                    trackEvent('google_login_error', {
+                      error_message: "Google authentication failed",
+                      timestamp: new Date().toISOString()
+                    });
+                    
                     toast({
                       variant: "destructive",
                       title: "Authentication Error",
