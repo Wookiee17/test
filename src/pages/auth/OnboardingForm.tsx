@@ -162,11 +162,9 @@ export function OnboardingForm() {
           domains: domains
         }),
       }).catch(error => {
-        localStorage.removeItem("authToken");
         // Just log any errors, but don't wait or block the flow
         console.error("Error submitting domains:", error);
       });
-      localStorage.removeItem("authToken");
       
       // Track domain enrichment request
       trackEvent("domain_enrichment_requested", {
