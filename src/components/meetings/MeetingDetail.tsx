@@ -92,13 +92,13 @@ export function MeetingDetail({
   const [selectedPlaybook, setSelectedPlaybook] = useState<PlaybookModel | null>(null);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(() => {
     // Initialize from localStorage if available
-    const id = selectedMeeting?.meetingId || meetingId;
+    const id = selectedMeeting?.id || meetingId;
     const storedPanelState = localStorage.getItem(`playbook_panel_${id}`);
     return storedPanelState === 'true';
   });
   const [isRecording, setIsRecording] = useState(() => {
     // Initialize from localStorage if available
-    const id = selectedMeeting?.meetingId || meetingId;
+    const id = selectedMeeting?.id || meetingId;
     const storedRecordingState = localStorage.getItem(`recording_${id}`);
     return storedRecordingState === 'true';
   });
@@ -109,8 +109,8 @@ export function MeetingDetail({
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
-    if (playbooks.length > 0 && (selectedMeeting?.meetingId || meetingId)) {
-      const id = selectedMeeting?.meetingId || meetingId;
+    if (playbooks.length > 0 && (selectedMeeting?.id || meetingId)) {
+      const id = selectedMeeting?.id || meetingId;
       const storedPlaybookId = localStorage.getItem(`playbook_${id}`);
       if (storedPlaybookId) {
         const savedPlaybook = playbooks.find(playbook => playbook.id === storedPlaybookId);
@@ -125,7 +125,7 @@ export function MeetingDetail({
         }
       }
     }
-  }, [playbooks, selectedMeeting?.meetingId, meetingId, setSelectedSecondaryItem]);
+  }, [playbooks, selectedMeeting?.id, meetingId, setSelectedSecondaryItem]);
 
   useEffect(() => {
     // Update loading state when playbooks prop changes
@@ -134,27 +134,27 @@ export function MeetingDetail({
 
   // Update localStorage when recording state changes
   useEffect(() => {
-    const id = selectedMeeting?.meetingId || meetingId;
+    const id = selectedMeeting?.id || meetingId;
     if (id) {
       localStorage.setItem(`recording_${id}`, isRecording.toString());
     }
-  }, [isRecording, selectedMeeting?.meetingId, meetingId]);
+  }, [isRecording, selectedMeeting?.id, meetingId]);
 
   // Update localStorage when selected playbook changes
   useEffect(() => {
-    const id = selectedMeeting?.meetingId || meetingId;
+    const id = selectedMeeting?.id || meetingId;
     if (id && selectedPlaybook) {
       localStorage.setItem(`playbook_${id}`, selectedPlaybook.id);
     }
-  }, [selectedPlaybook, selectedMeeting?.meetingId, meetingId]);
+  }, [selectedPlaybook, selectedMeeting?.id, meetingId]);
 
   // Update localStorage when playbook panel visibility changes
   useEffect(() => {
-    const id = selectedMeeting?.meetingId || meetingId;
+    const id = selectedMeeting?.id || meetingId;
     if (id) {
       localStorage.setItem(`playbook_panel_${id}`, showPlaybookPanel.toString());
     }
-  }, [showPlaybookPanel, selectedMeeting?.meetingId, meetingId]);
+  }, [showPlaybookPanel, selectedMeeting?.id, meetingId]);
 
   // Listen for URL changes (browser back/forward buttons)
   useEffect(() => {
@@ -162,7 +162,7 @@ export function MeetingDetail({
     console.log(`MeetingDetail - URL changed, meetingId from params: ${meetingId}`);
 
     // If we have a meetingId from the URL and it doesn't match the current selectedMeeting
-    if (meetingId && (!selectedMeeting || selectedMeeting.meetingId !== meetingId)) {
+    if (meetingId && (!selectedMeeting || selectedMeeting.id !== meetingId)) {
       console.log(`MeetingDetail - Need to fetch new meeting data for ID: ${meetingId}`);
       // Reset meeting data and fetch new data
       setMeetingData(null);
@@ -178,7 +178,7 @@ export function MeetingDetail({
       // Fetch data if we have a meetingId and either:
       // 1. We don't have a selectedMeeting, or
       // 2. The selectedMeeting doesn't match the current meetingId
-      if (meetingId && (!selectedMeeting || selectedMeeting.meetingId !== meetingId)) {
+      if (meetingId && (!selectedMeeting || selectedMeeting.id !== meetingId)) {
         console.log(`Starting to fetch meeting data for ID: ${meetingId}`);
         setLoading(true);
         try {
@@ -215,18 +215,26 @@ export function MeetingDetail({
           if (data && data.eventData) {
             console.log('MeetingDetail - Found event data, creating meeting object');
             const meeting: ExtendedMeetingModel = {
-              meetingId: data.eventData.id || meetingId,
-              meetingName: data.eventData.subject || "Untitled Meeting",
+              id: data.eventData.id || meetingId,
+              subject: data.eventData.subject || "Untitled Meeting",
               description: data.eventData.description || "",
-              startTime: data.eventData.starttime || new Date().toISOString(),
-              endTime: data.eventData.endtime || new Date().toISOString(),
-              attendees: data.eventData.attendees?.map((a: { id: string; name?: string; email: string; isorganizer?: boolean }) => ({
-                attendeeId: a.id,
-                attendeeName: a.name || a.email,
-                attendeeEmail: a.email,
-                attendeeRole: a.isorganizer ? "Organizer" : "Attendee"
-              })) || [],
-              eventId: data.eventData.eventid,
+              starttime: data.eventData.starttime || new Date().toISOString(),
+              endtime: data.eventData.endtime || new Date().toISOString(),
+              attendees: data.eventData.attendees?.map((a: { id: string; name?: string; email: string; isorganizer?: boolean }) => {
+                // Convert name to title case or use email if name is not available
+                const rawName = a.name || a.email?.split('@')[0] || '';
+                const titleCaseName = rawName.split(' ')
+                  .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                  .join(' ');
+                
+                return {
+                  attendeeId: a.id,
+                  attendeeName: titleCaseName,
+                  attendeeEmail: a.email,
+                  attendeeRole: a.isorganizer ? "Organizer" : "Attendee"
+                };
+              }) || [],
+              eventid: data.eventData.eventid,
               companies: data.companies || []
             };
 
@@ -239,13 +247,13 @@ export function MeetingDetail({
             // If we don't have event data, create a dummy meeting object
             // This ensures we show something even if the API doesn't return data
             const dummyMeeting: ExtendedMeetingModel = {
-              meetingId: meetingId,
-              meetingName: "Meeting Details",
+              id: meetingId,
+              subject: "Meeting Details",
               description: "Meeting details are not available.",
-              startTime: new Date().toISOString(),
-              endTime: new Date().toISOString(),
+              starttime: new Date().toISOString(),
+              endtime: new Date().toISOString(),
               attendees: [],
-              eventId: "",
+              eventid: "",
               companies: []
             };
 
@@ -277,15 +285,15 @@ export function MeetingDetail({
     
     // Track recording state change
     trackEvent(newRecordingState ? 'meeting_recording_started' : 'meeting_recording_stopped', {
-      meeting_id: selectedMeeting?.meetingId || meetingId || '',
-      meeting_name: selectedMeeting?.meetingName || meetingData?.meetingName || '',
+      meeting_id: selectedMeeting?.id || meetingId || '',
+      meeting_name: selectedMeeting?.subject || meetingData?.subject || '',
       playbook_id: selectedPlaybook?.id || '',
       playbook_name: selectedPlaybook?.name || '',
       timestamp: new Date().toISOString()
     });
     
     // Save recording state to localStorage
-    const id = selectedMeeting?.meetingId || meetingId;
+    const id = selectedMeeting?.id || meetingId;
     localStorage.setItem(`recording_${id}`, newRecordingState.toString());
     
     // If starting recording, open the playbook panel if it's not already open
@@ -346,7 +354,7 @@ export function MeetingDetail({
           
           // When stopping, we don't close the playbook panel
           // Just update the recording state in localStorage
-          const id = selectedMeeting?.meetingId || meetingId;
+          const id = selectedMeeting?.id || meetingId;
           if (id) {
             localStorage.setItem(`recording_${id}`, 'false');
           }
@@ -360,7 +368,7 @@ export function MeetingDetail({
   const handlePlaybookSelect = (playbook: PlaybookModel) => {
     // Track playbook selection
     trackEvent('meeting_playbook_selected', {
-      meeting_id: selectedMeeting?.meetingId || meetingId || '',
+      meeting_id: selectedMeeting?.id || meetingId || '',
       playbook_id: playbook.id,
       playbook_name: playbook.name,
       timestamp: new Date().toISOString()
@@ -368,7 +376,7 @@ export function MeetingDetail({
     
     setSelectedPlaybook(playbook);
     setIsPlaybookDropdownOpen(false);
-    localStorage.setItem(`playbook_${selectedMeeting?.meetingId || meetingId}`, playbook.id);
+    localStorage.setItem(`playbook_${selectedMeeting?.id || meetingId}`, playbook.id);
   };
 
   const handleToggleDetails = () => {
@@ -379,7 +387,7 @@ export function MeetingDetail({
   const handleAttendeeClick = (attendee: MeetingAttendeeModel & { contactId?: string }) => {
     // Track attendee click
     trackEvent('meeting_attendee_clicked', {
-      meeting_id: selectedMeeting?.meetingId || meetingId || '',
+      meeting_id: selectedMeeting?.id || meetingId || '',
       attendee_id: attendee.attendeeId,
       attendee_name: attendee.attendeeName,
       attendee_role: attendee.attendeeRole,
@@ -415,7 +423,7 @@ export function MeetingDetail({
   const handleCompanyClick = (company: CompanyModel) => {
     // Track company click
     trackEvent('meeting_company_clicked', {
-      meeting_id: selectedMeeting?.meetingId || meetingId || '',
+      meeting_id: selectedMeeting?.id || meetingId || '',
       company_id: company.id || '',
       company_name: company.name,
       has_domain: !!company.domain,
@@ -451,18 +459,18 @@ export function MeetingDetail({
   // If no companies are set, use mock data
   useEffect(() => {
     if (companies.length === 0) {
-      setCompanies([
-        {
-          id: "a1b2c3d4-e5f6-4a5b-9c8d-1e2f3a4b5c6d", // Using GUID format
-          name: "Acme Corporation",
-          domain: "acmecorp.com"
-        },
-        {
-          id: "b2c3d4e5-f6a7-5b6c-0d1e-2f3a4b5c6d7e", // Using GUID format
-          name: "Globex Industries",
-          domain: "globex-industries.com"
-        }
-      ]);
+      // setCompanies([
+      //   {
+      //     id: "a1b2c3d4-e5f6-4a5b-9c8d-1e2f3a4b5c6d", // Using GUID format
+      //     name: "Acme Corporation",
+      //     domain: "acmecorp.com"
+      //   },
+      //   {
+      //     id: "b2c3d4e5-f6a7-5b6c-0d1e-2f3a4b5c6d7e", // Using GUID format
+      //     name: "Globex Industries",
+      //     domain: "globex-industries.com"
+      //   }
+      // ]);
     }
   }, [companies.length]);
 
@@ -514,7 +522,7 @@ export function MeetingDetail({
     <>
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
-          chatName={meeting.meetingName}
+          chatName={meeting.subject}
           onToggleDetails={handleToggleDetails}
         />
         <div className="flex-1 overflow-y-auto p-4">
@@ -526,13 +534,13 @@ export function MeetingDetail({
                   <div className="flex items-start justify-between mb-4">
                     <div>
                       <h1 className="text-xl font-semibold mb-2">
-                        {meeting.meetingName}
+                        {meeting.subject}
                       </h1>
                       <div className="flex items-center gap-4 text-muted-foreground">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4" />
                           <span className="text-sm">
-                            {new Date(meeting.startTime).toLocaleDateString('en-US', {
+                            {new Date(meeting.starttime).toLocaleDateString('en-US', {
                               weekday: 'short',
                               month: 'short',
                               day: 'numeric',
@@ -543,7 +551,7 @@ export function MeetingDetail({
                         <div className="flex items-center gap-2">
                           <Clock className="w-4 h-4" />
                           <span className="text-sm">
-                            {new Date(meeting.startTime).toLocaleTimeString('en-US', {
+                            {new Date(meeting.starttime).toLocaleTimeString('en-US', {
                               hour: 'numeric',
                               minute: '2-digit',
                               hour12: true
