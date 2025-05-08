@@ -372,6 +372,72 @@ export type BattleCardTemplateModel = {
   showSequence: number;
 };
 
+// Meeting Summary interfaces
+export interface MeetingPurpose {
+  objective: string;
+  type: string;
+}
+
+export interface PainPointsAndOutcomes {
+  pain_points: string[];
+  desired_outcomes: string[];
+}
+
+export interface TimelineAndUrgency {
+  timeline: string;
+  urgency: string;
+}
+
+export interface AttendeeInitialReaction {
+  liked_most: string[];
+  concerns: string[];
+}
+
+export interface NextSteps {
+  [key: string]: string;
+}
+
+export interface Stakeholder {
+  name: string;
+  role: string;
+}
+
+export interface ActionItem {
+  task: string;
+  sentence: string;
+}
+
+export interface SmallTalk {
+  topic: string;
+  question: string;
+  answer: string;
+  sentiment: string;
+}
+
+export interface SentimentAnalysis {
+  sentiment: string;
+  emotion_level: string;
+  details: string;
+}
+
+export interface MeetingSummaryData {
+  meeting_purpose: MeetingPurpose;
+  key_takeaways: string[];
+  topics_discussed: string[];
+  pain_points_and_outcomes: PainPointsAndOutcomes;
+  timeline_and_urgency: TimelineAndUrgency;
+  meeting_demo_highlights: string[];
+  attendee_initial_reaction: AttendeeInitialReaction;
+  feedback: string[];
+  next_steps: NextSteps;
+  stakeholders: Stakeholder[];
+  action_item: ActionItem[];
+  small_talk: SmallTalk[];
+  sentiment_analysis: SentimentAnalysis;
+  overview: string;
+  unanswered_questions: string[];
+}
+
 export type MeetingModel = {
   id: string;
   subject: string;
@@ -388,6 +454,7 @@ export type MeetingModel = {
     name: string;
     domain?: string;
   }[];
+  // meetingSummary property removed - now handled directly in MeetingDetail component
 };
 
 export type MeetingAttendeeModel = {

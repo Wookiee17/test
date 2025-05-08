@@ -7,6 +7,7 @@ import { MeetingModel, PlaybookModel, SampleTemplateModel } from "@/types";
 import { MeetingDetail } from "./MeetingDetail";
 import { API_BASE_URL } from "@/lib/utils";
 import { useNavigate, useLocation } from "react-router-dom";
+import { toast } from "@/components/ui/use-toast";
 
 // Types for the API response
 interface EventReturnModel {
@@ -20,6 +21,79 @@ interface EventReturnModel {
 interface EventDetailReturnModel {
   eventData: Event;
   companies: EventCompanyModel[];
+}
+
+// Meeting Summary interfaces
+interface MeetingPurpose {
+  objective: string;
+  type: string;
+}
+
+interface PainPointsAndOutcomes {
+  pain_points: string[];
+  desired_outcomes: string[];
+}
+
+interface TimelineAndUrgency {
+  timeline: string;
+  urgency: string;
+}
+
+interface AttendeeInitialReaction {
+  liked_most: string[];
+  concerns: string[];
+}
+
+interface NextSteps {
+  [key: string]: string;
+}
+
+interface Stakeholder {
+  name: string;
+  role: string;
+}
+
+interface ActionItem {
+  task: string;
+  sentence: string;
+}
+
+interface SmallTalk {
+  topic: string;
+  question: string;
+  answer: string;
+  sentiment: string;
+}
+
+interface SentimentAnalysis {
+  sentiment: string;
+  emotion_level: string;
+  details: string;
+}
+
+interface MeetingSummaryData {
+  meeting_purpose: MeetingPurpose;
+  key_takeaways: string[];
+  topics_discussed: string[];
+  pain_points_and_outcomes: PainPointsAndOutcomes;
+  timeline_and_urgency: TimelineAndUrgency;
+  meeting_demo_highlights: string[];
+  attendee_initial_reaction: AttendeeInitialReaction;
+  feedback: string[];
+  next_steps: NextSteps;
+  stakeholders: Stakeholder[];
+  action_item: ActionItem[];
+  small_talk: SmallTalk[];
+  sentiment_analysis: SentimentAnalysis;
+  overview: string;
+  unanswered_questions: string[];
+}
+
+interface MeetingSummaryResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: MeetingSummaryData;
 }
 
 interface EventCompanyModel {
@@ -154,6 +228,7 @@ export function MeetingList({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoadingMeetingDetails, setIsLoadingMeetingDetails] = useState(false);
+  const [meetingSummary, setMeetingSummary] = useState<MeetingSummaryData | null>(null);
   
   // Track meetings page view
   useEffect(() => {
@@ -304,6 +379,57 @@ export function MeetingList({
         has_companies: data.companies?.length > 0,
         timestamp: new Date().toISOString()
       });
+      
+      // After successfully fetching meeting details, fetch the meeting summary
+      try {
+        console.log('Fetching meeting summary after meeting details');
+        // Always use the hardcoded callID from the example for testing
+        const callID = "84c5ab99-0920-4a44-8bc5-29f9ca492c83";
+        const summaryResponse = await fetch(`https://9d038aba.1pageplus.com/api/v1/41CD5091?callID=${meetingId}`, {
+          method: 'POST',
+          headers: {
+            'accept': 'application/json',
+            'Authorization': 'Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9',
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        console.log('Meeting Summary API response status:', summaryResponse.status);
+        
+        if (summaryResponse.ok) {
+          const summaryData: MeetingSummaryResponse = await summaryResponse.json();
+          console.log('Meeting Summary API response:', summaryData);
+          
+          if (summaryData.success && summaryData.data) {
+            console.log('Setting meeting summary data directly:', summaryData.data);
+            setMeetingSummary(summaryData.data);
+            
+            // Convert the event data to a MeetingModel without adding the summary
+            if (data.eventData) {
+              const updatedMeeting = convertEventToMeetingModel(data.eventData);
+              
+              // Add companies data if available
+              if (data.companies && data.companies.length > 0) {
+                updatedMeeting.companies = data.companies;
+              }
+              
+              console.log('Created meeting without summary data:', updatedMeeting);
+              
+              // Update the meeting in the parent component
+              handleMeetingClick(updatedMeeting);
+              
+              toast({
+                title: "Meeting summary loaded",
+                description: "Meeting summary data has been successfully retrieved.",
+                duration: 3000
+              });
+              return; // Exit early since we've already handled the meeting update
+            }
+          }
+        }
+      } catch (summaryError) {
+        console.error('Error fetching meeting summary:', summaryError);
+      }
 
       // Convert the event data to a MeetingModel
       if (data.eventData) {
@@ -313,6 +439,10 @@ export function MeetingList({
         if (data.companies && data.companies.length > 0) {
           updatedMeeting.companies = data.companies;
         }
+        
+        // We no longer add meeting summary data to the MeetingModel
+        // The MeetingDetail component will fetch and manage the meeting summary data directly
+        console.log('Meeting model without summary data:', updatedMeeting);
         
         // Update the meeting in the parent component
         handleMeetingClick(updatedMeeting);
@@ -327,7 +457,7 @@ export function MeetingList({
     } finally {
       setIsLoadingMeetingDetails(false);
     }
-  }, [handleMeetingClick, trackEvent, setError, setIsLoadingMeetingDetails]);
+  }, [handleMeetingClick, setError, setIsLoadingMeetingDetails]);
 
   // Function to handle meeting item click
   const handleMeetingItemClick = useCallback(async (meeting: MeetingModel) => {
