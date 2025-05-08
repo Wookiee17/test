@@ -12,6 +12,15 @@ import {
   Mail,
   User,
   Building2,
+  FileText,
+  CheckCircle2,
+  Target,
+  MessageSquare,
+  AlertCircle,
+  Clock3,
+  Sparkles,
+  ThumbsUp,
+  ListChecks,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MeetingModel, PlaybookModel, MeetingAttendeeModel } from "@/types/index";
@@ -33,9 +42,83 @@ interface CompanyModel {
   domain?: string;
 }
 
-// Extend the MeetingModel type to include companies
+// Meeting Summary interfaces
+interface MeetingPurpose {
+  objective: string;
+  type: string;
+}
+
+interface PainPointsAndOutcomes {
+  pain_points: string[];
+  desired_outcomes: string[];
+}
+
+interface TimelineAndUrgency {
+  timeline: string;
+  urgency: string;
+}
+
+interface AttendeeInitialReaction {
+  liked_most: string[];
+  concerns: string[];
+}
+
+interface NextSteps {
+  [key: string]: string;
+}
+
+interface Stakeholder {
+  name: string;
+  role: string;
+}
+
+interface ActionItem {
+  task: string;
+  sentence: string;
+}
+
+interface SmallTalk {
+  topic: string;
+  question: string;
+  answer: string;
+  sentiment: string;
+}
+
+interface SentimentAnalysis {
+  sentiment: string;
+  emotion_level: string;
+  details: string;
+}
+
+interface MeetingSummaryData {
+  meeting_purpose: MeetingPurpose;
+  key_takeaways: string[];
+  topics_discussed: string[];
+  pain_points_and_outcomes: PainPointsAndOutcomes;
+  timeline_and_urgency: TimelineAndUrgency;
+  meeting_demo_highlights: string[];
+  attendee_initial_reaction: AttendeeInitialReaction;
+  feedback: string[];
+  next_steps: NextSteps;
+  stakeholders: Stakeholder[];
+  action_item: ActionItem[];
+  small_talk: SmallTalk[];
+  sentiment_analysis: SentimentAnalysis;
+  overview: string;
+  unanswered_questions: string[];
+}
+
+interface MeetingSummaryResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: MeetingSummaryData;
+}
+
+// Extend the MeetingModel type to include companies and meeting summary
 interface ExtendedMeetingModel extends MeetingModel {
   companies?: CompanyModel[];
+  // Include meetingSummary from the MeetingModel type
 }
 
 interface MeetingDetailProps {
@@ -106,6 +189,40 @@ export function MeetingDetail({
   const [companies, setCompanies] = useState<CompanyModel[]>(selectedMeeting?.companies || []);
   const [loading, setLoading] = useState(!selectedMeeting && !!meetingId);
   const [meetingData, setMeetingData] = useState<ExtendedMeetingModel | null>(selectedMeeting || null);
+  // No longer need to fetch meeting summary as it's passed from MeetingList
+  
+  // Log when meeting data changes to debug meeting summary display
+  useEffect(() => {
+    if (meetingData) {
+      console.log('MeetingDetail - Current meeting data:', meetingData);
+      console.log('MeetingDetail - Meeting summary available:', !!meetingData.meetingSummary);
+      
+      // Validate the meeting summary structure
+      if (meetingData.meetingSummary) {
+        try {
+          // Check for required properties
+          const requiredProps = [
+            'meeting_purpose',
+            'key_takeaways',
+            'topics_discussed',
+            'pain_points_and_outcomes',
+            'timeline_and_urgency',
+            'next_steps'
+          ];
+          
+          const missingProps = requiredProps.filter(prop => 
+            !meetingData.meetingSummary || !meetingData.meetingSummary[prop]
+          );
+          
+          if (missingProps.length > 0) {
+            console.warn('Meeting summary is missing required properties:', missingProps);
+          }
+        } catch (error) {
+          console.error('Error validating meeting summary:', error);
+        }
+      }
+    }
+  }, [meetingData]);
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
@@ -170,6 +287,9 @@ export function MeetingDetail({
     }
   }, [meetingId, selectedMeeting]);
 
+  // Meeting summary is now passed from MeetingList component through the selectedMeeting prop
+  // No need to fetch it separately in this component
+
   // Fetch meeting data if loaded directly from URL or when meetingId changes
   useEffect(() => {
     console.log(`MeetingDetail useEffect - meetingId: ${meetingId}, selectedMeeting: ${selectedMeeting ? 'exists' : 'null'}`);
@@ -211,6 +331,30 @@ export function MeetingDetail({
 
           const data = await response.json();
           console.log('MeetingDetail - API response:', data);
+          
+          // After successfully fetching meeting details, fetch the meeting summary
+          try {
+            console.log('Fetching meeting summary after meeting details');
+            // Always use the hardcoded callID from the example for testing
+            const callID = "84c5ab99-0920-4a44-8bc5-29f9ca492c83";
+            const summaryResponse = await fetch(`https://9d038aba.1pageplus.com/api/v1/41CD5091?callID=${callID}`, {
+              method: 'POST',
+              headers: {
+                'accept': 'application/json',
+                'Authorization': 'Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9',
+                'Content-Type': 'application/json'
+              }
+            });
+            
+            console.log('Meeting Summary API response status:', summaryResponse.status);
+            
+            if (summaryResponse.ok) {
+              const summaryData = await summaryResponse.json();
+              console.log('Meeting Summary API response:', summaryData);
+            }
+          } catch (summaryError) {
+            console.error('Error fetching meeting summary:', summaryError);
+          }
 
           if (data && data.eventData) {
             console.log('MeetingDetail - Found event data, creating meeting object');
@@ -714,8 +858,423 @@ export function MeetingDetail({
                   )}
                 </div>
 
+                {/* Meeting Summary Card */}
+                {meeting.meetingSummary ? (
+                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <h2 className="text-sm font-semibold mb-4">Meeting Summary</h2>
+                    
+                    {/* Meeting Purpose */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Target className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h3 className="text-sm font-medium">Meeting Purpose</h3>
+                      </div>
+                      <div className="pl-6 space-y-2">
+                        <div className="mb-2">
+                          <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
+                            {meeting.meetingSummary.meeting_purpose?.type || 'Unknown type'}
+                          </span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {meeting.meetingSummary.meeting_purpose?.objective || 'No objective available'}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {/* Key Takeaways */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CheckCircle2 className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h3 className="text-sm font-medium">Key Takeaways</h3>
+                      </div>
+                      <ul className="pl-6 space-y-1">
+                        {meeting.meetingSummary.key_takeaways?.length > 0 ? (
+                          meeting.meetingSummary.key_takeaways.map((takeaway, index) => (
+                            <li key={`takeaway-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
+                              <span className="text-teams-icon-DEFAULT">•</span>
+                              <span>{takeaway}</span>
+                            </li>
+                          ))
+                        ) : (
+                          <li className="text-sm text-muted-foreground">
+                            No key takeaways available
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                    
+                    {/* Topics Discussed */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h3 className="text-sm font-medium">Topics Discussed</h3>
+                      </div>
+                      <ul className="pl-6 space-y-1">
+                        {meeting.meetingSummary.topics_discussed?.length > 0 ? (
+                          meeting.meetingSummary.topics_discussed.map((topic, index) => (
+                            <li key={`topic-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
+                              <span className="text-teams-icon-DEFAULT">•</span>
+                              <span>{topic}</span>
+                            </li>
+                          ))
+                        ) : (
+                          <li className="text-sm text-muted-foreground">
+                            No topics discussed available
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                    
+                    {/* Pain Points & Outcomes */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <AlertCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h3 className="text-sm font-medium">Pain Points & Desired Outcomes</h3>
+                      </div>
+                      <div className="pl-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <h4 className="text-xs font-medium text-muted-foreground mb-2">Pain Points</h4>
+                          <ul className="space-y-1">
+                            {meeting.meetingSummary.pain_points_and_outcomes?.pain_points?.length > 0 ? (
+                              meeting.meetingSummary.pain_points_and_outcomes.pain_points.map((point, index) => (
+                                <li key={`pain-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
+                                  <span className="text-red-500">•</span>
+                                  <span>{point}</span>
+                                </li>
+                              ))
+                            ) : (
+                              <li className="text-sm text-muted-foreground">
+                                No pain points available
+                              </li>
+                            )}
+                          </ul>
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-medium text-muted-foreground mb-2">Desired Outcomes</h4>
+                          <ul className="space-y-1">
+                            {meeting.meetingSummary.pain_points_and_outcomes?.desired_outcomes?.length > 0 ? (
+                              meeting.meetingSummary.pain_points_and_outcomes.desired_outcomes.map((outcome, index) => (
+                                <li key={`outcome-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
+                                  <span className="text-green-500">•</span>
+                                  <span>{outcome}</span>
+                                </li>
+                              ))
+                            ) : (
+                              <li className="text-sm text-muted-foreground">
+                                No desired outcomes available
+                              </li>
+                            )}
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Timeline & Urgency */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Clock3 className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h3 className="text-sm font-medium">Timeline & Urgency</h3>
+                      </div>
+                      <div className="pl-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <h4 className="text-xs font-medium text-muted-foreground mb-2">Timeline</h4>
+                          {meeting.meetingSummary.timeline_and_urgency?.timeline ? (
+                            <p className="text-sm text-muted-foreground">
+                              {meeting.meetingSummary.timeline_and_urgency.timeline}
+                            </p>
+                          ) : (
+                            <p className="text-sm text-muted-foreground">No timeline information available</p>
+                          )}
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-medium text-muted-foreground mb-2">Urgency</h4>
+                          {meeting.meetingSummary.timeline_and_urgency?.urgency ? (
+                            <p className="text-sm text-muted-foreground">
+                              {meeting.meetingSummary.timeline_and_urgency.urgency}
+                            </p>
+                          ) : (
+                            <p className="text-sm text-muted-foreground">No urgency information available</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Demo Highlights */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Sparkles className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h3 className="text-sm font-medium">Demo Highlights</h3>
+                      </div>
+                      <ul className="pl-6 space-y-1">
+                        {meeting.meetingSummary.meeting_demo_highlights?.length > 0 ? (
+                          meeting.meetingSummary.meeting_demo_highlights.map((highlight, index) => (
+                            <li key={`highlight-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
+                              <span className="text-teams-icon-DEFAULT">•</span>
+                              <span>{highlight}</span>
+                            </li>
+                          ))
+                        ) : (
+                          <li className="text-sm text-muted-foreground">
+                            No demo highlights available
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                    
+                    {/* Initial Reactions */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h3 className="text-sm font-medium">Initial Reactions</h3>
+                      </div>
+                      <div className="pl-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <h4 className="text-xs font-medium text-muted-foreground mb-2">Liked Most</h4>
+                          <ul className="space-y-1">
+                            {meeting.meetingSummary.attendee_initial_reaction?.liked_most?.length > 0 ? (
+                              meeting.meetingSummary.attendee_initial_reaction.liked_most.map((item, index) => (
+                                <li key={`liked-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
+                                  <span className="text-green-500">•</span>
+                                  <span>{item}</span>
+                                </li>
+                              ))
+                            ) : (
+                              <li className="text-sm text-muted-foreground">
+                                No liked features available
+                              </li>
+                            )}
+                          </ul>
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-medium text-muted-foreground mb-2">Concerns</h4>
+                          <ul className="space-y-1">
+                            {meeting.meetingSummary.attendee_initial_reaction?.concerns?.length > 0 ? (
+                              meeting.meetingSummary.attendee_initial_reaction.concerns.map((concern, index) => (
+                                <li key={`concern-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
+                                  <span className="text-amber-500">•</span>
+                                  <span>{concern}</span>
+                                </li>
+                              ))
+                            ) : (
+                              <li className="text-sm text-muted-foreground">
+                                No concerns available
+                              </li>
+                            )}
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Next Steps */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h3 className="text-sm font-medium">Next Steps</h3>
+                      </div>
+                      <div className="pl-6 space-y-2">
+                        {meeting.meetingSummary.next_steps && Object.keys(meeting.meetingSummary.next_steps).length > 0 ? (
+                          Object.entries(meeting.meetingSummary.next_steps).map(([key, value], index) => (
+                            <div key={`next-step-${index}`} className="text-sm">
+                              <span className="font-medium">{key}:</span> <span className="text-muted-foreground">{value}</span>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-sm text-muted-foreground">
+                            No next steps available
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    {/* Stakeholders */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Users className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h3 className="text-sm font-medium">Stakeholders</h3>
+                      </div>
+                      <div className="pl-6">
+                        {meeting.meetingSummary.stakeholders?.length > 0 ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {meeting.meetingSummary.stakeholders.map((stakeholder, index) => (
+                              <div 
+                                key={`stakeholder-${index}`} 
+                                className="flex items-center gap-2 bg-muted/50 p-2 rounded-md"
+                              >
+                                <div className="h-8 w-8 rounded-full bg-teams-icon-DEFAULT/20 flex items-center justify-center text-teams-icon-DEFAULT font-medium text-sm">
+                                  {stakeholder.name.split(' ').map(n => n[0]).join('')}
+                                </div>
+                                <div>
+                                  <p className="text-sm font-medium">{stakeholder.name}</p>
+                                  <p className="text-xs text-muted-foreground">{stakeholder.role || 'Role not specified'}</p>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">No stakeholders identified</p>
+                        )}
+                      </div>
+                    </div>
+                    
+                    {/* Action Items */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CheckCircle2 className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h3 className="text-sm font-medium">Action Items</h3>
+                      </div>
+                      <div className="pl-6">
+                        {meeting.meetingSummary.action_item?.length > 0 ? (
+                          <div className="space-y-3">
+                            {meeting.meetingSummary.action_item.map((item, index) => (
+                              <div 
+                                key={`action-${index}`} 
+                                className="bg-muted/50 p-3 rounded-md"
+                              >
+                                <p className="text-sm font-medium mb-1">{item.task}</p>
+                                {item.sentence && (
+                                  <p className="text-xs text-muted-foreground italic">"{item.sentence}"</p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">No action items identified</p>
+                        )}
+                      </div>
+                    </div>
+                    
+                  </div>
+                ) : (
+                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <h2 className="text-sm font-semibold mb-4">Meeting Summary</h2>
+                    <div className="flex items-center justify-center p-4">
+                      <div className="text-sm text-muted-foreground">
+                        No meeting summary available.
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Small Talk Card */}
+                {meeting.meetingSummary?.small_talk?.length > 0 && (
+                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                    <div className="flex items-center gap-2 mb-4">
+                      <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
+                      <h2 className="text-sm font-semibold">Small Talk</h2>
+                    </div>
+                    <div className="space-y-3">
+                      {meeting.meetingSummary.small_talk.map((talk, index) => (
+                        <div 
+                          key={`small-talk-${index}`} 
+                          className="bg-muted/50 p-3 rounded-md"
+                        >
+                          {talk.topic && (
+                            <div className="flex items-center gap-1 mb-2">
+                              <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
+                                {talk.topic}
+                              </span>
+                              {talk.sentiment && (
+                                <span className={`text-xs px-2 py-0.5 rounded-full ${talk.sentiment === 'positive' ? 'bg-green-100 text-green-700' : talk.sentiment === 'negative' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
+                                  {talk.sentiment}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div className="space-y-2">
+                            {talk.question && (
+                              <div className="flex items-start gap-2">
+                                <div className="h-6 w-6 rounded-full bg-teams-icon-DEFAULT/20 flex items-center justify-center text-teams-icon-DEFAULT font-medium text-xs shrink-0 mt-0.5">
+                                  Q
+                                </div>
+                                <p className="text-sm">{talk.question}</p>
+                              </div>
+                            )}
+                            {talk.answer && (
+                              <div className="flex items-start gap-2">
+                                <div className="h-6 w-6 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-medium text-xs shrink-0 mt-0.5">
+                                  A
+                                </div>
+                                <p className="text-sm">{talk.answer}</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+                {/* Sentiment Analysis Card */}
+                {meeting.meetingSummary?.sentiment_analysis && (
+                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                    <div className="flex items-center gap-2 mb-4">
+                      <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
+                      <h2 className="text-sm font-semibold">Sentiment Analysis</h2>
+                    </div>
+                    <div className="bg-muted/50 p-3 rounded-md">
+                      <div className="flex items-center gap-2 mb-3">
+                        <span className={`text-xs px-2 py-0.5 rounded-full ${meeting.meetingSummary.sentiment_analysis.sentiment === 'positive' ? 'bg-green-100 text-green-700' : meeting.meetingSummary.sentiment_analysis.sentiment === 'negative' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
+                          {meeting.meetingSummary.sentiment_analysis.sentiment}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          Emotion Level: {meeting.meetingSummary.sentiment_analysis.emotion_level || '0'}%
+                        </span>
+                      </div>
+                      
+                      {/* Emotion Level Progress Bar */}
+                      {meeting.meetingSummary.sentiment_analysis.emotion_level && (
+                        <div className="w-full bg-muted rounded-full h-2 mb-3">
+                          <div 
+                            className={`h-2 rounded-full ${meeting.meetingSummary.sentiment_analysis.sentiment === 'positive' ? 'bg-green-500' : meeting.meetingSummary.sentiment_analysis.sentiment === 'negative' ? 'bg-red-500' : 'bg-amber-500'}`}
+                            style={{ width: `${Math.min(parseInt(meeting.meetingSummary.sentiment_analysis.emotion_level) || 0, 100)}%` }}
+                          ></div>
+                        </div>
+                      )}
+                      
+                      {meeting.meetingSummary.sentiment_analysis.details && (
+                        <p className="text-sm text-muted-foreground">
+                          {meeting.meetingSummary.sentiment_analysis.details}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+                
+                {/* Meeting Overview Card */}
+                {meeting.meetingSummary?.overview && (
+                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                    <div className="flex items-center gap-2 mb-4">
+                      <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
+                      <h2 className="text-sm font-semibold">Meeting Overview</h2>
+                    </div>
+                    <div className="bg-muted/50 p-3 rounded-md">
+                      <p className="text-sm text-muted-foreground">
+                        {meeting.meetingSummary.overview}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Unanswered Questions Card */}
+                {meeting.meetingSummary?.unanswered_questions?.length > 0 && (
+                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                    <div className="flex items-center gap-2 mb-4">
+                      <AlertCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
+                      <h2 className="text-sm font-semibold">Unanswered Questions</h2>
+                    </div>
+                    <ul className="space-y-1">
+                      {meeting.meetingSummary.unanswered_questions.map((question, index) => (
+                        <li key={`question-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
+                          <span className="text-amber-500">•</span>
+                          <span>"{question}"</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                
                 {/* Notes Card */}
-                <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                   <h2 className="text-sm font-semibold mb-4">Meeting Notes</h2>
                   <textarea
                     placeholder="Add your meeting notes here..."
