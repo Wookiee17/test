@@ -404,7 +404,7 @@ export function MeetingList({
             console.log('Setting meeting summary data directly:', summaryData.data);
             setMeetingSummary(summaryData.data);
             
-            // Also update the meeting model directly
+            // Convert the event data to a MeetingModel without adding the summary
             if (data.eventData) {
               const updatedMeeting = convertEventToMeetingModel(data.eventData);
               
@@ -413,9 +413,7 @@ export function MeetingList({
                 updatedMeeting.companies = data.companies;
               }
               
-              // Add meeting summary data
-              updatedMeeting.meetingSummary = summaryData.data;
-              console.log('Created meeting with summary data:', updatedMeeting);
+              console.log('Created meeting without summary data:', updatedMeeting);
               
               // Update the meeting in the parent component
               handleMeetingClick(updatedMeeting);
@@ -442,117 +440,9 @@ export function MeetingList({
           updatedMeeting.companies = data.companies;
         }
         
-        // Add meeting summary data if available
-        if (meetingSummary) {
-          updatedMeeting.meetingSummary = meetingSummary;
-          console.log('Added meeting summary to meeting model:', updatedMeeting);
-          
-          // Log the structure to verify it's correctly set
-          console.log('Meeting summary structure:', {
-            hasMeetingPurpose: !!updatedMeeting.meetingSummary.meeting_purpose,
-            hasKeyTakeaways: !!updatedMeeting.meetingSummary.key_takeaways,
-            meetingSummaryKeys: Object.keys(updatedMeeting.meetingSummary)
-          });
-        } else {
-          console.log('No meeting summary data available yet');
-          // For testing, create a mock meeting summary
-          updatedMeeting.meetingSummary = {
-            meeting_purpose: {
-              objective: "To demo the Sales Life platform and showcase its features to improve sales productivity.",
-              type: "Product demo"
-            },
-            key_takeaways: [
-              "The platform integrates with existing tools like HubSpot and Gmail.",
-              "AI-driven insights on prospects based on their LinkedIn profiles.",
-              "A personalized messaging solution (LinkedIn voice notes, videos).",
-              "Sales methodology integration (e.g., battle cards)."
-            ],
-            topics_discussed: [
-              "Platform features and UI demonstration",
-              "Integration with existing CRM and tools",
-              "AI-powered prospect insights",
-              "Personalized messaging capabilities",
-              "Sales methodology integration"
-            ],
-            pain_points_and_outcomes: {
-              pain_points: [
-                "Salespeople spend too much time using multiple tools.",
-                "Lack of real-time sales intelligence.",
-                "Inefficiencies in prospecting and messaging."
-              ],
-              desired_outcomes: [
-                "A single tool to consolidate sales tasks.",
-                "Access to real-time prospect data.",
-                "Improved personalization in messaging."
-              ]
-            },
-            timeline_and_urgency: {
-              timeline: "Not explicitly discussed, but the need for immediate access to insights implies a desire for quick implementation.",
-              urgency: "Not explicitly mentioned, though the platform's value is presented as time-saving."
-            },
-            meeting_demo_highlights: [
-              "The AI-driven personality profiling feature (based on LinkedIn data) generated a notable reaction.",
-              "The ability to personalize messaging with voice notes and videos. was of interest."
-            ],
-            attendee_initial_reaction: {
-              liked_most: [
-                "The consolidation of tools into a single platform",
-                "The AI-driven insights derived from prospect LinkedIn profiles"
-              ],
-              concerns: [
-                "Accuracy of the AI-driven insights for smaller/private companies.",
-                "The need to integrate with existing CRM, which takes time"
-              ]
-            },
-            feedback: [
-              "Concern about data accuracy for smaller organizations.",
-              "Explicit desire for a centralized platform."
-            ],
-            next_steps: {
-              "CRM Integration": "Krista (CRM Manager) to provide access for initial setup and integration.",
-              "Coordination": "Ankur to send a note to Krista and himself to coordinate integration."
-            },
-            stakeholders: [
-              {
-                name: "Ankur Sawal",
-                role: "Unknown"
-              },
-              {
-                name: "Puran",
-                role: "Unknown"
-              }
-            ],
-            action_item: [
-              {
-                task: "Schedule a follow-up meeting to answer questions raised",
-                sentence: "I'll check on that and get back to you in our next meeting."
-              },
-              {
-                task: "Share market research documents",
-                sentence: "Someone needs to share the market research documents."
-              }
-            ],
-            small_talk: [
-              {
-                topic: "general well-being",
-                question: "How you guys doing?",
-                answer: "Good. It's a Friday, we can't complain.",
-                sentiment: "positive"
-              }
-            ],
-            sentiment_analysis: {
-              sentiment: "positive",
-              emotion_level: "75",
-              details: "The overall sentiment is positive, with a high degree of satisfaction expressed by the sales team."
-            },
-            overview: "The Sales Life team presented a sales AI tool designed to streamline B2B enterprise sales processes.",
-            unanswered_questions: [
-              "Do you see value in it for you as an organization?",
-              "Would this help you on your day to day?"
-            ]
-          };
-          console.log('Added mock meeting summary for testing');
-        }
+        // We no longer add meeting summary data to the MeetingModel
+        // The MeetingDetail component will fetch and manage the meeting summary data directly
+        console.log('Meeting model without summary data:', updatedMeeting);
         
         // Update the meeting in the parent component
         handleMeetingClick(updatedMeeting);
@@ -567,7 +457,7 @@ export function MeetingList({
     } finally {
       setIsLoadingMeetingDetails(false);
     }
-  }, [handleMeetingClick, setError, setIsLoadingMeetingDetails, meetingSummary]);
+  }, [handleMeetingClick, setError, setIsLoadingMeetingDetails]);
 
   // Function to handle meeting item click
   const handleMeetingItemClick = useCallback(async (meeting: MeetingModel) => {

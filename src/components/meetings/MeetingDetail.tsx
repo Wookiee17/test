@@ -189,40 +189,98 @@ export function MeetingDetail({
   const [companies, setCompanies] = useState<CompanyModel[]>(selectedMeeting?.companies || []);
   const [loading, setLoading] = useState(!selectedMeeting && !!meetingId);
   const [meetingData, setMeetingData] = useState<ExtendedMeetingModel | null>(selectedMeeting || null);
-  // No longer need to fetch meeting summary as it's passed from MeetingList
+  // State for meeting summary data
+  const [meetingSummaryData, setMeetingSummaryData] = useState<MeetingSummaryData | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
   
-  // Log when meeting data changes to debug meeting summary display
+  // Fetch meeting summary when meeting data changes
+  useEffect(() => {
+    const fetchMeetingSummary = async () => {
+      if (meetingData && meetingId) {
+        try {
+          setSummaryLoading(true);
+          console.log('Fetching meeting summary for meeting ID:', meetingId);
+          
+          // Get token from localStorage
+          const token = localStorage.getItem('authToken');
+          if (!token) {
+            console.error('No auth token found');
+            setSummaryLoading(false);
+            return;
+          }
+          
+          // Use the meetingId for the API call
+          const meetingIdForApi = meetingId;
+          console.log('Using meeting ID for API call:', meetingIdForApi);
+          
+          const summaryResponse = await fetch(`${API_BASE_URL}/41CD5091?callID=${meetingIdForApi}`, {
+            method: 'POST',
+            headers: {
+              'accept': 'application/json',
+              'authToken': token,
+              'Content-Type': 'application/json'
+            }
+          });
+          
+          console.log('Meeting Summary API response status:', summaryResponse.status);
+          
+          if (summaryResponse.ok) {
+            const summaryData: MeetingSummaryResponse = await summaryResponse.json();
+            console.log('Meeting Summary API response:', summaryData);
+            
+            if (summaryData.success && summaryData.data) {
+              console.log('Setting meeting summary data:', summaryData.data);
+              setMeetingSummaryData(summaryData.data);
+            } else {
+              console.error('Meeting summary API returned success=false or no data');
+            }
+          } else {
+            console.error('Failed to fetch meeting summary:', summaryResponse.statusText);
+          }
+        } catch (error) {
+          console.error('Error fetching meeting summary:', error);
+        } finally {
+          setSummaryLoading(false);
+        }
+      }
+    };
+    
+    fetchMeetingSummary();
+  }, [meetingData, meetingId]);
+  
+  // Log when meeting data or summary data changes
   useEffect(() => {
     if (meetingData) {
       console.log('MeetingDetail - Current meeting data:', meetingData);
-      console.log('MeetingDetail - Meeting summary available:', !!meetingData.meetingSummary);
+    }
+    
+    if (meetingSummaryData) {
+      console.log('MeetingDetail - Meeting summary data:', meetingSummaryData);
       
       // Validate the meeting summary structure
-      if (meetingData.meetingSummary) {
-        try {
-          // Check for required properties
-          const requiredProps = [
-            'meeting_purpose',
-            'key_takeaways',
-            'topics_discussed',
-            'pain_points_and_outcomes',
-            'timeline_and_urgency',
-            'next_steps'
-          ];
-          
-          const missingProps = requiredProps.filter(prop => 
-            !meetingData.meetingSummary || !meetingData.meetingSummary[prop]
-          );
-          
-          if (missingProps.length > 0) {
-            console.warn('Meeting summary is missing required properties:', missingProps);
-          }
-        } catch (error) {
-          console.error('Error validating meeting summary:', error);
+      try {
+        // Check for required properties
+        const requiredProps = [
+          'meeting_purpose',
+          'key_takeaways',
+          'topics_discussed',
+          'pain_points_and_outcomes',
+          'timeline_and_urgency',
+          'next_steps'
+        ];
+        
+        const missingProps = requiredProps.filter(prop => 
+          !meetingSummaryData || !meetingSummaryData[prop]
+        );
+        
+        if (missingProps.length > 0) {
+          console.warn('Meeting summary is missing required properties:', missingProps);
         }
+      } catch (error) {
+        console.error('Error validating meeting summary:', error);
       }
     }
-  }, [meetingData]);
+  }, [meetingData, meetingSummaryData]);
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
@@ -859,7 +917,7 @@ export function MeetingDetail({
                 </div>
 
                 {/* Meeting Summary Card */}
-                {meeting.meetingSummary ? (
+                {meetingSummaryData ? (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <h2 className="text-sm font-semibold mb-4">Meeting Summary</h2>
                     
@@ -872,11 +930,11 @@ export function MeetingDetail({
                       <div className="pl-6 space-y-2">
                         <div className="mb-2">
                           <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
-                            {meeting.meetingSummary.meeting_purpose?.type || 'Unknown type'}
+                            {meetingSummaryData.meeting_purpose?.type || 'Unknown type'}
                           </span>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          {meeting.meetingSummary.meeting_purpose?.objective || 'No objective available'}
+                          {meetingSummaryData.meeting_purpose?.objective || 'No objective available'}
                         </p>
                       </div>
                     </div>
@@ -888,8 +946,8 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Key Takeaways</h3>
                       </div>
                       <ul className="pl-6 space-y-1">
-                        {meeting.meetingSummary.key_takeaways?.length > 0 ? (
-                          meeting.meetingSummary.key_takeaways.map((takeaway, index) => (
+                        {meetingSummaryData.key_takeaways?.length > 0 ? (
+                          meetingSummaryData.key_takeaways.map((takeaway, index) => (
                             <li key={`takeaway-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
                               <span className="text-teams-icon-DEFAULT">•</span>
                               <span>{takeaway}</span>
@@ -910,8 +968,8 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Topics Discussed</h3>
                       </div>
                       <ul className="pl-6 space-y-1">
-                        {meeting.meetingSummary.topics_discussed?.length > 0 ? (
-                          meeting.meetingSummary.topics_discussed.map((topic, index) => (
+                        {meetingSummaryData.topics_discussed?.length > 0 ? (
+                          meetingSummaryData.topics_discussed.map((topic, index) => (
                             <li key={`topic-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
                               <span className="text-teams-icon-DEFAULT">•</span>
                               <span>{topic}</span>
@@ -935,8 +993,8 @@ export function MeetingDetail({
                         <div>
                           <h4 className="text-xs font-medium text-muted-foreground mb-2">Pain Points</h4>
                           <ul className="space-y-1">
-                            {meeting.meetingSummary.pain_points_and_outcomes?.pain_points?.length > 0 ? (
-                              meeting.meetingSummary.pain_points_and_outcomes.pain_points.map((point, index) => (
+                            {meetingSummaryData.pain_points_and_outcomes?.pain_points?.length > 0 ? (
+                              meetingSummaryData.pain_points_and_outcomes.pain_points.map((point, index) => (
                                 <li key={`pain-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
                                   <span className="text-red-500">•</span>
                                   <span>{point}</span>
@@ -952,8 +1010,8 @@ export function MeetingDetail({
                         <div>
                           <h4 className="text-xs font-medium text-muted-foreground mb-2">Desired Outcomes</h4>
                           <ul className="space-y-1">
-                            {meeting.meetingSummary.pain_points_and_outcomes?.desired_outcomes?.length > 0 ? (
-                              meeting.meetingSummary.pain_points_and_outcomes.desired_outcomes.map((outcome, index) => (
+                            {meetingSummaryData.pain_points_and_outcomes?.desired_outcomes?.length > 0 ? (
+                              meetingSummaryData.pain_points_and_outcomes.desired_outcomes.map((outcome, index) => (
                                 <li key={`outcome-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
                                   <span className="text-green-500">•</span>
                                   <span>{outcome}</span>
@@ -978,9 +1036,9 @@ export function MeetingDetail({
                       <div className="pl-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <h4 className="text-xs font-medium text-muted-foreground mb-2">Timeline</h4>
-                          {meeting.meetingSummary.timeline_and_urgency?.timeline ? (
+                          {meetingSummaryData.timeline_and_urgency?.timeline ? (
                             <p className="text-sm text-muted-foreground">
-                              {meeting.meetingSummary.timeline_and_urgency.timeline}
+                              {meetingSummaryData.timeline_and_urgency.timeline}
                             </p>
                           ) : (
                             <p className="text-sm text-muted-foreground">No timeline information available</p>
@@ -988,9 +1046,9 @@ export function MeetingDetail({
                         </div>
                         <div>
                           <h4 className="text-xs font-medium text-muted-foreground mb-2">Urgency</h4>
-                          {meeting.meetingSummary.timeline_and_urgency?.urgency ? (
+                          {meetingSummaryData.timeline_and_urgency?.urgency ? (
                             <p className="text-sm text-muted-foreground">
-                              {meeting.meetingSummary.timeline_and_urgency.urgency}
+                              {meetingSummaryData.timeline_and_urgency.urgency}
                             </p>
                           ) : (
                             <p className="text-sm text-muted-foreground">No urgency information available</p>
@@ -1006,8 +1064,8 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Demo Highlights</h3>
                       </div>
                       <ul className="pl-6 space-y-1">
-                        {meeting.meetingSummary.meeting_demo_highlights?.length > 0 ? (
-                          meeting.meetingSummary.meeting_demo_highlights.map((highlight, index) => (
+                        {meetingSummaryData.meeting_demo_highlights?.length > 0 ? (
+                          meetingSummaryData.meeting_demo_highlights.map((highlight, index) => (
                             <li key={`highlight-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
                               <span className="text-teams-icon-DEFAULT">•</span>
                               <span>{highlight}</span>
@@ -1031,8 +1089,8 @@ export function MeetingDetail({
                         <div>
                           <h4 className="text-xs font-medium text-muted-foreground mb-2">Liked Most</h4>
                           <ul className="space-y-1">
-                            {meeting.meetingSummary.attendee_initial_reaction?.liked_most?.length > 0 ? (
-                              meeting.meetingSummary.attendee_initial_reaction.liked_most.map((item, index) => (
+                            {meetingSummaryData.attendee_initial_reaction?.liked_most?.length > 0 ? (
+                              meetingSummaryData.attendee_initial_reaction.liked_most.map((item, index) => (
                                 <li key={`liked-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
                                   <span className="text-green-500">•</span>
                                   <span>{item}</span>
@@ -1048,8 +1106,8 @@ export function MeetingDetail({
                         <div>
                           <h4 className="text-xs font-medium text-muted-foreground mb-2">Concerns</h4>
                           <ul className="space-y-1">
-                            {meeting.meetingSummary.attendee_initial_reaction?.concerns?.length > 0 ? (
-                              meeting.meetingSummary.attendee_initial_reaction.concerns.map((concern, index) => (
+                            {meetingSummaryData.attendee_initial_reaction?.concerns?.length > 0 ? (
+                              meetingSummaryData.attendee_initial_reaction.concerns.map((concern, index) => (
                                 <li key={`concern-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
                                   <span className="text-amber-500">•</span>
                                   <span>{concern}</span>
@@ -1072,8 +1130,8 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Next Steps</h3>
                       </div>
                       <div className="pl-6 space-y-2">
-                        {meeting.meetingSummary.next_steps && Object.keys(meeting.meetingSummary.next_steps).length > 0 ? (
-                          Object.entries(meeting.meetingSummary.next_steps).map(([key, value], index) => (
+                        {meetingSummaryData.next_steps && Object.keys(meetingSummaryData.next_steps).length > 0 ? (
+                          Object.entries(meetingSummaryData.next_steps).map(([key, value], index) => (
                             <div key={`next-step-${index}`} className="text-sm">
                               <span className="font-medium">{key}:</span> <span className="text-muted-foreground">{value}</span>
                             </div>
@@ -1093,9 +1151,9 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Stakeholders</h3>
                       </div>
                       <div className="pl-6">
-                        {meeting.meetingSummary.stakeholders?.length > 0 ? (
+                        {meetingSummaryData?.stakeholders?.length > 0 ? (
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {meeting.meetingSummary.stakeholders.map((stakeholder, index) => (
+                            {meetingSummaryData.stakeholders.map((stakeholder, index) => (
                               <div 
                                 key={`stakeholder-${index}`} 
                                 className="flex items-center gap-2 bg-muted/50 p-2 rounded-md"
@@ -1123,9 +1181,9 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Action Items</h3>
                       </div>
                       <div className="pl-6">
-                        {meeting.meetingSummary.action_item?.length > 0 ? (
+                        {meetingSummaryData?.action_item?.length > 0 ? (
                           <div className="space-y-3">
-                            {meeting.meetingSummary.action_item.map((item, index) => (
+                            {meetingSummaryData.action_item.map((item, index) => (
                               <div 
                                 key={`action-${index}`} 
                                 className="bg-muted/50 p-3 rounded-md"
@@ -1156,14 +1214,14 @@ export function MeetingDetail({
                 )}
                 
                 {/* Small Talk Card */}
-                {meeting.meetingSummary?.small_talk?.length > 0 && (
+                {meetingSummaryData?.small_talk?.length > 0 && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                     <div className="flex items-center gap-2 mb-4">
                       <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
                       <h2 className="text-sm font-semibold">Small Talk</h2>
                     </div>
                     <div className="space-y-3">
-                      {meeting.meetingSummary.small_talk.map((talk, index) => (
+                      {meetingSummaryData.small_talk.map((talk, index) => (
                         <div 
                           key={`small-talk-${index}`} 
                           className="bg-muted/50 p-3 rounded-md"
@@ -1205,7 +1263,7 @@ export function MeetingDetail({
                 )}
                 
                 {/* Sentiment Analysis Card */}
-                {meeting.meetingSummary?.sentiment_analysis && (
+                {meetingSummaryData?.sentiment_analysis && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                     <div className="flex items-center gap-2 mb-4">
                       <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -1213,27 +1271,27 @@ export function MeetingDetail({
                     </div>
                     <div className="bg-muted/50 p-3 rounded-md">
                       <div className="flex items-center gap-2 mb-3">
-                        <span className={`text-xs px-2 py-0.5 rounded-full ${meeting.meetingSummary.sentiment_analysis.sentiment === 'positive' ? 'bg-green-100 text-green-700' : meeting.meetingSummary.sentiment_analysis.sentiment === 'negative' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
-                          {meeting.meetingSummary.sentiment_analysis.sentiment}
+                        <span className={`text-xs px-2 py-0.5 rounded-full ${meetingSummaryData.sentiment_analysis.sentiment === 'positive' ? 'bg-green-100 text-green-700' : meetingSummaryData.sentiment_analysis.sentiment === 'negative' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
+                          {meetingSummaryData.sentiment_analysis.sentiment}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          Emotion Level: {meeting.meetingSummary.sentiment_analysis.emotion_level || '0'}%
+                          Emotion Level: {meetingSummaryData.sentiment_analysis.emotion_level || '0'}%
                         </span>
                       </div>
                       
                       {/* Emotion Level Progress Bar */}
-                      {meeting.meetingSummary.sentiment_analysis.emotion_level && (
+                      {meetingSummaryData.sentiment_analysis.emotion_level && (
                         <div className="w-full bg-muted rounded-full h-2 mb-3">
                           <div 
-                            className={`h-2 rounded-full ${meeting.meetingSummary.sentiment_analysis.sentiment === 'positive' ? 'bg-green-500' : meeting.meetingSummary.sentiment_analysis.sentiment === 'negative' ? 'bg-red-500' : 'bg-amber-500'}`}
-                            style={{ width: `${Math.min(parseInt(meeting.meetingSummary.sentiment_analysis.emotion_level) || 0, 100)}%` }}
+                            className={`h-2 rounded-full ${meetingSummaryData.sentiment_analysis.sentiment === 'positive' ? 'bg-green-500' : meetingSummaryData.sentiment_analysis.sentiment === 'negative' ? 'bg-red-500' : 'bg-amber-500'}`}
+                            style={{ width: `${Math.min(parseInt(meetingSummaryData.sentiment_analysis.emotion_level) || 0, 100)}%` }}
                           ></div>
                         </div>
                       )}
                       
-                      {meeting.meetingSummary.sentiment_analysis.details && (
+                      {meetingSummaryData.sentiment_analysis.details && (
                         <p className="text-sm text-muted-foreground">
-                          {meeting.meetingSummary.sentiment_analysis.details}
+                          {meetingSummaryData.sentiment_analysis.details}
                         </p>
                       )}
                     </div>
@@ -1241,7 +1299,7 @@ export function MeetingDetail({
                 )}
                 
                 {/* Meeting Overview Card */}
-                {meeting.meetingSummary?.overview && (
+                {meetingSummaryData?.overview && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                     <div className="flex items-center gap-2 mb-4">
                       <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -1249,21 +1307,21 @@ export function MeetingDetail({
                     </div>
                     <div className="bg-muted/50 p-3 rounded-md">
                       <p className="text-sm text-muted-foreground">
-                        {meeting.meetingSummary.overview}
+                        {meetingSummaryData.overview}
                       </p>
                     </div>
                   </div>
                 )}
                 
                 {/* Unanswered Questions Card */}
-                {meeting.meetingSummary?.unanswered_questions?.length > 0 && (
+                {meetingSummaryData?.unanswered_questions?.length > 0 && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                     <div className="flex items-center gap-2 mb-4">
                       <AlertCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
                       <h2 className="text-sm font-semibold">Unanswered Questions</h2>
                     </div>
                     <ul className="space-y-1">
-                      {meeting.meetingSummary.unanswered_questions.map((question, index) => (
+                      {meetingSummaryData.unanswered_questions.map((question, index) => (
                         <li key={`question-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
                           <span className="text-amber-500">•</span>
                           <span>"{question}"</span>

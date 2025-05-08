@@ -454,7 +454,7 @@ export type MeetingModel = {
     name: string;
     domain?: string;
   }[];
-  meetingSummary?: MeetingSummaryData;
+  // meetingSummary property removed - now handled directly in MeetingDetail component
 };
 
 export type MeetingAttendeeModel = {
