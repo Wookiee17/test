@@ -97,12 +97,21 @@ interface MeetingListProps {
 // Function to convert Event to MeetingModel
 const convertEventToMeetingModel = (event: Event): MeetingModel => {
   // Use the event's own eventAttendees array
-  const mappedAttendees = (event.eventAttendees || []).map(attendee => ({
-    attendeeId: attendee.id,
-    attendeeName: attendee.name || attendee.email?.split('@')[0] || 'Unknown',
-    attendeeEmail: attendee.email || '',
-    attendeeRole: attendee.isorganizer ? 'Organizer' : 'Attendee'
-  }));
+  const mappedAttendees = (event.eventAttendees || []).map(attendee => {
+    // Convert name to title case or use email if name is not available
+    const rawName = attendee.name || attendee.email?.split('@')[0] || 'Unknown';
+    const titleCaseName = rawName.split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+    
+    return {
+      attendeeId: attendee.id,
+      attendeeName: titleCaseName,
+      attendeeEmail: attendee.email || '',
+      attendeeRole: attendee.isorganizer ? 'Organizer' : 'Attendee',
+      contactId: attendee.contactid
+    };
+  });
 
   // Ensure the meetingId is a valid GUID
   let meetingId = event.id;
@@ -115,13 +124,16 @@ const convertEventToMeetingModel = (event: Event): MeetingModel => {
   }
 
   return {
-    meetingId: meetingId,
-    meetingName: event.subject || 'Untitled Meeting',
-    startTime: event.start ? new Date(event.start).toISOString() : new Date().toISOString(),
-    endTime: event.end ? new Date(event.end).toISOString() : new Date().toISOString(),
+    id: meetingId,
+    subject: event.subject || 'Untitled Meeting',
+    starttime: event.start ? new Date(event.start).toISOString() : new Date().toISOString(),
+    endtime: event.end ? new Date(event.end).toISOString() : new Date().toISOString(),
     description: event.description || '',
     attendees: mappedAttendees,
-    eventId: event.eventid || '',
+    eventid: event.eventid || '',
+    location: event.location || '',
+    onlineMeetingLink: event.onlinemeetinglink || '',
+    notes: event.notes || '',
   };
 };
 
@@ -158,8 +170,8 @@ export function MeetingList({
       console.log(`MeetingList - URL changed to meeting ID: ${meetingIdFromPath}`);
 
       // Find the meeting in our local list
-      const meeting = localMeetings.find(m => m.meetingId === meetingIdFromPath);
-      if (meeting && (!selectedMeeting || selectedMeeting.meetingId !== meetingIdFromPath)) {
+      const meeting = localMeetings.find(m => m.id === meetingIdFromPath);
+      if (meeting && (!selectedMeeting || selectedMeeting.id !== meetingIdFromPath)) {
         console.log(`MeetingList - Found meeting in list, updating selection`);
         handleMeetingClick(meeting);
       }
@@ -246,22 +258,8 @@ export function MeetingList({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Function to handle meeting item click
-  const handleMeetingItemClick = useCallback((meeting: MeetingModel) => {
-    // Track meeting selection
-    trackEvent('meeting_selected', {
-      meeting_id: meeting.meetingId,
-      meeting_name: meeting.meetingName,
-      attendee_count: meeting.attendees.length,
-      timestamp: new Date().toISOString()
-    });
-    
-    handleMeetingClick(meeting);
-    setSelectedSecondaryItem("details");
-  }, [handleMeetingClick, setSelectedSecondaryItem]);
-
   // Function to fetch meeting details
-  const fetchMeetingDetails = useCallback(async (meetingId: string) => {
+  const fetchMeetingDetails = useCallback(async (meetingId: string, originalMeeting: MeetingModel) => {
     if (!meetingId) return;
     
     try {
@@ -277,9 +275,12 @@ export function MeetingList({
         timestamp: new Date().toISOString()
       });
 
-      const response = await fetch(`${API_BASE_URL}/events/${meetingId}`, {
+      // Call the /B32B822F API endpoint to get event details
+      const response = await fetch(`${API_BASE_URL}/B32B822F?id=${meetingId}`, {
+        method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          'authToken': token,
+          'Content-Type': 'application/json'
         },
       });
 
@@ -295,7 +296,7 @@ export function MeetingList({
       }
 
       const data: EventDetailReturnModel = await response.json();
-      console.log("Meeting details:", data);
+      console.log("Meeting details from API:", data);
 
       // Track successful fetch
       trackEvent('meeting_details_fetch_success', {
@@ -304,22 +305,57 @@ export function MeetingList({
         timestamp: new Date().toISOString()
       });
 
-      // Process the data as needed
-      // ...
-
-    } catch (err) {
-      console.error("Error fetching meeting details:", err);
+      // Convert the event data to a MeetingModel
+      if (data.eventData) {
+        const updatedMeeting = convertEventToMeetingModel(data.eventData);
+        
+        // Add companies data if available
+        if (data.companies && data.companies.length > 0) {
+          updatedMeeting.companies = data.companies;
+        }
+        
+        // Update the meeting in the parent component
+        handleMeetingClick(updatedMeeting);
+      }
+      
+    } catch (error) {
+      console.error("Error fetching meeting details:", error);
       setError("Failed to fetch meeting details");
+      
+      // Keep using the original meeting data if the API call fails
+      handleMeetingClick(originalMeeting);
     } finally {
       setIsLoadingMeetingDetails(false);
     }
-  }, []);
+  }, [handleMeetingClick, trackEvent, setError, setIsLoadingMeetingDetails]);
+
+  // Function to handle meeting item click
+  const handleMeetingItemClick = useCallback(async (meeting: MeetingModel) => {
+    // Track meeting selection
+    trackEvent('meeting_selected', {
+      meeting_id: meeting.id,
+      meeting_name: meeting.subject,
+      attendee_count: meeting.attendees.length,
+      timestamp: new Date().toISOString()
+    });
+    
+    // First, set the meeting in the parent component to show something immediately
+    handleMeetingClick(meeting);
+    setSelectedSecondaryItem("details");
+    
+    // Then fetch detailed meeting data from the API
+    // We use the eventId if available, otherwise fall back to meetingId
+    const idToFetch = meeting.id || meeting.eventid;
+    await fetchMeetingDetails(idToFetch, meeting);
+  }, [handleMeetingClick, setSelectedSecondaryItem, fetchMeetingDetails]);
+
+
 
   // Filter meetings based on search value
   const filteredMeetings = localMeetings.filter(meeting => {
     const searchLower = searchValue.toLowerCase();
     return (
-      meeting.meetingName.toLowerCase().includes(searchLower) ||
+      meeting.subject.toLowerCase().includes(searchLower) ||
       meeting.description.toLowerCase().includes(searchLower)
     );
   });
@@ -350,15 +386,15 @@ export function MeetingList({
   // Helper function to render a meeting item
   const renderMeetingItem = (meeting: MeetingModel) => {
     // Calculate if meeting is today
-    const isToday = new Date(meeting.startTime).toDateString() === new Date().toDateString();
+    const isToday = new Date(meeting.starttime).toDateString() === new Date().toDateString();
 
     return (
       <div
-        key={meeting.meetingId}
+        key={meeting.id}
         className={cn(
           "px-4 py-3 cursor-pointer hover:bg-teams-hover teams-transition border-b border-teams-divider group",
-          selectedMeeting?.meetingId === meeting.meetingId && "bg-teams-hover",
-          isLoadingMeetingDetails && selectedMeeting?.meetingId === meeting.meetingId && "opacity-70"
+          selectedMeeting?.id === meeting.id && "bg-teams-hover",
+          isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && "opacity-70"
         )}
         onClick={() => handleMeetingItemClick(meeting)}
       >
@@ -366,15 +402,15 @@ export function MeetingList({
           <div className="w-11 h-11 rounded-md flex flex-col items-center justify-center mr-3 flex-shrink-0 shadow-sm overflow-hidden group-hover:bg-teams-hover/90 transition-all duration-200">
             <Calendar className="w-5 h-5 bg-teams-hover mb-0.5" strokeWidth={1.5} />
             <span className={cn("text-[10px] font-medium bg-teams-hover leading-tight", isToday && "text-[8px]")}>
-              {isToday ? "TODAY" : new Date(meeting.startTime).getDate()}
+              {isToday ? "TODAY" : new Date(meeting.starttime).getDate()}
             </span>
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex justify-between items-start">
               <div className="flex-1">
                 <h3 className="text-sm font-medium truncate group-hover:text-primary transition-colors duration-200">
-                  {meeting.meetingName}
-                  {isLoadingMeetingDetails && selectedMeeting?.meetingId === meeting.meetingId && (
+                  {meeting.subject}
+                  {isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && (
                     <span className="inline-block ml-2 animate-pulse">
                       <span className="sr-only">Loading...</span>
                       <span className="inline-block h-2 w-2 rounded-full bg-primary"></span>
@@ -384,7 +420,7 @@ export function MeetingList({
                 <div className="flex items-center mt-1">
                   <span className="inline-block w-2 h-2 rounded-full bg-teams-hover mr-1.5 border border-primary/30"></span>
                   <p className="text-xs text-muted-foreground truncate">
-                    {formatDate(meeting.startTime)} • {formatTime(meeting.startTime)}
+                    {formatDate(meeting.starttime)} • {formatTime(meeting.starttime)}
                   </p>
                 </div>
                 <div className="flex items-center mt-1.5">

@@ -373,13 +373,21 @@ export type BattleCardTemplateModel = {
 };
 
 export type MeetingModel = {
-  meetingId: string;
-  meetingName: string;
-  startTime: string;
-  endTime: string;
+  id: string;
+  subject: string;
+  starttime: string;
+  endtime: string;
   description: string;
   attendees: MeetingAttendeeModel[];
-  eventId?: string; // Adding optional eventId field for API calls
+  eventid?: string; // Adding optional eventId field for API calls
+  location?: string;
+  onlineMeetingLink?: string;
+  notes?: string;
+  companies?: {
+    id: string;
+    name: string;
+    domain?: string;
+  }[];
 };
 
 export type MeetingAttendeeModel = {
@@ -387,6 +395,7 @@ export type MeetingAttendeeModel = {
   attendeeName: string;
   attendeeEmail: string;
   attendeeRole: string;
+  contactId?: string;
 };
 
 export type SampleTemplateModel = {
