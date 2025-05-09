@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { trackEvent } from "@/utils/analytics";
 import {
   ArrowLeft,
@@ -193,12 +193,94 @@ export function MeetingDetail({
   const [meetingSummaryData, setMeetingSummaryData] = useState<MeetingSummaryData | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   
+  // Function to fetch playbook data using the /11227086/{playbookId}/{meetingId} API
+  const fetchPlaybookData = useCallback(async (playbookId: string) => {
+    // Use the meeting ID instead of call ID from localStorage
+    const meetingIdForApi = selectedMeeting?.id || meetingId;
+    if (!meetingIdForApi) {
+      console.error("No meeting ID available for fetching playbook data");
+      return null;
+    }
+    
+    console.log(`Fetching playbook data for playbookId: ${playbookId}, meetingId: ${meetingIdForApi}`);
+    
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/11227086/${playbookId}/${meetingIdForApi}`,
+        {
+          headers: {
+            authToken: localStorage.getItem("authToken") || "",
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`Failed to fetch playbook data: ${response.status} ${response.statusText}`, errorText);
+        return null;
+      }
+      
+      const data = await response.json();
+      console.log("Playbook data fetched successfully:", data);
+      return data;
+    } catch (error) {
+      console.error("Error fetching playbook data:", error);
+      return null;
+    }
+  }, [selectedMeeting, meetingId]);
+
+  // Store the current meeting ID in localStorage for MeetingPlaybookView to use
+  useEffect(() => {
+    const currentId = selectedMeeting?.id || meetingId;
+    if (currentId) {
+      console.log('Storing current meeting ID in localStorage:', currentId);
+      localStorage.setItem('currentMeetingId', currentId);
+      
+      // Also store the meeting ID as callId for WebSocket to use
+      console.log('Storing meeting ID as callId for WebSocket:', currentId);
+      localStorage.setItem('callId', currentId);
+    }
+  }, [selectedMeeting, meetingId]);
+  
+  // Polling mechanism to periodically fetch playbook data when recording is active
+  // This works around WebSocket connection issues
+  useEffect(() => {
+    let pollingInterval: NodeJS.Timeout | null = null;
+    
+    if (isRecording && selectedPlaybook) {
+      console.log('Setting up polling for playbook data due to WebSocket issues');
+      
+      // Initial fetch
+      fetchPlaybookData(selectedPlaybook.id);
+      
+      // Set up polling every 10 seconds
+      pollingInterval = setInterval(() => {
+        console.log('Polling for playbook data...');
+        fetchPlaybookData(selectedPlaybook.id);
+      }, 10000);
+    }
+    
+    // Clean up the interval when recording stops or component unmounts
+    return () => {
+      if (pollingInterval) {
+        console.log('Cleaning up playbook data polling interval');
+        clearInterval(pollingInterval);
+      }
+    };
+  }, [isRecording, selectedPlaybook, fetchPlaybookData]);
+  
+  // Fetch meeting summary when meeting data changes
+
   // Fetch meeting summary when meeting data changes
   useEffect(() => {
-    const fetchMeetingSummary = async () => {
-      if (meetingData && meetingId) {
+    if (meetingData && meetingId) {
+      // Set loading state
+      setSummaryLoading(true);
+      
+      // Define the async function to fetch summary
+      const fetchMeetingSummary = async () => {
         try {
-          setSummaryLoading(true);
           console.log('Fetching meeting summary for meeting ID:', meetingId);
           
           // Get token from localStorage
@@ -242,10 +324,12 @@ export function MeetingDetail({
         } finally {
           setSummaryLoading(false);
         }
-      }
-    };
-    
-    fetchMeetingSummary();
+      };
+      
+      // Execute the fetch function without awaiting it
+      // This allows the component to render without waiting for the API response
+      fetchMeetingSummary();
+    }
   }, [meetingData, meetingId]);
   
   // Log when meeting data or summary data changes
@@ -498,10 +582,23 @@ export function MeetingDetail({
     const id = selectedMeeting?.id || meetingId;
     localStorage.setItem(`recording_${id}`, newRecordingState.toString());
     
-    // If starting recording, open the playbook panel if it's not already open
-    if (newRecordingState && !showPlaybookPanel) {
-      setShowPlaybookPanel(true);
-      localStorage.setItem(`playbook_panel_${id}`, 'true');
+    // If starting recording, ensure we have a selected playbook and open the playbook panel
+    if (newRecordingState) {
+      // Check if we have a selected playbook
+      if (!selectedPlaybook && playbooks.length > 0) {
+        // If no playbook is selected but we have playbooks available, select the first one
+        const defaultPlaybook = playbooks[0];
+        console.log('No playbook selected, defaulting to:', defaultPlaybook.name);
+        setSelectedPlaybook(defaultPlaybook);
+        localStorage.setItem(`playbook_${id}`, defaultPlaybook.id);
+      }
+      
+      // Open the playbook panel if it's not already open
+      if (!showPlaybookPanel) {
+        console.log('Opening MeetingPlaybookView for recording');
+        setShowPlaybookPanel(true);
+        localStorage.setItem(`playbook_panel_${id}`, 'true');
+      }
     }
 
     if (selectedPlaybook) {
@@ -511,8 +608,16 @@ export function MeetingDetail({
           // This ensures the MeetingPlaybookView will start with fresh battle card data
           localStorage.removeItem("battleCardData");
           
+          // IMPORTANT: Set the callId to the meeting ID before starting recording
+          // This ensures the WebSocket uses the correct ID
+          const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
+          if (meetingIdForWebSocket) {
+            console.log("Setting callId for WebSocket to meeting ID:", meetingIdForWebSocket);
+            localStorage.setItem("callId", meetingIdForWebSocket);
+          }
+          
           const response = await fetch(
-            `${API_BASE_URL}/36946D9B?playbookId=${selectedPlaybook.id}`,
+            `${API_BASE_URL}/36946D9B?playbookId=${selectedPlaybook.id}&meetingId=${meetingIdForWebSocket}`,
             {
               method: "POST",
               headers: {
@@ -528,7 +633,18 @@ export function MeetingDetail({
 
           const data = await response.json();
           if (data.message === "Success") {
-            localStorage.setItem("callId", data.callId);
+            // Only set callId from API if it's not empty or default
+            if (data.callId && data.callId !== "00000000-0000-0000-0000-000000000000") {
+              localStorage.setItem("callId", data.callId);
+            } else {
+              // If API returns empty callId, ensure we're still using the meeting ID
+              console.log("API returned empty callId, using meeting ID instead");
+              localStorage.setItem("callId", meetingIdForWebSocket || "");
+            }
+            
+            // Fetch the playbook data using meeting ID
+            console.log("Fetching playbook data using meeting ID");
+            await fetchPlaybookData(selectedPlaybook.id);
           }
 
           const url = `sl://start?email=${localStorage.getItem('email')}`;
@@ -567,7 +683,9 @@ export function MeetingDetail({
     }
   };
 
-  const handlePlaybookSelect = (playbook: PlaybookModel) => {
+  // The fetchPlaybookData function has been moved to the top of the component
+  
+  const handlePlaybookSelect = async (playbook: PlaybookModel) => {
     // Track playbook selection
     trackEvent('meeting_playbook_selected', {
       meeting_id: selectedMeeting?.id || meetingId || '',
@@ -579,6 +697,18 @@ export function MeetingDetail({
     setSelectedPlaybook(playbook);
     setIsPlaybookDropdownOpen(false);
     localStorage.setItem(`playbook_${selectedMeeting?.id || meetingId}`, playbook.id);
+    
+    // Open the MeetingPlaybookView if it's not already open
+    if (!showPlaybookPanel) {
+      console.log('Opening MeetingPlaybookView after playbook selection');
+      setShowPlaybookPanel(true);
+      const id = selectedMeeting?.id || meetingId;
+      localStorage.setItem(`playbook_panel_${id}`, 'true');
+    }
+    
+    // Fetch playbook data using meeting ID
+    console.log("Fetching playbook data using meeting ID");
+    await fetchPlaybookData(playbook.id);
   };
 
   const handleToggleDetails = () => {
