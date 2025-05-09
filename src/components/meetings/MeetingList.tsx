@@ -473,11 +473,15 @@ export function MeetingList({
     handleMeetingClick(meeting);
     setSelectedSecondaryItem("details");
     
-    // Then fetch detailed meeting data from the API
     // We use the eventId if available, otherwise fall back to meetingId
     const idToFetch = meeting.id || meeting.eventid;
+    
+    // Update the URL immediately before making API calls
+    navigate(`/m/${idToFetch}`);
+    
+    // Then fetch detailed meeting data from the API
     await fetchMeetingDetails(idToFetch, meeting);
-  }, [handleMeetingClick, setSelectedSecondaryItem, fetchMeetingDetails]);
+  }, [handleMeetingClick, setSelectedSecondaryItem, fetchMeetingDetails, navigate]);
 
 
 

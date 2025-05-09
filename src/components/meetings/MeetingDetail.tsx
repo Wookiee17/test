@@ -194,11 +194,15 @@ export function MeetingDetail({
   const [summaryLoading, setSummaryLoading] = useState(false);
   
   // Fetch meeting summary when meeting data changes
+  // Fetch meeting summary data without blocking page load
   useEffect(() => {
-    const fetchMeetingSummary = async () => {
-      if (meetingData && meetingId) {
+    if (meetingData && meetingId) {
+      // Set loading state
+      setSummaryLoading(true);
+      
+      // Define the async function to fetch summary
+      const fetchMeetingSummary = async () => {
         try {
-          setSummaryLoading(true);
           console.log('Fetching meeting summary for meeting ID:', meetingId);
           
           // Get token from localStorage
@@ -242,10 +246,12 @@ export function MeetingDetail({
         } finally {
           setSummaryLoading(false);
         }
-      }
-    };
-    
-    fetchMeetingSummary();
+      };
+      
+      // Execute the fetch function without awaiting it
+      // This allows the component to render without waiting for the API response
+      fetchMeetingSummary();
+    }
   }, [meetingData, meetingId]);
   
   // Log when meeting data or summary data changes
@@ -498,10 +504,23 @@ export function MeetingDetail({
     const id = selectedMeeting?.id || meetingId;
     localStorage.setItem(`recording_${id}`, newRecordingState.toString());
     
-    // If starting recording, open the playbook panel if it's not already open
-    if (newRecordingState && !showPlaybookPanel) {
-      setShowPlaybookPanel(true);
-      localStorage.setItem(`playbook_panel_${id}`, 'true');
+    // If starting recording, ensure we have a selected playbook and open the playbook panel
+    if (newRecordingState) {
+      // Check if we have a selected playbook
+      if (!selectedPlaybook && playbooks.length > 0) {
+        // If no playbook is selected but we have playbooks available, select the first one
+        const defaultPlaybook = playbooks[0];
+        console.log('No playbook selected, defaulting to:', defaultPlaybook.name);
+        setSelectedPlaybook(defaultPlaybook);
+        localStorage.setItem(`playbook_${id}`, defaultPlaybook.id);
+      }
+      
+      // Open the playbook panel if it's not already open
+      if (!showPlaybookPanel) {
+        console.log('Opening MeetingPlaybookView for recording');
+        setShowPlaybookPanel(true);
+        localStorage.setItem(`playbook_panel_${id}`, 'true');
+      }
     }
 
     if (selectedPlaybook) {
@@ -579,6 +598,14 @@ export function MeetingDetail({
     setSelectedPlaybook(playbook);
     setIsPlaybookDropdownOpen(false);
     localStorage.setItem(`playbook_${selectedMeeting?.id || meetingId}`, playbook.id);
+    
+    // Open the MeetingPlaybookView if it's not already open
+    if (!showPlaybookPanel) {
+      console.log('Opening MeetingPlaybookView after playbook selection');
+      setShowPlaybookPanel(true);
+      const id = selectedMeeting?.id || meetingId;
+      localStorage.setItem(`playbook_panel_${id}`, 'true');
+    }
   };
 
   const handleToggleDetails = () => {
