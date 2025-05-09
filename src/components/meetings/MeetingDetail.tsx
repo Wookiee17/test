@@ -193,8 +193,18 @@ export function MeetingDetail({
   const [meetingSummaryData, setMeetingSummaryData] = useState<MeetingSummaryData | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   
+  // Store the current meeting ID in localStorage for MeetingPlaybookView to use
+  useEffect(() => {
+    const currentId = selectedMeeting?.id || meetingId;
+    if (currentId) {
+      console.log('Storing current meeting ID in localStorage:', currentId);
+      localStorage.setItem('currentMeetingId', currentId);
+    }
+  }, [selectedMeeting, meetingId]);
+  
   // Fetch meeting summary when meeting data changes
-  // Fetch meeting summary data without blocking page load
+
+  // Fetch meeting summary when meeting data changes
   useEffect(() => {
     if (meetingData && meetingId) {
       // Set loading state
@@ -548,6 +558,10 @@ export function MeetingDetail({
           const data = await response.json();
           if (data.message === "Success") {
             localStorage.setItem("callId", data.callId);
+            
+            // Fetch the playbook data using meeting ID
+            console.log("Fetching playbook data using meeting ID");
+            await fetchPlaybookData(selectedPlaybook.id);
           }
 
           const url = `sl://start?email=${localStorage.getItem('email')}`;
@@ -586,7 +600,44 @@ export function MeetingDetail({
     }
   };
 
-  const handlePlaybookSelect = (playbook: PlaybookModel) => {
+  // Function to fetch playbook data using the /11227086/{playbookId}/{meetingId} API
+  const fetchPlaybookData = async (playbookId: string) => {
+    // Use the meeting ID instead of call ID from localStorage
+    const meetingIdForApi = selectedMeeting?.id || meetingId;
+    if (!meetingIdForApi) {
+      console.error("No meeting ID available for fetching playbook data");
+      return null;
+    }
+    
+    console.log(`Fetching playbook data for playbookId: ${playbookId}, meetingId: ${meetingIdForApi}`);
+    
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/11227086/${playbookId}/${meetingIdForApi}`,
+        {
+          headers: {
+            authToken: localStorage.getItem("authToken") || "",
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`Failed to fetch playbook data: ${response.status} ${response.statusText}`, errorText);
+        return null;
+      }
+      
+      const data = await response.json();
+      console.log("Playbook data fetched successfully:", data);
+      return data;
+    } catch (error) {
+      console.error("Error fetching playbook data:", error);
+      return null;
+    }
+  };
+  
+  const handlePlaybookSelect = async (playbook: PlaybookModel) => {
     // Track playbook selection
     trackEvent('meeting_playbook_selected', {
       meeting_id: selectedMeeting?.id || meetingId || '',
@@ -606,6 +657,10 @@ export function MeetingDetail({
       const id = selectedMeeting?.id || meetingId;
       localStorage.setItem(`playbook_panel_${id}`, 'true');
     }
+    
+    // Fetch playbook data using meeting ID
+    console.log("Fetching playbook data using meeting ID");
+    await fetchPlaybookData(playbook.id);
   };
 
   const handleToggleDetails = () => {

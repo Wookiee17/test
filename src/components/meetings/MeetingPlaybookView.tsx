@@ -465,20 +465,20 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       const playbookId = currentPlaybook.id;
       console.log(`Fetching updated playbook data on recording start for ID: ${playbookId}`);
       
-      // Get the latest callId from localStorage
-      const newCallId = localStorage.getItem("callId");
-      if (!newCallId) {
-        console.error("No callId found in localStorage");
-        setWsError("No call ID available");
+      // Get the meeting ID from localStorage
+      const meetingId = localStorage.getItem("currentMeetingId");
+      if (!meetingId) {
+        console.error("No meeting ID found in localStorage");
+        setWsError("No meeting ID available");
         setIsLoading(false);
         return;
       }
       
-      callIdRef.current = newCallId;
-      console.log("Using callId for API call:", callIdRef.current);
+      console.log("Using meeting ID for API call:", meetingId);
       
+      // Use the new API endpoint /11227086/{playbookId}/{meetingId}
       const response = await fetch(
-        `${API_BASE_URL}/78097086/${playbookId}`,
+        `${API_BASE_URL}/11227086/${playbookId}/${meetingId}`,
         {
           headers: {
             authToken: localStorage.getItem("authToken") || "",
@@ -486,6 +486,8 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
           },
         }
       );
+      
+      console.log(`Called API endpoint: ${API_BASE_URL}/11227086/${playbookId}/${meetingId}`);
 
       if (!response.ok) {
         const errorText = await response.text();
