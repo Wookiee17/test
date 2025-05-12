@@ -18,6 +18,7 @@ import {
   SquareTerminal,
   Play,
   Bot,
+  CheckCircle2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MenuItem } from "@/types";
@@ -51,6 +52,7 @@ const iconMap = {
   Features: SlidersVertical,
   Prompts: SquareTerminal,
   Actions: Play,
+  Success: CheckCircle2,
 };
 
 interface SidebarItemProps {
@@ -157,6 +159,8 @@ export default function Sidebar({
                           navigate("/a");
                         } else if (menuName === "meetings") {
                           navigate("/m");
+                        } else if (menuName === "success") {
+                          navigate("/s");
                         }
                       }}
                     />

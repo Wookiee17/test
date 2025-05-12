@@ -114,6 +114,16 @@ const App = () => {
                   <Dashboard initialMenu="meetings" />
                 </AuthWrapper>
               } />
+              <Route path="/s" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="success" />
+                </AuthWrapper>
+              } />
+              <Route path="/s/:successId" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="success" />
+                </AuthWrapper>
+              } />
 
               <Route path="*" element={<NotFound />} />
             </Routes>
