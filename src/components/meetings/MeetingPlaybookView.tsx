@@ -342,10 +342,17 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
           if (
             message.type === "question_asked" && 
             message.question_id && 
-            typeof message.question_asked === 'boolean' &&
             message.call_id === callIdRef.current
           ) {
-            console.log(`Question asked update for question ID: ${message.question_id}, status: ${message.question_asked}`);
+            // Ensure question_asked is a boolean value
+            let questionAskedValue = false;
+            if (typeof message.question_asked === 'boolean') {
+              questionAskedValue = message.question_asked;
+            } else if (typeof message.question_asked === 'string') {
+              questionAskedValue = message.question_asked.toLowerCase() === 'true';
+            }
+            
+            console.log(`Question asked update for question ID: ${message.question_id}, status: ${questionAskedValue}`);
             
             // Update the playbook with the question asked status based on the question_asked value
             setCurrentPlaybook((prevPlaybook) => {
@@ -367,8 +374,8 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                   const updatedQuestions = heading.questions.map(question => {
                     if (question.id === message.question_id) {
                       questionFound = true;
-                      console.log(`Updating question: ${question.question} to isQuestionAsked: ${message.question_asked}`);
-                      return { ...question, isQuestionAsked: message.question_asked };
+                      console.log(`Updating question: ${question.question} to isQuestionAsked: ${questionAskedValue}`);
+                      return { ...question, isQuestionAsked: questionAskedValue };
                     }
                     return question;
                   });
@@ -512,13 +519,31 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                 (a: HeadingQuestionModel, b: HeadingQuestionModel) =>
                   (a.showSequence || 0) - (b.showSequence || 0)
               );
+              
+              // Ensure isQuestionAsked is properly set for all questions
+              heading.questions.forEach(question => {
+                // Make sure isQuestionAsked is a boolean value
+                if (question.isQuestionAsked === undefined) {
+                  question.isQuestionAsked = false;
+                } else if (typeof question.isQuestionAsked === 'string') {
+                  // Convert string 'true'/'false' to boolean if needed
+                  const questionAsked = question.isQuestionAsked as string;
+                  question.isQuestionAsked = questionAsked.toLowerCase() === 'true';
+                }
+                console.log(`Question ${question.id}: isQuestionAsked = ${question.isQuestionAsked}`);
+              });
             }
           }
         );
       }
 
       console.log("Setting updated playbook state");
-      setCurrentPlaybook(updatedPlaybook);
+      // Store the processed playbook in a local variable to ensure it's properly updated
+      setCurrentPlaybook(prevPlaybook => {
+        console.log("Previous playbook state:", prevPlaybook);
+        console.log("New playbook state:", updatedPlaybook);
+        return updatedPlaybook;
+      });
       
       // Reset WebSocket connection state
       setWsConnected(false);
@@ -596,7 +621,28 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       });
     } 
 
-    setCurrentPlaybook(playbook);
+    // Process the playbook to ensure isQuestionAsked is properly set for all questions
+    const processedPlaybook = { ...playbook };
+    
+    if (processedPlaybook.headings) {
+      processedPlaybook.headings.forEach(heading => {
+        if (heading.questions) {
+          heading.questions.forEach(question => {
+            // Make sure isQuestionAsked is a boolean value
+            if (question.isQuestionAsked === undefined) {
+              question.isQuestionAsked = false;
+            } else if (typeof question.isQuestionAsked === 'string') {
+              // Convert string 'true'/'false' to boolean if needed
+              const questionAsked = question.isQuestionAsked as string;
+              question.isQuestionAsked = questionAsked.toLowerCase() === 'true';
+            }
+            console.log(`Question ${question.id}: isQuestionAsked = ${question.isQuestionAsked}`);
+          });
+        }
+      });
+    }
+    
+    setCurrentPlaybook(processedPlaybook);
   }, [playbook]);
 
   useEffect(() => {

@@ -21,6 +21,7 @@ import {
   Sparkles,
   ThumbsUp,
   ListChecks,
+  MoreHorizontal,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MeetingModel, PlaybookModel, MeetingAttendeeModel } from "@/types/index";
@@ -28,6 +29,8 @@ import ChatHeader from "../ChatHeader";
 import MeetingPlaybookView from "./MeetingPlaybookView";
 import { API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface PlaybookOption {
   id: string;
@@ -40,6 +43,22 @@ interface CompanyModel {
   id: string;
   name: string;
   domain?: string;
+}
+
+// Interface for past meeting events
+interface PastMeetingEvent {
+  id: string;
+  eventid: string;
+  start: string;
+  end: string;
+  subject: string;
+  location: string | null;
+  eventAttendees: {
+    id: string;
+    name: string | null;
+    email: string;
+    profileimage: string | null;
+  }[];
 }
 
 // Meeting Summary interfaces
@@ -163,6 +182,63 @@ const getAvatarColor = (name: string): string => {
   return colors[index];
 };
 
+// Meeting card component for reuse
+const PastMeetingCard = ({ meeting, onClick }: { meeting: PastMeetingEvent, onClick?: () => void }) => {
+  // Format the date
+  const meetingDate = new Date(meeting.start);
+  const formattedDate = meetingDate.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+  
+  // Format the time
+  const formattedTime = meetingDate.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+  
+  return (
+    <div 
+      className="p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
+      onClick={onClick}
+    >
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="font-medium text-sm">{meeting.subject}</h3>
+        <span className="text-xs text-muted-foreground">{formattedDate}</span>
+      </div>
+      
+      <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
+        <Clock className="w-3 h-3" />
+        <span>{formattedTime}</span>
+      </div>
+      
+      <div className="flex items-center gap-1">
+        <div className="flex -space-x-2">
+          {meeting.eventAttendees.slice(0, 3).map((attendee, i) => (
+            <div 
+              key={`attendee-${attendee.id}-${i}`}
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium border-2 border-background ${getAvatarColor(attendee.email)}`}
+              title={attendee.email}
+            >
+              {getInitials(attendee.name || attendee.email)}
+            </div>
+          ))}
+          {meeting.eventAttendees.length > 3 && (
+            <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-xs font-medium border-2 border-background">
+              +{meeting.eventAttendees.length - 3}
+            </div>
+          )}
+        </div>
+        <span className="text-xs text-muted-foreground ml-2">
+          {meeting.eventAttendees.length} attendee{meeting.eventAttendees.length !== 1 ? 's' : ''}
+        </span>
+      </div>
+    </div>
+  );
+};
+
 export function MeetingDetail({
   selectedMeeting,
   onToggleDetails,
@@ -187,6 +263,8 @@ export function MeetingDetail({
   });
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(playbooks.length === 0);
   const [companies, setCompanies] = useState<CompanyModel[]>(selectedMeeting?.companies || []);
+  const [pastMeetings, setPastMeetings] = useState<PastMeetingEvent[]>([]);
+  const [showAllPastMeetings, setShowAllPastMeetings] = useState(false);
   const [loading, setLoading] = useState(!selectedMeeting && !!meetingId);
   const [meetingData, setMeetingData] = useState<ExtendedMeetingModel | null>(selectedMeeting || null);
   // State for meeting summary data
@@ -223,12 +301,37 @@ export function MeetingDetail({
       
       const data = await response.json();
       console.log("Playbook data fetched successfully:", data);
+      
+      // Process the playbook data to ensure isQuestionAsked is properly handled
+      if (data && data.headings) {
+        // Ensure each heading's questions have the isQuestionAsked property properly set
+        data.headings.forEach(heading => {
+          if (heading.questions) {
+            heading.questions.forEach(question => {
+              // Make sure isQuestionAsked is a boolean value
+              if (question.isQuestionAsked === undefined) {
+                question.isQuestionAsked = false;
+              } else if (typeof question.isQuestionAsked === 'string') {
+                // Convert string 'true'/'false' to boolean if needed
+                question.isQuestionAsked = question.isQuestionAsked.toLowerCase() === 'true';
+              }
+              console.log(`Question ${question.id}: isQuestionAsked = ${question.isQuestionAsked}`);
+            });
+          }
+        });
+      }
+      
+      // If this is the currently selected playbook, update it
+      if (selectedPlaybook && selectedPlaybook.id === playbookId) {
+        setSelectedPlaybook(data);
+      }
+      
       return data;
     } catch (error) {
       console.error("Error fetching playbook data:", error);
       return null;
     }
-  }, [selectedMeeting, meetingId]);
+  }, [selectedMeeting, meetingId, selectedPlaybook]);
 
   // Store the current meeting ID in localStorage for MeetingPlaybookView to use
   useEffect(() => {
@@ -242,6 +345,30 @@ export function MeetingDetail({
       localStorage.setItem('callId', currentId);
     }
   }, [selectedMeeting, meetingId]);
+  
+  // Force hide the playbook panel when component mounts or meeting changes
+  useEffect(() => {
+    // Directly hide the playbook panel whenever the component mounts or meeting changes
+    console.log('Meeting changed or component mounted, hiding playbook panel');
+    setShowPlaybookPanel(false);
+    
+    // Reset the playbook dropdown
+    setIsPlaybookDropdownOpen(false);
+    
+    // Reset the selected playbook
+    setSelectedPlaybook(null);
+    
+    // Also clear any recording state when changing meetings
+    setIsRecording(false);
+    
+    // Clean up any localStorage recording state for the previous meeting
+    const currentId = selectedMeeting?.id || meetingId;
+    if (currentId) {
+      localStorage.setItem(`recording_${currentId}`, 'false');
+      localStorage.setItem(`playbook_panel_${currentId}`, 'false');
+      localStorage.removeItem(`playbook_${currentId}`);
+    }
+  }, [selectedMeeting?.id, meetingId]);
   
   // Polling mechanism to periodically fetch playbook data when recording is active
   // This works around WebSocket connection issues
@@ -562,8 +689,53 @@ export function MeetingDetail({
     // Update companies when selectedMeeting changes
     if (selectedMeeting && selectedMeeting.companies) {
       setCompanies(selectedMeeting.companies);
+      
+      // Call the API with domains when companies are available
+      const domains = selectedMeeting.companies
+        .filter(company => company.domain)
+        .map(company => company.domain as string);
+      
+      if (domains.length > 0) {
+        fetchCompanyData(domains);
+      }
     }
   }, [selectedMeeting]);
+  
+  // Function to fetch company data using domains
+  const fetchCompanyData = async (domains: string[]) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/E31A81AF`, {
+        method: 'POST',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          Domains: domains
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch company data');
+      }
+      
+      const data = await response.json();
+      console.log('Company data fetched successfully:', data);
+      
+      // Update past meetings state if data contains events
+      if (Array.isArray(data)) {
+        setPastMeetings(data);
+      }
+      
+    } catch (error) {
+      console.error('Error fetching company data:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch company data',
+        variant: 'destructive'
+      });
+    }
+  };
 
   const handleRecordClick = async () => {
     const newRecordingState = !isRecording;
@@ -682,9 +854,8 @@ export function MeetingDetail({
       }
     }
   };
-
-  // The fetchPlaybookData function has been moved to the top of the component
   
+  // Handle playbook selection
   const handlePlaybookSelect = async (playbook: PlaybookModel) => {
     // Track playbook selection
     trackEvent('meeting_playbook_selected', {
@@ -693,28 +864,59 @@ export function MeetingDetail({
       playbook_name: playbook.name,
       timestamp: new Date().toISOString()
     });
-    
-    setSelectedPlaybook(playbook);
+
+    // Close the dropdown immediately after selection
     setIsPlaybookDropdownOpen(false);
-    localStorage.setItem(`playbook_${selectedMeeting?.id || meetingId}`, playbook.id);
-    
-    // Open the MeetingPlaybookView if it's not already open
-    if (!showPlaybookPanel) {
-      console.log('Opening MeetingPlaybookView after playbook selection');
-      setShowPlaybookPanel(true);
+
+    // Fetch playbook data using meeting ID first, before setting the selected playbook
+    console.log("Fetching playbook data using meeting ID");
+    const playbookData = await fetchPlaybookData(playbook.id);
+
+    // Process the playbook data to ensure isQuestionAsked is properly handled
+    if (playbookData) {
+      // Create a processed copy of the playbook data
+      const processedPlaybook = { ...playbookData };
+      
+      // Ensure each heading's questions have the isQuestionAsked property properly set
+      if (processedPlaybook.headings) {
+        processedPlaybook.headings.forEach(heading => {
+          if (heading.questions) {
+            heading.questions.forEach(question => {
+              // Make sure isQuestionAsked is a boolean value
+              if (question.isQuestionAsked === undefined) {
+                question.isQuestionAsked = false;
+              } else if (typeof question.isQuestionAsked === 'string') {
+                // Convert string 'true'/'false' to boolean if needed
+                const questionAsked = question.isQuestionAsked as string;
+                question.isQuestionAsked = questionAsked.toLowerCase() === 'true';
+              }
+              console.log(`Question ${question.id}: isQuestionAsked = ${question.isQuestionAsked}`);
+            });
+          }
+        });
+      }
+      
+      // Set the selected playbook with the processed data
+      setSelectedPlaybook(processedPlaybook);
+      
+      // Store the selected playbook ID in localStorage
       const id = selectedMeeting?.id || meetingId;
-      localStorage.setItem(`playbook_panel_${id}`, 'true');
+      if (id) {
+        localStorage.setItem(`playbook_${id}`, playbook.id);
+      }
+      
+      // Show the playbook panel
+      setShowPlaybookPanel(true);
+      if (id) {
+        localStorage.setItem(`playbook_panel_${id}`, 'true');
+      }
+      
+      return processedPlaybook;
     }
     
-    // Fetch playbook data using meeting ID
-    console.log("Fetching playbook data using meeting ID");
-    await fetchPlaybookData(playbook.id);
+    return null;
   };
-
-  const handleToggleDetails = () => {
-    setShowPlaybookPanel(!showPlaybookPanel);
-  };
-
+  
   // Handle navigation to contact page when an attendee is clicked
   const handleAttendeeClick = (attendee: MeetingAttendeeModel & { contactId?: string }) => {
     // Track attendee click
@@ -815,7 +1017,7 @@ export function MeetingDetail({
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
           chatName="Loading Meeting..."
-          onToggleDetails={handleToggleDetails}
+          onToggleDetails={onToggleDetails}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
@@ -833,7 +1035,7 @@ export function MeetingDetail({
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
           chatName="Meeting Details"
-          onToggleDetails={handleToggleDetails}
+          onToggleDetails={onToggleDetails}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
@@ -855,7 +1057,7 @@ export function MeetingDetail({
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
           chatName={meeting.subject}
-          onToggleDetails={handleToggleDetails}
+          onToggleDetails={onToggleDetails}
         />
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
@@ -1022,7 +1224,10 @@ export function MeetingDetail({
                             <button
                               key={playbook.id}
                               className="w-full text-left p-3 hover:bg-muted transition-colors"
-                              onClick={() => handlePlaybookSelect(playbook)}
+                              onClick={() => {
+                                handlePlaybookSelect(playbook);
+                                setIsPlaybookDropdownOpen(false);
+                              }}
                             >
                               <p className="font-medium mb-1">{playbook.name}</p>
                             </button>
@@ -1461,14 +1666,70 @@ export function MeetingDetail({
                   </div>
                 )}
                 
+                {/* Past Meetings Card */}
+                {pastMeetings.length > 0 && (
+                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h2 className="text-sm font-semibold">Past Meetings</h2>
+                        <span className="text-xs text-muted-foreground ml-1">
+                          ({pastMeetings.length})
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      {pastMeetings.slice(0, 3).map((meeting, index) => (
+                        <PastMeetingCard 
+                          key={`past-meeting-${meeting.id}`}
+                          meeting={meeting}
+                          onClick={() => navigate(`/m/${meeting.id}`)}
+                        />
+                      ))}
+                    </div>
+                    
+                    {pastMeetings.length > 3 && (
+                      <div className="flex justify-end mt-3">
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button variant="ghost" size="sm" className="text-teams-icon-DEFAULT hover:text-teams-icon-hover">
+                              <MoreHorizontal className="w-4 h-4 mr-1" />
+                              Show All ({pastMeetings.length})
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-2xl">
+                            <DialogHeader>
+                              <DialogTitle>Past Meetings</DialogTitle>
+                            </DialogHeader>
+                            <div className="max-h-[60vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent">
+                              <div className="space-y-3">
+                                {pastMeetings.map((meeting, index) => (
+                                  <PastMeetingCard 
+                                    key={`dialog-past-meeting-${meeting.id}`}
+                                    meeting={meeting}
+                                    onClick={() => {
+                                      navigate(`/meeting/${meeting.id}`);
+                                    }}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                      </div>
+                    )}
+                  </div>
+                )}
+                
                 {/* Notes Card */}
-                <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                {/* <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                   <h2 className="text-sm font-semibold mb-4">Meeting Notes</h2>
                   <textarea
                     placeholder="Add your meeting notes here..."
                     className="w-full h-48 p-3 rounded-lg bg-muted border border-input text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none"
                   />
-                </div>
+                </div> */}
               </div>
             </div>
           </div>
