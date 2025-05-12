@@ -423,19 +423,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         // Check if we already have the meeting in our state
-        const existingMeeting = manageMeetings.find(m => m.meetingId === id);
+        const existingMeeting = manageMeetings.find(m => m.id === id);
         if (existingMeeting) {
           // If we already have the meeting, just set it as selected
-          console.log(`Dashboard - Found existing meeting: ${existingMeeting.meetingName}`);
+          console.log(`Dashboard - Found existing meeting: ${existingMeeting.subject}`);
           setSelectedManageMeeting(existingMeeting);
           setSelectedSecondaryItem("details");
         } else if (manageMeetings.length === 0) {
           // Only fetch meetings if we don't have any yet
           console.log(`Dashboard - No meetings in state, fetching meetings`);
           await fetchMeetings();
-          const meeting = manageMeetings.find(m => m.meetingId === id);
+          const meeting = manageMeetings.find(m => m.id === id);
           if (meeting) {
-            console.log(`Dashboard - Found meeting after fetch: ${meeting.meetingName}`);
+            console.log(`Dashboard - Found meeting after fetch: ${meeting.subject}`);
             setSelectedManageMeeting(meeting);
             setSelectedSecondaryItem("details");
           } else {
@@ -535,11 +535,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("meetings");
 
       // Check if we already have this meeting in state
-      const existingMeeting = manageMeetings.find(m => m.meetingId === meetingIdFromPath);
+      const existingMeeting = manageMeetings.find(m => m.id === meetingIdFromPath);
       if (existingMeeting) {
         console.log(`Dashboard - Found existing meeting for ID: ${meetingIdFromPath}`);
         setSelectedManageMeeting(existingMeeting);
-      } else if (selectedManageMeeting?.meetingId !== meetingIdFromPath) {
+      } else if (selectedManageMeeting?.id !== meetingIdFromPath) {
         console.log(`Dashboard - No existing meeting found for ID: ${meetingIdFromPath}, clearing selection`);
         // Clear the selected meeting so MeetingDetail will fetch the new one
         setSelectedManageMeeting(null);
@@ -548,7 +548,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Always set selectedSecondaryItem to "details" for meeting routes
       setSelectedSecondaryItem("details");
     }
-  }, [location.pathname, manageMeetings, selectedManageMeeting?.meetingId]);
+  }, [location.pathname, manageMeetings, selectedManageMeeting?.id]);
 
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
     setShowDetailsPanel(!showDetailsPanel);
@@ -848,8 +848,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const handleManageMeetingClick = (meeting: MeetingModel) => {
     // Track meeting selection
     trackEvent('meeting_selected', {
-      meeting_id: meeting.meetingId,
-      meeting_name: meeting.meetingName,
+      meeting_id: meeting.id,
+      meeting_name: meeting.subject,
       timestamp: new Date().toISOString()
     });
     
@@ -858,8 +858,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     
     // Track meeting selection
     trackEvent("meeting_selected", {
-      meeting_id: meeting.meetingId,
-      meeting_name: meeting.meetingName,
+      meeting_id: meeting.id,
+      meeting_name: meeting.subject,
       attendee_count: meeting.attendees?.length || 0
     });
   };

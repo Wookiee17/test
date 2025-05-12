@@ -422,11 +422,11 @@ export function MeetingDetail({
           const meetingIdForApi = meetingId;
           console.log('Using meeting ID for API call:', meetingIdForApi);
           
-          const summaryResponse = await fetch(`${API_BASE_URL}/41CD5091?callID=${meetingIdForApi}`, {
+          const summaryResponse = await fetch(`https://9d038aba.1pageplus.com/api/v1/41CD5091?callID=${meetingIdForApi}`, {
             method: 'POST',
             headers: {
               'accept': 'application/json',
-              'authToken': token,
+              'Authorization': 'Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9',
               'Content-Type': 'application/json'
             }
           });
@@ -439,15 +439,59 @@ export function MeetingDetail({
             
             if (summaryData.success && summaryData.data) {
               console.log('Setting meeting summary data:', summaryData.data);
-              setMeetingSummaryData(summaryData.data);
+              // Ensure all required properties exist to prevent UI errors
+              const processedData = {
+                ...summaryData.data,
+                meeting_purpose: summaryData.data.meeting_purpose || { objective: '', type: '' },
+                key_takeaways: summaryData.data.key_takeaways || [],
+                topics_discussed: summaryData.data.topics_discussed || [],
+                pain_points_and_outcomes: summaryData.data.pain_points_and_outcomes || { pain_points: [], desired_outcomes: [] },
+                timeline_and_urgency: summaryData.data.timeline_and_urgency || { timeline: '', urgency: '' },
+                meeting_demo_highlights: summaryData.data.meeting_demo_highlights || [],
+                attendee_initial_reaction: summaryData.data.attendee_initial_reaction || { liked_most: [], concerns: [] },
+                feedback: summaryData.data.feedback || [],
+                next_steps: summaryData.data.next_steps || {},
+                stakeholders: summaryData.data.stakeholders || [],
+                action_item: summaryData.data.action_item || [],
+                small_talk: summaryData.data.small_talk || [],
+                sentiment_analysis: summaryData.data.sentiment_analysis || { sentiment: 'neutral', emotion_level: '0', details: '' },
+                overview: summaryData.data.overview || '',
+                unanswered_questions: summaryData.data.unanswered_questions || []
+              };
+              setMeetingSummaryData(processedData);
+              
+              // Show success toast
+              toast({
+                title: "Meeting summary generated",
+                description: "The meeting summary has been successfully generated.",
+                duration: 3000
+              });
             } else {
               console.error('Meeting summary API returned success=false or no data');
+              toast({
+                title: "Error generating summary",
+                description: "Could not generate meeting summary. Please try again.",
+                variant: "destructive",
+                duration: 3000
+              });
             }
           } else {
             console.error('Failed to fetch meeting summary:', summaryResponse.statusText);
+            toast({
+              title: "Error generating summary",
+              description: "Failed to fetch meeting summary. Please try again.",
+              variant: "destructive",
+              duration: 3000
+            });
           }
         } catch (error) {
           console.error('Error fetching meeting summary:', error);
+          toast({
+            title: "Error generating summary",
+            description: "An unexpected error occurred. Please try again.",
+            variant: "destructive",
+            duration: 3000
+          });
         } finally {
           setSummaryLoading(false);
         }
