@@ -134,10 +134,14 @@ export function SuccessDetailView({
   // Handle adding a new tag
   const handleAddTag = () => {
     if (newTag.name.trim() && newTag.type) {
+      // Find the selected tag type to get its name
+      const selectedTagType = tagTypes.find(tagType => tagType.id === newTag.type);
+      
       const newTagItem: Tag = {
         id: `tag-${Date.now()}`,
         name: newTag.name.trim(),
-        type: newTag.type
+        type: selectedTagType?.name || newTag.type,
+        tagTypeId: newTag.type // Store the tagTypeId for the API call
       };
       
       const updatedTags = [...tags, newTagItem];
@@ -211,18 +215,29 @@ export function SuccessDetailView({
       setIsSaving(true);
       try {
         // Prepare the tags in the format required by the API
-        const formattedTags = tags.map(tag => ({
-          Tag: tag.id,
-          TagTypeId: tag.tagTypeId, // Use the tagTypeId from the API response
-          Name: tag.name,
-          FColor: tag.fColor || "",
-          BColor: tag.bColor || ""
-        }));
+        const formattedTags = tags.map(tag => {
+          // Ensure we have a valid TagTypeId
+          if (!tag.tagTypeId && tag.type) {
+            // Try to find the tag type ID from the tagTypes list
+            const matchingTagType = tagTypes.find(tt => tt.name === tag.type);
+            if (matchingTagType) {
+              tag.tagTypeId = matchingTagType.id;
+            }
+          }
+          
+          return {
+            Tag: tag.id,
+            TagTypeId: tag.tagTypeId, // Use the tagTypeId from the API response
+            Name: tag.name,
+            FColor: tag.fColor || "",
+            BColor: tag.bColor || ""
+          };
+        });
 
         // Prepare the update payload
         const updatePayload = {
           SuccessId: success.id,
-          Industry: editedSuccess.industry || success.industry || "",
+          IndustryId: editedSuccess.IndustryId || success.IndustryId || "",
           WhatWasBuilt: editedSuccess.whatWasBuilt || success.whatWasBuilt || "",
           WhatWasAchived: editedSuccess.whatWasAchieved || success.whatWasAchieved || "",
           TagIds: formattedTags
@@ -246,7 +261,7 @@ export function SuccessDetailView({
         const updatedSuccess: SuccessModel = {
           ...success,
           ...editedSuccess,
-          industry: editedSuccess.industry || success.industry,
+          IndustryId: editedSuccess.IndustryId || success.IndustryId,
           whatWasBuilt: editedSuccess.whatWasBuilt || success.whatWasBuilt,
           whatWasAchieved: editedSuccess.whatWasAchieved || success.whatWasAchieved,
           tags: tags,
@@ -346,8 +361,8 @@ export function SuccessDetailView({
                 <label className="block text-sm text-muted-foreground mb-1">Industry</label>
                 <select
                   className="w-full p-2 rounded-md border border-teams-divider bg-teams-secondary"
-                  value={editedSuccess.industry || ''}
-                  onChange={(e) => handleInputChange('industry', e.target.value)}
+                  value={editedSuccess.IndustryId || ''}
+                  onChange={(e) => handleInputChange('IndustryId', e.target.value)}
                   disabled={isLoadingIndustries || isLoading}
                 >
                   <option value="">Select an industry</option>
@@ -566,7 +581,7 @@ export function SuccessDetailView({
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Industry</p>
-              <p className="text-sm">{success.industry || "Not specified"}</p>
+              <p className="text-sm">{success.IndustryId || "Not specified"}</p>
             </div>
           </div>
         </div>

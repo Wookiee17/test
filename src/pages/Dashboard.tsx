@@ -657,11 +657,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           createdAt: entry.createdDate || new Date().toISOString(),
           updatedAt: entry.modifiedDate || new Date().toISOString(),
           companyName: entry.companyName || 'Unknown Company',
-          industry: entry.industry || 'Not specified',
-          // Add the built and achieved info directly to the success model for easy access
+          IndustryId: entry.industryId || 'Not specified',
           whatWasBuilt: entry.whatWasBuilt || '',
           whatWasAchieved: entry.whatWasAchived || '',
-          // Add additional fields from the API response
           wonOn: entry.wonOn || '',
           dealStatus: entry.dealStatus || '',
           contactNames: entry.contactNames || '',
@@ -823,6 +821,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         let data = await response.text();
         data += "&state=" + localStorage.getItem("orgId") || "";
         data += "_" + localStorage.getItem("userId") || "";
+        console.log("data url: " + data);
         if (data) {
           // Open the OAuth URL in a new window
           const width = 600;
@@ -4070,7 +4069,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   createdAt: new Date().toISOString(),
                   updatedAt: new Date().toISOString(),
                   companyName: successData.companyName,
-                  industry: successData.industry
+                  IndustryId: successData.industry
                 };
                 
                 // Add the new success to the list

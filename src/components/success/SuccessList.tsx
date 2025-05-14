@@ -45,7 +45,7 @@ export interface SuccessModel {
   createdAt: string;
   updatedAt: string;
   companyName?: string;
-  industry?: string;
+  IndustryId?: string;
   whatWasBuilt?: string;
   whatWasAchieved?: string;
   wonOn?: string;
@@ -100,7 +100,7 @@ export function SuccessList({
   const filteredSuccesses = successes?.filter((success) =>
     (success?.name || "").toLowerCase().includes(searchValue.toLowerCase()) ||
     (success?.companyName || "").toLowerCase().includes(searchValue.toLowerCase()) ||
-    (success?.industry || "").toLowerCase().includes(searchValue.toLowerCase())
+    (success?.IndustryId || "").toLowerCase().includes(searchValue.toLowerCase())
   );
 
   return (
@@ -209,7 +209,10 @@ export function SuccessList({
                               color: tag.fColor || '#ffffff'
                             }}
                           >
-                            <span className="truncate max-w-[80px]">{tag.name}</span>
+                            <span className="truncate max-w-[80px]">
+                              {/* Display clean tag name without any ID */}
+                              {tag.name.includes('tag-') ? tag.name.split('-')[1] : tag.name}
+                            </span>
                             {tag.type && (
                               <span className="ml-1 opacity-80 text-[10px]">{tag.type}</span>
                             )}
