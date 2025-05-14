@@ -126,7 +126,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
       setError(null);
       try {
         const response = await fetch(
-          `https://1a3b94fd.1pageplus.com/api/v2/${localStorage.getItem('userId')}/EC39D9DD`,
+          `https://1a3b94fd.1pageplus.com/api/v2/EC39D9DD`,
           {
             method: 'POST',
             headers: {
