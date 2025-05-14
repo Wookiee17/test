@@ -337,15 +337,9 @@ export function SuccessDetailView({
                 <p className="text-sm font-medium">{success.wonOn || 'Not specified'}</p>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Deal Status</p>
-                <p className="text-sm font-medium">{success.dealStatus || 'Not specified'}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Description</p>
-                <p className="text-sm">{success.description || 'No description provided.'}</p>
-              </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Description</p>
+              <p className="text-sm">{success.description || 'No description provided.'}</p>
             </div>
           </div>
 
@@ -559,15 +553,9 @@ export function SuccessDetailView({
               <p className="text-sm font-medium">{success.wonOn || "Not specified"}</p>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Deal Status</p>
-              <p className="text-sm font-medium">{success.dealStatus || "Not specified"}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Description</p>
-              <p className="text-sm">{success.description || "No description provided."}</p>
-            </div>
+          <div>
+            <p className="text-sm text-muted-foreground mb-1">Description</p>
+            <p className="text-sm">{success.description || "No description provided."}</p>
           </div>
         </div>
 

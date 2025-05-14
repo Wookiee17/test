@@ -213,9 +213,6 @@ export function SuccessList({
                               {/* Display clean tag name without any ID */}
                               {tag.name.includes('tag-') ? tag.name.split('-')[1] : tag.name}
                             </span>
-                            {tag.type && (
-                              <span className="ml-1 opacity-80 text-[10px]">{tag.type}</span>
-                            )}
                           </span>
                         ))}
                         {success.tags.length > 3 && (
