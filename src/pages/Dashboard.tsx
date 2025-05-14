@@ -614,7 +614,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const response = await fetch(`${API_BASE_URL}/api/${API_ENDPOINTS.GET_SUCCESS_ENTRIES}`, {
         method: 'GET',
         headers: {
-          'authToken': '7dbd628d-c7bb-4e40-a590-5ea613e7f350',
+          'authToken': localStorage.getItem('authToken') || '',
           'Content-Type': 'application/json'
         }
       });

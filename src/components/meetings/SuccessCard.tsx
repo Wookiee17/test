@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { Search, Loader2, Tag as TagIcon } from "lucide-react";
+import { Search, Loader2, Tag as TagIcon, X, Building, Calendar, CheckCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { SuccessModel, Tag } from "../success/SuccessList";
 
@@ -42,6 +44,8 @@ export function SuccessCard({ className }: SuccessCardProps) {
   const [searchValue, setSearchValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedSuccess, setSelectedSuccess] = useState<SuccessModel | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Fetch success entries
   useEffect(() => {
@@ -190,8 +194,8 @@ export function SuccessCard({ className }: SuccessCardProps) {
               key={success.id}
               className="p-3 rounded-md bg-muted hover:bg-muted/80 transition-colors cursor-pointer"
               onClick={() => {
-                // You can add navigation to success detail view here if needed
-                window.open(`/success/${success.id}`, '_blank');
+                setSelectedSuccess(success);
+                setIsDialogOpen(true);
               }}
             >
               <div className="flex flex-col gap-1">
@@ -238,6 +242,127 @@ export function SuccessCard({ className }: SuccessCardProps) {
           ))
         )}
       </div>
+
+      {/* Success Detail Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-semibold">
+              {selectedSuccess?.name}
+            </DialogTitle>
+          </DialogHeader>
+          
+          {selectedSuccess && (
+            <div className="space-y-4 mt-2">
+              {/* Company and Industry */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-start gap-2">
+                  <Building className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium">Company</p>
+                    <p className="text-sm text-muted-foreground">{selectedSuccess.companyName || 'Not specified'}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <TagIcon className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium">Industry</p>
+                    <p className="text-sm text-muted-foreground">{selectedSuccess.IndustryId || 'Not specified'}</p>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Deal Status and Won Date */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-start gap-2">
+                  <CheckCircle className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium">Deal Status</p>
+                    <p className="text-sm text-muted-foreground capitalize">
+                      {selectedSuccess.dealStatus ? selectedSuccess.dealStatus.replace(/([A-Z])/g, ' $1').toLowerCase() : 'Not specified'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium">Won On</p>
+                    <p className="text-sm text-muted-foreground">{selectedSuccess.wonOn || 'Not specified'}</p>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Tags */}
+              {selectedSuccess.tags && selectedSuccess.tags.length > 0 && (
+                <div className="mt-4">
+                  <p className="text-sm font-medium mb-2">Tags</p>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedSuccess.tags.map(tag => (
+                      <span 
+                        key={tag.id} 
+                        className="inline-flex items-center px-2 py-1 rounded-sm text-xs"
+                        style={{
+                          backgroundColor: tag.bColor || '#6264A7',
+                          color: tag.fColor || '#ffffff'
+                        }}
+                      >
+                        <span className="truncate max-w-[120px]">{tag.name}</span>
+                        {tag.type && (
+                          <span className="ml-1 opacity-80">({tag.type})</span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              {/* Description */}
+              {selectedSuccess.description && (
+                <div className="mt-4">
+                  <p className="text-sm font-medium mb-1">Description</p>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedSuccess.description}</p>
+                </div>
+              )}
+              
+              {/* What was built */}
+              {selectedSuccess.whatWasBuilt && (
+                <div className="mt-4">
+                  <p className="text-sm font-medium mb-1">What was built</p>
+                  <div className="text-sm text-muted-foreground">
+                    {selectedSuccess.whatWasBuilt.includes('<') ? (
+                      <div dangerouslySetInnerHTML={{ __html: selectedSuccess.whatWasBuilt }} />
+                    ) : (
+                      <p>{selectedSuccess.whatWasBuilt}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+              
+              {/* What was achieved */}
+              {selectedSuccess.whatWasAchieved && (
+                <div className="mt-4">
+                  <p className="text-sm font-medium mb-1">What was achieved</p>
+                  <div className="text-sm text-muted-foreground">
+                    {selectedSuccess.whatWasAchieved.includes('<') ? (
+                      <div dangerouslySetInnerHTML={{ __html: selectedSuccess.whatWasAchieved }} />
+                    ) : (
+                      <p>{selectedSuccess.whatWasAchieved}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+              
+              {/* Contact Names */}
+              {selectedSuccess.contactNames && (
+                <div className="mt-4">
+                  <p className="text-sm font-medium mb-1">Contacts</p>
+                  <p className="text-sm text-muted-foreground">{selectedSuccess.contactNames}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
