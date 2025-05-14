@@ -27,6 +27,15 @@ export interface SuccessQuestionModel {
   isActive: boolean;
 }
 
+export interface Tag {
+  id: string;
+  name: string;
+  type: string;
+  tagTypeId?: string;
+  fColor?: string;
+  bColor?: string;
+}
+
 export interface SuccessModel {
   id: string;
   name: string;
@@ -36,7 +45,13 @@ export interface SuccessModel {
   createdAt: string;
   updatedAt: string;
   companyName?: string;
-  industry?: string;
+  IndustryId?: string;
+  whatWasBuilt?: string;
+  whatWasAchieved?: string;
+  wonOn?: string;
+  dealStatus?: string;
+  contactNames?: string;
+  tags?: Tag[];
 }
 
 interface SuccessListProps {
@@ -85,7 +100,7 @@ export function SuccessList({
   const filteredSuccesses = successes?.filter((success) =>
     (success?.name || "").toLowerCase().includes(searchValue.toLowerCase()) ||
     (success?.companyName || "").toLowerCase().includes(searchValue.toLowerCase()) ||
-    (success?.industry || "").toLowerCase().includes(searchValue.toLowerCase())
+    (success?.IndustryId || "").toLowerCase().includes(searchValue.toLowerCase())
   );
 
   return (
@@ -98,7 +113,7 @@ export function SuccessList({
       >
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
           <h2 className="text-xl font-semibold">Success Stories</h2>
-          <div className="flex gap-2">
+          {/* <div className="flex gap-2">
             <button
               onClick={() => {
                 // Track add success story click
@@ -111,7 +126,7 @@ export function SuccessList({
             >
               <Plus className="w-5 h-5 text-foreground" />
             </button>
-          </div>
+          </div> */}
         </div>
 
         <div className="px-4 py-3">
@@ -181,9 +196,33 @@ export function SuccessList({
                         {success.companyName}
                       </p>
                     )}
-                    <p className="text-xs text-muted-foreground truncate mt-1">
-                      {success?.headings?.length} sections
-                    </p>
+                    
+                    {/* Display tags if available */}
+                    {success.tags && success.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {success.tags.slice(0, 3).map(tag => (
+                          <span 
+                            key={tag.id} 
+                            className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs"
+                            style={{
+                              backgroundColor: tag.bColor || '#6264A7',
+                              color: tag.fColor || '#ffffff'
+                            }}
+                          >
+                            <span className="truncate max-w-[80px]">
+                              {/* Display clean tag name without any ID */}
+                              {tag.name.includes('tag-') ? tag.name.split('-')[1] : tag.name}
+                            </span>
+                            {tag.type && (
+                              <span className="ml-1 opacity-80 text-[10px]">{tag.type}</span>
+                            )}
+                          </span>
+                        ))}
+                        {success.tags.length > 3 && (
+                          <span className="text-xs text-muted-foreground">+{success.tags.length - 3} more</span>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -201,7 +240,7 @@ export function SuccessList({
                     >
                       <Pencil className="w-4 h-4 text-foreground" />
                     </button>
-                    <button
+                    {/* <button
                       onClick={(e) => {
                         e.stopPropagation();
                         // Track success story delete click
@@ -219,7 +258,7 @@ export function SuccessList({
                       className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
                     >
                       <Trash className="w-4 h-4 text-foreground" />
-                    </button>
+                    </button> */}
                   </div>
                 </div>
               </div>
