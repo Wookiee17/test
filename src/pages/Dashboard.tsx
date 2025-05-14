@@ -128,6 +128,42 @@ import { SuccessDetailView } from "@/components/success/SuccessDetailView";
 // Import SuccessModel types from the SuccessList component
 import { SuccessModel, SuccessHeadingModel, SuccessQuestionModel } from "@/components/success/SuccessList";
 
+// Define the HubSpot success entry interface
+interface TagType {
+  name: string;
+  id?: string;
+  fColor?: string;
+  bColor?: string;
+}
+
+interface SuccessTag {
+  id: string;
+  tag: string;
+  tagTypeId?: string;
+  tagType?: TagType;
+}
+
+interface SuccessEntry {
+  id: string;
+  orgId: string;
+  companyId: string;
+  companyName: string | null;
+  dealId: string;
+  dealName: string;
+  dealDescription: string;
+  wonOn: string;
+  contactNames: string;
+  dealStatus: string;
+  whatWasBuilt: string;
+  whatWasAchived: string;
+  isActive: boolean;
+  createdDate: string;
+  modifiedDate: string;
+  industry?: string;
+  industryId?: string | null;
+  successTags?: SuccessTag[];
+}
+
 interface DashboardProps {
   initialMenu?: string;
 }
@@ -574,108 +610,70 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const fetchSuccesses = async (successIdParam?: string) => {
     setIsSuccessesLoading(true);
     try {
-      // API call would go here
-      // For now, just set mock data
-      const mockSuccesses: SuccessModel[] = [
-        {
-          id: "1",
-          name: "Closed $500k deal with Acme Corp",
-          description: "After 6 months of negotiations, we finally closed the deal with Acme Corp for our enterprise plan.",
-          isActive: true,
-          headings: [
-            {
-              id: "h1",
-              name: "Deal Details",
-              isActive: true,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              showSequence: 1,
-              questions: [
-                {
-                  id: "q1",
-                  question: "What was the key factor in closing this deal?",
-                  answer: "Building a strong relationship with the decision makers and addressing their specific pain points.",
-                  showSequence: 1,
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  isActive: true,
-                }
-              ]
-            }
-          ],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          companyName: "Acme Corp",
-          industry: "Manufacturing",
-        },
-        {
-          id: "2",
-          name: "New partnership with TechGiant",
-          description: "Established a strategic partnership with TechGiant that will open up new market opportunities.",
-          isActive: true,
-          headings: [
-            {
-              id: "h2",
-              name: "Partnership Details",
-              isActive: true,
-              createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-              updatedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-              showSequence: 1,
-              questions: [
-                {
-                  id: "q2",
-                  question: "What are the key benefits of this partnership?",
-                  answer: "Access to new markets, shared technology resources, and increased credibility in the enterprise space.",
-                  showSequence: 1,
-                  createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-                  updatedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-                  isActive: true,
-                }
-              ]
-            }
-          ],
-          createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-          updatedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-          companyName: "TechGiant",
-          industry: "Technology",
-        },
-        {
-          id: "3",
-          name: "Customer renewal - BigCorp",
-          description: "BigCorp renewed their subscription for another year with a 20% increase in seats.",
-          isActive: true,
-          headings: [
-            {
-              id: "h3",
-              name: "Renewal Details",
-              isActive: true,
-              createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-              updatedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-              showSequence: 1,
-              questions: [
-                {
-                  id: "q3",
-                  question: "What led to the increased seat count?",
-                  answer: "Demonstrated ROI from existing implementation and expansion into their marketing department.",
-                  showSequence: 1,
-                  createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-                  updatedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-                  isActive: true,
-                }
-              ]
-            }
-          ],
-          createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-          updatedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-          companyName: "BigCorp",
-          industry: "Finance",
-        },
-      ];
-      setSuccesses(mockSuccesses);
+      // Call the HubSpotExporter API to get success entries
+      const response = await fetch(`${API_BASE_URL}/api/${API_ENDPOINTS.GET_SUCCESS_ENTRIES}`, {
+        method: 'GET',
+        headers: {
+          'authToken': '7dbd628d-c7bb-4e40-a590-5ea613e7f350',
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch success entries: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      
+      if (!data.success) {
+        throw new Error(data.message || 'Failed to fetch success entries');
+      }
+
+      // Transform the API response into SuccessModel format
+      const successEntries: SuccessModel[] = data.successEntries.map((entry: SuccessEntry) => {
+        // Process tags if they exist
+        const tags = entry.successTags?.map(tag => {
+          // Generate random colors if not provided
+          const defaultFColor = tag.tagType?.fColor || '#ffffff';
+          const defaultBColor = tag.tagType?.bColor || '#6264A7';
+          
+          return {
+            id: tag.tag || tag.id,
+            name: tag.tag || tag.id,
+            type: tag.tagType?.name || 'Tag',
+            tagTypeId: tag.tagTypeId, // Preserve the tagTypeId for edit API
+            fColor: defaultFColor,
+            bColor: defaultBColor
+          };
+        }) || [];
+        
+        // Create the success model without headings
+        return {
+          id: entry.id,
+          name: entry.dealName,
+          description: entry.dealDescription || '',
+          isActive: true, // Default to active
+          headings: [], // Empty array for headings since we're removing sections
+          createdAt: entry.createdDate || new Date().toISOString(),
+          updatedAt: entry.modifiedDate || new Date().toISOString(),
+          companyName: entry.companyName || 'Unknown Company',
+          industry: entry.industry || 'Not specified',
+          // Add the built and achieved info directly to the success model for easy access
+          whatWasBuilt: entry.whatWasBuilt || '',
+          whatWasAchieved: entry.whatWasAchived || '',
+          // Add additional fields from the API response
+          wonOn: entry.wonOn || '',
+          dealStatus: entry.dealStatus || '',
+          contactNames: entry.contactNames || '',
+          tags: tags,
+        };
+      });
+
+      setSuccesses(successEntries);
       
       // Check for successId in URL params
-      if (successIdParam) {
-        const success = mockSuccesses.find(s => s.id === successIdParam);
+      if (successIdParam && successEntries.length > 0) {
+        const success = successEntries.find(s => s.id === successIdParam);
         if (success) {
           setSelectedSuccess(success);
           setSelectedSecondaryItem("details");
