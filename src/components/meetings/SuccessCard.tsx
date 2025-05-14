@@ -189,7 +189,8 @@ export function SuccessCard({ className }: SuccessCardProps) {
             </p>
           </div>
         ) : (
-          filteredEntries.map((success) => (
+          // Show only the first 3 items when not searching, otherwise show all filtered items
+          (searchValue ? filteredEntries : filteredEntries.slice(0, 3)).map((success) => (
             <div
               key={success.id}
               className="p-3 rounded-md bg-muted hover:bg-muted/80 transition-colors cursor-pointer"
@@ -227,9 +228,6 @@ export function SuccessCard({ className }: SuccessCardProps) {
                           {/* Display clean tag name without any ID */}
                           {tag.name.includes('tag-') ? tag.name.split('-')[1] : tag.name}
                         </span>
-                        {tag.type && (
-                          <span className="ml-1 opacity-80 text-[10px]">{tag.type}</span>
-                        )}
                       </span>
                     ))}
                     {success.tags.length > 3 && (
@@ -272,30 +270,19 @@ export function SuccessCard({ className }: SuccessCardProps) {
                 </div>
               </div>
               
-              {/* Deal Status and Won Date */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex items-start gap-2">
-                  <CheckCircle className="h-5 w-5 text-muted-foreground mt-0.5" />
-                  <div>
-                    <p className="text-sm font-medium">Deal Status</p>
-                    <p className="text-sm text-muted-foreground capitalize">
-                      {selectedSuccess.dealStatus ? selectedSuccess.dealStatus.replace(/([A-Z])/g, ' $1').toLowerCase() : 'Not specified'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
-                  <div>
-                    <p className="text-sm font-medium">Won On</p>
-                    <p className="text-sm text-muted-foreground">{selectedSuccess.wonOn || 'Not specified'}</p>
-                  </div>
+              {/* Won Date */}
+              <div className="flex items-start gap-2">
+                <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium">Won On</p>
+                  <p className="text-sm text-muted-foreground">{selectedSuccess.wonOn || 'Not specified'}</p>
                 </div>
               </div>
               
               {/* Tags */}
               {selectedSuccess.tags && selectedSuccess.tags.length > 0 && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-2">Tags</p>
+                  {/* <p className="text-sm font-medium mb-2">Tags</p> */}
                   <div className="flex flex-wrap gap-2">
                     {selectedSuccess.tags.map(tag => (
                       <span 
@@ -307,9 +294,6 @@ export function SuccessCard({ className }: SuccessCardProps) {
                         }}
                       >
                         <span className="truncate max-w-[120px]">{tag.name}</span>
-                        {tag.type && (
-                          <span className="ml-1 opacity-80">({tag.type})</span>
-                        )}
                       </span>
                     ))}
                   </div>
