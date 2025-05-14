@@ -16,6 +16,7 @@ import ContactWhatToSayCard from "./cards/ContactWhatToSayCard";
 import ContactWhatNotToSayCard from "./cards/ContactWhatNotToSayCard";
 import ContactInterestsCard from "./cards/ContactInterestsCard";
 import ContactFollowUpActionsCard from "./cards/ContactFollowUpActionsCard";
+import EmailPersonalizationCard from "./cards/EmailPersonalizationCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { LinkedInPost } from "@/types/linkedin";
@@ -200,6 +201,11 @@ export default function ContactView({
                 posts={linkedInPostsData}
               />
             )}
+            {/* Email Personalization */}
+            <EmailPersonalizationCard
+              key="email-personalization"
+              contactId={contactData?.data?.id}
+            />
           </Masonry>
         )}
       </div>
