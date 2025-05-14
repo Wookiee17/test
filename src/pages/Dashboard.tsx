@@ -122,6 +122,11 @@ import ContactView from "@/components/contact/ContactView";
 import { LinkedInPost } from "@/types/linkedin";
 import CompanyTabularView from "@/components/company/CompanyTabularView";
 import { useToast } from "@/hooks/use-toast";
+import { SuccessList } from "@/components/success/SuccessList";
+import { SuccessDetailView } from "@/components/success/SuccessDetailView";
+
+// Import SuccessModel types from the SuccessList component
+import { SuccessModel, SuccessHeadingModel, SuccessQuestionModel } from "@/components/success/SuccessList";
 
 interface DashboardProps {
   initialMenu?: string;
@@ -174,6 +179,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     useState<KnowledgeGroupQuestionModel | null>(null);
   const [selectedPlaybook, setSelectedPlaybook] =
     useState<PlaybookModel | null>(null);
+  const [successes, setSuccesses] = useState<SuccessModel[]>([]);
+  const [selectedSuccess, setSelectedSuccess] = useState<SuccessModel | null>(null);
+  const [isSuccessesLoading, setIsSuccessesLoading] = useState(false);
   const [roles, setRoles] = useState<RoleResponseModel[]>([]);
   const [features, setFeatures] = useState<Feature[]>([]);
   const [featurePermissions, setFeaturePermissions] = useState<
@@ -342,7 +350,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
     };
     init();
-  }, []);
+  }, [navigate]);
 
   useEffect(() => {
     // Track dashboard page view
@@ -357,6 +365,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const isNewCompanyRoute = path.startsWith('/a/');
       const isNewContactRoute = path.startsWith('/c/');
       const isNewMeetingRoute = path.startsWith('/m/');
+      const isSuccessRoute = path.startsWith('/s/') || path === '/s';
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
@@ -452,6 +461,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
         // If we have meetings but not this specific one, the MeetingDetail component
         // will handle fetching the specific meeting data
+      } else if (isSuccessRoute) {
+        console.log("Dashboard - Handling success stories route");
+        
+        // Set the menu to Success Stories
+        setSelectedMenu("Success Stories");
+        
+        // Get the success ID from the route if available
+        const successId = path.startsWith('/s/') ? path.split('/')[2] : null;
+        console.log(`Dashboard - Success ID from route: ${successId || 'none'}`);  
+        
+        // Fetch success stories with the ID if available
+        fetchSuccesses(successId);
       }
     };
 
@@ -549,6 +570,127 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedSecondaryItem("details");
     }
   }, [location.pathname, manageMeetings, selectedManageMeeting?.id]);
+
+  const fetchSuccesses = async (successIdParam?: string) => {
+    setIsSuccessesLoading(true);
+    try {
+      // API call would go here
+      // For now, just set mock data
+      const mockSuccesses: SuccessModel[] = [
+        {
+          id: "1",
+          name: "Closed $500k deal with Acme Corp",
+          description: "After 6 months of negotiations, we finally closed the deal with Acme Corp for our enterprise plan.",
+          isActive: true,
+          headings: [
+            {
+              id: "h1",
+              name: "Deal Details",
+              isActive: true,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              showSequence: 1,
+              questions: [
+                {
+                  id: "q1",
+                  question: "What was the key factor in closing this deal?",
+                  answer: "Building a strong relationship with the decision makers and addressing their specific pain points.",
+                  showSequence: 1,
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                  isActive: true,
+                }
+              ]
+            }
+          ],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          companyName: "Acme Corp",
+          industry: "Manufacturing",
+        },
+        {
+          id: "2",
+          name: "New partnership with TechGiant",
+          description: "Established a strategic partnership with TechGiant that will open up new market opportunities.",
+          isActive: true,
+          headings: [
+            {
+              id: "h2",
+              name: "Partnership Details",
+              isActive: true,
+              createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+              updatedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+              showSequence: 1,
+              questions: [
+                {
+                  id: "q2",
+                  question: "What are the key benefits of this partnership?",
+                  answer: "Access to new markets, shared technology resources, and increased credibility in the enterprise space.",
+                  showSequence: 1,
+                  createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+                  updatedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+                  isActive: true,
+                }
+              ]
+            }
+          ],
+          createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+          updatedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+          companyName: "TechGiant",
+          industry: "Technology",
+        },
+        {
+          id: "3",
+          name: "Customer renewal - BigCorp",
+          description: "BigCorp renewed their subscription for another year with a 20% increase in seats.",
+          isActive: true,
+          headings: [
+            {
+              id: "h3",
+              name: "Renewal Details",
+              isActive: true,
+              createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+              updatedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+              showSequence: 1,
+              questions: [
+                {
+                  id: "q3",
+                  question: "What led to the increased seat count?",
+                  answer: "Demonstrated ROI from existing implementation and expansion into their marketing department.",
+                  showSequence: 1,
+                  createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+                  updatedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+                  isActive: true,
+                }
+              ]
+            }
+          ],
+          createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+          updatedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+          companyName: "BigCorp",
+          industry: "Finance",
+        },
+      ];
+      setSuccesses(mockSuccesses);
+      
+      // Check for successId in URL params
+      if (successIdParam) {
+        const success = mockSuccesses.find(s => s.id === successIdParam);
+        if (success) {
+          setSelectedSuccess(success);
+          setSelectedSecondaryItem("details");
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching success stories:", error);
+      toast({
+        description: "Failed to load success stories",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSuccessesLoading(false);
+    }
+  };
 
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
     setShowDetailsPanel(!showDetailsPanel);
@@ -1025,6 +1167,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Contact not found in current list, fetch it by ID
         fetchContactById(itemName);
       }
+    } else if (itemName === "Success Stories") {
+      // Navigate to the success stories route
+      navigate(`/s`);
+      // Fetch success stories
+      fetchSuccesses();
     }
   };
 
@@ -2957,6 +3104,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               { id: "2", name: "Companies", moduleId: "CRM", isActive: true },
               { id: "3", name: "Actions", moduleId: "CRM", isActive: true },
               { id: "4", name: "Prompts", moduleId: "CRM", isActive: true },
+              { id: "5", name: "Success Stories", moduleId: "CRM", isActive: true },
             ],
           },
         ]);
@@ -3881,6 +4029,118 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "prompts" ? (
           <PromptManagementView />
+        ) : selectedMenu === "Success Stories" ? (
+          <>
+            <SuccessList
+              successes={successes}
+              selectedMenu={selectedMenu}
+              selectedSuccess={selectedSuccess}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleSuccessClick={(success) => {
+                setSelectedSuccess(success);
+                setSelectedSecondaryItem("details");
+                // Navigate to the success details route
+                navigate(`/s/${success.id}`);
+              }}
+              handleEditClick={(success) => {
+                setSelectedSuccess(success);
+                setSelectedSecondaryItem("edit");
+              }}
+              handleDeleteClick={(successId) => {
+                // Filter out the deleted success from the list
+                setSuccesses(successes.filter(s => s.id !== successId));
+                // If the deleted success was selected, clear the selection
+                if (selectedSuccess?.id === successId) {
+                  setSelectedSuccess(null);
+                  setSelectedSecondaryItem(null);
+                  // Navigate back to the main success list
+                  navigate('/s');
+                }
+                toast({
+                  description: "Success story deleted successfully",
+                  variant: "default",
+                });
+              }}
+              onAddSuccess={(successData) => {
+                // Create a new SuccessModel from the input data
+                const newSuccess: SuccessModel = {
+                  id: crypto.randomUUID(),
+                  name: successData.successName,
+                  description: successData.headings[0]?.questions[0]?.answer || "",
+                  headings: successData.headings,
+                  isActive: true,
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                  companyName: successData.companyName,
+                  industry: successData.industry
+                };
+                
+                // Add the new success to the list
+                setSuccesses([...successes, newSuccess]);
+                // Select the new success
+                setSelectedSuccess(newSuccess);
+                setSelectedSecondaryItem("details");
+                // Navigate to the success details route
+                navigate(`/s/${newSuccess.id}`);
+                toast({
+                  description: "Success story added successfully",
+                  variant: "default",
+                });
+              }}
+              setSelectedSecondaryItem={setSelectedSecondaryItem}
+              isLoading={isSuccessesLoading}
+              className=""
+            />
+            {selectedSuccess && selectedSecondaryItem === "details" && (
+              <SuccessDetailView
+                success={selectedSuccess}
+                onBack={() => {
+                  setSelectedSuccess(null);
+                  setSelectedSecondaryItem(null);
+                  navigate('/s');
+                }}
+                onEdit={(success) => {
+                  setSelectedSuccess(success);
+                  setSelectedSecondaryItem("edit");
+                }}
+                onUpdate={(updatedSuccess) => {
+                  // Update the success in the list
+                  setSuccesses(successes.map(s => s.id === updatedSuccess.id ? updatedSuccess : s));
+                  // Go back to details view
+                  setSelectedSecondaryItem("details");
+                  toast({
+                    description: "Success story updated successfully",
+                    variant: "default",
+                  });
+                }}
+                isEditing={false}
+                isLoading={isSuccessesLoading}
+              />
+            )}
+            {selectedSuccess && selectedSecondaryItem === "edit" && (
+              <SuccessDetailView
+                success={selectedSuccess}
+                onBack={() => {
+                  setSelectedSecondaryItem("details");
+                }}
+                onEdit={(success) => {
+                  // This won't be called in edit mode
+                }}
+                onUpdate={(updatedSuccess) => {
+                  // Update the success in the list
+                  setSuccesses(successes.map(s => s.id === updatedSuccess.id ? updatedSuccess : s));
+                  // Go back to details view
+                  setSelectedSecondaryItem("details");
+                  toast({
+                    description: "Success story updated successfully",
+                    variant: "default",
+                  });
+                }}
+                isEditing={true}
+                isLoading={isSuccessesLoading}
+              />
+            )}
+          </>
         ) : selectedMenu === "ask-vivi" ? (
           <AskVivi />
         ) : selectedMenu === "meetings" ? (
