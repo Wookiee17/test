@@ -1,8 +1,9 @@
-import { BotMessageSquare, User } from "lucide-react";
+import { BotMessageSquare, User, RefreshCw } from "lucide-react";
 
 interface ContactHeaderProps {
   title: string;
   onToggleDetails?: () => void;
+  onRefresh?: () => void;
 }
 
 // Utility function to convert text to title case
@@ -16,6 +17,7 @@ const toTitleCase = (text: string): string => {
 export default function ContactHeader({
   title,
   onToggleDetails,
+  onRefresh,
 }: ContactHeaderProps) {
   return (
     <div className="h-14 border-b border-teams-divider px-4 flex items-center justify-between bg-teams">
@@ -30,14 +32,25 @@ export default function ContactHeader({
         </div>
       </div>
 
-      {/* <div className="flex items-center gap-1">
-        <button
-          onClick={onToggleDetails}
-          className="flex items-center justify-center h-8 px-3 rounded-md hover:bg-teams-hover teams-transition"
-        >
-          <BotMessageSquare className="w-5 h-5 text-muted-foreground" />
-        </button>
-      </div> */}
+      <div className="flex items-center gap-2">
+        {onRefresh && (
+          <button
+            onClick={onRefresh}
+            className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+            title="Refresh contact data"
+          >
+            <RefreshCw className="w-4 h-4 text-teams-icon-hover" />
+          </button>
+        )}
+        {/* {onToggleDetails && (
+          <button
+            onClick={onToggleDetails}
+            className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+          >
+            <BotMessageSquare className="w-4 h-4 text-teams-icon-hover" />
+          </button>
+        )} */}
+      </div>
     </div>
   );
 }

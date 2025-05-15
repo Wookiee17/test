@@ -250,7 +250,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
             {templates.find(t => t.id === selectedTemplate)?.citations?.length > 0 && (
               <div className="mt-3">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-medium text-teams-foreground/70">Sources:</h4>
+                  {/* <h4 className="text-xs font-medium text-teams-foreground/70">Sources:</h4> */}
                   <div className="flex items-center gap-2 overflow-x-auto pb-1">
                     {templates.find(t => t.id === selectedTemplate)?.citations?.map((citation, index) => (
                       <a 

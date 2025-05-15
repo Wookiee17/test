@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { trackEvent } from "@/utils/analytics";
 import Masonry from "react-masonry-css";
 import { ContactApiResponse, KeyPersonnelResponse, PersonalityInsightsApiResponse, PersonalityInsightsResponse, Personnel } from "@/types";
 import { Loader2, User2 } from "lucide-react";
 import ContactHeader from "./ContactHeader";
+import { useToast } from "@/hooks/use-toast";
 import ContactBasicInfoCard from "./cards/ContactBasicInfoCard";
 import ContactInfoCard from "./cards/ContactInfoCard";
 import ContactWorkCard from "./cards/ContactWorkCard";
@@ -29,19 +30,32 @@ interface ContactViewProps {
   personalityInsightsData?: PersonalityInsightsApiResponse;
   linkedInPostsData?: LinkedInPost[];
   onAddContact?: (person: Personnel) => Promise<void>;
+  onRefreshContact?: (refreshData: boolean) => void;
 }
 
-export default function ContactView({ 
+export default function ContactView({
   onToggleDetails,
   selectedItemName,
   contactData,
   personalityInsightsData,
   linkedInPostsData,
   contactApiResponseKeyPersonnel,
-  onAddContact
+  onAddContact,
+  onRefreshContact
  }: ContactViewProps) {
   const [loading, setLoading] = useState(false);
-  const [notification, setNotification] = useState("");
+  const { toast } = useToast();
+
+  // Handle refresh button click
+  const handleRefresh = useCallback(() => {
+    if (onRefreshContact) {
+      toast({
+        description: "Refreshing contact data...",
+        variant: "default",
+      });
+      onRefreshContact(true);
+    }
+  }, [onRefreshContact, toast]);
 
   useEffect(() => {
     // Log all relevant state changes
@@ -51,23 +65,46 @@ export default function ContactView({
       loading,
       hasData: contactData?.data !== undefined
     });
-    
+
     // Add null check before logging
     if (contactApiResponseKeyPersonnel) {
       console.log("Key Personnel:", contactApiResponseKeyPersonnel);
     } else {
       console.log("Key Personnel: Not available");
     }
-    
+
     // Add debug logs for personality insights and LinkedIn posts
     console.log("Personality Insights Data:", personalityInsightsData);
     console.log("LinkedIn Posts Data:", linkedInPostsData);
-    
-    // Only show loading when we have a selected contact and data is being fetched
-    const shouldShowLoading = selectedItemName !== null && contactData === undefined;
-    console.log("Setting loading to:", shouldShowLoading);
+
+    // Show loading when we have a selected contact and any of the data is being fetched
+    // For contact data, we show loading when it's undefined (still loading) but not when it's null (failed to load)
+    const isContactDataLoading = selectedItemName !== null && contactData === undefined;
+
+    // For other data types, we only consider them loading if the main contact data is loaded successfully
+    // and the specific data type is undefined (not yet loaded) but not null (failed to load)
+    const isPersonalityDataLoading = selectedItemName !== null &&
+                                    contactData?.data &&
+                                    personalityInsightsData === undefined;
+
+    const isLinkedInDataLoading = selectedItemName !== null &&
+                                 contactData?.data &&
+                                 linkedInPostsData === undefined;
+
+    const isKeyPersonnelLoading = selectedItemName !== null &&
+                                 contactData?.data &&
+                                 contactApiResponseKeyPersonnel === undefined;
+
+    const shouldShowLoading = isContactDataLoading || isPersonalityDataLoading || isLinkedInDataLoading || isKeyPersonnelLoading;
+    console.log("Setting loading to:", shouldShowLoading, {
+      isContactDataLoading,
+      isPersonalityDataLoading,
+      isLinkedInDataLoading,
+      isKeyPersonnelLoading
+    });
+
     setLoading(shouldShowLoading);
-    
+
     // Track contact view if we have a selected contact
     if (selectedItemName) {
       trackEvent('contact_viewed', {
@@ -93,9 +130,9 @@ export default function ContactView({
   if (!selectedItemName) {
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-        <ContactHeader 
-          title="No Contact Selected" 
-          onToggleDetails={onToggleDetails} 
+        <ContactHeader
+          title="No Contact Selected"
+          onToggleDetails={onToggleDetails}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
@@ -104,7 +141,7 @@ export default function ContactView({
               Select a contact from the list to view their details.
             </p>
           </div>
-        </div>  
+        </div>
       </div>
     );
   }
@@ -113,16 +150,17 @@ export default function ContactView({
   if (loading) {
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-        <ContactHeader 
-          title={selectedItemName} 
-          onToggleDetails={onToggleDetails} 
+        <ContactHeader
+          title={selectedItemName}
+          onToggleDetails={onToggleDetails}
+          onRefresh={handleRefresh}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
             <Loader2 className="w-8 h-8 animate-spin text-teams-icon-hover" />
             <p className="text-teams-foreground">Loading contact data...</p>
           </div>
-        </div>  
+        </div>
       </div>
     );
   }
@@ -131,9 +169,10 @@ export default function ContactView({
   if (contactData === null || !contactData?.data) {
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-        <ContactHeader 
-          title={selectedItemName} 
-          onToggleDetails={onToggleDetails} 
+        <ContactHeader
+          title={selectedItemName}
+          onToggleDetails={onToggleDetails}
+          onRefresh={handleRefresh}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
@@ -142,22 +181,47 @@ export default function ContactView({
               Please add LinkedIn or email to find insights for this contact.
             </p>
           </div>
-        </div>  
+        </div>
       </div>
     );
   }
 
+  // Define loading message based on what's being loaded
+  const getLoadingMessage = () => {
+    // Check if contact data is still loading
+    if (contactData === undefined) return "Loading contact data...";
+
+    // If contact data is loaded, check which additional data is loading
+    const loadingItems = [];
+
+    if (personalityInsightsData === undefined) loadingItems.push("personality insights");
+    if (linkedInPostsData === undefined) loadingItems.push("LinkedIn posts");
+    if (contactApiResponseKeyPersonnel === undefined) loadingItems.push("key personnel");
+
+    if (loadingItems.length === 0) return "Loading additional data...";
+    if (loadingItems.length === 1) return `Loading ${loadingItems[0]}...`;
+    if (loadingItems.length === 2) return `Loading ${loadingItems[0]} and ${loadingItems[1]}...`;
+
+    // If more than 2 items are loading, format as a list with the last item using "and"
+    const lastItem = loadingItems.pop();
+    return `Loading ${loadingItems.join(", ")} and ${lastItem}...`;
+  };
+
   return (
     <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-      <ContactHeader title={selectedItemName} onToggleDetails={onToggleDetails} />
+      <ContactHeader
+        title={selectedItemName}
+        onToggleDetails={onToggleDetails}
+        onRefresh={handleRefresh}
+      />
       {loading && (
         <div className="bg-teams-hover text-teams-foreground py-2 px-4 text-sm flex items-center justify-center border-b border-teams-divider">
           <Loader2 className="w-4 h-4 animate-spin mr-2 text-teams-icon-hover" />
-          Fetching additional data...
+          {getLoadingMessage()}
         </div>
       )}
       <div className="flex-1 overflow-y-auto p-4">
-        {loading ? (
+        {!contactData?.data ? (
           <div className="h-full flex items-center justify-center">
             <div className="flex flex-col items-center gap-4">
               <Loader2 className="w-8 h-8 animate-spin text-teams-icon-hover" />
