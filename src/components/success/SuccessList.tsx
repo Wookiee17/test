@@ -52,6 +52,7 @@ export interface SuccessModel {
   dealStatus?: string;
   contactNames?: string;
   tags?: Tag[];
+  documentUrl?: string;
 }
 
 interface SuccessListProps {
