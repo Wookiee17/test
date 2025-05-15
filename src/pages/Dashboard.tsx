@@ -500,15 +500,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       } else if (isSuccessRoute) {
         console.log("Dashboard - Handling success stories route");
         
-        // Set the menu to Success Stories
-        setSelectedMenu("Success Stories");
+        // Set the menu to success
+        setSelectedMenu("success");
         
         // Get the success ID from the route if available
         const successId = path.startsWith('/s/') ? path.split('/')[2] : null;
         console.log(`Dashboard - Success ID from route: ${successId || 'none'}`);  
         
-        // Fetch success stories with the ID if available
-        fetchSuccesses(successId);
+        // Only fetch success stories if they haven't been loaded yet or if we're on the main success page
+        if (successes.length === 0 || path === '/s') {
+          fetchSuccesses(successId);
+        } else if (successId) {
+          // If we already have successes loaded and we're navigating to a specific success,
+          // just find and select it from the existing data instead of making another API call
+          const success = successes.find(s => s.id === successId);
+          if (success) {
+            setSelectedSuccess(success);
+            setSelectedSecondaryItem("details");
+          } else {
+            // Only fetch if we can't find the requested success in our current data
+            fetchSuccesses(successId);
+          }
+        }
       }
     };
 
@@ -1164,7 +1177,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Contact not found in current list, fetch it by ID
         fetchContactById(itemName);
       }
-    } else if (itemName === "Success Stories") {
+    } else if (itemName === "success") {
       // Navigate to the success stories route
       navigate(`/s`);
       // Fetch success stories
@@ -3101,7 +3114,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               { id: "2", name: "Companies", moduleId: "CRM", isActive: true },
               { id: "3", name: "Actions", moduleId: "CRM", isActive: true },
               { id: "4", name: "Prompts", moduleId: "CRM", isActive: true },
-              { id: "5", name: "Success Stories", moduleId: "CRM", isActive: true },
+              { id: "5", name: "Success", moduleId: "CRM", isActive: true },
             ],
           },
         ]);
@@ -4026,7 +4039,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "prompts" ? (
           <PromptManagementView />
-        ) : selectedMenu === "Success Stories" ? (
+        ) : selectedMenu === "success" ? (
           <>
             <SuccessList
               successes={successes}
