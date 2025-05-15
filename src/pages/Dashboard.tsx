@@ -363,23 +363,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const token = localStorage.getItem("authToken");
         const isOnboardingDone = localStorage.getItem("isOnboardingDone");
         const isEnrichmentDone = localStorage.getItem("isEnrichmentDone");
-        
+
         if (!token) {
           navigate("/auth/login");
           return;
         }
-        
+
         // Check onboarding and enrichment status
         if (isOnboardingDone === "false") {
           navigate("/auth/onboarding");
           return;
         }
-        
+
         if (isEnrichmentDone === "false") {
           navigate("/auth/welcome");
           return;
         }
-        
+
         fetchMenuItems();
       } catch (error) {
         console.error("Error initializing:", error);
@@ -394,7 +394,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       initial_menu: initialMenu || 'default',
       timestamp: new Date().toISOString()
     });
-    
+
     const handleRouteParams = async () => {
       // Check URL path to determine if we're using the new routing structure
       const path = location.pathname;
@@ -499,14 +499,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // will handle fetching the specific meeting data
       } else if (isSuccessRoute) {
         console.log("Dashboard - Handling success stories route");
-        
+
         // Set the menu to success
         setSelectedMenu("success");
-        
+
         // Get the success ID from the route if available
         const successId = path.startsWith('/s/') ? path.split('/')[2] : null;
-        console.log(`Dashboard - Success ID from route: ${successId || 'none'}`);  
-        
+        console.log(`Dashboard - Success ID from route: ${successId || 'none'}`);
+
         // Only fetch success stories if they haven't been loaded yet or if we're on the main success page
         if (successes.length === 0 || path === '/s') {
           fetchSuccesses(successId);
@@ -637,7 +637,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
 
       const data = await response.json();
-      
+
       if (!data.success) {
         throw new Error(data.message || 'Failed to fetch success entries');
       }
@@ -649,7 +649,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Generate random colors if not provided
           const defaultFColor = tag.tagType?.fColor || '#ffffff';
           const defaultBColor = tag.tagType?.bColor || '#6264A7';
-          
+
           return {
             id: tag.tag || tag.id,
             name: tag.tag || tag.id,
@@ -659,7 +659,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             bColor: defaultBColor
           };
         }) || [];
-        
+
         // Create the success model without headings
         return {
           id: entry.id,
@@ -681,7 +681,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
 
       setSuccesses(successEntries);
-      
+
       // Check for successId in URL params
       if (successIdParam && successEntries.length > 0) {
         const success = successEntries.find(s => s.id === successIdParam);
@@ -980,7 +980,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       battle_card_title: battleCard.compititorName || 'Untitled',
       timestamp: new Date().toISOString()
     });
-    
+
     setSelectedManageBattleCard(battleCard);
     setSelectedSecondaryItem("details");
   };
@@ -992,7 +992,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       playbook_name: playbook.name,
       timestamp: new Date().toISOString()
     });
-    
+
     setSelectedManagePlaybook(playbook);
     setSelectedSecondaryItem("details");
   };
@@ -1004,10 +1004,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       meeting_name: meeting.subject,
       timestamp: new Date().toISOString()
     });
-    
+
     setSelectedManageMeeting(meeting);
     setSelectedSecondaryItem("details");
-    
+
     // Track meeting selection
     trackEvent("meeting_selected", {
       meeting_id: meeting.id,
@@ -1024,7 +1024,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       question_count: group.questions?.length || 0,
       timestamp: new Date().toISOString()
     });
-    
+
     setSelectedKnowledgeGroup(group);
 
     // Navigate to KnowledgeDetailView for viewing group details
@@ -1155,7 +1155,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setCompanyApiResponseD(null);
         setCompanyApiResponseE(null);
         setCompanyApiResponseF(null);
-        
+
         setSelectedCompany(company.name);
         await fetchCompanyData(company.website);
       }
@@ -1310,7 +1310,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       role_name: role.name,
       timestamp: new Date().toISOString()
     });
-    
+
     setSelectedRole(role);
     setSelectedSecondaryItem("details");
   };
@@ -1322,7 +1322,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       role_name: role.name,
       timestamp: new Date().toISOString()
     });
-    
+
     setSelectedRole(role);
     setSelectedSecondaryItem("edit");
   };
@@ -1342,7 +1342,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     initializeDB();
   }, []);
 
-  const fetchContactData = useCallback(async (contactData: Contact) => {
+  const fetchContactData = useCallback(async (contactData: Contact, refreshData: boolean = false) => {
     try {
       const email = contactData.email?.trim() || null;
       const linkedin = contactData.linkedin?.trim() || null;
@@ -1357,11 +1357,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       try {
         await initDB();
 
-        // First check local cache and show immediately if available
-        [cachedContactPersonnel, cachedContact] = await Promise.all([
-          getContactPersonnel(contactId),
-          getContact(contactId),
-        ]);
+        // First check local cache and show immediately if available (unless refreshing)
+        if (!refreshData) {
+          [cachedContactPersonnel, cachedContact] = await Promise.all([
+            getContactPersonnel(contactId),
+            getContact(contactId),
+          ]);
+        }
       } catch (error) {
         console.error(
           "Error initializing IndexedDB or accessing cache:",
@@ -1370,10 +1372,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw error;
       }
 
-      if (cachedContactPersonnel) {
+      if (cachedContactPersonnel && !refreshData) {
         setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
       }
-      if (cachedContact) {
+      if (cachedContact && !refreshData) {
         setContactApiResponse(cachedContact.data.contactData);
         setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
         setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
@@ -1385,9 +1387,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         finalUrl += `email=${contactData.email}&`;
       }
       if (contactData.linkedin) {
-        finalUrl += `linkedin_url=${contactData.linkedin}`;
+        finalUrl += `linkedin_url=${contactData.linkedin}&`;
       }
-      finalUrl += `&x-client=saleslife&ln=en`;
+      finalUrl += `new=${refreshData ? 'true' : 'false'}&x-client=saleslife&ln=en`;
 
       // Clear any existing data first
       setContactApiResponse(undefined);
@@ -1443,7 +1445,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setContactApiResponse(contactResponse);
 
           // Fetch personality insights
-          const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactResponse?.data?.id}/391ECA2F?new=false&x-client=saleslife&ln=en`;
+          const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactResponse?.data?.id}/391ECA2F?new=${refreshData ? 'true' : 'false'}&x-client=saleslife&ln=en`;
           const personalityResponse = await fetch(personalityInsightsUrl, {
             method: "GET",
             headers: {
@@ -1577,14 +1579,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setLoading(false);
     }
   }, [
-    setLoading, 
-    setContactApiResponseKeyPersonnel, 
-    setContactApiResponse, 
-    setPersonalityInsightsApiResponse, 
-    setLinkedInPostsApiResponse, 
-    setError, 
-    setNotification, 
-    setSelectedContact, 
+    setLoading,
+    setContactApiResponseKeyPersonnel,
+    setContactApiResponse,
+    setPersonalityInsightsApiResponse,
+    setLinkedInPostsApiResponse,
+    setError,
+    setNotification,
+    setSelectedContact,
     setSelectedSecondaryItem
   ]);
 
@@ -2135,7 +2137,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setContactsIsLoading(true);
 
       const token = localStorage.getItem("authToken");
-      
+
       // Check if search is active - only use contactsIsSearching state to determine API
       const isSearchActive = contactsIsSearching;
       const url = isSearchActive
@@ -2368,7 +2370,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       contactId,
       meetingId
     });
-    
+
     // Define event handlers for custom events
     interface NavigationEventDetail {
       type: string;
@@ -2378,10 +2380,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       meetingId?: string;
       menuId?: string;
     }
-    
+
     const handleNavigationEvent = (event: CustomEvent<NavigationEventDetail>) => {
       const detail = event.detail;
-      
+
       if (detail?.type === 'action' && detail.actionId) {
         setSelectedSecondaryItem('details');
         setSelectedAction(detail.actionId);
@@ -2389,7 +2391,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedMenu(detail.menuId);
       }
     };
-    
+
     // Add event listeners
     window.addEventListener('navigate', handleNavigationEvent as EventListener);
     // Add event listeners for custom events
@@ -2444,22 +2446,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Set a debounce for search
     searchTimeoutRef.current = window.setTimeout(() => {
       console.log(`Dashboard - Searching contacts with query: ${value}`);
-      
+
       // First update the searching state - do this BEFORE calling fetchContacts
       setContactsIsSearching(true);
-      
+
       // Reset page to 1 for new search
       setContactsPage(1);
-      
+
       // Use direct fetch instead of setTimeout to avoid race conditions
       // Only call the search API with the current search value
       const token = localStorage.getItem("authToken");
       const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(value)}&page=1&pageSize=${contactsPageSize}`;
-      
+
       console.log(`Dashboard - Searching contacts directly: ${url}`);
-      
+
       setContactsIsLoading(true);
-      
+
       fetch(url, {
         method: "GET",
         headers: {
@@ -2475,11 +2477,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       })
       .then(data => {
         console.log(`Dashboard - Search results received:`, data);
-        
+
         // Process search API response
         let contactsArray: Contact[] = [];
         let hasMoreResults = false;
-        
+
         if (Array.isArray(data)) {
           contactsArray = data;
           hasMoreResults = data.length === contactsPageSize;
@@ -2489,7 +2491,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         } else {
           console.error('Dashboard - Unexpected search response format:', data);
         }
-        
+
         // Replace contacts completely, don't append
         setContacts(contactsArray);
         setContactsHasMore(hasMoreResults);
@@ -2514,11 +2516,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // First reset search-related state
     setContactsIsSearching(false);
-    
+
     // Force page to 1 explicitly
     setContactsPage(1);
     setContactsHasMore(true);
-    
+
     // Then reset search value
     setContactsSearchValue('');
 
@@ -2526,11 +2528,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Only call the regular API, not the search API
     const token = localStorage.getItem("authToken");
     const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
-    
+
     console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
-    
+
     setContactsIsLoading(true);
-    
+
     fetch(url, {
       method: "GET",
       headers: {
@@ -2546,11 +2548,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     })
     .then(data => {
       console.log(`Dashboard - Contacts data received after clearing search:`, data);
-      
+
       // Process regular contacts API response
       const contactsArray = Array.isArray(data) ? data : [];
       const hasMoreResults = contactsArray.length === contactsPageSize;
-      
+
       // Replace contacts completely, don't append
       setContacts(contactsArray);
       setContactsHasMore(hasMoreResults);
@@ -2572,21 +2574,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Load more contacts from next page
     const nextPage = contactsPage + 1;
     console.log(`Dashboard - Loading more contacts, page ${nextPage}`);
-    
+
     // Set the next page
     setContactsPage(nextPage);
-    
+
     // Use direct fetch to load more contacts
     const token = localStorage.getItem("authToken");
     const isSearchActive = contactsIsSearching;
     const url = isSearchActive
       ? `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactsSearchValue)}&page=${nextPage}&pageSize=${contactsPageSize}`
       : `${API_BASE_URL}/D19EDEBA?page=${nextPage}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
-    
+
     console.log(`Dashboard - Loading more contacts: ${url}`);
-    
+
     setContactsIsLoading(true);
-    
+
     fetch(url, {
       method: "GET",
       headers: {
@@ -2602,11 +2604,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     })
     .then(data => {
       console.log(`Dashboard - Additional contacts data received:`, data);
-      
+
       // Process API response
       let contactsArray: Contact[] = [];
       let hasMoreResults = false;
-      
+
       if (isSearchActive) {
         // Search API response format
         if (Array.isArray(data)) {
@@ -2623,9 +2625,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         contactsArray = Array.isArray(data) ? data : [];
         hasMoreResults = contactsArray.length === contactsPageSize;
       }
-      
+
       console.log(`Dashboard - Processed ${contactsArray.length} additional contacts, hasMore: ${hasMoreResults}`);
-      
+
       // Append new contacts to existing ones
       setContacts(prev => [...prev, ...contactsArray]);
       setContactsHasMore(hasMoreResults);
@@ -2665,22 +2667,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Set a new timeout for the search
     companiesSearchTimeoutRef.current = window.setTimeout(() => {
       console.log(`Dashboard - Searching companies with query: ${value}`);
-      
+
       // First update the searching state - do this BEFORE making API call
       setCompaniesIsSearching(true);
-      
+
       // Reset page to 1 for new search
       setCompaniesPage(1);
-      
+
       // Use direct fetch instead of setTimeout to avoid race conditions
       // Only call the search API with the current search value
       const token = localStorage.getItem("authToken");
       const url = `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(value)}&page=1&pageSize=${companiesPageSize}`;
-      
+
       console.log(`Dashboard - Searching companies directly: ${url}`);
-      
+
       setCompaniesIsLoading(true);
-      
+
       fetch(url, {
         method: "GET",
         headers: {
@@ -2696,11 +2698,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       })
       .then(data => {
         console.log(`Dashboard - Company search results received:`, data);
-        
+
         // Process search API response
         let companiesArray: Company[] = [];
         let hasMoreResults = false;
-        
+
         if (Array.isArray(data)) {
           companiesArray = data;
           hasMoreResults = data.length === companiesPageSize;
@@ -2712,7 +2714,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           companiesArray = [];
           hasMoreResults = false;
         }
-        
+
         // Replace companies completely, don't append
         setCompanies(companiesArray);
         setCompaniesHasMore(hasMoreResults);
@@ -2739,18 +2741,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setCompaniesIsSearching(false);
     setCompaniesPage(1);
     setCompaniesHasMore(true);
-    
+
     // Then reset search value
     setCompaniesSearchValue('');
 
     // Use direct fetch instead of fetchCompanies
     const token = localStorage.getItem("authToken");
     const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
-    
+
     console.log(`Dashboard - Clearing company search, fetching companies: ${url}`);
-    
+
     setCompaniesIsLoading(true);
-    
+
     fetch(url, {
       method: "GET",
       headers: {
@@ -2766,11 +2768,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     })
     .then(data => {
       console.log(`Dashboard - Companies data received after clearing search:`, data);
-      
+
       // Process regular companies API response
       const companiesArray = Array.isArray(data) ? data : [];
       const hasMoreResults = companiesArray.length === companiesPageSize;
-      
+
       // Replace companies completely, don't append
       setCompanies(companiesArray);
       setCompaniesHasMore(hasMoreResults);
@@ -2792,21 +2794,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Load more companies from next page
     const nextPage = companiesPage + 1;
     console.log(`Dashboard - Loading more companies, page ${nextPage}`);
-    
+
     // Set the next page
     setCompaniesPage(nextPage);
-    
+
     // Use direct fetch to load more companies
     const token = localStorage.getItem("authToken");
     const isSearchActive = companiesIsSearching;
     const url = isSearchActive
       ? `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(companiesSearchValue)}&page=${nextPage}&pageSize=${companiesPageSize}`
       : `${API_BASE_URL}/9067620A?page=${nextPage}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
-    
+
     console.log(`Dashboard - Loading more companies: ${url}`);
-    
+
     setCompaniesIsLoading(true);
-    
+
     fetch(url, {
       method: "GET",
       headers: {
@@ -2822,11 +2824,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     })
     .then(data => {
       console.log(`Dashboard - Additional companies data received:`, data);
-      
+
       // Process API response
       let companiesArray: Company[] = [];
       let hasMoreResults = false;
-      
+
       if (isSearchActive) {
         // Search API response format
         if (Array.isArray(data)) {
@@ -2843,9 +2845,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         companiesArray = Array.isArray(data) ? data : [];
         hasMoreResults = companiesArray.length === companiesPageSize;
       }
-      
+
       console.log(`Dashboard - Processed ${companiesArray.length} additional companies, hasMore: ${hasMoreResults}`);
-      
+
       // Append new companies to existing ones
       setCompanies(prev => [...prev, ...companiesArray]);
       setCompaniesHasMore(hasMoreResults);
@@ -3359,16 +3361,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
      // const result = await response.json();
       // Fetch updated playbooks list
       const updatedPlaybooks = await fetchPlaybooks();
-      
+
       // Update the state with the latest data from the server
       setManagePlaybooks(updatedPlaybooks);
-      
+
       // Show success toast
       toast({
         description: `Playbook "${playbookData.playbookName}" has been created successfully`,
         variant: "default",
       });
-      
+
       // Reset the UI state
       setSelectedSecondaryItem(null);
     } catch (error) {
@@ -3509,21 +3511,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      
+
       // Refresh the playbooks list
       await fetchPlaybooks();
-      
+
       // Reset selected playbook if the deleted one was selected
       if (selectedManagePlaybook?.id === playbookId) {
         setSelectedManagePlaybook(null);
       }
-      
+
       // Show success toast
       toast({
         description: "Playbook deleted successfully",
         variant: "default",
       });
-      
+
       // Go back to the main list view
       setSelectedSecondaryItem(null);
     } catch (error) {
@@ -3579,7 +3581,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Refresh the playbooks list
       const updatedPlaybooks = await fetchPlaybooks();
-      
+
       // Update the selected playbook with the latest data
       const updatedPlaybook = updatedPlaybooks.find(p => p.id === playbook.id);
       if (updatedPlaybook) {
@@ -3591,7 +3593,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         description: `Playbook "${playbook.name}" has been updated successfully`,
         variant: "default",
       });
-      
+
       // Go back to the details view
       setSelectedSecondaryItem("details");
     } catch (error) {
@@ -3709,6 +3711,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               personalityInsightsData={personalityInsightsApiResponse}
               linkedInPostsData={linkedInPostsApiResponse}
               onAddContact={handleAddContactFromPersonnel}
+              onRefreshContact={(refreshData) => {
+                if (selectedContact) {
+                  const contact = contacts.find(c =>
+                    c.firstName + " " + c.lastName === selectedContact);
+                  if (contact) {
+                    fetchContactData(contact, refreshData);
+                  }
+                }
+              }}
             />
             {showContactDetailsPanel && <ContactDetailsPanel />}
           </>
@@ -4084,7 +4095,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   companyName: successData.companyName,
                   IndustryId: successData.industry
                 };
-                
+
                 // Add the new success to the list
                 setSuccesses([...successes, newSuccess]);
                 // Select the new success
