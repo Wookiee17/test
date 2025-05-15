@@ -355,6 +355,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     useState<RoleFeatureModel[]>([]);
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(false);
 
+  // Ref to track the current contact ID being fetched to prevent race conditions
+  const currentContactIdRef = useRef<string | null>(null);
+
   useEffect(() => {
     const init = async () => {
       try {
@@ -1169,9 +1172,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Update URL to reflect the selected contact using the new route structure
         navigate(`/c/${contact.id}`);
 
+        // Set the current contact ID to track which contact we're fetching data for
+        currentContactIdRef.current = contact.id;
+        console.log(`Setting current contact ID to: ${contact.id} (handleMenuItemClick)`);
+
         setTimeout(() => {
-          setSelectedContact(contact.firstName + " " + contact.lastName);
-          fetchContactData(contact);
+          // Only proceed if this is still the current contact
+          if (currentContactIdRef.current === contact.id) {
+            setSelectedContact(contact.firstName + " " + contact.lastName);
+            fetchContactData(contact);
+          }
         }, 0);
       } else if (itemName) {
         // Contact not found in current list, fetch it by ID
@@ -1348,6 +1358,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const linkedin = contactData.linkedin?.trim() || null;
       const contactId = email || linkedin || contactData.id; // Fallback to id if both are null
 
+      // Set the current contact ID to track which contact we're fetching data for
+      currentContactIdRef.current = contactId;
+      console.log(`Setting current contact ID to: ${contactId}`);
+
       setLoading(true);
 
       let cachedContactPersonnel = null;
@@ -1372,13 +1386,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw error;
       }
 
-      if (cachedContactPersonnel && !refreshData) {
-        setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
-      }
-      if (cachedContact && !refreshData) {
-        setContactApiResponse(cachedContact.data.contactData);
-        setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
-        setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
+      // Only update state if this is still the current contact
+      if (currentContactIdRef.current === contactId) {
+        if (cachedContactPersonnel && !refreshData) {
+          setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
+        }
+        if (cachedContact && !refreshData) {
+          setContactApiResponse(cachedContact.data.contactData);
+          setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
+          setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
+        }
+      } else {
+        console.log(`Skipping cache update - current contact changed from ${contactId} to ${currentContactIdRef.current}`);
+        return; // Exit early if the contact has changed
       }
 
       // Construct API URL for fresh data fetch
@@ -1391,15 +1411,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
       finalUrl += `new=${refreshData ? 'true' : 'false'}&x-client=saleslife&ln=en`;
 
-      // Clear any existing data first
-      setContactApiResponse(undefined);
-      setContactApiResponseKeyPersonnel(null);
-      setPersonalityInsightsApiResponse(null);
-      setLinkedInPostsApiResponse(null);
+      // Clear any existing data first - only if this is still the current contact
+      if (currentContactIdRef.current === contactId) {
+        setContactApiResponse(undefined);
+        setContactApiResponseKeyPersonnel(null);
+        setPersonalityInsightsApiResponse(null);
+        setLinkedInPostsApiResponse(null);
+      } else {
+        console.log(`Skipping state clear - current contact changed from ${contactId} to ${currentContactIdRef.current}`);
+        return; // Exit early if the contact has changed
+      }
 
       // Start background fetch for fresh data
       const fetchFreshData = async () => {
         try {
+          // Store the contact ID we're fetching for to check later
+          const fetchingForContactId = contactId;
+
           // Fetch basic person data
           const response = await fetch(finalUrl, {
             method: "GET",
@@ -1409,6 +1437,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               "Content-Type": "application/json",
             },
           });
+
+          // Check if the contact has changed before processing the response
+          if (currentContactIdRef.current !== fetchingForContactId) {
+            console.log(`Skipping response processing - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`);
+            return; // Exit early if the contact has changed
+          }
 
           if (!response.ok) {
             // Set contact data to null to indicate error
@@ -1429,11 +1463,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             // If we have cached data, restore it after indicating error
             if (cachedContact) {
               setTimeout(() => {
-                setContactApiResponse(cachedContact.data.contactData);
-                setPersonalityInsightsApiResponse(
-                  cachedContact.data.personalityData
-                );
-                setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
+                // Check again before restoring cached data
+                if (currentContactIdRef.current === fetchingForContactId) {
+                  setContactApiResponse(cachedContact.data.contactData);
+                  setPersonalityInsightsApiResponse(
+                    cachedContact.data.personalityData
+                  );
+                  setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
+                }
               }, 0);
             }
             return;
@@ -1441,8 +1478,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
           const contactResponse = await response.json();
 
-          // Update UI with contact data immediately
-          setContactApiResponse(contactResponse);
+          // Update UI with contact data immediately - only if this is still the current contact
+          if (currentContactIdRef.current === fetchingForContactId) {
+            setContactApiResponse(contactResponse);
+          } else {
+            console.log(`Skipping contact data update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`);
+            return; // Exit early if the contact has changed
+          }
 
           // Fetch personality insights
           const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactResponse?.data?.id}/391ECA2F?new=${refreshData ? 'true' : 'false'}&x-client=saleslife&ln=en`;
@@ -1463,6 +1505,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           });
           console.log("Personality Insights API Response:", personalityResponse);
 
+          // Check again if the contact has changed
+          if (currentContactIdRef.current !== fetchingForContactId) {
+            console.log(`Skipping personality insights update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`);
+            return; // Exit early if the contact has changed
+          }
+
           const fetchPostsAndComments = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${contactResponse?.data?.linkedin_url}`;
           const linkedInPostsResponse = await fetch(fetchPostsAndComments, {
             method: "GET",
@@ -1481,12 +1529,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           });
           console.log("LinkedIn Posts API Response:", linkedInPostsResponse);
 
+          // Check again if the contact has changed
+          if (currentContactIdRef.current !== fetchingForContactId) {
+            console.log(`Skipping LinkedIn posts update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`);
+            return; // Exit early if the contact has changed
+          }
+
           // Fetch key personnel if email is available
-           const keyPersonnelResponse = null;
+          const keyPersonnelResponse = null;
           if (contactData.email) {
             const domain = contactData.email?.split("@")?.[1];
             if (!domain) {
-              setContactApiResponseKeyPersonnel(null);
+              if (currentContactIdRef.current === fetchingForContactId) {
+                setContactApiResponseKeyPersonnel(null);
+              }
               return;
             }
           }
@@ -1524,7 +1580,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             saveContact(contactId, {
               contactData: contactResponse.data,
               personalityData: personalityResponse,
-              keyPersonnel: keyPersonnelResponse?.data ,
+              keyPersonnel: keyPersonnelResponse?.data,
               linkedInPosts: linkedInPostsResponse?.data?.posts,
             }),
             keyPersonnelResponse
@@ -1532,35 +1588,45 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               : Promise.resolve(),
           ]);
 
-          // Update UI state with fresh data
-          console.log("Setting personality insights data:", personalityResponse);
-          setPersonalityInsightsApiResponse(personalityResponse);
-          if (keyPersonnelResponse) {
-            setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
+          // Final check before updating UI state with fresh data
+          if (currentContactIdRef.current === fetchingForContactId) {
+            console.log("Setting personality insights data:", personalityResponse);
+            setPersonalityInsightsApiResponse(personalityResponse);
+            if (keyPersonnelResponse) {
+              setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
+            }
+            setLinkedInPostsApiResponse(linkedInPostsResponse?.data?.posts || []);
+          } else {
+            console.log(`Skipping final state updates - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`);
           }
-          setLinkedInPostsApiResponse(linkedInPostsResponse?.data?.posts || []);
         } catch (error) {
-          // Always set state to null on API failure
-          setContactApiResponse(null);
-          setContactApiResponseKeyPersonnel(null);
+          // Only update state if this is still the current contact
+          if (currentContactIdRef.current === contactId) {
+            // Always set state to null on API failure
+            setContactApiResponse(null);
+            setContactApiResponseKeyPersonnel(null);
 
-          const errorMessage =
-            error instanceof Error ? error.message : "An error occurred";
-          setError(errorMessage);
-          setNotification({
-            message: errorMessage,
-            type: "error",
-          });
+            const errorMessage =
+              error instanceof Error ? error.message : "An error occurred";
+            setError(errorMessage);
+            setNotification({
+              message: errorMessage,
+              type: "error",
+            });
 
-          // If we have cached data, restore it
-          if (cachedContact) {
-            setContactApiResponse(cachedContact.data);
-          }
-          if (cachedContactPersonnel) {
-            setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
+            // If we have cached data, restore it
+            if (cachedContact) {
+              setContactApiResponse(cachedContact.data);
+            }
+            if (cachedContactPersonnel) {
+              setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
+            }
           }
         } finally {
-          setLoading(false);
+          // Only update loading state if this is still the current contact
+          if (currentContactIdRef.current === contactId) {
+            setLoading(false);
+          }
         }
       };
 
@@ -1568,27 +1634,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       fetchFreshData();
     } catch (error) {
       console.error("Error in fetchContactData:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "An error occurred";
-      setError(errorMessage);
-      setNotification({
-        message: `Failed to fetch contact data: ${errorMessage}`,
-        type: "error",
-      });
-      setTimeout(() => setNotification(null), 3000);
-      setLoading(false);
+      // Only update state if this is still the current contact
+      if (currentContactIdRef.current === contactId) {
+        const errorMessage =
+          error instanceof Error ? error.message : "An error occurred";
+        setError(errorMessage);
+        setNotification({
+          message: `Failed to fetch contact data: ${errorMessage}`,
+          type: "error",
+        });
+        setTimeout(() => setNotification(null), 3000);
+        setLoading(false);
+      }
     }
-  }, [
-    setLoading,
-    setContactApiResponseKeyPersonnel,
-    setContactApiResponse,
-    setPersonalityInsightsApiResponse,
-    setLinkedInPostsApiResponse,
-    setError,
-    setNotification,
-    setSelectedContact,
-    setSelectedSecondaryItem
-  ]);
+  }, []);
 
   const fetchCompanyData = async (website: string) => {
     setLoading(true);
@@ -2208,6 +2267,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const fetchContactById = useCallback(async (contactId: string, attendeeEmail?: string, attendeeName?: string) => {
     try {
+      // Set the current contact ID to track which contact we're fetching data for
+      currentContactIdRef.current = contactId;
+      console.log(`Setting current contact ID to: ${contactId} (fetchContactById)`);
+
       setLoading(true);
       const token = localStorage.getItem("authToken");
 
@@ -2221,6 +2284,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           "Content-Type": "application/json",
         },
       });
+
+      // Check if the contact ID has changed during the fetch
+      if (currentContactIdRef.current !== contactId) {
+        console.log(`Skipping response processing - current contact changed from ${contactId} to ${currentContactIdRef.current}`);
+        return; // Exit early if the contact has changed
+      }
 
       if (!response.ok) {
         console.log(`Dashboard - Contact not found in API, creating temporary contact`);
@@ -2242,6 +2311,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             modifiedDate: new Date().toISOString()
           };
 
+          // Check again if the contact ID has changed
+          if (currentContactIdRef.current !== contactId) {
+            console.log(`Skipping temp contact processing - current contact changed from ${contactId} to ${currentContactIdRef.current}`);
+            return;
+          }
+
           // Set the selected contact and fetch its data
           setSelectedContact(attendeeName);
           fetchContactData(tempContact);
@@ -2256,16 +2331,24 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         // If we don't have attendee information, show error
-        setNotification({
-          message: "Failed to fetch contact details",
-          type: "error",
-        });
-        setTimeout(() => setNotification(null), 3000);
+        if (currentContactIdRef.current === contactId) {
+          setNotification({
+            message: "Failed to fetch contact details",
+            type: "error",
+          });
+          setTimeout(() => setNotification(null), 3000);
+        }
         return;
       }
 
       const contact: Contact = await response.json();
       console.log(`Dashboard - Contact found in API: ${contact.firstName} ${contact.lastName}`);
+
+      // Check again if the contact ID has changed
+      if (currentContactIdRef.current !== contactId) {
+        console.log(`Skipping contact data processing - current contact changed from ${contactId} to ${currentContactIdRef.current}`);
+        return;
+      }
 
       // Update URL to reflect the selected contact
       navigate(`/c/${contact.id}`);
@@ -2282,16 +2365,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedContact(contact.firstName + " " + contact.lastName);
       fetchContactData(contact);
     } catch (error) {
-      // Handle error fetching contact by ID
-      setNotification({
-        message: `Failed to fetch contact: ${error instanceof Error ? error.message : "Unknown error"}`,
-        type: "error",
-      });
-      setTimeout(() => setNotification(null), 3000);
+      // Handle error fetching contact by ID - only if this is still the current contact
+      if (currentContactIdRef.current === contactId) {
+        setNotification({
+          message: `Failed to fetch contact: ${error instanceof Error ? error.message : "Unknown error"}`,
+          type: "error",
+        });
+        setTimeout(() => setNotification(null), 3000);
+      }
     } finally {
-      setLoading(false);
+      // Only update loading state if this is still the current contact
+      if (currentContactIdRef.current === contactId) {
+        setLoading(false);
+      }
     }
-  }, [API_BASE_URL, navigate, setLoading, setSelectedContact, setNotification, setContacts, fetchContactData]);
+  }, [navigate, fetchContactData]);
 
   // Handle contact selection from meeting attendees
   const handleSelectContact = useCallback((event: CustomEvent) => {
@@ -2303,6 +2391,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Set the selected contact
     if (event.detail && event.detail.id) {
       console.log(`Dashboard - Setting selected contact: ${event.detail.name} (${event.detail.id})`);
+
+      // Set the current contact ID to track which contact we're fetching data for
+      currentContactIdRef.current = event.detail.id;
+      console.log(`Setting current contact ID to: ${event.detail.id} (handleSelectContact)`);
 
       // Check if the contact exists in our contacts list
       const existingContact = contacts.find(c => c.id === event.detail.id);
@@ -3716,6 +3808,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   const contact = contacts.find(c =>
                     c.firstName + " " + c.lastName === selectedContact);
                   if (contact) {
+                    // Set the current contact ID to track which contact we're refreshing
+                    currentContactIdRef.current = contact.id;
+                    console.log(`Setting current contact ID to: ${contact.id} (onRefreshContact)`);
                     fetchContactData(contact, refreshData);
                   }
                 }
