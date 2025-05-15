@@ -241,7 +241,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
 
         {selectedTemplate && (
           <div className="border-t border-teams-border pt-4 mt-4">
-            <h3 className="text-sm font-medium mb-2">Selected Template</h3>
+            {/* <h3 className="text-sm font-medium mb-2">Selected Template</h3> */}
             <div className="text-sm text-teams-foreground">
               {templates.find(t => t.id === selectedTemplate)?.name}
             </div>
@@ -249,21 +249,28 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
             {/* Citations */}
             {templates.find(t => t.id === selectedTemplate)?.citations?.length > 0 && (
               <div className="mt-3">
-                <h4 className="text-xs font-medium text-teams-foreground/70 mb-1">Sources:</h4>
-                <ul className="text-xs space-y-1">
-                  {templates.find(t => t.id === selectedTemplate)?.citations?.map((citation, index) => (
-                    <li key={index} className="text-teams-accent">
+                <div className="flex items-center gap-2">
+                  <h4 className="text-xs font-medium text-teams-foreground/70">Sources:</h4>
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                    {templates.find(t => t.id === selectedTemplate)?.citations?.map((citation, index) => (
                       <a 
-                        href={`https://www.google.com/search?q=${encodeURIComponent(citation)}`} 
+                        key={index}
+                        href={citation} 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="hover:underline"
+                        className="text-xs whitespace-nowrap inline-flex items-center gap-1 text-teams-accent hover:bg-teams-accent/10 transition-colors border border-teams-accent/30 px-2 py-1 rounded-md"
+                        title="Open source in new tab"
                       >
-                        {citation}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                          <polyline points="15 3 21 3 21 9" />
+                          <line x1="10" y1="14" x2="21" y2="3" />
+                        </svg>
+                        Source {index + 1}
                       </a>
-                    </li>
-                  ))}
-                </ul>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
             
