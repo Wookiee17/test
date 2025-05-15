@@ -14,6 +14,16 @@ function generateUUID() {
   });
 }
 
+// Helper function to convert text to title case
+function toTitleCase(text: string): string {
+  if (!text) return '';
+  return text
+    .toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
 type SecondaryNavProps = {
   handleGroupClick: (groupName: string) => void;
   selectedContact: string;
@@ -330,7 +340,7 @@ export default function ContactListSimple({
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-center">
                   <h3 className={cn("text-sm font-medium truncate")}>
-                    {contact.firstName} {contact.lastName}
+                    {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
                   </h3>
                   <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
