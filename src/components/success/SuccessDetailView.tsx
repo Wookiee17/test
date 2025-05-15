@@ -348,8 +348,15 @@ export function SuccessDetailView({
             <h3 className="text-lg font-medium mb-3">Company Information</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Company Name</p>
-                <p className="text-sm">{success.companyName || 'Not specified'}</p>
+                <label className="block text-sm text-muted-foreground mb-1">Company Name</label>
+                <input
+                  type="text"
+                  className="w-full p-2 rounded-md border border-teams-divider bg-teams-secondary"
+                  placeholder="Enter company name"
+                  value={editedSuccess.companyName || ''}
+                  onChange={(e) => handleInputChange('companyName', e.target.value)}
+                  disabled={isLoading}
+                />
               </div>
               <div>
                 <label className="block text-sm text-muted-foreground mb-1">Industry</label>
