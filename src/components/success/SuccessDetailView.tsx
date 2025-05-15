@@ -10,6 +10,18 @@ import { useDropzone } from "react-dropzone";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 
+// Utility function to format date to show only the date part (YYYY-MM-DD)
+const formatDateOnly = (dateString: string | undefined): string => {
+  if (!dateString) return "Not specified";
+  try {
+    const date = new Date(dateString);
+    return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD
+  } catch (error) {
+    console.error('Error formatting date:', error);
+    return dateString;
+  }
+};
+
 interface Industry {
   code: string;
   title: string;
@@ -643,7 +655,7 @@ export function SuccessDetailView({
               </div>
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Won On</p>
-                <p className="text-sm font-medium">{success.wonOn || 'Not specified'}</p>
+                <p className="text-sm font-medium">{formatDateOnly(success.wonOn)}</p>
               </div>
             </div>
             <div>
@@ -1000,7 +1012,7 @@ export function SuccessDetailView({
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Won On</p>
-              <p className="text-sm font-medium">{success.wonOn || "Not specified"}</p>
+              <p className="text-sm font-medium">{formatDateOnly(success.wonOn)}</p>
             </div>
           </div>
           <div>

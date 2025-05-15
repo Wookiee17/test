@@ -5,6 +5,14 @@ interface ContactHeaderProps {
   onToggleDetails?: () => void;
 }
 
+// Utility function to convert text to title case
+const toTitleCase = (text: string): string => {
+  return text
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+};
+
 export default function ContactHeader({
   title,
   onToggleDetails,
@@ -17,7 +25,7 @@ export default function ContactHeader({
             <User className="w-4 h-4 text-white" />
           </div>
           <div className="flex items-center gap-2">
-            <h2 className="font-semibold">{title}</h2>
+            <h2 className="font-semibold">{toTitleCase(title)}</h2>
           </div>
         </div>
       </div>
