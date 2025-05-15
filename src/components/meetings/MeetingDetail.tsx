@@ -469,30 +469,30 @@ export function MeetingDetail({
               });
             } else {
               console.error('Meeting summary API returned success=false or no data');
-              toast({
-                title: "Error generating summary",
-                description: "Could not generate meeting summary. Please try again.",
-                variant: "destructive",
-                duration: 3000
-              });
+              // toast({
+              //   title: "Error generating summary",
+              //   description: "Could not generate meeting summary. Please try again.",
+              //   variant: "destructive",
+              //   duration: 3000
+              // });
             }
           } else {
             console.error('Failed to fetch meeting summary:', summaryResponse.statusText);
-            toast({
-              title: "Error generating summary",
-              description: "Failed to fetch meeting summary. Please try again.",
-              variant: "destructive",
-              duration: 3000
-            });
+            // toast({
+            //   title: "Error generating summary",
+            //   description: "Failed to fetch meeting summary. Please try again.",
+            //   variant: "destructive",
+            //   duration: 3000
+            // });
           }
         } catch (error) {
           console.error('Error fetching meeting summary:', error);
-          toast({
-            title: "Error generating summary",
-            description: "An unexpected error occurred. Please try again.",
-            variant: "destructive",
-            duration: 3000
-          });
+          // toast({
+          //   title: "Error generating summary",
+          //   description: "An unexpected error occurred. Please try again.",
+          //   variant: "destructive",
+          //   duration: 3000
+          // });
         } finally {
           setSummaryLoading(false);
         }
@@ -1296,8 +1296,8 @@ export function MeetingDetail({
                   )}
                 </div>
 
-                {/* Meeting Summary Card */}
-                {meetingSummaryData ? (
+                {/* Meeting Summary Card - only show for upcoming meetings */}
+                {meetingSummaryData && meeting && new Date(meeting.starttime) > new Date() ? (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <h2 className="text-sm font-semibold mb-4">Meeting Summary</h2>
                     

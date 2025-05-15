@@ -1,11 +1,14 @@
-import { useState, useEffect } from "react";
-import { ChevronLeft, Pencil, Loader2, Save, Users, X, Plus, Tag as TagIcon } from "lucide-react";
+import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
+import { ChevronLeft, Pencil, Loader2, Save, Users, X, Plus, Tag as TagIcon, Upload, FileText, Download } from "lucide-react";
 import { trackEvent } from "@/utils/analytics";
 import { cn, API_ENDPOINTS, GoLang_API_BASE_URL, API_BASE_URL } from "@/lib/utils";
 import { SuccessModel, Tag } from "./SuccessList";
 import { AddSuccessForm } from "./AddSuccessForm";
 import { RichTextEditor } from "../common/RichTextEditor";
 import { Button } from "@/components/ui/button";
+import { useDropzone } from "react-dropzone";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useToast } from "@/hooks/use-toast";
 
 interface Industry {
   code: string;
@@ -26,6 +29,24 @@ interface SuccessDetailViewProps {
   isLoading?: boolean;
 }
 
+interface Document {
+  id: string;
+  name: string;
+  url: string;
+  uploadDate: string;
+  fileType: string;
+}
+
+// Interface for document API response
+interface DocumentResponse {
+  document_id: string;
+  filename: string;
+  gcs_path: string;
+  is_uploaded: boolean;
+  is_processed: boolean;
+  created_at: string;
+}
+
 export function SuccessDetailView({
   success,
   onBack,
@@ -34,6 +55,7 @@ export function SuccessDetailView({
   isEditing,
   isLoading = false,
 }: SuccessDetailViewProps) {
+  const { toast } = useToast();
   const [industries, setIndustries] = useState<Industry[]>([]);
   const [tagTypes, setTagTypes] = useState<TagType[]>([]);
   const [editedSuccess, setEditedSuccess] = useState<Partial<SuccessModel>>({});
@@ -42,25 +64,66 @@ export function SuccessDetailView({
   const [isSaving, setIsSaving] = useState(false);
   const [newTag, setNewTag] = useState({ name: '', type: '' });
   const [tags, setTags] = useState<Tag[]>([]);
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDownloading, setIsDownloading] = useState<string | null>(null);
+  const [dragActive, setDragActive] = useState(false);
+  const [documentUrl, setDocumentUrl] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Fetch data when in edit mode
-  useEffect(() => {
-    if (isEditing) {
-      fetchIndustries();
-      fetchTagTypes();
-      // Initialize edited success with current values
-      if (success) {
-        setEditedSuccess({
-          ...success,
-        });
-        // Initialize tags
-        setTags(success.tags || []);
+  // Fetch documents related to this success story
+  const fetchDocuments = useCallback(async () => {
+    if (!success) return;
+
+    try {
+      // Get the required IDs
+      const orgID = localStorage.getItem('orgId') || '';
+      const successID = success.id || '';
+
+      // Use the new API endpoint for listing documents
+      const response = await fetch(`https://412829ae.1pageplus.com/documents/list/success/${orgID}/${successID}`, {
+        method: 'GET',
+        headers: {
+          'accept': 'application/json',
+          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+        }
+      });
+
+      if (!response.ok) {
+        console.error(`Failed to fetch documents: ${response.status}`);
+        return;
       }
+
+      const data = await response.json();
+
+      // Get documents from the response
+      const documentArray = data.documents || [];
+
+      if (documentArray.length > 0) {
+        setDocuments(documentArray.map((doc: DocumentResponse) => ({
+          id: doc.document_id || '',
+          name: doc.filename || 'Unnamed Document',
+          url: doc.gcs_path || '',
+          uploadDate: doc.created_at || new Date().toISOString(),
+          fileType: doc.filename ? doc.filename.split('.').pop() || 'unknown' : 'unknown'
+        })));
+
+        // Track document list fetched
+        trackEvent('success_documents_fetched', {
+          success_id: successID,
+          document_count: documentArray.length
+        });
+      } else {
+        setDocuments([]);
+      }
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+      setDocuments([]);
     }
-  }, [isEditing, success]);
-  
+  }, [success]);
+
   // Fetch tag types from API
-  const fetchTagTypes = async () => {
+  const fetchTagTypes = useCallback(async () => {
     setIsLoadingTagTypes(true);
     try {
       const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.GET_TAG_TYPES}`, {
@@ -77,7 +140,7 @@ export function SuccessDetailView({
 
       const data = await response.json();
       console.log('Tag types API response:', data);
-      
+
       // Check different possible response structures
       if (data && Array.isArray(data)) {
         // Direct array response
@@ -129,40 +192,40 @@ export function SuccessDetailView({
     } finally {
       setIsLoadingTagTypes(false);
     }
-  };
-  
+  }, []);
+
   // Handle adding a new tag
   const handleAddTag = () => {
     if (newTag.name.trim() && newTag.type) {
       // Find the selected tag type to get its name
       const selectedTagType = tagTypes.find(tagType => tagType.id === newTag.type);
-      
+
       const newTagItem: Tag = {
         id: `tag-${Date.now()}`,
         name: newTag.name.trim(),
         type: selectedTagType?.name || newTag.type,
         tagTypeId: newTag.type // Store the tagTypeId for the API call
       };
-      
+
       const updatedTags = [...tags, newTagItem];
       setTags(updatedTags);
-      
+
       // Update editedSuccess with the new tags
       setEditedSuccess(prev => ({
         ...prev,
         tags: updatedTags
       }));
-      
+
       // Reset the new tag form
       setNewTag({ name: '', type: '' });
     }
   };
-  
+
   // Handle removing a tag
   const handleRemoveTag = (tagId: string) => {
     const updatedTags = tags.filter(tag => tag.id !== tagId);
     setTags(updatedTags);
-    
+
     // Update editedSuccess with the updated tags
     setEditedSuccess(prev => ({
       ...prev,
@@ -170,7 +233,7 @@ export function SuccessDetailView({
     }));
   };
 
-  const fetchIndustries = async () => {
+  const fetchIndustries = useCallback(async () => {
     setIsLoadingIndustries(true);
     try {
       const response = await fetch(`${GoLang_API_BASE_URL}/${API_ENDPOINTS.GET_INDUSTRY_LIST}`, {
@@ -194,7 +257,7 @@ export function SuccessDetailView({
     } finally {
       setIsLoadingIndustries(false);
     }
-  };
+  }, []);
 
   const handleInputChange = (field: keyof SuccessModel, value: string) => {
     setEditedSuccess(prev => ({
@@ -224,7 +287,7 @@ export function SuccessDetailView({
               tag.tagTypeId = matchingTagType.id;
             }
           }
-          
+
           return {
             Tag: tag.id,
             TagTypeId: tag.tagTypeId, // Use the tagTypeId from the API response
@@ -240,7 +303,8 @@ export function SuccessDetailView({
           IndustryId: editedSuccess.IndustryId || success.IndustryId || "",
           WhatWasBuilt: editedSuccess.whatWasBuilt || success.whatWasBuilt || "",
           WhatWasAchived: editedSuccess.whatWasAchieved || success.whatWasAchieved || "",
-          TagIds: formattedTags
+          TagIds: formattedTags,
+          DocumentUrl: documentUrl || ""
         };
 
         // Make the API call
@@ -265,12 +329,13 @@ export function SuccessDetailView({
           whatWasBuilt: editedSuccess.whatWasBuilt || success.whatWasBuilt,
           whatWasAchieved: editedSuccess.whatWasAchieved || success.whatWasAchieved,
           tags: tags,
+          documentUrl: documentUrl || success.documentUrl,
           updatedAt: new Date().toISOString()
         };
 
         // Call the onUpdate callback with the updated success
         onUpdate(updatedSuccess);
-        
+
         console.log('Success updated successfully');
       } catch (error) {
         console.error('Error updating success:', error);
@@ -280,6 +345,250 @@ export function SuccessDetailView({
       }
     }
   };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragActive(true);
+  };
+
+  const handleDragLeave = () => {
+    setDragActive(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleFileUpload(e.dataTransfer.files);
+    }
+  };
+
+  const handleFileUpload = (files: FileList) => {
+    if (files.length > 0 && success) {
+      setIsUploading(true);
+      const file = files[0];
+      const formData = new FormData();
+      formData.append('file', file);
+
+      // Get the required IDs
+      const orgID = localStorage.getItem('orgId') || '';
+      const successID = success.id || '';
+
+      // Use the new API endpoint
+      fetch(`https://412829ae.1pageplus.com/documents/upload/success/${orgID}/${successID}`, {
+        method: 'POST',
+        headers: {
+          'accept': 'application/json',
+          'authToken': localStorage.getItem('authToken') || ''
+        },
+        body: formData
+      })
+      .then(response => response.json())
+      .then(data => {
+        // Check if the response has the expected structure
+        if (data && data.document_id) {
+          const newDocument: Document = {
+            id: data.document_id,
+            name: data.filename || file.name,
+            url: data.gcs_path || '',
+            uploadDate: data.created_at || new Date().toISOString(),
+            fileType: data.filename ? data.filename.split('.').pop() : file.type
+          };
+          setDocuments(prev => [...prev, newDocument]);
+          setDocumentUrl(data.gcs_path || '');
+
+          // Refresh the document list to ensure we have the latest data
+          fetchDocuments();
+
+          // Show success toast
+          toast({
+            title: "Upload successful",
+            description: `${file.name} has been uploaded.`,
+            variant: "default",
+            duration: 3000
+          });
+        }
+
+        // Track successful upload
+        trackEvent('success_document_uploaded', {
+          success_id: successID,
+          file_name: file.name,
+          file_type: file.type,
+          file_size: file.size
+        });
+      })
+      .catch(error => {
+        console.error('Error uploading document:', error);
+
+        // Show error toast
+        toast({
+          title: "Upload failed",
+          description: "There was a problem uploading the document. Please try again.",
+          variant: "destructive",
+          duration: 5000
+        });
+      })
+      .finally(() => setIsUploading(false));
+    }
+  };
+
+
+  // Function to download a document
+  const handleDownloadDocument = useCallback(async (documentId: string, fileName: string) => {
+    if (!documentId) return;
+
+    setIsDownloading(documentId);
+    try {
+      // Call the download API
+      const response = await fetch(`https://412829ae.1pageplus.com/documents/download/document/${documentId}`, {
+        method: 'GET',
+        headers: {
+          'accept': 'application/json',
+          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to download document: ${response.status}`);
+      }
+
+      // Get the blob from the response
+      const blob = await response.blob();
+
+      // Create a URL for the blob
+      const url = window.URL.createObjectURL(blob);
+
+      // Create a temporary link element
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName || 'document';
+      document.body.appendChild(a);
+
+      // Click the link to trigger the download
+      a.click();
+
+      // Clean up
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      // Track successful download
+      trackEvent('success_document_downloaded', {
+        document_id: documentId,
+        file_name: fileName
+      });
+
+      // Show success toast
+      toast({
+        title: "Download successful",
+        description: `${fileName} has been downloaded.`,
+        variant: "default",
+        duration: 3000
+      });
+    } catch (error) {
+      console.error('Error downloading document:', error);
+
+      // Show error toast
+      toast({
+        title: "Download failed",
+        description: "There was a problem downloading the document. Please try again.",
+        variant: "destructive",
+        duration: 5000
+      });
+    } finally {
+      setIsDownloading(null);
+    }
+  }, [toast]);
+
+  const handleRemoveDocument = useCallback(async (documentId: string) => {
+    if (!success) return;
+
+    // Show loading state
+    setIsUploading(true);
+
+    try {
+      // Get the success ID
+      const successID = success.id;
+
+      // Call the delete document API with document ID in the URL
+      const response = await fetch(`https://412829ae.1pageplus.com/documents/delete/document/${documentId}`, {
+        method: 'DELETE',
+        headers: {
+          'accept': 'application/json',
+          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to delete document: ${response.status}`);
+      }
+
+      // Update the UI by removing the document from the list
+      const updatedDocuments = documents.filter(doc => doc.id !== documentId);
+      setDocuments(updatedDocuments);
+
+      // Clear the document URL if it was the selected document
+      const deletedDoc = documents.find(doc => doc.id === documentId);
+      if (deletedDoc && deletedDoc.url === documentUrl) {
+        setDocumentUrl('');
+      }
+
+      // Track successful deletion
+      trackEvent('success_document_deleted', {
+        success_id: successID,
+        document_id: documentId
+      });
+
+      // Refresh the document list to ensure we have the latest data
+      fetchDocuments();
+
+      // Show success toast
+      toast({
+        title: "Document deleted",
+        description: "The document has been successfully deleted.",
+        variant: "default",
+        duration: 3000
+      });
+    } catch (error) {
+      console.error('Error deleting document:', error);
+
+      // Show error toast
+      toast({
+        title: "Deletion failed",
+        description: "There was a problem deleting the document. Please try again.",
+        variant: "destructive",
+        duration: 5000
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  }, [success, documents, documentUrl, fetchDocuments, toast]);
+
+  // Fetch data when component loads or edit mode changes
+  useEffect(() => {
+    // Always fetch documents regardless of edit mode
+    if (success) {
+      fetchDocuments();
+    }
+
+    // Fetch additional data only in edit mode
+    if (isEditing && success) {
+      fetchIndustries();
+      fetchTagTypes();
+
+      // Initialize edited success with current values
+      setEditedSuccess({
+        ...success,
+      });
+
+      // Initialize tags
+      setTags(success.tags || []);
+
+      // Initialize document URL if available
+      if (success.documentUrl) {
+        setDocumentUrl(success.documentUrl);
+      }
+    }
+  }, [isEditing, success, fetchDocuments, fetchIndustries, fetchTagTypes]);
 
   if (!success) {
     return (
@@ -295,7 +604,7 @@ export function SuccessDetailView({
       </div>
     );
   }
-  
+
   if (isEditing) {
     return (
       <div className="flex-1 bg-teams-secondary overflow-hidden flex flex-col">
@@ -322,7 +631,7 @@ export function SuccessDetailView({
             </Button>
           </div>
         </div>
-        
+
         <div className="flex-1 overflow-y-auto p-6">
           {/* Deal info */}
           <div className="bg-teams p-4 rounded-md mb-6">
@@ -411,13 +720,13 @@ export function SuccessDetailView({
               <TagIcon className="w-5 h-5 text-primary" />
               <h3 className="text-lg font-medium">Tags</h3>
             </div>
-            
+
             {/* Tag list */}
             <div className="flex flex-wrap gap-2 mb-4">
               {tags.length > 0 ? (
                 tags.map(tag => (
-                  <div 
-                    key={tag.id} 
+                  <div
+                    key={tag.id}
                     className="flex items-center gap-1 px-2 py-1 bg-teams-secondary rounded-md"
                   >
                     <span className="text-xs font-medium">{tag.name}</span>
@@ -435,7 +744,7 @@ export function SuccessDetailView({
                 <p className="text-sm text-muted-foreground">No tags added yet</p>
               )}
             </div>
-            
+
             {/* Add new tag form */}
             <div className="flex flex-col sm:flex-row gap-2 items-end">
               <div className="flex-1">
@@ -487,7 +796,141 @@ export function SuccessDetailView({
               </button>
             </div>
           </div>
-          
+
+          {/* Document upload section */}
+          <div className="bg-teams p-4 rounded-md mb-6">
+            <h3 className="text-lg font-medium mb-4">Attachments</h3>
+            <div className="space-y-4">
+              <div
+                className={cn(
+                  "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer teams-transition",
+                  dragActive ? "border-primary bg-primary/5" : "border-teams-border hover:border-primary"
+                )}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  className="hidden"
+                  onChange={(e) => e.target.files && handleFileUpload(e.target.files)}
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.json"
+                />
+                <Upload className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-base text-muted-foreground">
+                  {dragActive ? "Drop the file here" : "Drag and drop a file here, or click to select"}
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Supported formats: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, CSV, JSON
+                </p>
+                {isUploading && (
+                  <div className="mt-4 flex items-center justify-center">
+                    <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                    <span className="text-sm">Uploading...</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Display existing attachments */}
+              {documents.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  <h4 className="text-sm font-medium">Uploaded Attachments</h4>
+                  {documents.map((doc) => (
+                    <div key={doc.id} className="flex items-center justify-between p-3 bg-teams-secondary rounded-md">
+                      <div className="flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-primary" />
+                        <span className="text-sm truncate max-w-[200px]">{doc.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                onClick={() => handleDownloadDocument(doc.id, doc.name)}
+                                className="p-1 rounded-md hover:bg-teams-input teams-transition"
+                                disabled={isDownloading === doc.id}
+                              >
+                                {isDownloading === doc.id ? (
+                                  <Loader2 className="w-4 h-4 text-teams-accent animate-spin" />
+                                ) : (
+                                  <Download className="w-4 h-4 text-teams-accent" />
+                                )}
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Download</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+
+{/* Share button removed as requested */}
+
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                onClick={() => {
+                                  if (window.confirm(`Are you sure you want to delete the document "${doc.name}"?`)) {
+                                    handleRemoveDocument(doc.id);
+                                  }
+                                }}
+                                className="p-1 rounded-md hover:bg-teams-input teams-transition"
+                              >
+                                <X className="w-4 h-4 text-destructive" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Delete</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {success?.documentUrl && (
+                <div className="mt-4">
+                  <h4 className="text-sm font-medium mb-2">Current Document</h4>
+                  <div className="flex items-center justify-between p-3 bg-teams-secondary rounded-md">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-primary" />
+                      <span className="text-sm truncate max-w-[300px]">{success.documentUrl}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <a
+                              href={success.documentUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-1 rounded-md hover:bg-teams-input teams-transition"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                window.open(success.documentUrl, '_blank');
+                              }}
+                            >
+                              <Download className="w-4 h-4 text-teams-accent" />
+                            </a>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Download</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+
+{/* Share button removed as requested */}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* What was built and achieved */}
           <div className="bg-teams p-4 rounded-md mb-6">
             <h3 className="text-lg font-medium mb-4">Success Details</h3>
@@ -602,7 +1045,7 @@ export function SuccessDetailView({
             </div>
           </div>
         )}
-        
+
         {/* Tags */}
         {success.tags && success.tags.length > 0 && (
           <div className="bg-teams p-4 rounded-md mb-6">
@@ -612,8 +1055,8 @@ export function SuccessDetailView({
             </div>
             <div className="flex flex-wrap gap-2">
               {success.tags.map(tag => (
-                <div 
-                  key={tag.id} 
+                <div
+                  key={tag.id}
                   className="flex items-center gap-1 px-2 py-1 bg-teams-secondary rounded-md"
                 >
                   <span className="text-xs font-medium">{tag.name}</span>
@@ -624,14 +1067,95 @@ export function SuccessDetailView({
           </div>
         )}
 
+        {/* Documents section */}
+        {(documents.length > 0 || success.documentUrl) && (
+          <div className="bg-teams p-4 rounded-md mb-6">
+            <div className="flex items-center gap-2 mb-3">
+              <FileText className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-medium">Attachments</h3>
+            </div>
+            <div className="space-y-3">
+              {documents.length > 0 && (
+                <div className="space-y-2">
+                  {documents.map((doc) => (
+                    <div key={doc.id} className="flex items-center justify-between p-3 bg-teams-secondary rounded-md">
+                      <div className="flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-primary" />
+                        <span className="text-sm truncate max-w-[300px]">{doc.name}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                onClick={() => handleDownloadDocument(doc.id, doc.name)}
+                                className="p-1 rounded-md hover:bg-teams-input teams-transition"
+                                disabled={isDownloading === doc.id}
+                              >
+                                {isDownloading === doc.id ? (
+                                  <Loader2 className="w-4 h-4 text-teams-accent animate-spin" />
+                                ) : (
+                                  <Download className="w-4 h-4 text-teams-accent" />
+                                )}
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Download</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+
+{/* Share button removed as requested */}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {success.documentUrl && (
+                <div className="flex items-center justify-between p-3 bg-teams-secondary rounded-md">
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-primary" />
+                    <span className="text-sm truncate max-w-[300px]">{success.documentUrl}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <a
+                            href={success.documentUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1 rounded-md hover:bg-teams-input teams-transition"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              window.open(success.documentUrl, '_blank');
+                            }}
+                          >
+                            <Download className="w-4 h-4 text-teams-accent" />
+                          </a>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Download</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+
+{/* Share button removed as requested */}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* What was built and achieved */}
-        <div className="bg-teams p-4 rounded-md">
+        <div className="bg-teams p-4 rounded-md mb-6">
           <h3 className="text-lg font-medium mb-4">Success Details</h3>
           <div className="space-y-6">
             <div className="space-y-2">
               <p className="text-sm font-medium">What was built?</p>
               <div className="bg-teams-secondary p-3 rounded-md">
-                <div className="text-sm text-muted-foreground" 
+                <div className="text-sm text-muted-foreground"
                   dangerouslySetInnerHTML={{ __html: success.whatWasBuilt || "Not specified" }} />
               </div>
             </div>

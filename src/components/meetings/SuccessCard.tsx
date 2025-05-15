@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
-import { Search, Loader2, Tag as TagIcon, X, Building, Calendar, CheckCircle } from "lucide-react";
+import { Search, Loader2, Tag as TagIcon, X, Building, Calendar, CheckCircle, FileText, ExternalLink, Download } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SuccessModel, Tag } from "../success/SuccessList";
+import { useToast } from "@/hooks/use-toast";
 
 interface SuccessTag {
   id: string;
@@ -34,11 +36,30 @@ interface SuccessEntry {
   successTags: SuccessTag[];
 }
 
+interface Document {
+  id: string;
+  name: string;
+  url: string;
+  uploadDate: string;
+  fileType: string;
+}
+
+// Interface for document API response
+interface DocumentResponse {
+  document_id: string;
+  filename: string;
+  gcs_path: string;
+  is_uploaded: boolean;
+  is_processed: boolean;
+  created_at: string;
+}
+
 interface SuccessCardProps {
   className?: string;
 }
 
 export function SuccessCard({ className }: SuccessCardProps) {
+  const { toast } = useToast();
   const [successEntries, setSuccessEntries] = useState<SuccessModel[]>([]);
   const [filteredEntries, setFilteredEntries] = useState<SuccessModel[]>([]);
   const [searchValue, setSearchValue] = useState("");
@@ -46,11 +67,24 @@ export function SuccessCard({ className }: SuccessCardProps) {
   const [error, setError] = useState<string | null>(null);
   const [selectedSuccess, setSelectedSuccess] = useState<SuccessModel | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [isLoadingDocuments, setIsLoadingDocuments] = useState(false);
+  const [isDownloading, setIsDownloading] = useState<string | null>(null);
 
   // Fetch success entries
   useEffect(() => {
     fetchSuccessEntries();
   }, []);
+
+  // Fetch documents when a success is selected
+  useEffect(() => {
+    if (selectedSuccess && isDialogOpen) {
+      fetchSuccessDocuments(selectedSuccess.id);
+    } else {
+      // Clear documents when dialog is closed
+      setDocuments([]);
+    }
+  }, [selectedSuccess, isDialogOpen]);
 
   // Filter entries when search value changes
   useEffect(() => {
@@ -67,8 +101,8 @@ export function SuccessCard({ className }: SuccessCardProps) {
           (entry.whatWasAchieved || "").toLowerCase().includes(lowerCaseSearch) ||
           (entry.IndustryId || "").toLowerCase().includes(lowerCaseSearch) ||
           // Search in tags
-          entry.tags?.some(tag => 
-            tag.name.toLowerCase().includes(lowerCaseSearch) || 
+          entry.tags?.some(tag =>
+            tag.name.toLowerCase().includes(lowerCaseSearch) ||
             tag.type.toLowerCase().includes(lowerCaseSearch)
           )
         );
@@ -76,6 +110,113 @@ export function SuccessCard({ className }: SuccessCardProps) {
       setFilteredEntries(filtered);
     }
   }, [searchValue, successEntries]);
+
+  // Function to download a document
+  const handleDownloadDocument = async (documentId: string, fileName: string) => {
+    if (!documentId) return;
+
+    setIsDownloading(documentId);
+    try {
+      // Call the download API
+      const response = await fetch(`https://412829ae.1pageplus.com/documents/download/document/${documentId}`, {
+        method: 'GET',
+        headers: {
+          'accept': 'application/json',
+          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to download document: ${response.status}`);
+      }
+
+      // Get the blob from the response
+      const blob = await response.blob();
+
+      // Create a URL for the blob
+      const url = window.URL.createObjectURL(blob);
+
+      // Create a temporary link element
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName || 'document';
+      document.body.appendChild(a);
+
+      // Click the link to trigger the download
+      a.click();
+
+      // Clean up
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      // Show success toast
+      toast({
+        title: "Download successful",
+        description: `${fileName} has been downloaded.`,
+        variant: "default",
+        duration: 3000
+      });
+    } catch (error) {
+      console.error('Error downloading document:', error);
+
+      // Show error toast
+      toast({
+        title: "Download failed",
+        description: "There was a problem downloading the document. Please try again.",
+        variant: "destructive",
+        duration: 5000
+      });
+    } finally {
+      setIsDownloading(null);
+    }
+  };
+
+  // Fetch documents for a specific success story
+  const fetchSuccessDocuments = async (successId: string) => {
+    if (!successId) return;
+
+    setIsLoadingDocuments(true);
+    try {
+      // Get the required IDs
+      const orgID = localStorage.getItem('orgId') || '';
+
+      // Use the API endpoint for listing documents
+      const response = await fetch(`https://412829ae.1pageplus.com/documents/list/success/${orgID}/${successId}`, {
+        method: 'GET',
+        headers: {
+          'accept': 'application/json',
+          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+        }
+      });
+
+      if (!response.ok) {
+        console.error(`Failed to fetch documents: ${response.status}`);
+        return;
+      }
+
+      const data = await response.json();
+
+      // Get documents from the response
+      const documentArray = data.documents || [];
+
+      if (documentArray.length > 0) {
+        setDocuments(documentArray.map((doc: DocumentResponse) => ({
+          id: doc.document_id || '',
+          name: doc.filename || 'Unnamed Document',
+          url: doc.gcs_path || '',
+          uploadDate: doc.created_at || new Date().toISOString(),
+          fileType: doc.filename ? doc.filename.split('.').pop() || 'unknown' : 'unknown'
+        })));
+      } else {
+        setDocuments([]);
+      }
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+      setDocuments([]);
+    } finally {
+      setIsLoadingDocuments(false);
+    }
+  };
 
   const fetchSuccessEntries = async () => {
     setIsLoading(true);
@@ -95,7 +236,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
       }
 
       const data = await response.json();
-      
+
       if (!data.success) {
         throw new Error(data.message || 'Failed to fetch success entries');
       }
@@ -107,7 +248,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
           // Generate random colors if not provided
           const defaultFColor = tag.tagType?.fColor || '#ffffff';
           const defaultBColor = tag.tagType?.bColor || '#6264A7';
-          
+
           return {
             id: tag.tag || tag.id,
             name: tag.tag || tag.id,
@@ -117,7 +258,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
             bColor: defaultBColor
           };
         }) || [];
-        
+
         // Create the success model
         return {
           id: entry.id,
@@ -211,13 +352,13 @@ export function SuccessCard({ className }: SuccessCardProps) {
                     {success.description}
                   </p>
                 )}
-                
+
                 {/* Display tags */}
                 {success.tags && success.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-2">
                     {success.tags.slice(0, 3).map(tag => (
-                      <span 
-                        key={tag.id} 
+                      <span
+                        key={tag.id}
                         className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs"
                         style={{
                           backgroundColor: tag.bColor || '#6264A7',
@@ -249,7 +390,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
               {selectedSuccess?.name}
             </DialogTitle>
           </DialogHeader>
-          
+
           {selectedSuccess && (
             <div className="space-y-4 mt-2">
               {/* Company and Industry */}
@@ -269,24 +410,28 @@ export function SuccessCard({ className }: SuccessCardProps) {
                   </div>
                 </div>
               </div>
-              
-              {/* Won Date */}
+
+              {/* Won Date - showing date only, no time */}
               <div className="flex items-start gap-2">
                 <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
                 <div>
                   <p className="text-sm font-medium">Won On</p>
-                  <p className="text-sm text-muted-foreground">{selectedSuccess.wonOn || 'Not specified'}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedSuccess.wonOn
+                      ? new Date(selectedSuccess.wonOn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+                      : 'Not specified'}
+                  </p>
                 </div>
               </div>
-              
+
               {/* Tags */}
               {selectedSuccess.tags && selectedSuccess.tags.length > 0 && (
                 <div className="mt-4">
                   {/* <p className="text-sm font-medium mb-2">Tags</p> */}
                   <div className="flex flex-wrap gap-2">
                     {selectedSuccess.tags.map(tag => (
-                      <span 
-                        key={tag.id} 
+                      <span
+                        key={tag.id}
                         className="inline-flex items-center px-2 py-1 rounded-sm text-xs"
                         style={{
                           backgroundColor: tag.bColor || '#6264A7',
@@ -299,7 +444,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
                   </div>
                 </div>
               )}
-              
+
               {/* Description */}
               {selectedSuccess.description && (
                 <div className="mt-4">
@@ -307,7 +452,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
                   <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedSuccess.description}</p>
                 </div>
               )}
-              
+
               {/* What was built */}
               {selectedSuccess.whatWasBuilt && (
                 <div className="mt-4">
@@ -321,7 +466,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
                   </div>
                 </div>
               )}
-              
+
               {/* What was achieved */}
               {selectedSuccess.whatWasAchieved && (
                 <div className="mt-4">
@@ -335,7 +480,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
                   </div>
                 </div>
               )}
-              
+
               {/* Contact Names */}
               {selectedSuccess.contactNames && (
                 <div className="mt-4">
@@ -343,6 +488,70 @@ export function SuccessCard({ className }: SuccessCardProps) {
                   <p className="text-sm text-muted-foreground">{selectedSuccess.contactNames}</p>
                 </div>
               )}
+
+              {/* Documents section */}
+              {isLoadingDocuments ? (
+                <div className="mt-4 flex justify-center">
+                  <Loader2 className="w-5 h-5 animate-spin text-teams-icon-DEFAULT" />
+                </div>
+              ) : documents.length > 0 ? (
+                <div className="mt-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
+                    <p className="text-sm font-medium">Documents</p>
+                  </div>
+                  <div className="space-y-2">
+                    {documents.map((doc) => (
+                      <div key={doc.id} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
+                          <span className="text-sm truncate max-w-[300px]">{doc.name}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  onClick={() => handleDownloadDocument(doc.id, doc.name)}
+                                  className="p-1 rounded-md hover:bg-teams-input teams-transition"
+                                  disabled={isDownloading === doc.id}
+                                >
+                                  {isDownloading === doc.id ? (
+                                    <Loader2 className="w-4 h-4 text-teams-accent animate-spin" />
+                                  ) : (
+                                    <Download className="w-4 h-4 text-teams-accent" />
+                                  )}
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Download</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <a
+                                  href={doc.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-1 rounded-md hover:bg-teams-input teams-transition"
+                                >
+                                  <ExternalLink className="w-4 h-4 text-teams-accent" />
+                                </a>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Open in new tab</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
           )}
         </DialogContent>
