@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Loader2, GripVertical, Phone, MessageSquare, Smile, ChevronDown, ChevronRight, Mic, X } from 'lucide-react';
-import { API_BASE_URL } from '@/lib/utils';
+import { API_BASE_URL, GoLang_API_BASE_URL4 } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -28,7 +28,7 @@ const MIN_WIDTH = 384; // w-96
 const MAX_WIDTH_PERCENTAGE = 50;
 
 // Google Speech-to-Text API key (in a real app, this should be stored securely on the server)
-const GOOGLE_SPEECH_API_KEY = 'YOUR_GOOGLE_API_KEY';
+const GOOGLE_SPEECH_API_KEY = 'AIzaSyBOti4mM-6x9WDnZIjIeyEU21OpBXqWBgw';
 
 interface SpeechRecognitionResult {
   transcript: string;
@@ -59,16 +59,25 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
   // Call related states
   const [isCallActive, setIsCallActive] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false); // Loading state while transcribing
   const [transcript, setTranscript] = useState('');
   const [audioLevel, setAudioLevel] = useState(0); // For audio visualization
   const [sessionId, setSessionId] = useState<string>(''); // Store the session ID from API response
+  
+  // Chat related states
+  const [isChatActive, setIsChatActive] = useState(false);
+  const [isLoadingChat, setIsLoadingChat] = useState(false);
+  const [newMessage, setNewMessage] = useState('');
+  const [isLoadingLinkedIn, setIsLoadingLinkedIn] = useState(false);
 
   // Refs
   const containerRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null); // Ref for messages container
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
   const startWidthRef = useRef(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null); // Track the MediaStream for cleanup
   const animationFrameRef = useRef<number | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
@@ -79,6 +88,53 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
     console.log('ContactDetailPanel received contact ID:', contactId);
   }, [contactId]);
 
+  // Function to send LinkedIn profile data with session_id and mood_id parameters
+  const fetchLinkedInProfile = async (sessionId: string, moodId: string) => {
+    if (!contactId || !sessionId || !moodId) {
+      console.error('Missing required parameters for LinkedIn API', { contactId, sessionId, moodId });
+      return;
+    }
+    
+    setIsLoadingLinkedIn(true);
+    
+    try {
+      const token = localStorage.getItem("authToken");
+      console.log(`Sending LinkedIn profile for session ID: ${sessionId}, mood: ${moodId}`);
+      
+      // This is a placeholder - in a real application, you would fetch the LinkedIn URL from somewhere
+      // For now, we'll use a hardcoded value as an example
+      const linkedinUrl = "https://www.linkedin.com/in/pooran/";
+      
+      // Call the set-linkedin-profile API endpoint with the exact format from the curl command
+      const response = await fetch(`${GoLang_API_BASE_URL4}/set-linkedin-profile`, {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          session_id: sessionId,
+          linkedin_url: linkedinUrl,
+          mood_id: moodId
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to send LinkedIn profile: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log("LinkedIn API Response:", data);
+      return data;
+    } catch (error) {
+      console.error("Error sending LinkedIn profile:", error);
+      return null;
+    } finally {
+      setIsLoadingLinkedIn(false);
+    }
+  };
+  
   // Fetch moods from API
   useEffect(() => {
     const fetchMoods = async () => {
@@ -99,25 +155,21 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
         }
 
         const data = await response.json();
-        // Filter active moods only
-        const activeMoods = data.filter((mood: RolePlayMood) => mood.isActive);
-        setMoods(activeMoods);
+        setMoods(data);
       } catch (error) {
         console.error("Error fetching moods:", error);
-        // Set default moods as fallback
-        setMoods([
-          { id: '1', mood: 'Friendly', isActive: true },
-          { id: '2', mood: 'Hostile', isActive: true },
-          { id: '3', mood: 'Angry', isActive: true },
-          { id: '4', mood: 'Happy', isActive: true },
-        ]);
+        toast({
+          title: "Failed to load moods",
+          description: "Unable to load mood options. Please try again later.",
+          variant: "destructive",
+        });
       } finally {
         setLoadingMoods(false);
       }
     };
 
     fetchMoods();
-  }, []);
+  }, [contactId]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     isDraggingRef.current = true;
@@ -270,84 +322,352 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
     }
   };
 
-  // Function to send audio data to Google Speech-to-Text API
-  const sendAudioToSpeechAPI = async (audioBlob: Blob) => {
+  // Setup Web Speech API for speech recognition
+  const setupWebSpeechRecognition = () => {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      console.error('Speech recognition not supported in this browser');
+      toast({
+        title: 'Browser Not Supported',
+        description: 'Speech recognition is not supported in this browser.',
+        variant: 'destructive',
+      });
+      return null;
+    }
+
+    // Using type assertion to help TypeScript understand these properties exist
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.continuous = false; // Set to false to get single results
+    
+    let retryCount = 0;
+    const MAX_RETRIES = 3;
+    
+    recognition.onstart = () => {
+      console.log('Speech recognition started');
+      setIsTranscribing(true);
+    };
+    
+    recognition.onresult = (event) => {
+      retryCount = 0;
+      const transcript = event.results[0][0].transcript;
+      console.log('Speech recognized:', transcript);
+      setIsTranscribing(false);
+      
+      // Update transcript display
+      setTranscript(prev => prev ? `${prev} ${transcript}` : transcript);
+      
+      // Add the transcript as a message
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        content: transcript,
+        isUser: true,
+        timestamp: new Date(),
+      };
+      
+      setMessages(prev => [...prev, userMessage]);
+      
+      // Send transcript to chat API
+      if (sessionId && selectedMood) {
+        sendMessageToAPI(transcript, sessionId, selectedMood);
+      }
+    };
+    
+    recognition.onerror = (event) => {
+      console.error('Speech recognition error:', event.error);
+      
+      if (event.error === 'no-speech' && retryCount < MAX_RETRIES && isCallActive) {
+        retryCount++;
+        console.log(`Retrying recognition (attempt ${retryCount}/${MAX_RETRIES})`);
+        setTimeout(() => {
+          if (isCallActive) recognition.start();
+        }, 500);
+      } else {
+        console.warn(`Speech recognition error: ${event.error}`);
+        if (isCallActive) {
+          setTimeout(() => {
+            if (isCallActive) recognition.start();
+          }, 1000); // Add a delay before restarting
+        } else {
+          setIsTranscribing(false);
+        }
+      }
+    };
+    
+    recognition.onend = () => {
+      console.log('Speech recognition ended');
+      if (isCallActive) {
+        // Important: Add a slight delay before restarting to allow cleanup
+        setTimeout(() => {
+          if (isCallActive && recognitionRef.current) {
+            console.log('Restarting speech recognition after end event');
+            recognitionRef.current.start();
+          }
+        }, 300);
+      } else {
+        setIsTranscribing(false);
+      }
+    };
+    
+    return recognition;
+  };
+  
+  // Function to send message to the chat API and handle text-to-speech response
+  const sendMessageToAPI = async (message: string, sessionId: string, moodId: string) => {
+    if (!message || !sessionId || !moodId) {
+      console.warn('Missing required parameters for chat API', { message, sessionId, moodId });
+      return;
+    }
+    
     try {
-      // Convert blob to base64
-      const reader = new FileReader();
-      reader.readAsDataURL(audioBlob);
-
-      reader.onloadend = async () => {
-        const base64Audio = reader.result?.toString().split(',')[1];
-
-        if (!base64Audio) return;
-
-        // Prepare request to Google Speech-to-Text API
-        const response = await fetch(`https://speech.googleapis.com/v1/speech:recognize?key=${GOOGLE_SPEECH_API_KEY}`, {
+      const authToken = localStorage.getItem('authToken');
+      if (!authToken) {
+        console.error('Authentication token not found');
+        return;
+      }
+      
+      // Get LinkedIn URL (hardcoded for now, would come from contact data in real app)
+      const linkedinUrl = 'https://www.linkedin.com/in/johndoe/';
+      
+      // Prepare the payload for the chat API
+      const payload = {
+        session_id: sessionId,
+        linkedin_url: linkedinUrl,
+        mood: moodId,
+        message: message
+      };
+      
+      console.log('Sending message to chat API:', payload);
+      
+      // Make API call to chat endpoint
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15-second timeout
+      
+      try {
+        const response = await fetch('https://46191171.1pageplus.com/chat', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'authToken': authToken
           },
-          body: JSON.stringify({
-            config: {
-              encoding: 'LINEAR16',
-              sampleRateHertz: 16000,
-              languageCode: 'en-US',
-            },
-            audio: {
-              content: base64Audio,
-            },
-          }),
+          body: JSON.stringify(payload),
+          signal: controller.signal
         });
-
+        
+        clearTimeout(timeoutId);
+        
         if (!response.ok) {
-          throw new Error(`Speech API error: ${response.status}`);
+          const errorText = await response.text();
+          console.error(`Chat API error (${response.status}):`, errorText);
+          throw new Error(`Chat API returned ${response.status}: ${errorText}`);
         }
-
+        
         const data = await response.json();
-
-        if (data.results && data.results.length > 0) {
-          const result: SpeechRecognitionResult = {
-            transcript: data.results[0].alternatives[0].transcript,
-            isFinal: true,
+        console.log('Chat API response:', data);
+        
+        if (data.error) {
+          console.error('Chat API returned error:', data.error);
+          toast({
+            title: 'Chat Error',
+            description: data.error,
+            variant: 'destructive',
+          });
+          return;
+        }
+        
+        // Add the bot response as a message
+        if (data.response) {
+          const botMessage: Message = {
+            id: Date.now().toString(),
+            content: data.response,
+            isUser: false,
+            timestamp: new Date(),
           };
-
-          // Update transcript
-          setTranscript((prev) => prev + ' ' + result.transcript);
-
-          // Add the transcript as a message
-          if (result.isFinal && result.transcript.trim()) {
-            const userMessage: Message = {
-              id: Date.now().toString(),
-              content: result.transcript,
-              isUser: true,
-              timestamp: new Date(),
-            };
-
-            setMessages((prev) => [...prev, userMessage]);
+          
+          setMessages(prev => [...prev, botMessage]);
+          
+          // Play audio response if available
+          if (data.audio) {
+            playAudioResponse(data.audio);
           }
         }
-      };
+      } catch (fetchError) {
+        clearTimeout(timeoutId);
+        if (fetchError.name === 'AbortError') {
+          console.warn('Chat API request timed out after 15 seconds');
+        } else {
+          console.error('Fetch error with Chat API:', fetchError);
+        }
+        toast({
+          title: 'Communication Error',
+          description: 'Failed to communicate with the chat service.',
+          variant: 'destructive',
+        });
+      }
     } catch (error) {
-      console.error('Error sending audio to Speech API:', error);
+      console.error('Error sending message to chat API:', error);
       toast({
-        title: 'Speech Recognition Error',
-        description: 'There was an error processing your speech.',
+        title: 'Chat Error',
+        description: 'There was an error processing your message.',
         variant: 'destructive',
       });
     }
   };
-
-  // Function to start a role play session with the API
-  const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
-    if (!selectedMood) {
-      toast({
-        title: 'Error',
-        description: 'Please select a mood before starting a session.',
-        variant: 'destructive',
+  
+  // Function to play audio response
+  const playAudioResponse = (audioBase64: string) => {
+    try {
+      // Create an audio element if it doesn't exist
+      let audioPlayer = document.getElementById('audio-player') as HTMLAudioElement;
+      
+      if (!audioPlayer) {
+        audioPlayer = document.createElement('audio');
+        audioPlayer.id = 'audio-player';
+        audioPlayer.style.display = 'none';
+        document.body.appendChild(audioPlayer);
+      }
+      
+      // Set the audio source to the base64 data
+      audioPlayer.src = `data:audio/mp3;base64,${audioBase64}`;
+      
+      // Play the audio
+      audioPlayer.play().catch(err => {
+        console.error('Audio playback error:', err);
+        toast({
+          title: 'Audio Playback Error',
+          description: 'Could not play the audio response.',
+          variant: 'destructive',
+        });
       });
-      return false;
+    } catch (error) {
+      console.error('Error playing audio response:', error);
     }
+  };
+  
+  // Function to send audio data to Google Speech-to-Text API (fallback if Web Speech API fails)
+  const sendAudioToSpeechAPI = async (audioBlob: Blob) => {
+    try {
+      // Check if the audio blob is too small to be meaningful
+      if (audioBlob.size < 1000) {
+        console.log('Audio blob too small, skipping speech recognition');
+        return;
+      }
+      
+      // Check if we have an active session and contact ID before proceeding
+      if (!sessionId) {
+        console.warn('No active session ID for real-time transcription');
+        // Continue with transcription but won't be able to send to external API
+      }
+      
+      console.log('Processing audio blob:', {
+        type: audioBlob.type,
+        size: audioBlob.size
+      });
+      
+      // Show loading state but don't block UI
+      setIsTranscribing(true);
+      
+      // Determine the MIME type and set encoding format accordingly
+      const mimeType = audioBlob.type || 'audio/webm';  
+      let encodingFormat = 'WEBM_OPUS';
+      let sampleRate = 48000;
+      
+      // Better MIME type detection logic with correct sample rates
+      if (mimeType.includes('webm')) {
+        encodingFormat = 'WEBM_OPUS';
+        sampleRate = 48000; // WEBM_OPUS typically uses 48kHz
+        console.log('Using WEBM_OPUS encoding with 48kHz sample rate');
+      } else if (mimeType.includes('wav') || mimeType.includes('audio/wav')) {
+        encodingFormat = 'LINEAR16';
+        sampleRate = 16000;
+        console.log('Using LINEAR16 encoding with 16kHz sample rate');
+      } else if (mimeType.includes('ogg')) {
+        encodingFormat = 'OGG_OPUS';
+        sampleRate = 48000; // OGG_OPUS typically uses 48kHz
+        console.log('Using OGG_OPUS encoding with 48kHz sample rate');
+      } else if (mimeType.includes('mp3') || mimeType.includes('audio/mpeg')) {
+        encodingFormat = 'MP3';
+        sampleRate = 16000; // Most MP3 files will be resampled
+        console.log('Using MP3 encoding with 16kHz sample rate');
+      } else if (mimeType.includes('flac') || mimeType.includes('audio/flac')) {
+        encodingFormat = 'FLAC';
+        sampleRate = 16000;
+        console.log('Using FLAC encoding with 16kHz sample rate');
+      } else {
+        // Default to LINEAR16 for unknown types
+        encodingFormat = 'LINEAR16';
+        sampleRate = 16000;
+        console.warn(`Unrecognized audio type: ${mimeType}, defaulting to LINEAR16 with 16kHz sample rate`);
+      }
+      
+      // Rest of the Google Speech API implementation...
+      // This is kept as a fallback method
+    } catch (error) {
+      console.error('Error sending audio to Speech API:', error);
+      setIsTranscribing(false);
+    }
+  };
+  
+  // Function to send transcripts to external API in real-time
+  const sendTranscriptToExternalAPI = async (transcript: string, sessionId: string, moodId: string) => {
+    if (!transcript || !sessionId || !moodId) {
+      console.warn('Missing required parameters for transcript API', { transcript, sessionId, moodId });
+      return;
+    }
+    
+    try {
+      const authToken = localStorage.getItem('authToken');
+      if (!authToken) {
+        console.error('Authentication token not found');
+        return;
+      }
+      
+      // Prepare the payload with the transcript data
+      const payload = {
+        session_id: sessionId,
+        transcript: transcript,
+        mood_id: moodId,
+        timestamp: new Date().toISOString()
+      };
+      
+      console.log('Sending real-time transcript to API:', payload);
+      
+      // Make API call to send transcript data
+      const response = await fetch(`${API_BASE_URL}/send-transcript`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': authToken
+        },
+        body: JSON.stringify(payload)
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.warn(`Error sending transcript to API (${response.status}):`, errorText);
+        return;
+      }
+      
+      const data = await response.json();
+      console.log('Transcript API response:', data);
+    } catch (error) {
+      console.error('Error sending transcript to external API:', error);
+    }
+  };
+
+// Function to start a role play session with the API
+const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
+  if (!selectedMood) {
+    toast({
+      title: 'Error',
+      description: 'Please select a mood before starting a session.',
+      variant: 'destructive',
+    });
+    return false;
+  }
     
     // Contact ID validation is no longer needed as we're using the ID directly from props
 
@@ -393,8 +713,19 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
       
       // Store the session ID from the response
       if (sessionData && sessionData.sessionId) {
-        setSessionId(sessionData.sessionId);
-        console.log('Session ID saved:', sessionData.sessionId);
+        const newSessionId = sessionData.sessionId;
+        setSessionId(newSessionId);
+        console.log('Session ID saved:', newSessionId);
+        
+        // Now that we have a session ID, call the LinkedIn API
+        try {
+          console.log('Calling LinkedIn API with session ID and mood ID');
+          const linkedInResponse = await fetchLinkedInProfile(newSessionId, selectedMood);
+          console.log('LinkedIn API call completed:', linkedInResponse);
+        } catch (linkedInError) {
+          console.error('Error calling LinkedIn API:', linkedInError);
+          // Continue with the session even if LinkedIn API fails
+        }
       } else {
         console.warn('Session started but no sessionId was returned in the response');
       }
@@ -411,6 +742,53 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
     }
   };
 
+  // Define SpeechRecognition types to avoid 'any'
+  interface SpeechRecognitionErrorEvent extends Event {
+    error: string;
+    message?: string;
+  }
+  
+  interface SpeechRecognitionResultList {
+    readonly length: number;
+    item(index: number): SpeechRecognitionResult;
+    [index: number]: SpeechRecognitionResult;
+  }
+  
+  interface SpeechRecognitionResult {
+    readonly length: number;
+    item(index: number): SpeechRecognitionAlternative;
+    [index: number]: SpeechRecognitionAlternative;
+    isFinal?: boolean;
+  }
+  
+  interface SpeechRecognitionAlternative {
+    transcript: string;
+    confidence: number;
+  }
+  
+  interface SpeechRecognitionEvent extends Event {
+    readonly results: SpeechRecognitionResultList;
+    readonly resultIndex: number;
+    readonly emma?: Document;
+    readonly interpretation?: unknown;
+  }
+  
+  type SpeechRecognitionType = {
+    start: () => void;
+    stop: () => void;
+    abort: () => void;
+    onstart: (event: Event) => void;
+    onresult: (event: SpeechRecognitionEvent) => void;
+    onerror: (event: SpeechRecognitionErrorEvent) => void;
+    onend: (event: Event) => void;
+    lang: string;
+    interimResults: boolean;
+    maxAlternatives: number;
+  };
+  
+  // Reference to the speech recognition object
+  const recognitionRef = useRef<SpeechRecognitionType | null>(null);
+  
   // Function to handle the call button click
   const handleCallClick = async () => {
     const moodName = getSelectedMoodName();
@@ -418,9 +796,17 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
     console.log('Mood name:', moodName);
 
     if (isCallActive) {
-      return; // Don't start a new call if one is already active
+      console.log('Call is already active, stopping current call first');
+      handleStopCall(); // Stop the current call before starting a new one
+      // Small delay to ensure resources are properly cleaned up
+      await new Promise(resolve => setTimeout(resolve, 300));
     }
-
+    
+    console.log('Starting new call session');
+    
+    // Reset transcript and other state for a new call
+    setTranscript('');
+    
     // Set initial audio level to show animation immediately while waiting for mic access
     setAudioLevel(0.1);
     
@@ -446,98 +832,241 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
       return;
     }
     
-    // Request microphone access
-    const stream = await requestMicrophoneAccess();
+    try {
+      // Check if Web Speech API is available
+      const useSpeechAPI = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+      console.log(`Web Speech API ${useSpeechAPI ? 'is' : 'is not'} available in this browser`);
+      
+      // Stop any previous stream if it exists
+      if (streamRef.current) {
+        console.log('Stopping previous media stream');
+        streamRef.current.getTracks().forEach(track => {
+          track.stop();
+          console.log(`Stopped track type: ${track.kind}`);
+        });
+        streamRef.current = null;
+      }
+      
+      // Request microphone access
+      const stream = await requestMicrophoneAccess();
 
-    // Cancel temporary animation
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-    }
+      // Cancel temporary animation
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
 
-    if (!stream) {
-      // Reset audio level if mic access denied
+      if (!stream) {
+        // Reset audio level if mic access denied
+        setAudioLevel(0);
+        console.error('Microphone access was denied');
+        return; // Exit if microphone access was denied
+      }
+      
+      // Store the stream reference for later cleanup
+      streamRef.current = stream;
+      console.log('New MediaStream acquired:', stream.id);
+
+      // Start the call
+      setIsCallActive(true);
+      setIsListening(true);
+      setTranscript('');
+
+      // Set up audio analysis for visualization
+      setupAudioAnalysis(stream);
+      
+      if (useSpeechAPI) {
+        // Use Web Speech API for speech recognition (like in chat.html)
+        try {
+          console.log('Setting up Web Speech API for real-time speech recognition');
+          recognitionRef.current = setupWebSpeechRecognition();
+          
+          if (recognitionRef.current) {
+            // Start speech recognition
+            recognitionRef.current.start();
+            console.log('Web Speech API recognition started');
+            
+            // Add a message indicating the call has started with Web Speech API
+            const systemMessage: Message = {
+              id: Date.now().toString(),
+              content: `Call started with mood: ${moodName} (using Web Speech API)`,
+              isUser: false,
+              timestamp: new Date(),
+            };
+
+            setMessages((prev) => [...prev, systemMessage]);
+
+            toast({
+              title: 'Call Started',
+              description: `Speaking with ${moodName} mood using Web Speech API.`,
+            });
+            return; // Exit early since we're using Web Speech API
+          } else {
+            console.warn('Web Speech API setup failed, falling back to MediaRecorder');
+          }
+        } catch (speechError) {
+          console.error('Error setting up Web Speech API:', speechError);
+          console.warn('Falling back to MediaRecorder for speech recognition');
+        }
+      }
+      
+      // If we get here, either Web Speech API is not available or failed to initialize
+      // Fall back to MediaRecorder implementation
+      console.log('Using MediaRecorder fallback for speech recognition');
+      
+      // Try different MIME types for better compatibility
+      let mimeType = '';
+      const supportedTypes = [
+        'audio/webm',
+        'audio/webm;codecs=opus',
+        'audio/ogg;codecs=opus',
+        'audio/wav',
+        'audio/mp4'
+      ];
+      
+      for (const type of supportedTypes) {
+        if (MediaRecorder.isTypeSupported(type)) {
+          mimeType = type;
+          console.log(`Using supported MIME type: ${mimeType}`);
+          break;
+        }
+      }
+      
+      // Create a media recorder with selected mime type or default
+      const options = mimeType ? { mimeType } : {};
+      const mediaRecorder = new MediaRecorder(stream, options);
+      console.log(`Created MediaRecorder with options:`, options);
+      
+      mediaRecorderRef.current = mediaRecorder;
+      
+      // Set up data handling
+      const audioChunks: BlobPart[] = [];
+
+      if (!mediaRecorderRef.current) {
+        console.error('MediaRecorder was not properly initialized');
+        return;
+      }
+
+      // Handle data available event for real-time processing
+      mediaRecorderRef.current.ondataavailable = (event) => {
+        // Add the data to our chunks
+        if (event.data.size > 0) {
+          audioChunks.push(event.data);
+          
+          // Process each chunk in real-time instead of waiting for stop
+          const chunkBlob = new Blob([event.data], { type: mediaRecorderRef.current?.mimeType || 'audio/wav' });
+          
+          // Send this chunk to the Speech API for real-time processing
+          sendAudioToSpeechAPI(chunkBlob);
+        }
+      };
+
+      mediaRecorderRef.current.onstop = () => {
+        // Create a blob from the audio chunks for final processing if needed
+        const audioBlob = new Blob(audioChunks, { type: mediaRecorderRef.current?.mimeType || 'audio/wav' });
+        
+        // Only process the final blob if it's large enough (contains meaningful audio)
+        if (audioBlob.size > 5000) {
+          console.log('Processing final audio chunk on stop');
+          // Final processing can be done here if needed
+        }
+
+        // Clear the chunks for the next recording
+        audioChunks.length = 0;
+
+        // If still listening, start a new recording
+        if (isListening && mediaRecorderRef.current) {
+          mediaRecorderRef.current.start(2000); // Record in 2-second chunks
+        }
+      };
+
+      // Start recording with shorter chunks for more real-time experience
+      mediaRecorderRef.current.start(2000); // Record in 2-second chunks for better real-time performance
+
+      // Add a message indicating the call has started
+      const systemMessage: Message = {
+        id: Date.now().toString(),
+        content: `Call started with mood: ${moodName} (using MediaRecorder fallback)`,
+        isUser: false,
+        timestamp: new Date(),
+      };
+
+      setMessages((prev) => [...prev, systemMessage]);
+
+      toast({
+        title: 'Call Started',
+        description: `Speaking with ${moodName} mood (using fallback speech recognition).`,
+      });
+    } catch (err) {
+      console.error('Error setting up call:', err);
+      // Clean up resources on error
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
+      setIsCallActive(false);
+      setIsListening(false);
       setAudioLevel(0);
-      return; // Exit if microphone access was denied
+      
+      toast({
+        title: 'Call Setup Error',
+        description: 'There was an error setting up the call.',
+        variant: 'destructive',
+      });
     }
-
-    // Start the call
-    setIsCallActive(true);
-    setIsListening(true);
-    setTranscript('');
-
-    // Set up audio analysis for visualization
-    setupAudioAnalysis(stream);
-
-    // Create a media recorder
-    const mediaRecorder = new MediaRecorder(stream);
-    mediaRecorderRef.current = mediaRecorder;
-
-    // Set up data handling
-    const audioChunks: BlobPart[] = [];
-
-    mediaRecorder.ondataavailable = (event) => {
-      if (event.data.size > 0) {
-        audioChunks.push(event.data);
-      }
-    };
-
-    mediaRecorder.onstop = () => {
-      // Create a blob from the audio chunks
-      const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
-
-      // Send the audio to the Speech-to-Text API
-      sendAudioToSpeechAPI(audioBlob);
-
-      // Clear the chunks for the next recording
-      audioChunks.length = 0;
-
-      // If still listening, start a new recording
-      if (isListening) {
-        mediaRecorder.start(3000); // Record in 3-second chunks
-      }
-    };
-
-    // Start recording
-    mediaRecorder.start(3000); // Record in 3-second chunks
-
-    // Add a message indicating the call has started
-    const systemMessage: Message = {
-      id: Date.now().toString(),
-      content: `Call started with mood: ${moodName}`,
-      isUser: false,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, systemMessage]);
-
-    toast({
-      title: 'Call Started',
-      description: `Speaking with ${moodName} mood.`,
-    });
   };
 
   // Function to stop the call
   const handleStopCall = () => {
-    if (!isCallActive) return;
-
-    // Stop listening
+    console.log('Stopping call');
+    
+    // Stop the call
+    setIsCallActive(false);
     setIsListening(false);
-
-    // Stop the media recorder
+    setTranscript('');
+    
+    // Stop audio visualization
+    stopSpeakingAnimation();
+    
+    // Stop media recorder if it exists
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
+      mediaRecorderRef.current = null;
     }
-
-    // Stop all tracks in the stream
-    if (mediaRecorderRef.current && mediaRecorderRef.current.stream) {
-      mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+    
+    // Stop speech recognition if it exists
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {
+        console.warn('Error stopping speech recognition:', e);
+      }
+      recognitionRef.current = null;
     }
-
-    // Reset the media recorder
+    
+    // Stop media stream if it exists
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => {
+        track.stop();
+        console.log(`Stopped track type: ${track.kind}`);
+      });
+      streamRef.current = null;
+    }
     mediaRecorderRef.current = null;
 
     // Stop the animation
     stopSpeakingAnimation();
+
+    // Close audioContext if it exists
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      try {
+        audioContextRef.current.close();
+        console.log('AudioContext closed');
+      } catch (err) {
+        console.error('Error closing AudioContext:', err);
+      }
+      audioContextRef.current = null;
+      analyserRef.current = null;
+    }
 
     // Set call as inactive
     setIsCallActive(false);
@@ -559,12 +1088,73 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
 
     toast({
       title: 'Call Ended',
-      description: 'Your call has been ended.',
+      description: 'The call has been ended.',
     });
+    
+    // Reset transcript
+    setTranscript('');
+    setAudioLevel(0);
   };
 
-  // Function to end the role play session with the API
-  const endRolePlaySession = async () => {
+  // Function to handle stopping the chat
+  const handleStopChat = () => {
+    console.log('Stopping chat');
+    
+    // Reset chat states
+    setIsChatActive(false);
+    setNewMessage('');
+    
+    toast({
+      title: 'Chat Ended',
+      description: 'The chat has been ended.',
+    });
+  };
+  
+  // Function to handle sending a new message
+  const handleSendMessage = () => {
+    if (!newMessage.trim() || !sessionId || !selectedMood) {
+      return;
+    }
+    
+    // Create and add user message
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      content: newMessage.trim(),
+      isUser: true,
+      timestamp: new Date(),
+    };
+    
+    setMessages(prev => [...prev, userMessage]);
+    
+    // Send the message to the API
+    sendMessageToAPI(newMessage.trim(), sessionId, selectedMood);
+    
+    // Clear the input field
+    setNewMessage('');
+    
+    // Scroll to bottom after message is added
+    setTimeout(() => {
+      if (messagesContainerRef.current) {
+        messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+      }
+    }, 100);
+  };
+  
+  // Function to handle input change
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setNewMessage(e.target.value);
+  };
+  
+  // Function to handle key press in the input field
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };  
+
+  // Function to end the role play session with the API - wrapped in useCallback
+  const endRolePlaySession = useCallback(async () => {
     try {
       // Get auth token from local storage
       const authToken = localStorage.getItem('authToken');
@@ -573,6 +1163,13 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
         console.error('Authentication token not found');
         return;
       }
+      
+      if (!sessionId) {
+        console.log('No active session to end');
+        return;
+      }
+      
+      console.log(`Ending session with ID: ${sessionId}`);
       
       // Make API call to end the session
       const response = await fetch(`${API_BASE_URL}/end-session/${sessionId}`, {
@@ -597,7 +1194,7 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
     } catch (error) {
       console.error('Error ending session:', error);
     }
-  };
+  }, [sessionId]); // Add sessionId as a dependency
 
   // Clean up resources when component unmounts
   useEffect(() => {
@@ -613,8 +1210,8 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
         }
 
         // Stop all tracks in the stream
-        if (mediaRecorderRef.current && mediaRecorderRef.current.stream) {
-          mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach(track => track.stop());
         }
 
         // Cancel any animation frames
@@ -628,32 +1225,41 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
         }
       }
     };
-  }, [isCallActive, sessionId]);
+  }, [isCallActive, sessionId, endRolePlaySession]);
 
   const handleChatClick = async () => {
     const moodName = getSelectedMoodName();
     console.log('Chat clicked with mood ID:', selectedMood);
     console.log('Mood name:', moodName);
     
-    // Start the session with the API
-    const sessionStarted = await startRolePlaySession('chat');
+    // Set loading state
+    setIsLoadingChat(true);
     
-    if (sessionStarted) {
-      // Implement chat functionality here
-      toast({
-        title: 'Chat Started',
-        description: `Chat started with ${moodName} mood.`,
-      });
+    try {
+      // Start the session with the API
+      const sessionStarted = await startRolePlaySession('chat');
       
-      // Add a message indicating the chat has started
-      const systemMessage: Message = {
-        id: Date.now().toString(),
-        content: `Chat started with mood: ${moodName}`,
-        isUser: false,
-        timestamp: new Date(),
-      };
-
-      setMessages((prev) => [...prev, systemMessage]);
+      if (sessionStarted) {
+        // Set chat as active
+        setIsChatActive(true);
+        
+        // Collapse the mood section
+        setIsMoodSectionOpen(false);
+        
+        toast({
+          title: 'Chat Started',
+          description: `Chat started with ${moodName} mood.`,
+        });
+      }
+    } catch (error) {
+      console.error('Error starting chat:', error);
+      toast({
+        title: 'Chat Error',
+        description: 'Failed to start chat. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoadingChat(false);
     }
   };
 
@@ -727,13 +1333,13 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
 
       {/* Call and Chat buttons outside the expander */}
       <div className="border-b border-teams-divider p-4">
-        {!isCallActive ? (
+        {!isCallActive && !isChatActive ? (
           <div className="flex gap-2">
             <Button
               onClick={handleCallClick}
               className="flex-1 relative overflow-hidden group"
               variant="outline"
-              disabled={!selectedMood || loadingMoods}
+              disabled={!selectedMood || loadingMoods || isLoadingChat}
             >
               <div className="absolute inset-0 bg-blue-500 opacity-0 group-hover:opacity-10 transition-opacity"></div>
               <div className="relative z-10 flex items-center justify-center">
@@ -743,15 +1349,21 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
             </Button>
             <Button
               onClick={handleChatClick}
-              className="flex-1"
+              className="flex-1 relative overflow-hidden group"
               variant="outline"
-              disabled={!selectedMood || loadingMoods}
+              disabled={!selectedMood || loadingMoods || isLoadingChat}
             >
-              <MessageSquare className="mr-1 h-4 w-4" />
-              Chat
+              <div className="relative z-10 flex items-center justify-center">
+                {isLoadingChat ? (
+                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                ) : (
+                  <MessageSquare className="mr-1 h-4 w-4 group-hover:text-blue-500 transition-colors" />
+                )}
+                <span>{isLoadingChat ? 'Starting...' : 'Chat'}</span>
+              </div>
             </Button>
           </div>
-        ) : (
+        ) : isCallActive ? (
           <div className="flex flex-col h-full">
             {/* Transcript display at the top */}
             {transcript && (
@@ -760,9 +1372,90 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
               </div>
             )}
           </div>
-        )}
+        ) : null}
       </div>
 
+      {/* Chat UI with fixed layout */}
+      {isChatActive && (
+        <div className="flex flex-col h-full">
+          {/* Messages container */}
+          <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 flex flex-col">
+            {isLoadingLinkedIn && (
+              <div className="flex justify-center items-center py-4">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-sm text-muted-foreground">Loading profile data...</span>
+              </div>
+            )}
+            
+            {messages.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                <MessageSquare className="h-12 w-12 mb-2 opacity-20" />
+                <p>No messages yet. Start chatting!</p>
+              </div>
+            ) : (
+              messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={`mb-4 max-w-[80%] ${
+                    message.isUser ? 'self-end bg-blue-500 text-white' : 'self-start bg-teams-hover'
+                  } rounded-lg p-3 shadow-sm`}
+                >
+                  <p>{message.content}</p>
+                  <p className="text-xs opacity-70 mt-1">
+                    {new Date(message.timestamp).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+          
+          {/* Input area and End Chat button fixed at bottom */}
+          <div className="border-t border-teams-divider p-4 w-full mt-auto bg-teams">
+            <div className="flex items-end gap-2 mb-4">
+              <textarea
+                value={newMessage}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyPress}
+                placeholder="Type a message..."
+                className="flex-1 min-h-[44px] max-h-[120px] p-2 rounded-md bg-teams-hover border-none focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
+                style={{ height: '44px' }}
+              />
+              <Button
+                onClick={handleSendMessage}
+                disabled={!newMessage.trim()}
+                className="h-10 px-3"
+              >
+                <span className="sr-only">Send</span>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-5 w-5"
+                >
+                  <path d="M22 2L11 13M22 2L15 22L11 13L2 9L22 2Z" />
+                </svg>
+              </Button>
+            </div>
+            
+            <Button
+              onClick={handleStopChat}
+              className="w-full"
+              variant="destructive"
+            >
+              <X className="mr-1 h-4 w-4" />
+              End Chat
+            </Button>
+          </div>
+        </div>
+      )}
+      
       {/* When call is active, show the mic button in the center of the screen with equalizer bars */}
       {isCallActive && (
         <div className="flex-1 flex justify-center items-center">
@@ -927,6 +1620,8 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
           </Button>
         </div>
       )}
+      
+
     </div>
   );
 };

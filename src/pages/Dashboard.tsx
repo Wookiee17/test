@@ -3848,7 +3848,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               isContactListCollapsed={isContactListCollapsed}
               showContactDetailsPanel={showContactDetailsPanel}
             />
-            {showContactDetailsPanel && selectedContact && selectedContactId && <ContactDetailsPanel contactId={selectedContactId} />}
+            {showContactDetailsPanel && selectedContact && selectedContactId && (
+              <ContactDetailsPanel 
+                contactId={selectedContactId} 
+                linkedInUrl={contactApiResponse?.data?.linkedin_url || ''}
+              />
+            )}
           </>
         ) : selectedMenu === "roles" ? (
           <>

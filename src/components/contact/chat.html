@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dialogflow Voice Chat</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            background-color: #1e2a44;
+            color: #ffffff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .profile-section, .chat-section {
+            background-color: #2a3b66;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            flex: 1;
+            min-width: 300px;
+        }
+        h2, h3 {
+            color: #d3d8e8;
+            margin-top: 0;
+        }
+        .card {
+            background-color: #3b5998;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .card p, .card ul {
+            margin: 10px 0;
+            color: #ffffff;
+        }
+        .card ul {
+            padding-left: 20px;
+        }
+        .input-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #3b5998;
+            color: #ffffff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #2a4373;
+        }
+        button:disabled {
+            background-color: #4a6ab8;
+            cursor: not-allowed;
+        }
+        input {
+            padding: 10px;
+            border: 1px solid #3b5998;
+            border-radius: 5px;
+            background-color: #3b5998;
+            color: #ffffff;
+            font-size: 16px;
+            flex: 1;
+        }
+        #conversation {
+            border: 1px solid #3b5998;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+            background-color: #2a3b66;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .message {
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .user {
+            background-color: #4a6ab8;
+            color: #ffffff;
+            margin-left: 20%;
+            margin-right: 10px;
+        }
+        .bot {
+            background-color: #d3d8e8;
+            color: #1e2a44;
+            margin-right: 20%;
+            margin-left: 10px;
+        }
+        .error {
+            color: #ff6b6b;
+            background-color: #4a2b3b;
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .status {
+            color: #4a6ab8;
+            text-align: center;
+            padding: 5px;
+        }
+        .back-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background-color: #3b5998;
+            padding: 10px;
+            border-radius: 5px;
+            text-decoration: none;
+            color: #ffffff;
+        }
+        .back-button:hover {
+            background-color: #2a4373;
+        }
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .profile-section, .chat-section {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-button">Back</a>
+    <div class="container">
+        <div class="profile-section">
+            <h2>Profile Information</h2>
+            <div id="personal-details" class="card">
+                <h3>Personal Details</h3>
+                <p><strong>Name:</strong> <span id="name">Loading...</span></p>
+                <p><strong>Email:</strong> <span id="email">Loading...</span></p>
+                <p><strong>Bio:</strong> <span id="bio">Loading...</span></p>
+                <p><strong>Current Work:</strong> <span id="current-work">Loading...</span></p>
+                <p><strong>Education:</strong> <span id="education">Loading...</span></p>
+                <p><strong>Languages:</strong> <span id="languages">Loading...</span></p>
+                <p id="personal-error" class="error" style="display: none;"></p>
+            </div>
+            <div id="personality-insights" class="card">
+                <h3>Personality Insights</h3>
+                <p><strong>Adjectives:</strong> <span id="adjectives">Loading...</span></p>
+                <p><strong>Communication Advice:</strong> <span id="communication-advice">Loading...</span></p>
+                <p><strong>What to Say:</strong></p>
+                <ul id="what-to-say"></ul>
+                <p><strong>What to Avoid:</strong></p>
+                <ul id="what-to-avoid"></ul>
+                <p><strong>Personality Types:</strong> <span id="personality-types">Loading...</span></p>
+                <p><strong>Interests:</strong> <span id="interests">Loading...</span></p>
+                <p><strong>Follow-Up Actions:</strong></p>
+                <ul id="follow-up-actions"></ul>
+                <p id="personality-error" class="error" style="display: none;"></p>
+            </div>
+        </div>
+        <div class="chat-section">
+            <h2>Voice Chat</h2>
+            <div class="input-group">
+                <button id="start-call" onclick="startCall()">Start Call</button>
+                <button id="stop-call" onclick="stopCall()" disabled>Stop Call</button>
+                <button id="mute-mic" onclick="toggleMute()" disabled>Mute Mic</button>
+                <button onclick="testChatEndpoint()">Test Chat API</button>
+            </div>
+            <div class="input-group">
+                <input type="text" id="fallback-input" placeholder="Type message if voice fails...">
+                <button onclick="sendFallbackMessage()">Send Text</button>
+            </div>
+            <div id="recognition-status" class="status"></div>
+            <div id="conversation"></div>
+            <audio id="audio-player" style="display: none;"></audio>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'https://1a3b94fd.1pageplus.com/api/v2';
+        const AUTH_TOKEN = 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
+        const sessionId = sessionStorage.getItem('sessionId');
+        const linkedinUrl = sessionStorage.getItem('linkedinUrl');
+        const mood = sessionStorage.getItem('mood');
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        let isCallActive = false;
+        let isMuted = false;
+        let retryCount = 0;
+        const MAX_RETRIES = 3;
+
+        function init() {
+            console.log('Initializing chat.html at', new Date().toISOString());
+            console.log('Session data:', { sessionId, linkedinUrl, mood });
+            if (!sessionId || !linkedinUrl || !mood) {
+                console.error('Missing session data. Redirecting to index.html');
+                displayMessage('Missing session data. Please start from the home page.', 'error');
+                setTimeout(() => { window.location.href = 'index.html'; }, 2000);
+                return;
+            }
+            fetchAPIData();
+            loadSession();
+            setupSpeechRecognition();
+        }
+
+        function setupSpeechRecognition() {
+            console.log('Setting up speech recognition');
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                console.log('Speech recognition started');
+                document.getElementById('recognition-status').textContent = 'Listening...';
+            };
+
+            recognition.onresult = (event) => {
+                retryCount = 0;
+                const transcript = event.results[0][0].transcript;
+                console.log('Speech recognized:', transcript);
+                document.getElementById('recognition-status').textContent = '';
+                displayMessage(`User: ${transcript}`, 'user');
+                sendMessage(transcript);
+            };
+
+            recognition.onerror = (event) => {
+                console.log('Speech recognition error:', event.error);
+                document.getElementById('recognition-status').textContent = '';
+                if (event.error === 'no-speech' && retryCount < MAX_RETRIES && isCallActive && !isMuted) {
+                    retryCount++;
+                    console.log(`Retrying recognition (attempt ${retryCount}/${MAX_RETRIES})`);
+                    setTimeout(() => recognition.start(), 500);
+                } else {
+                    displayMessage(`Speech recognition error: ${event.error}`, 'error');
+                    if (isCallActive && !isMuted) {
+                        recognition.start();
+                    }
+                }
+            };
+
+            recognition.onend = () => {
+                console.log('Speech recognition ended');
+                if (isCallActive && !isMuted) {
+                    recognition.start();
+                } else {
+                    document.getElementById('recognition-status').textContent = '';
+                }
+            };
+        }
+
+        async function fetchAPIData() {
+            try {
+                console.log('Fetching personal details for:', linkedinUrl);
+                const personalResponse = await fetch(`${API_BASE}/74683A13?linkedin_url=${encodeURIComponent(linkedinUrl)}&x-client=roleplay-agent`, {
+                    headers: {
+                        'accept': 'application/json',
+                        'authToken': AUTH_TOKEN
+                    }
+                });
+                const personalData = await personalResponse.json();
+                console.log('Personal API response:', personalData);
+                if (!personalData.success) {
+                    throw new Error(personalData.message || 'Failed to fetch personal data');
+                }
+                displayPersonalDetails(personalData.data);
+
+                console.log('Fetching personality insights');
+                const personalityResponse = await fetch(`${API_BASE}/e19e66c4-41e9-4675-9f95-82e735542f90/391ECA2F?x-client=roleplay-bot`, {
+                    headers: {
+                        'accept': 'application/json',
+                        'authToken': AUTH_TOKEN
+                    }
+                });
+                const personalityData = await personalityResponse.json();
+                console.log('Personality API response:', personalityData);
+                if (!personalityData.success) {
+                    throw new Error(personalData.message || 'Failed to fetch personality insights');
+                }
+                displayPersonalityInsights(personalityData.data);
+            } catch (error) {
+                console.error('API fetch error:', error);
+                document.getElementById('personal-error').textContent = `Error loading personal details: ${error.message}`;
+                document.getElementById('personal-error').style.display = 'block';
+                document.getElementById('personality-error').textContent = `Error loading personality insights: ${error.message}`;
+                document.getElementById('personality-error').style.display = 'block';
+            }
+        }
+
+        function displayPersonalDetails(data) {
+            document.getElementById('name').textContent = data.display_name || 'N/A';
+            document.getElementById('email').textContent = data.email || 'N/A';
+            document.getElementById('bio').textContent = data.bio || 'N/A';
+            document.getElementById('current-work').textContent = data.current_work?.company_name || 'N/A';
+            document.getElementById('education').textContent = data.education_list?.map(e => e.school_name).join(', ') || 'N/A';
+            document.getElementById('languages').textContent = data.languages?.join(', ') || 'N/A';
+        }
+
+        function displayPersonalityInsights(data) {
+            document.getElementById('adjectives').textContent = data.adjectives?.join(', ') || 'N/A';
+            document.getElementById('communication-advice').textContent = data.communication_advice || 'N/A';
+            document.getElementById('personality-types').textContent = data.personality_types?.join(', ') || 'N/A';
+            document.getElementById('interests').textContent = data.interests || 'N/A';
+
+            const whatToSay = document.getElementById('what-to-say');
+            whatToSay.innerHTML = data.what_to_say?.map(item => `<li>${item}</li>`).join('') || '<li>N/A</li>';
+
+            const whatToAvoid = document.getElementById('what-to-avoid');
+            whatToAvoid.innerHTML = data.what_to_avoid?.map(item => `<li>${item}</li>`).join('') || '<li>N/A</li>';
+
+            const followUpActions = document.getElementById('follow-up-actions');
+            followUpActions.innerHTML = Object.entries(data.follow_up_actions || {}).map(([key, value]) => `<li><strong>${key}:</strong> ${value}</li>`).join('') || '<li>N/A</li>';
+        }
+
+        async function loadSession() {
+            try {
+                console.log('Loading session:', sessionId);
+                const response = await fetch(`https://46191171.1pageplus.com/session/${sessionId}`);
+                const data = await response.json();
+                console.log('Session data:', data);
+                if (data.linkedin_url && data.linkedin_url !== linkedinUrl) {
+                    displayMessage('LinkedIn URL mismatch. Please start a new session.', 'error');
+                    return;
+                }
+                if (data.mood && data.mood !== mood) {
+                    displayMessage('Mood mismatch. Please start a new session.', 'error');
+                    return;
+                }
+                displayConversation(data.conversation || []);
+            } catch (error) {
+                console.error('Session load error:', error);
+                displayMessage(`Error loading session: ${error.message}`, 'error');
+            }
+        }
+
+        function displayMessage(text, type) {
+            const conversation = document.getElementById('conversation');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = text;
+            conversation.appendChild(messageDiv);
+            conversation.scrollTop = conversation.scrollHeight;
+        }
+
+        function displayConversation(history) {
+            const conversation = document.getElementById('conversation');
+            conversation.innerHTML = '';
+            history.forEach(msg => {
+                displayMessage(`User: ${msg.user}`, 'user');
+                displayMessage(`Bot: ${msg.bot}`, 'bot');
+            });
+        }
+
+        async function setLinkedInProfile() {
+            console.log('Setting LinkedIn profile for:', linkedinUrl);
+            try {
+                const response = await fetch('https://46191171.1pageplus.com/set-linkedin-profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sessionId, linkedin_url: linkedinUrl })
+                });
+                console.log('Set LinkedIn profile response status:', response.status);
+                const data = await response.json();
+                console.log('Set LinkedIn profile response:', data);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${data.detail || 'Unknown error'}`);
+                }
+                displayMessage(`Bot: ${data.response}`, 'bot');
+                const audioPlayer = document.getElementById('audio-player');
+                if (data.audio) {
+                    audioPlayer.src = `data:audio/mp3;base64,${data.audio}`;
+                    audioPlayer.play().catch(err => {
+                        displayMessage(`Audio playback error: ${err.message}`, 'error');
+                    });
+                }
+            } catch (error) {
+                console.error('Set LinkedIn profile error:', error);
+                displayMessage(`Error setting LinkedIn profile: ${error.message}`, 'error');
+            }
+        }
+
+        async function sendMessage(message) {
+            console.log('Entering sendMessage with:', message);
+            if (!sessionId || !linkedinUrl || !mood) {
+                console.error('Invalid session data:', { sessionId, linkedinUrl, mood });
+                displayMessage('Invalid session data. Please restart from index.html.', 'error');
+                return;
+            }
+            try {
+                console.log('Sending message to /chat:', { session_id: sessionId, linkedin_url: linkedinUrl, mood, message });
+                const response = await fetch('https://46191171.1pageplus.com/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sessionId, linkedin_url: linkedinUrl, mood, message })
+                });
+                console.log('Fetch response status:', response.status);
+                const data = await response.json();
+                console.log('Chat response:', data);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${data.detail || 'Unknown error'}`);
+                }
+                if (data.error) {
+                    displayMessage(`Error: ${data.error}`, 'error');
+                } else {
+                    displayMessage(`Bot: ${data.response}`, 'bot');
+                    const audioPlayer = document.getElementById('audio-player');
+                    audioPlayer.src = `data:audio/mp3;base64,${data.audio}`;
+                    audioPlayer.play().catch(err => {
+                        displayMessage(`Audio playback error: ${err.message}`, 'error');
+                    });
+                }
+            } catch (error) {
+                console.error('Chat error:', error);
+                displayMessage(`Error sending message: ${error.message}`, 'error');
+            }
+        }
+
+        async function sendFallbackMessage() {
+            console.log('Send Text button clicked');
+            const message = document.getElementById('fallback-input').value.trim();
+            console.log('Entering sendFallbackMessage with:', message);
+            if (!message) {
+                console.warn('Empty message in fallback input');
+                displayMessage('Please enter a message.', 'error');
+                return;
+            }
+            document.getElementById('fallback-input').value = '';
+            displayMessage(`User: ${message}`, 'user');
+            await sendMessage(message);
+        }
+
+        async function testChatEndpoint() {
+            console.log('Test Chat API button clicked');
+            alert('Testing /chat endpoint');
+            const testMessage = 'Test message from debug button';
+            console.log('Testing /chat endpoint with:', testMessage);
+            await sendMessage(testMessage);
+        }
+
+        async function startCall() {
+            console.log('Start Call button clicked');
+            if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+                displayMessage('Speech recognition not supported in this browser.', 'error');
+                return;
+            }
+            // Set LinkedIn profile before starting the call
+            await setLinkedInProfile();
+            isCallActive = true;
+            retryCount = 0;
+            document.getElementById('start-call').disabled = true;
+            document.getElementById('stop-call').disabled = false;
+            document.getElementById('mute-mic').disabled = false;
+            document.getElementById('mute-mic').textContent = 'Mute Mic';
+            isMuted = false;
+            recognition.start();
+            displayMessage('Call started. Speak to interact.', 'bot');
+        }
+
+        function stopCall() {
+            console.log('Stop Call button clicked');
+            isCallActive = false;
+            isMuted = false;
+            retryCount = 0;
+            recognition.stop();
+            document.getElementById('start-call').disabled = false;
+            document.getElementById('stop-call').disabled = true;
+            document.getElementById('mute-mic').disabled = true;
+            document.getElementById('mute-mic').textContent = 'Mute Mic';
+            document.getElementById('recognition-status').textContent = '';
+            displayMessage('Call ended.', 'bot');
+        }
+
+        function toggleMute() {
+            console.log('Mute Mic button clicked');
+            isMuted = !isMuted;
+            retryCount = 0;
+            if (isMuted) {
+                recognition.stop();
+                document.getElementById('mute-mic').textContent = 'Unmute Mic';
+                document.getElementById('recognition-status').textContent = '';
+                displayMessage('Microphone muted.', 'bot');
+            } else {
+                recognition.start();
+                document.getElementById('mute-mic').textContent = 'Mute Mic';
+                displayMessage('Microphone unmuted.', 'bot');
+            }
+        }
+
+        async function clearProfile() {
+            console.log('Clearing profile for session:', sessionId);
+            try {
+                const response = await fetch(`https://46191171.1pageplus.com/session/${sessionId}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                console.log('Clear profile response:', data);
+                displayMessage(data.message, 'bot');
+                sessionStorage.clear();
+                window.location.href = 'index.html';
+            } catch (error) {
+                console.error('Clear profile error:', error);
+                displayMessage(`Error clearing profile: ${error.message}`, 'error');
+            }
+        }
+
+        // Initialize page
+        init();
+    </script>
+</body>
+</html>

@@ -333,9 +333,9 @@ export default function ContactListSimple({
         ref={containerRef}
         className="flex-1 overflow-y-auto"
       >
-        {sortedContacts.map((contact) => (
+        {sortedContacts.map((contact, index) => (
           <div
-            key={contact.id}
+            key={`${contact.id}-${index}`}
             onClick={() => handleGroupClick(contact.id)}
             className={cn(
               "group cursor-pointer teams-transition",
