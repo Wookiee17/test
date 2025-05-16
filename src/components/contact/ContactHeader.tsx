@@ -1,4 +1,4 @@
-import { BotMessageSquare, User, RefreshCw } from "lucide-react";
+import { User, RefreshCw, Headset } from "lucide-react";
 
 // Custom SVG component for the toggle button
 const ToggleButton = ({ isCollapsed }: { isCollapsed?: boolean }) => {
@@ -116,9 +116,9 @@ export default function ContactHeader({
           <button
             onClick={onToggleDetails}
             className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
-            title="Toggle details panel"
+            title="Open coach panel"
           >
-            <BotMessageSquare className="w-4 h-4 text-teams-icon-hover" />
+            <Headset />
           </button>
         )}
       </div>

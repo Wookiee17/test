@@ -717,7 +717,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const toggleContactDetailsPanel = () => {
-    setShowContactDetailsPanel(!showContactDetailsPanel);
+    const newDetailsState = !showContactDetailsPanel;
+    setShowContactDetailsPanel(newDetailsState);
+
+    // If we're opening the details panel, make sure the contact list is visible when we close it later
+    if (newDetailsState && isContactListCollapsed) {
+      // Remember that the list was collapsed before opening details panel
+      localStorage.setItem('contactListWasCollapsed', 'true');
+    } else if (!newDetailsState) {
+      // When closing the details panel, restore the previous collapsed state
+      const wasCollapsed = localStorage.getItem('contactListWasCollapsed') === 'true';
+      setIsContactListCollapsed(wasCollapsed);
+      // Clean up storage
+      localStorage.removeItem('contactListWasCollapsed');
+    }
   };
 
   const toggleContactList = () => {
@@ -3784,23 +3797,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "contacts" ? (
           <>
-            <ContactListSimple
-              contacts={contacts}
-              selectedSecondaryItem={selectedSecondaryItem}
-              selectedContact={selectedContact}
-              handleGroupClick={handleMenuItemClick}
-              refreshContacts={fetchContacts}
-              setSelectedSecondaryItem={setSelectedSecondaryItem}
-              initialSearchValue={searchParam || ""}
-              searchValue={contactsSearchValue}
-              onSearchChange={handleContactSearchChange}
-              onClearSearch={clearContactSearch}
-              isLoading={contactsIsLoading}
-              hasMore={contactsHasMore}
-              onLoadMore={loadMoreContacts}
-              isSearching={contactsIsSearching}
-              className={isContactListCollapsed ? "w-20" : ""}
-            />
+            {!showContactDetailsPanel && (
+              <ContactListSimple
+                contacts={contacts}
+                selectedSecondaryItem={selectedSecondaryItem}
+                selectedContact={selectedContact}
+                handleGroupClick={handleMenuItemClick}
+                refreshContacts={fetchContacts}
+                setSelectedSecondaryItem={setSelectedSecondaryItem}
+                initialSearchValue={searchParam || ""}
+                searchValue={contactsSearchValue}
+                onSearchChange={handleContactSearchChange}
+                onClearSearch={clearContactSearch}
+                isLoading={contactsIsLoading}
+                hasMore={contactsHasMore}
+                onLoadMore={loadMoreContacts}
+                isSearching={contactsIsSearching}
+                className={isContactListCollapsed ? "w-20" : ""}
+              />
+            )}
             <ContactView
               onToggleDetails={toggleContactDetailsPanel}
               selectedItemName={selectedContact}
@@ -3823,6 +3838,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               }}
               onToggleContactList={toggleContactList}
               isContactListCollapsed={isContactListCollapsed}
+              showContactDetailsPanel={showContactDetailsPanel}
             />
             {showContactDetailsPanel && <ContactDetailsPanel />}
           </>

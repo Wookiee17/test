@@ -166,7 +166,7 @@ const ContactDetailPanel = () => {
         </div>
 
       <div className="h-14 border-b border-teams-divider px-4 flex items-center">
-        <h2 className="font-semibold">Chat</h2>
+        <h2 className="font-semibold">Role play</h2>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 flex flex-col-reverse">
