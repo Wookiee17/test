@@ -31,6 +31,8 @@ interface ContactViewProps {
   linkedInPostsData?: LinkedInPost[];
   onAddContact?: (person: Personnel) => Promise<void>;
   onRefreshContact?: (refreshData: boolean) => void;
+  onToggleContactList?: () => void;
+  isContactListCollapsed?: boolean;
 }
 
 export default function ContactView({
@@ -41,7 +43,9 @@ export default function ContactView({
   linkedInPostsData,
   contactApiResponseKeyPersonnel,
   onAddContact,
-  onRefreshContact
+  onRefreshContact,
+  onToggleContactList,
+  isContactListCollapsed
  }: ContactViewProps) {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -133,6 +137,8 @@ export default function ContactView({
         <ContactHeader
           title="No Contact Selected"
           onToggleDetails={onToggleDetails}
+          onToggleContactList={onToggleContactList}
+          isContactListCollapsed={isContactListCollapsed}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
@@ -154,6 +160,8 @@ export default function ContactView({
           title={selectedItemName}
           onToggleDetails={onToggleDetails}
           onRefresh={handleRefresh}
+          onToggleContactList={onToggleContactList}
+          isContactListCollapsed={isContactListCollapsed}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
@@ -173,6 +181,8 @@ export default function ContactView({
           title={selectedItemName}
           onToggleDetails={onToggleDetails}
           onRefresh={handleRefresh}
+          onToggleContactList={onToggleContactList}
+          isContactListCollapsed={isContactListCollapsed}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
@@ -213,6 +223,8 @@ export default function ContactView({
         title={selectedItemName}
         onToggleDetails={onToggleDetails}
         onRefresh={handleRefresh}
+        onToggleContactList={onToggleContactList}
+        isContactListCollapsed={isContactListCollapsed}
       />
       {loading && (
         <div className="bg-teams-hover text-teams-foreground py-2 px-4 text-sm flex items-center justify-center border-b border-teams-divider">

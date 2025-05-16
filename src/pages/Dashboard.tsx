@@ -243,6 +243,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactsFilter, setContactsFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
   const [contactsSearchValue, setContactsSearchValue] = useState("");
   const [contactsIsSearching, setContactsIsSearching] = useState(false);
+  const [isContactListCollapsed, setIsContactListCollapsed] = useState(false);
   const [knowledgeGroups, setKnowledgeGroups] = useState<
     KnowledgeGroupQuestionModel[]
   >([]);
@@ -717,6 +718,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const toggleContactDetailsPanel = () => {
     setShowContactDetailsPanel(!showContactDetailsPanel);
+  };
+
+  const toggleContactList = () => {
+    setIsContactListCollapsed(!isContactListCollapsed);
   };
 
   const handleGroupClick = (group: GroupQuestionModel) => {
@@ -3794,6 +3799,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               hasMore={contactsHasMore}
               onLoadMore={loadMoreContacts}
               isSearching={contactsIsSearching}
+              className={isContactListCollapsed ? "w-20" : ""}
             />
             <ContactView
               onToggleDetails={toggleContactDetailsPanel}
@@ -3815,6 +3821,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   }
                 }
               }}
+              onToggleContactList={toggleContactList}
+              isContactListCollapsed={isContactListCollapsed}
             />
             {showContactDetailsPanel && <ContactDetailsPanel />}
           </>
