@@ -193,6 +193,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
+  const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [actions, setActions] = useState<Action[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
@@ -1198,6 +1199,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Only proceed if this is still the current contact
           if (currentContactIdRef.current === contact.id) {
             setSelectedContact(contact.firstName + " " + contact.lastName);
+            setSelectedContactId(contact.id);
             fetchContactData(contact);
           }
         }, 0);
@@ -2337,6 +2339,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
           // Set the selected contact and fetch its data
           setSelectedContact(attendeeName);
+          // Find the contact ID for the attendee
+          const attendeeContact = contacts.find(c => c.firstName + " " + c.lastName === attendeeName);
+          if (attendeeContact) {
+            setSelectedContactId(attendeeContact.id);
+          }
           fetchContactData(tempContact);
 
           // Show notification that this is a temporary contact
@@ -2421,6 +2428,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         console.log(`Dashboard - Found existing contact in list: ${existingContact.firstName} ${existingContact.lastName}`);
         // Set the selected contact and secondary item
         setSelectedContact(existingContact.firstName + " " + existingContact.lastName);
+        setSelectedContactId(existingContact.id);
         setSelectedSecondaryItem(existingContact.id);
 
         // Fetch contact data
@@ -3840,7 +3848,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               isContactListCollapsed={isContactListCollapsed}
               showContactDetailsPanel={showContactDetailsPanel}
             />
-            {showContactDetailsPanel && <ContactDetailsPanel />}
+            {showContactDetailsPanel && selectedContact && selectedContactId && <ContactDetailsPanel contactId={selectedContactId} />}
           </>
         ) : selectedMenu === "roles" ? (
           <>

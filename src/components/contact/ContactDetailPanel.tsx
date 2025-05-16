@@ -35,7 +35,20 @@ interface SpeechRecognitionResult {
   isFinal: boolean;
 }
 
-const ContactDetailPanel = () => {
+interface RolePlaySession {
+  id?: string;
+  userId: string;
+  contactId: string;
+  rolePlayType: string;
+  moodId: string;
+  isActive: boolean;
+}
+
+interface ContactDetailPanelProps {
+  contactId: string; // This is now the actual contact ID
+}
+
+const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [width, setWidth] = useState(MIN_WIDTH);
   const [selectedMood, setSelectedMood] = useState<MoodType>(null);
@@ -48,6 +61,7 @@ const ContactDetailPanel = () => {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [audioLevel, setAudioLevel] = useState(0); // For audio visualization
+  const [sessionId, setSessionId] = useState<string>(''); // Store the session ID from API response
 
   // Refs
   const containerRef = useRef<HTMLDivElement>(null);
@@ -59,6 +73,11 @@ const ContactDetailPanel = () => {
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioDataRef = useRef<Uint8Array | null>(null);
+
+  // Log the contact ID for debugging
+  useEffect(() => {
+    console.log('ContactDetailPanel received contact ID:', contactId);
+  }, [contactId]);
 
   // Fetch moods from API
   useEffect(() => {
@@ -319,6 +338,79 @@ const ContactDetailPanel = () => {
     }
   };
 
+  // Function to start a role play session with the API
+  const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
+    if (!selectedMood) {
+      toast({
+        title: 'Error',
+        description: 'Please select a mood before starting a session.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+    
+    // Contact ID validation is no longer needed as we're using the ID directly from props
+
+    try {
+      // Get user ID from local storage
+      const authToken = localStorage.getItem('authToken');
+      const userId = localStorage.getItem('userId');
+
+      if (!authToken || !userId) {
+        toast({
+          title: 'Authentication Error',
+          description: 'You must be logged in to start a session.',
+          variant: 'destructive',
+        });
+        return false;
+      }
+
+      // Create session payload with the contact ID
+      const sessionPayload: RolePlaySession = {
+        userId: userId,
+        contactId: contactId, // Use the contact ID passed as prop
+        rolePlayType: rolePlayType,
+        moodId: selectedMood,
+        isActive: true
+      };
+
+      // Make API call to start session
+      const response = await fetch(`${API_BASE_URL}/A01216D0`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': authToken
+        },
+        body: JSON.stringify(sessionPayload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to start session: ${response.status}`);
+      }
+
+      const sessionData = await response.json();
+      console.log('Session started successfully:', sessionData);
+      
+      // Store the session ID from the response
+      if (sessionData && sessionData.sessionId) {
+        setSessionId(sessionData.sessionId);
+        console.log('Session ID saved:', sessionData.sessionId);
+      } else {
+        console.warn('Session started but no sessionId was returned in the response');
+      }
+      
+      return true;
+    } catch (error) {
+      console.error('Error starting session:', error);
+      toast({
+        title: 'Session Error',
+        description: 'Failed to start the session. Please try again.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+  };
+
   // Function to handle the call button click
   const handleCallClick = async () => {
     const moodName = getSelectedMoodName();
@@ -341,6 +433,18 @@ const ContactDetailPanel = () => {
       });
       animationFrameRef.current = requestAnimationFrame(animateTemp);
     });
+    
+    // Start the session with the API
+    const sessionStarted = await startRolePlaySession('call');
+    
+    if (!sessionStarted) {
+      // Cancel animation if session failed to start
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+      setAudioLevel(0);
+      return;
+    }
     
     // Request microphone access
     const stream = await requestMicrophoneAccess();
@@ -437,6 +541,11 @@ const ContactDetailPanel = () => {
 
     // Set call as inactive
     setIsCallActive(false);
+    
+    // End the session if we have a session ID
+    if (sessionId) {
+      endRolePlaySession();
+    }
 
     // Add a message indicating the call has ended
     const systemMessage: Message = {
@@ -452,6 +561,42 @@ const ContactDetailPanel = () => {
       title: 'Call Ended',
       description: 'Your call has been ended.',
     });
+  };
+
+  // Function to end the role play session with the API
+  const endRolePlaySession = async () => {
+    try {
+      // Get auth token from local storage
+      const authToken = localStorage.getItem('authToken');
+      
+      if (!authToken) {
+        console.error('Authentication token not found');
+        return;
+      }
+      
+      // Make API call to end the session
+      const response = await fetch(`${API_BASE_URL}/end-session/${sessionId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': authToken
+        },
+        body: JSON.stringify({
+          isActive: false
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to end session: ${response.status}`);
+      }
+      
+      console.log('Session ended successfully');
+      // Clear the session ID
+      setSessionId('');
+      
+    } catch (error) {
+      console.error('Error ending session:', error);
+    }
   };
 
   // Clean up resources when component unmounts
@@ -476,15 +621,40 @@ const ContactDetailPanel = () => {
         if (animationFrameRef.current) {
           cancelAnimationFrame(animationFrameRef.current);
         }
+        
+        // End the session if we have a session ID
+        if (sessionId) {
+          endRolePlaySession();
+        }
       }
     };
-  }, [isCallActive]);
+  }, [isCallActive, sessionId]);
 
-  const handleChatClick = () => {
+  const handleChatClick = async () => {
     const moodName = getSelectedMoodName();
     console.log('Chat clicked with mood ID:', selectedMood);
     console.log('Mood name:', moodName);
-    // Implement chat functionality here
+    
+    // Start the session with the API
+    const sessionStarted = await startRolePlaySession('chat');
+    
+    if (sessionStarted) {
+      // Implement chat functionality here
+      toast({
+        title: 'Chat Started',
+        description: `Chat started with ${moodName} mood.`,
+      });
+      
+      // Add a message indicating the chat has started
+      const systemMessage: Message = {
+        id: Date.now().toString(),
+        content: `Chat started with mood: ${moodName}`,
+        isUser: false,
+        timestamp: new Date(),
+      };
+
+      setMessages((prev) => [...prev, systemMessage]);
+    }
   };
 
   return (
