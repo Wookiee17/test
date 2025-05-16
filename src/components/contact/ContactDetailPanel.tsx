@@ -162,6 +162,7 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
           title: "Failed to load moods",
           description: "Unable to load mood options. Please try again later.",
           variant: "destructive",
+          duration: 2000,
         });
       } finally {
         setLoadingMoods(false);
@@ -317,6 +318,7 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
         title: 'Microphone Access Denied',
         description: 'Please allow microphone access to use the call feature.',
         variant: 'destructive',
+        duration: 2000,
       });
       return null;
     }
@@ -330,6 +332,7 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
         title: 'Browser Not Supported',
         description: 'Speech recognition is not supported in this browser.',
         variant: 'destructive',
+        duration: 2000,
       });
       return null;
     }
@@ -417,8 +420,8 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
   
   // Function to send message to the chat API and handle text-to-speech response
   const sendMessageToAPI = async (message: string, sessionId: string, moodId: string) => {
-    if (!message || !sessionId || !moodId) {
-      console.warn('Missing required parameters for chat API', { message, sessionId, moodId });
+    if (!message || !sessionId) {
+      console.warn('Missing required parameters for chat API', { message, sessionId });
       return;
     }
     
@@ -429,14 +432,9 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
         return;
       }
       
-      // Get LinkedIn URL (hardcoded for now, would come from contact data in real app)
-      const linkedinUrl = 'https://www.linkedin.com/in/johndoe/';
-      
-      // Prepare the payload for the chat API
+      // Prepare the payload for the chat API - using the format from the curl command
       const payload = {
         session_id: sessionId,
-        linkedin_url: linkedinUrl,
-        mood: moodId,
         message: message
       };
       
@@ -447,11 +445,12 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
       const timeoutId = setTimeout(() => controller.abort(), 15000); // 15-second timeout
       
       try {
-        const response = await fetch('https://46191171.1pageplus.com/chat', {
+        const response = await fetch('https://2932a455.1pageplus.com/chat', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            'authToken': authToken
+            'accept': 'application/json',
+            'authToken': authToken,
+            'Content-Type': 'application/json'
           },
           body: JSON.stringify(payload),
           signal: controller.signal
@@ -474,6 +473,7 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
             title: 'Chat Error',
             description: data.error,
             variant: 'destructive',
+            duration: 2000,
           });
           return;
         }
@@ -505,6 +505,7 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
           title: 'Communication Error',
           description: 'Failed to communicate with the chat service.',
           variant: 'destructive',
+          duration: 2000,
         });
       }
     } catch (error) {
@@ -513,6 +514,7 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
         title: 'Chat Error',
         description: 'There was an error processing your message.',
         variant: 'destructive',
+        duration: 2000,
       });
     }
   };
@@ -540,6 +542,7 @@ const ContactDetailPanel = ({ contactId }: ContactDetailPanelProps) => {
           title: 'Audio Playback Error',
           description: 'Could not play the audio response.',
           variant: 'destructive',
+          duration: 2000,
         });
       });
     } catch (error) {
@@ -665,6 +668,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
       title: 'Error',
       description: 'Please select a mood before starting a session.',
       variant: 'destructive',
+      duration: 2000,
     });
     return false;
   }
@@ -681,6 +685,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
           title: 'Authentication Error',
           description: 'You must be logged in to start a session.',
           variant: 'destructive',
+          duration: 2000,
         });
         return false;
       }
@@ -737,6 +742,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
         title: 'Session Error',
         description: 'Failed to start the session. Please try again.',
         variant: 'destructive',
+        duration: 2000,
       });
       return false;
     }
@@ -898,6 +904,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
             toast({
               title: 'Call Started',
               description: `Speaking with ${moodName} mood using Web Speech API.`,
+              duration: 2000,
             });
             return; // Exit early since we're using Web Speech API
           } else {
@@ -995,6 +1002,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
       toast({
         title: 'Call Started',
         description: `Speaking with ${moodName} mood (using fallback speech recognition).`,
+        duration: 2000,
       });
     } catch (err) {
       console.error('Error setting up call:', err);
@@ -1011,6 +1019,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
         title: 'Call Setup Error',
         description: 'There was an error setting up the call.',
         variant: 'destructive',
+        duration: 2000,
       });
     }
   };
@@ -1089,6 +1098,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
     toast({
       title: 'Call Ended',
       description: 'The call has been ended.',
+      duration: 2000,
     });
     
     // Reset transcript
@@ -1104,9 +1114,18 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
     setIsChatActive(false);
     setNewMessage('');
     
+    // Clear messages from the previous session
+    setMessages([]);
+    
+    // End the session if we have a session ID
+    if (sessionId) {
+      endRolePlaySession();
+    }
+    
     toast({
       title: 'Chat Ended',
       description: 'The chat has been ended.',
+      duration: 1000, // 2 seconds
     });
   };
   
@@ -1171,16 +1190,14 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
       
       console.log(`Ending session with ID: ${sessionId}`);
       
-      // Make API call to end the session
-      const response = await fetch(`${API_BASE_URL}/end-session/${sessionId}`, {
-        method: 'PUT',
+      // Make API call to end the session using the new endpoint
+      const response = await fetch(`${GoLang_API_BASE_URL4}/session/${sessionId}/end`, {
+        method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'accept': 'application/json',
           'authToken': authToken
         },
-        body: JSON.stringify({
-          isActive: false
-        })
+        body: ''
       });
       
       if (!response.ok) {
@@ -1249,6 +1266,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
         toast({
           title: 'Chat Started',
           description: `Chat started with ${moodName} mood.`,
+          duration: 1000,
         });
       }
     } catch (error) {
@@ -1257,6 +1275,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
         title: 'Chat Error',
         description: 'Failed to start chat. Please try again.',
         variant: 'destructive',
+        duration: 2000,
       });
     } finally {
       setIsLoadingChat(false);
@@ -1375,11 +1394,22 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
         ) : null}
       </div>
 
-      {/* Chat UI with fixed layout */}
+      {/* Chat UI with fixed layout - completely redesigned */}
       {isChatActive && (
-        <div className="flex flex-col h-full">
-          {/* Messages container */}
-          <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 flex flex-col">
+        <div className="flex flex-col h-full" style={{ position: 'relative', overflow: 'hidden' }}>
+          {/* Messages container - scrollable area that doesn't include the input area */}
+          <div 
+            ref={messagesContainerRef} 
+            className="overflow-y-auto p-4 flex flex-col"
+            style={{ 
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: '140px', /* Fixed space for input area */
+              overflowY: 'auto'
+            }}
+          >
             {isLoadingLinkedIn && (
               <div className="flex justify-center items-center py-4">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -1412,8 +1442,18 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat') => {
             )}
           </div>
           
-          {/* Input area and End Chat button fixed at bottom */}
-          <div className="border-t border-teams-divider p-4 w-full mt-auto bg-teams">
+          {/* Input area and End Chat button - fixed at bottom with absolute positioning */}
+          <div 
+            className="border-t border-teams-divider p-4 w-full bg-teams"
+            style={{ 
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: '140px',
+              zIndex: 10 /* Ensure it stays on top */
+            }}
+          >
             <div className="flex items-end gap-2 mb-4">
               <textarea
                 value={newMessage}
