@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Loader2, GripVertical, Phone, MessageSquare, Smile, ChevronDown, ChevronRight, Mic, X } from 'lucide-react';
+import { Loader2, GripVertical, Phone, MessageSquare, Smile, ChevronDown, ChevronRight, Mic, X, RefreshCw, Clock } from 'lucide-react';
 import { API_BASE_URL, GoLang_API_BASE_URL4 } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -41,12 +41,17 @@ interface SpeechRecognitionResult {
 }
 
 interface RolePlaySession {
-  id?: string;
+  id: string;
   userId: string;
   contactId: string;
   rolePlayType: string;
   moodId: string;
   isActive: boolean;
+  createdDate?: string;
+  modifiedDate?: string;
+  score?: string;
+  transcript?: string;
+  callRecordingUrl?: string;
 }
 
 interface ContactDetailPanelProps {
@@ -61,6 +66,8 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
   const [loadingMoods, setLoadingMoods] = useState(false);
   const [isMoodSectionOpen, setIsMoodSectionOpen] = useState(true);
   const [linkedInUrlState, setLinkedInUrl] = useState(linkedInUrl || '');
+  const [pastRolePlays, setPastRolePlays] = useState<RolePlaySession[]>([]);
+  const [loadingPastRolePlays, setLoadingPastRolePlays] = useState(false);
 
   // Helper function to generate unique IDs
   const generateId = () => {
@@ -96,10 +103,57 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioDataRef = useRef<Uint8Array | null>(null);
 
+  // Function to fetch past role plays
+  const fetchPastRolePlays = useCallback(async () => {
+    if (!contactId) {
+      console.error('Missing contact ID for fetching past role plays');
+      return;
+    }
+    
+    setLoadingPastRolePlays(true);
+    
+    try {
+      const token = localStorage.getItem('authToken');
+      const response = await fetch(`${API_BASE_URL}/69A2C049?contactId=${contactId}`, {
+        method: 'GET',
+        headers: {
+          accept: 'application/json',
+          authToken: token || '',
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch past role plays: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log('Past role plays data:', data);
+      setPastRolePlays(data);
+    } catch (error) {
+      console.error('Error fetching past role plays:', error);
+      toast({
+        title: 'Failed to load past role plays',
+        description: 'Unable to load past role play sessions. Please try again later.',
+        variant: 'destructive',
+        duration: 2000,
+      });
+    } finally {
+      setLoadingPastRolePlays(false);
+    }
+  }, [contactId]);
+  
   // Log the contact ID for debugging
   useEffect(() => {
     console.log('ContactDetailPanel received contact ID:', contactId);
-  }, [contactId]);
+    
+    // Fetch past role plays when component mounts or contactId changes
+    if (contactId) {
+      fetchPastRolePlays();
+    }
+  }, [contactId, fetchPastRolePlays]);
+  
+  // Function to send LinkedIn profile data with session_id and mood_id parameters
 
   // Function to send LinkedIn profile data with session_id and mood_id parameters
   const fetchLinkedInProfile = async (sessionId: string, moodId: string) => {
@@ -991,6 +1045,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat'): Promise<stri
 
       // Create session payload with the contact ID
       const sessionPayload: RolePlaySession = {
+        id: generateId(), // Generate a temporary ID that will be replaced by the server
         userId: userId,
         contactId: contactId, // Use the contact ID passed as prop
         rolePlayType: rolePlayType,
@@ -2094,10 +2149,88 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
         </div>
       )}
 
-      {/* Empty flex-1 div to push end call button to bottom when not on call */}
-      {!isCallActive && (
-        <div className="flex-1">
-          {/* Empty flex-1 div to take up remaining space */}
+      {/* Past Role Plays section - shown when no option is selected or when call/chat has ended */}
+      {(!isCallActive && !isChatActive) && (
+        <div className="flex-1 overflow-auto">
+          <div className="p-4 border-b border-teams-divider">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-semibold">Past Role Plays</h3>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={fetchPastRolePlays}
+                disabled={loadingPastRolePlays}
+                className="h-8 w-8 p-0"
+              >
+                <RefreshCw className={`h-4 w-4 ${loadingPastRolePlays ? 'animate-spin' : ''}`} />
+                <span className="sr-only">Refresh</span>
+              </Button>
+            </div>
+            
+            {loadingPastRolePlays ? (
+              <div className="flex justify-center items-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-sm text-muted-foreground">Loading role plays...</span>
+              </div>
+            ) : pastRolePlays.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <p>No past role play sessions found.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {pastRolePlays.map((rolePlay) => (
+                  <div key={rolePlay.id} className="bg-teams-hover rounded-md p-3 shadow-sm">
+                    <div className="flex justify-between items-start mb-2">
+                      <div className="flex items-center">
+                        {rolePlay.rolePlayType === 'call' ? (
+                          <Phone className="h-4 w-4 mr-2 text-blue-500" />
+                        ) : (
+                          <MessageSquare className="h-4 w-4 mr-2 text-blue-500" />
+                        )}
+                        <span className="font-medium capitalize">{rolePlay.rolePlayType} Session</span>
+                      </div>
+                      {rolePlay.score && (
+                        <div className="text-sm px-2 py-1 bg-blue-100 text-blue-800 rounded">
+                          Score: {rolePlay.score}
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex items-center text-sm text-muted-foreground mb-2">
+                      <Clock className="h-3 w-3 mr-1" />
+                      <span>
+                        {rolePlay.createdDate 
+                          ? new Date(rolePlay.createdDate).toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric'
+                            })
+                          : 'Date not available'}
+                      </span>
+                    </div>
+                    
+                    {rolePlay.callRecordingUrl && (
+                      <div className="mt-2">
+                        <a 
+                          href={rolePlay.callRecordingUrl} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-sm text-blue-500 hover:underline flex items-center"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                          </svg>
+                          Listen to Recording
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
