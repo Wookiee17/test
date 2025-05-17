@@ -721,6 +721,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const newDetailsState = !showContactDetailsPanel;
     setShowContactDetailsPanel(newDetailsState);
 
+    // Log for debugging
+    console.log('Toggle contact details panel:', { 
+      newDetailsState, 
+      selectedContact, 
+      selectedContactId,
+      contactApiResponse: contactApiResponse?.data ? 'Available' : 'Not available'
+    });
+
+    // If we're opening the details panel and have a selected contact but no ID, try to find it
+    if (newDetailsState && selectedContact && !selectedContactId) {
+      const contact = contacts.find(c => c.firstName + ' ' + c.lastName === selectedContact);
+      if (contact && contact.id) {
+        console.log(`Setting selectedContactId to ${contact.id} for ${selectedContact}`);
+        setSelectedContactId(contact.id);
+      }
+    }
+
     // If we're opening the details panel, make sure the contact list is visible when we close it later
     if (newDetailsState && isContactListCollapsed) {
       // Remember that the list was collapsed before opening details panel

@@ -114,11 +114,15 @@ export default function ContactHeader({
         )}
         {onToggleDetails && (
           <button
-            onClick={onToggleDetails}
+            onClick={(e) => {
+              e.preventDefault();
+              onToggleDetails();
+              console.log('Headset button clicked, toggling details panel');
+            }}
             className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
             title="Open coach panel"
           >
-            <Headset />
+            <Headset className="w-4 h-4 text-teams-icon-hover" />
           </button>
         )}
       </div>
