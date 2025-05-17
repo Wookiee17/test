@@ -2713,14 +2713,14 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
                 </div>
               )}
 
-              {selectedSession.transcript && (
+              {/* {selectedSession.transcript && (
                 <div className="border-t border-teams-divider pt-4">
                   <h4 className="text-sm font-medium text-muted-foreground mb-2">Transcript</h4>
                   <div className="bg-teams-hover rounded-md p-3 text-sm whitespace-pre-wrap">
                     {selectedSession.transcript}
                   </div>
                 </div>
-              )}
+              )} */}
 
               {selectedSession.callRecordingUrl && (
                 <div className="border-t border-teams-divider pt-4">
