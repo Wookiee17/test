@@ -725,11 +725,18 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
         
         setMessages(prev => [...prev, botMessage]);
         
-        // Use text-to-speech for the response in both call and chat modes
-        console.log('Converting API response to speech:', data.response.substring(0, 50) + '...');
-        // Use the enhanced speakResponse function to handle text-to-speech
-        // Pass true as second parameter to force speech in chat mode
-        speakResponse(data.response, true);
+        // Debug the current state
+        console.log('Current state - isCallActive:', isCallActive, 'isChatActive:', isChatActive);
+        
+        // Always use text-to-speech in call mode, regardless of isCallActive state
+        // This ensures we speak responses during calls even if the state isn't properly set
+        if (!isChatActive) {
+          console.log('Not in chat mode, converting API response to speech:', data.response.substring(0, 50) + '...');
+          // Use the enhanced speakResponse function to handle text-to-speech
+          speakResponse(data.response, true);
+        } else {
+          console.log('In chat mode, skipping text-to-speech');
+        }
       }
     } catch (error) {
       if (error.name === 'SpeechSynthesisError') {
@@ -1682,6 +1689,9 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
     // Set loading state
     setIsLoadingChat(true);
     
+    // Clear previous messages when starting a new chat
+    setMessages([]);
+    
     try {
       // Start the session with the API
       const sessionStarted = await startRolePlaySession('chat');
@@ -1692,6 +1702,16 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
         
         // Collapse the mood section
         setIsMoodSectionOpen(false);
+        
+        // Add a system message indicating the chat has started
+        const systemMessage: Message = {
+          id: generateId(),
+          type: 'system',
+          text: `Chat started with mood: ${moodName}`,
+          timestamp: new Date().toISOString(),
+        };
+        
+        setMessages([systemMessage]);
         
         toast({
           title: 'Chat Started',
