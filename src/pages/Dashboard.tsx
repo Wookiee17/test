@@ -80,7 +80,7 @@ import {
 import CompanyListSimple from "@/components/company/CompanyListSimple";
 import CompanyView from "@/components/company/CompanyView";
 import CompanyDetailsPanel from "@/components/company/CompanyDetailsPanel";
-import ContactDetailsPanel from "@/components/contact/ContactDetailPanel";
+import ContactDetailPanel from "@/components/contact/ContactDetailPanel";
 import GroupList from "@/components/groups/GroupList";
 import GroupView from "@/components/groups/GroupView";
 import { GroupDetailView } from "@/components/groups/GroupDetailView";
@@ -193,6 +193,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
+  const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [actions, setActions] = useState<Action[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
@@ -243,6 +244,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactsFilter, setContactsFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
   const [contactsSearchValue, setContactsSearchValue] = useState("");
   const [contactsIsSearching, setContactsIsSearching] = useState(false);
+  const [isContactListCollapsed, setIsContactListCollapsed] = useState(false);
   const [knowledgeGroups, setKnowledgeGroups] = useState<
     KnowledgeGroupQuestionModel[]
   >([]);
@@ -716,7 +718,41 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const toggleContactDetailsPanel = () => {
-    setShowContactDetailsPanel(!showContactDetailsPanel);
+    const newDetailsState = !showContactDetailsPanel;
+    setShowContactDetailsPanel(newDetailsState);
+
+    // Log for debugging
+    console.log('Toggle contact details panel:', { 
+      newDetailsState, 
+      selectedContact, 
+      selectedContactId,
+      contactApiResponse: contactApiResponse?.data ? 'Available' : 'Not available'
+    });
+
+    // If we're opening the details panel and have a selected contact but no ID, try to find it
+    if (newDetailsState && selectedContact && !selectedContactId) {
+      const contact = contacts.find(c => c.firstName + ' ' + c.lastName === selectedContact);
+      if (contact && contact.id) {
+        console.log(`Setting selectedContactId to ${contact.id} for ${selectedContact}`);
+        setSelectedContactId(contact.id);
+      }
+    }
+
+    // If we're opening the details panel, make sure the contact list is visible when we close it later
+    if (newDetailsState && isContactListCollapsed) {
+      // Remember that the list was collapsed before opening details panel
+      localStorage.setItem('contactListWasCollapsed', 'true');
+    } else if (!newDetailsState) {
+      // When closing the details panel, restore the previous collapsed state
+      const wasCollapsed = localStorage.getItem('contactListWasCollapsed') === 'true';
+      setIsContactListCollapsed(wasCollapsed);
+      // Clean up storage
+      localStorage.removeItem('contactListWasCollapsed');
+    }
+  };
+
+  const toggleContactList = () => {
+    setIsContactListCollapsed(!isContactListCollapsed);
   };
 
   const handleGroupClick = (group: GroupQuestionModel) => {
@@ -1180,6 +1216,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Only proceed if this is still the current contact
           if (currentContactIdRef.current === contact.id) {
             setSelectedContact(contact.firstName + " " + contact.lastName);
+            setSelectedContactId(contact.id);
             fetchContactData(contact);
           }
         }, 0);
@@ -2319,6 +2356,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
           // Set the selected contact and fetch its data
           setSelectedContact(attendeeName);
+          // Find the contact ID for the attendee
+          const attendeeContact = contacts.find(c => c.firstName + " " + c.lastName === attendeeName);
+          if (attendeeContact) {
+            setSelectedContactId(attendeeContact.id);
+          }
           fetchContactData(tempContact);
 
           // Show notification that this is a temporary contact
@@ -2403,6 +2445,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         console.log(`Dashboard - Found existing contact in list: ${existingContact.firstName} ${existingContact.lastName}`);
         // Set the selected contact and secondary item
         setSelectedContact(existingContact.firstName + " " + existingContact.lastName);
+        setSelectedContactId(existingContact.id);
         setSelectedSecondaryItem(existingContact.id);
 
         // Fetch contact data
@@ -3779,22 +3822,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "contacts" ? (
           <>
-            <ContactListSimple
-              contacts={contacts}
-              selectedSecondaryItem={selectedSecondaryItem}
-              selectedContact={selectedContact}
-              handleGroupClick={handleMenuItemClick}
-              refreshContacts={fetchContacts}
-              setSelectedSecondaryItem={setSelectedSecondaryItem}
-              initialSearchValue={searchParam || ""}
-              searchValue={contactsSearchValue}
-              onSearchChange={handleContactSearchChange}
-              onClearSearch={clearContactSearch}
-              isLoading={contactsIsLoading}
-              hasMore={contactsHasMore}
-              onLoadMore={loadMoreContacts}
-              isSearching={contactsIsSearching}
-            />
+            {!showContactDetailsPanel && (
+              <ContactListSimple
+                contacts={contacts}
+                selectedSecondaryItem={selectedSecondaryItem}
+                selectedContact={selectedContact}
+                handleGroupClick={handleMenuItemClick}
+                refreshContacts={fetchContacts}
+                setSelectedSecondaryItem={setSelectedSecondaryItem}
+                initialSearchValue={searchParam || ""}
+                searchValue={contactsSearchValue}
+                onSearchChange={handleContactSearchChange}
+                onClearSearch={clearContactSearch}
+                isLoading={contactsIsLoading}
+                hasMore={contactsHasMore}
+                onLoadMore={loadMoreContacts}
+                isSearching={contactsIsSearching}
+                className={isContactListCollapsed ? "w-20" : ""}
+              />
+            )}
             <ContactView
               onToggleDetails={toggleContactDetailsPanel}
               selectedItemName={selectedContact}
@@ -3815,8 +3861,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   }
                 }
               }}
+              onToggleContactList={toggleContactList}
+              isContactListCollapsed={isContactListCollapsed}
+              showContactDetailsPanel={showContactDetailsPanel}
             />
-            {showContactDetailsPanel && <ContactDetailsPanel />}
+            {showContactDetailsPanel && selectedContact && selectedContactId && (
+              <ContactDetailPanel 
+                contactId={selectedContactId} 
+                linkedInUrl={contactApiResponse?.data?.linkedin_url || ''}
+              />
+            )}
           </>
         ) : selectedMenu === "roles" ? (
           <>

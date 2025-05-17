@@ -1,9 +1,67 @@
-import { BotMessageSquare, User, RefreshCw } from "lucide-react";
+import { User, RefreshCw, Headset } from "lucide-react";
+
+// Custom SVG component for the toggle button
+const ToggleButton = ({ isCollapsed }: { isCollapsed?: boolean }) => {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="text-teams-icon-hover" // Using theme color
+    >
+      <rect
+        x="4"
+        y="4"
+        width="16"
+        height="16"
+        rx="4"
+        stroke="currentColor"
+        strokeWidth="2"
+        fill="transparent"
+      />
+      {isCollapsed ? (
+        // Expanded state - shows one vertical line
+        <line
+          x1="12"
+          y1="7"
+          x2="12"
+          y2="17"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+      ) : (
+        // Collapsed state - shows two vertical lines
+        <>
+          <line
+            x1="8"
+            y1="7"
+            x2="8"
+            y2="17"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+          <line
+            x1="16"
+            y1="7"
+            x2="16"
+            y2="17"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+        </>
+      )}
+    </svg>
+  );
+};
 
 interface ContactHeaderProps {
   title: string;
   onToggleDetails?: () => void;
   onRefresh?: () => void;
+  isContactListCollapsed?: boolean;
+  onToggleContactList?: () => void;
 }
 
 // Utility function to convert text to title case
@@ -18,10 +76,22 @@ export default function ContactHeader({
   title,
   onToggleDetails,
   onRefresh,
+  isContactListCollapsed,
+  onToggleContactList,
 }: ContactHeaderProps) {
   return (
     <div className="h-14 border-b border-teams-divider px-4 flex items-center justify-between bg-teams">
       <div className="flex items-center gap-3">
+        {/* Toggle button on the left side */}
+        {onToggleContactList && (
+          <button
+            onClick={onToggleContactList}
+            className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+            title={isContactListCollapsed ? "Expand contact list" : "Collapse contact list"}
+          >
+            <ToggleButton isCollapsed={isContactListCollapsed} />
+          </button>
+        )}
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-teams-icon-hover flex items-center justify-center rounded-md">
             <User className="w-4 h-4 text-white" />
@@ -42,14 +112,19 @@ export default function ContactHeader({
             <RefreshCw className="w-4 h-4 text-teams-icon-hover" />
           </button>
         )}
-        {/* {onToggleDetails && (
+        {onToggleDetails && (
           <button
-            onClick={onToggleDetails}
+            onClick={(e) => {
+              e.preventDefault();
+              onToggleDetails();
+              console.log('Headset button clicked, toggling details panel');
+            }}
             className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+            title="Open coach panel"
           >
-            <BotMessageSquare className="w-4 h-4 text-teams-icon-hover" />
+            <Headset className="w-4 h-4 text-teams-icon-hover" />
           </button>
-        )} */}
+        )}
       </div>
     </div>
   );

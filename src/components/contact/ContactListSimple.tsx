@@ -40,6 +40,7 @@ type SecondaryNavProps = {
   hasMore: boolean;
   onLoadMore: () => void;
   isSearching: boolean;
+  className?: string;
 };
 
 export default function ContactListSimple({
@@ -57,7 +58,8 @@ export default function ContactListSimple({
   isLoading,
   hasMore,
   onLoadMore,
-  isSearching
+  isSearching,
+  className
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -247,26 +249,30 @@ export default function ContactListSimple({
   };
 
   return (
-    <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
+    <div className={cn("h-full bg-teams border-r border-teams-divider flex flex-col transition-all duration-300 ease-in-out", className?.includes('w-20') ? "w-20" : "w-80", className)}>
       <div className="p-4 flex justify-between items-center">
-        <h2 className="text-xl font-semibold">Contacts</h2>
+        {!className?.includes('w-20') && <h2 className="text-xl font-semibold">Contacts</h2>}
         <div className="flex gap-2">
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-          >
-            <Filter className="w-5 h-5 text-foreground" />
-          </button>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-          >
-            <Plus className="w-5 h-5 text-foreground" />
-          </button>
+          {!className?.includes('w-20') && (
+            <>
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+              >
+                <Filter className="w-5 h-5 text-foreground" />
+              </button>
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+              >
+                <Plus className="w-5 h-5 text-foreground" />
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      {showFilters && (
+      {showFilters && !className?.includes('w-20') && (
         <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">Sort by:</div>
@@ -300,81 +306,94 @@ export default function ContactListSimple({
         </div>
       )}
 
-      <div className="px-4 mb-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Search contacts..."
-            value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full h-9 pl-9 pr-10 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-          {searchValue && (
-            <button
-              onClick={onClearSearch}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover teams-transition"
-            >
-              <X className="w-3 h-3 text-foreground" />
-            </button>
-          )}
+      {!className?.includes('w-20') && (
+        <div className="px-4 mb-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder="Search contacts..."
+              value={searchValue}
+              onChange={(e) => onSearchChange(e.target.value)}
+              className="w-full h-9 pl-9 pr-10 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+            {searchValue && (
+              <button
+                onClick={onClearSearch}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover teams-transition"
+              >
+                <X className="w-3 h-3 text-foreground" />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <div
         ref={containerRef}
         className="flex-1 overflow-y-auto"
       >
-        {sortedContacts.map((contact) => (
+        {sortedContacts.map((contact, index) => (
           <div
-            key={contact.id}
+            key={`${contact.id}-${index}`}
             onClick={() => handleGroupClick(contact.id)}
             className={cn(
-              "group px-4 py-3 cursor-pointer teams-transition",
+              "group cursor-pointer teams-transition",
+              className?.includes('w-20') ? "px-2 py-3" : "px-4 py-3",
               selectedSecondaryItem === contact.id
                 ? "bg-teams-hover"
                 : "hover:bg-teams-hover"
             )}
           >
-            <div className="flex items-start gap-3">
-              <div className="flex-1 min-w-0">
-                <div className="flex justify-between items-center">
-                  <h3 className={cn("text-sm font-medium truncate")}>
-                    {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
-                  </h3>
-                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedContactForAction(contact);
-                        setShowEditModal(true);
-                      }}
-                      className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
-                    >
-                      <Pencil className="w-4 h-4 text-foreground" />
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedContactForAction(contact);
-                        setShowDeleteConfirm(true);
-                      }}
-                      className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-red-500"
-                    >
-                      <Trash2 className="w-4 h-4 text-foreground" />
-                    </button>
-                  </div>
+            {className?.includes('w-20') ? (
+              <div className="flex justify-center items-center">
+                <div className="w-8 h-8 rounded-full bg-teams-icon-hover flex items-center justify-center">
+                  <span className="text-white text-xs font-medium">
+                    {contact.firstName.charAt(0)}{contact.lastName.charAt(0)}
+                  </span>
                 </div>
-                <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
-                  {contact.designation || contact.email}
-                </p>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-start gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-center">
+                    <h3 className={cn("text-sm font-medium truncate")}>
+                      {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
+                    </h3>
+                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedContactForAction(contact);
+                          setShowEditModal(true);
+                        }}
+                        className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
+                      >
+                        <Pencil className="w-4 h-4 text-foreground" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedContactForAction(contact);
+                          setShowDeleteConfirm(true);
+                        }}
+                        className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-red-500"
+                      >
+                        <Trash2 className="w-4 h-4 text-foreground" />
+                      </button>
+                    </div>
+                  </div>
+                  <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
+                    {contact.designation || contact.email}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         ))}
         {contacts.length === 0 && !isLoading && (
-          <div className="px-4 py-3 text-sm text-muted-foreground">
-            {searchValue ? "No contacts found matching your search" : "No contacts found"}
+          <div className={cn("py-3 text-sm text-muted-foreground", className?.includes('w-20') ? "px-2 text-center" : "px-4")}>
+            {className?.includes('w-20') ? "No contacts" : (searchValue ? "No contacts found matching your search" : "No contacts found")}
           </div>
         )}
 
@@ -387,15 +406,17 @@ export default function ContactListSimple({
           {isLoading && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Loading {isSearching ? "search results" : "more contacts"}...</span>
+              {!className?.includes('w-20') && (
+                <span>Loading {isSearching ? "search results" : "more contacts"}...</span>
+              )}
             </div>
           )}
-          {!isLoading && hasMore && contacts.length > 0 && (
+          {!isLoading && hasMore && contacts.length > 0 && !className?.includes('w-20') && (
             <div className="text-xs text-muted-foreground">
               Scroll for more
             </div>
           )}
-          {!hasMore && contacts.length > 0 && (
+          {!hasMore && contacts.length > 0 && !className?.includes('w-20') && (
             <div className="text-xs text-muted-foreground">
               {isSearching ? "No more search results" : "No more contacts"}
             </div>

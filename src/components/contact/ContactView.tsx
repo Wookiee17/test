@@ -31,6 +31,9 @@ interface ContactViewProps {
   linkedInPostsData?: LinkedInPost[];
   onAddContact?: (person: Personnel) => Promise<void>;
   onRefreshContact?: (refreshData: boolean) => void;
+  onToggleContactList?: () => void;
+  isContactListCollapsed?: boolean;
+  showContactDetailsPanel?: boolean;
 }
 
 export default function ContactView({
@@ -41,7 +44,10 @@ export default function ContactView({
   linkedInPostsData,
   contactApiResponseKeyPersonnel,
   onAddContact,
-  onRefreshContact
+  onRefreshContact,
+  onToggleContactList,
+  isContactListCollapsed,
+  showContactDetailsPanel
  }: ContactViewProps) {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -129,16 +135,20 @@ export default function ContactView({
   // Show 'Select a contact' message when no contact is selected
   if (!selectedItemName) {
     return (
-      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+      <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? 'w-full' : ''}`}>
         <ContactHeader
           title="No Contact Selected"
           onToggleDetails={onToggleDetails}
+          onToggleContactList={onToggleContactList}
+          isContactListCollapsed={isContactListCollapsed}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
             <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground max-w-md">
-              Select a contact from the list to view their details.
+              {showContactDetailsPanel
+                ? "Chat panel is open. Close it to view contacts."
+                : "Select a contact from the list to view their details."}
             </p>
           </div>
         </div>
@@ -149,11 +159,13 @@ export default function ContactView({
   // Show loading state when fetching data for a selected contact
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+      <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? 'w-full' : ''}`}>
         <ContactHeader
           title={selectedItemName}
           onToggleDetails={onToggleDetails}
           onRefresh={handleRefresh}
+          onToggleContactList={onToggleContactList}
+          isContactListCollapsed={isContactListCollapsed}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
@@ -168,11 +180,13 @@ export default function ContactView({
   // Show error state when data failed to load
   if (contactData === null || !contactData?.data) {
     return (
-      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+      <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? 'w-full' : ''}`}>
         <ContactHeader
           title={selectedItemName}
           onToggleDetails={onToggleDetails}
           onRefresh={handleRefresh}
+          onToggleContactList={onToggleContactList}
+          isContactListCollapsed={isContactListCollapsed}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
@@ -208,11 +222,13 @@ export default function ContactView({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+    <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? 'w-full' : ''}`}>
       <ContactHeader
         title={selectedItemName}
         onToggleDetails={onToggleDetails}
         onRefresh={handleRefresh}
+        onToggleContactList={onToggleContactList}
+        isContactListCollapsed={isContactListCollapsed}
       />
       {loading && (
         <div className="bg-teams-hover text-teams-foreground py-2 px-4 text-sm flex items-center justify-center border-b border-teams-divider">
