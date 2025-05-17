@@ -482,8 +482,11 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
   };
   
   // Function to handle text-to-speech for API responses with enhanced reliability
-  const speakResponse = (text: string) => {
-    if (!text || !isCallActive) return;
+  const speakResponse = (text: string, forceSpeak: boolean = false) => {
+    // Only proceed if there's text and either we're in a call or forceSpeak is true
+    if (!text || (!isCallActive && !forceSpeak)) return;
+    
+    console.log(`Speaking response with ${forceSpeak ? 'forced speech' : 'normal call mode'}`);
     
     try {
       // Check if browser supports speech synthesis
@@ -538,7 +541,7 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
       
       // Function to speak the next chunk
       const speakNextChunk = () => {
-        if (currentChunkIndex >= textChunks.length || !isCallActive) return;
+        if (currentChunkIndex >= textChunks.length || (!isCallActive && !forceSpeak)) return;
         
         const chunkText = textChunks[currentChunkIndex];
         const utterance = new SpeechSynthesisUtterance(chunkText);
@@ -609,7 +612,7 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
       
       // Fix for Chrome issue where speech synthesis sometimes stops after 15 seconds
       const keepAlive = setInterval(() => {
-        if (!isCallActive) {
+        if (!isCallActive && !forceSpeak) {
           clearInterval(keepAlive);
           return;
         }
@@ -722,12 +725,11 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
         
         setMessages(prev => [...prev, botMessage]);
         
-        // If we're in a call, use text-to-speech to speak the response
-        if (isCallActive) {
-          console.log('Converting API response to speech:', data.response.substring(0, 50) + '...');
-          // Use the enhanced speakResponse function to handle text-to-speech
-          speakResponse(data.response);
-        }
+        // Use text-to-speech for the response in both call and chat modes
+        console.log('Converting API response to speech:', data.response.substring(0, 50) + '...');
+        // Use the enhanced speakResponse function to handle text-to-speech
+        // Pass true as second parameter to force speech in chat mode
+        speakResponse(data.response, true);
       }
     } catch (error) {
       if (error.name === 'SpeechSynthesisError') {
