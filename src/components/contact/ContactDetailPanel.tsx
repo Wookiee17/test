@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Loader2, GripVertical, Phone, MessageSquare, Smile, ChevronDown, ChevronRight, Mic, X, RefreshCw } from 'lucide-react';
+import { Loader2, GripVertical, Phone, MessageSquare, Smile, ChevronDown, ChevronRight, Mic, X, RefreshCw, Clock } from 'lucide-react';
 import { API_BASE_URL, GoLang_API_BASE_URL4 } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -44,6 +44,7 @@ interface SpeechRecognitionResult {
 }
 
 interface RolePlaySession {
+
   id?: string;  // Made optional with '?'
   userId: string;
   contactId: string;
@@ -108,6 +109,8 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
   const [loadingMoods, setLoadingMoods] = useState(false);
   const [isMoodSectionOpen, setIsMoodSectionOpen] = useState(true);
   const [linkedInUrlState, setLinkedInUrl] = useState(linkedInUrl || '');
+  const [pastRolePlays, setPastRolePlays] = useState<RolePlaySession[]>([]);
+  const [loadingPastRolePlays, setLoadingPastRolePlays] = useState(false);
 
   // Helper function to generate unique IDs
   const generateId = () => {
@@ -149,10 +152,57 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioDataRef = useRef<Uint8Array | null>(null);
 
+  // Function to fetch past role plays
+  const fetchPastRolePlays = useCallback(async () => {
+    if (!contactId) {
+      console.error('Missing contact ID for fetching past role plays');
+      return;
+    }
+    
+    setLoadingPastRolePlays(true);
+    
+    try {
+      const token = localStorage.getItem('authToken');
+      const response = await fetch(`${API_BASE_URL}/69A2C049?contactId=${contactId}`, {
+        method: 'GET',
+        headers: {
+          accept: 'application/json',
+          authToken: token || '',
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch past role plays: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log('Past role plays data:', data);
+      setPastRolePlays(data);
+    } catch (error) {
+      console.error('Error fetching past role plays:', error);
+      toast({
+        title: 'Failed to load past role plays',
+        description: 'Unable to load past role play sessions. Please try again later.',
+        variant: 'destructive',
+        duration: 2000,
+      });
+    } finally {
+      setLoadingPastRolePlays(false);
+    }
+  }, [contactId]);
+  
   // Log the contact ID for debugging
   useEffect(() => {
     console.log('ContactDetailPanel received contact ID:', contactId);
-  }, [contactId]);
+    
+    // Fetch past role plays when component mounts or contactId changes
+    if (contactId) {
+      fetchPastRolePlays();
+    }
+  }, [contactId, fetchPastRolePlays]);
+  
+  // Function to send LinkedIn profile data with session_id and mood_id parameters
 
   // Function to send LinkedIn profile data with session_id and mood_id parameters
   const fetchLinkedInProfile = async (sessionId: string, moodId: string) => {
@@ -778,13 +828,17 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
         
         setMessages(prev => [...prev, botMessage]);
         
-        // Only use text-to-speech for the response in call mode, not in chat mode
-        if (isCallActive) {
-          console.log('Converting API response to speech in call mode:', data.response.substring(0, 50) + '...');
+        // Debug the current state
+        console.log('Current state - isCallActive:', isCallActive, 'isChatActive:', isChatActive);
+        
+        // Always use text-to-speech in call mode, regardless of isCallActive state
+        // This ensures we speak responses during calls even if the state isn't properly set
+        if (!isChatActive) {
+          console.log('Not in chat mode, converting API response to speech:', data.response.substring(0, 50) + '...');
           // Use the enhanced speakResponse function to handle text-to-speech
-          speakResponse(data.response);
+          speakResponse(data.response, true);
         } else {
-          console.log('Skipping text-to-speech in chat mode');
+          console.log('In chat mode, skipping text-to-speech');
         }
       }
     } catch (error) {
@@ -1040,6 +1094,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat'): Promise<stri
 
       // Create session payload with the contact ID
       const sessionPayload: RolePlaySession = {
+        id: '69A2C049-883D-4F27-87E4-9AB7BABADE20', // Generate a temporary ID that will be replaced by the server
         userId: userId,
         contactId: contactId, // Use the contact ID passed as prop
         rolePlayType: rolePlayType,
@@ -1753,8 +1808,8 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
       
       console.log(`Ending session with ID: ${sessionId}`);
       
-      // Make both API calls in parallel
-      const [endSessionResponse, b56912d3Response] = await Promise.all([
+      // Make API call to end session
+      const [endSessionResponse] = await Promise.all([
         // Original endpoint
         fetch(`${GoLang_API_BASE_URL4}/session/${sessionId}/end`, {
           method: 'POST',
@@ -1763,9 +1818,10 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
             'authToken': authToken
           },
           body: ''
-        }),
+        })
         
-        // New B56912D3 endpoint
+        // New B56912D3 endpoint - commented out as in contactDP.tsx
+        /*
         fetch(`${API_BASE_URL}/B56912D3/${sessionId}`, {
           method: 'POST',
           headers: {
@@ -1775,27 +1831,18 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
           },
           body: JSON.stringify({}) // Empty body as per requirement
         })
+        */
       ]);
       
       // Check responses
       if (!endSessionResponse.ok) {
-        console.error(`Failed to end session with original endpoint: ${endSessionResponse.status}`);
+        throw new Error(`Failed to end session: ${endSessionResponse.status}`);
       }
       
-      if (!b56912d3Response.ok) {
-        console.error(`Failed to end session with B56912D3 endpoint: ${b56912d3Response.status}`);
-      }
+      console.log('Session ended successfully');
       
-      // Log success if at least one endpoint worked
-      if (endSessionResponse.ok || b56912d3Response.ok) {
-        console.log('Session ended successfully on at least one endpoint');
-        
-        // Clear the session ID
-        setSessionId('');
-      } else {
-        // If both endpoints failed, throw an error
-        throw new Error('Failed to end session on both endpoints');
-      }
+      // Clear the session ID
+      setSessionId('');
       
     } catch (error) {
       console.error('Error ending session:', error);
@@ -1842,6 +1889,9 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
     
     // Set loading state
     setIsLoadingChat(true);
+    
+    // Clear previous messages when starting a new chat
+    setMessages([]);
     
     try {
       // Clear old messages before starting a new chat
@@ -2254,13 +2304,6 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
         </div>
       )}
 
-      {/* Empty flex-1 div to push end call button to bottom when not on call */}
-      {!isCallActive && (
-        <div className="flex-1">
-          {/* Empty flex-1 div to take up remaining space */}
-        </div>
-      )}
-
       {/* End Call button at the absolute bottom when call is active */}
       {isCallActive && (
         <div className="border-t border-teams-divider p-4 bg-teams mt-auto">
@@ -2370,19 +2413,6 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
       </div>
     )}
 
-    {/* End Call button at the absolute bottom when call is active */}
-    {isCallActive && (
-      <div className="border-t border-teams-divider p-4 bg-teams mt-auto">
-        <Button
-          onClick={handleStopCall}
-          className="w-full"
-          variant="destructive"
-        >
-          <X className="mr-1 h-4 w-4" />
-          End Call
-        </Button>
-      </div>
-    )}
 
     {/* Session Details Modal */}
     {isSessionModalOpen && selectedSession && (
@@ -2477,20 +2507,6 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
 {!isCallActive && (
   <div className="flex-1">
     {/* Empty flex-1 div to take up remaining space */}
-  </div>
-)}
-
-{/* End Call button at the absolute bottom when call is active */}
-{isCallActive && (
-  <div className="border-t border-teams-divider p-4 bg-teams mt-auto">
-    <Button
-      onClick={handleStopCall}
-      className="w-full"
-      variant="destructive"
-    >
-      <X className="mr-1 h-4 w-4" />
-      End Call
-    </Button>
   </div>
 )}
 
@@ -2697,14 +2713,14 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
                 </div>
               )}
 
-              {selectedSession.transcript && (
+              {/* {selectedSession.transcript && (
                 <div className="border-t border-teams-divider pt-4">
                   <h4 className="text-sm font-medium text-muted-foreground mb-2">Transcript</h4>
                   <div className="bg-teams-hover rounded-md p-3 text-sm whitespace-pre-wrap">
                     {selectedSession.transcript}
                   </div>
                 </div>
-              )}
+              )} */}
 
               {selectedSession.callRecordingUrl && (
                 <div className="border-t border-teams-divider pt-4">
