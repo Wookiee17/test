@@ -839,7 +839,6 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
           speakResponse(data.response, true);
         } else {
           console.log('In chat mode, skipping text-to-speech');
-
         }
       }
     } catch (error) {
@@ -1095,7 +1094,7 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat'): Promise<stri
 
       // Create session payload with the contact ID
       const sessionPayload: RolePlaySession = {
-        id: generateId(), // Generate a temporary ID that will be replaced by the server
+        id: '69A2C049-883D-4F27-87E4-9AB7BABADE20', // Generate a temporary ID that will be replaced by the server
         userId: userId,
         contactId: contactId, // Use the contact ID passed as prop
         rolePlayType: rolePlayType,
@@ -1809,8 +1808,8 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
       
       console.log(`Ending session with ID: ${sessionId}`);
       
-      // Make both API calls in parallel
-      const [endSessionResponse, b56912d3Response] = await Promise.all([
+      // Make API call to end session
+      const [endSessionResponse] = await Promise.all([
         // Original endpoint
         fetch(`${GoLang_API_BASE_URL4}/session/${sessionId}/end`, {
           method: 'POST',
@@ -1819,9 +1818,10 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
             'authToken': authToken
           },
           body: ''
-        }),
+        })
         
-        // New B56912D3 endpoint
+        // New B56912D3 endpoint - commented out as in contactDP.tsx
+        /*
         fetch(`${API_BASE_URL}/B56912D3/${sessionId}`, {
           method: 'POST',
           headers: {
@@ -1831,27 +1831,18 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
           },
           body: JSON.stringify({}) // Empty body as per requirement
         })
+        */
       ]);
       
       // Check responses
       if (!endSessionResponse.ok) {
-        console.error(`Failed to end session with original endpoint: ${endSessionResponse.status}`);
+        throw new Error(`Failed to end session: ${endSessionResponse.status}`);
       }
       
-      if (!b56912d3Response.ok) {
-        console.error(`Failed to end session with B56912D3 endpoint: ${b56912d3Response.status}`);
-      }
+      console.log('Session ended successfully');
       
-      // Log success if at least one endpoint worked
-      if (endSessionResponse.ok || b56912d3Response.ok) {
-        console.log('Session ended successfully on at least one endpoint');
-        
-        // Clear the session ID
-        setSessionId('');
-      } else {
-        // If both endpoints failed, throw an error
-        throw new Error('Failed to end session on both endpoints');
-      }
+      // Clear the session ID
+      setSessionId('');
       
     } catch (error) {
       console.error('Error ending session:', error);
@@ -2313,91 +2304,6 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
         </div>
       )}
 
-      {/* Past Role Plays section - shown when no option is selected or when call/chat has ended */}
-      {(!isCallActive && !isChatActive) && (
-        <div className="flex-1 overflow-auto">
-          <div className="p-4 border-b border-teams-divider">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-lg font-semibold">Past Role Plays</h3>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={fetchPastRolePlays}
-                disabled={loadingPastRolePlays}
-                className="h-8 w-8 p-0"
-              >
-                <RefreshCw className={`h-4 w-4 ${loadingPastRolePlays ? 'animate-spin' : ''}`} />
-                <span className="sr-only">Refresh</span>
-              </Button>
-            </div>
-            
-            {loadingPastRolePlays ? (
-              <div className="flex justify-center items-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                <span className="ml-2 text-sm text-muted-foreground">Loading role plays...</span>
-              </div>
-            ) : pastRolePlays.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <p>No past role play sessions found.</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {pastRolePlays.map((rolePlay) => (
-                  <div key={rolePlay.id} className="bg-teams-hover rounded-md p-3 shadow-sm">
-                    <div className="flex justify-between items-start mb-2">
-                      <div className="flex items-center">
-                        {rolePlay.rolePlayType === 'call' ? (
-                          <Phone className="h-4 w-4 mr-2 text-blue-500" />
-                        ) : (
-                          <MessageSquare className="h-4 w-4 mr-2 text-blue-500" />
-                        )}
-                        <span className="font-medium capitalize">{rolePlay.rolePlayType} Session</span>
-                      </div>
-                      {rolePlay.score && (
-                        <div className="text-sm px-2 py-1 bg-blue-100 text-blue-800 rounded">
-                          Score: {rolePlay.score}
-                        </div>
-                      )}
-                    </div>
-                    
-                    <div className="flex items-center text-sm text-muted-foreground mb-2">
-                      <Clock className="h-3 w-3 mr-1" />
-                      <span>
-                        {rolePlay.createdDate 
-                          ? new Date(rolePlay.createdDate).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric'
-                            })
-                          : 'Date not available'}
-                      </span>
-                    </div>
-                    
-                    {rolePlay.callRecordingUrl && (
-                      <div className="mt-2">
-                        <a 
-                          href={rolePlay.callRecordingUrl} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="text-sm text-blue-500 hover:underline flex items-center"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-                          </svg>
-                          Listen to Recording
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* End Call button at the absolute bottom when call is active */}
       {isCallActive && (
         <div className="border-t border-teams-divider p-4 bg-teams mt-auto">
@@ -2507,19 +2413,6 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
       </div>
     )}
 
-    {/* End Call button at the absolute bottom when call is active */}
-    {isCallActive && (
-      <div className="border-t border-teams-divider p-4 bg-teams mt-auto">
-        <Button
-          onClick={handleStopCall}
-          className="w-full"
-          variant="destructive"
-        >
-          <X className="mr-1 h-4 w-4" />
-          End Call
-        </Button>
-      </div>
-    )}
 
     {/* Session Details Modal */}
     {isSessionModalOpen && selectedSession && (
@@ -2614,20 +2507,6 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
 {!isCallActive && (
   <div className="flex-1">
     {/* Empty flex-1 div to take up remaining space */}
-  </div>
-)}
-
-{/* End Call button at the absolute bottom when call is active */}
-{isCallActive && (
-  <div className="border-t border-teams-divider p-4 bg-teams mt-auto">
-    <Button
-      onClick={handleStopCall}
-      className="w-full"
-      variant="destructive"
-    >
-      <X className="mr-1 h-4 w-4" />
-      End Call
-    </Button>
   </div>
 )}
 
