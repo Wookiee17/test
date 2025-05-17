@@ -1,8 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Loader2, GripVertical, Phone, MessageSquare, Smile, ChevronDown, ChevronRight, Mic, X } from 'lucide-react';
+import { Loader2, GripVertical, Phone, MessageSquare, Smile, ChevronDown, ChevronRight, Mic, X, RefreshCw } from 'lucide-react';
 import { API_BASE_URL, GoLang_API_BASE_URL4 } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+
+// Import the global SpeechRecognition types
+// The types are already declared in src/types/speech-recognition.d.ts
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { toast } from '@/components/ui/use-toast';
 import './ContactDetailPanel.css'; // Import custom CSS for animations
@@ -41,12 +44,17 @@ interface SpeechRecognitionResult {
 }
 
 interface RolePlaySession {
-  id?: string;
+  id?: string;  // Made optional with '?'
   userId: string;
   contactId: string;
-  rolePlayType: string;
+  rolePlayType: 'call' | 'chat';
   moodId: string;
   isActive: boolean;
+  createdDate?: string;
+  modifiedDate?: string;
+  score?: string;
+  transcript?: string;
+  callRecordingUrl?: string;
 }
 
 interface ContactDetailPanelProps {
@@ -54,7 +62,8 @@ interface ContactDetailPanelProps {
   linkedInUrl?: string; // LinkedIn URL for the contact
 }
 
-const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps) => {
+const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, linkedInUrl }) => {
+  // ... existing state and functions ...
   const [width, setWidth] = useState(MIN_WIDTH);
   const [selectedMood, setSelectedMood] = useState<MoodType>(null);
   const [moods, setMoods] = useState<RolePlayMood[]>([]);
@@ -73,6 +82,10 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
   const [isTranscribing, setIsTranscribing] = useState(false); // Loading state while transcribing
   const [isLoadingCall, setIsLoadingCall] = useState(false); // Loading state for call API
   const [isChatActive, setIsChatActive] = useState(false);
+  const [pastSessions, setPastSessions] = useState<RolePlaySession[]>([]);
+  const [isLoadingSessions, setIsLoadingSessions] = useState(false);
+  const [selectedSession, setSelectedSession] = useState<RolePlaySession | null>(null);
+  const [isSessionModalOpen, setIsSessionModalOpen] = useState(false);
   const [isLoadingChat, setIsLoadingChat] = useState(false);
   
   // Message and session related states
@@ -343,7 +356,7 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
   };
 
   // Set up Web Speech API for speech recognition - simplified implementation
-  const setupSpeechRecognition = (activeSessionId?: string) => {
+  const setupSpeechRecognition = (activeSessionId?: string): SpeechRecognition | null => {
     console.log('Setting up new speech recognition instance with session ID:', activeSessionId);
     
     // Check if the browser supports speech recognition
@@ -725,11 +738,14 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
         
         setMessages(prev => [...prev, botMessage]);
         
-        // Use text-to-speech for the response in both call and chat modes
-        console.log('Converting API response to speech:', data.response.substring(0, 50) + '...');
-        // Use the enhanced speakResponse function to handle text-to-speech
-        // Pass true as second parameter to force speech in chat mode
-        speakResponse(data.response, true);
+        // Only use text-to-speech for the response in call mode, not in chat mode
+        if (isCallActive) {
+          console.log('Converting API response to speech in call mode:', data.response.substring(0, 50) + '...');
+          // Use the enhanced speakResponse function to handle text-to-speech
+          speakResponse(data.response);
+        } else {
+          console.log('Skipping text-to-speech in chat mode');
+        }
       }
     } catch (error) {
       if (error.name === 'SpeechSynthesisError') {
@@ -1092,34 +1108,10 @@ type SpeechRecognitionEvent = {
   resultIndex: number;
 };
 
-// Simple interface for the speech recognition object
-interface SpeechRecognitionInstance {
-  continuous: boolean;
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start(): void;
-  stop(): void;
-  abort(): void;
-  onresult: (event: SpeechRecognitionEvent) => void;
-  onerror: (event: { error: string }) => void;
-  onstart: (event: Event) => void;
-  onend: (event: Event) => void;
-}
+// Reference to the speech recognition instance
+const recognitionRef = useRef<SpeechRecognition | null>(null);
 
-// Use @ts-expect-error to suppress TypeScript errors for browser compatibility
-// @ts-expect-error - Web Speech API types are not fully standardized
-declare global {
-  interface Window {
-    SpeechRecognition: { new(): SpeechRecognitionInstance };
-    webkitSpeechRecognition: { new(): SpeechRecognitionInstance };
-  }
-}
-
-// Reference to the speech recognition object
-const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
-  
-  // Function to handle the call button click
+// Function to handle the call button click
   const handleCallClick = async () => {
     const moodName = getSelectedMoodName();
     console.log('Call clicked with mood ID:', selectedMood);
@@ -1137,8 +1129,10 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
     
     console.log('Starting new call session');
     
-    // Reset transcript and other state for a new call
+    // Reset transcript and messages for a new call
     setTranscript('');
+    // Clear old messages
+    setMessages([]);
     
     // Set initial audio level to show animation immediately while waiting for mic access
     setAudioLevel(0.1);
@@ -1239,7 +1233,7 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
               timestamp: new Date().toISOString(),
             };
 
-            setMessages((prev) => [...prev, systemMessage]);
+            setMessages([systemMessage]);
 
             toast({
               title: 'Call Started',
@@ -1340,7 +1334,7 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
           timestamp: new Date().toISOString(),
         };
   
-        setMessages((prev) => [...prev, systemMessage]);
+        setMessages([systemMessage]);
         
         // Clear loading state now that everything is set up
         setIsLoadingCall(false);
@@ -1579,6 +1573,84 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
     }
   };  
 
+  // Function to fetch past role plays
+  const fetchPastSessions = useCallback(async () => {
+    try {
+      setIsLoadingSessions(true);
+      const authToken = localStorage.getItem('authToken');
+      if (!authToken || !contactId) {
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/69A2C049?contactId=${contactId}`, {
+        method: 'GET',
+        headers: {
+          'accept': 'application/json',
+          'authToken': authToken
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        // Sort sessions by date (newest first)
+        const sortedSessions = Array.isArray(data) 
+          ? data.sort((a, b) => 
+              new Date(b.createdDate || 0).getTime() - new Date(a.createdDate || 0).getTime()
+            )
+          : [];
+        setPastSessions(sortedSessions);
+      } else {
+        console.error('Failed to fetch past sessions:', response.statusText);
+        toast({
+          title: 'Error',
+          description: 'Failed to load past sessions. Please try again.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching past sessions:', error);
+      toast({
+        title: 'Error',
+        description: 'An error occurred while loading past sessions.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoadingSessions(false);
+    }
+  }, [contactId]);
+
+  // Format date for display
+  const formatDate = useCallback((dateString?: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }, []);
+
+  // Fetch past sessions when there's no active call or chat
+  useEffect(() => {
+    if (!isCallActive && !isChatActive) {
+      fetchPastSessions();
+    }
+  }, [isCallActive, isChatActive, fetchPastSessions]);
+
+  // Function to handle session card click
+  const handleSessionClick = (session: RolePlaySession) => {
+    setSelectedSession(session);
+    setIsSessionModalOpen(true);
+  };
+
+  // Function to close the session details modal
+  const closeSessionModal = () => {
+    setIsSessionModalOpen(false);
+    setSelectedSession(null);
+  };
+
   // Function to end the role play session with the API - wrapped in useCallback
   const endRolePlaySession = useCallback(async () => {
     try {
@@ -1598,7 +1670,7 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
       console.log(`Ending session with ID: ${sessionId}`);
       
       // Make both API calls in parallel
-      const [endSessionResponse] = await Promise.all([
+      const [endSessionResponse, b56912d3Response] = await Promise.all([
         // Original endpoint
         fetch(`${GoLang_API_BASE_URL4}/session/${sessionId}/end`, {
           method: 'POST',
@@ -1610,31 +1682,36 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
         }),
         
         // New B56912D3 endpoint
-        // fetch(`${API_BASE_URL}/B56912D3/${sessionId}`, {
-        //   method: 'POST',
-        //   headers: {
-        //     'accept': 'application/json',
-        //     'authToken': authToken,
-        //     'Content-Type': 'application/json'
-        //   },
-        //   body: JSON.stringify({}) // Empty body as per requirement
-        // })
+        fetch(`${API_BASE_URL}/B56912D3/${sessionId}`, {
+          method: 'POST',
+          headers: {
+            'accept': 'application/json',
+            'authToken': authToken,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({}) // Empty body as per requirement
+        })
       ]);
       
       // Check responses
       if (!endSessionResponse.ok) {
-        throw new Error(`Failed to end session: ${endSessionResponse.status}`);
+        console.error(`Failed to end session with original endpoint: ${endSessionResponse.status}`);
       }
       
-      // if (!b56912d3Response.ok) {
-      //   console.warn(`B56912D3 endpoint returned ${b56912d3Response.status}, but continuing`);
-      //   // Don't throw error for this endpoint as it's secondary
-      // }
+      if (!b56912d3Response.ok) {
+        console.error(`Failed to end session with B56912D3 endpoint: ${b56912d3Response.status}`);
+      }
       
-      console.log('Session ended successfully on both endpoints');
-      
-      // Clear the session ID
-      setSessionId('');
+      // Log success if at least one endpoint worked
+      if (endSessionResponse.ok || b56912d3Response.ok) {
+        console.log('Session ended successfully on at least one endpoint');
+        
+        // Clear the session ID
+        setSessionId('');
+      } else {
+        // If both endpoints failed, throw an error
+        throw new Error('Failed to end session on both endpoints');
+      }
       
     } catch (error) {
       console.error('Error ending session:', error);
@@ -1683,6 +1760,9 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
     setIsLoadingChat(true);
     
     try {
+      // Clear old messages before starting a new chat
+      setMessages([]);
+      
       // Start the session with the API
       const sessionStarted = await startRolePlaySession('chat');
       
@@ -1692,6 +1772,16 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
         
         // Collapse the mood section
         setIsMoodSectionOpen(false);
+        
+        // Add a system message indicating the chat has started
+        const systemMessage: Message = {
+          id: generateId(),
+          type: 'system',
+          text: `Chat started with mood: ${moodName}`,
+          timestamp: new Date().toISOString(),
+        };
+        
+        setMessages([systemMessage]);
         
         toast({
           title: 'Chat Started',
@@ -1712,18 +1802,24 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
     }
   };
 
+    // Function to get mood name by ID
+  const getMoodNameById = (moodId: string) => {
+    const mood = moods.find(m => m.id === moodId);
+    return mood ? mood.mood : 'Unknown';
+  };
+
   return (
     <div
       ref={containerRef}
       style={{ width: `${width}px` }}
-      className="flex flex-col h-full bg-teams border-l border-teams-divider relative"
+      className="flex flex-col h-full bg-teams border-l border-teams-divider relative overflow-hidden"
     >
-        <div
+      <div
         className="absolute left-0 top-0 bottom-0 w-1 cursor-ew-resize hover:bg-teams-hover flex items-center justify-center z-10"
-          onMouseDown={handleMouseDown}
-        >
-          <GripVertical className="w-4 h-4 text-muted-foreground" />
-        </div>
+        onMouseDown={handleMouseDown}
+      >
+        <GripVertical className="w-4 h-4 text-muted-foreground" />
+      </div>
 
       <div className="h-14 border-b border-teams-divider px-4 flex items-center">
         <h2 className="font-semibold">Role play</h2>
@@ -2094,10 +2190,368 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
           </Button>
         </div>
       )}
-      
+      {/* Session Details Modal */}
+      {isSessionModalOpen && selectedSession && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-semibold">
+                {selectedSession.rolePlayType === 'call' ? 'Call' : 'Chat'} Details
+              </h3>
+              <button 
+                onClick={closeSessionModal}
+                className="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
 
+            <div className="space-y-6">
+              {/* Session Info */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Date & Time</p>
+                  <p className="font-medium">{formatDate(selectedSession.createdDate)}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Type</p>
+                  <div className="flex items-center space-x-2">
+                    {selectedSession.rolePlayType === 'call' ? (
+                      <Phone className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    ) : (
+                      <MessageSquare className="h-4 w-4 text-green-600 dark:text-green-400" />
+                    )}
+                    <span>
+                      {selectedSession.rolePlayType === 'call' ? 'Call' : 'Chat'}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Mood</p>
+                  <p>{moods.find(m => m.id === selectedSession.moodId)?.mood || 'N/A'}</p>
+                </div>
+                {selectedSession.score && (
+                  <div>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Score</p>
+                    <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                      {selectedSession.score}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Transcript */}
+              {selectedSession.transcript && (
+                <div>
+                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Transcript</h4>
+                  <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-md">
+                    <p className="whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200">
+                      {selectedSession.transcript}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Call Recording (if available) */}
+              {selectedSession.rolePlayType === 'call' && selectedSession.callRecordingUrl && (
+                <div>
+                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Recording</h4>
+                  <audio 
+                    src={selectedSession.callRecordingUrl} 
+                    controls 
+                    className="w-full"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 flex justify-end space-x-3">
+              <Button 
+                variant="outline" 
+                onClick={closeSessionModal}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* Empty flex-1 div to push end call button to bottom when not on call */}
+    {!isCallActive && (
+      <div className="flex-1">
+        {/* Empty flex-1 div to take up remaining space */}
+      </div>
+    )}
+
+    {/* End Call button at the absolute bottom when call is active */}
+    {isCallActive && (
+      <div className="border-t border-teams-divider p-4 bg-teams mt-auto">
+        <Button
+          onClick={handleStopCall}
+          className="w-full"
+          variant="destructive"
+        >
+          <X className="mr-1 h-4 w-4" />
+          End Call
+        </Button>
+      </div>
+    )}
+
+    {/* Session Details Modal */}
+    {isSessionModalOpen && selectedSession && (
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-semibold">
+                {selectedSession.rolePlayType === 'call' ? 'Call' : 'Chat'} Details
+              </h3>
+              <button 
+                onClick={closeSessionModal}
+                className="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              {/* Session Info */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Date & Time</p>
+                  <p className="font-medium">{formatDate(selectedSession.createdDate)}</p>
+                </div>
+            <div>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Type</p>
+              <div className="flex items-center space-x-2">
+                {selectedSession.rolePlayType === 'call' ? (
+                  <Phone className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                ) : (
+                  <MessageSquare className="h-4 w-4 text-green-600 dark:text-green-400" />
+                )}
+                <span>
+                  {selectedSession.rolePlayType === 'call' ? 'Call' : 'Chat'}
+                </span>
+              </div>
+            </div>
+            <div>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Mood</p>
+              <p>{moods.find(m => m.id === selectedSession.moodId)?.mood || 'N/A'}</p>
+            </div>
+            {selectedSession.score && (
+              <div>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Score</p>
+                <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                  {selectedSession.score}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Transcript */}
+          {selectedSession.transcript && (
+            <div>
+              <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Transcript</h4>
+              <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-md">
+                <p className="whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200">
+                  {selectedSession.transcript}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Call Recording (if available) */}
+          {selectedSession.rolePlayType === 'call' && selectedSession.callRecordingUrl && (
+            <div>
+              <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Recording</h4>
+              <audio 
+                src={selectedSession.callRecordingUrl} 
+                controls 
+                className="w-full"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 flex justify-end space-x-3">
+          <Button 
+            variant="outline" 
+            onClick={closeSessionModal}
+          >
+            Close
+          </Button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
+{/* Empty flex-1 div to push end call button to bottom when not on call */}
+{!isCallActive && (
+  <div className="flex-1">
+    {/* Empty flex-1 div to take up remaining space */}
+  </div>
+)}
+
+{/* End Call button at the absolute bottom when call is active */}
+{isCallActive && (
+  <div className="border-t border-teams-divider p-4 bg-teams mt-auto">
+    <Button
+      onClick={handleStopCall}
+      className="w-full"
+      variant="destructive"
+    >
+      <X className="mr-1 h-4 w-4" />
+      End Call
+    </Button>
+  </div>
+)}
+
+      {/* Past Role Plays Section */}
+      {!isCallActive && !isChatActive && (
+        <div className="flex-1 overflow-hidden flex flex-col pb-4" style={{ minHeight: '400px' }}>
+          <div className="flex items-center justify-between p-4 border-b border-teams-divider">
+            <h3 className="font-medium">Past Role Plays</h3>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={fetchPastSessions}
+              disabled={isLoadingSessions}
+              className="h-8 px-2"
+            >
+              <RefreshCw className={`h-4 w-4 mr-1 ${isLoadingSessions ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
+          
+          {isLoadingSessions ? (
+            <div className="flex-1 flex items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : pastSessions.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground p-4 text-center">
+              <MessageSquare className="h-10 w-10 mb-2 opacity-30" />
+              <p>No past role plays found</p>
+              <p className="text-sm mt-1">Start a new call or chat to see it here</p>
+            </div>
+          ) : (
+            <div className="overflow-y-auto py-3 px-3 space-y-2" style={{ minHeight: '300px' }}>
+              {pastSessions.map((session) => (
+                <div
+                  key={session.id}
+                  onClick={() => handleSessionClick(session)}
+                  className="p-3 mb-2 rounded-md border border-teams-divider hover:bg-teams-hover cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      {session.rolePlayType === 'call' ? (
+                        <Phone className="h-4 w-4 text-blue-500" />
+                      ) : (
+                        <MessageSquare className="h-4 w-4 text-green-500" />
+                      )}
+                      <span className="font-medium capitalize">{session.rolePlayType}</span>
+                      <span className="text-muted-foreground text-sm">
+                        {formatDate(session.createdDate)}
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      {session.score && (
+                        <div className="px-2 py-0.5 bg-teams-hover rounded-full text-xs">
+                          Score: {session.score}
+                        </div>
+                      )}
+                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                  </div>
+                  <div className="mt-1 text-sm text-muted-foreground">
+                    Mood: {getMoodNameById(session.moodId)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Session Details Modal */}
+      {isSessionModalOpen && selectedSession && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div 
+            className="bg-teams rounded-lg shadow-lg w-full max-w-2xl max-h-[90vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-teams-divider">
+              <h3 className="text-lg font-medium">
+                {selectedSession.rolePlayType === 'call' ? 'Call' : 'Chat'} Details
+              </h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={closeSessionModal}
+                className="h-8 w-8 p-0"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            
+            <div className="overflow-y-auto p-4 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <h4 className="text-sm font-medium text-muted-foreground">Date</h4>
+                  <p>{formatDate(selectedSession.createdDate)}</p>
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-muted-foreground">Type</h4>
+                  <p className="capitalize">{selectedSession.rolePlayType}</p>
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-muted-foreground">Mood</h4>
+                  <p>{getMoodNameById(selectedSession.moodId)}</p>
+                </div>
+                {selectedSession.score && (
+                  <div>
+                    <h4 className="text-sm font-medium text-muted-foreground">Score</h4>
+                    <p>{selectedSession.score}</p>
+                  </div>
+                )}
+              </div>
+
+              {selectedSession.transcript && (
+                <div>
+                  <h4 className="text-sm font-medium text-muted-foreground mb-2">Transcript</h4>
+                  <div className="bg-teams-hover rounded-md p-3 text-sm whitespace-pre-wrap">
+                    {selectedSession.transcript}
+                  </div>
+                </div>
+              )}
+
+              {selectedSession.callRecordingUrl && (
+                <div>
+                  <h4 className="text-sm font-medium text-muted-foreground mb-2">Recording</h4>
+                  <audio
+                    src={selectedSession.callRecordingUrl}
+                    controls
+                    className="w-full"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 border-t border-teams-divider flex justify-end">
+              <Button onClick={closeSessionModal}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
+// Export the component as both named and default export
+export { ContactDetailPanel };
 export default ContactDetailPanel;

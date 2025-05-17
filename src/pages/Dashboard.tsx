@@ -80,7 +80,7 @@ import {
 import CompanyListSimple from "@/components/company/CompanyListSimple";
 import CompanyView from "@/components/company/CompanyView";
 import CompanyDetailsPanel from "@/components/company/CompanyDetailsPanel";
-import ContactDetailsPanel from "@/components/contact/ContactDetailPanel";
+import ContactDetailPanel from "@/components/contact/ContactDetailPanel";
 import GroupList from "@/components/groups/GroupList";
 import GroupView from "@/components/groups/GroupView";
 import { GroupDetailView } from "@/components/groups/GroupDetailView";
@@ -3866,7 +3866,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               showContactDetailsPanel={showContactDetailsPanel}
             />
             {showContactDetailsPanel && selectedContact && selectedContactId && (
-              <ContactDetailsPanel 
+              <ContactDetailPanel 
                 contactId={selectedContactId} 
                 linkedInUrl={contactApiResponse?.data?.linkedin_url || ''}
               />
