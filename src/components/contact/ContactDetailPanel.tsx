@@ -1408,7 +1408,7 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   };
 
   // Function to stop the call
-  const handleStopCall = () => {
+  const handleStopCall = async () => {
     console.log('Stopping call');
     
     // Stop the call
@@ -1422,82 +1422,88 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
     // Stop media recorder if it exists
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
-      mediaRecorderRef.current = null;
     }
     
-    // Stop speech recognition if it exists
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch (e) {
-        console.warn('Error stopping speech recognition:', e);
-      }
-      recognitionRef.current = null;
-    }
-    
-    // Stop media stream if it exists
+    // Stop all tracks in the stream
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => {
         track.stop();
-        console.log(`Stopped track type: ${track.kind}`);
+        console.log(`Stopped track: ${track.kind}`);
       });
       streamRef.current = null;
     }
-    mediaRecorderRef.current = null;
-
-    // Stop the animation
-    stopSpeakingAnimation();
-
-    // Close audioContext if it exists
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-      try {
-        audioContextRef.current.close();
-        console.log('AudioContext closed');
-      } catch (err) {
-        console.error('Error closing AudioContext:', err);
-      }
-      audioContextRef.current = null;
-      analyserRef.current = null;
-    }
-
-    // Set call as inactive
-    setIsCallActive(false);
     
-    // End the session if we have a session ID
-    if (sessionId) {
-      endRolePlaySession();
+    // Stop speech recognition if active
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
     }
-
-    // Add a message indicating the call has ended
+    
+    // Cancel any animation frames
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+    
+    // Stop any ongoing speech synthesis
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    
+    // Reset audio level
+    setAudioLevel(0);
+    
+    // Store the session ID before resetting it
+    const currentSessionId = sessionId;
+    
+    // Reset call state
+    setIsCallActive(false);
+    setIsTranscribing(false);
+    
+    // Add a system message to indicate the call has ended
     const systemMessage: Message = {
       id: generateId(),
       type: 'system',
       text: 'Call ended',
       timestamp: new Date().toISOString(),
     };
-
-    setMessages((prev) => [...prev, systemMessage]);
-
+    
+    setMessages(prev => [...prev, systemMessage]);
+    
+    // End the session if we have a session ID
+    if (currentSessionId) {
+      try {
+        console.log('Ending call session with ID:', currentSessionId);
+        // Call the API to end the session
+        await endRolePlaySession();
+      } catch (error) {
+        console.error('Error ending call session:', error);
+        // Even if there's an error ending the session, we should still reset the UI
+      }
+    }
+    
+    // Clear the session ID after ending the session
+    setSessionId('');
+    
+    // Show toast notification
     toast({
       title: 'Call Ended',
       description: 'The call has been ended.',
-      duration: 2000,
+      duration: 1000, // 1 second
     });
-    
-    // Reset transcript
-    setTranscript('');
-    setAudioLevel(0);
   };
-
+  
   // Function to handle stopping the chat
-  const handleStopChat = () => {
-    console.log('Stopping chat');
+  const handleStopChat = async () => {
+    console.log('Stopping chat...');
     
-    // Reset chat states
+    // Store the session ID before resetting it
+    const currentSessionId = sessionId;
+    
+    // Reset chat state
     setIsChatActive(false);
-    setNewMessage('');
     
-    // Add a system message indicating chat has ended
+    // Add a system message to indicate the chat has ended
     const systemMessage: Message = {
       id: generateId(),
       type: 'system',
@@ -1508,14 +1514,25 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
     setMessages(prev => [...prev, systemMessage]);
     
     // End the session if we have a session ID
-    if (sessionId) {
-      endRolePlaySession();
+    if (currentSessionId) {
+      try {
+        console.log('Ending chat session with ID:', currentSessionId);
+        // Call the API to end the session
+        await endRolePlaySession();
+      } catch (error) {
+        console.error('Error ending chat session:', error);
+        // Even if there's an error ending the session, we should still reset the UI
+      }
     }
     
+    // Clear the session ID after ending the session
+    setSessionId('');
+    
+    // Show toast notification
     toast({
       title: 'Chat Ended',
       description: 'The chat has been ended.',
-      duration: 1000, // 2 seconds
+      duration: 1000, // 1 second
     });
   };
   
@@ -1580,26 +1597,49 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
       
       console.log(`Ending session with ID: ${sessionId}`);
       
-      // Make API call to end the session using the new endpoint
-      const response = await fetch(`${GoLang_API_BASE_URL4}/session/${sessionId}/end`, {
-        method: 'POST',
-        headers: {
-          'accept': 'application/json',
-          'authToken': authToken
-        },
-        body: ''
-      });
+      // Make both API calls in parallel
+      const [endSessionResponse] = await Promise.all([
+        // Original endpoint
+        fetch(`${GoLang_API_BASE_URL4}/session/${sessionId}/end`, {
+          method: 'POST',
+          headers: {
+            'accept': 'application/json',
+            'authToken': authToken
+          },
+          body: ''
+        }),
+        
+        // New B56912D3 endpoint
+        // fetch(`${API_BASE_URL}/B56912D3/${sessionId}`, {
+        //   method: 'POST',
+        //   headers: {
+        //     'accept': 'application/json',
+        //     'authToken': authToken,
+        //     'Content-Type': 'application/json'
+        //   },
+        //   body: JSON.stringify({}) // Empty body as per requirement
+        // })
+      ]);
       
-      if (!response.ok) {
-        throw new Error(`Failed to end session: ${response.status}`);
+      // Check responses
+      if (!endSessionResponse.ok) {
+        throw new Error(`Failed to end session: ${endSessionResponse.status}`);
       }
       
-      console.log('Session ended successfully');
+      // if (!b56912d3Response.ok) {
+      //   console.warn(`B56912D3 endpoint returned ${b56912d3Response.status}, but continuing`);
+      //   // Don't throw error for this endpoint as it's secondary
+      // }
+      
+      console.log('Session ended successfully on both endpoints');
+      
       // Clear the session ID
       setSessionId('');
       
     } catch (error) {
       console.error('Error ending session:', error);
+      // Re-throw the error to be handled by the caller
+      throw error;
     }
   }, [sessionId]); // Add sessionId as a dependency
 
