@@ -57,6 +57,44 @@ interface RolePlaySession {
   callRecordingUrl?: string;
 }
 
+interface ScoreCardItem {
+  category: string;
+  score: number;
+  rating: string;
+  comments: string;
+  suggestions: string;
+}
+
+interface Objection {
+  objection: string;
+  handling: string;
+  suggestion: string;
+}
+
+interface SessionAnalysisSummary {
+  scenarioContext: string;
+  strengths: string[];
+  areasForImprovement: string[];
+  pitchDelivery: string[];
+  objectionsRaisedAndHandling: Objection[];
+  notableMoments: string[];
+  nextSteps: string[];
+}
+
+interface SessionAnalysis {
+  scoring: {
+    scorecard: ScoreCardItem[];
+    session_id: string;
+    timestamp: string;
+    total_score: number;
+    percentage: number;
+    max_possible_score: number;
+  };
+  summary: SessionAnalysisSummary;
+  session_id: string;
+  timestamp: string;
+}
+
 interface ContactDetailPanelProps {
   contactId: string; // This is now the actual contact ID
   linkedInUrl?: string; // LinkedIn URL for the contact
@@ -85,6 +123,8 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
   const [pastSessions, setPastSessions] = useState<RolePlaySession[]>([]);
   const [isLoadingSessions, setIsLoadingSessions] = useState(false);
   const [selectedSession, setSelectedSession] = useState<RolePlaySession | null>(null);
+  const [sessionAnalysis, setSessionAnalysis] = useState<SessionAnalysis | null>(null);
+  const [isLoadingAnalysis, setIsLoadingAnalysis] = useState<boolean>(false);
   const [isSessionModalOpen, setIsSessionModalOpen] = useState(false);
   const [isLoadingChat, setIsLoadingChat] = useState(false);
   
@@ -1640,9 +1680,53 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
   }, [isCallActive, isChatActive, fetchPastSessions]);
 
   // Function to handle session card click
-  const handleSessionClick = (session: RolePlaySession) => {
+  const handleSessionClick = async (session: RolePlaySession) => {
     setSelectedSession(session);
     setIsSessionModalOpen(true);
+    
+    // Reset previous analysis data
+    setSessionAnalysis(null);
+    
+    if (session.id) {
+      try {
+        // Set loading state
+        setIsLoadingAnalysis(true);
+        
+        // Get auth token from local storage
+        const authToken = localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
+        
+        console.log(`Fetching analysis for session ID: ${session.id}`);
+        
+        // Call the analysis API
+        const response = await fetch(`https://2932a455.1pageplus.com/analyze/${session.id}`, {
+          method: 'POST',
+          headers: {
+            'accept': 'application/json',
+            'authToken': authToken
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch analysis: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('Analysis data:', data);
+        
+        // Store the analysis data
+        setSessionAnalysis(data);
+      } catch (error) {
+        console.error('Error fetching session analysis:', error);
+        toast({
+          title: 'Analysis Error',
+          description: 'Failed to load session analysis. Please try again.',
+          variant: 'destructive',
+          duration: 3000,
+        });
+      } finally {
+        setIsLoadingAnalysis(false);
+      }
+    }
   };
 
   // Function to close the session details modal
@@ -2497,7 +2581,7 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
               </Button>
             </div>
             
-            <div className="overflow-y-auto p-4 space-y-4">
+            <div className="overflow-y-auto p-4 space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <h4 className="text-sm font-medium text-muted-foreground">Date</h4>
@@ -2519,8 +2603,102 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
                 )}
               </div>
 
+              {/* Analysis Loading State */}
+              {isLoadingAnalysis && (
+                <div className="flex flex-col items-center justify-center py-4">
+                  <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-2" />
+                  <p className="text-sm text-muted-foreground">Loading session analysis...</p>
+                </div>
+              )}
+
+              {/* Analysis Results */}
+              {sessionAnalysis && (
+                <div className="space-y-6">
+                  <div className="border-t border-teams-divider pt-4">
+                    <h3 className="text-lg font-medium mb-4">Session Analysis</h3>
+                    
+                    <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-md mb-4 flex items-center justify-between">
+                      <div>
+                        <h4 className="font-medium">Overall Score</h4>
+                        <p className="text-sm text-muted-foreground">Based on {sessionAnalysis.scoring.scorecard.length} criteria</p>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                          {sessionAnalysis.scoring.percentage}%
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {sessionAnalysis.scoring.total_score} / {sessionAnalysis.scoring.max_possible_score} points
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {/* Scenario Context */}
+                    <div className="mb-4">
+                      <h4 className="text-sm font-medium mb-1">Scenario Context</h4>
+                      <p className="text-sm bg-teams-hover rounded-md p-3">
+                        {sessionAnalysis.summary.scenarioContext}
+                      </p>
+                    </div>
+                    
+                    {/* Strengths and Areas for Improvement */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                      <div>
+                        <h4 className="text-sm font-medium mb-2 text-green-600 dark:text-green-400">Strengths</h4>
+                        <ul className="list-disc pl-5 space-y-1">
+                          {sessionAnalysis.summary.strengths.map((strength, index) => (
+                            <li key={index} className="text-sm">{strength}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-medium mb-2 text-amber-600 dark:text-amber-400">Areas for Improvement</h4>
+                        <ul className="list-disc pl-5 space-y-1">
+                          {sessionAnalysis.summary.areasForImprovement.map((area, index) => (
+                            <li key={index} className="text-sm">{area}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                    
+                    {/* Scorecard */}
+                    <div className="mb-4">
+                      <h4 className="text-sm font-medium mb-2">Detailed Scorecard</h4>
+                      <div className="space-y-3">
+                        {sessionAnalysis.scoring.scorecard.map((item, index) => (
+                          <div key={index} className="border border-teams-divider rounded-md p-3">
+                            <div className="flex justify-between items-center mb-2">
+                              <h5 className="font-medium">{item.category}</h5>
+                              <div className="flex items-center space-x-2">
+                                <span className="text-sm text-muted-foreground">{item.rating}</span>
+                                <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 rounded-full text-xs font-medium">
+                                  {item.score}/10
+                                </span>
+                              </div>
+                            </div>
+                            <p className="text-sm mb-2">{item.comments}</p>
+                            <div className="bg-amber-50 dark:bg-amber-900/20 p-2 rounded text-sm">
+                              <span className="font-medium">Suggestion:</span> {item.suggestions}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    
+                    {/* Next Steps */}
+                    <div>
+                      <h4 className="text-sm font-medium mb-2 text-blue-600 dark:text-blue-400">Next Steps</h4>
+                      <ul className="list-disc pl-5 space-y-1">
+                        {sessionAnalysis.summary.nextSteps.map((step, index) => (
+                          <li key={index} className="text-sm">{step}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {selectedSession.transcript && (
-                <div>
+                <div className="border-t border-teams-divider pt-4">
                   <h4 className="text-sm font-medium text-muted-foreground mb-2">Transcript</h4>
                   <div className="bg-teams-hover rounded-md p-3 text-sm whitespace-pre-wrap">
                     {selectedSession.transcript}
@@ -2529,7 +2707,7 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
               )}
 
               {selectedSession.callRecordingUrl && (
-                <div>
+                <div className="border-t border-teams-divider pt-4">
                   <h4 className="text-sm font-medium text-muted-foreground mb-2">Recording</h4>
                   <audio
                     src={selectedSession.callRecordingUrl}
