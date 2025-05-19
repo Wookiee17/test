@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Search, Loader2, Tag as TagIcon, X, Building, Calendar, CheckCircle, FileText, ExternalLink, Download } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -71,10 +71,122 @@ export function SuccessCard({ className }: SuccessCardProps) {
   const [isLoadingDocuments, setIsLoadingDocuments] = useState(false);
   const [isDownloading, setIsDownloading] = useState<string | null>(null);
 
-  // Fetch success entries
-  useEffect(() => {
-    fetchSuccessEntries();
+  // Function to fetch success entries
+  const fetchSuccessEntries = useCallback(async (searchTerm: string) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      // Create the payload for the new search API
+      const payload = {
+        SearchTerm: searchTerm,
+        TagTypeIds: [] as string[],  // Empty array for tag type IDs
+        IndustryId: null as string | null,  // No industry filter by default
+        Page: 1,  // Start with page 1
+        PageSize: 10  // Default page size
+      };
+
+      console.log('Search payload:', payload);
+
+      // Call the new Search API endpoint
+      const response = await fetch(`${API_BASE_URL}/Search`, {
+        method: 'POST',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch success entries: ${response.status} ${response.statusText}`);
+      }
+
+      const responseData = await response.json();
+      console.log('Search API response:', responseData);
+      
+      if (!responseData.success) {
+        throw new Error('API returned unsuccessful response');
+      }
+      
+      // Extract success entries from the API response format
+      // The data property is directly an array of success entries
+      const successEntriesData = Array.isArray(responseData.data) ? responseData.data : [];
+      
+      // Get pagination information if available
+      const pagination = responseData.pagination || {
+        currentPage: 1,
+        pageSize: 10,
+        totalCount: successEntriesData.length,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPreviousPage: false
+      };
+      
+      console.log('Success entries data:', successEntriesData);
+      console.log('Pagination:', pagination);
+      
+      if (!successEntriesData || successEntriesData.length === 0) {
+        console.log('No success entries found in the response');
+        setSuccessEntries([]);
+        setFilteredEntries([]);
+        return;
+      }
+
+      // Transform the API response into SuccessModel format
+      const successModels: SuccessModel[] = successEntriesData.map((entry: SuccessEntry) => {
+        // Process tags if they exist
+        const tags = entry.successTags?.map(tag => {
+          // Generate random colors if not provided
+          const defaultFColor = tag.tagType?.fColor || '#ffffff';
+          const defaultBColor = tag.tagType?.bColor || '#6264A7';
+
+          return {
+            id: tag.tag || tag.id,
+            name: tag.tag || tag.id,
+            type: tag.tagType?.name || 'Tag',
+            tagTypeId: tag.tagTypeId,
+            fColor: defaultFColor,
+            bColor: defaultBColor
+          };
+        }) || [];
+
+        // Create the success model
+        return {
+          id: entry.id,
+          name: entry.dealName || 'Unnamed Success',
+          description: entry.dealDescription || '',
+          isActive: true,
+          headings: [], // Empty array for headings
+          createdAt: entry.createdDate || new Date().toISOString(),
+          updatedAt: entry.modifiedDate || new Date().toISOString(),
+          companyName: entry.companyName || 'Unknown Company',
+          IndustryId: entry.industryId || 'Not specified',
+          whatWasBuilt: entry.whatWasBuilt || '',
+          whatWasAchieved: entry.whatWasAchived || '',
+          wonOn: entry.wonOn || '',
+          dealStatus: entry.dealStatus || '',
+          contactNames: entry.contactNames || '',
+          tags: tags,
+        };
+      });
+
+      console.log('Transformed success models:', successModels);
+      setSuccessEntries(successModels);
+      setFilteredEntries(successModels);
+    } catch (error) {
+      console.error("Error fetching success entries:", error);
+      setError("Failed to load success stories");
+      setSuccessEntries([]);
+      setFilteredEntries([]);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  // Fetch success entries on component mount
+  useEffect(() => {
+    fetchSuccessEntries("");
+  }, [fetchSuccessEntries]);
 
   // Fetch documents when a success is selected
   useEffect(() => {
@@ -86,30 +198,31 @@ export function SuccessCard({ className }: SuccessCardProps) {
     }
   }, [selectedSuccess, isDialogOpen]);
 
-  // Filter entries when search value changes
+  // Debounce search input
+  const debounce = <T extends (...args: unknown[]) => void>(func: T, delay: number) => {
+    let timer: NodeJS.Timeout;
+    return (...args: Parameters<T>) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => func(...args), delay);
+    };
+  };
+
+  // Debounced search function
+  const debouncedSearch = useCallback((searchTerm: string) => {
+    const timer = setTimeout(() => {
+      fetchSuccessEntries(searchTerm);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [fetchSuccessEntries]);
+
+  // Handle search input changes
   useEffect(() => {
     if (searchValue.trim() === "") {
-      setFilteredEntries(successEntries);
+      fetchSuccessEntries("");
     } else {
-      const lowerCaseSearch = searchValue.toLowerCase();
-      const filtered = successEntries.filter((entry) => {
-        return (
-          (entry.name || "").toLowerCase().includes(lowerCaseSearch) ||
-          (entry.companyName || "").toLowerCase().includes(lowerCaseSearch) ||
-          (entry.description || "").toLowerCase().includes(lowerCaseSearch) ||
-          (entry.whatWasBuilt || "").toLowerCase().includes(lowerCaseSearch) ||
-          (entry.whatWasAchieved || "").toLowerCase().includes(lowerCaseSearch) ||
-          (entry.IndustryId || "").toLowerCase().includes(lowerCaseSearch) ||
-          // Search in tags
-          entry.tags?.some(tag =>
-            tag.name.toLowerCase().includes(lowerCaseSearch) ||
-            tag.type.toLowerCase().includes(lowerCaseSearch)
-          )
-        );
-      });
-      setFilteredEntries(filtered);
+      debouncedSearch(searchValue);
     }
-  }, [searchValue, successEntries]);
+  }, [searchValue, debouncedSearch, fetchSuccessEntries]);
 
   // Function to download a document
   const handleDownloadDocument = async (documentId: string, fileName: string) => {
@@ -218,83 +331,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
     }
   };
 
-  const fetchSuccessEntries = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      // Call the API to get success entries
-      const response = await fetch(`${API_BASE_URL}/api/${API_ENDPOINTS.GET_SUCCESS_ENTRIES}`, {
-        method: 'GET',
-        headers: {
-          'authToken': localStorage.getItem('authToken') || '',
-          'Content-Type': 'application/json'
-        }
-      });
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch success entries: ${response.status} ${response.statusText}`);
-      }
-
-      const responseData = await response.json();
-      
-      // Extract success entries from the new API response format
-      const data = responseData.data || {};
-      const successEntriesData = data.successEntries || [];
-      
-      if (!successEntriesData || successEntriesData.length === 0) {
-        console.log('No success entries found in the response:', responseData);
-        setSuccessEntries([]);
-        setFilteredEntries([]);
-        return;
-      }
-
-      // Transform the API response into SuccessModel format
-      const successModels: SuccessModel[] = successEntriesData.map((entry: SuccessEntry) => {
-        // Process tags if they exist
-        const tags = entry.successTags?.map(tag => {
-          // Generate random colors if not provided
-          const defaultFColor = tag.tagType?.fColor || '#ffffff';
-          const defaultBColor = tag.tagType?.bColor || '#6264A7';
-
-          return {
-            id: tag.tag || tag.id,
-            name: tag.tag || tag.id,
-            type: tag.tagType?.name || 'Tag',
-            tagTypeId: tag.tagTypeId,
-            fColor: defaultFColor,
-            bColor: defaultBColor
-          };
-        }) || [];
-
-        // Create the success model
-        return {
-          id: entry.id,
-          name: entry.dealName,
-          description: entry.dealDescription || '',
-          isActive: true,
-          headings: [], // Empty array for headings
-          createdAt: entry.createdDate || new Date().toISOString(),
-          updatedAt: entry.modifiedDate || new Date().toISOString(),
-          companyName: entry.companyName || 'Unknown Company',
-          IndustryId: entry.industryId || 'Not specified',
-          whatWasBuilt: entry.whatWasBuilt || '',
-          whatWasAchieved: entry.whatWasAchived || '',
-          wonOn: entry.wonOn || '',
-          dealStatus: entry.dealStatus || '',
-          contactNames: entry.contactNames || '',
-          tags: tags,
-        };
-      });
-
-      setSuccessEntries(successModels);
-      setFilteredEntries(successModels);
-    } catch (error) {
-      console.error("Error fetching success entries:", error);
-      setError("Failed to load success stories");
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   return (
     <div className={`bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors ${className}`}>
@@ -302,9 +339,9 @@ export function SuccessCard({ className }: SuccessCardProps) {
         <div className="flex items-center gap-2">
           <TagIcon className="w-4 h-4 text-teams-icon-DEFAULT" />
           <h2 className="text-sm font-semibold">Success Stories</h2>
-          <span className="text-xs text-muted-foreground ml-1">
+          {/* <span className="text-xs text-muted-foreground ml-1">
             ({filteredEntries.length})
-          </span>
+          </span> */}
         </div>
       </div>
 
@@ -318,6 +355,11 @@ export function SuccessCard({ className }: SuccessCardProps) {
           onChange={(e) => setSearchValue(e.target.value)}
           className="w-full pl-10 pr-4 py-2 rounded-md border border-input bg-muted text-sm focus:outline-none focus:ring-1 focus:ring-ring"
         />
+        {isLoading && searchValue && (
+          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+          </div>
+        )}
       </div>
 
       {/* Success entries list */}
