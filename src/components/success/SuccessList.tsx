@@ -53,6 +53,8 @@ export interface SuccessModel {
   contactNames?: string;
   tags?: Tag[];
   documentUrl?: string;
+  amount?: number;
+  pipeline?: string;
 }
 
 interface SuccessListProps {
@@ -72,6 +74,11 @@ interface SuccessListProps {
   }) => void;
   setSelectedSecondaryItem: (item: string | null) => void;
   isLoading?: boolean;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  totalCount?: number;
+  currentPage?: number;
+  pageSize?: number;
 }
 
 export function SuccessList({
@@ -86,6 +93,11 @@ export function SuccessList({
   onAddSuccess,
   setSelectedSecondaryItem,
   isLoading = false,
+  hasMore = false,
+  onLoadMore,
+  totalCount = 0,
+  currentPage = 1,
+  pageSize = 10,
 }: SuccessListProps) {
   const [searchValue, setSearchValue] = useState("");
   const { toast } = useToast();
@@ -156,7 +168,7 @@ export function SuccessList({
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {isLoading ? (
+          {isLoading && successes.length === 0 ? (
             <div className="flex justify-center items-center h-40">
               <Loader2 className="w-6 h-6 text-primary animate-spin" />
             </div>
@@ -165,7 +177,7 @@ export function SuccessList({
               <div
                 key={success?.id}
                 className={cn(
-                  "px-4 py-3 cursor-pointer teams-transition border-b border-teams-divider last:border-b-0",
+                  "px-4 py-3 cursor-pointer teams-transition border-b border-teams-divider",
                   selectedSuccess?.id === success?.id
                     ? "bg-teams-hover"
                     : "hover:bg-teams-hover"
@@ -262,10 +274,34 @@ export function SuccessList({
               </div>
             ))
           ) : (
-            <div className="flex flex-col items-center justify-center h-64 py-8">
-              <p className="text-sm text-muted-foreground">
-                {searchValue ? "No success stories found matching your search" : "No success stories found"}
-              </p>
+            <div className="p-4 text-center text-muted-foreground">
+              No success stories found
+            </div>
+          )}
+          
+          {/* Pagination footer */}
+          {filteredSuccesses.length > 0 && (
+            <div className="p-4 border-t border-teams-divider">
+              <div className="text-xs text-muted-foreground mb-2">
+                Showing {successes.length} of {totalCount} success stories
+              </div>
+              
+              {hasMore && (
+                <button
+                  onClick={onLoadMore}
+                  disabled={isLoading}
+                  className="w-full py-2 px-4 bg-teams-input hover:bg-teams-hover text-sm rounded-md teams-transition flex items-center justify-center"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Loading...
+                    </>
+                  ) : (
+                    "Load More"
+                  )}
+                </button>
+              )}
             </div>
           )}
         </div>
