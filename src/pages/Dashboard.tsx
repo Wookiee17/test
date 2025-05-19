@@ -336,9 +336,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companyApiResponseD, setCompanyApiResponseD] =
     useState<CompanyApiResponseSetD | null>(null);
   const [companyApiResponseE, setCompanyApiResponseE] =
-    useState<CompanyApiResponseSetE | null>();
+    useState<CompanyApiResponseSetE | null>(null);
   const [companyApiResponseF, setCompanyApiResponseF] =
-    useState<CompanyApiResponseSetF | null>();
+    useState<CompanyApiResponseSetF | null>(null);
+  const [earningsCallData, setEarningsCallData] = useState<{
+    id: string;
+    earnings_call_summary: string[];
+    financial_data_analysis: string[];
+    stock_performance_overview: string[];
+  } | null>(null);
   const [showLogout, setShowLogout] = useState(false);
   const [notification, setNotification] = useState<{
     message: string;
@@ -1996,6 +2002,36 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
        // Get the ticker symbol from Set A response
        const tickerSymbol = companyApiResponse.data.stock_symbol;
        console.log("tickerSymbol", tickerSymbol);
+       
+       // Fetch earnings call data if we have a ticker symbol
+       if (tickerSymbol) {
+         fetch(
+           `https://09459418.1pageplus.com/api/v1/58D6D3B7?ticker=${tickerSymbol}&x-client=saleslife`,
+           {
+             method: "GET",
+             headers: {
+               accept: "application/json",
+               authToken: "bef101cd-4eeb-4418-ae6f-660a51f6407d",
+             },
+           }
+         ).then(async (response) => {
+           if (!response.ok) {
+             console.error(`Earnings call data HTTP error! status: ${response.status}`);
+             return null;
+           }
+           const data = await response.json();
+           console.log("Earnings call data:", data);
+           console.log("Earnings call data success:", data.success);
+           console.log("Earnings call data content:", data.data);
+           if (data.success && data.data) {
+             setEarningsCallData(data.data);
+             console.log("Earnings call data set in state:", data.data);
+           }
+           return data;
+         }).catch(error => {
+           console.error("Error fetching earnings call data:", error);
+         });
+       }
        const fetchStockData = async (symbol: string, interval: string) => {
          const response = await fetch(
            `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
@@ -3866,6 +3902,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               stockGraphApiResponse={stockGraphApiResponse}
               tickerNewsResponse={tickerNewsResponse}
               selectedItemName={selectedCompany}
+              earningsCallData={earningsCallData}
               onAddContact={handleAddContactFromPersonnel}
               currentInterval={currentInterval}
               orgChartEmbedUrl={orgChartEmbedUrl}

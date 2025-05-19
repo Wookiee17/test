@@ -366,9 +366,9 @@ export default function CompanyListSimple({
         ref={containerRef} 
         className="flex-1 overflow-y-auto"
       >
-        {sortedCompanies.map((company) => (
+        {sortedCompanies.map((company, index) => (
           <div
-            key={company.id}
+            key={`${company.id}-${index}`}
             onClick={() => {
               handleGroupClick(company.id);
               if (setSelectedSecondaryItem) {
