@@ -18,6 +18,9 @@ import { LinkedInNewsCard } from "../cards/LinkedInNewsCard";
 import { ReputationAnalysisCard } from "../cards/ReputationAnalysisCard";
 import { AnnualReportSummaryCard } from "../cards/AnnualReportSummaryCard";
 import { CommunityEventsCard } from "../cards/CommunityEventsCard";
+import EarningsCallCard from "../cards/EarningsCallCard";
+import FinancialDataAnalysisCard from "../cards/FinancialDataAnalysisCard";
+import StockPerformanceOverviewCard from "../cards/StockPerformanceOverviewCard";
 import CompetitorsCard from "../cards/CompetitorsCard";
 import MarketAnalysisCard from "../cards/MarketAnalysisCard";
 import BusinessEcosystemCard from "../cards/BusinessEcosystemCard";
@@ -97,6 +100,12 @@ interface CompanyTabularViewProps {
   companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
   companyApiResponsePeopleYouKnow?: PeopleYouKnowResponse | null | undefined;
   onAddContact?: (person: Personnel) => Promise<void>;
+  earningsCallData?: {
+    id: string;
+    earnings_call_summary: string[];
+    financial_data_analysis: string[];
+    stock_performance_overview: string[];
+  } | null;
 }
 
 export default function CompanyTabularView({
@@ -116,6 +125,7 @@ export default function CompanyTabularView({
   currentInterval,
   onIntervalChange,
   orgChartEmbedUrl,
+  earningsCallData,
 }: CompanyTabularViewProps) {
   const [showOrgChart, setShowOrgChart] = useState(false);
   const [activeTab, setActiveTab] = useState<TabCategory>("all");
@@ -242,6 +252,7 @@ export default function CompanyTabularView({
   };
 
   const getFinancialIntelligenceCards = () => {
+    console.log("Earnings call data in CompanyTabularView:", earningsCallData);
     return [
       stockGraphData && setAData?.is_public && (
         <StockGraphCard key="stock-graph" stockData={stockGraphData} />
@@ -249,7 +260,25 @@ export default function CompanyTabularView({
       tickerNewsResponse && setAData?.is_public && (
         <TickerNewsCard key="ticker-news" data={tickerNewsResponse} />
       ),
-      setAData?.is_public  && <EarningCallTranscriptsCard key="earning-calls" />,
+      setAData?.is_public && (
+        <EarningsCallCard 
+          key="earnings-call" 
+          data={earningsCallData?.earnings_call_summary} 
+        />
+      ),
+      setAData?.is_public && earningsCallData?.financial_data_analysis && (
+        <FinancialDataAnalysisCard 
+          key="financial-data-analysis" 
+          data={earningsCallData.financial_data_analysis} 
+        />
+      ),
+      setAData?.is_public && earningsCallData?.stock_performance_overview && (
+        <StockPerformanceOverviewCard 
+          key="stock-performance-overview" 
+          data={earningsCallData.stock_performance_overview} 
+        />
+      ),
+      // setAData?.is_public && <EarningCallTranscriptsCard key="earning-calls" />,
       setDData && setDData.stock_info && (
         <StockInfoCard key="stock-info" data={setDData.stock_info} />
       ),
@@ -426,11 +455,18 @@ export default function CompanyTabularView({
 
   // Get cards based on active tab
   const getActiveTabCards = () => {
+    console.log("Active tab:", activeTab);
+    let cards;
     switch (activeTab) {
       case "corporate intelligence":
-        return getCorporateIntelligenceCards();
+        cards = getCorporateIntelligenceCards();
+        console.log("Corporate intelligence cards:", cards.length);
+        return cards;
       case "financial intelligence":
-        return getFinancialIntelligenceCards();
+        cards = getFinancialIntelligenceCards();
+        console.log("Financial intelligence cards:", cards.length);
+        console.log("Financial intelligence cards content:", cards);
+        return cards;
       case "industry intelligence":
         return getIndustryLandscapeCards();
       case "prospecting intelligence":
