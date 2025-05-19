@@ -102,6 +102,15 @@ interface ContactDetailPanelProps {
 }
 
 const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, linkedInUrl }) => {
+  // Log component mount with contact ID
+  console.log(`ContactDetailPanel MOUNTED with contact ID: ${contactId}`);
+  
+  // Log component unmount
+  useEffect(() => {
+    return () => {
+      console.log(`ContactDetailPanel UNMOUNTED with contact ID: ${contactId}`);
+    };
+  }, [contactId]);
   // ... existing state and functions ...
   const [width, setWidth] = useState(MIN_WIDTH);
   const [selectedMood, setSelectedMood] = useState<MoodType>(null);
@@ -245,11 +254,16 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
       return;
     }
     
+    console.log(`Fetching past role plays for contact ID: ${contactId}`);
     setLoadingPastRolePlays(true);
     
     try {
       const token = localStorage.getItem('authToken');
-      const response = await fetch(`${API_BASE_URL}/69A2C049?contactId=${contactId}`, {
+      // Ensure we're using the current contactId from props
+      const currentContactId = contactId;
+      console.log(`Making API call with contact ID: ${currentContactId}`);
+      
+      const response = await fetch(`${API_BASE_URL}/69A2C049?contactId=${currentContactId}`, {
         method: 'GET',
         headers: {
           accept: 'application/json',
@@ -269,22 +283,27 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
       console.error('Error fetching past role plays:', error);
       toast({
         title: 'Failed to load past role plays',
-        description: 'Unable to load past role play sessions. Please try again later.',
+        description: 'Please try again later',
         variant: 'destructive',
-        duration: 2000,
+        duration: 3000,
       });
     } finally {
       setLoadingPastRolePlays(false);
     }
   }, [contactId]);
   
-  // Log the contact ID for debugging
+  // Fetch past role plays when component mounts or contactId changes
   useEffect(() => {
     console.log('ContactDetailPanel received contact ID:', contactId);
     
-    // Fetch past role plays when component mounts or contactId changes
     if (contactId) {
+      console.log(`Contact ID changed or component mounted. Current ID: ${contactId}`);
+      // Reset past role plays when contact changes to avoid showing stale data
+      setPastRolePlays([]);
+      // Fetch new data for the current contact
       fetchPastRolePlays();
+    } else {
+      console.warn('ContactDetailPanel rendered without a contactId');
     }
   }, [contactId, fetchPastRolePlays]);
   
@@ -1290,11 +1309,15 @@ const startRolePlaySession = async (rolePlayType: 'call' | 'chat'): Promise<stri
         return null;
       }
 
+      // Ensure we're using the current contactId from props
+      const currentContactId = contactId;
+      console.log(`Creating new session with contact ID: ${currentContactId}`);
+      
       // Create session payload with the contact ID
       const sessionPayload: RolePlaySession = {
         id: '69A2C049-883D-4F27-87E4-9AB7BABADE20', // Generate a temporary ID that will be replaced by the server
         userId: userId,
-        contactId: contactId, // Use the contact ID passed as prop
+        contactId: currentContactId, // Use the current contact ID to ensure consistency
         rolePlayType: rolePlayType,
         moodId: selectedMood,
         isActive: true
@@ -1976,8 +1999,12 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
       if (!authToken || !contactId) {
         return;
       }
+      
+      // Ensure we're using the current contactId from props
+      const currentContactId = contactId;
+      console.log(`Making API call to fetch sessions with contact ID: ${currentContactId}`);
 
-      const response = await fetch(`${API_BASE_URL}/69A2C049?contactId=${contactId}`, {
+      const response = await fetch(`${API_BASE_URL}/69A2C049?contactId=${currentContactId}`, {
         method: 'GET',
         headers: {
           'accept': 'application/json',
@@ -2026,12 +2053,16 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
     });
   }, []);
 
-  // Fetch past sessions when there's no active call or chat
+  // Fetch past sessions when there's no active call or chat or when contactId changes
   useEffect(() => {
-    if (!isCallActive && !isChatActive) {
+    console.log('Contact ID or call/chat state changed:', { contactId, isCallActive, isChatActive });
+    if (!isCallActive && !isChatActive && contactId) {
+      console.log('Fetching past sessions due to contact ID change or call/chat state change');
+      // Reset past sessions when contact changes to avoid showing stale data
+      setPastSessions([]);
       fetchPastSessions();
     }
-  }, [isCallActive, isChatActive, fetchPastSessions]);
+  }, [isCallActive, isChatActive, contactId, fetchPastSessions]);
 
   // Function to handle session card click
   const handleSessionClick = async (session: RolePlaySession) => {
