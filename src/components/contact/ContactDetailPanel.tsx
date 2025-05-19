@@ -554,6 +554,10 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
   const setupSpeechRecognition = (activeSessionId?: string): SpeechRecognition | null => {
     console.log('Setting up new speech recognition instance with session ID:', activeSessionId);
     
+    // Store the session ID for this recognition instance
+    const currentSessionId = activeSessionId || sessionId;
+    console.log('Capturing session ID in closure:', currentSessionId);
+    
     // Check if the browser supports speech recognition
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
     
@@ -606,20 +610,17 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
             
             setMessages(prev => [...prev, userMessage]);
             
-            // Store the active session ID in a closure for this recognition instance
-            const currentActiveSessionId = activeSessionId;
-            
-            if (currentActiveSessionId) {
-              console.log('Sending transcript to API with session ID:', currentActiveSessionId);
-              // Call sendMessageToAPI with the active session ID directly
-              // Ensure we're passing the transcript correctly
-              sendMessageToAPI(transcript, currentActiveSessionId);
+            // Use the session ID captured in the closure
+            if (currentSessionId) {
+              console.log('Sending transcript to API with session ID:', currentSessionId);
+              // Call sendMessageToAPI with the captured session ID
+              sendMessageToAPI(transcript, currentSessionId);
               
               // Log that we're sending the transcript to help with debugging
-              console.log(`Sending transcript to chat API: "${transcript}" with session ID: ${currentActiveSessionId}`);
+              console.log(`Sending transcript to chat API: "${transcript}" with session ID: ${currentSessionId}`);
             } else {
-              console.warn('No active session ID available for API call');
-              // Fall back to using the session ID from state if active ID is not available
+              console.warn('No session ID available for API call');
+              // Fall back to using the session ID from state
               sendMessageToAPI(transcript);
             }
           }
@@ -635,8 +636,15 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
         // Handle different types of errors appropriately
         if (event.error === 'no-speech') {
           // This is a common error that occurs when no speech is detected
-          // We don't need to show a toast for this, but we should log it
           console.log('No speech detected, recognition will continue');
+          
+          // If we're in call mode and get a no-speech error, we should still call the API
+          // to keep the conversation flowing
+          if (isCallActive && currentSessionId) {
+            console.log('Call is active but no speech detected, sending empty message to keep conversation going');
+            // Send a special message to the API to indicate silence
+            sendMessageToAPI('[silence]', currentSessionId);
+          }
           
           // No need to restart here as onend will handle it
         } else if (event.error === 'audio-capture') {
