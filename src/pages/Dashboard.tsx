@@ -1526,22 +1526,36 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
           // Fetch personality insights
           const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactResponse?.data?.id}/391ECA2F?new=${refreshData ? 'true' : 'false'}&x-client=saleslife&ln=en`;
-          const personalityResponse = await fetch(personalityInsightsUrl, {
-            method: "GET",
-            headers: {
-              accept: "application/json",
-              authToken: localStorage.getItem("authToken") || "",
-              "Content-Type": "application/json",
-            },
-          }).then((response) => {
+          let personalityResponse = null;
+          try {
+            const response = await fetch(personalityInsightsUrl, {
+              method: "GET",
+              headers: {
+                accept: "application/json",
+                authToken: localStorage.getItem("authToken") || "",
+                "Content-Type": "application/json",
+              },
+            });
+            
             if (!response.ok) {
-              throw new Error(
-                `Set personality insights HTTP error! status: ${response.status}`
-              );
+              console.warn(`Personality insights API failed with status: ${response.status}. Will continue with contact data.`);
+              // Don't throw error, just log warning and continue with contactResponse data
+            } else {
+              personalityResponse = await response.json();
+              console.log("Personality Insights API Response:", personalityResponse);
             }
-            return response.json();
-          });
-          console.log("Personality Insights API Response:", personalityResponse);
+          } catch (error) {
+            console.warn("Error fetching personality insights:", error);
+            // Continue with contactResponse data even if personality insights fails
+          }
+          
+          // Update personality insights in state if available
+          if (personalityResponse) {
+            setPersonalityInsightsApiResponse(personalityResponse);
+          } else {
+            console.log("Using contact data from /74683A13 API since personality insights API failed");
+            // We'll continue with the contact data from the first API call
+          }
 
           // Check again if the contact has changed
           if (currentContactIdRef.current !== fetchingForContactId) {
@@ -1550,22 +1564,42 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }
 
           const fetchPostsAndComments = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${contactResponse?.data?.linkedin_url}`;
-          const linkedInPostsResponse = await fetch(fetchPostsAndComments, {
-            method: "GET",
-            headers: {
-              accept: "application/json",
-              authToken: localStorage.getItem("authToken") || "",
-              "Content-Type": "application/json",
-            },
-          }).then((response) => {
+          let linkedInPostsResponse = null;
+          try {
+            const response = await fetch(fetchPostsAndComments, {
+              method: "GET",
+              headers: {
+                accept: "application/json",
+                authToken: localStorage.getItem("authToken") || "",
+                "Content-Type": "application/json",
+              },
+            });
+            
             if (!response.ok) {
-              throw new Error(
-                `Set LinkedIn posts HTTP error! status: ${response.status}`
-              );
+              console.warn(`LinkedIn posts API failed with status: ${response.status}. Will continue with available data.`);
+              // Don't throw error, just log warning and continue with available data
+            } else {
+              linkedInPostsResponse = await response.json() as LinkedInPostsResponse;
+              console.log("LinkedIn Posts API Response:", linkedInPostsResponse);
             }
-            return response.json() as Promise<LinkedInPostsResponse>;
-          });
-          console.log("LinkedIn Posts API Response:", linkedInPostsResponse);
+          } catch (error) {
+            console.warn("Error fetching LinkedIn posts:", error);
+            // Continue with available data even if LinkedIn posts API fails
+          }
+          
+          // Update LinkedIn posts in state if available
+          if (linkedInPostsResponse && linkedInPostsResponse.data) {
+            // Ensure data is an array
+            const postsData = Array.isArray(linkedInPostsResponse.data) 
+              ? linkedInPostsResponse.data 
+              : [];
+            console.log("Setting LinkedIn posts data:", postsData);
+            setLinkedInPostsApiResponse(postsData);
+          } else {
+            console.log("LinkedIn posts API failed or returned invalid data, setting empty array");
+            // Set an empty array to avoid errors in the LinkedInPostsCard component
+            setLinkedInPostsApiResponse([]);
+          }
 
           // Check again if the contact has changed
           if (currentContactIdRef.current !== fetchingForContactId) {

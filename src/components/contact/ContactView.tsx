@@ -278,7 +278,7 @@ export default function ContactView({
             {linkedInPostsData && (
               <LinkedInPostsCard
                 key="linkedin-posts"
-                posts={linkedInPostsData}
+                posts={Array.isArray(linkedInPostsData) ? linkedInPostsData : []}
               />
             )}
             {/* Email Personalization */}
