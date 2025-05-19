@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { trackEvent } from "@/utils/analytics";
-import { Search, Filter, Plus, Loader2 } from "lucide-react";
+import { Search, Plus, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash } from "lucide-react";
@@ -101,6 +101,9 @@ export function SuccessList({
 }: SuccessListProps) {
   const [searchValue, setSearchValue] = useState("");
   const { toast } = useToast();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const loadingRef = useRef<HTMLDivElement>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
   
   // Track success stories page view
   useEffect(() => {
@@ -115,6 +118,40 @@ export function SuccessList({
     (success?.companyName || "").toLowerCase().includes(searchValue.toLowerCase()) ||
     (success?.IndustryId || "").toLowerCase().includes(searchValue.toLowerCase())
   );
+
+  // Initialize intersection observer for infinite scrolling
+  useEffect(() => {
+    // Disconnect previous observer if exists
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+    }
+
+    // Create new observer
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+        if (entry.isIntersecting && hasMore && !isLoading && onLoadMore) {
+          console.log('Loading more success stories...');
+          onLoadMore();
+        }
+      },
+      {
+        threshold: 0.1,
+        rootMargin: "100px"
+      }
+    );
+
+    // Observe loading element if it exists
+    if (loadingRef.current) {
+      observerRef.current.observe(loadingRef.current);
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, [onLoadMore, hasMore, isLoading, successes.length]);
 
   return (
     <>
@@ -167,7 +204,7 @@ export function SuccessList({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div ref={containerRef} className="flex-1 overflow-y-auto">
           {isLoading && successes.length === 0 ? (
             <div className="flex justify-center items-center h-40">
               <Loader2 className="w-6 h-6 text-primary animate-spin" />
@@ -279,28 +316,28 @@ export function SuccessList({
             </div>
           )}
           
-          {/* Pagination footer */}
+          {/* Loading indicator for infinite scroll */}
           {filteredSuccesses.length > 0 && (
             <div className="p-4 border-t border-teams-divider">
               <div className="text-xs text-muted-foreground mb-2">
                 Showing {successes.length} of {totalCount} success stories
               </div>
-              
-              {hasMore && (
-                <button
-                  onClick={onLoadMore}
-                  disabled={isLoading}
-                  className="w-full py-2 px-4 bg-teams-input hover:bg-teams-hover text-sm rounded-md teams-transition flex items-center justify-center"
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Loading...
-                    </>
-                  ) : (
-                    "Load More"
-                  )}
-                </button>
+            </div>
+          )}
+          
+          {/* Invisible loading sentinel for intersection observer */}
+          {hasMore && (
+            <div 
+              ref={loadingRef} 
+              className="h-20 w-full flex items-center justify-center"
+            >
+              {isLoading ? (
+                <div className="flex items-center">
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  <span className="text-sm text-muted-foreground">Loading more stories...</span>
+                </div>
+              ) : (
+                <div className="h-10 w-full" /> 
               )}
             </div>
           )}
