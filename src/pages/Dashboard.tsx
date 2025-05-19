@@ -219,6 +219,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [successes, setSuccesses] = useState<SuccessModel[]>([]);
   const [selectedSuccess, setSelectedSuccess] = useState<SuccessModel | null>(null);
   const [isSuccessesLoading, setIsSuccessesLoading] = useState(false);
+  const [successesPage, setSuccessesPage] = useState(1);
+  const [successesPageSize] = useState(10);
+  const [successesHasMore, setSuccessesHasMore] = useState(true);
+  const [successesTotalCount, setSuccessesTotalCount] = useState(0);
   const [roles, setRoles] = useState<RoleResponseModel[]>([]);
   const [features, setFeatures] = useState<Feature[]>([]);
   const [featurePermissions, setFeaturePermissions] = useState<
@@ -626,11 +630,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [location.pathname, manageMeetings, selectedManageMeeting?.id]);
 
-  const fetchSuccesses = async (successIdParam?: string) => {
+  const fetchSuccesses = async (successIdParam?: string, page: number = 1, resetList: boolean = true) => {
     setIsSuccessesLoading(true);
     try {
-      // Call the HubSpotExporter API to get success entries
-      const response = await fetch(`${API_BASE_URL}/api/${API_ENDPOINTS.GET_SUCCESS_ENTRIES}`, {
+      // Call the HubSpotExporter API to get success entries with pagination
+      const response = await fetch(`${API_BASE_URL}/api/${API_ENDPOINTS.GET_SUCCESS_ENTRIES}?page=${page}&pageSize=${successesPageSize}`, {
         method: 'GET',
         headers: {
           'authToken': localStorage.getItem('authToken') || '',
@@ -642,14 +646,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error(`Failed to fetch success entries: ${response.status} ${response.statusText}`);
       }
 
-      const data = await response.json();
+      const responseData = await response.json();
 
-      if (!data.success) {
-        throw new Error(data.message || 'Failed to fetch success entries');
+      if (!responseData.success) {
+        throw new Error(responseData.message || 'Failed to fetch success entries');
       }
 
+      // The API now returns success entries in data.successEntries and pagination info in a pagination object
+      const successEntriesData = responseData.data?.successEntries || [];
+      const pagination = responseData.pagination || { totalCount: 0, hasNextPage: false };
+
       // Transform the API response into SuccessModel format
-      const successEntries: SuccessModel[] = data.successEntries.map((entry: SuccessEntry) => {
+      const successEntries: SuccessModel[] = successEntriesData.map((entry: SuccessEntry) => {
         // Process tags if they exist
         const tags = entry.successTags?.map(tag => {
           // Generate random colors if not provided
@@ -666,7 +674,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           };
         }) || [];
 
-        // Create the success model without headings
+        // Create the success model with headings
         return {
           id: entry.id,
           name: entry.dealName,
@@ -678,15 +686,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           companyName: entry.companyName || 'Unknown Company',
           IndustryId: entry.industryId || 'Not specified',
           whatWasBuilt: entry.whatWasBuilt || '',
-          whatWasAchieved: entry.whatWasAchived || '',
+          whatWasAchieved: entry.whatWasAchived || '', // Note the typo in the API field name
           wonOn: entry.wonOn || '',
           dealStatus: entry.dealStatus || '',
           contactNames: entry.contactNames || '',
-          tags: tags,
+          tags: tags
         };
       });
 
-      setSuccesses(successEntries);
+      // Update total count from pagination
+      setSuccessesTotalCount(pagination.totalCount || 0);
+      
+      // Update has more flag from pagination
+      setSuccessesHasMore(pagination.hasNextPage || false);
+      
+      // Update the successes state based on whether we're resetting or appending
+      if (resetList) {
+        setSuccesses(successEntries);
+      } else {
+        setSuccesses(prev => [...prev, ...successEntries]);
+      }
+
+      // Update the current page
+      setSuccessesPage(page);
 
       // Check for successId in URL params
       if (successIdParam && successEntries.length > 0) {
@@ -704,6 +726,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
     } finally {
       setIsSuccessesLoading(false);
+    }
+  };
+
+  const loadMoreSuccesses = () => {
+    if (!isSuccessesLoading && successesHasMore) {
+      fetchSuccesses(undefined, successesPage + 1, false);
     }
   };
 
