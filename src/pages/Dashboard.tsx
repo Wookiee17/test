@@ -441,6 +441,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const contact = contacts.find(c => c.id === id);
         if (contact) {
           setSelectedContact(contact.firstName + " " + contact.lastName);
+          setSelectedContactId(contact.id);
           setSelectedSecondaryItem(contact.id);
           fetchContactData(contact);
         } else {
@@ -2405,6 +2406,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Set the selected contact and fetch its data
       setSelectedContact(contact.firstName + " " + contact.lastName);
+      setSelectedContactId(contact.id);
       fetchContactData(contact);
     } catch (error) {
       // Handle error fetching contact by ID - only if this is still the current contact
@@ -3867,6 +3869,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             />
             {showContactDetailsPanel && selectedContact && selectedContactId && (
               <ContactDetailPanel 
+                key={`contact-detail-${selectedContactId}`} 
                 contactId={selectedContactId} 
                 linkedInUrl={contactApiResponse?.data?.linkedin_url || ''}
               />
