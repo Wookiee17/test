@@ -138,6 +138,11 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
   const [sessionId, setSessionId] = useState(''); // Store the session ID from API response
   const [newMessage, setNewMessage] = useState('');
   const [isLoadingLinkedIn, setIsLoadingLinkedIn] = useState(false);
+  
+  // Voice selection states
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoice, setSelectedVoice] = useState<SpeechSynthesisVoice | null>(null);
+  const [isVoiceDropdownOpen, setIsVoiceDropdownOpen] = useState(false);
 
   // Refs
   const containerRef = useRef<HTMLDivElement>(null);
@@ -151,7 +156,88 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioDataRef = useRef<Uint8Array | null>(null);
+  const completeAudioChunksRef = useRef<BlobPart[]>([]); // Store all audio chunks for the complete recording
 
+  // Function to load available voices
+  const loadVoices = useCallback(() => {
+    // Get the list of voices
+    const voices = window.speechSynthesis?.getVoices() || [];
+    
+    // Filter to only include English voices
+    const englishVoices = voices.filter(voice => voice.lang.startsWith('en'));
+    
+    setAvailableVoices(englishVoices);
+    
+    // Set a default selected voice if we don't have one yet
+    if (!selectedVoice && englishVoices.length > 0) {
+      // Try to load preferred voice from localStorage first
+      const savedVoiceName = localStorage.getItem('preferredVoiceName');
+      let preferredVoice = null;
+      
+      if (savedVoiceName) {
+        // Try to find the saved voice in available voices
+        preferredVoice = englishVoices.find(v => v.name === savedVoiceName);
+        if (preferredVoice) {
+          console.log(`Loaded saved voice preference: ${preferredVoice.name}`);
+        } else {
+          console.log(`Saved voice "${savedVoiceName}" not found in available voices`);
+        }
+      }
+      
+      // If no saved voice or saved voice not found, use default preferences
+      if (!preferredVoice) {
+        // Prefer high-quality voices - look for these common names
+        const preferredVoices = [
+          'Google US English',
+          'Microsoft David',
+          'Microsoft Zira',
+          'Samantha',
+          'Alex'
+        ];
+        
+        // Find a preferred voice
+        preferredVoice = englishVoices.find(v => 
+          preferredVoices.some(name => v.name.includes(name))
+        ) || englishVoices[0]; // Fall back to first voice if no preferred voice is found
+      }
+      
+      setSelectedVoice(preferredVoice);
+    }
+  }, [selectedVoice]);
+  
+  // Initialize voices when component mounts and when voiceschanged event fires
+  useEffect(() => {
+    loadVoices();
+    
+    // Add event listener for voiceschanged event
+    if (window.speechSynthesis) {
+      window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    }
+    
+    return () => {
+      // Clean up event listener
+      if (window.speechSynthesis) {
+        window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+      }
+    };
+  }, [loadVoices]);
+  
+  // Handle voice selection
+  const handleVoiceChange = (voice: SpeechSynthesisVoice) => {
+    setSelectedVoice(voice);
+    setIsVoiceDropdownOpen(false);
+    
+    // Save the selected voice name to localStorage for persistence
+    localStorage.setItem('preferredVoiceName', voice.name);
+    
+    // Provide feedback
+    toast({
+      title: 'Voice Updated',
+      description: `Voice set to ${voice.name}`,
+      duration: 1500,
+    });
+  };
+  
   // Function to fetch past role plays
   const fetchPastRolePlays = useCallback(async () => {
     if (!contactId) {
@@ -525,10 +611,37 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
 
       // Handle recognition errors
       recognition.onerror = (event) => {
-        console.error('Speech recognition error:', event.error);
+        console.log('Speech recognition error:', event.error);
         
-        // Only show errors that are not common/expected
-        if (event.error !== 'no-speech' && event.error !== 'audio-capture') {
+        // Handle different types of errors appropriately
+        if (event.error === 'no-speech') {
+          // This is a common error that occurs when no speech is detected
+          // We don't need to show a toast for this, but we should log it
+          console.log('No speech detected, recognition will continue');
+          
+          // No need to restart here as onend will handle it
+        } else if (event.error === 'audio-capture') {
+          // This occurs when there's an issue with the microphone
+          console.warn('Audio capture error - microphone may not be working properly');
+          
+          // Show a subtle toast for audio capture issues
+          toast({
+            title: 'Microphone Issue',
+            description: 'Check that your microphone is working properly.',
+            duration: 3000,
+          });
+        } else if (event.error === 'network') {
+          // Network errors should be reported but not stop the recognition
+          console.warn('Network error in speech recognition');
+          toast({
+            title: 'Network Issue',
+            description: 'Speech recognition encountered a network problem.',
+            variant: 'destructive',
+            duration: 3000,
+          });
+        } else {
+          // For all other errors, show a toast
+          console.error('Unexpected speech recognition error:', event.error);
           toast({
             title: 'Recognition Error',
             description: `Error: ${event.error}`,
@@ -547,24 +660,51 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
           console.log('Call is still active, restarting recognition after short delay');
           
           // Use setTimeout to prevent immediate restarts which can cause issues
+          // Increased delay to give more time between recognition sessions
           setTimeout(() => {
             try {
-              if (isCallActive && recognition) {
-                recognition.start();
-                console.log('Recognition restarted successfully');
+              if (isCallActive) {
+                // Double check that we're still in call mode
+                if (recognition) {
+                  recognition.start();
+                  console.log('Recognition restarted successfully');
+                } else {
+                  console.warn('Recognition object is null, creating new instance');
+                  // If recognition object is somehow null, create a new one
+                  const newRecognition = setupSpeechRecognition(sessionId);
+                  if (newRecognition) {
+                    recognitionRef.current = newRecognition;
+                    newRecognition.start();
+                    console.log('Created and started new recognition instance');
+                  }
+                }
+              } else {
+                console.log('Call is no longer active, not restarting recognition');
               }
             } catch (err) {
               console.error('Failed to restart recognition:', err);
               setIsTranscribing(false);
               
-              toast({
-                title: 'Recognition Error',
-                description: 'Failed to restart speech recognition. Try refreshing the page.',
-                variant: 'destructive',
-                duration: 5000,
-              });
+              // Try one more time with a new instance
+              try {
+                console.log('Attempting to create a new recognition instance');
+                const newRecognition = setupSpeechRecognition(sessionId);
+                if (newRecognition) {
+                  recognitionRef.current = newRecognition;
+                  newRecognition.start();
+                  console.log('Recovery successful: created and started new recognition instance');
+                }
+              } catch (recoveryErr) {
+                console.error('Recovery attempt failed:', recoveryErr);
+                toast({
+                  title: 'Recognition Error',
+                  description: 'Failed to restart speech recognition. Try refreshing the page.',
+                  variant: 'destructive',
+                  duration: 5000,
+                });
+              }
             }
-          }, 300); // Short delay before restarting
+          }, 500); // Increased delay before restarting to 500ms
         } else {
           console.log('Call ended, not restarting recognition');
           setIsTranscribing(false);
@@ -606,7 +746,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
       
       // Cancel any current speech
       window.speechSynthesis.cancel();
-      
+
       // Clean and prepare the text for better speech synthesis
       const cleanedText = text
         .replace(/\n+/g, ' ') // Replace newlines with spaces
@@ -655,30 +795,23 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
         utterance.volume = 1.0; // Full volume
         utterance.lang = 'en-US'; // Set language explicitly
         
-        // Try to set a more natural voice if available
-        try {
-          const voices = window.speechSynthesis.getVoices();
-          // Prefer high-quality voices - look for these common names
-          const preferredVoices = [
-            'Google US English',
-            'Microsoft David',
-            'Microsoft Zira',
-            'Samantha',
-            'Alex'
-          ];
-          
-          // Find a preferred voice
-          const voice = voices.find(v => 
-            preferredVoices.some(name => v.name.includes(name) && v.lang.startsWith('en'))
-          ) || voices.find(v => v.lang.startsWith('en')); // Any English voice
-          
-          if (voice) {
-            utterance.voice = voice;
-            console.log(`Using voice: ${voice.name}`);
+        // Use the selected voice if available
+        if (selectedVoice) {
+          utterance.voice = selectedVoice;
+          console.log(`Using voice: ${selectedVoice.name}`);
+        } else {
+          // Try to find a good voice if no selected voice
+          try {
+            const voices = window.speechSynthesis.getVoices();
+            const englishVoice = voices.find(v => v.lang.startsWith('en'));
+            if (englishVoice) {
+              utterance.voice = englishVoice;
+              console.log(`Fallback to voice: ${englishVoice.name}`);
+            }
+          } catch (voiceError) {
+            console.warn('Error selecting fallback voice:', voiceError);
+            // Continue with default voice
           }
-        } catch (voiceError) {
-          console.warn('Error selecting voice:', voiceError);
-          // Continue with default voice
         }
         
         // Add event handlers
@@ -742,7 +875,11 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
   };
 
   // Function to send message to the chat API and handle text-to-speech response
-  const sendMessageToAPI = async (message: string, sessionIdParam?: string, moodId?: string) => {
+  // Helper function to delay execution
+  const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+  // Function to send message to API with retry logic
+  const sendMessageToAPI = async (message: string, sessionIdParam?: string, moodId?: string, retryCount = 0) => {
     // Use the provided sessionId, fall back to current sessionId from state
     const currentSessionId = sessionIdParam || sessionId;
     
@@ -757,6 +894,11 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
     }
     
     console.log('Using session ID for API call:', currentSessionId);
+    
+    // Maximum number of retries
+    const MAX_RETRIES = 2;
+    // Increasing backoff delay for retries (500ms, 1000ms, 2000ms)
+    const RETRY_DELAY = 500 * Math.pow(2, retryCount);
     
     try {
       // Get the auth token from localStorage instead of hardcoding
@@ -777,68 +919,114 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
       console.log('Complete Payload:', JSON.stringify(payload, null, 2));
       console.log('Full curl equivalent:', `curl -X 'POST' 'https://2932a455.1pageplus.com/chat' -H 'accept: application/json' -H 'authToken: ${authToken}' -H 'Content-Type: application/json' -d '${JSON.stringify(payload)}'`);
       
-      
-      // Make API call to chat endpoint
+      // Create a new AbortController for this request
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15-second timeout
       
-      const response = await fetch('https://2932a455.1pageplus.com/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'authToken': authToken
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
+      // Set a timeout that's longer than the server typically takes to respond
+      // but not so long that the user experience suffers
+      const timeoutId = setTimeout(() => {
+        console.warn('Request timeout reached, aborting fetch');
+        controller.abort('Request timeout exceeded');
+      }, 20000); // 20-second timeout (increased from 15s)
       
-      clearTimeout(timeoutId);
-      
-      if (!response.ok) {
-        throw new Error(`API call failed with status: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      
-      // Enhanced logging for API response
-      console.log('%c API RESPONSE ', 'background: #00cc66; color: white; font-weight: bold;');
-      console.log('Status:', response.status);
-      console.log('Response data:', data);
-      
-      if (data.error) {
-        console.error('Chat API returned error:', data.error);
-        toast({
-          title: 'Chat API Error',
-          description: `Error: ${data.error}`,
-          variant: 'destructive',
-          duration: 3000,
+      try {
+        const response = await fetch('https://2932a455.1pageplus.com/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'authToken': authToken
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
         });
-        return;
-      }
-      
-      // Add the bot response as a message
-      if (data.response) {
         
-        const botMessage: Message = {
-          id: generateId(),
-          type: 'ai',
-          text: data.response,
-          timestamp: new Date().toISOString()
-        };
+        // Clear the timeout since the request completed
+        clearTimeout(timeoutId);
         
-        setMessages(prev => [...prev, botMessage]);
+        if (!response.ok) {
+          throw new Error(`API call failed with status: ${response.status}`);
+        }
         
-        // Debug the current state
-        console.log('Current state - isCallActive:', isCallActive, 'isChatActive:', isChatActive);
+        const data = await response.json();
         
-        // Always use text-to-speech in call mode, regardless of isCallActive state
-        // This ensures we speak responses during calls even if the state isn't properly set
-        if (!isChatActive) {
-          console.log('Not in chat mode, converting API response to speech:', data.response.substring(0, 50) + '...');
-          // Use the enhanced speakResponse function to handle text-to-speech
-          speakResponse(data.response, true);
+        // Enhanced logging for API response
+        console.log('%c API RESPONSE ', 'background: #00cc66; color: white; font-weight: bold;');
+        console.log('Status:', response.status);
+        console.log('Response data:', data);
+        
+        if (data.error) {
+          console.error('Chat API returned error:', data.error);
+          toast({
+            title: 'Chat API Error',
+            description: `Error: ${data.error}`,
+            variant: 'destructive',
+            duration: 3000,
+          });
+          return;
+        }
+        
+        // Add the bot response as a message
+        if (data.response) {
+          
+          const botMessage: Message = {
+            id: generateId(),
+            type: 'ai',
+            text: data.response,
+            timestamp: new Date().toISOString()
+          };
+          
+          setMessages(prev => [...prev, botMessage]);
+          
+          // Debug the current state
+          console.log('Current state - isCallActive:', isCallActive, 'isChatActive:', isChatActive);
+          
+          // Always use text-to-speech in call mode, regardless of isCallActive state
+          // This ensures we speak responses during calls even if the state isn't properly set
+          if (!isChatActive) {
+            console.log('Not in chat mode, converting API response to speech:', data.response.substring(0, 50) + '...');
+            // Use the enhanced speakResponse function to handle text-to-speech
+            speakResponse(data.response, true);
+          } else {
+            console.log('In chat mode, skipping text-to-speech');
+          }
+        }
+      } catch (fetchError) {
+        // Clear the timeout to prevent memory leaks
+        clearTimeout(timeoutId);
+        
+        // Handle AbortError specifically
+        if (fetchError.name === 'AbortError') {
+          console.warn('Request was aborted:', fetchError.message);
+          
+          // Implement retry logic for aborted requests
+          if (retryCount < MAX_RETRIES) {
+            console.log(`Retrying request (${retryCount + 1}/${MAX_RETRIES}) after ${RETRY_DELAY}ms...`);
+            
+            // Show a toast for the retry
+            toast({
+              title: 'Retrying message',
+              description: `Connection issue detected. Retrying... (${retryCount + 1}/${MAX_RETRIES})`,
+              duration: 2000,
+            });
+            
+            // Wait before retrying
+            await delay(RETRY_DELAY);
+            
+            // Retry the request with incremented retry count
+            return sendMessageToAPI(message, currentSessionId, moodId, retryCount + 1);
+          } else {
+            // We've exhausted our retries
+            console.error('Maximum retries reached for aborted request');
+            toast({
+              title: 'Connection Error',
+              description: 'Failed to send message after multiple attempts. Please try again later.',
+              variant: 'destructive',
+              duration: 3000,
+            });
+          }
         } else {
-          console.log('In chat mode, skipping text-to-speech');
+          // Re-throw other fetch errors to be caught by the outer catch block
+          throw fetchError;
         }
       }
     } catch (error) {
@@ -846,6 +1034,16 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({ contactId, link
         console.error('Error playing audio response:', error);
       } else {
         console.error('Error calling chat API:', error);
+        
+        // Show a toast for the error if we're not retrying
+        if (retryCount >= MAX_RETRIES) {
+          toast({
+            title: 'Chat Error',
+            description: 'Failed to send or receive message. Please try again.',
+            variant: 'destructive',
+            duration: 3000,
+          });
+        }
       }
     }
   };
@@ -1229,6 +1427,9 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
     // Clear old messages
     setMessages([]);
     
+    // Reset audio chunks for new recording
+    completeAudioChunksRef.current = [];
+    
     // Set initial audio level to show animation immediately while waiting for mic access
     setAudioLevel(0.1);
     
@@ -1313,12 +1514,29 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
         try {
           console.log('Setting up Web Speech API for real-time speech recognition');
           // Pass the active session ID to the speech recognition setup
+          // Create a new speech recognition instance
           recognitionRef.current = setupSpeechRecognition(activeSessionId);
           
           if (recognitionRef.current) {
-            // Start speech recognition
-            recognitionRef.current.start();
-            console.log('Web Speech API recognition started with session ID:', activeSessionId);
+            // Start speech recognition with error handling
+            try {
+              recognitionRef.current.start();
+              console.log('Web Speech API recognition started with session ID:', activeSessionId);
+            } catch (startError) {
+              console.error('Error starting speech recognition:', startError);
+              
+              // Try again after a short delay
+              setTimeout(() => {
+                try {
+                  if (recognitionRef.current) {
+                    recognitionRef.current.start();
+                    console.log('Recognition started successfully on second attempt');
+                  }
+                } catch (retryError) {
+                  console.error('Failed to start recognition on retry:', retryError);
+                }
+              }, 300);
+            }
             
             // Add a message indicating the call has started with Web Speech API
             const systemMessage: Message = {
@@ -1390,6 +1608,9 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
           // Add the data to our chunks
           if (event.data.size > 0) {
             audioChunks.push(event.data);
+            
+            // Also add to the complete recording chunks for later upload
+            completeAudioChunksRef.current.push(event.data);
             
             // Process each chunk in real-time instead of waiting for stop
             const chunkBlob = new Blob([event.data], { type: mediaRecorderRef.current?.mimeType || 'audio/wav' });
@@ -1496,6 +1717,65 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
     }
   };
 
+  // Function to upload audio recording to the API
+  const uploadAudioRecording = async (sessionId: string, audioBlob: Blob) => {
+    try {
+      console.log('Uploading audio recording for session:', sessionId);
+      
+      // Create FormData object
+      const formData = new FormData();
+      
+      // Convert Blob to File with appropriate name and type
+      const audioFile = new File([audioBlob], `recording-${sessionId}.mp3`, { 
+        type: 'audio/mpeg'
+      });
+      
+      // Add file to FormData
+      formData.append('file', audioFile);
+      
+      // Get auth token
+      const authToken = localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
+      
+      // Upload the recording
+      const response = await fetch(`https://2932a455.1pageplus.com/recording/${sessionId}/upload`, {
+        method: 'POST',
+        headers: {
+          'accept': 'application/json',
+          'authToken': authToken
+        },
+        body: formData
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to upload recording: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log('Recording uploaded successfully:', data);
+      
+      // Show success toast
+      toast({
+        title: 'Recording Uploaded',
+        description: 'Call recording has been uploaded successfully.',
+        duration: 2000,
+      });
+      
+      return data;
+    } catch (error) {
+      console.error('Error uploading audio recording:', error);
+      
+      // Show error toast
+      toast({
+        title: 'Upload Failed',
+        description: 'Failed to upload call recording. Please try again.',
+        variant: 'destructive',
+        duration: 2000,
+      });
+      
+      return null;
+    }
+  };
+
   // Function to stop the call
   const handleStopCall = async () => {
     console.log('Stopping call');
@@ -1507,6 +1787,19 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
     
     // Stop audio visualization
     stopSpeakingAnimation();
+    
+    // Store the session ID before resetting it
+    const currentSessionId = sessionId;
+    
+    // Create audio blob from collected chunks before stopping the recorder
+    let audioBlob: Blob | null = null;
+    
+    if (completeAudioChunksRef.current.length > 0) {
+      // Determine the MIME type to use
+      const mimeType = mediaRecorderRef.current?.mimeType || 'audio/mpeg';
+      audioBlob = new Blob(completeAudioChunksRef.current, { type: mimeType });
+      console.log(`Created audio blob with size: ${audioBlob.size} bytes, type: ${mimeType}`);
+    }
     
     // Stop media recorder if it exists
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
@@ -1542,9 +1835,6 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
     // Reset audio level
     setAudioLevel(0);
     
-    // Store the session ID before resetting it
-    const currentSessionId = sessionId;
-    
     // Reset call state
     setIsCallActive(false);
     setIsTranscribing(false);
@@ -1565,11 +1855,21 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
         console.log('Ending call session with ID:', currentSessionId);
         // Call the API to end the session
         await endRolePlaySession();
+        
+        // Upload the audio recording if we have a blob
+        if (audioBlob && audioBlob.size > 0) {
+          await uploadAudioRecording(currentSessionId, audioBlob);
+        } else {
+          console.warn('No audio data available to upload');
+        }
       } catch (error) {
         console.error('Error ending call session:', error);
         // Even if there's an error ending the session, we should still reset the UI
       }
     }
+    
+    // Clear the audio chunks
+    completeAudioChunksRef.current = [];
     
     // Clear the session ID after ending the session
     setSessionId('');
@@ -1721,9 +2021,8 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
     return date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+      day: 'numeric'
+      // Removed hour and minute to show only the date
     });
   }, []);
 
@@ -1859,6 +2158,17 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
         // Inline the necessary cleanup logic instead of calling handleStopCall
         // to avoid the dependency warning
 
+        // Create audio blob from collected chunks before stopping the recorder
+        if (completeAudioChunksRef.current.length > 0 && sessionId) {
+          const mimeType = mediaRecorderRef.current?.mimeType || 'audio/mpeg';
+          const audioBlob = new Blob(completeAudioChunksRef.current, { type: mimeType });
+          
+          // Upload the recording if we have a session ID
+          if (audioBlob.size > 0) {
+            uploadAudioRecording(sessionId, audioBlob);
+          }
+        }
+
         // Stop the media recorder
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
           mediaRecorderRef.current.stop();
@@ -1878,6 +2188,9 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
         if (sessionId) {
           endRolePlaySession();
         }
+        
+        // Clear the audio chunks
+        completeAudioChunksRef.current = [];
       }
     };
   }, [isCallActive, sessionId, endRolePlaySession]);
@@ -1955,7 +2268,7 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
         <GripVertical className="w-4 h-4 text-muted-foreground" />
       </div>
 
-      <div className="h-14 border-b border-teams-divider px-4 flex items-center">
+      <div className="h-14 border-b border-teams-divider px-4 flex items-center justify-between">
         <h2 className="font-semibold">Role play</h2>
       </div>
 
@@ -2048,12 +2361,57 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
           </div>
         ) : isCallActive ? (
           <div className="flex flex-col h-full">
-            {/* Transcript display at the top */}
-            {transcript && (
-              <div className="bg-teams-hover rounded-md p-2 text-sm mb-4">
-                <p className="text-muted-foreground">{transcript}</p>
+            {/* Voice selection dropdown - only shown in call mode */}
+            <div className="p-4 mb-2">
+              <div className="flex items-center justify-between bg-teams-hover rounded-md p-3">
+                <h3 className="text-sm font-medium">Voice Settings</h3>
+                
+                <div className="relative">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setIsVoiceDropdownOpen(!isVoiceDropdownOpen)}
+                    className="flex items-center gap-1 text-xs"
+                  >
+                    <Mic className="h-3 w-3" />
+                    {selectedVoice ? selectedVoice.name.split(' ').slice(0, 2).join(' ') : 'Select Voice'}
+                  </Button>
+                  
+                  {isVoiceDropdownOpen && (
+                    <div className="absolute right-0 top-full mt-1 w-64 bg-teams-hover border border-teams-divider rounded-md shadow-lg z-50 max-h-60 overflow-y-auto">
+                      <div className="p-2">
+                        <h3 className="text-xs font-semibold mb-2">Select Voice</h3>
+                        {availableVoices.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">No voices available</p>
+                        ) : (
+                          <div className="space-y-1">
+                            {availableVoices.map((voice) => (
+                              <button
+                                key={voice.name}
+                                onClick={() => {
+                                  setSelectedVoice(voice);
+                                  setIsVoiceDropdownOpen(false);
+                                  localStorage.setItem('preferredVoiceName', voice.name);
+                                  toast({
+                                    title: 'Voice Updated',
+                                    description: `Voice set to ${voice.name}`,
+                                    duration: 1500,
+                                  });
+                                }}
+                                className={`w-full text-left px-2 py-1 text-xs rounded-sm hover:bg-teams-hover-light ${selectedVoice?.name === voice.name ? 'bg-primary text-primary-foreground' : ''}`}
+                              >
+                                {voice.name}
+                                <span className="text-xs text-muted-foreground ml-1">({voice.lang})</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
         ) : null}
       </div>
