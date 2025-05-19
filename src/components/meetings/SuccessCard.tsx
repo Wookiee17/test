@@ -235,14 +235,21 @@ export function SuccessCard({ className }: SuccessCardProps) {
         throw new Error(`Failed to fetch success entries: ${response.status} ${response.statusText}`);
       }
 
-      const data = await response.json();
-
-      if (!data.success) {
-        throw new Error(data.message || 'Failed to fetch success entries');
+      const responseData = await response.json();
+      
+      // Extract success entries from the new API response format
+      const data = responseData.data || {};
+      const successEntriesData = data.successEntries || [];
+      
+      if (!successEntriesData || successEntriesData.length === 0) {
+        console.log('No success entries found in the response:', responseData);
+        setSuccessEntries([]);
+        setFilteredEntries([]);
+        return;
       }
 
       // Transform the API response into SuccessModel format
-      const successModels: SuccessModel[] = data.successEntries.map((entry: SuccessEntry) => {
+      const successModels: SuccessModel[] = successEntriesData.map((entry: SuccessEntry) => {
         // Process tags if they exist
         const tags = entry.successTags?.map(tag => {
           // Generate random colors if not provided

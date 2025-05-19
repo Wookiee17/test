@@ -220,7 +220,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedSuccess, setSelectedSuccess] = useState<SuccessModel | null>(null);
   const [isSuccessesLoading, setIsSuccessesLoading] = useState(false);
   const [successesPage, setSuccessesPage] = useState(1);
-  const [successesPageSize] = useState(10);
+  const [successesPageSize] = useState(20);
   const [successesHasMore, setSuccessesHasMore] = useState(true);
   const [successesTotalCount, setSuccessesTotalCount] = useState(0);
   const [roles, setRoles] = useState<RoleResponseModel[]>([]);
@@ -4324,6 +4324,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               }}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
               isLoading={isSuccessesLoading}
+              hasMore={successesHasMore}
+              onLoadMore={loadMoreSuccesses}
+              totalCount={successesTotalCount}
+              currentPage={successesPage}
+              pageSize={successesPageSize}
               className=""
             />
             {selectedSuccess && selectedSecondaryItem === "details" && (
