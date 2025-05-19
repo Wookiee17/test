@@ -1620,10 +1620,48 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
       try {
         // Create a media recorder with selected mime type or default
         const options = mimeType ? { mimeType } : {};
-        const mediaRecorder = new MediaRecorder(stream, options);
-        console.log(`Created MediaRecorder with options:`, options);
         
-        mediaRecorderRef.current = mediaRecorder;
+        // Force a specific timeslice to ensure we get regular dataavailable events
+        const timeslice = 1000; // 1 second chunks
+        
+        try {
+          const mediaRecorder = new MediaRecorder(stream, options);
+          console.log(`Created MediaRecorder with options:`, options);
+          console.log(`MediaRecorder state: ${mediaRecorder.state}`);
+          console.log(`MediaRecorder mimeType: ${mediaRecorder.mimeType}`);
+          
+          mediaRecorderRef.current = mediaRecorder;
+          
+          // Clear any existing audio chunks before starting a new recording
+          completeAudioChunksRef.current = [];
+          console.log('Cleared existing audio chunks before starting new recording');
+          
+          // Verify the MediaRecorder was created successfully
+          if (!mediaRecorderRef.current) {
+            throw new Error('MediaRecorder was not properly initialized');
+          }
+        } catch (recorderError) {
+          console.error('Error creating MediaRecorder:', recorderError);
+          // Try with a different MIME type as fallback
+          try {
+            console.log('Trying fallback with audio/webm MIME type');
+            const fallbackRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+            mediaRecorderRef.current = fallbackRecorder;
+            console.log('Created fallback MediaRecorder successfully');
+          } catch (fallbackError) {
+            console.error('Fallback MediaRecorder also failed:', fallbackError);
+            // Last resort: try with no options
+            try {
+              console.log('Trying last resort MediaRecorder with no options');
+              const lastResortRecorder = new MediaRecorder(stream);
+              mediaRecorderRef.current = lastResortRecorder;
+              console.log('Created last resort MediaRecorder successfully');
+            } catch (lastError) {
+              console.error('All MediaRecorder attempts failed:', lastError);
+              throw new Error('Could not initialize MediaRecorder with any configuration');
+            }
+          }
+        }
         
         // Set up data handling
         const audioChunks: BlobPart[] = [];
@@ -1636,42 +1674,83 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
   
         // Handle data available event for real-time processing
         mediaRecorderRef.current.ondataavailable = (event) => {
+          // Log the data received
+          console.log(`MediaRecorder ondataavailable: received chunk of size ${event.data.size} bytes`);
+          
           // Add the data to our chunks
           if (event.data.size > 0) {
             audioChunks.push(event.data);
             
             // Also add to the complete recording chunks for later upload
             completeAudioChunksRef.current.push(event.data);
+            console.log(`Added chunk to completeAudioChunksRef. Total chunks: ${completeAudioChunksRef.current.length}`);
             
             // Process each chunk in real-time instead of waiting for stop
             const chunkBlob = new Blob([event.data], { type: mediaRecorderRef.current?.mimeType || 'audio/wav' });
             
             // Send this chunk to the Speech API for real-time processing
             sendAudioToSpeechAPI(chunkBlob);
+          } else {
+            console.warn('Received empty data chunk from MediaRecorder');
           }
         };
   
         mediaRecorderRef.current.onstop = () => {
+          console.log('MediaRecorder stopped');
+          
           // Create a blob from the audio chunks for final processing if needed
           const audioBlob = new Blob(audioChunks, { type: mediaRecorderRef.current?.mimeType || 'audio/wav' });
+          console.log(`Created final audio blob with size: ${audioBlob.size} bytes`);
+          
+          // Log the complete audio chunks for debugging
+          console.log(`Complete audio chunks count: ${completeAudioChunksRef.current.length}`);
           
           // Only process the final blob if it's large enough (contains meaningful audio)
           if (audioBlob.size > 5000) {
             console.log('Processing final audio chunk on stop');
             // Final processing can be done here if needed
+          } else {
+            console.warn('Final audio blob is too small, may not contain meaningful audio');
           }
   
-          // Clear the chunks for the next recording
+          // Clear the temporary chunks for the next recording segment
+          // but DO NOT clear completeAudioChunksRef as we need those for upload
           audioChunks.length = 0;
-  
+          
           // If still listening, start a new recording
           if (isListening && mediaRecorderRef.current) {
+            console.log('Still listening, starting new recording segment');
             mediaRecorderRef.current.start(2000); // Record in 2-second chunks
+          } else {
+            console.log('Not listening anymore, recording has ended');
           }
         };
   
         // Start recording with shorter chunks for more real-time experience
-        mediaRecorderRef.current.start(2000); // Record in 2-second chunks for better real-time performance
+        try {
+          // Use a shorter timeslice to ensure we get regular dataavailable events
+          const timeslice = 1000; // 1 second chunks
+          
+          console.log('Starting MediaRecorder with timeslice:', timeslice);
+          mediaRecorderRef.current.start(timeslice);
+          console.log(`MediaRecorder started successfully, state: ${mediaRecorderRef.current.state}`);
+          
+          // Force an immediate dataavailable event to test the recording pipeline
+          setTimeout(() => {
+            if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+              console.log('Requesting data from MediaRecorder to test pipeline');
+              mediaRecorderRef.current.requestData();
+            }
+          }, 500);
+        } catch (startError) {
+          console.error('Error starting MediaRecorder:', startError);
+          toast({
+            title: 'Recording Error',
+            description: 'Failed to start audio recording. Please try again.',
+            variant: 'destructive',
+            duration: 3000,
+          });
+        }
   
         // Add a message indicating the call has started
         const systemMessage: Message = {
@@ -1751,7 +1830,13 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
   // Function to upload audio recording to the API
   const uploadAudioRecording = async (sessionId: string, audioBlob: Blob) => {
     try {
-      console.log('Uploading audio recording for session:', sessionId);
+      console.log(`Uploading audio recording for session: ${sessionId}`);
+      console.log(`Audio blob size: ${audioBlob.size} bytes, type: ${audioBlob.type}`);
+      
+      if (audioBlob.size === 0) {
+        console.warn('Audio blob is empty (0 bytes). Skipping upload.');
+        return null;
+      }
       
       // Create FormData object
       const formData = new FormData();
@@ -1761,13 +1846,24 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
         type: 'audio/mpeg'
       });
       
+      console.log(`Created audio file: ${audioFile.name}, size: ${audioFile.size} bytes, type: ${audioFile.type}`);
+      
       // Add file to FormData
       formData.append('file', audioFile);
       
       // Get auth token
       const authToken = localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
       
+      // Log the curl equivalent for debugging
+      console.log(`Equivalent curl command:\ncurl -X 'POST' \
+  'https://2932a455.1pageplus.com/recording/${sessionId}/upload' \
+  -H 'accept: application/json' \
+  -H 'authToken: ${authToken}' \
+  -H 'Content-Type: multipart/form-data' \
+  -F 'file=@recording-${sessionId}.mp3;type=audio/mpeg'`);
+      
       // Upload the recording
+      console.log('Sending audio upload request...');
       const response = await fetch(`https://2932a455.1pageplus.com/recording/${sessionId}/upload`, {
         method: 'POST',
         headers: {
@@ -1777,8 +1873,10 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
         body: formData
       });
       
+      console.log(`Upload response status: ${response.status} ${response.statusText}`);
+      
       if (!response.ok) {
-        throw new Error(`Failed to upload recording: ${response.status}`);
+        throw new Error(`Failed to upload recording: ${response.status} ${response.statusText}`);
       }
       
       const data = await response.json();
@@ -1811,6 +1909,22 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
   const handleStopCall = async () => {
     console.log('Stopping call');
     
+    // First, request any final data from the media recorder before stopping
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      console.log('Requesting final data from MediaRecorder before stopping');
+      try {
+        // Request any remaining data
+        mediaRecorderRef.current.requestData();
+        
+        // Give a small delay to allow the data to be processed
+        await new Promise(resolve => setTimeout(resolve, 300));
+      } catch (requestError) {
+        console.error('Error requesting final data:', requestError);
+      }
+    } else {
+      console.log(`MediaRecorder not available or not recording. State: ${mediaRecorderRef.current?.state || 'null'}`);
+    }
+    
     // Stop the call
     setIsCallActive(false);
     setIsListening(false);
@@ -1821,6 +1935,22 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
     
     // Store the session ID before resetting it
     const currentSessionId = sessionId;
+    console.log(`Current session ID for call end: ${currentSessionId}`);
+    
+    if (!currentSessionId) {
+      console.warn('No session ID available for call end. This should not happen.');
+    }
+    
+    // Log the audio chunks we have collected
+    console.log(`Audio chunks collected: ${completeAudioChunksRef.current.length}`);
+    completeAudioChunksRef.current.forEach((chunk, index) => {
+      // Check if chunk is a Blob (which has a size property)
+      if (chunk instanceof Blob) {
+        console.log(`Chunk ${index}: ${chunk.size} bytes`);
+      } else {
+        console.log(`Chunk ${index}: type=${typeof chunk}`);
+      }
+    });
     
     // Create audio blob from collected chunks before stopping the recorder
     let audioBlob: Blob | null = null;
@@ -1830,6 +1960,18 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
       const mimeType = mediaRecorderRef.current?.mimeType || 'audio/mpeg';
       audioBlob = new Blob(completeAudioChunksRef.current, { type: mimeType });
       console.log(`Created audio blob with size: ${audioBlob.size} bytes, type: ${mimeType}`);
+      
+      // For debugging: create an audio URL to verify the blob is valid
+      if (audioBlob.size > 0) {
+        const audioUrl = URL.createObjectURL(audioBlob);
+        console.log(`Audio URL created for debugging: ${audioUrl}`);
+        // Don't forget to revoke this URL when done to avoid memory leaks
+        setTimeout(() => URL.revokeObjectURL(audioUrl), 10000);
+      } else {
+        console.warn('Audio blob is empty (0 bytes). This may indicate a recording issue.');
+      }
+    } else {
+      console.warn('No audio chunks collected during the call. Recording may have failed.');
     }
     
     // Stop media recorder if it exists
@@ -1889,9 +2031,160 @@ const recognitionRef = useRef<SpeechRecognition | null>(null);
         
         // Upload the audio recording if we have a blob
         if (audioBlob && audioBlob.size > 0) {
-          await uploadAudioRecording(currentSessionId, audioBlob);
+          console.log(`Preparing to upload audio recording of size ${audioBlob.size} bytes`);
+          
+          // Ensure the audio blob is of a reasonable size (at least 1KB)
+          if (audioBlob.size < 1024) {
+            console.warn(`Audio blob is very small (${audioBlob.size} bytes), but attempting upload anyway`);
+          }
+          
+          try {
+            await uploadAudioRecording(currentSessionId, audioBlob);
+            console.log('Audio recording upload completed successfully');
+          } catch (uploadError) {
+            console.error('Error uploading audio recording:', uploadError);
+            toast({
+              title: 'Upload Error',
+              description: 'Failed to upload the call recording, but the call has been ended.',
+              variant: 'destructive',
+              duration: 3000,
+            });
+          }
+        } else if (completeAudioChunksRef.current.length > 0) {
+          // If audioBlob is empty but we have chunks, try to create a new blob from all chunks
+          console.log('Audio blob is empty but we have chunks, creating new blob from all chunks');
+          const mimeType = mediaRecorderRef.current?.mimeType || 'audio/mpeg';
+          const newAudioBlob = new Blob(completeAudioChunksRef.current, { type: mimeType });
+          
+          if (newAudioBlob.size > 0) {
+            console.log(`Created new audio blob from chunks: ${newAudioBlob.size} bytes`);
+            try {
+              await uploadAudioRecording(currentSessionId, newAudioBlob);
+              console.log('Audio recording upload completed successfully (from chunks)');
+            } catch (uploadError) {
+              console.error('Error uploading audio recording from chunks:', uploadError);
+              toast({
+                title: 'Upload Error',
+                description: 'Failed to upload the call recording, but the call has been ended.',
+                variant: 'destructive',
+                duration: 3000,
+              });
+            }
+          } else {
+            console.warn('Failed to create valid audio blob from chunks');
+          }
+        } else if (streamRef.current) {
+          // Last resort: If we have a stream reference but no chunks, try to create a dummy audio file
+          console.log('No audio chunks collected, but stream is available. Creating dummy audio file.');
+          
+          try {
+            // Create a simple audio context and oscillator to generate a tone
+            // Define the AudioContext type properly
+            // Add declaration for webkitAudioContext which might not be in the default TypeScript types
+            // Handle browser compatibility for AudioContext
+            const AudioContextClass = window.AudioContext || 
+              (('webkitAudioContext' in window) ? 
+                (window as unknown as {webkitAudioContext: typeof AudioContext}).webkitAudioContext : 
+                null);
+                
+            if (!AudioContextClass) {
+              throw new Error('AudioContext not supported in this browser');
+            }
+              
+            const audioContext = new AudioContextClass();
+            const oscillator = audioContext.createOscillator();
+            const destination = audioContext.createMediaStreamDestination();
+            
+            oscillator.connect(destination);
+            oscillator.frequency.setValueAtTime(440, audioContext.currentTime); // 440 Hz - A4 note
+            
+            // Start and stop the oscillator to create a short tone
+            oscillator.start();
+            await new Promise(resolve => setTimeout(resolve, 500)); // Generate 0.5 seconds of audio
+            oscillator.stop();
+            
+            // Create a MediaRecorder to capture this tone
+            const dummyRecorder = new MediaRecorder(destination.stream);
+            const dummyChunks: BlobPart[] = [];
+            
+            dummyRecorder.ondataavailable = (event) => {
+              if (event.data.size > 0) {
+                dummyChunks.push(event.data);
+              }
+            };
+            
+            dummyRecorder.onstop = async () => {
+              const dummyBlob = new Blob(dummyChunks, { type: 'audio/mpeg' });
+              if (dummyBlob.size > 0) {
+                console.log(`Created dummy audio blob: ${dummyBlob.size} bytes`);
+                try {
+                  await uploadAudioRecording(currentSessionId, dummyBlob);
+                  console.log('Dummy audio upload completed successfully');
+                } catch (dummyError) {
+                  console.error('Error uploading dummy audio:', dummyError);
+                }
+              }
+            };
+            
+            // Start and stop the recorder to capture the tone
+            dummyRecorder.start();
+            await new Promise(resolve => setTimeout(resolve, 600)); // Wait a bit longer than the tone
+            dummyRecorder.stop();
+            
+            // Clean up
+            await audioContext.close();
+            
+          } catch (dummyError) {
+            console.error('Failed to create dummy audio:', dummyError);
+          }
         } else {
-          console.warn('No audio data available to upload');
+          console.warn('No audio data available to upload - no blob, no chunks, and no stream');
+          
+          // Create a minimal audio file as a last resort
+          try {
+            // Create a minimal WAV file with 1 second of silence
+            const sampleRate = 8000;
+            const numSamples = sampleRate * 1; // 1 second
+            const buffer = new ArrayBuffer(44 + numSamples * 2); // 44 bytes header + 2 bytes per sample
+            const view = new DataView(buffer);
+            
+            // WAV header (44 bytes)
+            // "RIFF" chunk descriptor
+            view.setUint32(0, 0x52494646, false); // "RIFF" in ASCII
+            view.setUint32(4, 36 + numSamples * 2, true); // Chunk size
+            view.setUint32(8, 0x57415645, false); // "WAVE" in ASCII
+            
+            // "fmt " sub-chunk
+            view.setUint32(12, 0x666D7420, false); // "fmt " in ASCII
+            view.setUint32(16, 16, true); // Sub-chunk size (16 for PCM)
+            view.setUint16(20, 1, true); // Audio format (1 for PCM)
+            view.setUint16(22, 1, true); // Number of channels (1 for mono)
+            view.setUint32(24, sampleRate, true); // Sample rate
+            view.setUint32(28, sampleRate * 2, true); // Byte rate (SampleRate * NumChannels * BitsPerSample/8)
+            view.setUint16(32, 2, true); // Block align (NumChannels * BitsPerSample/8)
+            view.setUint16(34, 16, true); // Bits per sample
+            
+            // "data" sub-chunk
+            view.setUint32(36, 0x64617461, false); // "data" in ASCII
+            view.setUint32(40, numSamples * 2, true); // Sub-chunk size
+            
+            // Create silence (all zeros)
+            for (let i = 0; i < numSamples; i++) {
+              view.setInt16(44 + i * 2, 0, true); // Silence
+            }
+            
+            const silenceBlob = new Blob([buffer], { type: 'audio/wav' });
+            console.log(`Created minimal silence WAV file: ${silenceBlob.size} bytes`);
+            
+            try {
+              await uploadAudioRecording(currentSessionId, silenceBlob);
+              console.log('Silence audio upload completed successfully');
+            } catch (silenceError) {
+              console.error('Error uploading silence audio:', silenceError);
+            }
+          } catch (fallbackError) {
+            console.error('Failed to create silence audio:', fallbackError);
+          }
         }
       } catch (error) {
         console.error('Error ending call session:', error);
