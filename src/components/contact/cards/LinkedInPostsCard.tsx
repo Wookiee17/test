@@ -16,8 +16,14 @@ interface LinkedInPostsCardProps {
 
 export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
   const [showAllDialog, setShowAllDialog] = useState(false);
-
-  if (!posts || posts.length === 0) {
+  
+  // Ensure posts is an array
+  const postsArray = Array.isArray(posts) ? posts : [];
+  
+  // Log for debugging
+  console.log('LinkedInPostsCard received posts:', posts, 'isArray:', Array.isArray(posts));
+  
+  if (!postsArray.length) {
     return null;
   }
 
@@ -27,8 +33,8 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
     return relativeTime;
   };
 
-  const visiblePosts = showAllDialog ? posts : posts.slice(0, 3);
-  const hasMore = posts.length > 3;
+  const visiblePosts = showAllDialog ? postsArray : postsArray.slice(0, 3);
+  const hasMore = postsArray.length > 3;
 
   const PostItem = ({ post }: { post: LinkedInPost }) => (
     <div className="p-3 bg-teams-hover rounded-md">
@@ -92,7 +98,7 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
             <DialogTitle>All LinkedIn Posts</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-4">
-            {posts.map((post, index) => (
+            {postsArray.map((post, index) => (
               <PostItem key={index} post={post} />
             ))}
           </div>
