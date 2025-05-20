@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { useTagsContext } from "@/contexts/useTagsContext";
 import {
   GripVertical,
   Book,
@@ -126,6 +127,9 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   const reconnectAttemptsRef = useRef(0);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const setupWebSocketRef = useRef<(() => void) | null>(null);
+  
+  // Get the tags context to add tags received from WebSocket
+  const { addWsTag } = useTagsContext();
 
   // Define fetchBattleCardsByIds first since it has no dependencies on other functions
   const fetchBattleCardsByIds = useCallback(async (battleCardIds: string[]) => {
@@ -248,7 +252,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
         setupWebSocketRef.current();
       }
     }, delay);
-  }, [isRecording, wsError]);
+  }, [isRecording]);
 
   // Function to establish WebSocket connection - simplified based on working example
   const setupWebSocket = useCallback(() => {
@@ -401,6 +405,19 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
             
             // Call the /785C48E1 API endpoint with the battlecard IDs
             fetchBattleCardsByIds(message.battlecard_ids);
+          } else if (message.type === "tag" && 
+                    message.call_id === callIdRef.current && 
+                    message.tags && 
+                    Array.isArray(message.tags)) {
+            // Handle tag message format:
+            // {"call_id":"aec33d8f-b952-4b10-aa5f-e63770773e6f","tags":[{"id":"3bccc990-932c-4123-b772-a6777fa07bcc","name":"2021","type_id":"61168940-a661-4b27-93ce-5f3b2f81a6e4","type_name":"Year"}],"type":"tag"}
+            console.log(`Tags received: ${JSON.stringify(message.tags)}`);
+            
+            // Add each tag to the context
+            message.tags.forEach(tag => {
+              console.log(`Adding tag: ${tag.name} (${tag.type_name})`);
+              addWsTag(tag);
+            });
           } else if (message.type === "pong") {
             console.log("Received pong from server");
           } else {
@@ -453,7 +470,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       setWsConnected(false);
       setWsError("Failed to create WebSocket connection");
     }
-  }, [currentPlaybook, isRecording, fetchBattleCardsByIds]);
+  }, [currentPlaybook, isRecording, fetchBattleCardsByIds, addWsTag]);
 
   // Store the setupWebSocket function in a ref to avoid circular dependencies
   useEffect(() => {

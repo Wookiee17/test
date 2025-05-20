@@ -31,7 +31,7 @@ import { API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { SuccessCard } from "./SuccessCard";
+import { SuccessStoriesCard } from "./SuccessStoriesCard";
 
 interface PlaybookOption {
   id: string;
@@ -1768,7 +1768,7 @@ export function MeetingDetail({
                 )}
                 
                 {/* Success Stories Card */}
-                <SuccessCard className="mt-4" />
+                <SuccessStoriesCard className="mt-4" />
                 
                 {/* Notes Card */}
                 {/* <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
