@@ -1,5 +1,8 @@
 import React from "react";
 import { TrendingUp } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { containsMarkdown } from "../../utils/markdownUtils";
 
 interface StockPerformanceOverviewCardProps {
   data?: string[];
@@ -14,11 +17,23 @@ export default function StockPerformanceOverviewCard({ data }: StockPerformanceO
       </h2>
       {data && data.length > 0 ? (
         <div className="space-y-3 text-teams-foreground">
-          {data.map((paragraph, index) => (
-            <p key={index} className="text-sm">
-              {paragraph}
-            </p>
-          ))}
+          {data.map((paragraph, index) => {
+            const isMarkdown = containsMarkdown(paragraph);
+            
+            return (
+              <div key={index} className="text-sm">
+                {isMarkdown ? (
+                  <div className="markdown-content">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {paragraph}
+                    </ReactMarkdown>
+                  </div>
+                ) : (
+                  <p>{paragraph}</p>
+                )}
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
