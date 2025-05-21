@@ -94,9 +94,53 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
   // Get tags from WebSocket via context
   const { wsTagsReceived } = useTagsContext();
 
+  // Fetch the latest success stories (no tags)
+  const fetchLatestSuccessStories = useCallback(async () => {
+    setIsLoadingStories(true);
+    try {
+      // Use the same endpoint but with an empty tag array to get all stories
+      const response = await fetch(`${API_BASE_URL}/D7231CA6`, {
+        method: 'POST',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          TagNames: []
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch latest success stories: ${response.status} ${response.statusText}`);
+      }
+
+      const responseData = await response.json();
+      console.log('Latest success stories API response:', responseData);
+      
+      if (responseData.success && Array.isArray(responseData.data)) {
+        // Sort by creation date (newest first) and limit to the latest 3 stories
+        const sortedStories = [...responseData.data].sort((a, b) => {
+          return new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
+        });
+        setSuccessStories(sortedStories.slice(0, 3));
+      } else {
+        setSuccessStories([]);
+      }
+    } catch (error) {
+      console.error("Error fetching latest success stories:", error);
+      setError("Failed to load latest success stories");
+      setSuccessStories([]);
+    } finally {
+      setIsLoadingStories(false);
+    }
+  }, []);
+
   // Fetch success stories based on selected tags
   const fetchSuccessStories = useCallback(async (tags: TagType[]) => {
-    if (tags.length === 0) return;
+    if (tags.length === 0) {
+      // If no tags are selected, fetch the latest stories instead
+      return fetchLatestSuccessStories();
+    }
     
     setIsLoadingStories(true);
     try {
@@ -175,10 +219,11 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
     }
   }, []);
 
-  // Fetch tags on component mount
+  // Fetch tags and latest success stories on component mount
   useEffect(() => {
     fetchTags();
-  }, [fetchTags]);
+    fetchLatestSuccessStories();
+  }, [fetchTags, fetchLatestSuccessStories]);
   
   // This will log new websocket tags but not automatically add them
   useEffect(() => {
@@ -203,15 +248,12 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
   };
 
   // Handle removing a tag
-  const handleRemoveTag = (tagId: string) => {
+  const handleRemoveTag = useCallback((tagId: string) => {
     const newSelectedTags = selectedTags.filter(tag => tag.id !== tagId);
     setSelectedTags(newSelectedTags);
-    if (newSelectedTags.length > 0) {
-      fetchSuccessStories(newSelectedTags);
-    } else {
-      setSuccessStories([]);
-    }
-  };
+    // If no tags are selected, fetch the latest stories
+    fetchSuccessStories(newSelectedTags);
+  }, [selectedTags, fetchSuccessStories]);
 
   // Filter tags based on search input
   const filteredTags = allTags.filter(tag => 
@@ -426,15 +468,13 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
             <p className="text-sm text-destructive">{error}</p>
           </div>
         ) : successStories.length === 0 ? (
-          selectedTags.length > 0 ? (
-            <div className="text-center py-4">
-              <p className="text-sm text-muted-foreground">No success stories found for the selected tags</p>
-            </div>
-          ) : (
-            <div className="text-center py-4">
-              <p className="text-sm text-muted-foreground">Select tags to see relevant success stories</p>
-            </div>
-          )
+          <div className="text-center py-4">
+            <p className="text-sm text-muted-foreground">
+              {selectedTags.length > 0 
+                ? "No success stories found for the selected tags" 
+                : "No success stories available"}
+            </p>
+          </div>
         ) : (
           successStories.map((story) => (
             <div
