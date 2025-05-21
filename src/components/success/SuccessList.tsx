@@ -4,7 +4,7 @@ import { Search, Plus, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash } from "lucide-react";
-import { AddSuccessForm } from "./AddSuccessForm";
+// import { AddSuccessForm } from "./AddSuccessForm";
 
 // Define Success Story types
 export interface SuccessHeadingModel {
@@ -344,7 +344,7 @@ export function SuccessList({
         </div>
       </div>
 
-      {selectedSecondaryItem === "add" && (
+      {/* {selectedSecondaryItem === "add" && (
         <div className="flex-1">
           <AddSuccessForm
             onClose={() => setSelectedSecondaryItem(null)}
@@ -356,7 +356,7 @@ export function SuccessList({
             }}
           />
         </div>
-      )}
+      )} */}
     </>
   );
 }

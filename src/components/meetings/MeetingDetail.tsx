@@ -146,6 +146,8 @@ interface MeetingDetailProps {
   onToggleDetails: () => void;
   playbooks?: PlaybookModel[];
   setSelectedSecondaryItem: (item: string | null) => void;
+  onToggleMeetingList?: () => void;
+  isMeetingListCollapsed?: boolean;
 }
 
 // Helper function to get initials from a name
@@ -245,6 +247,8 @@ export function MeetingDetail({
   onToggleDetails,
   playbooks = [],
   setSelectedSecondaryItem,
+  onToggleMeetingList,
+  isMeetingListCollapsed,
 }: MeetingDetailProps): JSX.Element {
   const navigate = useNavigate();
   const { meetingId } = useParams();
@@ -1063,6 +1067,8 @@ export function MeetingDetail({
         <ChatHeader
           chatName="Loading Meeting..."
           onToggleDetails={onToggleDetails}
+          onToggleMeetingList={onToggleMeetingList}
+          isMeetingListCollapsed={isMeetingListCollapsed}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
@@ -1081,6 +1087,8 @@ export function MeetingDetail({
         <ChatHeader
           chatName="Meeting Details"
           onToggleDetails={onToggleDetails}
+          onToggleMeetingList={onToggleMeetingList}
+          isMeetingListCollapsed={isMeetingListCollapsed}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
@@ -1103,6 +1111,8 @@ export function MeetingDetail({
         <ChatHeader
           chatName={meeting.subject}
           onToggleDetails={onToggleDetails}
+          onToggleMeetingList={onToggleMeetingList}
+          isMeetingListCollapsed={isMeetingListCollapsed}
         />
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
