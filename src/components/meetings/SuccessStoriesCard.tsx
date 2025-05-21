@@ -5,6 +5,46 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useTagsContext } from "@/contexts/useTagsContext";
 import { WebSocketTag } from "@/contexts/TagsTypes";
 
+// Utility function to format date to show only the date part (YYYY-MM-DD)
+const formatDateOnly = (dateString: string | undefined): string => {
+  if (!dateString) return "Not specified";
+  try {
+    // Handle the specific API date format: "DD/MM/YYYY h:mm:ss AM/PM"
+    // Example: "20/05/2025 4:28:04 AM"
+    if (dateString.includes('/')) {
+      // Extract the date parts
+      const parts = dateString.split(' ')[0].split('/');
+      if (parts.length === 3) {
+        const day = parts[0];
+        const month = parts[1];
+        const year = parts[2];
+        
+        // Return in YYYY-MM-DD format
+        return `${year}-${month}-${day}`;
+      }
+    }
+    
+    // Fallback to standard date parsing for other formats
+    const date = new Date(dateString);
+    
+    // Check if the date is valid
+    if (isNaN(date.getTime())) {
+      console.log('Invalid date from string:', dateString);
+      return "Date format not recognized";
+    }
+    
+    // Format date as YYYY-MM-DD using local date methods
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    
+    return `${year}-${month}-${day}`;
+  } catch (error) {
+    console.error('Error formatting date:', error);
+    return "Invalid date format";
+  }
+};
+
 interface TagType {
   id: string;
   tag: string;
@@ -181,7 +221,11 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
 
   // Format tag display name
   const formatTagName = (tag: string) => {
-    return tag.replace(/_/g, ' ').toLowerCase().replace(/\\b\\w/g, l => l.toUpperCase());
+    return tag.replace(/_/g, ' ')
+      .toLowerCase()
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
   };
 
   // Generate a random color for tags
@@ -471,7 +515,7 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
                   <div>
                     <p className="text-sm font-medium">Won On</p>
                     <p className="text-sm text-muted-foreground">
-                      {selectedStory.wonOn}
+                      {formatDateOnly(selectedStory.wonOn)}
                     </p>
                   </div>
                 </div>

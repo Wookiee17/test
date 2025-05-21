@@ -186,6 +186,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
   const [showCompanyDetailsPanel, setShowCompanyDetailsPanel] = useState(false);
   const [showContactDetailsPanel, setShowContactDetailsPanel] = useState(false);
+  const [isMeetingListCollapsed, setIsMeetingListCollapsed] = useState(false);
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
   >([]);
@@ -742,7 +743,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
-    setShowDetailsPanel(!showDetailsPanel);
+    const newDetailsState = !showDetailsPanel;
+    setShowDetailsPanel(newDetailsState);
+    
+    // If we're in the meetings menu, handle the MeetingList collapse/expand
+    if (selectedMenu === "meetings") {
+      // If we're opening the details panel, collapse the meeting list
+      // If we're closing the details panel, expand the meeting list
+      if (newDetailsState && !isMeetingListCollapsed) {
+        // Opening panel and list is expanded - collapse it
+        setIsMeetingListCollapsed(true);
+      } else if (!newDetailsState && isMeetingListCollapsed) {
+        // Closing panel and list is collapsed - expand it
+        setIsMeetingListCollapsed(false);
+      }
+    }
+    
     if (playbook) {
       setSelectedPlaybook(playbook);
     }
@@ -4406,6 +4422,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 onUpdate={(updatedSuccess) => {
                   // Update the success in the list
                   setSuccesses(successes.map(s => s.id === updatedSuccess.id ? updatedSuccess : s));
+                  // Update the selectedSuccess with the updated data
+                  setSelectedSuccess(updatedSuccess);
                   // Go back to details view
                   setSelectedSecondaryItem("details");
                   toast({
@@ -4422,15 +4440,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           <AskVivi />
         ) : selectedMenu === "meetings" ? (
           <>
-            <MeetingList
-              meetings={manageMeetings}
-              selectedMenu={selectedMenu}
-              playbooks={managePlaybooks}
-              selectedMeeting={selectedManageMeeting}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleMeetingClick={handleManageMeetingClick}
-              setSelectedSecondaryItem={setSelectedSecondaryItem}
-            />
+            {!isMeetingListCollapsed && (
+              <MeetingList
+                meetings={manageMeetings}
+                selectedMenu={selectedMenu}
+                playbooks={managePlaybooks}
+                selectedMeeting={selectedManageMeeting}
+                selectedSecondaryItem={selectedSecondaryItem}
+                handleMeetingClick={handleManageMeetingClick}
+                setSelectedSecondaryItem={setSelectedSecondaryItem}
+              />
+            )}
             <div className="flex flex-1">
               {/* Always render MeetingDetail when in meetings menu, it will handle loading states internally */}
               <MeetingDetail
@@ -4438,11 +4458,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 playbooks={managePlaybooks}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
                 onToggleDetails={toggleDetailsPanel}
+                onToggleMeetingList={() => setIsMeetingListCollapsed(!isMeetingListCollapsed)}
+                isMeetingListCollapsed={isMeetingListCollapsed}
               />
               {showDetailsPanel && (
                 <MeetingPlaybookView
                   playbook={selectedPlaybook}
-                  onClose={() => setShowDetailsPanel(false)}
+                  onClose={() => {
+                    // Close the details panel
+                    setShowDetailsPanel(false);
+                    
+                    // If the meeting list is collapsed, expand it
+                    if (isMeetingListCollapsed) {
+                      setIsMeetingListCollapsed(false);
+                    }
+                  }}
                   isRecording={false}
                 />
               )}
