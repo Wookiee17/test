@@ -187,20 +187,41 @@ const getAvatarColor = (name: string): string => {
 
 // Meeting card component for reuse
 const PastMeetingCard = ({ meeting, onClick }: { meeting: PastMeetingEvent, onClick?: () => void }) => {
-  // Format the date
-  const meetingDate = new Date(meeting.start);
-  const formattedDate = meetingDate.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  });
+  // Format the date - handle different date formats
+  const formatMeetingDate = (dateString: string) => {
+    try {
+      // Try to parse the date string
+      const meetingDate = new Date(dateString);
+      
+      // Check if the date is valid
+      if (isNaN(meetingDate.getTime())) {
+        console.warn('Invalid date format:', dateString);
+        return { formattedDate: 'Date unavailable', formattedTime: 'Time unavailable' };
+      }
+      
+      // Format the date
+      const formattedDate = meetingDate.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      
+      // Format the time
+      const formattedTime = meetingDate.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+      
+      return { formattedDate, formattedTime };
+    } catch (error) {
+      console.error('Error formatting meeting date:', error);
+      return { formattedDate: 'Date unavailable', formattedTime: 'Time unavailable' };
+    }
+  };
   
-  // Format the time
-  const formattedTime = meetingDate.toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true
-  });
+  // Get formatted date and time
+  const { formattedDate, formattedTime } = formatMeetingDate(meeting.start);
   
   return (
     <div 
@@ -676,12 +697,33 @@ export function MeetingDetail({
 
           if (data && data.eventData) {
             console.log('MeetingDetail - Found event data, creating meeting object');
+            // Ensure proper date format handling
+            const formatDateString = (dateStr: string | undefined) => {
+              if (!dateStr) return new Date().toISOString();
+              
+              try {
+                // Try to parse the date string
+                const date = new Date(dateStr);
+                
+                // Check if the date is valid
+                if (isNaN(date.getTime())) {
+                  console.warn('Invalid date format:', dateStr);
+                  return new Date().toISOString();
+                }
+                
+                return date.toISOString();
+              } catch (error) {
+                console.error('Error formatting date:', error, dateStr);
+                return new Date().toISOString();
+              }
+            };
+            
             const meeting: ExtendedMeetingModel = {
               id: data.eventData.id || meetingId,
               subject: data.eventData.subject || "Untitled Meeting",
               description: data.eventData.description || "",
-              starttime: data.eventData.starttime || new Date().toISOString(),
-              endtime: data.eventData.endtime || new Date().toISOString(),
+              starttime: formatDateString(data.eventData.starttime),
+              endtime: formatDateString(data.eventData.endtime),
               attendees: data.eventData.attendees?.map((a: { id: string; name?: string; email: string; isorganizer?: boolean }) => {
                 // Convert name to title case or use email if name is not available
                 const rawName = a.name || a.email?.split('@')[0] || '';
@@ -1764,7 +1806,7 @@ export function MeetingDetail({
                                     key={`dialog-past-meeting-${meeting.id}`}
                                     meeting={meeting}
                                     onClick={() => {
-                                      navigate(`/meeting/${meeting.id}`);
+                                      navigate(`/m/${meeting.id}`);
                                     }}
                                   />
                                 ))}
