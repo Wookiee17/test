@@ -248,6 +248,8 @@ export function MeetingList({
       const meeting = localMeetings.find(m => m.id === meetingIdFromPath);
       if (meeting && (!selectedMeeting || selectedMeeting.id !== meetingIdFromPath)) {
         console.log(`MeetingList - Found meeting in list, updating selection`);
+        // Store meeting ID safely
+        localStorage.setItem("callId", meeting.id);
         handleMeetingClick(meeting);
       }
     }
@@ -416,6 +418,9 @@ export function MeetingList({
               console.log('Created meeting without summary data:', updatedMeeting);
               
               // Update the meeting in the parent component
+              if (updatedMeeting && updatedMeeting.id) {
+                localStorage.setItem("callId", updatedMeeting.id);
+              }
               handleMeetingClick(updatedMeeting);
               
               toast({
@@ -445,6 +450,9 @@ export function MeetingList({
         console.log('Meeting model without summary data:', updatedMeeting);
         
         // Update the meeting in the parent component
+        if (updatedMeeting && updatedMeeting.id) {
+          localStorage.setItem("callId", updatedMeeting.id);
+        }
         handleMeetingClick(updatedMeeting);
       }
       
@@ -453,6 +461,9 @@ export function MeetingList({
       setError("Failed to fetch meeting details");
       
       // Keep using the original meeting data if the API call fails
+      if (originalMeeting && originalMeeting.id) {
+        localStorage.setItem("callId", originalMeeting.id);
+      }
       handleMeetingClick(originalMeeting);
     } finally {
       setIsLoadingMeetingDetails(false);
@@ -470,6 +481,9 @@ export function MeetingList({
     });
     
     // First, set the meeting in the parent component to show something immediately
+    if (meeting && meeting.id) {
+      localStorage.setItem("callId", meeting.id);
+    }
     handleMeetingClick(meeting);
     setSelectedSecondaryItem("details");
     
