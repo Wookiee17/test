@@ -106,17 +106,14 @@ const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingLi
         </div>
       </div>
       
-      <div className="flex items-center gap-1">
+      {/* <div className="flex items-center gap-1">
         <button 
           onClick={onToggleDetails} 
           className="flex items-center justify-center h-8 px-3 rounded-md hover:bg-teams-hover teams-transition"
         >
           <BotMessageSquare className="w-5 h-5 text-muted-foreground" />
         </button>
-        {/* <button className="flex items-center justify-center h-8 px-3 rounded-md hover:bg-teams-hover teams-transition">
-          <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
-        </button> */}
-      </div>
+      </div> */}
     </div>
   );
 };
