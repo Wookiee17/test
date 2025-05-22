@@ -598,7 +598,7 @@ export function MeetingList({
           <div className="flex gap-2">
             {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
               <Filter className="w-5 h-5 text-muted-foreground" />
-            </button> */}
+            </button> */} 
             {/* <button
               onClick={() => setSelectedSecondaryItem("add")}
               className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
