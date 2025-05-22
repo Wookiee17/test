@@ -1026,9 +1026,11 @@ export function MeetingDetail({
       timestamp: new Date().toISOString()
     });
     
+    console.log("cid: " + attendee.contactId);
+    console.log("cid2: " + attendee.attendeeId);
     // If there's a contactId, navigate to the contact page
     if (attendee.contactId) {
-      navigate(`/contact/${attendee.contactId}`);
+      navigate(`/c/${attendee.contactId}`);
     } else {
       // Try to find a contact by email
       const email = attendee.attendeeEmail;
