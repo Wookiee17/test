@@ -4,6 +4,7 @@ import { API_BASE_URL } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTagsContext } from "@/contexts/useTagsContext";
 import { WebSocketTag } from "@/contexts/TagsTypes";
+import { toast } from "@/components/ui/use-toast";
 
 // Utility function to format date to show only the date part (YYYY-MM-DD)
 const formatDateOnly = (dateString: string | undefined): string => {
@@ -77,9 +78,10 @@ interface SuccessStory {
 
 interface SuccessStoriesCardProps {
   className?: string;
+  companies?: { id: string; name: string; domain?: string }[];
 }
 
-export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
+export function SuccessStoriesCard({ className, companies = [] }: SuccessStoriesCardProps) {
   const [allTags, setAllTags] = useState<TagType[]>([]);
   const [selectedTags, setSelectedTags] = useState<TagType[]>([]);
   const [searchValue, setSearchValue] = useState("");
@@ -93,6 +95,41 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
   
   // Get tags from WebSocket via context
   const { wsTagsReceived } = useTagsContext();
+
+  // Create a function to call the /DDD97359 API
+  const createCompanySuccess = useCallback(async (successTagId: string, isActive: boolean) => {
+    try {
+      // Get the company IDs from the meeting data
+      const companyIds = companies.map(company => company.id);
+      
+      if (companyIds.length === 0) {
+        console.log('No company IDs available for the meeting');
+        return;
+      }
+      
+      console.log(`Calling /DDD97359 API with successTagId: ${successTagId}, isActive: ${isActive}, companyIds:`, companyIds);
+      
+      const response = await fetch(`${API_BASE_URL}/DDD97359`, {
+        method: 'POST',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          SuccessTagId: successTagId,
+          IsActive: isActive,
+          CompanyIds: companyIds
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to create company success: ${response.status} ${response.statusText}`);
+      }
+      
+    } catch (error) {
+      console.error("Error creating company success:", error);
+    }
+  }, [companies]);
 
   // Fetch the latest success stories (no tags)
   const fetchLatestSuccessStories = useCallback(async () => {
@@ -133,7 +170,7 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
     } finally {
       setIsLoadingStories(false);
     }
-  }, []);
+  }, [setError, setSuccessStories]);
 
   // Fetch success stories based on selected tags
   const fetchSuccessStories = useCallback(async (tags: TagType[]) => {
@@ -178,7 +215,7 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
     } finally {
       setIsLoadingStories(false);
     }
-  }, []);
+  }, [setError, setSuccessStories, fetchLatestSuccessStories]);
 
   // Handle adding a tag
   const handleAddTag = useCallback((tag: TagType) => {
@@ -186,9 +223,12 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
       const newSelectedTags = [...selectedTags, tag];
       setSelectedTags(newSelectedTags);
       fetchSuccessStories(newSelectedTags);
+      
+      // Call the API with isActive = true for manually added tags
+      createCompanySuccess(tag.id, true);
     }
     setSearchValue("");
-  }, [selectedTags, fetchSuccessStories]);
+  }, [selectedTags, fetchSuccessStories, createCompanySuccess]);
 
   // Function to fetch all available tags
   const fetchTags = useCallback(async () => {
@@ -225,12 +265,30 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
     fetchLatestSuccessStories();
   }, [fetchTags, fetchLatestSuccessStories]);
   
-  // This will log new websocket tags but not automatically add them
+  // This function has been moved up to fix the order of declarations
+  
+  // This will log new websocket tags and call the API
   useEffect(() => {
     if (wsTagsReceived.length > 0) {
       console.log('Received WebSocket tags:', wsTagsReceived);
+      
+      // Find the tag in allTags to get the correct ID
+      wsTagsReceived.forEach(wsTag => {
+        // First check if this tag already exists in allTags
+        const existingTag = allTags.find(tag => 
+          tag.tag.toLowerCase() === wsTag.name.toLowerCase() && 
+          tag.tagType.name.toLowerCase() === wsTag.type_name.toLowerCase()
+        );
+        
+        if (existingTag) {
+          // Call the API with isActive = false for WebSocket tags
+          createCompanySuccess(existingTag.id, false);
+        } else {
+          console.log(`Tag "${wsTag.name}" not found in the available tags`);
+        }
+      });
     }
-  }, [wsTagsReceived]);
+  }, [wsTagsReceived, allTags, createCompanySuccess]);
   
   // Convert WebSocket tag to the format expected by the component
   const convertWebSocketTagToTagType = (wsTag: WebSocketTag): TagType => {
@@ -387,8 +445,21 @@ export function SuccessStoriesCard({ className }: SuccessStoriesCardProps) {
                 );
                 
                 if (!tagAlreadySelected) {
-                  const newTag = convertWebSocketTagToTagType(tagData);
-                  handleAddTag(newTag);
+                  // First check if this tag exists in allTags to get the correct ID
+                  const existingTag = allTags.find(tag => 
+                    tag.tag.toLowerCase() === tagData.name.toLowerCase() && 
+                    tag.tagType.name.toLowerCase() === tagData.type_name.toLowerCase()
+                  );
+                  
+                  if (existingTag) {
+                    // Use the existing tag with the correct ID
+                    handleAddTag(existingTag);
+                    // API call is handled in handleAddTag
+                  } else {
+                    // Use the data from the drag event
+                    const newTag = convertWebSocketTagToTagType(tagData);
+                    handleAddTag(newTag);
+                  }
                 }
               } catch (error) {
                 console.error('Error handling dropped tag:', error);

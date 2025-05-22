@@ -1843,7 +1843,7 @@ export function MeetingDetail({
                 )}
                 
                 {/* Success Stories Card */}
-                <SuccessStoriesCard className="mt-4" />
+                <SuccessStoriesCard className="mt-4" companies={companies} />
                 <SoundBitesCard className="mt-4" companies={companies} />
                 
                 {/* Notes Card */}
