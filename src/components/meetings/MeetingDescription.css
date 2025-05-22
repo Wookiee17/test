@@ -1,0 +1,102 @@
+/* Meeting description styling for HTML content */
+.meeting-description {
+  /* Base styling */
+  font-family: inherit;
+  color: inherit;
+  line-height: 1.3;
+}
+
+/* Headings */
+.meeting-description h1, 
+.meeting-description h2, 
+.meeting-description h3, 
+.meeting-description h4, 
+.meeting-description h5, 
+.meeting-description h6 {
+  font-weight: 600;
+  margin-top: 0.5rem;
+  margin-bottom: 0.25rem;
+  color: var(--teams-foreground, inherit);
+}
+
+.meeting-description h1 { font-size: 1.25rem; }
+.meeting-description h2 { font-size: 1.125rem; }
+.meeting-description h3 { font-size: 1rem; }
+.meeting-description h4, 
+.meeting-description h5, 
+.meeting-description h6 { font-size: 0.875rem; }
+
+/* Paragraphs */
+.meeting-description p {
+  margin-bottom: 0.375rem;
+  margin-top: 0.375rem;
+}
+
+/* Lists */
+.meeting-description ul,
+.meeting-description ol {
+  margin-top: 0.25rem;
+  margin-bottom: 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.meeting-description li {
+  margin-bottom: 0.125rem;
+  line-height: 1.3;
+}
+
+.meeting-description ul li {
+  list-style-type: disc;
+}
+
+.meeting-description ol li {
+  list-style-type: decimal;
+}
+
+/* Links */
+.meeting-description a {
+  color: var(--teams-icon-hover, #6264A7);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.meeting-description a:hover {
+  text-decoration: underline;
+}
+
+/* Emphasis */
+.meeting-description strong,
+.meeting-description b {
+  font-weight: 600;
+}
+
+.meeting-description em,
+.meeting-description i {
+  font-style: italic;
+}
+
+/* Spacing */
+.meeting-description > :first-child {
+  margin-top: 0;
+}
+
+.meeting-description > :last-child {
+  margin-bottom: 0;
+}
+
+/* Reduce spacing for br tags */
+.meeting-description br {
+  line-height: 1;
+  content: "";
+  margin: 0;
+  display: block;
+  margin-bottom: 0.125rem;
+}
+
+/* Compact section titles */
+.meeting-description h2 + p,
+.meeting-description h3 + p,
+.meeting-description h3 + ul,
+.meeting-description h3 + ol {
+  margin-top: 0.25rem;
+}

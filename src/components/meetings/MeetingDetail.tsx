@@ -32,6 +32,7 @@ import { toast } from "@/components/ui/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
+import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 
 interface PlaybookOption {
   id: string;
@@ -165,6 +166,17 @@ const getInitials = (name: string): string => {
   } else {
     return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
   }
+};
+
+// Helper function to decode HTML entities and prepare HTML content
+const decodeHtml = (html: string): string => {
+  // Create a textarea element to decode HTML entities
+  const txt = document.createElement('textarea');
+  txt.innerHTML = html;
+  // Get the decoded content
+  const decoded = txt.value;
+  // Return the decoded content
+  return decoded;
 };
 
 // Function to generate a consistent color based on name
@@ -1200,9 +1212,11 @@ export function MeetingDetail({
                       </div>
                     </div>
                   </div>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    {meeting.description}
-                  </p>
+                  {/* Always render meeting description as HTML with decoded content */}
+                  <div 
+                    className="text-sm text-muted-foreground mb-4 meeting-description"
+                    dangerouslySetInnerHTML={{ __html: decodeHtml(meeting.description) }}
+                  />
                   <div className="space-y-2">
                     <h2 className="text-sm font-semibold">Agenda</h2>
                   </div>
