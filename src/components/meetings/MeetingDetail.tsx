@@ -998,6 +998,12 @@ export function MeetingDetail({
       
       // Show the playbook panel
       setShowPlaybookPanel(true);
+      
+      // Hide the meeting list when showing the playbook panel
+      if (onToggleMeetingList && !isMeetingListCollapsed) {
+        onToggleMeetingList();
+      }
+      
       if (id) {
         localStorage.setItem(`playbook_panel_${id}`, 'true');
       }
@@ -1838,7 +1844,14 @@ export function MeetingDetail({
       {showPlaybookPanel && selectedPlaybook && (
         <MeetingPlaybookView
           playbook={selectedPlaybook}
-          onClose={() => setShowPlaybookPanel(false)}
+          onClose={() => {
+            setShowPlaybookPanel(false);
+            
+            // Expand the meeting list when closing the playbook view
+            if (onToggleMeetingList && isMeetingListCollapsed) {
+              onToggleMeetingList();
+            }
+          }}
           isRecording={isRecording}
         />
       )}
