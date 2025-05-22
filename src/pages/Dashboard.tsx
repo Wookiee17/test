@@ -4291,7 +4291,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               sampleTemplates={manageSampleTemplates}
               isLoading={isPlaybooksLoading}
             />
-            {selectedManagePlaybook && selectedSecondaryItem !== "add" && (
+            {selectedSecondaryItem !== "add" && (
               <PlaybookDetailView
                 selectedPlaybook={selectedManagePlaybook}
                 isEditing={selectedSecondaryItem === "edit"}

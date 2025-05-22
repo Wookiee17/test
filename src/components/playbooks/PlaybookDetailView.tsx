@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { PlaybookModel } from "@/types";
-import { X, Save, Pencil, Plus, Loader2 } from "lucide-react";
+import { X, Save, Pencil, Plus, Loader2, BookOpen } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface PlaybookDetailViewProps {
-  selectedPlaybook: PlaybookModel;
+  selectedPlaybook: PlaybookModel | null;
   isEditing: boolean;
   onEdit: (playbook: PlaybookModel) => Promise<void>;
   onEditCancel: () => void;
@@ -17,13 +18,17 @@ export function PlaybookDetailView({
   onEditCancel,
   setSelectedSecondaryItem,
 }: PlaybookDetailViewProps) {
-  const [editedPlaybook, setEditedPlaybook] = useState<PlaybookModel>({ ...selectedPlaybook, headings: selectedPlaybook?.headings || [] });
+  const [editedPlaybook, setEditedPlaybook] = useState<PlaybookModel | null>(selectedPlaybook ? { ...selectedPlaybook, headings: selectedPlaybook?.headings || [] } : null);
   const [isSaving, setIsSaving] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setEditedPlaybook({ ...selectedPlaybook, headings: selectedPlaybook?.headings || [] });
+    if (selectedPlaybook) {
+      setEditedPlaybook({ ...selectedPlaybook, headings: selectedPlaybook?.headings || [] });
+    } else {
+      setEditedPlaybook(null);
+    }
   }, [selectedPlaybook]);
 
   // Effect to scroll to bottom when headings are added
@@ -179,14 +184,32 @@ export function PlaybookDetailView({
   const handleSave = async () => {
     try {
       setIsSaving(true);
-      await onEdit(editedPlaybook);
-      setSelectedSecondaryItem("details");
+      if (editedPlaybook) {
+        await onEdit(editedPlaybook);
+        setSelectedSecondaryItem("details");
+      }
     } catch (error) {
       console.error("Error saving playbook:", error);
     } finally {
       setIsSaving(false);
     }
   };
+
+  if (!selectedPlaybook) {
+    return (
+      <div className="flex-1 h-full bg-teams flex flex-col items-center justify-center p-8">
+        <div className="text-center max-w-md">
+          <div className="w-16 h-16 bg-teams-hover rounded-full flex items-center justify-center mx-auto mb-6">
+            <BookOpen className="w-8 h-8 text-primary/70" />
+          </div>
+          <h2 className="text-xl font-semibold mb-3">No Playbook Selected</h2>
+          <p className="text-muted-foreground mb-6">
+            Select a playbook from the list to view its details or create a new playbook to get started.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div ref={containerRef} className="flex-1 h-full bg-teams overflow-y-auto flex flex-col">
@@ -197,7 +220,7 @@ export function PlaybookDetailView({
               <input
                 type="text"
                 value={editedPlaybook?.name || ''}
-                onChange={(e) => setEditedPlaybook(prev => ({ ...prev, name: e.target.value }))}
+                onChange={(e) => setEditedPlaybook(prev => prev ? ({ ...prev, name: e.target.value }) : null)}
                 className="bg-teams-input px-2 py-1 rounded-md text-xl font-semibold w-full focus:outline-none focus:ring-1 focus:ring-primary"
                 disabled={isSaving}
               />
