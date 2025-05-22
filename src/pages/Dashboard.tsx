@@ -772,12 +772,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const newDetailsState = !showContactDetailsPanel;
     setShowContactDetailsPanel(newDetailsState);
 
+    // If opening the detail panel, automatically collapse the contact list
+    if (newDetailsState) {
+      setIsContactListCollapsed(true);
+    }
+
     // Log for debugging
     console.log('Toggle contact details panel:', { 
       newDetailsState, 
       selectedContact, 
       selectedContactId,
-      contactApiResponse: contactApiResponse?.data ? 'Available' : 'Not available'
+      contactApiResponse: contactApiResponse?.data ? 'Available' : 'Not available',
+      isContactListCollapsed: newDetailsState ? true : isContactListCollapsed
     });
 
     // If we're opening the details panel and have a selected contact but no ID, try to find it
@@ -3939,25 +3945,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "contacts" ? (
           <>
-            {!showContactDetailsPanel && (
-              <ContactListSimple
-                contacts={contacts}
-                selectedSecondaryItem={selectedSecondaryItem}
-                selectedContact={selectedContact}
-                handleGroupClick={handleMenuItemClick}
-                refreshContacts={fetchContacts}
-                setSelectedSecondaryItem={setSelectedSecondaryItem}
-                initialSearchValue={searchParam || ""}
-                searchValue={contactsSearchValue}
-                onSearchChange={handleContactSearchChange}
-                onClearSearch={clearContactSearch}
-                isLoading={contactsIsLoading}
-                hasMore={contactsHasMore}
-                onLoadMore={loadMoreContacts}
-                isSearching={contactsIsSearching}
-                className={isContactListCollapsed ? "w-20" : ""}
-              />
-            )}
+            <ContactListSimple
+              contacts={contacts}
+              selectedSecondaryItem={selectedSecondaryItem}
+              selectedContact={selectedContact}
+              handleGroupClick={handleMenuItemClick}
+              refreshContacts={fetchContacts}
+              setSelectedSecondaryItem={setSelectedSecondaryItem}
+              initialSearchValue={searchParam || ""}
+              searchValue={contactsSearchValue}
+              onSearchChange={handleContactSearchChange}
+              onClearSearch={clearContactSearch}
+              isLoading={contactsIsLoading}
+              hasMore={contactsHasMore}
+              onLoadMore={loadMoreContacts}
+              isSearching={contactsIsSearching}
+              className={isContactListCollapsed ? "w-20" : ""}
+            />
             <ContactView
               onToggleDetails={toggleContactDetailsPanel}
               selectedItemName={selectedContact}
