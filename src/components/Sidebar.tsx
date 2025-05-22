@@ -19,6 +19,7 @@ import {
   Play,
   Bot,
   CheckCircle2,
+  AudioLines
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MenuItem } from "@/types";
@@ -45,7 +46,7 @@ const iconMap = {
   "Manage battle cards": Swords,
   Documents: FileUser,
   Customers: Users,
-  "Knowledge base groups": Group,
+  "Knowledge base groups": Group, 
   Questions: MessageSquare,
   "Ask Vivi": Bot,
   Roles: UserRoundCog,
@@ -53,6 +54,7 @@ const iconMap = {
   Prompts: SquareTerminal,
   Actions: Play,
   Success: CheckCircle2,
+  SoundBites: AudioLines
 };
 
 interface SidebarItemProps {
@@ -149,6 +151,7 @@ export default function Sidebar({
                       onClick={() => {
                         const menuName = item.name.toLowerCase().replace(/\s+/g, "-");
                         setSelectedMenu(menuName);
+                        console.log(menuName);
 
                         // Navigate to the new routes for specific menu items
                         if (menuName === "ask-vivi") {
@@ -161,6 +164,8 @@ export default function Sidebar({
                           navigate("/m");
                         } else if (menuName === "success") {
                           navigate("/s");
+                        } else if (menuName === "soundbites") {
+                          navigate("/sb");
                         }
                       }}
                     />
