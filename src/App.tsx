@@ -9,6 +9,8 @@ import { initAnalytics } from "./utils/analytics";
 import { PostHogProvider } from "./components/providers/PostHogProvider";
 import { ClarityProvider } from "./components/providers/ClarityProvider";
 import { PageViewTracker } from "./components/analytics/PageViewTracker";
+import { TagsProvider } from "./contexts/TagsContext";
+import { SoundbitesProvider } from "./contexts/SoundbitesContext";
 import NotFound from "./pages/NotFound";
 import { Login } from "./pages/auth/Login";
 import { Verify } from "./pages/auth/Verify";
@@ -50,10 +52,12 @@ const App = () => {
         <ClarityProvider>
         <ThemeProvider defaultTheme="dark" attribute="class">
           <TooltipProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-            <PageViewTracker />
+            <TagsProvider>
+              <SoundbitesProvider>
+                <Toaster />
+                <Sonner />
+                <BrowserRouter>
+                <PageViewTracker />
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/auth/login" element={<Login />} />
@@ -137,7 +141,9 @@ const App = () => {
 
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </BrowserRouter>
+                </BrowserRouter>
+              </SoundbitesProvider>
+            </TagsProvider>
           </TooltipProvider>
         </ThemeProvider>
         </ClarityProvider>

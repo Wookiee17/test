@@ -32,6 +32,7 @@ import { toast } from "@/components/ui/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
+import { SoundBitesCard } from "./SoundBitesCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 
 interface PlaybookOption {
@@ -1843,6 +1844,7 @@ export function MeetingDetail({
                 
                 {/* Success Stories Card */}
                 <SuccessStoriesCard className="mt-4" />
+                <SoundBitesCard className="mt-4" companies={companies} />
                 
                 {/* Notes Card */}
                 {/* <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">

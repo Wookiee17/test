@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useTagsContext } from "@/contexts/useTagsContext";
+import { useSoundbitesContext } from "@/contexts/useSoundbitesContext";
 import {
   GripVertical,
   Book,
@@ -130,6 +131,9 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   
   // Get the tags context to add tags received from WebSocket
   const { addWsTag } = useTagsContext();
+  
+  // Get the soundbites context to add soundbites received from WebSocket
+  const { addWsSoundbite } = useSoundbitesContext();
 
   // Define fetchBattleCardsByIds first since it has no dependencies on other functions
   const fetchBattleCardsByIds = useCallback(async (battleCardIds: string[]) => {
@@ -418,6 +422,16 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
               console.log(`Adding tag: ${tag.name} (${tag.type_name})`);
               addWsTag(tag);
             });
+          } else if (message.call_id && message.soundbites && Array.isArray(message.soundbites)) {
+            // Handle soundbites message format:
+            // { "call_id": "dbbdf32b-dc8d-4f14-94f0-815bbb50ceed", "soundbites": [ { "id": "1650e0b2-246d-490e-9d49-f722593712bf", "phrase": "AI can do it", "context": "yes, you can get a shell of an iOS app if you prompt specific AI tools properly...but you then need to spend 4 \nweeks connecting that app to data, back end, user registration, etc." }
+            console.log(`Soundbites received: ${JSON.stringify(message.soundbites)}`);
+            
+            // Add each soundbite to the context
+            message.soundbites.forEach(soundbite => {
+              console.log(`Adding soundbite: ${soundbite.phrase}`);
+              addWsSoundbite(soundbite);
+            });
           } else if (message.type === "pong") {
             console.log("Received pong from server");
           } else {
@@ -470,7 +484,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       setWsConnected(false);
       setWsError("Failed to create WebSocket connection");
     }
-  }, [currentPlaybook, isRecording, fetchBattleCardsByIds, addWsTag]);
+  }, [currentPlaybook, isRecording, fetchBattleCardsByIds, addWsTag, addWsSoundbite]);
 
   // Store the setupWebSocket function in a ref to avoid circular dependencies
   useEffect(() => {
