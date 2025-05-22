@@ -124,6 +124,16 @@ const App = () => {
                   <Dashboard initialMenu="success" />
                 </AuthWrapper>
               } />
+              <Route path="/sb" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="soundbites" />
+                </AuthWrapper>
+              } />
+              <Route path="/sb/:soundBiteId" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="soundbites" />
+                </AuthWrapper>
+              } />
 
               <Route path="*" element={<NotFound />} />
             </Routes>

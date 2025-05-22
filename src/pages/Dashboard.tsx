@@ -128,6 +128,10 @@ import { SuccessDetailView } from "@/components/success/SuccessDetailView";
 // Import SuccessModel types from the SuccessList component
 import { SuccessModel, SuccessHeadingModel, SuccessQuestionModel } from "@/components/success/SuccessList";
 
+// Import SoundBites components
+import SoundBiteList, { SoundBite } from "@/components/soundbites/SoundBiteList";
+import SoundBiteDetailView from "@/components/soundbites/SoundBiteDetailView";
+
 // Define the HubSpot success entry interface
 interface TagType {
   name: string;
@@ -219,6 +223,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     useState<PlaybookModel | null>(null);
   const [successes, setSuccesses] = useState<SuccessModel[]>([]);
   const [selectedSuccess, setSelectedSuccess] = useState<SuccessModel | null>(null);
+  const [selectedSoundBite, setSelectedSoundBite] = useState<SoundBite | null>(null);
+  const [soundBitesRefreshCounter, setSoundBitesRefreshCounter] = useState(0);
   const [isSuccessesLoading, setIsSuccessesLoading] = useState(false);
   const [successesPage, setSuccessesPage] = useState(1);
   const [successesPageSize] = useState(20);
@@ -418,6 +424,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const isNewContactRoute = path.startsWith('/c/');
       const isNewMeetingRoute = path.startsWith('/m/');
       const isSuccessRoute = path.startsWith('/s/') || path === '/s';
+      const isSoundBiteRoute = path.startsWith('/sb/') || path === '/sb';
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
@@ -514,6 +521,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
         // If we have meetings but not this specific one, the MeetingDetail component
         // will handle fetching the specific meeting data
+      } else if (isSoundBiteRoute) {
+        // Handle SoundBite route
+        setSelectedMenu("soundbites");
+        
+        // If we have a specific SoundBite ID in the URL
+        const soundBiteId = path.startsWith('/sb/') ? path.split('/sb/')[1] : null;
+        if (soundBiteId) {
+          // Fetch the specific sound bite and set it as selected
+          // This would be implemented when we have a specific sound bite API
+          console.log(`Dashboard - Loading sound bite with ID: ${soundBiteId}`);
+        }
       } else if (isSuccessRoute) {
         console.log("Dashboard - Handling success stories route");
 
@@ -4321,6 +4339,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "prompts" ? (
           <PromptManagementView />
+        ) : selectedMenu === "soundbites" ? (
+          <div className="flex h-full w-full">
+            <SoundBiteList
+              onSoundBiteClick={(soundBite) => setSelectedSoundBite(soundBite)}
+              selectedSoundBiteId={selectedSoundBite?.id || null}
+              refreshTrigger={soundBitesRefreshCounter}
+            />
+            <div className="flex-1 overflow-hidden">
+              <SoundBiteDetailView 
+                soundBite={selectedSoundBite} 
+                onUpdate={() => {
+                  // Increment the refresh counter to trigger a refresh in SoundBiteList
+                  setSoundBitesRefreshCounter(prev => prev + 1);
+                  // Reset selected sound bite
+                  setSelectedSoundBite(null);
+                }}
+              />
+            </div>
+          </div>
         ) : selectedMenu === "success" ? (
           <>
             <SuccessList
