@@ -55,6 +55,12 @@ interface Industry {
   title: string;
 }
 
+interface Project {
+  id: string;
+  project: string;
+  isActive: boolean;
+}
+
 interface TagType {
   id: string;
   name: string;
@@ -97,6 +103,17 @@ export function SuccessDetailView({
 }: SuccessDetailViewProps) {
   const { toast } = useToast();
   const [industries, setIndustries] = useState<Industry[]>([]);
+  const [industrySearch, setIndustrySearch] = useState('');
+  const [filteredIndustries, setFilteredIndustries] = useState<Industry[]>([]);
+  const [showIndustryDropdown, setShowIndustryDropdown] = useState(false);
+  
+  // Projects state
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectSearch, setProjectSearch] = useState('');
+  const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
+  const [showProjectDropdown, setShowProjectDropdown] = useState(false);
+  const [isLoadingProjects, setIsLoadingProjects] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [tagTypes, setTagTypes] = useState<TagType[]>([]);
   const [editedSuccess, setEditedSuccess] = useState<Partial<SuccessModel>>({});
   const [isLoadingIndustries, setIsLoadingIndustries] = useState(false);
@@ -273,6 +290,98 @@ export function SuccessDetailView({
     }));
   };
 
+  // Fetch projects from API
+  const fetchProjects = useCallback(async () => {
+    setIsLoadingProjects(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/B2AB0361`, {
+        method: 'GET',
+        headers: {
+          'accept': 'application/json',
+          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch projects: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      // Handle the specific response format
+      if (data && data.success && data.data && Array.isArray(data.data)) {
+        // Filter only active projects
+        const activeProjects = data.data.filter((project: Project) => project.isActive);
+        setProjects(activeProjects);
+        setFilteredProjects(activeProjects);
+      }
+    } catch (error) {
+      console.error('Error fetching projects:', error);
+    } finally {
+      setIsLoadingProjects(false);
+    }
+  }, []);
+
+  // Handle project search
+  const handleProjectSearch = useCallback((searchTerm: string) => {
+    setProjectSearch(searchTerm);
+    if (!searchTerm.trim()) {
+      setFilteredProjects(projects);
+      return;
+    }
+    
+    const filtered = projects.filter(project => 
+      project.project.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    setFilteredProjects(filtered);
+  }, [projects]);
+
+  // Handle selecting a project from search results
+  const handleSelectProject = (project: Project) => {
+    setSelectedProject(project);
+    setProjectSearch(project.project);
+    setShowProjectDropdown(false);
+    
+    // Add project as a tag with the specific tagTypeId
+    addProjectAsTag(project);
+  };
+
+  // Add project as a tag
+  const addProjectAsTag = (project: Project) => {
+    // Check if there's already a project tag with the same name
+    const existingProjectTag = tags.find(tag => 
+      tag.tagTypeId === '6969F377-9EE4-4634-A95D-7C03F9108C5A' && 
+      tag.name === project.project
+    );
+
+    // If there's already a tag for this project, don't add it again
+    if (existingProjectTag) return;
+
+    // Create a new tag for the project
+    const newProjectTag: Tag = {
+      id: `tag-project-${Date.now()}`,
+      name: project.project,
+      type: 'Project', // Display name
+      tagTypeId: '6969F377-9EE4-4634-A95D-7C03F9108C5A' // Specific tagTypeId for projects
+    };
+
+    // Add the new project tag
+    const updatedTags = [...tags, newProjectTag];
+    setTags(updatedTags);
+
+    // Update editedSuccess with the new tags
+    setEditedSuccess(prev => ({
+      ...prev,
+      tags: updatedTags
+    }));
+    
+    // Track project added as tag
+    trackEvent('project_added_as_tag', {
+      project_id: project.id,
+      project_name: project.project
+    });
+  };
+
   const fetchIndustries = useCallback(async () => {
     setIsLoadingIndustries(true);
     try {
@@ -280,7 +389,7 @@ export function SuccessDetailView({
         method: 'GET',
         headers: {
           'accept': 'application/json',
-          'authToken': 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
         }
       });
 
@@ -291,6 +400,7 @@ export function SuccessDetailView({
       const data = await response.json();
       if (data.data && Array.isArray(data.data)) {
         setIndustries(data.data);
+        setFilteredIndustries(data.data);
       }
     } catch (error) {
       console.error('Error fetching industries:', error);
@@ -299,11 +409,93 @@ export function SuccessDetailView({
     }
   }, []);
 
+  // Handle industry search
+  const handleIndustrySearch = useCallback((searchTerm: string) => {
+    setIndustrySearch(searchTerm);
+    if (!searchTerm.trim()) {
+      setFilteredIndustries(industries);
+      return;
+    }
+    
+    const filtered = industries.filter(industry => 
+      industry.title.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    setFilteredIndustries(filtered);
+  }, [industries]);
+
+  // Handle selecting an industry from search results
+  const handleSelectIndustry = (industry: Industry) => {
+    handleInputChange('IndustryId', industry.title);
+    setIndustrySearch(industry.title);
+    setShowIndustryDropdown(false);
+  };
+
+  // Handle adding a custom industry
+  const handleAddCustomIndustry = () => {
+    if (industrySearch.trim()) {
+      // Create a custom industry object
+      const customIndustry: Industry = {
+        code: `custom-${Date.now()}`,
+        title: industrySearch.trim()
+      };
+      
+      // Add to industries list
+      setIndustries(prev => [...prev, customIndustry]);
+      
+      // Select this industry
+      handleInputChange('IndustryId', customIndustry.title);
+      setShowIndustryDropdown(false);
+      
+      // Track custom industry added
+      trackEvent('custom_industry_added', {
+        industry_name: customIndustry.title
+      });
+    }
+  };
+
   const handleInputChange = (field: keyof SuccessModel, value: string) => {
     setEditedSuccess(prev => ({
       ...prev,
       [field]: value
     }));
+
+    // If the industry is being changed, also add it as a tag
+    if (field === 'IndustryId' && value) {
+      // Find if there's already an industry tag
+      const existingIndustryTag = tags.find(tag => 
+        tag.type === 'industry' || 
+        tagTypes.find(t => t.id === tag.tagTypeId)?.name?.toLowerCase() === 'industry'
+      );
+
+      // If there's an existing industry tag, remove it
+      if (existingIndustryTag) {
+        handleRemoveTag(existingIndustryTag.id);
+      }
+
+      // Find the industry tag type
+      const industryTagType = tagTypes.find(t => t.name.toLowerCase() === 'industry');
+      
+      if (industryTagType) {
+        // Create a new tag for the industry
+        const newIndustryTag: Tag = {
+          id: `tag-industry-${Date.now()}`,
+          name: value,
+          type: industryTagType.name,
+          tagTypeId: industryTagType.id
+        };
+
+        // Add the new industry tag
+        const updatedTags = [...tags, newIndustryTag];
+        setTags(updatedTags);
+
+        // Update editedSuccess with the new tags
+        setEditedSuccess(prev => ({
+          ...prev,
+          [field]: value,
+          tags: updatedTags
+        }));
+      }
+    }
   };
 
   const onCancel = () => {
@@ -613,6 +805,7 @@ export function SuccessDetailView({
     // Fetch additional data only in edit mode
     if (isEditing && success) {
       fetchIndustries();
+      fetchProjects();
       fetchTagTypes();
 
       // Initialize edited success with current values
@@ -627,8 +820,22 @@ export function SuccessDetailView({
       if (success.documentUrl) {
         setDocumentUrl(success.documentUrl);
       }
+      
+      // Initialize industry search if industry is already selected
+      if (success.IndustryId) {
+        setIndustrySearch(success.IndustryId);
+      }
+      
+      // Check if there's already a project tag
+      const projectTag = success.tags?.find(tag => 
+        tag.tagTypeId === '6969F377-9EE4-4634-A95D-7C03F9108C5A'
+      );
+      
+      if (projectTag) {
+        setProjectSearch(projectTag.name);
+      }
     }
-  }, [isEditing, success, fetchDocuments, fetchIndustries, fetchTagTypes]);
+  }, [isEditing, success, fetchDocuments, fetchIndustries, fetchProjects, fetchTagTypes]);
   
   // Update tags and tag types when success changes (especially after editing)
   useEffect(() => {
@@ -720,23 +927,124 @@ export function SuccessDetailView({
               </div>
               <div>
                 <label className="block text-sm text-muted-foreground mb-1">Industry</label>
-                <select
-                  className="w-full p-2 rounded-md border border-teams-divider bg-teams-secondary"
-                  value={editedSuccess.IndustryId || ''}
-                  onChange={(e) => handleInputChange('IndustryId', e.target.value)}
-                  disabled={isLoadingIndustries || isLoading}
-                >
-                  <option value="">Select an industry</option>
-                  {industries.map((industry) => (
-                    <option key={industry.code} value={industry.title}>
-                      {industry.title}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <input
+                    type="text"
+                    className="w-full p-2 rounded-md border border-teams-divider bg-teams-secondary"
+                    placeholder="Search for an industry or add new"
+                    value={industrySearch}
+                    onChange={(e) => handleIndustrySearch(e.target.value)}
+                    onFocus={() => setShowIndustryDropdown(true)}
+                    onBlur={() => setTimeout(() => setShowIndustryDropdown(false), 200)}
+                    disabled={isLoadingIndustries || isLoading}
+                  />
+                  {isLoadingIndustries && (
+                    <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                      <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                    </div>
+                  )}
+                  
+                  {/* Industry dropdown */}
+                  {showIndustryDropdown && (
+                    <div className="absolute z-10 mt-1 w-full bg-teams rounded-md shadow-lg max-h-60 overflow-y-auto border border-teams-divider">
+                      {filteredIndustries.length > 0 ? (
+                        <>
+                          {filteredIndustries.map((industry) => (
+                            <div
+                              key={industry.code}
+                              className="p-2 hover:bg-teams-hover cursor-pointer teams-transition"
+                              onClick={() => handleSelectIndustry(industry)}
+                            >
+                              {industry.title}
+                            </div>
+                          ))}
+                        </>
+                      ) : (
+                        <div className="p-2 text-sm text-muted-foreground">
+                          No matching industries found
+                        </div>
+                      )}
+                      
+                      {/* Add custom industry option */}
+                      {industrySearch.trim() && (
+                        <div 
+                          className="p-2 border-t border-teams-divider hover:bg-teams-hover cursor-pointer teams-transition flex items-center gap-1"
+                          onClick={handleAddCustomIndustry}
+                        >
+                          <Plus className="w-4 h-4 text-primary" />
+                          <span>Add "{industrySearch}" as new industry</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
                 {isLoadingIndustries && (
                   <div className="flex items-center mt-1">
-                    <Loader2 className="w-3 h-3 animate-spin mr-2" />
                     <span className="text-xs text-muted-foreground">Loading industries...</span>
+                  </div>
+                )}
+                {editedSuccess.IndustryId && (
+                  <div className="mt-2">
+                    <span className="text-xs text-muted-foreground">Selected: </span>
+                    <span className="text-xs font-medium">{editedSuccess.IndustryId}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            {/* Projects row */}
+            <div className="mt-4">
+              <div>
+                <label className="block text-sm text-muted-foreground mb-1">Project</label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    className="w-full p-2 rounded-md border border-teams-divider bg-teams-secondary"
+                    placeholder="Search for a project"
+                    value={projectSearch}
+                    onChange={(e) => handleProjectSearch(e.target.value)}
+                    onFocus={() => setShowProjectDropdown(true)}
+                    onBlur={() => setTimeout(() => setShowProjectDropdown(false), 200)}
+                    disabled={isLoadingProjects || isLoading}
+                  />
+                  {isLoadingProjects && (
+                    <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                      <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                    </div>
+                  )}
+                  
+                  {/* Project dropdown */}
+                  {showProjectDropdown && (
+                    <div className="absolute z-10 mt-1 w-full bg-teams rounded-md shadow-lg max-h-60 overflow-y-auto border border-teams-divider">
+                      {filteredProjects.length > 0 ? (
+                        <>
+                          {filteredProjects.map((project) => (
+                            <div
+                              key={project.id}
+                              className="p-2 hover:bg-teams-hover cursor-pointer teams-transition"
+                              onClick={() => handleSelectProject(project)}
+                            >
+                              {project.project}
+                            </div>
+                          ))}
+                        </>
+                      ) : (
+                        <div className="p-2 text-sm text-muted-foreground">
+                          No matching projects found
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {isLoadingProjects && (
+                  <div className="flex items-center mt-1">
+                    <span className="text-xs text-muted-foreground">Loading projects...</span>
+                  </div>
+                )}
+                {projectSearch && (
+                  <div className="mt-2">
+                    <span className="text-xs text-muted-foreground">Selected: </span>
+                    <span className="text-xs font-medium">{projectSearch}</span>
                   </div>
                 )}
               </div>
