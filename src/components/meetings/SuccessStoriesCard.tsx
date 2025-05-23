@@ -102,6 +102,18 @@ interface SuccessStoriesCardProps {
   companies?: { id: string; name: string; domain?: string }[];
 }
 
+// Interface for company success API response
+interface CompanySuccess {
+  id: string;
+  customerId: string;
+  orgId: string;
+  cCompanyId: string;
+  successTagId: string;
+  isActive: boolean;
+  createdDate: string;
+  modifiedDate: string;
+}
+
 export function SuccessStoriesCard({ className, companies = [] }: SuccessStoriesCardProps) {
   const [allTags, setAllTags] = useState<TagType[]>([]);
   const [selectedTags, setSelectedTags] = useState<TagType[]>([]);
@@ -116,6 +128,12 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
   const [documents, setDocuments] = useState<Document[]>([]);
   const [isDownloading, setIsDownloading] = useState<string | null>(null);
   const [isLoadingDocuments, setIsLoadingDocuments] = useState(false);
+  const [activeSuccessTags, setActiveSuccessTags] = useState<TagType[]>([]);
+  const [inactiveSuccessTags, setInactiveSuccessTags] = useState<TagType[]>([]);
+  const [isLoadingCompanySuccess, setIsLoadingCompanySuccess] = useState(false);
+  
+  // Use ref to avoid circular dependencies
+  const processCompanySuccessStoriesRef = useRef<(data: CompanySuccess[]) => void>();
   
   // Get tags from WebSocket via context
   const { wsTagsReceived } = useTagsContext();
@@ -266,6 +284,8 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
       
       if (!response.ok) {
         throw new Error(`Failed to create company success: ${response.status} ${response.statusText}`);
+      } else {
+        console.log('Successfully updated company success status');
       }
       
     } catch (error) {
@@ -301,8 +321,10 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
         const sortedStories = [...responseData.data].sort((a, b) => {
           return new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
         });
+        console.log('Setting success stories:', sortedStories.slice(0, 3));
         setSuccessStories(sortedStories.slice(0, 3));
       } else {
+        console.log('No success stories found in response');
         setSuccessStories([]);
       }
     } catch (error) {
@@ -325,6 +347,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
     try {
       // Extract tag names for the API request
       const tagNames = tags.map(tag => tag.tag);
+      console.log('Fetching success stories with tags:', tagNames);
       
       // Call the API with the selected tag names
       const response = await fetch(`${API_BASE_URL}/D7231CA6`, {
@@ -346,8 +369,10 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
       console.log('Success stories API response:', responseData);
       
       if (responseData.success && Array.isArray(responseData.data)) {
+        console.log('Setting success stories from tags:', responseData.data.length);
         setSuccessStories(responseData.data);
       } else {
+        console.log('No success stories found for selected tags');
         setSuccessStories([]);
       }
     } catch (error) {
@@ -361,16 +386,24 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
 
   // Handle adding a tag
   const handleAddTag = useCallback((tag: TagType) => {
-    if (!selectedTags.some(t => t.id === tag.id)) {
-      const newSelectedTags = [...selectedTags, tag];
-      setSelectedTags(newSelectedTags);
-      fetchSuccessStories(newSelectedTags);
+    if (!activeSuccessTags.some(t => t.id === tag.id)) {
+      console.log('Adding tag to active tags:', tag.tag);
       
-      // Call the API with isActive = true for manually added tags
-      createCompanySuccess(tag.id, true);
+      // Add to active tags
+      const newActiveTags = [...activeSuccessTags, tag];
+      setActiveSuccessTags(newActiveTags);
+      
+      // Update selected tags for fetching stories
+      setSelectedTags(newActiveTags);
+      fetchSuccessStories(newActiveTags);
+      
+      // Remove from inactive tags if it exists there
+      setInactiveSuccessTags(prev => prev.filter(t => t.id !== tag.id));
+    } else {
+      console.log('Tag already in active tags, not adding again');
     }
     setSearchValue("");
-  }, [selectedTags, fetchSuccessStories, createCompanySuccess]);
+  }, [activeSuccessTags, fetchSuccessStories]);
   
   // Fetch documents when a story is selected
   const handleStorySelect = useCallback(async (story: SuccessStory) => {
@@ -408,7 +441,14 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
       const tagsData = await response.json();
       console.log('Tags API response:', tagsData);
       
-      setAllTags(tagsData);
+      // Make sure all tag IDs are strings
+      const formattedTags = tagsData.map((tag: TagType) => ({
+        ...tag,
+        id: tag.id.toString()
+      }));
+      
+      console.log('Formatted tags:', formattedTags.length);
+      setAllTags(formattedTags);
     } catch (error) {
       console.error("Error fetching tags:", error);
       setError("Failed to load tags");
@@ -417,11 +457,163 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
     }
   }, []);
 
+  // Process company success stories and categorize them as active or inactive
+  const processCompanySuccessStories = useCallback((companySuccessData: CompanySuccess[]) => {
+    const active: TagType[] = [];
+    const inactive: TagType[] = [];
+
+    console.log('Processing company success data:', JSON.stringify(companySuccessData));
+    console.log('Available tags:', allTags.length);
+    console.log('All tag IDs:', allTags.map(tag => tag.id));
+
+    companySuccessData.forEach(companySuccess => {
+      // Find the matching tag in allTags - try both with and without toString
+      let matchingTag = allTags.find(tag => tag.id === companySuccess.successTagId);
+      
+      // If no match found, try alternative approaches
+      if (!matchingTag) {
+        // Try case-insensitive comparison
+        matchingTag = allTags.find(tag => 
+          tag.id.toLowerCase() === companySuccess.successTagId.toLowerCase()
+        );
+      }
+      
+      // If still no match, try trimming whitespace
+      if (!matchingTag) {
+        matchingTag = allTags.find(tag => 
+          tag.id.trim() === companySuccess.successTagId.trim()
+        );
+      }
+      
+      if (matchingTag) {
+        console.log(`Found matching tag for successTagId ${companySuccess.successTagId}:`, matchingTag.tag);
+        if (companySuccess.isActive) {
+          // Check if this tag is already in active tags
+          if (!active.some(t => t.id === matchingTag!.id)) {
+            active.push(matchingTag);
+            console.log(`Added to active: ${matchingTag.tag}`);
+          }
+        } else {
+          // Check if this tag is already in inactive tags
+          if (!inactive.some(t => t.id === matchingTag!.id)) {
+            inactive.push(matchingTag);
+            console.log(`Added to inactive: ${matchingTag.tag}`);
+          }
+        }
+      } else {
+        console.log(`No matching tag found for successTagId: ${companySuccess.successTagId}`);
+        console.log('Available tag IDs for comparison:');
+        allTags.forEach(tag => {
+          console.log(`Tag ID: ${tag.id}, Tag: ${tag.tag}`);
+        });
+      }
+    });
+
+    console.log('Active success tags:', active.length, active.map(t => t.tag));
+    console.log('Inactive success tags:', inactive.length, inactive.map(t => t.tag));
+    
+    setActiveSuccessTags(active);
+    setInactiveSuccessTags(inactive);
+    
+    // Update selected tags with active tags
+    setSelectedTags(active);
+    
+    // Fetch success stories based on active tags
+    if (active.length > 0) {
+      fetchSuccessStories(active);
+    }
+  }, [allTags, fetchSuccessStories]);
+  
+  // Set the ref to the current processCompanySuccessStories function
+  useEffect(() => {
+    processCompanySuccessStoriesRef.current = processCompanySuccessStories;
+  }, [processCompanySuccessStories]);
+
+  // Function to fetch company success stories
+  const fetchCompanySuccessStories = useCallback(async () => {
+    if (companies.length === 0) {
+      console.log('No companies available to fetch success stories');
+      return;
+    }
+
+    setIsLoadingCompanySuccess(true);
+    try {
+      const companyIds = companies.map(company => company.id);
+      console.log('Fetching company success stories for companies:', companyIds);
+
+      const response = await fetch(`${API_BASE_URL}/9A64A8C8`, {
+        method: 'POST',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          CompanyIds: companyIds
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch company success stories: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      console.log('Company success stories API response:', data);
+      
+      if (data && Array.isArray(data)) {
+        // Convert string IDs to proper format if needed
+        const formattedData = data.map((item: CompanySuccess) => ({
+          ...item,
+          id: item.id.toString(),
+          customerId: item.customerId.toString(),
+          orgId: item.orgId.toString(),
+          cCompanyId: item.cCompanyId.toString(),
+          successTagId: item.successTagId.toString()
+        }));
+        
+        console.log('Formatted company success data:', formattedData);
+        if (processCompanySuccessStoriesRef.current) {
+          processCompanySuccessStoriesRef.current(formattedData);
+        } else {
+          console.error('processCompanySuccessStoriesRef is not set');
+        }
+      } else {
+        console.log('No company success stories found or invalid response format');
+      }
+    } catch (error) {
+      console.error('Error fetching company success stories:', error);
+    } finally {
+      setIsLoadingCompanySuccess(false);
+    }
+  }, [companies]);
+
+
+
   // Fetch tags and latest success stories on component mount
   useEffect(() => {
-    fetchTags();
-    fetchLatestSuccessStories();
-  }, [fetchTags, fetchLatestSuccessStories]);
+    // First fetch all tags
+    const loadInitialData = async () => {
+      await fetchTags();
+      await fetchLatestSuccessStories();
+      
+      // Wait a bit to ensure tags are loaded before fetching company success stories
+      setTimeout(() => {
+        if (companies.length > 0) {
+          fetchCompanySuccessStories();
+        }
+      }, 1000);
+    };
+    
+    loadInitialData();
+  }, [fetchTags, fetchLatestSuccessStories, companies, fetchCompanySuccessStories]);
+  
+  // Fetch company success stories when allTags is loaded
+  useEffect(() => {
+    if (allTags.length > 0 && companies.length > 0) {
+      console.log('AllTags loaded, fetching company success stories...');
+      console.log('Available tags:', allTags.map(tag => ({ id: tag.id, tag: tag.tag })));
+      fetchCompanySuccessStories();
+    }
+  }, [allTags, companies, fetchCompanySuccessStories]);
   
   // This function has been moved up to fix the order of declarations
   
@@ -439,14 +631,25 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
         );
         
         if (existingTag) {
-          // Call the API with isActive = false for WebSocket tags
-          createCompanySuccess(existingTag.id, false);
+          // Check if this tag is already in active or inactive tags to avoid duplicates
+          const isInActive = activeSuccessTags.some(tag => tag.id === existingTag.id);
+          const isInInactive = inactiveSuccessTags.some(tag => tag.id === existingTag.id);
+          
+          if (!isInActive && !isInInactive) {
+            // Call the API with isActive = false for WebSocket tags
+            createCompanySuccess(existingTag.id, false);
+            
+            // Add to inactive tags
+            setInactiveSuccessTags(prev => [...prev, existingTag]);
+          } else {
+            console.log(`Tag "${wsTag.name}" already exists in active or inactive tags`);
+          }
         } else {
           console.log(`Tag "${wsTag.name}" not found in the available tags`);
         }
       });
     }
-  }, [wsTagsReceived, allTags, createCompanySuccess]);
+  }, [wsTagsReceived, allTags, createCompanySuccess, activeSuccessTags, inactiveSuccessTags]);
   
   // Convert WebSocket tag to the format expected by the component
   const convertWebSocketTagToTagType = (wsTag: WebSocketTag): TagType => {
@@ -465,16 +668,32 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
 
   // Handle removing a tag
   const handleRemoveTag = useCallback((tagId: string) => {
-    const newSelectedTags = selectedTags.filter(tag => tag.id !== tagId);
-    setSelectedTags(newSelectedTags);
+    console.log('Removing tag from active tags:', tagId);
+    
+    // Get the tag being removed
+    const tagToRemove = activeSuccessTags.find(tag => tag.id === tagId);
+    
+    // Remove from active tags
+    const newActiveTags = activeSuccessTags.filter(tag => tag.id !== tagId);
+    setActiveSuccessTags(newActiveTags);
+    
+    // Update selected tags for fetching stories
+    setSelectedTags(newActiveTags);
+    
     // If no tags are selected, fetch the latest stories
-    fetchSuccessStories(newSelectedTags);
-  }, [selectedTags, fetchSuccessStories]);
+    fetchSuccessStories(newActiveTags);
+    
+    // Add to inactive tags if it's not already there
+    if (tagToRemove && !inactiveSuccessTags.some(tag => tag.id === tagId)) {
+      console.log('Adding removed tag to inactive tags');
+      setInactiveSuccessTags(prev => [...prev, tagToRemove]);
+    }
+  }, [activeSuccessTags, inactiveSuccessTags, fetchSuccessStories]);
 
   // Filter tags based on search input
   const filteredTags = allTags.filter(tag => 
     tag.tag.toLowerCase().includes(searchValue.toLowerCase()) &&
-    !selectedTags.some(t => t.id === tag.id)
+    !activeSuccessTags.some(t => t.id === tag.id)
   );
 
   // Format tag display name
@@ -537,19 +756,17 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
         <h3 className="text-sm font-medium text-white mb-3">Keywords in the call</h3>
         
         <div className="flex flex-wrap gap-2">
-          {wsTagsReceived.length > 0 ? (
-            wsTagsReceived.map(tag => {
-              // Check if this tag is already in selectedTags
-              const isAlreadySelected = selectedTags.some(t => 
-                t.tag.toLowerCase() === tag.name.toLowerCase() && 
-                t.tagType.name.toLowerCase() === tag.type_name.toLowerCase()
-              );
+          {inactiveSuccessTags.length > 0 ? (
+            inactiveSuccessTags.map(tag => {
+              // Check if this tag is already in selectedTags (active tags)
+              const isAlreadySelected = activeSuccessTags.some(t => t.id === tag.id);
               
               return (
                 <div 
                   key={tag.id}
                   draggable
                   onDragStart={(e) => {
+                    console.log('Drag started with tag:', tag);
                     e.dataTransfer.setData('text/plain', JSON.stringify(tag));
                     e.currentTarget.classList.add('opacity-50');
                   }}
@@ -558,12 +775,12 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
                   }}
                   className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs cursor-grab ${isAlreadySelected ? 'opacity-50' : ''}`}
                   style={{
-                    backgroundColor: getTagColor(tag.type_name, tag.name).bg,
-                    color: getTagColor(tag.type_name, tag.name).text
+                    backgroundColor: getTagColor(tag.tagType.name, tag.tag).bg,
+                    color: getTagColor(tag.tagType.name, tag.tag).text
                   }}
                 >
                   <GripHorizontal className="w-3 h-3 mr-1" />
-                  <span>{tag.type_name} : {formatTagName(tag.name)}</span>
+                  <span>{tag.tagType.name} : {formatTagName(tag.tag)}</span>
                 </div>
               );
             })
@@ -595,28 +812,57 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
               e.preventDefault();
               e.currentTarget.classList.remove('border-teams-icon-DEFAULT');
               try {
-                const tagData = JSON.parse(e.dataTransfer.getData('text/plain'));
-                // Check if this tag is already in selectedTags
-                const tagAlreadySelected = selectedTags.some(tag => 
-                  tag.tag.toLowerCase() === tagData.name.toLowerCase() && 
-                  tag.tagType.name.toLowerCase() === tagData.type_name.toLowerCase()
-                );
+                const dataString = e.dataTransfer.getData('text/plain');
+                console.log('Drop event received with data:', dataString);
                 
-                if (!tagAlreadySelected) {
-                  // First check if this tag exists in allTags to get the correct ID
-                  const existingTag = allTags.find(tag => 
-                    tag.tag.toLowerCase() === tagData.name.toLowerCase() && 
-                    tag.tagType.name.toLowerCase() === tagData.type_name.toLowerCase()
+                const tagData = JSON.parse(dataString);
+                console.log('Parsed tag data:', tagData);
+                
+                // Check if we're dealing with a tag from our inactive list
+                if (tagData.id && tagData.tag) {
+                  console.log('Processing tag drop with ID:', tagData.id);
+                  
+                  // Check if this tag is already in activeSuccessTags
+                  const tagAlreadySelected = activeSuccessTags.some(tag => tag.id === tagData.id);
+                  
+                  if (!tagAlreadySelected) {
+                    // This is a direct tag object from our inactive list
+                    handleAddTag(tagData);
+                    
+                    // Call the API to update the tag status
+                    createCompanySuccess(tagData.id, true);
+                  } else {
+                    console.log('Tag already in active list, ignoring drop');
+                  }
+                } else {
+                  // This might be a WebSocket tag format
+                  console.log('Processing WebSocket format tag');
+                  
+                  // Check if this tag is already in selectedTags
+                  const tagAlreadySelected = selectedTags.some(tag => 
+                    tag.tag.toLowerCase() === tagData.name?.toLowerCase() && 
+                    tag.tagType.name.toLowerCase() === tagData.type_name?.toLowerCase()
                   );
                   
-                  if (existingTag) {
-                    // Use the existing tag with the correct ID
-                    handleAddTag(existingTag);
-                    // API call is handled in handleAddTag
-                  } else {
-                    // Use the data from the drag event
-                    const newTag = convertWebSocketTagToTagType(tagData);
-                    handleAddTag(newTag);
+                  if (!tagAlreadySelected) {
+                    // First check if this tag exists in allTags to get the correct ID
+                    const existingTag = allTags.find(tag => 
+                      tag.tag.toLowerCase() === tagData.name?.toLowerCase() && 
+                      tag.tagType.name.toLowerCase() === tagData.type_name?.toLowerCase()
+                    );
+                    
+                    if (existingTag) {
+                      // Use the existing tag with the correct ID
+                      handleAddTag(existingTag);
+                      // Make the API call
+                      createCompanySuccess(existingTag.id, true);
+                    } else {
+                      // Use the data from the drag event
+                      const newTag = convertWebSocketTagToTagType(tagData);
+                      handleAddTag(newTag);
+                      // Make the API call
+                      createCompanySuccess(newTag.id, true);
+                    }
                   }
                 }
               } catch (error) {
@@ -624,7 +870,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
               }
             }}
           >
-            {selectedTags.map(tag => (
+            {activeSuccessTags.map(tag => (
               <div 
                 key={tag.id}
                 className="flex items-center gap-1 px-2 py-1 rounded-md text-xs"
@@ -638,6 +884,8 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
                   onClick={(e) => {
                     e.stopPropagation();
                     handleRemoveTag(tag.id);
+                    // Call the API to update the tag status
+                    createCompanySuccess(tag.id, false);
                   }}
                   className="hover:opacity-80 transition-opacity"
                 >
@@ -699,56 +947,78 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
         ) : successStories.length === 0 ? (
           <div className="text-center py-4">
             <p className="text-sm text-muted-foreground">
-              {selectedTags.length > 0 
+              {activeSuccessTags.length > 0 
                 ? "No success stories found for the selected tags" 
                 : "No success stories available"}
             </p>
           </div>
         ) : (
-          successStories.map((story) => (
-            <div
-              key={story.id}
-              className="p-3 rounded-md bg-muted hover:bg-muted/80 transition-colors cursor-pointer"
-              onClick={() => handleStorySelect(story)}
-            >
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">{story.dealName}</h3>
-                {story.companyName && (
-                  <p className="text-xs text-muted-foreground">
-                    {story.companyName}
-                  </p>
-                )}
-                {story.dealDescription && (
-                  <p className="text-xs line-clamp-2 mt-1">
-                    {story.dealDescription}
-                  </p>
-                )}
+          (() => {
+            console.log('Rendering success stories, count:', successStories.length);
+            // If there are active success tags, show only stories with context
+            let storiesToDisplay: SuccessStory[] = [];
+            
+            if (activeSuccessTags.length > 0) {
+              // Filter stories to only show those with description (context)
+              storiesToDisplay = successStories.filter(story => story.dealDescription && story.dealDescription.trim() !== '');
+              console.log('Displaying success stories with context:', storiesToDisplay.length);
+              
+              // If no stories with context, show all stories
+              if (storiesToDisplay.length === 0) {
+                storiesToDisplay = successStories;
+                console.log('No stories with context, showing all:', storiesToDisplay.length);
+              }
+            } else {
+              // If no active tags, show any 3 stories
+              storiesToDisplay = successStories.slice(0, 3);
+              console.log('Displaying default 3 success stories');
+            }
+            
+            return storiesToDisplay.map((story) => (
+              <div
+                key={story.id}
+                className="p-3 rounded-md bg-muted hover:bg-muted/80 transition-colors cursor-pointer"
+                onClick={() => handleStorySelect(story)}
+              >
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-sm font-medium">{story.dealName}</h3>
+                  {story.companyName && (
+                    <p className="text-xs text-muted-foreground">
+                      {story.companyName}
+                    </p>
+                  )}
+                  {story.dealDescription && story.dealDescription.trim() !== '' && (
+                    <p className="text-xs line-clamp-2 mt-1">
+                      {story.dealDescription}
+                    </p>
+                  )}
 
-                {/* Display tags */}
-                {story.successTags && story.successTags.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {story.successTags.slice(0, 3).map(tag => (
-                      <span
-                        key={tag.id}
-                        className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs"
-                        style={{
-                          backgroundColor: getTagColor(tag.tagType?.name || 'Tag', tag.tag).bg,
-                          color: getTagColor(tag.tagType?.name || 'Tag', tag.tag).text
-                        }}
-                      >
-                        <span className="truncate max-w-[80px]">
-                          {formatTagName(tag.tag)}
+                  {/* Display tags */}
+                  {story.successTags && story.successTags.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {story.successTags.slice(0, 3).map(tag => (
+                        <span
+                          key={tag.id}
+                          className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs"
+                          style={{
+                            backgroundColor: getTagColor(tag.tagType?.name || 'Tag', tag.tag).bg,
+                            color: getTagColor(tag.tagType?.name || 'Tag', tag.tag).text
+                          }}
+                        >
+                          <span className="truncate max-w-[80px]">
+                            {formatTagName(tag.tag)}
+                          </span>
                         </span>
-                      </span>
-                    ))}
-                    {story.successTags.length > 3 && (
-                      <span className="text-xs text-muted-foreground">+{story.successTags.length - 3} more</span>
-                    )}
-                  </div>
-                )}
+                      ))}
+                      {story.successTags.length > 3 && (
+                        <span className="text-xs text-muted-foreground">+{story.successTags.length - 3} more</span>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))
+            ));
+          })()
         )}
       </div>
 
