@@ -1395,6 +1395,66 @@ export function MeetingDetail({
                     })}
                   </div>
                 </div>
+
+                {/* Past Meetings Card */}
+                {pastMeetings.length > 0 && (
+                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h2 className="text-sm font-semibold">Past Meetings</h2>
+                        <span className="text-xs text-muted-foreground ml-1">
+                          ({pastMeetings.length})
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      {pastMeetings.slice(0, 3).map((meeting, index) => (
+                        <PastMeetingCard 
+                          key={`past-meeting-${meeting.id}`}
+                          meeting={meeting}
+                          onClick={() => {
+                            setSelectedPastMeeting(meeting);
+                            fetchPastMeetingSummary(meeting.id);
+                          }}
+                        />
+                      ))}
+                    </div>
+                    
+                    {pastMeetings.length > 3 && (
+                      <div className="flex justify-end mt-3">
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button variant="ghost" size="sm" className="text-teams-icon-DEFAULT hover:text-teams-icon-hover">
+                              <MoreHorizontal className="w-4 h-4 mr-1" />
+                              Show All ({pastMeetings.length})
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-2xl">
+                            <DialogHeader>
+                              <DialogTitle>Past Meetings</DialogTitle>
+                            </DialogHeader>
+                            <div className="max-h-[60vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent">
+                              <div className="space-y-3">
+                                {pastMeetings.map((meeting, index) => (
+                                  <PastMeetingCard 
+                                    key={`dialog-past-meeting-${meeting.id}`}
+                                    meeting={meeting}
+                                    onClick={() => {
+                                      setSelectedPastMeeting(meeting);
+                                      fetchPastMeetingSummary(meeting.id);
+                                    }}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-4">
@@ -1581,66 +1641,6 @@ export function MeetingDetail({
                         </li>
                       ))}
                     </ul>
-                  </div>
-                )}
-                
-                {/* Past Meetings Card */}
-                {pastMeetings.length > 0 && (
-                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h2 className="text-sm font-semibold">Past Meetings</h2>
-                        <span className="text-xs text-muted-foreground ml-1">
-                          ({pastMeetings.length})
-                        </span>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-3">
-                      {pastMeetings.slice(0, 3).map((meeting, index) => (
-                        <PastMeetingCard 
-                          key={`past-meeting-${meeting.id}`}
-                          meeting={meeting}
-                          onClick={() => {
-                            setSelectedPastMeeting(meeting);
-                            fetchPastMeetingSummary(meeting.id);
-                          }}
-                        />
-                      ))}
-                    </div>
-                    
-                    {pastMeetings.length > 3 && (
-                      <div className="flex justify-end mt-3">
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button variant="ghost" size="sm" className="text-teams-icon-DEFAULT hover:text-teams-icon-hover">
-                              <MoreHorizontal className="w-4 h-4 mr-1" />
-                              Show All ({pastMeetings.length})
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent className="max-w-2xl">
-                            <DialogHeader>
-                              <DialogTitle>Past Meetings</DialogTitle>
-                            </DialogHeader>
-                            <div className="max-h-[60vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent">
-                              <div className="space-y-3">
-                                {pastMeetings.map((meeting, index) => (
-                                  <PastMeetingCard 
-                                    key={`dialog-past-meeting-${meeting.id}`}
-                                    meeting={meeting}
-                                    onClick={() => {
-                                      setSelectedPastMeeting(meeting);
-                                      fetchPastMeetingSummary(meeting.id);
-                                    }}
-                                  />
-                                ))}
-                              </div>
-                            </div>
-                          </DialogContent>
-                        </Dialog>
-                      </div>
-                    )}
                   </div>
                 )}
                 
