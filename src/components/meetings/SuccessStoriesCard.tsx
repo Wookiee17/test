@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Search, X, Building, Calendar, Loader2, GripHorizontal } from "lucide-react";
+import { Search, X, Building, Calendar, Loader2, GripHorizontal, Download, FileText } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTagsContext } from "@/contexts/useTagsContext";
 import { WebSocketTag } from "@/contexts/TagsTypes";
 import { toast } from "@/components/ui/use-toast";
+import { Button } from "@/components/ui/button";
+import { trackEvent } from "@/utils/analytics";
 
 // Utility function to format date to show only the date part (YYYY-MM-DD)
 const formatDateOnly = (dateString: string | undefined): string => {
@@ -58,6 +60,24 @@ interface TagType {
   }
 }
 
+interface Document {
+  id: string;
+  name: string;
+  url: string;
+  uploadDate: string;
+  fileType: string;
+}
+
+// Interface for document API response
+interface DocumentResponse {
+  document_id: string;
+  filename: string;
+  gcs_path: string;
+  is_uploaded: boolean;
+  is_processed: boolean;
+  created_at: string;
+}
+
 interface SuccessStory {
   id: string;
   companyId: string;
@@ -74,6 +94,7 @@ interface SuccessStory {
   whatWasAchived: string;
   industryId: string | null;
   successTags: TagType[];
+  documents?: Document[];
 }
 
 interface SuccessStoriesCardProps {
@@ -92,9 +113,130 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
   const [isLoadingStories, setIsLoadingStories] = useState(false);
   const [selectedStory, setSelectedStory] = useState<SuccessStory | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [isDownloading, setIsDownloading] = useState<string | null>(null);
+  const [isLoadingDocuments, setIsLoadingDocuments] = useState(false);
   
   // Get tags from WebSocket via context
   const { wsTagsReceived } = useTagsContext();
+
+  // Fetch documents related to a success story
+  const fetchDocuments = useCallback(async (successId: string) => {
+    setIsLoadingDocuments(true);
+    try {
+      // Get the required IDs
+      const orgID = localStorage.getItem('orgId') || '';
+
+      // Use the API endpoint for listing documents
+      const response = await fetch(`https://412829ae.1pageplus.com/documents/list/success/${orgID}/${successId}`, {
+        method: 'GET',
+        headers: {
+          'accept': 'application/json',
+          'authToken': localStorage.getItem('authToken') || ''
+        }
+      });
+
+      if (!response.ok) {
+        console.error(`Failed to fetch documents: ${response.status}`);
+        return [];
+      }
+
+      const data = await response.json();
+
+      // Get documents from the response
+      const documentArray = data.documents || [];
+
+      if (documentArray.length > 0) {
+        const docs = documentArray.map((doc: DocumentResponse) => ({
+          id: doc.document_id || '',
+          name: doc.filename || 'Unnamed Document',
+          url: doc.gcs_path || '',
+          uploadDate: doc.created_at || new Date().toISOString(),
+          fileType: doc.filename ? doc.filename.split('.').pop() || 'unknown' : 'unknown'
+        }));
+
+        // Track document list fetched
+        trackEvent('success_documents_fetched', {
+          success_id: successId,
+          document_count: documentArray.length
+        });
+
+        return docs;
+      } else {
+        return [];
+      }
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+      return [];
+    } finally {
+      setIsLoadingDocuments(false);
+    }
+  }, []);
+
+  // Function to download a document
+  const handleDownloadDocument = useCallback(async (documentId: string, fileName: string) => {
+    if (!documentId) return;
+
+    setIsDownloading(documentId);
+    try {
+      // Call the download API
+      const response = await fetch(`https://412829ae.1pageplus.com/documents/download/document/${documentId}`, {
+        method: 'GET',
+        headers: {
+          'accept': 'application/json',
+          'authToken': localStorage.getItem('authToken') || ''
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to download document: ${response.status}`);
+      }
+
+      // Get the blob from the response
+      const blob = await response.blob();
+
+      // Create a URL for the blob
+      const url = window.URL.createObjectURL(blob);
+
+      // Create a temporary link element
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName || 'document';
+      document.body.appendChild(a);
+
+      // Click the link to trigger the download
+      a.click();
+
+      // Clean up
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      // Track successful download
+      trackEvent('success_document_downloaded', {
+        document_id: documentId,
+        file_name: fileName
+      });
+
+      // Show success toast
+      toast({
+        title: "Download successful",
+        description: `${fileName} has been downloaded.`,
+        duration: 3000
+      });
+    } catch (error) {
+      console.error('Error downloading document:', error);
+
+      // Show error toast
+      toast({
+        title: "Download failed",
+        description: "There was a problem downloading the document. Please try again.",
+        variant: "destructive",
+        duration: 5000
+      });
+    } finally {
+      setIsDownloading(null);
+    }
+  }, []);
 
   // Create a function to call the /DDD97359 API
   const createCompanySuccess = useCallback(async (successTagId: string, isActive: boolean) => {
@@ -229,6 +371,22 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
     }
     setSearchValue("");
   }, [selectedTags, fetchSuccessStories, createCompanySuccess]);
+  
+  // Fetch documents when a story is selected
+  const handleStorySelect = useCallback(async (story: SuccessStory) => {
+    setSelectedStory(story);
+    setIsDialogOpen(true);
+    
+    // Fetch documents for the selected story
+    if (story.id) {
+      const docs = await fetchDocuments(story.id);
+      setDocuments(docs);
+      
+      // Update the story with documents
+      const updatedStory = { ...story, documents: docs };
+      setSelectedStory(updatedStory);
+    }
+  }, [fetchDocuments]);
 
   // Function to fetch all available tags
   const fetchTags = useCallback(async () => {
@@ -551,10 +709,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
             <div
               key={story.id}
               className="p-3 rounded-md bg-muted hover:bg-muted/80 transition-colors cursor-pointer"
-              onClick={() => {
-                setSelectedStory(story);
-                setIsDialogOpen(true);
-              }}
+              onClick={() => handleStorySelect(story)}
             >
               <div className="flex flex-col gap-1">
                 <h3 className="text-sm font-medium">{story.dealName}</h3>
@@ -675,6 +830,51 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
                   <p className="text-sm text-muted-foreground">{selectedStory.whatWasAchived}</p>
                 </div>
               )}
+              
+              {/* Documents Section */}
+              <div className="mt-6 border-t pt-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText className="h-5 w-5 text-muted-foreground" />
+                  <h3 className="text-sm font-medium">Documents</h3>
+                </div>
+                
+                {isLoadingDocuments ? (
+                  <div className="flex justify-center items-center py-4">
+                    <Loader2 className="w-5 h-5 animate-spin text-teams-icon-DEFAULT" />
+                    <span className="ml-2 text-sm text-muted-foreground">Loading documents...</span>
+                  </div>
+                ) : documents && documents.length > 0 ? (
+                  <div className="space-y-2">
+                    {documents.map((doc) => (
+                      <div key={doc.id} className="flex items-center justify-between bg-muted/50 p-2 rounded-md">
+                        <div className="flex items-center gap-2 overflow-hidden">
+                          <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                          <span className="text-sm truncate">{doc.name}</span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="flex-shrink-0"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDownloadDocument(doc.id, doc.name);
+                          }}
+                          disabled={isDownloading === doc.id}
+                        >
+                          {isDownloading === doc.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Download className="h-4 w-4" />
+                          )}
+                          <span className="ml-1">Download</span>
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No documents available</p>
+                )}
+              </div>
             </div>
           )}
         </DialogContent>
