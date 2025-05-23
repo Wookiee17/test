@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Search, X, AudioLines, Loader2, GripHorizontal } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,6 +16,18 @@ export interface SoundBite {
   phrase: string;
   context: string;
   isActive: boolean;
+}
+
+// Define the CompanySoundBite type based on the API response
+export interface CompanySoundBite {
+  id: string;
+  customerId: string;
+  orgId: string;
+  cCompanyId: string;
+  soundBiteId: string;
+  isActive: boolean;
+  createdDate: string;
+  modifiedDate: string;
 }
 
 // Interface for WebSocket phrases (similar to WebSocketTag)
@@ -40,13 +52,64 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
   const [isLoadingSoundBites, setIsLoadingSoundBites] = useState(false);
   const [selectedSoundBite, setSelectedSoundBite] = useState<SoundBite | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [companySoundBites, setCompanySoundBites] = useState<CompanySoundBite[]>([]);
+  const [isLoadingCompanySoundBites, setIsLoadingCompanySoundBites] = useState(false);
+  const [activeSoundBites, setActiveSoundBites] = useState<SoundBite[]>([]);
+  const [inactiveSoundBites, setInactiveSoundBites] = useState<SoundBite[]>([]);
   
   // Get tags from WebSocket via context - we'll use these as phrases
   const { wsTagsReceived } = useTagsContext();
   
   // Get soundbites from WebSocket via context
   const { wsSoundbites } = useSoundbitesContext();
+  
+  // Process company sound bites and map them with the full list
+  const processCompanySoundBites = useCallback((companySoundBiteData: CompanySoundBite[]) => {
+    if (!soundBites.length || !companySoundBiteData.length) {
+      console.log('Cannot process company sound bites - soundBites:', soundBites.length, 'companySoundBiteData:', companySoundBiteData.length);
+      return;
+    }
+    
+    console.log('Processing company sound bites:', companySoundBiteData);
+    console.log('Available sound bites to match with:', soundBites);
+    
+    const active: SoundBite[] = [];
+    const inactive: SoundBite[] = [];
+    
+    // Map company sound bites to the full list
+    companySoundBiteData.forEach(companySoundBite => {
+      console.log('Looking for sound bite with ID:', companySoundBite.soundBiteId);
+      const matchingSoundBite = soundBites.find(sb => sb.id === companySoundBite.soundBiteId);
+      
+      if (matchingSoundBite) {
+        console.log('Found matching sound bite:', matchingSoundBite);
+        if (companySoundBite.isActive) {
+          console.log('Adding to active sound bites');
+          active.push(matchingSoundBite);
+        } else {
+          console.log('Adding to inactive sound bites');
+          inactive.push(matchingSoundBite);
+        }
+      } else {
+        console.log('No matching sound bite found for ID:', companySoundBite.soundBiteId);
+      }
+    });
+    
+    console.log('Final active sound bites:', active);
+    console.log('Final inactive sound bites:', inactive);
+    
+    setActiveSoundBites(active);
+    setInactiveSoundBites(inactive);
+    
+    // Update selected phrases with active sound bites
+    setSelectedPhrases(active);
+    
+    console.log('Processed sound bites - Active:', active.length, 'Inactive:', inactive.length);
+  }, [soundBites]);
 
+  // Create a reference to fetchCompanySoundBites to avoid circular dependencies
+  const fetchCompanySoundBitesRef = useRef<() => Promise<void>>();
+  
   // Create a function to call the /87DA9B36 API
   const createCompanySoundbite = useCallback(async (soundBiteId: string, isActive: boolean) => {
     try {
@@ -77,16 +140,94 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
         throw new Error(`Failed to create company soundbite: ${response.status} ${response.statusText}`);
       }
       
+      // After successful API call, fetch the updated company sound bites
+      if (fetchCompanySoundBitesRef.current) {
+        fetchCompanySoundBitesRef.current();
+      }
+      
     } catch (error) {
       console.error("Error creating company soundbite:", error);
-      
     }
   }, [companies]);
 
+  // Fetch company sound bites
+  const fetchCompanySoundBites = useCallback(async () => {
+    if (companies.length === 0) {
+      console.log('No companies available to fetch sound bites');
+      return;
+    }
+    
+    setIsLoadingCompanySoundBites(true);
+    try {
+      const companyIds = companies.map(company => company.id);
+      console.log('Fetching company sound bites for company IDs:', companyIds);
+      
+      const response = await fetch(`${API_BASE_URL}/1347ACBC`, {
+        method: 'POST',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          CompanyIds: companyIds
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch company sound bites: ${response.status} ${response.statusText}`);
+      }
+
+      const responseText = await response.text();
+      console.log('Raw company sound bites API response:', responseText);
+      
+      let responseData;
+      try {
+        responseData = JSON.parse(responseText);
+      } catch (e) {
+        console.error('Error parsing JSON response:', e);
+        throw new Error('Invalid JSON response from company sound bites API');
+      }
+      
+      console.log('Parsed company sound bites API response:', responseData);
+      
+      // Check if the response is directly an array or has a data property
+      let companySoundBitesData;
+      if (Array.isArray(responseData)) {
+        // Direct array response
+        companySoundBitesData = responseData;
+        console.log('Response is a direct array');
+      } else if (responseData.success && Array.isArray(responseData.data)) {
+        // Success with data property
+        companySoundBitesData = responseData.data;
+        console.log('Response has success and data properties');
+      } else {
+        console.error('Unexpected response format:', responseData);
+        throw new Error('Unexpected response format from company sound bites API');
+      }
+      
+      console.log('Company sound bites data to process:', companySoundBitesData);
+      setCompanySoundBites(companySoundBitesData);
+      
+      // Process and map sound bites based on isActive flag
+      processCompanySoundBites(companySoundBitesData);
+    } catch (error) {
+      console.error("Error fetching company sound bites:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load company sound bites",
+        variant: "destructive",
+        duration: 3000
+      });
+    } finally {
+      setIsLoadingCompanySoundBites(false);
+    }
+  }, [companies, processCompanySoundBites]);
+  
   // Fetch the latest sound bites (no filtering)
   const fetchLatestSoundBites = useCallback(async () => {
     setIsLoadingSoundBites(true);
     try {
+      console.log('Fetching latest sound bites from /420A005A');
       const response = await fetch(`${API_BASE_URL}/420A005A`, {
         headers: {
           'authToken': localStorage.getItem('authToken') || ''
@@ -97,16 +238,28 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
         throw new Error(`Failed to fetch sound bites: ${response.status} ${response.statusText}`);
       }
 
-      const responseData = await response.json();
-      console.log('Latest sound bites API response:', responseData);
+      const responseText = await response.text();
+      console.log('Raw sound bites API response:', responseText);
+      
+      let responseData;
+      try {
+        responseData = JSON.parse(responseText);
+      } catch (e) {
+        console.error('Error parsing JSON response:', e);
+        throw new Error('Invalid JSON response from sound bites API');
+      }
+      
+      console.log('Parsed sound bites API response:', responseData);
       
       if (responseData.success && Array.isArray(responseData.data)) {
-        // Sort by phrase alphabetically and limit to the latest 3 sound bites
+        // Sort by phrase alphabetically
         const sortedSoundBites = [...responseData.data].sort((a, b) => {
           return a.phrase.localeCompare(b.phrase);
         });
-        setSoundBites(sortedSoundBites.slice(0, 3));
+        console.log('Sorted sound bites:', sortedSoundBites);
+        setSoundBites(sortedSoundBites);
       } else {
+        console.error('Unexpected response format:', responseData);
         setSoundBites([]);
       }
     } catch (error) {
@@ -117,6 +270,8 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       setIsLoadingSoundBites(false);
     }
   }, []);
+  
+
 
   // Fetch sound bites based on selected phrases
   const fetchSoundBites = useCallback(async (phrases: SoundBite[]) => {
@@ -144,16 +299,19 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
 
   // Handle adding a phrase
   const handleAddPhrase = useCallback((phrase: SoundBite) => {
+    console.log('Adding phrase to selected phrases:', phrase);
+    
+    // Simply add to selectedPhrases if not already there
     if (!selectedPhrases.some(p => p.id === phrase.id)) {
       const newSelectedPhrases = [...selectedPhrases, phrase];
       setSelectedPhrases(newSelectedPhrases);
-      fetchSoundBites(newSelectedPhrases);
       
       // Call the API with isActive = true for manually added phrases
       createCompanySoundbite(phrase.id, true);
     }
+    
     setSearchValue("");
-  }, [selectedPhrases, fetchSoundBites, createCompanySoundbite]);
+  }, [selectedPhrases, createCompanySoundbite]);
 
   // Function to fetch all available phrases
   const fetchPhrases = useCallback(async () => {
@@ -188,17 +346,41 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
 
   // Handle removing a phrase
   const handleRemovePhrase = useCallback((phraseId: string) => {
+    console.log('Removing phrase with ID:', phraseId);
+    
+    // Update selectedPhrases
     const newSelectedPhrases = selectedPhrases.filter(phrase => phrase.id !== phraseId);
     setSelectedPhrases(newSelectedPhrases);
-    // If no phrases are selected, fetch the latest sound bites
-    fetchSoundBites(newSelectedPhrases);
-  }, [selectedPhrases, fetchSoundBites]);
+    
+    // Call the API to update isActive to false
+    createCompanySoundbite(phraseId, false);
+  }, [selectedPhrases, createCompanySoundbite]);
 
   // Fetch phrases and latest sound bites on component mount
   useEffect(() => {
     fetchPhrases();
     fetchLatestSoundBites();
   }, [fetchPhrases, fetchLatestSoundBites]);
+  
+  // Fetch company sound bites when companies or soundBites change
+  useEffect(() => {
+    if (companies.length > 0 && soundBites.length > 0) {
+      fetchCompanySoundBites();
+    }
+  }, [companies, soundBites, fetchCompanySoundBites]);
+  
+  // Update the UI when companySoundBites changes
+  useEffect(() => {
+    // This effect will run after the API call updates companySoundBites
+    if (companySoundBites.length > 0 && soundBites.length > 0) {
+      processCompanySoundBites(companySoundBites);
+    }
+  }, [companySoundBites, soundBites, processCompanySoundBites]);
+  
+  // Set the fetchCompanySoundBites reference
+  useEffect(() => {
+    fetchCompanySoundBitesRef.current = fetchCompanySoundBites;
+  }, [fetchCompanySoundBites]);
   
   // This will log new websocket tags but not automatically add them as phrases
   useEffect(() => {
@@ -216,20 +398,39 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       
       // Find the soundbite in allPhrases to get the correct ID
       wsSoundbites.forEach(soundbite => {
-        // First check if this soundbite already exists in allPhrases
-        const existingPhrase = allPhrases.find(phrase => 
-          phrase.phrase.toLowerCase() === soundbite.phrase.toLowerCase()
+        // Check if this soundbite already exists in any of our collections to avoid duplicates
+        const existsInActive = activeSoundBites.some(sb => 
+          sb.phrase.toLowerCase() === soundbite.phrase.toLowerCase()
         );
         
-        if (existingPhrase) {
-          // Call the API with isActive = false for WebSocket soundbites
-          createCompanySoundbite(existingPhrase.id, false);
+        const existsInInactive = inactiveSoundBites.some(sb => 
+          sb.phrase.toLowerCase() === soundbite.phrase.toLowerCase()
+        );
+        
+        const existsInSelected = selectedPhrases.some(sb => 
+          sb.phrase.toLowerCase() === soundbite.phrase.toLowerCase()
+        );
+        
+        // Only process if it doesn't already exist in any collection
+        if (!existsInActive && !existsInInactive && !existsInSelected) {
+          // First check if this soundbite already exists in allPhrases
+          const existingPhrase = allPhrases.find(phrase => 
+            phrase.phrase.toLowerCase() === soundbite.phrase.toLowerCase()
+          );
+          
+          if (existingPhrase) {
+            console.log(`Processing new WebSocket soundbite: ${soundbite.phrase}`);
+            // Call the API with isActive = false for WebSocket soundbites
+            createCompanySoundbite(existingPhrase.id, false);
+          } else {
+            console.log(`Soundbite "${soundbite.phrase}" not found in the available phrases`);
+          }
         } else {
-          console.log(`Soundbite "${soundbite.phrase}" not found in the available phrases`);
+          console.log(`Skipping duplicate WebSocket soundbite: ${soundbite.phrase}`);
         }
       });
     }
-  }, [wsSoundbites, allPhrases, createCompanySoundbite]);
+  }, [wsSoundbites, allPhrases, createCompanySoundbite, activeSoundBites, inactiveSoundBites, selectedPhrases]);
   
   // Convert WebSocket tag to a phrase format
   const convertWebSocketTagToPhrase = (wsTag: WebSocketTag): SoundBite => {
@@ -314,40 +515,101 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
         <h3 className="text-sm font-medium text-white mb-3">Phrases in the call</h3>
         
         <div className="flex flex-wrap gap-2">
-          {wsSoundbites.length > 0 ? (
-            wsSoundbites.map(soundbite => {
-              // Check if this phrase is already in selectedPhrases
-              const isAlreadySelected = selectedPhrases.some(p => 
-                p.phrase.toLowerCase() === soundbite.phrase.toLowerCase()
-              );
+          {isLoadingCompanySoundBites ? (
+            <div className="text-center w-full py-2">
+              <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+            </div>
+          ) : inactiveSoundBites.length > 0 || wsSoundbites.length > 0 ? (
+            <>
+              {/* Show inactive company sound bites */}
+              {inactiveSoundBites.length > 0 ? (
+                inactiveSoundBites.map(soundbite => {
+                  // Check if this phrase is already in selectedPhrases
+                  const isAlreadySelected = selectedPhrases.some(p => 
+                    p.id === soundbite.id
+                  );
+                  
+                  return (
+                    <div 
+                      key={soundbite.id}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData('text/plain', JSON.stringify({
+                          id: soundbite.id,
+                          phrase: soundbite.phrase,
+                          context: soundbite.context,
+                          isSoundbite: true
+                        }));
+                        e.currentTarget.classList.add('opacity-50');
+                      }}
+                      onDragEnd={(e) => {
+                        e.currentTarget.classList.remove('opacity-50');
+                      }}
+                      className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs cursor-grab ${isAlreadySelected ? 'opacity-50' : ''}`}
+                      style={{
+                        backgroundColor: getPhraseColor(soundbite.phrase).bg,
+                        color: getPhraseColor(soundbite.phrase).text
+                      }}
+                    >
+                      <GripHorizontal className="w-3 h-3 mr-1" />
+                      <span>{soundbite.phrase}</span>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="text-sm text-muted-foreground mb-2">No inactive sound bites found</div>
+              )}
               
-              return (
-                <div 
-                  key={soundbite.id}
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData('text/plain', JSON.stringify({
-                      id: soundbite.id,
-                      phrase: soundbite.phrase,
-                      context: soundbite.context,
-                      isSoundbite: true
-                    }));
-                    e.currentTarget.classList.add('opacity-50');
-                  }}
-                  onDragEnd={(e) => {
-                    e.currentTarget.classList.remove('opacity-50');
-                  }}
-                  className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs cursor-grab ${isAlreadySelected ? 'opacity-50' : ''}`}
-                  style={{
-                    backgroundColor: getPhraseColor(soundbite.phrase).bg,
-                    color: getPhraseColor(soundbite.phrase).text
-                  }}
-                >
-                  <GripHorizontal className="w-3 h-3 mr-1" />
-                  <span>{soundbite.phrase}</span>
-                </div>
-              );
-            })
+              {/* Show websocket soundbites that don't already exist in inactive or active sound bites */}
+              {wsSoundbites.length > 0 ? (
+                wsSoundbites
+                  .filter(wsSoundbite => {
+                    // Filter out websocket soundbites that already exist in inactive or active sound bites
+                    const existsInInactive = inactiveSoundBites.some(sb => 
+                      sb.phrase.toLowerCase() === wsSoundbite.phrase.toLowerCase()
+                    );
+                    
+                    const existsInActive = activeSoundBites.some(sb => 
+                      sb.phrase.toLowerCase() === wsSoundbite.phrase.toLowerCase()
+                    );
+                    
+                    return !existsInInactive && !existsInActive;
+                  })
+                  .map(soundbite => {
+                    // Check if this phrase is already in selectedPhrases
+                    const isAlreadySelected = selectedPhrases.some(p => 
+                      p.phrase.toLowerCase() === soundbite.phrase.toLowerCase()
+                    );
+                    
+                    return (
+                      <div 
+                        key={soundbite.id}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData('text/plain', JSON.stringify({
+                            id: soundbite.id,
+                            phrase: soundbite.phrase,
+                            context: soundbite.context,
+                            isSoundbite: true
+                          }));
+                          e.currentTarget.classList.add('opacity-50');
+                        }}
+                        onDragEnd={(e) => {
+                          e.currentTarget.classList.remove('opacity-50');
+                        }}
+                        className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs cursor-grab ${isAlreadySelected ? 'opacity-50' : ''}`}
+                        style={{
+                          backgroundColor: getPhraseColor(soundbite.phrase).bg,
+                          color: getPhraseColor(soundbite.phrase).text
+                        }}
+                      >
+                        <GripHorizontal className="w-3 h-3 mr-1" />
+                        <span>{soundbite.phrase}</span>
+                      </div>
+                    );
+                  })
+              ) : null}
+            </>
           ) : (
             <div className="text-center w-full py-2">
               <p className="text-sm text-muted-foreground">No phrases detected yet</p>
@@ -356,7 +618,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
         </div>
       </div>
       
-      {/* Section 2: Search bar */}
+      {/* Section 2: Search bar with active sound bites */}
       <div className="bg-[#1e1e1e] rounded-lg p-4 mb-4">
         <h3 className="text-sm font-medium text-white mb-3">Search sound bites</h3>
         
@@ -377,54 +639,43 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
               e.currentTarget.classList.remove('border-teams-icon-DEFAULT');
               try {
                 const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                console.log('Dropped data:', data);
                 
                 // Check if this is a soundbite or a tag
                 if (data.isSoundbite) {
-                  // Handle soundbite
-                  const phraseAlreadySelected = selectedPhrases.some(phrase => 
-                    phrase.phrase.toLowerCase() === data.phrase.toLowerCase()
-                  );
+                  // Find the full sound bite object from any of our sources
+                  const soundBite = soundBites.find(sb => sb.id === data.id) || 
+                                   allPhrases.find(sb => sb.id === data.id) ||
+                                   inactiveSoundBites.find(sb => sb.id === data.id);
                   
-                  if (!phraseAlreadySelected) {
-                    // First check if this soundbite exists in allPhrases to get the correct ID
-                    const existingPhrase = allPhrases.find(phrase => 
-                      phrase.phrase.toLowerCase() === data.phrase.toLowerCase()
-                    );
-                    
-                    if (existingPhrase) {
-                      // Use the existing phrase with the correct ID
-                      handleAddPhrase(existingPhrase);
-                      // API call is handled in handleAddPhrase
-                    } else {
-                      // Use the data from the drag event
-                      const newPhrase = {
-                        id: data.id,
-                        customerId: '',
-                        orgId: '',
-                        phrase: data.phrase,
-                        context: data.context || data.phrase,
-                        isActive: true
-                      };
-                      handleAddPhrase(newPhrase);
-                    }
+                  if (soundBite) {
+                    console.log('Found sound bite to add:', soundBite);
+                    handleAddPhrase(soundBite);
+                  } else {
+                    console.log('Creating new sound bite from data');
+                    // Create a new sound bite object if not found
+                    const newSoundBite: SoundBite = {
+                      id: data.id,
+                      customerId: '',
+                      orgId: '',
+                      phrase: data.phrase,
+                      context: data.context || data.phrase,
+                      isActive: true
+                    };
+                    handleAddPhrase(newSoundBite);
                   }
                 } else if (data.name) {
                   // Handle tag
-                  const phraseAlreadySelected = selectedPhrases.some(phrase => 
-                    phrase.phrase.toLowerCase() === data.name.toLowerCase()
-                  );
-                  
-                  if (!phraseAlreadySelected) {
-                    const newPhrase = convertWebSocketTagToPhrase(data);
-                    handleAddPhrase(newPhrase);
-                  }
+                  const newPhrase = convertWebSocketTagToPhrase(data);
+                  handleAddPhrase(newPhrase);
                 }
               } catch (error) {
                 console.error('Error handling dropped phrase:', error);
               }
             }}
           >
-            {selectedPhrases.map(phrase => (
+            {/* Display active sound bites from company sound bites */}
+            {activeSoundBites.map(phrase => (
               <div 
                 key={phrase.id}
                 className="flex items-center gap-1 px-2 py-1 rounded-md text-xs"
@@ -445,6 +696,31 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
                 </button>
               </div>
             ))}
+            
+            {/* Display other selected phrases */}
+            {selectedPhrases
+              .filter(phrase => !activeSoundBites.some(active => active.id === phrase.id))
+              .map(phrase => (
+                <div 
+                  key={phrase.id}
+                  className="flex items-center gap-1 px-2 py-1 rounded-md text-xs"
+                  style={{
+                    backgroundColor: getPhraseColor(phrase.phrase).bg,
+                    color: getPhraseColor(phrase.phrase).text
+                  }}
+                >
+                  <span>{phrase.phrase}</span>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemovePhrase(phrase.id);
+                    }}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
             <input
               type="text"
               value={searchValue}
@@ -505,31 +781,46 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
             </p>
           </div>
         ) : (
-          soundBites.map((soundBite) => (
-            <div
-              key={soundBite.id}
-              className="p-3 rounded-md bg-muted hover:bg-muted/80 transition-colors cursor-pointer"
-              onClick={() => {
-                setSelectedSoundBite(soundBite);
-                setIsDialogOpen(true);
-              }}
-            >
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-teams-icon-hover flex items-center justify-center">
-                    <AudioLines className="w-3 h-3 text-white" />
+          (() => {
+            // If there are selected phrases (active sound bites), show only those with context
+            let soundBitesToDisplay: SoundBite[] = [];
+            
+            if (activeSoundBites.length > 0) {
+              // Filter active sound bites to only show those with context
+              soundBitesToDisplay = activeSoundBites.filter(sb => sb.context && sb.context.trim() !== '');
+              console.log('Displaying active sound bites with context:', soundBitesToDisplay.length);
+            } else {
+              // If no active sound bites, show any 3 sound bites
+              soundBitesToDisplay = soundBites.slice(0, 3);
+              console.log('Displaying default 3 sound bites');
+            }
+            
+            return soundBitesToDisplay.map((soundBite) => (
+              <div
+                key={soundBite.id}
+                className="p-3 rounded-md bg-muted hover:bg-muted/80 transition-colors cursor-pointer"
+                onClick={() => {
+                  setSelectedSoundBite(soundBite);
+                  setIsDialogOpen(true);
+                }}
+              >
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-teams-icon-hover flex items-center justify-center">
+                      <AudioLines className="w-3 h-3 text-white" />
+                    </div>
+                    <h3 className="text-sm font-medium">{soundBite.phrase}</h3>
                   </div>
-                  <h3 className="text-sm font-medium">{soundBite.phrase}</h3>
+                  
+                  {soundBite.context && (
+                    <p className="text-xs line-clamp-2 mt-1 ml-8">
+                      {soundBite.context}
+                    </p>
+                  )}
                 </div>
-                
-                {soundBite.context && (
-                  <p className="text-xs line-clamp-2 mt-1 ml-8">
-                    {soundBite.context}
-                  </p>
-                )}
               </div>
-            </div>
-          ))
+            ));
+          })()
         )}
       </div>
 
