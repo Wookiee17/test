@@ -4327,11 +4327,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               fetchRoles={fetchRoles}
               isLoading={loadingUsers}
             />
-            {selectedSecondaryItem === "details" && selectedUser && (
+            {selectedSecondaryItem === "details" && (
               <UserDetailView
-                user={
-                  users?.find((u) => u.id === selectedUser.id) || selectedUser
-                }
+                user={selectedUser ? (users?.find((u) => u.id === selectedUser.id) || selectedUser) : null}
                 onEdit={() => setSelectedSecondaryItem("edit")}
               />
             )}

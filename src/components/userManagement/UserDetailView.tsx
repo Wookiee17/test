@@ -1,17 +1,36 @@
 import { User } from "@/types";
 import { format } from "date-fns";
+import { User as UserIcon } from "lucide-react";
 
 interface UserDetailViewProps {
-  user: User;
+  user?: User | null;
   onEdit: () => void;
 }
 
 export default function UserDetailView({ user, onEdit }: UserDetailViewProps) {
+  // If no user is selected, display a message
+  if (!user) {
+    return (
+      <div className="flex-1 p-6 bg-background flex flex-col items-center justify-center">
+        <div className="text-center">
+          <div className="bg-teams-hover w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+            <UserIcon className="w-8 h-8 text-teams-primary" />
+          </div>
+          <h2 className="text-xl font-semibold mb-2">No User Selected</h2>
+          <p className="text-muted-foreground max-w-md">
+            Please select a user from the list to view their details.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Display user details if a user is selected
   return (
     <div className="flex-1 p-6 bg-background">
       <div className="max-w-3xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-semibold">{user?.firstName + " " + user?.lastName}</h1>
+          <h1 className="text-2xl font-semibold">{user.firstName + " " + user.lastName}</h1>
           <button
             onClick={onEdit}
             className="px-4 py-2 bg-teams-primary text-white rounded-md hover:bg-teams-primary/90 transition-colors"
@@ -26,25 +45,25 @@ export default function UserDetailView({ user, onEdit }: UserDetailViewProps) {
             <dl className="space-y-4">
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Name</dt>
-                <dd className="mt-1 text-sm">{user?.firstName + " " + user?.lastName}</dd>
+                <dd className="mt-1 text-sm">{user.firstName + " " + user.lastName}</dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Email</dt>
-                <dd className="mt-1 text-sm">{user?.email}</dd>
+                <dd className="mt-1 text-sm">{user.email}</dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Role Name</dt>
                 <dd className="mt-1 text-sm">
-                  {user?.roles && user.roles.length > 0 ? user.roles[0].name : 'No Role Assigned'}
+                  {user.roles && user.roles.length > 0 ? user.roles[0].name : 'No Role Assigned'}
                 </dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Status</dt>
                 <dd className="mt-1 text-sm">
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    user?.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    user.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                   }`}>
-                    {user?.isActive ? 'Active' : 'Inactive'}
+                    {user.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </dd>
               </div>
