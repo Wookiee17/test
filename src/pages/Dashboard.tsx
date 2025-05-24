@@ -2642,14 +2642,27 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Set the selected company
     if (event.detail) {
-      console.log(`Dashboard - Setting selected company ID: ${event.detail}`);
-
-      // Set the selected company ID
-      setSelectedCompany(event.detail);
-      setSelectedSecondaryItem(event.detail);
-
-      // Update URL to reflect the selected company
-      navigate(`/a/${event.detail}`);
+      // Check if the detail is an object with id and name properties (new format)
+      if (typeof event.detail === 'object' && event.detail.id) {
+        console.log(`Dashboard - Setting selected company ID: ${event.detail.id}, Name: ${event.detail.name}`);
+        
+        // Set the selected company name (for display in header)
+        setSelectedCompany(event.detail.name);
+        setSelectedSecondaryItem(event.detail.id);
+        
+        // Update URL to reflect the selected company
+        navigate(`/a/${event.detail.id}`);
+      } else {
+        // Handle legacy format (just ID)
+        console.log(`Dashboard - Setting selected company ID (legacy format): ${event.detail}`);
+        
+        // Set the selected company ID
+        setSelectedCompany(event.detail);
+        setSelectedSecondaryItem(event.detail);
+        
+        // Update URL to reflect the selected company
+        navigate(`/a/${event.detail}`);
+      }
     }
   }, [navigate, setSelectedCompany, setSelectedMenu, setSelectedSecondaryItem]);
 

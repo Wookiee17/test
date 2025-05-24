@@ -1205,7 +1205,10 @@ export function MeetingDetail({
     // Navigate to the company page
     navigate(`/company/${company.id}`);
     const selectCompanyEvent = new CustomEvent('navigateToCompany', {
-      detail: company.id
+      detail: {
+        id: company.id,
+        name: company.name
+      }
     });
     window.dispatchEvent(selectCompanyEvent);
 
