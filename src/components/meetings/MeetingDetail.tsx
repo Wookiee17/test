@@ -1134,9 +1134,25 @@ export function MeetingDetail({
     
     console.log("cid: " + attendee.contactId);
     console.log("cid2: " + attendee.attendeeId);
+    
     // If there's a contactId, navigate to the contact page
     if (attendee.contactId) {
+      // Update URL to the contact page
       navigate(`/c/${attendee.contactId}`);
+      
+      // Set the selected contact in the Dashboard state
+      // This will show the contact details in ContactView and select the contact in ContactList
+      const contactEvent = new CustomEvent('selectContact', {
+        detail: {
+          contactId: attendee.contactId,
+          contactName: attendee.attendeeName,
+          contactEmail: attendee.attendeeEmail // Include the email for search
+        }
+      });
+      window.dispatchEvent(contactEvent);
+      
+      // Set the selected secondary item to 'contacts' to ensure the contact list is visible
+      setSelectedSecondaryItem('contacts');
     } else {
       // Try to find a contact by email
       const email = attendee.attendeeEmail;
