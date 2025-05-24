@@ -25,8 +25,8 @@ export default function RoleDetailView({ role, onEdit }: RoleDetailViewProps) {
 
   return (
     <div className="flex-1 p-6 bg-background">
-      <div className="max-w-3xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
+      <div className="max-w-3xl pt-20 mx-auto">
+        {/* <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-semibold">{role?.name}</h1>
           <button
             onClick={onEdit}
@@ -34,7 +34,7 @@ export default function RoleDetailView({ role, onEdit }: RoleDetailViewProps) {
           >
             Edit Role
           </button>
-        </div>
+        </div> */}
 
         <div className="space-y-6">
           <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
