@@ -930,21 +930,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Refresh contacts list
       await fetchContacts(1, true);
 
-      // Show success notification
-      setNotification({
-        message: `Added ${person.name} as a contact`,
-        type: "success",
+      // Show success toast notification
+      toast({
+        title: "Success",
+        description: `Added ${person.name} as a contact`,
+        variant: "default",
       });
-      setTimeout(() => setNotification(null), 3000);
     } catch (error) {
       console.error("Error adding contact:", error);
-      setNotification({
-        message: `Failed to add contact: ${
+      toast({
+        title: "Error",
+        description: `Failed to add contact: ${
           error instanceof Error ? error.message : "Unknown error"
         }`,
-        type: "error",
+        variant: "destructive",
       });
-      setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoading(false);
     }
