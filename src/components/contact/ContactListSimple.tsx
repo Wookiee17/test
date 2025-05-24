@@ -749,6 +749,13 @@ export default function ContactListSimple({
 
                     setShowDeleteConfirm(false);
                     setSelectedContactForAction(null);
+                    
+                    // If the deleted contact was the selected one, clear the selection
+                    if (selectedContact === `${selectedContactForAction.firstName} ${selectedContactForAction.lastName}`) {
+                      handleGroupClick(""); // Clear the selected contact
+                      setSelectedSecondaryItem(null); // Clear the secondary item
+                    }
+                    
                     if (refreshContacts) await refreshContacts(1, true);
                   } catch (err) {
                     setError(err instanceof Error ? err.message : 'An error occurred');
