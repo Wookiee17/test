@@ -113,6 +113,7 @@ import CustomerList from "@/components/customer/CustomerList";
 import CustomerDetailView from "@/components/customer/CustomerDetailView";
 import CustomerView from "@/components/customer/CustomerView";
 import CustomerEmptyState from "@/components/customer/CustomerEmptyState";
+import ContactEmptyState from "@/components/contact/ContactEmptyState";
 import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
 import IntegrationList from "@/components/integrations/IntegrationList";
 import ApiToken from "@/components/integrations/ApiToken";
@@ -4281,30 +4282,34 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               isSearching={contactsIsSearching}
               className={isContactListCollapsed ? "w-20" : ""}
             />
-            <ContactView
-              onToggleDetails={toggleContactDetailsPanel}
-              selectedItemName={selectedContact}
-              contactData={contactApiResponse}
-              contactApiResponseKeyPersonnel={contactApiResponseKeyPersonnel}
-              personalityInsightsData={personalityInsightsApiResponse}
-              linkedInPostsData={linkedInPostsApiResponse}
-              onAddContact={handleAddContactFromPersonnel}
-              onRefreshContact={(refreshData) => {
-                if (selectedContact) {
-                  const contact = contacts.find(c =>
-                    c.firstName + " " + c.lastName === selectedContact);
-                  if (contact) {
-                    // Set the current contact ID to track which contact we're refreshing
-                    currentContactIdRef.current = contact.id;
-                    console.log(`Setting current contact ID to: ${contact.id} (onRefreshContact)`);
-                    fetchContactData(contact, refreshData);
+            {selectedContact ? (
+              <ContactView
+                onToggleDetails={toggleContactDetailsPanel}
+                selectedItemName={selectedContact}
+                contactData={contactApiResponse}
+                contactApiResponseKeyPersonnel={contactApiResponseKeyPersonnel}
+                personalityInsightsData={personalityInsightsApiResponse}
+                linkedInPostsData={linkedInPostsApiResponse}
+                onAddContact={handleAddContactFromPersonnel}
+                onRefreshContact={(refreshData) => {
+                  if (selectedContact) {
+                    const contact = contacts.find(c =>
+                      c.firstName + " " + c.lastName === selectedContact);
+                    if (contact) {
+                      // Set the current contact ID to track which contact we're refreshing
+                      currentContactIdRef.current = contact.id;
+                      console.log(`Setting current contact ID to: ${contact.id} (onRefreshContact)`);
+                      fetchContactData(contact, refreshData);
+                    }
                   }
-                }
-              }}
-              onToggleContactList={toggleContactList}
-              isContactListCollapsed={isContactListCollapsed}
-              showContactDetailsPanel={showContactDetailsPanel}
-            />
+                }}
+                onToggleContactList={toggleContactList}
+                isContactListCollapsed={isContactListCollapsed}
+                showContactDetailsPanel={showContactDetailsPanel}
+              />
+            ) : (
+              <ContactEmptyState />
+            )}
             {showContactDetailsPanel && selectedContact && selectedContactId && (
               <ContactDetailPanel 
                 key={`contact-detail-${selectedContactId}`} 
