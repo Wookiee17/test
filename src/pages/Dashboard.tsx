@@ -4351,6 +4351,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             <CustomerList
               customers={customers}
               selectedSecondaryItem={selectedSecondaryItem}
+              selectedCustomer={selectedCustomer}
               handleCustomerClick={handleCustomerClick}
               handleEditClick={handleEditCustomer}
               onAddCustomer={handleAddCustomer}

@@ -24,13 +24,15 @@ type SecondaryNavProps = {
   handleEditClick: (customer: GetCustomerModel) => void;
   customers?: GetCustomerModel[]; 
   className?: string;
-  selectedSecondaryItem: string | null; 
+  selectedSecondaryItem: string | null;
+  selectedCustomer?: GetCustomerModel | null;
   onAddCustomer?: (customerData: { name: string; email: string; phone: string }) => Promise<void>;
   isLoading?: boolean;
 };
 
 export default function CustomerList({
   selectedSecondaryItem,
+  selectedCustomer,
   handleCustomerClick,
   handleEditClick,
   customers,
@@ -97,7 +99,7 @@ export default function CustomerList({
               key={customer.id}
               className={cn(
                 "px-4 py-3 cursor-pointer teams-transition",
-                selectedSecondaryItem === customer.name
+                selectedCustomer?.id === customer.id
                   ? "bg-teams-hover"
                   : "hover:bg-teams-hover"
               )}
