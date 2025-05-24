@@ -2670,6 +2670,27 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       fetchContacts(1, true);
     }
   }, [fetchContacts]);
+  
+  // Handle company search from MeetingDetail
+  const handleSetCompanySearch = useCallback((event: CustomEvent) => {
+    console.log('Dashboard - Company search event received:', event.detail);
+    
+    // Extract the search term from the event detail
+    const { searchTerm } = event.detail;
+    
+    if (searchTerm) {
+      // Set the company search value
+      setCompaniesSearchValue(searchTerm);
+      
+      // Set the menu to companies
+      setSelectedMenu("companies");
+      
+      // Trigger search with the new value
+      setCompaniesIsSearching(true);
+      setCompaniesPage(1);
+      fetchCompanies(1, true);
+    }
+  }, [fetchCompanies]);
 
   // Track dashboard view and set up event listeners
   useEffect(() => {
@@ -2708,6 +2729,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     window.addEventListener('selectContact', handleSelectContact as EventListener);
     window.addEventListener('navigateToCompany', handleSelectCompany as EventListener);
     window.addEventListener('setContactSearch', handleSetContactSearch as EventListener);
+    window.addEventListener('setCompanySearch', handleSetCompanySearch as EventListener);
 
     return () => {
       // Clean up event listeners
@@ -2715,6 +2737,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       window.removeEventListener('selectContact', handleSelectContact as EventListener);
       window.removeEventListener('navigateToCompany', handleSelectCompany as EventListener);
       window.removeEventListener('setContactSearch', handleSetContactSearch as EventListener);
+      window.removeEventListener('setCompanySearch', handleSetCompanySearch as EventListener);
     };
   }, [
     initialMenu,
@@ -2724,6 +2747,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     handleSelectContact,
     handleSelectCompany,
     handleSetContactSearch,
+    handleSetCompanySearch,
     setSelectedSecondaryItem,
     setSelectedAction,
     setSelectedMenu

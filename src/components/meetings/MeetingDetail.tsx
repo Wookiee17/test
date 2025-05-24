@@ -1194,6 +1194,14 @@ export function MeetingDetail({
       return;
     }
 
+    // Create a custom event to set the search value in the Dashboard component
+    // This will populate the search bar with the company name or domain
+    const searchTerm = company.domain || company.name;
+    const setSearchEvent = new CustomEvent('setCompanySearch', {
+      detail: { searchTerm }
+    });
+    window.dispatchEvent(setSearchEvent);
+
     // Navigate to the company page
     navigate(`/company/${company.id}`);
     const selectCompanyEvent = new CustomEvent('navigateToCompany', {
@@ -1202,7 +1210,8 @@ export function MeetingDetail({
     window.dispatchEvent(selectCompanyEvent);
 
     // Navigate to the company view using the new route structure
-    navigate(`/a/${company.id}`);
+    // Add search parameter to the URL to ensure the search is applied
+    navigate(`/a/${company.id}?search=${encodeURIComponent(searchTerm)}`);
 
     // Show a toast notification to help the user
     toast({
