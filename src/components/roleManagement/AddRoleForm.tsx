@@ -201,7 +201,9 @@ export default function AddRoleForm({
                       {feature.featureName}
                     </h4>
                     <div className="grid grid-cols-2 gap-2">
-                      {feature.roleFeaturePermissionModels.map((permission) => (
+                      {[...feature.roleFeaturePermissionModels]
+                        .sort((a, b) => a.permissionName.localeCompare(b.permissionName))
+                        .map((permission) => (
                         <label
                           key={permission.permissionId}
                           className="flex items-center space-x-2"
