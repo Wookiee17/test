@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Search, Filter, Plus, MoreHorizontal, Pencil } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, Pencil, Trash2, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
 import { BattleCardTemplateModel } from "@/types";
@@ -14,6 +14,8 @@ type SecondaryNavProps = {
   className?: string;
   selectedSecondaryItem: string | null; 
   onAddBattleCardTemplate?: (battleCardTemplateData: { name: string; description: string; showSequence: number }) => void;
+  onDeleteBattleCardTemplate?: (templateId: string) => void;
+  loadingAction?: string | null;
 };
 
 export default function BattleCardTemplateList({
@@ -25,13 +27,30 @@ export default function BattleCardTemplateList({
   battleCardTemplates = [],
   className,
   onAddBattleCardTemplate,
+  onDeleteBattleCardTemplate,
+  loadingAction,
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{
+    templateId: string;
+    templateName: string;
+  } | null>(null);
 
   const handleAddBattleCardTemplate = (battleCardTemplateData: { name: string; description: string; showSequence: number }) => {
     onAddBattleCardTemplate?.(battleCardTemplateData);
     setShowAddForm(false);
+  };
+
+  const handleDeleteClick = (template: BattleCardTemplateModel) => {
+    setDeleteConfirmation({ templateId: template.id!, templateName: template.templateName || 'Untitled Template' });
+  };
+
+  const handleConfirmDelete = () => {
+    if (deleteConfirmation && onDeleteBattleCardTemplate) {
+      onDeleteBattleCardTemplate(deleteConfirmation.templateId);
+      setDeleteConfirmation(null);
+    }
   };
 
   const filteredBattleCardTemplates = battleCardTemplates.filter(battleCardTemplate => 
@@ -90,15 +109,28 @@ export default function BattleCardTemplateList({
                   </h3>
                 </div>
               </div>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleEditClick(battleCardTemplate);
-                }}
-                className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
-              >
-                <Pencil className="w-4 h-4 text-muted-foreground" />
-              </button>
+              <div className="flex">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleEditClick(battleCardTemplate);
+                  }}
+                  className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+                  disabled={loadingAction === "delete"}
+                >
+                  <Pencil className="w-4 h-4 text-muted-foreground" />
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteClick(battleCardTemplate);
+                  }}
+                  className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-red-500 teams-transition"
+                  disabled={loadingAction === "delete"}
+                >
+                  <Trash2 className="w-4 h-4 text-muted-foreground hover:text-white" />
+                </button>
+              </div>
             </div>
           </div>
         ))}
@@ -109,6 +141,45 @@ export default function BattleCardTemplateList({
           onClose={() => setShowAddForm(false)}
           onSubmit={handleAddBattleCardTemplate}
         />
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {deleteConfirmation && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-background w-full max-w-md rounded-lg shadow-lg overflow-hidden">
+            <div className="p-4 border-b border-teams-divider">
+              <h2 className="text-lg font-semibold text-foreground">Confirm Delete</h2>
+            </div>
+            <div className="p-4">
+              <p className="text-sm text-foreground mb-4">
+                Are you sure you want to delete the template <span className="font-semibold">{deleteConfirmation.templateName}</span>? This action cannot be undone.
+              </p>
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => setDeleteConfirmation(null)}
+                  disabled={loadingAction === "delete"}
+                  className="px-4 py-2 rounded-md text-sm text-foreground bg-teams-hover teams-transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConfirmDelete}
+                  disabled={loadingAction === "delete"}
+                  className="px-4 py-2 rounded-md text-sm text-white bg-red-500 hover:bg-red-600 teams-transition flex items-center"
+                >
+                  {loadingAction === "delete" ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    "Delete"
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

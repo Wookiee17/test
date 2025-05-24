@@ -99,7 +99,7 @@ export default function RoleList({
     setShowAddForm(false);
   };
 
-  const handleDeleteClick = (role: Role) => {
+  const handleDeleteClick = (role: RoleResponseModel) => {
     setDeleteConfirmation({ roleId: role.id!, roleName: role.name });
   };
 
@@ -171,15 +171,28 @@ export default function RoleList({
                   {role.description}
                 </p>
               </div>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleEditClick(role);
-                }}
-                className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
-              >
-                <Pencil className="w-4 h-4 text-muted-foreground" />
-              </button>
+              <div className="flex">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleEditClick(role);
+                  }}
+                  className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+                  disabled={loadingAction === "delete"}
+                >
+                  <Pencil className="w-4 h-4 text-muted-foreground" />
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteClick(role);
+                  }}
+                  className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-red-500 teams-transition"
+                  disabled={loadingAction === "delete"}
+                >
+                  <Trash2 className="w-4 h-4 text-muted-foreground hover:text-white" />
+                </button>
+              </div>
             </div>
           </div>
         ))}
@@ -192,6 +205,45 @@ export default function RoleList({
           features={features}
           isLoading={loadingAction === "create"}
         />
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {deleteConfirmation && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-background w-full max-w-md rounded-lg shadow-lg overflow-hidden">
+            <div className="p-4 border-b border-teams-divider">
+              <h2 className="text-lg font-semibold text-foreground">Confirm Delete</h2>
+            </div>
+            <div className="p-4">
+              <p className="text-sm text-foreground mb-4">
+                Are you sure you want to delete the role <span className="font-semibold">{deleteConfirmation.roleName}</span>? This action cannot be undone.
+              </p>
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => setDeleteConfirmation(null)}
+                  disabled={loadingAction === "delete"}
+                  className="px-4 py-2 rounded-md text-sm text-foreground bg-teams-hover teams-transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConfirmDelete}
+                  disabled={loadingAction === "delete"}
+                  className="px-4 py-2 rounded-md text-sm text-white bg-red-500 hover:bg-red-600 teams-transition flex items-center"
+                >
+                  {loadingAction === "delete" ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    "Delete"
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

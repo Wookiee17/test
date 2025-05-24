@@ -366,9 +366,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedItemName, setSelectedItemName] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [loadingRoleAction, setLoadingRoleAction] = useState<
-    "create" | "update" | "delete" | null
-  >(null);
+  const [loadingRoleAction, setLoadingRoleAction] = useState<string | null>(null);
+  const [loadingTemplateAction, setLoadingTemplateAction] = useState<string | null>(null);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
     useState<RoleFeatureModel[]>([]);
@@ -3922,6 +3921,52 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  const handleDeleteBattleCardTemplate = async (templateId: string) => {
+    setLoadingTemplateAction("delete");
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/1F2A6321/${templateId}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to delete battle card template");
+      }
+
+      // Remove the deleted template from state
+      setBattleCardTemplates((prevTemplates) =>
+        prevTemplates.filter((template) => template.id !== templateId)
+      );
+      
+      // If the deleted template was selected, clear the selection
+      if (selectedBattleCardTemplate?.id === templateId) {
+        setSelectedBattleCardTemplate(null);
+        setSelectedSecondaryItem(null);
+      }
+      
+      setNotification({
+        message: "Battle card template deleted successfully",
+        type: "success",
+      });
+      setTimeout(() => setNotification(null), 3000);
+    } catch (error) {
+      console.error("Error deleting battle card template:", error);
+      setNotification({
+        message: "Failed to delete battle card template. Please try again.",
+        type: "error",
+      });
+      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setLoadingTemplateAction(null);
+    }
+  };
+
   const handleUpdateManageBattleCard = async (updatedCard: BattleCardModel) => {
     try {
       const response = await fetch(
@@ -4439,6 +4484,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               handleBattleCardTemplateClick={handleBattleCardTemplateClick}
               handleEditClick={handleEditBattleCardTemplate}
               onAddBattleCardTemplate={handleAddBattleCardTemplate}
+              onDeleteBattleCardTemplate={handleDeleteBattleCardTemplate}
+              loadingAction={loadingTemplateAction}
             />
             {selectedBattleCardTemplate &&
               (selectedSecondaryItem === "edit" ? (
