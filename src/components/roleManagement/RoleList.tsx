@@ -56,6 +56,7 @@ type SecondaryNavProps = {
   fetchFeaturesAndPermissions: () => Promise<void>;
   features: FeatureWithPermission[];
   loadingAction: string | null;
+  isLoading?: boolean;
 };
 
 export default function RoleList({
@@ -71,6 +72,7 @@ export default function RoleList({
   fetchFeaturesAndPermissions,
   features,
   loadingAction,
+  isLoading = false,
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
@@ -150,52 +152,65 @@ export default function RoleList({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {filteredRoles?.map((role) => (
-          <div
-            key={role.id}
-            className={cn(
-              "px-4 py-3 cursor-pointer teams-transition",
-              selectedRole?.id === role.id
-                ? "bg-teams-hover"
-                : "hover:bg-teams-hover"
-            )}
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex-1 min-w-0" onClick={() => handleRoleClick(role)}>
-                <div className="flex justify-between items-center">
-                  <h3 className={cn("text-sm font-medium truncate")}>
-                    {role.name}
-                  </h3>
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center h-full py-8">
+            <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
+            <p className="text-sm text-muted-foreground">Loading roles...</p>
+          </div>
+        ) : filteredRoles && filteredRoles.length > 0 ? (
+          filteredRoles.map((role) => (
+            <div
+              key={role.id}
+              className={cn(
+                "px-4 py-3 cursor-pointer teams-transition",
+                selectedRole?.id === role.id
+                  ? "bg-teams-hover"
+                  : "hover:bg-teams-hover"
+              )}
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex-1 min-w-0" onClick={() => handleRoleClick(role)}>
+                  <div className="flex justify-between items-center">
+                    <h3 className={cn("text-sm font-medium truncate")}>
+                      {role.name}
+                    </h3>
+                  </div>
+                  <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
+                    {role.description}
+                  </p>
                 </div>
-                <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
-                  {role.description}
-                </p>
-              </div>
-              <div className="flex">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleEditClick(role);
-                  }}
-                  className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
-                  disabled={loadingAction === "delete"}
-                >
-                  <Pencil className="w-4 h-4 text-muted-foreground" />
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteClick(role);
-                  }}
-                  className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-red-500 teams-transition"
-                  disabled={loadingAction === "delete"}
-                >
-                  <Trash2 className="w-4 h-4 text-muted-foreground hover:text-white" />
-                </button>
+                <div className="flex">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleEditClick(role);
+                    }}
+                    className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+                    disabled={loadingAction === "delete"}
+                  >
+                    <Pencil className="w-4 h-4 text-muted-foreground" />
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteClick(role);
+                    }}
+                    className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-red-500 teams-transition"
+                    disabled={loadingAction === "delete"}
+                  >
+                    <Trash2 className="w-4 h-4 text-muted-foreground hover:text-white" />
+                  </button>
+                </div>
               </div>
             </div>
+          ))
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full py-8">
+            <p className="text-sm text-muted-foreground">
+              {searchValue ? `No roles found matching "${searchValue}"` : "No roles found. Add your first role using the + button above."}
+            </p>
           </div>
-        ))}
+        )}
       </div>
 
       {showAddForm && (

@@ -369,6 +369,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [loadingRoleAction, setLoadingRoleAction] = useState<string | null>(null);
+  const [isRolesLoading, setIsRolesLoading] = useState(false);
   const [loadingTemplateAction, setLoadingTemplateAction] = useState<string | null>(null);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
@@ -1401,7 +1402,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      await fetchRoles();
+      
+      // Fetch updated roles
+      const updatedRoles = await fetchRoles();
+      
+      // Update the selected role with the latest data
+      const updatedRole = updatedRoles.find(role => role.id === roleData.id);
+      if (updatedRole) {
+        setSelectedRole(updatedRole);
+      }
+      
       setNotification({
         message: "Role updated successfully",
         type: "success",
@@ -2295,6 +2305,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const fetchRoles = async (): Promise<RoleResponseModel[]> => {
+    setIsRolesLoading(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/F20F055F`, {
@@ -2310,6 +2321,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } catch (error) {
       console.error("Error fetching roles:", error);
       return [];
+    } finally {
+      setIsRolesLoading(false);
     }
   };
 
@@ -4348,6 +4361,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
               features={featurePermissions}
               loadingAction={loadingRoleAction}
+              isLoading={isRolesLoading}
             />
             {selectedSecondaryItem === "details" && (
               <RoleDetailView
@@ -4362,6 +4376,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
                 onSubmit={handleEditRole}
                 onClose={() => setSelectedSecondaryItem(null)}
+                isLoading={loadingRoleAction === "update"}
               />
             )}
           </>
