@@ -2073,39 +2073,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         return data;
       });
 
-       // Get the ticker symbol from Set A response
-       const tickerSymbol = companyApiResponse.data.stock_symbol;
-       console.log("tickerSymbol", tickerSymbol);
-       
-       // Fetch earnings call data if we have a ticker symbol
-       if (tickerSymbol) {
-         fetch(
-           `https://09459418.1pageplus.com/api/v1/58D6D3B7?ticker=${tickerSymbol}&x-client=saleslife`,
-           {
-             method: "GET",
-             headers: {
-               accept: "application/json",
-               authToken: "bef101cd-4eeb-4418-ae6f-660a51f6407d",
-             },
-           }
-         ).then(async (response) => {
-           if (!response.ok) {
-             console.error(`Earnings call data HTTP error! status: ${response.status}`);
-             return null;
-           }
-           const data = await response.json();
-           console.log("Earnings call data:", data);
-           console.log("Earnings call data success:", data.success);
-           console.log("Earnings call data content:", data.data);
-           if (data.success && data.data) {
-             setEarningsCallData(data.data);
-             console.log("Earnings call data set in state:", data.data);
-           }
-           return data;
-         }).catch(error => {
-           console.error("Error fetching earnings call data:", error);
-         });
-       }
        const fetchStockData = async (symbol: string, interval: string) => {
          const response = await fetch(
            `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
@@ -2124,47 +2091,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
            );
          return await response.json();
        };
-
-       let stockGraphData = null;
-       let tickerNewsData = null;
-
-       // Only fetch stock and news data if we have a ticker symbol
-       if (tickerSymbol) {
-
-         // Fetch stock data
-         stockGraphData = await fetchStockData(tickerSymbol, "1h");
-
-         // Fetch ticker news data
-         try {
-           const newsResponse = await fetch(
-             `https://bc4e9f1e.1pageplus.com/api/v2/news?symbol=${tickerSymbol}`,
-             {
-               method: "GET",
-               headers: {
-                 accept: "application/json",
-                 authToken: localStorage.getItem("authToken") || "",
-                 "Content-Type": "application/json",
-               },
-             }
-           );
-
-           if (!newsResponse.ok) {
-             throw new Error(`Ticker news data HTTP error! status: ${newsResponse.status}`);
-           }
-
-           tickerNewsData = await newsResponse.json();
-         } catch (error) {
-           console.error("Error fetching ticker news:", error);
-           // Don't throw here, allow the app to continue even if news fetch fails
-         }
-       } else {
-         console.log("No ticker symbol found, skipping stock and news data fetch.");
-       }
-
-       // Update state with stock data
-       setStockGraphApiResponse(stockGraphData);
-       setTickerNewsResponse(tickerNewsData);
-       setCurrentInterval("5m");
 
       // Wait for company data API calls to complete
       const [
@@ -2189,7 +2115,79 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         orgChartPromise,
       ]);
 
+      // Now that we have the fresh company data, get the ticker symbol
+      const tickerSymbol = companyData.data.stock_symbol;
+      console.log("tickerSymbol", tickerSymbol);
+      
+      // Fetch earnings call data if we have a ticker symbol
+      if (tickerSymbol) {
+        fetch(
+          `https://09459418.1pageplus.com/api/v1/58D6D3B7?ticker=${tickerSymbol}&x-client=saleslife`,
+          {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken: "bef101cd-4eeb-4418-ae6f-660a51f6407d",
+            },
+          }
+        ).then(async (response) => {
+          if (!response.ok) {
+            console.error(`Earnings call data HTTP error! status: ${response.status}`);
+            return null;
+          }
+          const data = await response.json();
+          console.log("Earnings call data:", data);
+          console.log("Earnings call data success:", data.success);
+          console.log("Earnings call data content:", data.data);
+          if (data.success && data.data) {
+            setEarningsCallData(data.data);
+            console.log("Earnings call data set in state:", data.data);
+          }
+          return data;
+        }).catch(error => {
+          console.error("Error fetching earnings call data:", error);
+        });
+      }
 
+      let stockGraphData = null;
+      let tickerNewsData = null;
+
+      // Only fetch stock and news data if we have a ticker symbol
+      if (tickerSymbol) {
+        // Fetch stock data
+        stockGraphData = await fetchStockData(tickerSymbol, "1h");
+
+        // Fetch ticker news data
+        try {
+          const newsResponse = await fetch(
+            `https://bc4e9f1e.1pageplus.com/api/v2/news?symbol=${tickerSymbol}`,
+            {
+              method: "GET",
+              headers: {
+                accept: "application/json",
+                authToken: localStorage.getItem("authToken") || "",
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          if (!newsResponse.ok) {
+            throw new Error(`Ticker news data HTTP error! status: ${newsResponse.status}`);
+          }
+
+          tickerNewsData = await newsResponse.json();
+        } catch (error) {
+          console.error("Error fetching ticker news:", error);
+          // Don't throw here, allow the app to continue even if news fetch fails
+        }
+      } else {
+        console.log("No ticker symbol found, skipping stock and news data fetch.");
+      }
+
+      // Update state with stock data
+      setStockGraphApiResponse(stockGraphData);
+      setTickerNewsResponse(tickerNewsData);
+      setCurrentInterval("5m");
 
       // Save to IndexedDB
       const saveData = async (graphData: YahooFinanceStockData) => {
