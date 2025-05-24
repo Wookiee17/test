@@ -566,6 +566,40 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   }, [companyId, contactId, meetingId, location.pathname, location.search, navigate]);
 
   useEffect(() => {
+    // Set the selected menu based on the URL path
+    const path = location.pathname;
+    if (path.startsWith("/c/")) {
+      setSelectedMenu("contacts");
+    } else if (path.startsWith("/company/")) {
+      setSelectedMenu("companies");
+    } else if (path.startsWith("/group/")) {
+      setSelectedMenu("groups");
+    } else if (path.startsWith("/knowledge/")) {
+      setSelectedMenu("knowledge");
+    } else if (path.startsWith("/battle-card-template/")) {
+      setSelectedMenu("battle-card-templates");
+    } else if (path.startsWith("/battle-card/")) {
+      setSelectedMenu("battle-cards");
+    } else if (path.startsWith("/manage-battle-card/")) {
+      setSelectedMenu("manage-battle-cards");
+    } else if (path.startsWith("/playbook/")) {
+      setSelectedMenu("playbooks");
+    } else if (path.startsWith("/action/")) {
+      setSelectedMenu("actions");
+    } else if (path.startsWith("/meeting/")) {
+      setSelectedMenu("meetings");
+    } else if (path.startsWith("/success/")) {
+      setSelectedMenu("success");
+    } else if (path.startsWith("/roles/")) {
+      setSelectedMenu("roles");
+    } else if (path.startsWith("/ask-vivi")) {
+      setSelectedMenu("ask-vivi");
+    }
+  }, [location.pathname]);
+
+  // We'll add the selectContact event listener after fetchContactById is defined
+
+  useEffect(() => {
     if (selectedMenu === "companies") {
       fetchCompanies();
     } else if (selectedMenu === "knowledge-base-groups") {
@@ -2598,6 +2632,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [contacts, fetchContactData, fetchContactById, setSelectedContact, setSelectedMenu, setSelectedSecondaryItem]);
 
+  // NOTE: The selectContact event listener has been moved after the searchTimeoutRef declaration
+  // to avoid using the variable before it's declared
+
   // Handle company selection from meeting companies
   const handleSelectCompany = useCallback((event: CustomEvent) => {
     console.log('Dashboard - Company selection event received:', event.detail);
@@ -2696,6 +2733,138 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Handle search input changes with debounce
   const searchTimeoutRef = useRef<number | null>(null);
+
+  // Listen for selectContact custom event from MeetingDetail component
+  useEffect(() => {
+    const handleSelectContact = (event: CustomEvent) => {
+      const { contactId, contactName, contactEmail } = event.detail;
+      console.log(`Dashboard - Received selectContact event: ${contactName} (${contactId}), Email: ${contactEmail}`);
+      
+      // Set the selected menu to contacts first
+      setSelectedMenu("contacts");
+      
+      // Show the contact details panel
+      setShowContactDetailsPanel(true);
+      
+      // First, find the contact in the existing contacts list
+      const existingContact = contacts.find(c => c.id === contactId);
+      
+      if (existingContact) {
+        console.log(`Dashboard - Found existing contact: ${existingContact.firstName} ${existingContact.lastName}`);
+        
+        // Set the selected contact and contact ID
+        setSelectedContact(existingContact.firstName + " " + existingContact.lastName);
+        setSelectedContactId(existingContact.id);
+        
+        // Directly fetch the contact data to ensure it shows in ContactView
+        fetchContactData(existingContact);
+        
+        // Set the search value to the contact's email to ensure it appears in the list
+        if (contactEmail) {
+          // Just set the search value without triggering a search
+          // This prevents duplicate contacts in the list
+          setContactsSearchValue(contactEmail);
+        }
+      } else {
+        // If the contact is not in the existing list, fetch it by ID
+        console.log(`Dashboard - Contact not found in list, fetching by ID: ${contactId}`);
+        
+        // Set the selected contact and contact ID
+        setSelectedContact(contactName);
+        setSelectedContactId(contactId);
+        
+        // Fetch the contact by ID
+        fetchContactById(contactId)
+          .then(() => {
+            // After fetchContactById completes, check if we have a contact in the contacts array
+            const fetchedContact = contacts.find(c => c.id === contactId);
+            
+            if (fetchedContact) {
+              console.log(`Dashboard - Contact fetched successfully: ${fetchedContact.firstName} ${fetchedContact.lastName}`);
+              
+              // Set the search value to the contact's email
+              if (contactEmail) {
+                setContactsSearchValue(contactEmail);
+              }
+              
+              // Make sure the contact is in the list by performing a search
+              // Clear any existing timeout
+              if (searchTimeoutRef.current) {
+                window.clearTimeout(searchTimeoutRef.current);
+              }
+              
+              // Set searching state
+              setContactsIsSearching(true);
+              
+              // Reset page to 1 for new search
+              setContactsPage(1);
+              
+              // Start loading
+              setContactsIsLoading(true);
+              
+              // Fetch contacts with the search query
+              const token = localStorage.getItem("authToken");
+              const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactEmail || fetchedContact.email)}&page=1&pageSize=${contactsPageSize}`;
+              
+              fetch(url, {
+                headers: {
+                  authToken: token || "",
+                },
+              })
+                .then((response) => response.json())
+                .then((data) => {
+                  console.log(`Dashboard - Search results:`, data);
+                  
+                  // Process the search results
+                  if (Array.isArray(data)) {
+                    // Check if the contact is already in the results
+                    const contactExists = data.some(c => c.id === contactId);
+                    
+                    if (!contactExists && fetchedContact) {
+                      // Add the contact to the results if it's not already there
+                      data.unshift(fetchedContact);
+                    }
+                    
+                    setContacts(data);
+                    setContactsHasMore(data.length === contactsPageSize);
+                  } else {
+                    // If no results, at least show the current contact
+                    setContacts(fetchedContact ? [fetchedContact] : []);
+                    setContactsHasMore(false);
+                  }
+                })
+                .catch((error) => {
+                  console.error("Error searching contacts:", error);
+                  // Even if search fails, make sure the contact is in the list
+                  if (fetchedContact) {
+                    setContacts([fetchedContact]);
+                  } else {
+                    setContacts([]);
+                  }
+                  setContactsHasMore(false);
+                })
+                .finally(() => {
+                  setContactsIsLoading(false);
+                });
+            }
+          })
+          .catch(error => {
+            console.error("Error fetching contact by ID:", error);
+            setContactsIsLoading(false);
+          });
+      }
+    };
+    
+    // Add event listener for selectContact custom event
+    window.addEventListener('selectContact', handleSelectContact as EventListener);
+    
+    // Clean up the event listener when the component unmounts
+    return () => {
+      window.removeEventListener('selectContact', handleSelectContact as EventListener);
+    };
+  }, [fetchContactById, fetchContactData, contacts, setSelectedContact, setSelectedContactId, setSelectedMenu, 
+      setShowContactDetailsPanel, setContactsSearchValue, setContactsIsSearching, setContactsPage, 
+      setContactsIsLoading, contactsPageSize, setContacts, setContactsHasMore]);
 
   const handleContactSearchChange = (value: string) => {
     // Clear any existing timeout
