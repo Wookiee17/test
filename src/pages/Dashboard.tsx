@@ -4487,19 +4487,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               onDeleteBattleCardTemplate={handleDeleteBattleCardTemplate}
               loadingAction={loadingTemplateAction}
             />
-            {selectedBattleCardTemplate &&
-              (selectedSecondaryItem === "edit" ? (
-                <BattleCardTemplateEdit
-                  template={selectedBattleCardTemplate}
-                  onSave={handleUpdateBattleCardTemplate}
-                  onCancel={() => setSelectedSecondaryItem("details")}
-                />
-              ) : selectedSecondaryItem === "details" ? (
-                <BattleCardTemplateView
-                  template={selectedBattleCardTemplate}
-                  onEdit={() => setSelectedSecondaryItem("edit")}
-                />
-              ) : null)}
+            {selectedSecondaryItem === "edit" && selectedBattleCardTemplate ? (
+              <BattleCardTemplateEdit
+                template={selectedBattleCardTemplate}
+                onSave={handleUpdateBattleCardTemplate}
+                onCancel={() => setSelectedSecondaryItem("details")}
+              />
+            ) : selectedSecondaryItem === "details" ? (
+              <BattleCardTemplateView
+                template={selectedBattleCardTemplate}
+                onEdit={() => setSelectedSecondaryItem("edit")}
+              />
+            ) : null}
           </>
         ) : selectedMenu === "manage-battle-cards" ? (
           <>

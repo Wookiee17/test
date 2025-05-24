@@ -2,11 +2,46 @@ import { BattleCardTemplateModel } from "@/types";
 import { format } from "date-fns";
 
 interface BattleCardTemplateViewProps {
-  template: BattleCardTemplateModel;
+  template: BattleCardTemplateModel | null;
   onEdit: () => void;
 }
 
 export default function BattleCardTemplateView({ template, onEdit }: BattleCardTemplateViewProps) {
+  // If no template is selected, show a message
+  if (!template) {
+    return (
+      <div className="flex-1 p-6 bg-background flex items-center justify-center">
+        <div className="text-center p-8 max-w-md bg-card rounded-lg shadow-sm border border-border">
+          <h2 className="text-xl font-semibold mb-3 text-foreground">No Template Selected</h2>
+          <p className="text-muted-foreground mb-6">
+            Please select a battle card template from the list to view its details.
+          </p>
+          <div className="flex justify-center">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="48"
+              height="48"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-muted-foreground/50"
+            >
+              <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+              <path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z" />
+              <line x1="9" y1="9" x2="10" y2="9" />
+              <line x1="9" y1="13" x2="15" y2="13" />
+              <line x1="9" y1="17" x2="15" y2="17" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // If template is selected, show the template details
   return (
     <div className="flex-1 p-6 bg-background">
       <div className="max-w-3xl mx-auto">
