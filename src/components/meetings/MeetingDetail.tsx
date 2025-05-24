@@ -1137,10 +1137,10 @@ export function MeetingDetail({
     
     // If there's a contactId, navigate to the contact page
     if (attendee.contactId) {
-      // Update URL to the contact page
-      navigate(`/c/${attendee.contactId}`);
+      // Set the selected secondary item to 'contacts' to ensure the contact list is visible
+      setSelectedSecondaryItem('contacts');
       
-      // Set the selected contact in the Dashboard state
+      // IMPORTANT: First dispatch the selectContact event to ensure the contact data is loaded
       // This will show the contact details in ContactView and select the contact in ContactList
       const contactEvent = new CustomEvent('selectContact', {
         detail: {
@@ -1151,8 +1151,25 @@ export function MeetingDetail({
       });
       window.dispatchEvent(contactEvent);
       
-      // Set the selected secondary item to 'contacts' to ensure the contact list is visible
-      setSelectedSecondaryItem('contacts');
+      // After a small delay, set the search value to ensure the contact appears in the list
+      // This ensures the contact data is loaded first before we update the search
+      setTimeout(() => {
+        if (attendee.attendeeEmail) {
+          const setSearchEvent = new CustomEvent('setContactSearch', {
+            detail: { searchTerm: attendee.attendeeEmail }
+          });
+          window.dispatchEvent(setSearchEvent);
+        }
+        
+        // Update URL to the contact page - do this after dispatching events
+        navigate(`/c/${attendee.contactId}`);
+        
+        // Show a toast notification to help the user
+        toast({
+          title: "Contact Found",
+          description: `Navigating to ${attendee.attendeeName}'s contact profile.`,
+        });
+      }, 100); // Small delay to ensure proper sequence of operations
     } else {
       // Try to find a contact by email
       const email = attendee.attendeeEmail;
