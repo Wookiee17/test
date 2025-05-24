@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Filter, Plus, MoreHorizontal, Pencil, Loader2 } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, Pencil, Loader2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GetCustomerModel } from "@/types";
 import AddCustomerForm from "./AddCustomerForm";
@@ -26,7 +26,8 @@ type SecondaryNavProps = {
   className?: string;
   selectedSecondaryItem: string | null;
   selectedCustomer?: GetCustomerModel | null;
-  onAddCustomer?: (customerData: { name: string; email: string; phone: string }) => Promise<void>;
+  onAddCustomer?: (customerData: { name: string; email: string; phone: string; isTrial: boolean }) => Promise<void>;
+  onDeleteCustomer?: (customerId: string) => Promise<void>;
   isLoading?: boolean;
 };
 
@@ -38,14 +39,28 @@ export default function CustomerList({
   customers,
   className,
   onAddCustomer,
+  onDeleteCustomer,
   isLoading = false,
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
 
-  const handleAddCustomer = async (customerData: { name: string; email: string; phone: string }) => {
+  const handleAddCustomer = async (customerData: { name: string; email: string; phone: string; isTrial: boolean }) => {
     await onAddCustomer?.(customerData);
     setShowAddForm(false);
+  };
+  
+  const handleDeleteClick = (e: React.MouseEvent, customerId: string) => {
+    e.stopPropagation();
+    setDeleteConfirmation(customerId);
+  };
+  
+  const handleConfirmDelete = async () => {
+    if (deleteConfirmation && onDeleteCustomer) {
+      await onDeleteCustomer(deleteConfirmation);
+      setDeleteConfirmation(null);
+    }
   };
 
   const filteredCustomers = customers?.filter(customer => 
@@ -115,15 +130,25 @@ export default function CustomerList({
                     {customer.email}
                   </p>
                 </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleEditClick(customer);
-                  }}
-                  className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
-                >
-                  <Pencil className="w-4 h-4 text-muted-foreground" />
-                </button>
+                <div className="flex gap-1">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleEditClick(customer);
+                    }}
+                    className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+                    title="Edit customer"
+                  >
+                    <Pencil className="w-4 h-4 text-muted-foreground" />
+                  </button>
+                  <button
+                    onClick={(e) => handleDeleteClick(e, customer.id)}
+                    className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-destructive hover:text-destructive-foreground teams-transition"
+                    title="Delete customer"
+                  >
+                    <Trash2 className="w-4 h-4 text-muted-foreground" />
+                  </button>
+                </div>
               </div>
             </div>
           ))
@@ -143,6 +168,32 @@ export default function CustomerList({
           onClose={() => setShowAddForm(false)}
           onSubmit={handleAddCustomer}
         />
+      )}
+      
+      {/* Delete Confirmation Dialog */}
+      {deleteConfirmation && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-teams p-6 rounded-lg max-w-md w-full">
+            <h3 className="text-lg font-semibold mb-4">Confirm Delete</h3>
+            <p className="text-sm text-muted-foreground mb-6">
+              Are you sure you want to delete this customer? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setDeleteConfirmation(null)}
+                className="px-4 py-2 rounded-md text-sm font-medium hover:bg-teams-hover teams-transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDelete}
+                className="px-4 py-2 rounded-md bg-destructive text-destructive-foreground text-sm font-medium teams-transition"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

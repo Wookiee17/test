@@ -1190,6 +1190,43 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setSelectedSecondaryItem("edit");
   };
 
+  const handleDeleteCustomer = async (customerId: string) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/8A984CCC/${customerId}`, {
+        method: "DELETE",
+        headers: {
+          authToken: localStorage.getItem("authToken") || "",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to delete customer: ${response.status}`);
+      }
+
+      // Remove the deleted customer from state
+      setCustomers(prevCustomers => prevCustomers.filter(customer => customer.id !== customerId));
+      
+      // If the deleted customer was selected, clear the selection
+      if (selectedCustomer?.id === customerId) {
+        setSelectedCustomer(null);
+        setSelectedSecondaryItem(null);
+      }
+      
+      // Show success notification
+      toast({
+        title: "Success",
+        description: "Customer deleted successfully",
+      });
+    } catch (error) {
+      console.error("Error deleting customer:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete customer",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleEditUser = async (userData: {
     id: string;
     firstName: string;
@@ -4398,6 +4435,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               handleCustomerClick={handleCustomerClick}
               handleEditClick={handleEditCustomer}
               onAddCustomer={handleAddCustomer}
+              onDeleteCustomer={handleDeleteCustomer}
               isLoading={isCustomersLoading}
             />
             {selectedSecondaryItem === "details" && selectedCustomer && (
