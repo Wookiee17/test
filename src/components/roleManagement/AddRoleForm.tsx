@@ -31,21 +31,66 @@ export default function AddRoleForm({
   features,
   isLoading,
 }: AddRoleFormProps) {
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-    showSequence: 0,
-    isActive: true,
-    roleFeatureModels: [] as {
-      featureId: string;
-      featureName: string;
-      roleFeaturePermissionModels: {
+  // Set Ask Vivi permissions by default when features change
+  React.useEffect(() => {
+    if (features && features.length > 0) {
+      const askViviFeature = features.find(feature => 
+        feature.featureName.toLowerCase() === "ask vivi");
+      
+      if (askViviFeature) {
+        // Add all Ask Vivi permissions by default
+        setFormData(prev => {
+          // Check if Ask Vivi is already in the roleFeatureModels
+          const featureIndex = prev.roleFeatureModels.findIndex(
+            fp => fp.featureId === askViviFeature.featureId
+          );
+          
+          // If Ask Vivi is not already added, add it with all permissions
+          if (featureIndex === -1) {
+            const updatedFeaturePermissions = [...prev.roleFeatureModels];
+            
+            updatedFeaturePermissions.push({
+              featureId: askViviFeature.featureId,
+              featureName: askViviFeature.featureName,
+              roleFeaturePermissionModels: askViviFeature.roleFeaturePermissionModels.map(permission => ({
+                featureId: permission.featureId,
+                featureName: permission.featureName,
+                permissionId: permission.permissionId,
+                permissionName: permission.permissionName,
+              })),
+            });
+            
+            return {
+              ...prev,
+              roleFeatureModels: updatedFeaturePermissions,
+            };
+          }
+          
+          return prev;
+        });
+      }
+    }
+  }, [features]);
+  const [formData, setFormData] = useState(() => {
+    // Initialize with empty values
+    const initialData = {
+      name: "",
+      description: "",
+      showSequence: 0,
+      isActive: true,
+      roleFeatureModels: [] as {
         featureId: string;
         featureName: string;
-        permissionId: string;
-        permissionName: string;
-      }[];
-    }[],
+        roleFeaturePermissionModels: {
+          featureId: string;
+          featureName: string;
+          permissionId: string;
+          permissionName: string;
+        }[];
+      }[],
+    };
+    
+    return initialData;
   });
 
   const handlePermissionChange = (
