@@ -2666,13 +2666,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [navigate, setSelectedCompany, setSelectedMenu, setSelectedSecondaryItem]);
 
-  // Handle contact search from KeyPersonnelCard
+  // Handle contact search from KeyPersonnelCard and MeetingDetail
   const handleSetContactSearch = useCallback((event: CustomEvent) => {
     console.log('Dashboard - Contact search event received:', event.detail);
 
-    // Set the search value
-    if (event.detail) {
-      setContactsSearchValue(event.detail);
+    // Extract search term - handle both formats
+    let searchTerm = '';
+    
+    if (typeof event.detail === 'string') {
+      // Format from KeyPersonnelCard
+      searchTerm = event.detail;
+    } else if (event.detail && typeof event.detail === 'object' && 'searchTerm' in event.detail) {
+      // Format from MeetingDetail
+      searchTerm = event.detail.searchTerm;
+    }
+
+    // Set the search value if we have a valid search term
+    if (searchTerm) {
+      console.log('Setting contact search value to:', searchTerm);
+      setContactsSearchValue(searchTerm);
 
       // Set the menu to contacts
       setSelectedMenu("contacts");
@@ -2682,7 +2694,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setContactsPage(1);
       fetchContacts(1, true);
     }
-  }, [fetchContacts]);
+  }, [fetchContacts, setContactsSearchValue, setSelectedMenu, setContactsIsSearching, setContactsPage]);
+  
+  // This function is used by the event listener below
   
   // Handle company search from MeetingDetail
   const handleSetCompanySearch = useCallback((event: CustomEvent) => {
