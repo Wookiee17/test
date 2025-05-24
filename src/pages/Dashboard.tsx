@@ -2642,14 +2642,27 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Set the selected company
     if (event.detail) {
-      console.log(`Dashboard - Setting selected company ID: ${event.detail}`);
-
-      // Set the selected company ID
-      setSelectedCompany(event.detail);
-      setSelectedSecondaryItem(event.detail);
-
-      // Update URL to reflect the selected company
-      navigate(`/a/${event.detail}`);
+      // Check if the detail is an object with id and name properties (new format)
+      if (typeof event.detail === 'object' && event.detail.id) {
+        console.log(`Dashboard - Setting selected company ID: ${event.detail.id}, Name: ${event.detail.name}`);
+        
+        // Set the selected company name (for display in header)
+        setSelectedCompany(event.detail.name);
+        setSelectedSecondaryItem(event.detail.id);
+        
+        // Update URL to reflect the selected company
+        navigate(`/a/${event.detail.id}`);
+      } else {
+        // Handle legacy format (just ID)
+        console.log(`Dashboard - Setting selected company ID (legacy format): ${event.detail}`);
+        
+        // Set the selected company ID
+        setSelectedCompany(event.detail);
+        setSelectedSecondaryItem(event.detail);
+        
+        // Update URL to reflect the selected company
+        navigate(`/a/${event.detail}`);
+      }
     }
   }, [navigate, setSelectedCompany, setSelectedMenu, setSelectedSecondaryItem]);
 
@@ -2670,6 +2683,27 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       fetchContacts(1, true);
     }
   }, [fetchContacts]);
+  
+  // Handle company search from MeetingDetail
+  const handleSetCompanySearch = useCallback((event: CustomEvent) => {
+    console.log('Dashboard - Company search event received:', event.detail);
+    
+    // Extract the search term from the event detail
+    const { searchTerm } = event.detail;
+    
+    if (searchTerm) {
+      // Set the company search value
+      setCompaniesSearchValue(searchTerm);
+      
+      // Set the menu to companies
+      setSelectedMenu("companies");
+      
+      // Trigger search with the new value
+      setCompaniesIsSearching(true);
+      setCompaniesPage(1);
+      fetchCompanies(1, true);
+    }
+  }, [fetchCompanies]);
 
   // Track dashboard view and set up event listeners
   useEffect(() => {
@@ -2708,6 +2742,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     window.addEventListener('selectContact', handleSelectContact as EventListener);
     window.addEventListener('navigateToCompany', handleSelectCompany as EventListener);
     window.addEventListener('setContactSearch', handleSetContactSearch as EventListener);
+    window.addEventListener('setCompanySearch', handleSetCompanySearch as EventListener);
 
     return () => {
       // Clean up event listeners
@@ -2715,6 +2750,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       window.removeEventListener('selectContact', handleSelectContact as EventListener);
       window.removeEventListener('navigateToCompany', handleSelectCompany as EventListener);
       window.removeEventListener('setContactSearch', handleSetContactSearch as EventListener);
+      window.removeEventListener('setCompanySearch', handleSetCompanySearch as EventListener);
     };
   }, [
     initialMenu,
@@ -2724,6 +2760,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     handleSelectContact,
     handleSelectCompany,
     handleSetContactSearch,
+    handleSetCompanySearch,
     setSelectedSecondaryItem,
     setSelectedAction,
     setSelectedMenu
