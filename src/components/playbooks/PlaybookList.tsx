@@ -181,10 +181,6 @@ export function PlaybookList({
                           timestamp: new Date().toISOString()
                         });
                         handleDeleteClick(playbook?.id || "");
-                        toast({
-                          description: `Playbook "${playbook.name}" has been deleted`,
-                          variant: "destructive",
-                        });
                       }}
                       className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
                     >
