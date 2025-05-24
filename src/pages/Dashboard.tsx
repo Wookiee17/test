@@ -112,6 +112,7 @@ import EditUserForm from "@/components/userManagement/EditUserForm";
 import CustomerList from "@/components/customer/CustomerList";
 import CustomerDetailView from "@/components/customer/CustomerDetailView";
 import CustomerView from "@/components/customer/CustomerView";
+import CustomerEmptyState from "@/components/customer/CustomerEmptyState";
 import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
 import IntegrationList from "@/components/integrations/IntegrationList";
 import ApiToken from "@/components/integrations/ApiToken";
@@ -4451,6 +4452,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 onEdit={handleEditCustomer}
                 onClose={() => setSelectedSecondaryItem(null)}
               />
+            )}
+            {(!selectedCustomer || !selectedSecondaryItem) && (
+              <CustomerEmptyState />
             )}
           </>
         ) : selectedMenu === "knowledge-base-groups" ? (
