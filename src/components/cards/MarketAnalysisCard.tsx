@@ -48,7 +48,21 @@ const MarketAnalysisContent = ({ data, truncate = false }: { data: MarketAnalysi
     {data?.citations && data?.citations?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Citations</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data?.citations?.join(", ")}</p>
+        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+          {data?.citations?.map((citation, index) => (
+            <React.Fragment key={index}>
+              {index > 0 && ", "}
+              <a 
+                href={citation.startsWith('http') ? citation : `https://${citation}`} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-teams-link hover:text-teams-link-hover hover:underline"
+              >
+                {citation}
+              </a>
+            </React.Fragment>
+          ))}
+        </p>
       </div>
     )}
   </div>
