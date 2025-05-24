@@ -9,6 +9,7 @@ interface RecentOrgChangesCardProps {
 }
 
 const OrgChangesList = ({ changes, truncate = false }: { changes: RecentOrgChange[], truncate?: boolean }) => (
+  
   <div className="space-y-4">
     {changes.map((change, index) => (
       <div key={index} className="border-b pb-4 last:border-b-0">

@@ -51,7 +51,11 @@ export default function AchievementsCard({ data }: AchievementsCardProps) {
     return () => window.removeEventListener('resize', checkHeight);
   }, [data]);
 
-  if (!data.length) return null;
+  if (!data.length || data.length === 0) return null;
+
+  if(data[0].awards_name === "" && data[0].award_url === "" && data[0].award_description === "")  
+    return null;
+
 
   return (
     <div className="bg-teams p-4 rounded-lg shadow-md mb-4 border border-teams-border text-teams-foreground">
