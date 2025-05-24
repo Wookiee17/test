@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
@@ -58,7 +59,7 @@ const AppHeader = () => {
   }, [showProfileMenu]);
   
   return (
-    <header className="h-12 bg-teams-header border-b border-teams-divider flex items-center px-4 z-10">
+    <header className="h-12 bg-teams-header border-b border-teams-divider flex items-center px-4 z-50">
       <div className="flex items-center gap-2">
         <ChevronLeft 
           onClick={handleGoBack} 
@@ -112,10 +113,10 @@ const AppHeader = () => {
           >
             <span>{localStorage.getItem('email')?.[0]?.toUpperCase() || 'U'}</span>
           </div>
-          {showProfileMenu && (
+          {showProfileMenu && createPortal(
             <div 
               ref={profileMenuRef}
-              className="absolute right-0 mt-2 w-64 bg-teams-header rounded-md shadow-lg py-1 border border-teams-divider z-[100]"
+              className="fixed right-4 top-12 w-64 bg-teams-header rounded-md shadow-lg py-1 border border-teams-divider z-[9999] overflow-visible"
             >
               <div className="px-4 py-2 border-b border-teams-divider">
                 <div className="text-sm font-medium">Account:</div>
@@ -130,7 +131,8 @@ const AppHeader = () => {
                 <LogOut className="w-4 h-4 mr-2" />
                 Logout
               </button>
-            </div>
+            </div>,
+            document.body
           )}
         </div>
       </div>
