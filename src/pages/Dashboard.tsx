@@ -1402,7 +1402,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      await fetchRoles();
+      
+      // Fetch updated roles
+      const updatedRoles = await fetchRoles();
+      
+      // Update the selected role with the latest data
+      const updatedRole = updatedRoles.find(role => role.id === roleData.id);
+      if (updatedRole) {
+        setSelectedRole(updatedRole);
+      }
+      
       setNotification({
         message: "Role updated successfully",
         type: "success",
@@ -4367,6 +4376,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
                 onSubmit={handleEditRole}
                 onClose={() => setSelectedSecondaryItem(null)}
+                isLoading={loadingRoleAction === "update"}
               />
             )}
           </>

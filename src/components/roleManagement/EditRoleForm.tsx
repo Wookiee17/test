@@ -168,15 +168,20 @@ export default function EditRoleForm({
                 <input
                   type="number"
                   value={formData.showSequence}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    // If the input is empty, set to 0 but don't display it (allows user to clear and type)
+                    const newValue = value === '' ? 0 : parseInt(value);
                     setFormData((prev) => ({
                       ...prev,
-                      showSequence: parseInt(e.target.value) || 0,
-                    }))
-                  }
+                      showSequence: newValue,
+                    }));
+                  }}
                   className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
                   required
                   disabled={isLoading}
+                  // Allow empty string for better UX
+                  min="0"
                 />
               </div>
 
