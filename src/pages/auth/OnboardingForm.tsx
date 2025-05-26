@@ -27,6 +27,18 @@ import {
 import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Separator } from "@/components/ui/separator";
+import { Check, ChevronsUpDown, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+// Define the interface for role data
+interface Role {
+  id: string;
+  title: string;
+  aka: string;
+}
 
 const onboardingSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -43,7 +55,7 @@ const onboardingSchema = z.object({
       },
       { message: "You can only add up to 20 key accounts" }
     ),
-  targetRoles: z.string().min(1, "Target roles are required"),
+  targetRoles: z.array(z.string()).min(1, "Please select at least one role"),
 });
 
 type OnboardingFormData = z.infer<typeof onboardingSchema>;
@@ -52,6 +64,8 @@ export function OnboardingForm() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [isLoadingRoles, setIsLoadingRoles] = useState(false);
   
   // Use useMemo to prevent userData from changing on every render
   const userData = useMemo(() => location.state?.userData || {}, [location.state?.userData]);
@@ -60,6 +74,45 @@ export function OnboardingForm() {
   useEffect(() => {
     trackOnboardingPage(Object.keys(userData).length > 0);
   }, [userData]);
+  
+  // Fetch available roles from API
+  useEffect(() => {
+    const fetchRoles = async () => {
+      setIsLoadingRoles(true);
+      try {
+        const token = localStorage.getItem("authToken");
+        if (!token) return;
+        
+        const response = await fetch('https://09459418.1pageplus.com/api/v1/F31FA7D5?x-client=saleslife', {
+          method: 'GET',
+          headers: {
+            'accept': 'application/json',
+            'authToken': token
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch roles');
+        }
+        
+        const data = await response.json();
+        if (data.success && data.data?.roles) {
+          setRoles(data.data.roles);
+        }
+      } catch (error) {
+        console.error('Error fetching roles:', error);
+        toast({
+          variant: "destructive",
+          title: "Failed to load roles",
+          description: "Please refresh the page or try again later.",
+        });
+      } finally {
+        setIsLoadingRoles(false);
+      }
+    };
+    
+    fetchRoles();
+  }, []);
 
   const form = useForm<OnboardingFormData>({
     resolver: zodResolver(onboardingSchema),
@@ -70,7 +123,7 @@ export function OnboardingForm() {
       xProfile: "",
       industry: "",
       keyAccounts: "",
-      targetRoles: "",
+      targetRoles: [],
     },
   });
 
@@ -102,11 +155,18 @@ export function OnboardingForm() {
       has_linkedin: !!data.linkedinProfile,
       has_x_profile: !!data.xProfile,
       num_key_accounts: data.keyAccounts.split(',').filter(account => account.trim() !== '').length,
+      num_target_roles: data.targetRoles.length,
       timestamp: new Date().toISOString()
     });
     
     try {
       const token = localStorage.getItem("authToken");
+      
+      // Get role titles from selected IDs
+      const selectedRoleTitles = data.targetRoles.map(roleId => {
+        const role = roles.find(r => r.id === roleId);
+        return role ? role.title : '';
+      }).filter(Boolean).join(', ');
       
       // Submit onboarding data to API
       const response = await fetch(`${API_BASE_URL}/C4B4C94F`, {
@@ -123,7 +183,7 @@ export function OnboardingForm() {
           XProfile: data.xProfile || "",
           Industry: data.industry,
           KeyAccounts: data.keyAccounts,
-          RolesToTalkTo: data.targetRoles
+          RolesToTalkTo: selectedRoleTitles
         }),
       });
 
@@ -139,6 +199,7 @@ export function OnboardingForm() {
           has_linkedin: !!data.linkedinProfile,
           has_x_profile: !!data.xProfile,
           num_key_accounts: data.keyAccounts.split(',').filter(account => account.trim() !== '').length,
+          num_target_roles: data.targetRoles.length,
           timestamp: new Date().toISOString()
         });
       }
@@ -185,7 +246,8 @@ export function OnboardingForm() {
         linkedin_profile: data.linkedinProfile,
         x_profile: data.xProfile || undefined,
         key_accounts_count: domains.length,
-        target_roles: data.targetRoles,
+        target_roles: selectedRoleTitles,
+        target_roles_count: data.targetRoles.length,
         onboarded_at: new Date().toISOString()
       });
 
@@ -204,6 +266,7 @@ export function OnboardingForm() {
       trackEvent("onboarding_failed", {
         error_message: error instanceof Error ? error.message : "Unknown error",
         industry: data.industry,
+        num_target_roles: data.targetRoles.length,
         timestamp: new Date().toISOString()
       });
       
@@ -398,20 +461,94 @@ export function OnboardingForm() {
                         control={form.control}
                         name="targetRoles"
                         render={({ field }) => (
-                          <FormItem>
+                          <FormItem className="flex flex-col">
                             <FormLabel className="text-sm font-medium">
                               Roles you would like to talk to *
                             </FormLabel>
                             <FormControl>
-                              <Textarea 
-                                {...field} 
-                                className="min-h-[80px] resize-none focus-visible:ring-primary/50" 
-                                placeholder="Add roles you're targeting"
-                                required
-                              />
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <div className="flex min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                                    <div className="flex flex-wrap gap-1 flex-1">
+                                      {field.value.length > 0 ? (
+                                        field.value.map((roleId) => {
+                                          const role = roles.find((r) => r.id === roleId);
+                                          return role ? (
+                                            <Badge key={role.id} variant="secondary" className="flex items-center gap-1 px-2 py-0.5">
+                                              {role.title}
+                                              <button
+                                                type="button"
+                                                className="ml-1 rounded-full outline-none focus:ring-2 focus:ring-primary/50"
+                                                onClick={(e) => {
+                                                  e.preventDefault();
+                                                  field.onChange(field.value.filter((id) => id !== role.id));
+                                                }}
+                                              >
+                                                <X className="h-3 w-3" />
+                                              </button>
+                                            </Badge>
+                                          ) : null;
+                                        })
+                                      ) : (
+                                        <span className="text-muted-foreground">Select roles...</span>
+                                      )}
+                                    </div>
+                                    <div className="flex self-center">
+                                      <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                                    </div>
+                                  </div>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-full p-0" align="start">
+                                  <Command className="w-full">
+                                    <CommandInput placeholder="Search roles..." className="h-9" />
+                                    <CommandList>
+                                      <CommandEmpty>No roles found.</CommandEmpty>
+                                      <CommandGroup>
+                                        {isLoadingRoles ? (
+                                          <div className="flex items-center justify-center p-4">
+                                            <svg className="animate-spin h-5 w-5 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                          </div>
+                                        ) : (
+                                          roles.map((role) => (
+                                            <CommandItem
+                                              key={role.id}
+                                              value={role.title}
+                                              onSelect={() => {
+                                                const isSelected = field.value.includes(role.id);
+                                                const newValue = isSelected
+                                                  ? field.value.filter((id) => id !== role.id)
+                                                  : [...field.value, role.id];
+                                                field.onChange(newValue);
+                                              }}
+                                            >
+                                              <div className="flex items-center gap-2 w-full">
+                                                <Check
+                                                  className={cn(
+                                                    "h-4 w-4",
+                                                    field.value.includes(role.id) ? "opacity-100" : "opacity-0"
+                                                  )}
+                                                />
+                                                <div className="flex flex-col">
+                                                  <span>{role.title}</span>
+                                                  {role.aka && role.aka !== role.title && (
+                                                    <span className="text-xs text-muted-foreground">Also known as: {role.aka}</span>
+                                                  )}
+                                                </div>
+                                              </div>
+                                            </CommandItem>
+                                          ))
+                                        )}
+                                      </CommandGroup>
+                                    </CommandList>
+                                  </Command>
+                                </PopoverContent>
+                              </Popover>
                             </FormControl>
                             <FormDescription className="text-xs">
-                              E.g. CTO, VP of Sales, Director of Marketing
+                              Select the roles you want to target in your sales outreach
                             </FormDescription>
                             <FormMessage />
                           </FormItem>
