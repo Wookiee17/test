@@ -2728,6 +2728,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Extract search term - handle both formats
     let searchTerm = '';
     let contactId = '';
+    let forceDataFetch = false;
     
     if (typeof event.detail === 'string') {
       // Format from KeyPersonnelCard
@@ -2738,6 +2739,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // If there's a contactId in the event, store it for later use
       if ('contactId' in event.detail) {
         contactId = event.detail.contactId;
+      }
+      // Check if we should force data fetch (coming from MeetingDetail)
+      if ('forceDataFetch' in event.detail) {
+        forceDataFetch = !!event.detail.forceDataFetch;
       }
     }
 
@@ -2817,7 +2822,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             // Set the selected contact and fetch its data
             setSelectedContact(matchingContact.firstName + " " + matchingContact.lastName);
             setSelectedContactId(matchingContact.id);
-            fetchContactData(matchingContact);
+            
+            // Always fetch contact data if forceDataFetch is true
+            // This ensures data is refreshed when coming from MeetingDetail
+            if (forceDataFetch) {
+              console.log(`Force fetching contact data for: ${matchingContact.id} with refresh=true`);
+              // Pass true as the second parameter to force a refresh
+              fetchContactData(matchingContact, true);
+            } else {
+              // Only fetch if we don't already have the data
+              console.log(`Regular fetch for contact data: ${matchingContact.id}`);
+              fetchContactData(matchingContact, false);
+            }
+            
             // Update URL to reflect the selected contact
             navigate(`/c/${matchingContact.id}`);
           }
@@ -2918,8 +2935,66 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Handle search input changes with debounce
   const searchTimeoutRef = useRef<number | null>(null);
 
-  // Listen for selectContact custom event from MeetingDetail component
+  // Listen for selectContact and refreshContact custom events from MeetingDetail component
   useEffect(() => {
+    // Handle refreshContact event - this is a new event specifically for forcing data refresh
+    const handleRefreshContact = (event: CustomEvent) => {
+      const { contactId, contactName, contactEmail, forceRefresh } = event.detail;
+      console.log(`Dashboard - Received refreshContact event: ${contactName} (${contactId}), Email: ${contactEmail}, ForceRefresh: ${forceRefresh}`);
+      
+      // Set the selected menu to contacts first
+      setSelectedMenu("contacts");
+      
+      // Keep the contact details panel collapsed by default
+      setShowContactDetailsPanel(false);
+      
+      // First, find the contact in the existing contacts list
+      const existingContact = contacts.find(c => c.id === contactId);
+      
+      if (existingContact) {
+        console.log(`Dashboard - Found existing contact for refresh: ${existingContact.firstName} ${existingContact.lastName}`);
+        
+        // Set the selected contact and contact ID
+        setSelectedContact(existingContact.firstName + " " + existingContact.lastName);
+        setSelectedContactId(existingContact.id);
+        
+        // IMPORTANT: Force refresh the contact data by passing true as the second parameter
+        console.log(`Dashboard - Force refreshing contact data for: ${existingContact.id}`);
+        fetchContactData(existingContact, true);
+        
+        // Update URL to reflect the selected contact
+        navigate(`/c/${existingContact.id}`);
+      } else {
+        // If the contact is not in the existing list, fetch it by ID with force refresh
+        console.log(`Dashboard - Contact not found in list, fetching by ID with force refresh: ${contactId}`);
+        
+        // Set the selected contact and contact ID
+        setSelectedContact(contactName);
+        setSelectedContactId(contactId);
+        
+        // Fetch the contact by ID and force refresh the data
+        fetchContactById(contactId, contactEmail, contactName)
+          .then(() => {
+            // After fetchContactById completes, check if we have a contact in the contacts array
+            const fetchedContact = contacts.find(c => c.id === contactId);
+            
+            if (fetchedContact) {
+              console.log(`Dashboard - Contact fetched successfully for refresh: ${fetchedContact.firstName} ${fetchedContact.lastName}`);
+              
+              // IMPORTANT: Force refresh the contact data
+              fetchContactData(fetchedContact, true);
+              
+              // Update URL to reflect the selected contact
+              navigate(`/c/${fetchedContact.id}`);
+            }
+          })
+          .catch(error => {
+            console.error("Error fetching contact by ID for refresh:", error);
+          });
+      }
+    };
+    
+    // Original handleSelectContact function
     const handleSelectContact = (event: CustomEvent) => {
       const { contactId, contactName, contactEmail } = event.detail;
       console.log(`Dashboard - Received selectContact event: ${contactName} (${contactId}), Email: ${contactEmail}`);
@@ -3040,14 +3115,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
     };
     
-    // Add event listener for selectContact custom event
+    // Add event listeners for both custom events
     window.addEventListener('selectContact', handleSelectContact as EventListener);
+    window.addEventListener('refreshContact', handleRefreshContact as EventListener);
     
-    // Clean up the event listener when the component unmounts
+    // Clean up the event listeners when the component unmounts
     return () => {
       window.removeEventListener('selectContact', handleSelectContact as EventListener);
+      window.removeEventListener('refreshContact', handleRefreshContact as EventListener);
     };
-  }, [fetchContactById, fetchContactData, contacts, setSelectedContact, setSelectedContactId, setSelectedMenu, 
+  }, [fetchContactById, fetchContactData, contacts, setSelectedContact, setSelectedContactId, setSelectedMenu, navigate, 
       setShowContactDetailsPanel, setContactsSearchValue, setContactsIsSearching, setContactsPage, 
       setContactsIsLoading, contactsPageSize, setContacts, setContactsHasMore]);
 
