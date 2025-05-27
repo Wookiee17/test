@@ -2652,6 +2652,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Set the menu to contacts
     setSelectedMenu("contacts");
+    
+    // Ensure the contact details panel remains collapsed by default
+    // The user can open it manually from the ContactHeader
+    setShowContactDetailsPanel(false);
 
     // Set the selected contact
     if (event.detail && event.detail.id) {
@@ -2723,6 +2727,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Extract search term - handle both formats
     let searchTerm = '';
+    let contactId = '';
     
     if (typeof event.detail === 'string') {
       // Format from KeyPersonnelCard
@@ -2730,22 +2735,101 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (event.detail && typeof event.detail === 'object' && 'searchTerm' in event.detail) {
       // Format from MeetingDetail
       searchTerm = event.detail.searchTerm;
+      // If there's a contactId in the event, store it for later use
+      if ('contactId' in event.detail) {
+        contactId = event.detail.contactId;
+      }
     }
 
     // Set the search value if we have a valid search term
     if (searchTerm) {
       console.log('Setting contact search value to:', searchTerm);
-      setContactsSearchValue(searchTerm);
-
-      // Set the menu to contacts
+      
+      // Set the menu to contacts first
       setSelectedMenu("contacts");
-
-      // Trigger search with the new value
+      
+      // Ensure the contact details panel remains collapsed by default
+      // The user can open it manually from the ContactHeader
+      setShowContactDetailsPanel(false);
+      
+      // IMPORTANT: We need to make sure the search is properly triggered
+      // First, set the search value and trigger search state
+      setContactsSearchValue(searchTerm);
       setContactsIsSearching(true);
       setContactsPage(1);
-      fetchContacts(1, true);
+      
+      // Force the search to be active by directly setting the state
+      // This ensures the correct API endpoint is used
+      const token = localStorage.getItem("authToken");
+      const searchUrl = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(searchTerm)}&page=1&pageSize=${contactsPageSize}`;
+      
+      console.log(`Dashboard - Directly fetching contacts with search: ${searchUrl}`);
+      
+      // Immediately perform the search API call
+      fetch(searchUrl, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      })
+      .then(response => {
+        if (!response.ok) {
+          console.error(`Dashboard - Error fetching contacts with search: ${response.status}`);
+          return null;
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (!data) return;
+        
+        console.log(`Dashboard - Search results received:`, data);
+        
+        // Process search results
+        let contactsArray: Contact[] = [];
+        
+        // Handle different response formats
+        if (Array.isArray(data)) {
+          contactsArray = data;
+        } else if (data.contacts && Array.isArray(data.contacts)) {
+          contactsArray = data.contacts;
+        }
+        
+        console.log(`Dashboard - Processed ${contactsArray.length} contacts from search`);
+        
+        // Update contacts list with search results
+        setContacts(contactsArray);
+        setContactsHasMore(contactsArray.length === contactsPageSize);
+        setContactsIsLoading(false);
+        
+        // If we have a contactId, directly fetch and show that contact
+        if (contactId) {
+          console.log(`We have a contactId (${contactId}), fetching directly`);
+          fetchContactById(contactId, searchTerm);
+        } else if (searchTerm.includes('@')) {
+          // Try to find a matching contact by email
+          const matchingContact = contactsArray.find(c => 
+            c.email && c.email.toLowerCase() === searchTerm.toLowerCase()
+          );
+          
+          if (matchingContact) {
+            console.log(`Found matching contact by email: ${matchingContact.firstName} ${matchingContact.lastName}`);
+            // Set the selected contact and fetch its data
+            setSelectedContact(matchingContact.firstName + " " + matchingContact.lastName);
+            setSelectedContactId(matchingContact.id);
+            fetchContactData(matchingContact);
+            // Update URL to reflect the selected contact
+            navigate(`/c/${matchingContact.id}`);
+          }
+        }
+      })
+      .catch(error => {
+        console.error('Dashboard - Error in direct contact search:', error);
+        setContactsIsLoading(false);
+      });
     }
-  }, [fetchContacts, setContactsSearchValue, setSelectedMenu, setContactsIsSearching, setContactsPage]);
+  }, [API_BASE_URL, contactsPageSize, fetchContactById, fetchContactData, navigate, setContacts, setContactsHasMore, setContactsIsLoading, setContactsIsSearching, setContactsPage, setContactsSearchValue, setSelectedContact, setSelectedContactId, setSelectedMenu, setShowContactDetailsPanel]);
+
   
   // This function is used by the event listener below
   
@@ -2843,8 +2927,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Set the selected menu to contacts first
       setSelectedMenu("contacts");
       
-      // Show the contact details panel
-      setShowContactDetailsPanel(true);
+      // Keep the contact details panel collapsed by default
+      // The user can open it manually from the ContactHeader
+      setShowContactDetailsPanel(false);
       
       // First, find the contact in the existing contacts list
       const existingContact = contacts.find(c => c.id === contactId);
