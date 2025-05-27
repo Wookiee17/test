@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
-import { ChevronLeft, Pencil, Loader2, Save, Users, X, Plus, Tag as TagIcon, Upload, FileText, Download } from "lucide-react";
+import { ChevronLeft, Pencil, Loader2, Save, Users, X, Plus, Tag as TagIcon, Upload, FileText, Download, Check, ChevronsUpDown } from "lucide-react";
 import { trackEvent } from "@/utils/analytics";
 import { cn, API_ENDPOINTS, GoLang_API_BASE_URL, API_BASE_URL } from "@/lib/utils";
 import { SuccessModel, Tag } from "./SuccessList";
@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { useDropzone } from "react-dropzone";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
 
 // Utility function to format date to show only the date part (YYYY-MM-DD)
 const formatDateOnly = (dateString: string | undefined): string => {
@@ -105,13 +108,11 @@ export function SuccessDetailView({
   const [industries, setIndustries] = useState<Industry[]>([]);
   const [industrySearch, setIndustrySearch] = useState('');
   const [filteredIndustries, setFilteredIndustries] = useState<Industry[]>([]);
-  const [showIndustryDropdown, setShowIndustryDropdown] = useState(false);
   
   // Projects state
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectSearch, setProjectSearch] = useState('');
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
-  const [showProjectDropdown, setShowProjectDropdown] = useState(false);
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [tagTypes, setTagTypes] = useState<TagType[]>([]);
@@ -340,7 +341,6 @@ export function SuccessDetailView({
   const handleSelectProject = (project: Project) => {
     setSelectedProject(project);
     setProjectSearch(project.project);
-    setShowProjectDropdown(false);
     
     // Add project as a tag with the specific tagTypeId
     addProjectAsTag(project);
@@ -427,7 +427,6 @@ export function SuccessDetailView({
   const handleSelectIndustry = (industry: Industry) => {
     handleInputChange('IndustryId', industry.title);
     setIndustrySearch(industry.title);
-    setShowIndustryDropdown(false);
   };
 
   // Handle adding a custom industry
@@ -444,7 +443,6 @@ export function SuccessDetailView({
       
       // Select this industry
       handleInputChange('IndustryId', customIndustry.title);
-      setShowIndustryDropdown(false);
       
       // Track custom industry added
       trackEvent('custom_industry_added', {
@@ -927,68 +925,82 @@ export function SuccessDetailView({
               </div>
               <div>
                 <label className="block text-sm text-muted-foreground mb-1">Industry</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    className="w-full p-2 rounded-md border border-teams-divider bg-teams-secondary"
-                    placeholder="Search for an industry or add new"
-                    value={industrySearch}
-                    onChange={(e) => handleIndustrySearch(e.target.value)}
-                    onFocus={() => setShowIndustryDropdown(true)}
-                    onBlur={() => setTimeout(() => setShowIndustryDropdown(false), 200)}
-                    disabled={isLoadingIndustries || isLoading}
-                  />
-                  {isLoadingIndustries && (
-                    <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-                      <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <div className="flex min-h-10 w-full rounded-md border border-teams-divider bg-teams-secondary px-3 py-2 text-sm cursor-pointer">
+                      <div className="flex-1 flex items-center">
+                        {editedSuccess.IndustryId ? (
+                          <span>{editedSuccess.IndustryId}</span>
+                        ) : (
+                          <span className="text-muted-foreground">Search for an industry or add new</span>
+                        )}
+                      </div>
+                      <div className="flex self-center">
+                        {isLoadingIndustries ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                        ) : (
+                          <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                        )}
+                      </div>
                     </div>
-                  )}
-                  
-                  {/* Industry dropdown */}
-                  {showIndustryDropdown && (
-                    <div className="absolute z-10 mt-1 w-full bg-teams rounded-md shadow-lg max-h-60 overflow-y-auto border border-teams-divider">
-                      {filteredIndustries.length > 0 ? (
-                        <>
-                          {filteredIndustries.map((industry) => (
-                            <div
-                              key={industry.code}
-                              className="p-2 hover:bg-teams-hover cursor-pointer teams-transition"
-                              onClick={() => handleSelectIndustry(industry)}
-                            >
-                              {industry.title}
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command className="w-full">
+                      <CommandInput 
+                        placeholder="Search industries..." 
+                        className="h-9"
+                        value={industrySearch}
+                        onValueChange={handleIndustrySearch}
+                      />
+                      <CommandList>
+                        <CommandEmpty>
+                          {isLoadingIndustries ? (
+                            <div className="flex items-center justify-center p-4">
+                              <Loader2 className="h-5 w-5 animate-spin text-primary" />
                             </div>
+                          ) : (
+                            <div className="py-2 px-4 text-sm text-muted-foreground">
+                              No matching industries found
+                            </div>
+                          )}
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {filteredIndustries.map((industry) => (
+                            <CommandItem
+                              key={industry.code}
+                              value={industry.title}
+                              onSelect={() => handleSelectIndustry(industry)}
+                              className="cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2 w-full">
+                                <Check
+                                  className={cn(
+                                    "h-4 w-4",
+                                    editedSuccess.IndustryId === industry.title ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                <span>{industry.title}</span>
+                              </div>
+                            </CommandItem>
                           ))}
-                        </>
-                      ) : (
-                        <div className="p-2 text-sm text-muted-foreground">
-                          No matching industries found
-                        </div>
-                      )}
-                      
-                      {/* Add custom industry option */}
-                      {industrySearch.trim() && (
-                        <div 
-                          className="p-2 border-t border-teams-divider hover:bg-teams-hover cursor-pointer teams-transition flex items-center gap-1"
-                          onClick={handleAddCustomIndustry}
-                        >
-                          <Plus className="w-4 h-4 text-primary" />
-                          <span>Add "{industrySearch}" as new industry</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-                {isLoadingIndustries && (
-                  <div className="flex items-center mt-1">
-                    <span className="text-xs text-muted-foreground">Loading industries...</span>
-                  </div>
-                )}
-                {editedSuccess.IndustryId && (
-                  <div className="mt-2">
-                    <span className="text-xs text-muted-foreground">Selected: </span>
-                    <span className="text-xs font-medium">{editedSuccess.IndustryId}</span>
-                  </div>
-                )}
+                          
+                          {/* Add custom industry option */}
+                          {industrySearch.trim() && (
+                            <CommandItem
+                              onSelect={handleAddCustomIndustry}
+                              className="cursor-pointer border-t border-teams-divider"
+                            >
+                              <div className="flex items-center gap-2 w-full">
+                                <Plus className="h-4 w-4 text-primary" />
+                                <span>Add "{industrySearch}" as new industry</span>
+                              </div>
+                            </CommandItem>
+                          )}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
             
@@ -996,57 +1008,69 @@ export function SuccessDetailView({
             <div className="mt-4">
               <div>
                 <label className="block text-sm text-muted-foreground mb-1">Project</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    className="w-full p-2 rounded-md border border-teams-divider bg-teams-secondary"
-                    placeholder="Search for a project"
-                    value={projectSearch}
-                    onChange={(e) => handleProjectSearch(e.target.value)}
-                    onFocus={() => setShowProjectDropdown(true)}
-                    onBlur={() => setTimeout(() => setShowProjectDropdown(false), 200)}
-                    disabled={isLoadingProjects || isLoading}
-                  />
-                  {isLoadingProjects && (
-                    <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-                      <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <div className="flex min-h-10 w-full rounded-md border border-teams-divider bg-teams-secondary px-3 py-2 text-sm cursor-pointer">
+                      <div className="flex-1 flex items-center">
+                        {projectSearch ? (
+                          <span>{projectSearch}</span>
+                        ) : (
+                          <span className="text-muted-foreground">Search for a project</span>
+                        )}
+                      </div>
+                      <div className="flex self-center">
+                        {isLoadingProjects ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                        ) : (
+                          <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                        )}
+                      </div>
                     </div>
-                  )}
-                  
-                  {/* Project dropdown */}
-                  {showProjectDropdown && (
-                    <div className="absolute z-10 mt-1 w-full bg-teams rounded-md shadow-lg max-h-60 overflow-y-auto border border-teams-divider">
-                      {filteredProjects.length > 0 ? (
-                        <>
-                          {filteredProjects.map((project) => (
-                            <div
-                              key={project.id}
-                              className="p-2 hover:bg-teams-hover cursor-pointer teams-transition"
-                              onClick={() => handleSelectProject(project)}
-                            >
-                              {project.project}
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command className="w-full">
+                      <CommandInput 
+                        placeholder="Search projects..." 
+                        className="h-9"
+                        value={projectSearch}
+                        onValueChange={handleProjectSearch}
+                      />
+                      <CommandList>
+                        <CommandEmpty>
+                          {isLoadingProjects ? (
+                            <div className="flex items-center justify-center p-4">
+                              <Loader2 className="h-5 w-5 animate-spin text-primary" />
                             </div>
+                          ) : (
+                            <div className="py-2 px-4 text-sm text-muted-foreground">
+                              No matching projects found
+                            </div>
+                          )}
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {filteredProjects.map((project) => (
+                            <CommandItem
+                              key={project.id}
+                              value={project.project}
+                              onSelect={() => handleSelectProject(project)}
+                              className="cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2 w-full">
+                                <Check
+                                  className={cn(
+                                    "h-4 w-4",
+                                    projectSearch === project.project ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                <span>{project.project}</span>
+                              </div>
+                            </CommandItem>
                           ))}
-                        </>
-                      ) : (
-                        <div className="p-2 text-sm text-muted-foreground">
-                          No matching projects found
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-                {isLoadingProjects && (
-                  <div className="flex items-center mt-1">
-                    <span className="text-xs text-muted-foreground">Loading projects...</span>
-                  </div>
-                )}
-                {projectSearch && (
-                  <div className="mt-2">
-                    <span className="text-xs text-muted-foreground">Selected: </span>
-                    <span className="text-xs font-medium">{projectSearch}</span>
-                  </div>
-                )}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
           </div>
