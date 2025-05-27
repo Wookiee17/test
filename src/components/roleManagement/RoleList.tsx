@@ -123,12 +123,12 @@ export default function RoleList({
       <div className="p-4 flex justify-between items-center">
         <h2 className="text-xl font-semibold">Roles</h2>
         <div className="flex gap-2">
-          <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
+          {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
-          </button>
-          <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
+          </button> */}
+          {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <Filter className="w-5 h-5 text-muted-foreground" />
-          </button>
+          </button> */}
           <button 
             onClick={() => setShowAddForm(true)}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
