@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Search, X, AudioLines, Loader2, GripHorizontal } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -63,6 +63,20 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
   // Get soundbites from WebSocket via context
   const { wsSoundbites } = useSoundbitesContext();
   
+  // Helper function to remove duplicates based on phrase content (case insensitive)
+  const getDistinctSoundBites = (soundBites: SoundBite[]): SoundBite[] => {
+    const uniquePhrases = new Map<string, SoundBite>();
+    
+    soundBites.forEach(soundBite => {
+      const lowerPhrase = soundBite.phrase.toLowerCase();
+      if (!uniquePhrases.has(lowerPhrase)) {
+        uniquePhrases.set(lowerPhrase, soundBite);
+      }
+    });
+    
+    return Array.from(uniquePhrases.values());
+  };
+  
   // Process company sound bites and map them with the full list
   const processCompanySoundBites = useCallback((companySoundBiteData: CompanySoundBite[]) => {
     if (!soundBites.length || !companySoundBiteData.length) {
@@ -73,8 +87,8 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
     console.log('Processing company sound bites:', companySoundBiteData);
     console.log('Available sound bites to match with:', soundBites);
     
-    const active: SoundBite[] = [];
-    const inactive: SoundBite[] = [];
+    const activeTemp: SoundBite[] = [];
+    const inactiveTemp: SoundBite[] = [];
     
     // Map company sound bites to the full list
     companySoundBiteData.forEach(companySoundBite => {
@@ -85,18 +99,22 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
         console.log('Found matching sound bite:', matchingSoundBite);
         if (companySoundBite.isActive) {
           console.log('Adding to active sound bites');
-          active.push(matchingSoundBite);
+          activeTemp.push(matchingSoundBite);
         } else {
           console.log('Adding to inactive sound bites');
-          inactive.push(matchingSoundBite);
+          inactiveTemp.push(matchingSoundBite);
         }
       } else {
         console.log('No matching sound bite found for ID:', companySoundBite.soundBiteId);
       }
     });
     
-    console.log('Final active sound bites:', active);
-    console.log('Final inactive sound bites:', inactive);
+    // Get distinct sound bites
+    const active = getDistinctSoundBites(activeTemp);
+    const inactive = getDistinctSoundBites(inactiveTemp);
+    
+    console.log('Final active sound bites (distinct):', active);
+    console.log('Final inactive sound bites (distinct):', inactive);
     
     setActiveSoundBites(active);
     setInactiveSoundBites(inactive);
@@ -301,8 +319,13 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
   const handleAddPhrase = useCallback((phrase: SoundBite) => {
     console.log('Adding phrase to selected phrases:', phrase);
     
-    // Simply add to selectedPhrases if not already there
-    if (!selectedPhrases.some(p => p.id === phrase.id)) {
+    // Check if phrase already exists by content (case insensitive)
+    const phraseExists = selectedPhrases.some(p => 
+      p.id === phrase.id || p.phrase.toLowerCase() === phrase.phrase.toLowerCase()
+    );
+    
+    // Only add if not already there
+    if (!phraseExists) {
       const newSelectedPhrases = [...selectedPhrases, phrase];
       setSelectedPhrases(newSelectedPhrases);
       
@@ -456,11 +479,17 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
     };
   };
 
-  // Filter phrases based on search input
-  const filteredPhrases = allPhrases.filter(phrase => 
-    phrase.phrase.toLowerCase().includes(searchValue.toLowerCase()) &&
-    !selectedPhrases.some(p => p.id === phrase.id)
-  );
+  // Filter phrases based on search input - ensure distinct values
+  const filteredPhrases = useMemo(() => {
+    // First filter by search term and exclude already selected phrases
+    const filtered = allPhrases.filter(phrase => 
+      phrase.phrase.toLowerCase().includes(searchValue.toLowerCase()) &&
+      !selectedPhrases.some(p => p.id === phrase.id)
+    );
+    
+    // Then ensure distinct values by phrase content (case insensitive)
+    return getDistinctSoundBites(filtered);
+  }, [allPhrases, searchValue, selectedPhrases]);
   
   // This ensures we have all phrases from API for search, but display WebSocket phrases in the top section
 
@@ -523,15 +552,16 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
             <>
               {/* Show inactive company sound bites */}
               {inactiveSoundBites.length > 0 ? (
+                // Using getDistinctSoundBites to ensure only distinct values are shown
                 inactiveSoundBites.map(soundbite => {
                   // Check if this phrase is already in selectedPhrases
                   const isAlreadySelected = selectedPhrases.some(p => 
-                    p.id === soundbite.id
+                    p.id === soundbite.id || p.phrase.toLowerCase() === soundbite.phrase.toLowerCase()
                   );
                   
                   return (
                     <div 
-                      key={soundbite.id}
+                      key={`inactive-${soundbite.id}`}
                       draggable
                       onDragStart={(e) => {
                         e.dataTransfer.setData('text/plain', JSON.stringify({
@@ -562,7 +592,10 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
               
               {/* Show websocket soundbites that don't already exist in inactive or active sound bites */}
               {wsSoundbites.length > 0 ? (
-                wsSoundbites
+                // First filter out duplicates within the wsSoundbites array itself
+                Array.from(new Map(wsSoundbites.map(item => 
+                  [item.phrase.toLowerCase(), item]
+                )).values())
                   .filter(wsSoundbite => {
                     // Filter out websocket soundbites that already exist in inactive or active sound bites
                     const existsInInactive = inactiveSoundBites.some(sb => 
@@ -581,9 +614,12 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
                       p.phrase.toLowerCase() === soundbite.phrase.toLowerCase()
                     );
                     
+                    // Create a unique key by combining id with a prefix to avoid collisions
+                    const uniqueKey = `ws-soundbite-${soundbite.id}`;
+                    
                     return (
                       <div 
-                        key={soundbite.id}
+                        key={uniqueKey}
                         draggable
                         onDragStart={(e) => {
                           e.dataTransfer.setData('text/plain', JSON.stringify({
@@ -677,7 +713,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
             {/* Display active sound bites from company sound bites */}
             {activeSoundBites.map(phrase => (
               <div 
-                key={phrase.id}
+                key={`active-${phrase.id}`}
                 className="flex items-center gap-1 px-2 py-1 rounded-md text-xs"
                 style={{
                   backgroundColor: getPhraseColor(phrase.phrase).bg,
@@ -702,7 +738,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
               .filter(phrase => !activeSoundBites.some(active => active.id === phrase.id))
               .map(phrase => (
                 <div 
-                  key={phrase.id}
+                  key={`selected-${phrase.id}`}
                   className="flex items-center gap-1 px-2 py-1 rounded-md text-xs"
                   style={{
                     backgroundColor: getPhraseColor(phrase.phrase).bg,
@@ -744,7 +780,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
               ) : filteredPhrases.length > 0 ? (
                 filteredPhrases.map(phrase => (
                   <div
-                    key={phrase.id}
+                    key={`filtered-${phrase.id}`}
                     className="p-2 hover:bg-[#3d3d3d] cursor-pointer text-sm text-white"
                     onClick={() => {
                       handleAddPhrase(phrase);
@@ -787,17 +823,19 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
             
             if (activeSoundBites.length > 0) {
               // Filter active sound bites to only show those with context
-              soundBitesToDisplay = activeSoundBites.filter(sb => sb.context && sb.context.trim() !== '');
-              console.log('Displaying active sound bites with context:', soundBitesToDisplay.length);
+              // Ensure distinct values by using the helper function
+              const withContext = activeSoundBites.filter(sb => sb.context && sb.context.trim() !== '');
+              soundBitesToDisplay = getDistinctSoundBites(withContext);
+              console.log('Displaying distinct active sound bites with context:', soundBitesToDisplay.length);
             } else {
-              // If no active sound bites, show any 3 sound bites
-              soundBitesToDisplay = soundBites.slice(0, 3);
-              console.log('Displaying default 3 sound bites');
+              // If no active sound bites, show any 3 sound bites (distinct)
+              soundBitesToDisplay = getDistinctSoundBites(soundBites).slice(0, 3);
+              console.log('Displaying default 3 distinct sound bites');
             }
             
             return soundBitesToDisplay.map((soundBite) => (
               <div
-                key={soundBite.id}
+                key={`display-${soundBite.id}`}
                 className="p-3 rounded-md bg-muted hover:bg-muted/80 transition-colors cursor-pointer"
                 onClick={() => {
                   setSelectedSoundBite(soundBite);

@@ -196,6 +196,70 @@ const decodeHtml = (html: string): string => {
   return decoded;
 };
 
+// Helper function to extract agenda items from meeting description
+const extractAgendaItems = (description: string): string[] => {
+  // Common patterns for agenda items in meeting descriptions
+  const agendaPatterns = [
+    /agenda:?\s*([\s\S]*?)(?:\n\n|$)/i,  // Matches "Agenda:" followed by content
+    /agenda\s*items:?\s*([\s\S]*?)(?:\n\n|$)/i,  // Matches "Agenda items:" 
+    /topics:?\s*([\s\S]*?)(?:\n\n|$)/i,  // Matches "Topics:" 
+  ];
+  
+  // Try to find agenda section using patterns
+  for (const pattern of agendaPatterns) {
+    const match = description.match(pattern);
+    if (match && match[1]) {
+      // Split by common list item markers
+      return match[1]
+        .split(/\n\s*[-•*]|\n\s*\d+\.\s+|\n\s*\[\s*\]\s*/)
+        .map(item => item.trim())
+        .filter(item => item.length > 0);
+    }
+  }
+  
+  // Fallback: look for numbered or bulleted lists in the entire description
+  const listItemRegex = /\n\s*[-•*]\s+([^\n]+)|\n\s*\d+\.\s+([^\n]+)/g;
+  const items: string[] = [];
+  let match;
+  
+  while ((match = listItemRegex.exec(description)) !== null) {
+    const item = match[1] || match[2];
+    if (item && item.trim().length > 0) {
+      items.push(item.trim());
+    }
+  }
+  
+  return items;
+};
+
+// Helper function to make URLs in text clickable
+const makeLinksClickable = (text: string): JSX.Element[] => {
+  if (!text) return [<span key="empty"></span>];
+  
+  // Regular expression to match URLs
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  const parts = text.split(urlRegex);
+  
+  return parts.map((part, index) => {
+    // Check if this part is a URL
+    if (part.match(urlRegex)) {
+      return (
+        <a 
+          key={index}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-teams-icon-DEFAULT hover:underline"
+        >
+          {part}
+        </a>
+      );
+    }
+    // Regular text
+    return <span key={index}>{part}</span>;
+  });
+};
+
 // Function to generate a consistent color based on name
 const getAvatarColor = (name: string): string => {
   const colors = [
@@ -1358,6 +1422,19 @@ export function MeetingDetail({
                   />
                   <div className="space-y-2">
                     <h2 className="text-sm font-semibold">Agenda</h2>
+                    <div className="space-y-2">
+                      {extractAgendaItems(meeting.description).length > 0 ? (
+                        <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+                          {extractAgendaItems(meeting.description).map((item, index) => (
+                            <li key={`agenda-item-${index}`} className="leading-relaxed">
+                              {makeLinksClickable(item)}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-muted-foreground italic">No agenda items found</p>
+                      )}
+                    </div>
                   </div>
                 </div>
 
