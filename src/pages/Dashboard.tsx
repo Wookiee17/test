@@ -3980,6 +3980,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         templateName: battleCardTemplateData.name,
         showSequence: battleCardTemplateData.showSequence,
       };
+      toast({
+        description: `Battle card template "${battleCardTemplateData.name}" has been created successfully`,
+        variant: "default",
+      });
       setBattleCardTemplates((prevTemplates) => [
         ...prevTemplates,
         newBattleCardTemplate,
@@ -4020,6 +4024,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (!response.ok) {
         throw new Error("Failed to create battle card");
       }
+      toast({
+        description: `Battle card "${battleCardData.competitorName}" has been created successfully`,
+        variant: "default",
+      });
       //  const data = await response.json();
       fetchManageBattleCards();
       setSelectedSecondaryItem(null);
