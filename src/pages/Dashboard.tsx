@@ -1489,19 +1489,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      await fetchRoles();
-      setNotification({
-        message: "Role deleted successfully",
-        type: "success",
+      toast({
+        description: "Role deleted successfully",
+        variant: "default",
       });
-      setTimeout(() => setNotification(null), 3000);
+      await fetchRoles();
     } catch (error) {
       console.error("Error deleting role:", error);
-      setNotification({
-        message: "Failed to delete role. Please try again.",
-        type: "error",
+      toast({
+        description: "Failed to delete role. Please try again.",
+        variant: "destructive",
       });
-      setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
     }
