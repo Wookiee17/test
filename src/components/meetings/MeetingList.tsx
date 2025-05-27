@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Search, Filter, Plus, FileEdit, Calendar } from "lucide-react";
+import { GridLoader, SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/analytics";
 import { cn } from "@/lib/utils";
 import { getEventsApiUrl } from "@/lib/eventCache";
@@ -636,8 +637,12 @@ export function MeetingList({
         <div className="flex-1 overflow-y-auto">
           {isLoading ? (
             <div className="flex flex-col justify-center items-center h-32">
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mb-2"></div>
-              <p className="text-sm text-muted-foreground">Loading meetings...</p>
+              <SyncLoader 
+                color="#4F46E5" 
+                size={10}
+                margin={2}
+              />
+              <p className="text-sm text-muted-foreground mt-2">Loading meetings...</p>
             </div>
           ) : error ? (
             <div className="p-4 text-sm text-red-500">

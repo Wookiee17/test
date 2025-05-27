@@ -4,6 +4,7 @@ import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies, SearchCompanies } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Company } from "@/types";
+import { SyncLoader } from "react-spinners";
 
 // Helper function to generate UUID in browser
 function generateUUID() {
@@ -432,7 +433,11 @@ export default function CompanyListSimple({
         >
           {isLoading && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <SyncLoader 
+                color="#4F46E5" 
+                size={8}
+                margin={2}
+              />
               <span>Loading {isSearching ? "search results" : "more companies"}...</span>
             </div>
           )}

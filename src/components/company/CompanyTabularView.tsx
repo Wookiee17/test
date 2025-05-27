@@ -70,6 +70,7 @@ import LinkedInHiresCard from "../cards/LinkedInHiresCard";
 import NetworkIntroCard from "../cards/NetworkIntroCard";
 import InvestorIntroCard from "../cards/InvestorIntroCard";
 import OrgIntroCard from "../cards/OrgIntroCard";
+import { SyncLoader } from "react-spinners";
 
 type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 
@@ -569,7 +570,11 @@ export default function CompanyTabularView({
           {loading ? (
             <div className="h-full flex items-center justify-center">
               <div className="flex flex-col items-center gap-4">
-                <Loader2 className="h-8 w-8 animate-spin text-teams-icon-hover" />
+              <SyncLoader 
+                color="#4F46E5" 
+                size={8}
+                margin={2}
+              />
                 <p className="text-teams-foreground">Loading company data...</p>
               </div>
             </div>

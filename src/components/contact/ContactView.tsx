@@ -21,6 +21,7 @@ import EmailPersonalizationCard from "./cards/EmailPersonalizationCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { LinkedInPost } from "@/types/linkedin";
+import { SyncLoader } from "react-spinners";
 
 interface ContactViewProps {
   onToggleDetails: () => void;
@@ -169,7 +170,11 @@ export default function ContactView({
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
-            <Loader2 className="w-8 h-8 animate-spin text-teams-icon-hover" />
+          <SyncLoader 
+                color="#4F46E5" 
+                size={8}
+                margin={2}
+              />
             <p className="text-teams-foreground">Loading contact data...</p>
           </div>
         </div>

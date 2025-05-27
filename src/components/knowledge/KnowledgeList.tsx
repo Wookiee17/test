@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { Search, Filter, Plus, MoreHorizontal, Pencil } from "lucide-react";
-import { format } from "date-fns";
-import { API_BASE_URL, cn } from "@/lib/utils";
-import { Company, Group, GroupQuestionModel, KnowledgeGroupQuestionModel } from "@/types";
+import { Search, Filter, MoreHorizontal } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { KnowledgeGroupQuestionModel } from "@/types";
+import { SyncLoader } from "react-spinners";
 
 type SecondaryItem = { id: string; name: string };
 type SecondaryGroup = { name: string; items: SecondaryItem[] };
@@ -42,6 +42,15 @@ export default function KnowledgeList({
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // Simulate loading for demo purposes
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleAddGroup = (groupData: { name: string; description: string; showSequence: number }) => {
     onAddGroup?.(groupData);
@@ -87,7 +96,15 @@ export default function KnowledgeList({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {filteredGroups?.map((group) => (
+        {isLoading ? (
+          <div className="h-full flex items-center justify-center">
+            <SyncLoader 
+              color="#4F46E5" 
+              size={10}
+            />
+          </div>
+        ) : filteredGroups?.length ? (
+          filteredGroups.map((group) => (
           <div
             key={group.groupId}
             className={cn(
@@ -119,7 +136,12 @@ export default function KnowledgeList({
               </button> */}
             </div>
           </div>
-        ))}
+        ))
+        ) : (
+          <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
+            No groups found
+          </div>
+        )}
       </div>
 
       {/* {showAddForm && (
