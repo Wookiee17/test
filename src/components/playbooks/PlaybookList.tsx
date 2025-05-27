@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { trackEvent } from "@/utils/analytics";
-import { Search, Filter, Plus, Loader2 } from "lucide-react";
+import { Search, Filter, Plus } from "lucide-react";
+import { GridLoader, SyncLoader } from "react-spinners";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash } from "lucide-react";
@@ -117,8 +118,12 @@ export function PlaybookList({
         <div className="flex-1 overflow-y-auto">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center h-full py-8">
-              <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
-              <p className="text-sm text-muted-foreground">Loading playbooks...</p>
+              <SyncLoader 
+                color="#4F46E5" 
+                size={10}
+                margin={2}
+              />
+              <p className="text-sm text-muted-foreground mt-2">Loading playbooks...</p>
             </div>
           ) : filteredPlaybooks.length > 0 ? (
             filteredPlaybooks?.map((playbook) => (

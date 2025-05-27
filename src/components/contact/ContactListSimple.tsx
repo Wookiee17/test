@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
@@ -400,14 +401,18 @@ export default function ContactListSimple({
         {/* Loading indicator for infinite scroll */}
         <div
           ref={loadingRef}
-          className="py-4 flex justify-center"
-          style={{ minHeight: '40px' }}
+          className="py-4 flex flex-col items-center justify-center"
+          style={{ minHeight: '80px' }}
         >
           {isLoading && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="w-4 h-4 animate-spin" />
+            <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+              <SyncLoader 
+                color="#4F46E5" 
+                size={8}
+                margin={2}
+              />
               {!className?.includes('w-20') && (
-                <span>Loading {isSearching ? "search results" : "more contacts"}...</span>
+                <span>Loading {isSearching ? "search results" : "contacts"}...</span>
               )}
             </div>
           )}
