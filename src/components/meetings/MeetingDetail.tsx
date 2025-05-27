@@ -1220,13 +1220,17 @@ export function MeetingDetail({
       setTimeout(() => {
         if (attendee.attendeeEmail) {
           const setSearchEvent = new CustomEvent('setContactSearch', {
-            detail: { searchTerm: attendee.attendeeEmail }
+            detail: { 
+              searchTerm: attendee.attendeeEmail,
+              contactId: attendee.contactId // Include the contactId for direct selection
+            }
           });
           window.dispatchEvent(setSearchEvent);
         }
         
         // Update URL to the contact page - do this after dispatching events
-        navigate(`/c/${attendee.contactId}`);
+        // The URL will be updated by the handleSetContactSearch function
+        // navigate(`/c/${attendee.contactId}`);
         
         // Show a toast notification to help the user
         toast({

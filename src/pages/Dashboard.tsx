@@ -2652,6 +2652,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Set the menu to contacts
     setSelectedMenu("contacts");
+    
+    // Ensure the contact details panel remains collapsed by default
+    // The user can open it manually from the ContactHeader
+    setShowContactDetailsPanel(false);
 
     // Set the selected contact
     if (event.detail && event.detail.id) {
@@ -2723,6 +2727,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Extract search term - handle both formats
     let searchTerm = '';
+    let contactId = '';
     
     if (typeof event.detail === 'string') {
       // Format from KeyPersonnelCard
@@ -2730,22 +2735,64 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (event.detail && typeof event.detail === 'object' && 'searchTerm' in event.detail) {
       // Format from MeetingDetail
       searchTerm = event.detail.searchTerm;
+      // If there's a contactId in the event, store it for later use
+      if ('contactId' in event.detail) {
+        contactId = event.detail.contactId;
+      }
     }
 
     // Set the search value if we have a valid search term
     if (searchTerm) {
       console.log('Setting contact search value to:', searchTerm);
-      setContactsSearchValue(searchTerm);
-
-      // Set the menu to contacts
+      
+      // Set the menu to contacts first
       setSelectedMenu("contacts");
-
-      // Trigger search with the new value
+      
+      // Ensure the contact details panel remains collapsed by default
+      // The user can open it manually from the ContactHeader
+      setShowContactDetailsPanel(false);
+      
+      // Important: Set the search value and trigger search state
+      setContactsSearchValue(searchTerm);
       setContactsIsSearching(true);
       setContactsPage(1);
-      fetchContacts(1, true);
+      
+      // If we have a contactId, we can directly fetch and show that contact
+      // This ensures we show the correct contact even if the search API is slow
+      if (contactId) {
+        console.log(`We have a contactId (${contactId}), fetching directly`);
+        fetchContactById(contactId, searchTerm);
+      }
+      
+      // Use a small timeout to ensure the search state is updated before fetching
+      // This ensures the correct API endpoint is used with the search parameter
+      setTimeout(() => {
+        // Explicitly fetch with search parameters
+        console.log('Triggering contact search API call with:', searchTerm);
+        fetchContacts(1, true).then(() => {
+          console.log('Search results returned, checking for matching contact');
+          
+          // If we didn't already select a contact by ID, try to find one by email
+          if (!contactId && searchTerm.includes('@')) {
+            const matchingContact = contacts.find(c => 
+              c.email && c.email.toLowerCase() === searchTerm.toLowerCase()
+            );
+            
+            if (matchingContact) {
+              console.log(`Found matching contact by email: ${matchingContact.firstName} ${matchingContact.lastName}`);
+              // Set the selected contact and fetch its data
+              setSelectedContact(matchingContact.firstName + " " + matchingContact.lastName);
+              setSelectedContactId(matchingContact.id);
+              fetchContactData(matchingContact);
+              // Update URL to reflect the selected contact
+              navigate(`/c/${matchingContact.id}`);
+            }
+          }
+        });
+      }, 50); // Small delay to ensure state updates before API call
     }
-  }, [fetchContacts, setContactsSearchValue, setSelectedMenu, setContactsIsSearching, setContactsPage]);
+  }, [fetchContacts, setContactsSearchValue, setSelectedMenu, setContactsIsSearching, setContactsPage, contacts, setSelectedContact, setSelectedContactId, fetchContactData, navigate, fetchContactById]);
+
   
   // This function is used by the event listener below
   
@@ -2843,8 +2890,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Set the selected menu to contacts first
       setSelectedMenu("contacts");
       
-      // Show the contact details panel
-      setShowContactDetailsPanel(true);
+      // Keep the contact details panel collapsed by default
+      // The user can open it manually from the ContactHeader
+      setShowContactDetailsPanel(false);
       
       // First, find the contact in the existing contacts list
       const existingContact = contacts.find(c => c.id === contactId);
