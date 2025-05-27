@@ -1,7 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { trackEvent } from "@/utils/analytics";
 import Masonry from "react-masonry-css";
-import { ContactApiResponse, KeyPersonnelResponse, PersonalityInsightsApiResponse, PersonalityInsightsResponse, Personnel } from "@/types";
+import {
+  ContactApiResponse,
+  KeyPersonnelResponse,
+  PersonalityInsightsApiResponse,
+  PersonalityInsightsResponse,
+  Personnel,
+} from "@/types";
 import { Loader2, User2 } from "lucide-react";
 import ContactHeader from "./ContactHeader";
 import { useToast } from "@/hooks/use-toast";
@@ -48,8 +54,8 @@ export default function ContactView({
   onRefreshContact,
   onToggleContactList,
   isContactListCollapsed,
-  showContactDetailsPanel
- }: ContactViewProps) {
+  showContactDetailsPanel,
+}: ContactViewProps) {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
@@ -68,9 +74,9 @@ export default function ContactView({
     // Log all relevant state changes
     console.log("ContactView State:", {
       selectedItemName,
-      contactData: contactData || 'No contact data',
+      contactData: contactData || "No contact data",
       loading,
-      hasData: contactData?.data !== undefined
+      hasData: contactData?.data !== undefined,
     });
 
     // Add null check before logging
@@ -86,44 +92,61 @@ export default function ContactView({
 
     // Show loading when we have a selected contact and any of the data is being fetched
     // For contact data, we show loading when it's undefined (still loading) but not when it's null (failed to load)
-    const isContactDataLoading = selectedItemName !== null && contactData === undefined;
+    const isContactDataLoading =
+      selectedItemName !== null && contactData === undefined;
 
     // For other data types, we only consider them loading if the main contact data is loaded successfully
     // and the specific data type is undefined (not yet loaded) but not null (failed to load)
-    const isPersonalityDataLoading = selectedItemName !== null &&
-                                    contactData?.data &&
-                                    personalityInsightsData === undefined;
+    const isPersonalityDataLoading =
+      selectedItemName !== null &&
+      contactData?.data &&
+      personalityInsightsData === undefined;
 
-    const isLinkedInDataLoading = selectedItemName !== null &&
-                                 contactData?.data &&
-                                 linkedInPostsData === undefined;
+    const isLinkedInDataLoading =
+      selectedItemName !== null &&
+      contactData?.data &&
+      linkedInPostsData === undefined;
 
-    const isKeyPersonnelLoading = selectedItemName !== null &&
-                                 contactData?.data &&
-                                 contactApiResponseKeyPersonnel === undefined;
+    const isKeyPersonnelLoading =
+      selectedItemName !== null &&
+      contactData?.data &&
+      contactApiResponseKeyPersonnel === undefined;
 
-    const shouldShowLoading = isContactDataLoading || isPersonalityDataLoading || isLinkedInDataLoading || isKeyPersonnelLoading;
+    const shouldShowLoading =
+      isContactDataLoading ||
+      isPersonalityDataLoading ||
+      isLinkedInDataLoading ||
+      isKeyPersonnelLoading;
     console.log("Setting loading to:", shouldShowLoading, {
       isContactDataLoading,
       isPersonalityDataLoading,
       isLinkedInDataLoading,
-      isKeyPersonnelLoading
+      isKeyPersonnelLoading,
     });
 
     setLoading(shouldShowLoading);
 
     // Track contact view if we have a selected contact
     if (selectedItemName) {
-      trackEvent('contact_viewed', {
+      trackEvent("contact_viewed", {
         contact_name: selectedItemName,
         has_data: contactData?.data !== undefined,
-        has_key_personnel: contactApiResponseKeyPersonnel?.data?.personnel?.length > 0,
+        has_key_personnel:
+          contactApiResponseKeyPersonnel?.data?.personnel?.length > 0,
         has_personality_insights: !!personalityInsightsData?.data,
-        has_linkedin_posts: Array.isArray(linkedInPostsData) && linkedInPostsData.length > 0,
-        timestamp: new Date().toISOString()
+        has_linkedin_posts:
+          Array.isArray(linkedInPostsData) && linkedInPostsData.length > 0,
+        timestamp: new Date().toISOString(),
       });
     }
-  }, [contactData, selectedItemName, loading, contactApiResponseKeyPersonnel, personalityInsightsData, linkedInPostsData]);
+  }, [
+    contactData,
+    selectedItemName,
+    loading,
+    contactApiResponseKeyPersonnel,
+    personalityInsightsData,
+    linkedInPostsData,
+  ]);
 
   // Add null check before accessing data
   const keyPersonnelData = contactApiResponseKeyPersonnel?.data;
@@ -136,7 +159,11 @@ export default function ContactView({
   // Show 'Select a contact' message when no contact is selected
   if (!selectedItemName) {
     return (
-      <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? 'w-full' : ''}`}>
+      <div
+        className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
+          showContactDetailsPanel ? "w-full" : ""
+        }`}
+      >
         <ContactHeader
           title="No Contact Selected"
           onToggleDetails={onToggleDetails}
@@ -160,7 +187,11 @@ export default function ContactView({
   // Show loading state when fetching data for a selected contact
   if (loading) {
     return (
-      <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? 'w-full' : ''}`}>
+      <div
+        className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
+          showContactDetailsPanel ? "w-full" : ""
+        }`}
+      >
         <ContactHeader
           title={selectedItemName}
           onToggleDetails={onToggleDetails}
@@ -170,11 +201,7 @@ export default function ContactView({
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
-          <SyncLoader 
-                color="#4F46E5" 
-                size={8}
-                margin={2}
-              />
+            <SyncLoader color="#4F46E5" size={8} margin={2} />
             <p className="text-teams-foreground">Loading contact data...</p>
           </div>
         </div>
@@ -185,7 +212,11 @@ export default function ContactView({
   // Show error state when data failed to load
   if (contactData === null || !contactData?.data) {
     return (
-      <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? 'w-full' : ''}`}>
+      <div
+        className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
+          showContactDetailsPanel ? "w-full" : ""
+        }`}
+      >
         <ContactHeader
           title={selectedItemName}
           onToggleDetails={onToggleDetails}
@@ -213,13 +244,16 @@ export default function ContactView({
     // If contact data is loaded, check which additional data is loading
     const loadingItems = [];
 
-    if (personalityInsightsData === undefined) loadingItems.push("personality insights");
+    if (personalityInsightsData === undefined)
+      loadingItems.push("personality insights");
     if (linkedInPostsData === undefined) loadingItems.push("LinkedIn posts");
-    if (contactApiResponseKeyPersonnel === undefined) loadingItems.push("key personnel");
+    if (contactApiResponseKeyPersonnel === undefined)
+      loadingItems.push("key personnel");
 
     if (loadingItems.length === 0) return "Loading additional data...";
     if (loadingItems.length === 1) return `Loading ${loadingItems[0]}...`;
-    if (loadingItems.length === 2) return `Loading ${loadingItems[0]} and ${loadingItems[1]}...`;
+    if (loadingItems.length === 2)
+      return `Loading ${loadingItems[0]} and ${loadingItems[1]}...`;
 
     // If more than 2 items are loading, format as a list with the last item using "and"
     const lastItem = loadingItems.pop();
@@ -227,7 +261,11 @@ export default function ContactView({
   };
 
   return (
-    <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? 'w-full' : ''}`}>
+    <div
+      className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
+        showContactDetailsPanel ? "w-full" : ""
+      }`}
+    >
       <ContactHeader
         title={selectedItemName}
         onToggleDetails={onToggleDetails}
@@ -235,9 +273,9 @@ export default function ContactView({
         onToggleContactList={onToggleContactList}
         isContactListCollapsed={isContactListCollapsed}
       />
-      {loading && (
+      {loading && selectedItemName && contactData?.data !== undefined && (
         <div className="bg-teams-hover text-teams-foreground py-2 px-4 text-sm flex items-center justify-center border-b border-teams-divider">
-          <Loader2 className="w-4 h-4 animate-spin mr-2 text-teams-icon-hover" />
+          <SyncLoader color="#4F46E5" size={10} margin={2} />
           {getLoadingMessage()}
         </div>
       )}
@@ -245,7 +283,7 @@ export default function ContactView({
         {!contactData?.data ? (
           <div className="h-full flex items-center justify-center">
             <div className="flex flex-col items-center gap-4">
-              <Loader2 className="w-8 h-8 animate-spin text-teams-icon-hover" />
+              <SyncLoader color="#4F46E5" size={10} margin={2} />
               <p className="text-teams-foreground">Loading contact data...</p>
             </div>
           </div>
@@ -255,22 +293,52 @@ export default function ContactView({
             className="flex w-auto -ml-4"
             columnClassName="pl-4"
           >
-            {contactData?.data && [
-              <ContactBasicInfoCard key="basic" data={contactData.data} />,
-              <ContactInfoCard key="info" data={contactData.data} />,
-              <ContactWorkCard key="work" data={contactData.data} />,
-              <ContactEducationCard key="education" data={contactData.data} />,
-              <ContactLanguagesCard key="languages" data={contactData.data} />,
-              <ContactLocationsCard key="locations" data={contactData.data} />
-            ].filter(Boolean)}
-            {personalityInsightsData && personalityInsightsData.data && [
-              <ContactPersonalityCard key="personality" data={personalityInsightsData.data} />,
-              <ContactCommunicationCard key="communication" data={personalityInsightsData.data} />,
-              <ContactWhatToSayCard key="what-to-say" data={personalityInsightsData.data} />,
-              <ContactWhatNotToSayCard key="what-not-to-say" data={personalityInsightsData.data} />,
-              <ContactInterestsCard key="interests" data={personalityInsightsData.data} />,
-              <ContactFollowUpActionsCard key="follow-up-actions" data={personalityInsightsData.data} />
-            ].filter(Boolean)}
+            {contactData?.data &&
+              [
+                <ContactBasicInfoCard key="basic" data={contactData.data} />,
+                <ContactInfoCard key="info" data={contactData.data} />,
+                <ContactWorkCard key="work" data={contactData.data} />,
+                <ContactEducationCard
+                  key="education"
+                  data={contactData.data}
+                />,
+                <ContactLanguagesCard
+                  key="languages"
+                  data={contactData.data}
+                />,
+                <ContactLocationsCard
+                  key="locations"
+                  data={contactData.data}
+                />,
+              ].filter(Boolean)}
+            {personalityInsightsData &&
+              personalityInsightsData.data &&
+              [
+                <ContactPersonalityCard
+                  key="personality"
+                  data={personalityInsightsData.data}
+                />,
+                <ContactCommunicationCard
+                  key="communication"
+                  data={personalityInsightsData.data}
+                />,
+                <ContactWhatToSayCard
+                  key="what-to-say"
+                  data={personalityInsightsData.data}
+                />,
+                <ContactWhatNotToSayCard
+                  key="what-not-to-say"
+                  data={personalityInsightsData.data}
+                />,
+                <ContactInterestsCard
+                  key="interests"
+                  data={personalityInsightsData.data}
+                />,
+                <ContactFollowUpActionsCard
+                  key="follow-up-actions"
+                  data={personalityInsightsData.data}
+                />,
+              ].filter(Boolean)}
             {/* Key Personnel */}
             {keyPersonnelData?.personnel && (
               <KeyPersonnelCard
@@ -283,7 +351,9 @@ export default function ContactView({
             {linkedInPostsData && (
               <LinkedInPostsCard
                 key="linkedin-posts"
-                posts={Array.isArray(linkedInPostsData) ? linkedInPostsData : []}
+                posts={
+                  Array.isArray(linkedInPostsData) ? linkedInPostsData : []
+                }
               />
             )}
             {/* Email Personalization */}

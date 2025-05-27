@@ -42,6 +42,7 @@ import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SoundBitesCard } from "./SoundBitesCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
+import { SyncLoader } from "react-spinners";
 
 interface PlaybookOption {
   id: string;
@@ -1185,52 +1186,49 @@ export function MeetingDetail({
   };
   
   // Handle navigation to contact page when an attendee is clicked
-  const handleAttendeeClick = (attendee: MeetingAttendeeModel & { contactId?: string }) => {
-    // Track attendee click
+  const handleAttendeeClick = (attendee: MeetingAttendeeModel) => {
+    // Track the click event
     trackEvent('meeting_attendee_clicked', {
       meeting_id: selectedMeeting?.id || meetingId || '',
       attendee_id: attendee.attendeeId,
       attendee_name: attendee.attendeeName,
       attendee_role: attendee.attendeeRole,
-      has_contact_id: !!attendee.contactId,
-      timestamp: new Date().toISOString()
     });
     
     console.log("cid: " + attendee.contactId);
     console.log("cid2: " + attendee.attendeeId);
+    console.log("email: " + attendee.attendeeEmail);
     
     // If there's a contactId, navigate to the contact page
     if (attendee.contactId) {
       // Set the selected secondary item to 'contacts' to ensure the contact list is visible
       setSelectedSecondaryItem('contacts');
       
-      // IMPORTANT: First dispatch the selectContact event to ensure the contact data is loaded
-      // This will show the contact details in ContactView and select the contact in ContactList
-      const contactEvent = new CustomEvent('selectContact', {
+      // IMPORTANT: First directly trigger a refresh of the contact data
+      // This ensures fresh data is loaded regardless of cache state
+      const refreshEvent = new CustomEvent('refreshContact', {
         detail: {
           contactId: attendee.contactId,
+          contactEmail: attendee.attendeeEmail,
           contactName: attendee.attendeeName,
-          contactEmail: attendee.attendeeEmail // Include the email for search
+          forceRefresh: true
         }
       });
-      window.dispatchEvent(contactEvent);
+      window.dispatchEvent(refreshEvent);
       
       // After a small delay, set the search value to ensure the contact appears in the list
-      // This ensures the contact data is loaded first before we update the search
       setTimeout(() => {
         if (attendee.attendeeEmail) {
+          // Then set the search to find the contact in the list
           const setSearchEvent = new CustomEvent('setContactSearch', {
             detail: { 
               searchTerm: attendee.attendeeEmail,
-              contactId: attendee.contactId // Include the contactId for direct selection
+              contactId: attendee.contactId,
+              forceDataFetch: true
             }
           });
           window.dispatchEvent(setSearchEvent);
         }
-        
-        // Update URL to the contact page - do this after dispatching events
-        // The URL will be updated by the handleSetContactSearch function
-        // navigate(`/c/${attendee.contactId}`);
         
         // Show a toast notification to help the user
         toast({
@@ -1341,7 +1339,11 @@ export function MeetingDetail({
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teams-icon-DEFAULT"></div>
+          <SyncLoader 
+                color="#4F46E5" 
+                size={10}
+                margin={2}
+              />
             <p className="text-muted-foreground">Loading meeting details...</p>
           </div>
         </div>
