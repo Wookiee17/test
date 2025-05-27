@@ -8,7 +8,7 @@ import {
   PersonalityInsightsResponse,
   Personnel,
 } from "@/types";
-import { Loader2, User2 } from "lucide-react";
+import { Loader2, User2, X } from "lucide-react";
 import ContactHeader from "./ContactHeader";
 import { useToast } from "@/hooks/use-toast";
 import ContactBasicInfoCard from "./cards/ContactBasicInfoCard";
@@ -57,6 +57,7 @@ export default function ContactView({
   showContactDetailsPanel,
 }: ContactViewProps) {
   const [loading, setLoading] = useState(false);
+  const [showEditContactPopup, setShowEditContactPopup] = useState(false);
   const { toast } = useToast();
 
   // Handle refresh button click
@@ -209,8 +210,42 @@ export default function ContactView({
     );
   }
 
-  // Show error state when data failed to load
-  if (contactData === null || !contactData?.data) {
+  // Functions to handle edit contact popup
+  const handleOpenEditContact = () => {
+    setShowEditContactPopup(true);
+  };
+
+  const handleCloseEditContact = () => {
+    setShowEditContactPopup(false);
+  };
+  
+  // Function to handle form submission
+  const handleSubmitContactEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const firstName = (form.elements.namedItem('firstName') as HTMLInputElement).value;
+    const lastName = (form.elements.namedItem('lastName') as HTMLInputElement).value;
+    const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+    const linkedin = (form.elements.namedItem('linkedin') as HTMLInputElement).value;
+    const designation = (form.elements.namedItem('designation') as HTMLInputElement).value;
+    
+    // Here you would typically save the contact data to the API
+    // For now, we'll just close the popup and refresh the data
+    handleCloseEditContact();
+    
+    // Refresh the contact data
+    if (onRefreshContact) {
+      toast({
+        description: "Refreshing contact data...",
+        variant: "default",
+      });
+      onRefreshContact(true);
+    }
+  };
+
+  // Show error state when data failed to load or LinkedIn data is missing
+  if (contactData === null || !contactData?.data || 
+      (contactData?.data && (!contactData.data.linkedin_url || contactData.data.linkedin_url.trim() === ''))) {
     return (
       <div
         className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
@@ -225,13 +260,115 @@ export default function ContactView({
           isContactListCollapsed={isContactListCollapsed}
         />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-center p-8">
+          <div className="text-center p-8 flex flex-col items-center">
             <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground max-w-md">
-              Please add LinkedIn or email to find insights for this contact.
+            <p className="text-muted-foreground max-w-md mb-4">
+              Add the LinkedIn data to fetch the contact details.
             </p>
+            <button
+              onClick={handleOpenEditContact}
+              className="bg-teams-icon-hover text-white px-4 py-2 rounded-md teams-transition flex items-center justify-center gap-2 text-sm font-medium hover:bg-teams-icon-hover/90 mx-auto"
+            >
+              Edit Contact
+            </button>
           </div>
         </div>
+
+        {/* Edit Contact Popup */}
+        {showEditContactPopup && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-teams p-6 rounded-lg shadow-lg w-full max-w-md">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-semibold">Edit Contact</h2>
+                <button
+                  onClick={handleCloseEditContact}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              
+              <form className="space-y-4" onSubmit={handleSubmitContactEdit}>
+                <div className="space-y-2">
+                  <label htmlFor="firstName" className="block text-sm font-medium">
+                    First Name
+                  </label>
+                  <input
+                    type="text"
+                    id="firstName"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    defaultValue={contactData?.data?.first_name || ''}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <label htmlFor="lastName" className="block text-sm font-medium">
+                    Last Name
+                  </label>
+                  <input
+                    type="text"
+                    id="lastName"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    defaultValue={contactData?.data?.last_name || ''}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <label htmlFor="email" className="block text-sm font-medium">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    id="email"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    defaultValue={contactData?.data?.email || ''}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <label htmlFor="linkedin" className="block text-sm font-medium">
+                    LinkedIn URL <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="linkedin"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    defaultValue={contactData?.data?.linkedin_url || ''}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <label htmlFor="designation" className="block text-sm font-medium">
+                    Designation
+                  </label>
+                  <input
+                    type="text"
+                    id="designation"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    defaultValue={contactData?.data?.current_work?.position || ''}
+                  />
+                </div>
+                
+                <div className="flex justify-end gap-2 mt-6">
+                  <button
+                    type="button"
+                    onClick={handleCloseEditContact}
+                    className="px-4 py-2 border border-teams-divider rounded-md hover:bg-teams-hover teams-transition text-sm font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium hover:bg-teams-icon-hover/90"
+                  >
+                    Save
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
