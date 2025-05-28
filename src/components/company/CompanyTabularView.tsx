@@ -53,6 +53,7 @@ import WorkforceCard from "../cards/WorkforceCard";
 import WhyDoAnythingCard from "../cards/WhyDoAnythingCard";
 import WhyNowCard from "../cards/WhyNowCard";
 import WhyUsCard from "../cards/WhyUsCard";
+import OrgChartCard from "../cards/OrgChartCard";
 import {
   CompanyApiResponse,
   CompanyApiResponseSetB,
@@ -334,6 +335,7 @@ export default function CompanyTabularView({
           data={peopleYouKnowData.contacts}
         />
       ),
+      <OrgChartCard key="org-chart-api" domain={selectedCompanyDomain} />,
       <PastChampionsCard key="past-champions" />,
       <HeatMapCard key="heat-map" />,
       <NetworkIntroCard key="network-intro" />,
