@@ -70,6 +70,7 @@ import LinkedInHiresCard from "../cards/LinkedInHiresCard";
 import NetworkIntroCard from "../cards/NetworkIntroCard";
 import InvestorIntroCard from "../cards/InvestorIntroCard";
 import OrgIntroCard from "../cards/OrgIntroCard";
+import PastMeetingsCard from "../cards/PastMeetingsCard";
 import { SyncLoader } from "react-spinners";
 
 type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
@@ -90,6 +91,7 @@ interface CompanyTabularViewProps {
   onIntervalChange: (interval: Interval) => void;
   onToggleDetails: () => void;
   selectedItemName: string | null;
+  selectedCompanyDomain: string | null;
   companyApiResponse?: CompanyApiResponse | null | undefined;
   companyApiResponseB?: CompanyApiResponseSetB | null | undefined;
   companyApiResponseC?: CompanyApiResponseSetC | null | undefined;
@@ -122,6 +124,7 @@ export default function CompanyTabularView({
   companyApiResponseKeyPersonnel,
   companyApiResponsePeopleYouKnow,
   selectedItemName,
+  selectedCompanyDomain,
   onAddContact,
   currentInterval,
   onIntervalChange,
@@ -143,7 +146,7 @@ export default function CompanyTabularView({
   const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
   const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
   const stockGraphData = stockGraphApiResponse;
-
+  
   // Reset loading state when switching companies
   useEffect(() => {
     if (selectedItemName !== previousCompany) {
@@ -191,6 +194,13 @@ export default function CompanyTabularView({
       setAData && setAData.workforce_overview && (
         <WorkforceCard key="workforce" data={setAData.workforce_overview} />
       ),
+      
+      // Add Past Meetings card to corporate intelligence section for visibility
+      
+        <PastMeetingsCard 
+          key="past-meetings-corporate" 
+          domain={selectedCompanyDomain || ""} 
+        />,
 
       setAData?.branding_operations &&
         [
@@ -406,6 +416,10 @@ export default function CompanyTabularView({
       <WhyDoAnythingCard key="why-do-anything" />,
       <WhyNowCard key="why-now" />,
       <WhyUsCard key="why-us" />,
+        <PastMeetingsCard 
+          key="past-meetings" 
+          domain={selectedCompanyDomain} 
+        />,
     ].filter(Boolean);
   };
 

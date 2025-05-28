@@ -24,6 +24,7 @@ import ContactWhatNotToSayCard from "./cards/ContactWhatNotToSayCard";
 import ContactInterestsCard from "./cards/ContactInterestsCard";
 import ContactFollowUpActionsCard from "./cards/ContactFollowUpActionsCard";
 import EmailPersonalizationCard from "./cards/EmailPersonalizationCard";
+import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { LinkedInPost } from "@/types/linkedin";
@@ -498,6 +499,13 @@ export default function ContactView({
               key="email-personalization"
               contactId={contactData?.data?.id}
             />
+            {/* Past Meetings */}
+            {contactData?.data?.email && (
+              <ContactPastMeetingsCard
+                key="past-meetings"
+                emailId={contactData.data.email}
+              />
+            )}
           </Masonry>
         )}
       </div>

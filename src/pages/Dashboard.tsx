@@ -199,6 +199,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedMenu, setSelectedMenu] = useState<string>(initialMenu || "ask-vivi");
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  const [selectedCompanyDomain, setSelectedCompanyDomain] = useState<string | null>(null);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
@@ -448,6 +449,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const company = companies.find(c => c.id === id);
         if (company) {
           setSelectedCompany(company.name);
+          setSelectedCompanyDomain(company.domain);
           setSelectedSecondaryItem(company.website);
           fetchCompanyData(company.website);
         }
@@ -1345,6 +1347,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setCompanyApiResponseF(null);
 
         setSelectedCompany(company.name);
+        setSelectedCompanyDomain(company.domain);
         await fetchCompanyData(company.website);
       }
       setShowAddCompanyForm(false);
@@ -4424,6 +4427,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               stockGraphApiResponse={stockGraphApiResponse}
               tickerNewsResponse={tickerNewsResponse}
               selectedItemName={selectedCompany}
+              selectedCompanyDomain={selectedCompanyDomain}
               earningsCallData={earningsCallData}
               onAddContact={handleAddContactFromPersonnel}
               currentInterval={currentInterval}
