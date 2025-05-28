@@ -223,6 +223,7 @@ export default function EditRoleForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(formData);
+    // Toast notification is handled in the Dashboard component after successful submission
   };
 
   return (
