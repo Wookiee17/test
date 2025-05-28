@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { BattleCardModel } from "@/types";
 import { useState, useEffect, useRef } from "react";
 import { trackEvent } from "@/utils/analytics";
+import { SyncLoader } from "react-spinners";
 
 interface BattleCardListProps {
   selectedMenu: string;
@@ -13,6 +14,7 @@ interface BattleCardListProps {
   className?: string;
   selectedSecondaryItem: string | null;
   setSelectedSecondaryItem: (item: string | null) => void;
+  isLoading?: boolean;
 }
 
 export default function BattleCardList({
@@ -24,6 +26,7 @@ export default function BattleCardList({
   battleCards = [],
   className,
   setSelectedSecondaryItem,
+  isLoading = false,
 }: BattleCardListProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [filteredBattleCards, setFilteredBattleCards] = useState<BattleCardModel[]>(battleCards);
@@ -127,7 +130,17 @@ export default function BattleCardList({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {isSearching ? (
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-8 h-full">
+            <SyncLoader 
+                color="#4F46E5" 
+                size={10}
+                loading={isLoading}
+                margin={2}
+              />
+            <span className="text-sm text-muted-foreground mt-5">Loading battle cards...</span>
+          </div>
+        ) : isSearching ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
             <span className="ml-2 text-sm text-muted-foreground">Searching...</span>
