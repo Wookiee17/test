@@ -382,8 +382,16 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                   const updatedQuestions = heading.questions.map(question => {
                     if (question.id === message.question_id) {
                       questionFound = true;
-                      console.log(`Updating question: ${question.question} to isQuestionAsked: ${questionAskedValue}`);
-                      return { ...question, isQuestionAsked: questionAskedValue };
+                      
+                      // Only update if the question is not already marked as asked (true)
+                      // or if the new value is true (marking it as asked)
+                      if (!question.isQuestionAsked || questionAskedValue === true) {
+                        console.log(`Updating question: ${question.question} to isQuestionAsked: ${questionAskedValue}`);
+                        return { ...question, isQuestionAsked: questionAskedValue };
+                      } else {
+                        console.log(`Question: ${question.question} is already marked as asked, not changing to ${questionAskedValue}`);
+                        return question;
+                      }
                     }
                     return question;
                   });
