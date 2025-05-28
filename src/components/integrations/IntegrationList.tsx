@@ -63,31 +63,42 @@ export default function IntegrationList({
             )}
           </div>
         )}
-        <div className="space-y-4">
-          <h3 className="text-sm font-semibold text-muted-foreground border-b border-teams-border pb-2">
-            Available Integrations
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filterProviders(
-              allIntegrations
-                .flatMap((integration) => integration.providers)
-                .filter((provider) => provider.isActive && provider.isVisible)
-                .filter(
-                  (provider) =>
-                    !installedProviders.some((installed) => installed.id === provider.id)
-                )
+        {/* Only show Available Integrations section if there are integrations to display */}
+        {filterProviders(
+          allIntegrations
+            .flatMap((integration) => integration.providers)
+            .filter((provider) => provider.isActive && provider.isVisible)
+            .filter(
+              (provider) =>
+                !installedProviders.some((installed) => installed.id === provider.id)
             )
-              .sort((a, b) => a.showSequence - b.showSequence)
-              .map((provider) => (
-                <IntegrationCard
-                  key={provider.id}
-                  provider={provider}
-                  isInstalled={false}
-                  onInstall={onInstall}
-                />
-              ))}
+        ).length > 0 && (
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-muted-foreground border-b border-teams-border pb-2">
+              Available Integrations
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filterProviders(
+                allIntegrations
+                  .flatMap((integration) => integration.providers)
+                  .filter((provider) => provider.isActive && provider.isVisible)
+                  .filter(
+                    (provider) =>
+                      !installedProviders.some((installed) => installed.id === provider.id)
+                  )
+              )
+                .sort((a, b) => a.showSequence - b.showSequence)
+                .map((provider) => (
+                  <IntegrationCard
+                    key={provider.id}
+                    provider={provider}
+                    isInstalled={false}
+                    onInstall={onInstall}
+                  />
+                ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

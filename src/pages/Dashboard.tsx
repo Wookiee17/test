@@ -316,6 +316,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>(
     []
   );
+  const [isBattleCardsLoading, setIsBattleCardsLoading] = useState(false);
   const [managePlaybooks, setManagePlaybooks] = useState<PlaybookModel[]>([]);
   const [manageSampleTemplates, setManageSampleTemplates] = useState<
     SampleTemplateModel[]
@@ -3618,6 +3619,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const fetchManageBattleCards = async () => {
+    setIsBattleCardsLoading(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(
@@ -3640,6 +3642,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } catch (error) {
       console.error("Error fetching battle card templates:", error);
       setManageBattleCards([]); // Fallback to empty array
+    } finally {
+      setIsBattleCardsLoading(false);
     }
   };
 
@@ -4771,6 +4775,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           <>
             <BattleCardList
               battleCards={manageBattleCards}
+              isLoading={isBattleCardsLoading}
               selectedMenu={selectedMenu}
               selectedBattleCard={selectedManageBattleCard}
               selectedSecondaryItem={selectedSecondaryItem}
