@@ -1411,19 +1411,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (updatedRole) {
         setSelectedRole(updatedRole);
       }
-      
-      setNotification({
-        message: "Role updated successfully",
-        type: "success",
-      });
-      setTimeout(() => setNotification(null), 3000);
+      toast({
+        description: "Role edited successfully",
+        variant: "default",
+      }); 
       setSelectedSecondaryItem("details");
     } catch (error) {
-      setNotification({
-        message: "Failed to update role. Please try again.",
-        type: "error",
+      toast({
+        description: "Failed to edit role. Please try again.",
+        variant: "destructive",
       });
-      setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
     }
@@ -1460,17 +1457,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
       await fetchRoles();
-      setNotification({
-        message: "Role created successfully",
-        type: "success",
+      toast({
+        description: "Role added successfully",
+        variant: "default",
       });
-      setTimeout(() => setNotification(null), 3000);
     } catch (error) {
-      setNotification({
-        message: "Failed to create role. Please try again.",
-        type: "error",
+      toast({
+        description: "Failed to add role. Please try again.",
+        variant: "destructive",
       });
-      setTimeout(() => setNotification(null), 3000);
     } finally {
       setLoadingRoleAction(null);
     }
