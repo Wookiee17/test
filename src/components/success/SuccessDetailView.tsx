@@ -348,37 +348,41 @@ export function SuccessDetailView({
 
   // Add project as a tag
   const addProjectAsTag = (project: Project) => {
-    // Check if there's already a project tag with the same name
-    const existingProjectTag = tags.find(tag => 
-      tag.tagTypeId === '6969F377-9EE4-4634-A95D-7C03F9108C5A' && 
-      tag.name === project.project
-    );
-
-    // If there's already a tag for this project, don't add it again
-    if (existingProjectTag) return;
-
+    const PROJECT_TAG_TYPE_ID = '6969F377-9EE4-4634-A95D-7C03F9108C5A';
+    
+    // First, remove any existing project tags
+    let updatedTags = tags.filter(tag => tag.tagTypeId !== PROJECT_TAG_TYPE_ID);
+    
     // Create a new tag for the project
     const newProjectTag: Tag = {
       id: `tag-project-${Date.now()}`,
       name: project.project,
       type: 'Project', // Display name
-      tagTypeId: '6969F377-9EE4-4634-A95D-7C03F9108C5A' // Specific tagTypeId for projects
+      tagTypeId: PROJECT_TAG_TYPE_ID // Specific tagTypeId for projects
     };
 
     // Add the new project tag
-    const updatedTags = [...tags, newProjectTag];
+    updatedTags = [...updatedTags, newProjectTag];
+    console.log('Project tag updated:', newProjectTag);
+    
+    // Update the tags state with the new array
     setTags(updatedTags);
 
     // Update editedSuccess with the new tags
-    setEditedSuccess(prev => ({
-      ...prev,
-      tags: updatedTags
-    }));
+    setEditedSuccess(prev => {
+      const updatedSuccess = {
+        ...prev,
+        tags: updatedTags
+      };
+      console.log('Updated success with tags:', updatedSuccess);
+      return updatedSuccess;
+    });
     
     // Track project added as tag
     trackEvent('project_added_as_tag', {
       project_id: project.id,
-      project_name: project.project
+      project_name: project.project,
+      is_replacement: true
     });
   };
 
@@ -459,31 +463,34 @@ export function SuccessDetailView({
 
     // If the industry is being changed, also add it as a tag
     if (field === 'IndustryId' && value) {
-      // Find if there's already an industry tag
-      const existingIndustryTag = tags.find(tag => 
-        tag.type === 'industry' || 
-        tagTypes.find(t => t.id === tag.tagTypeId)?.name?.toLowerCase() === 'industry'
-      );
-
-      // If there's an existing industry tag, remove it
-      if (existingIndustryTag) {
-        handleRemoveTag(existingIndustryTag.id);
-      }
-
       // Find the industry tag type
       const industryTagType = tagTypes.find(t => t.name.toLowerCase() === 'industry');
       
       if (industryTagType) {
+        // Find if there's already an industry tag by checking the tagTypeId
+        const existingIndustryTagIndex = tags.findIndex(tag => 
+          tag.tagTypeId === industryTagType.id
+        );
+
         // Create a new tag for the industry
         const newIndustryTag: Tag = {
-          id: `tag-industry-${Date.now()}`,
+          id: existingIndustryTagIndex >= 0 ? tags[existingIndustryTagIndex].id : `tag-industry-${Date.now()}`,
           name: value,
           type: industryTagType.name,
           tagTypeId: industryTagType.id
         };
 
-        // Add the new industry tag
-        const updatedTags = [...tags, newIndustryTag];
+        let updatedTags: Tag[];
+        
+        if (existingIndustryTagIndex >= 0) {
+          // Replace the existing industry tag
+          updatedTags = [...tags];
+          updatedTags[existingIndustryTagIndex] = newIndustryTag;
+        } else {
+          // Add the new industry tag
+          updatedTags = [...tags, newIndustryTag];
+        }
+        
         setTags(updatedTags);
 
         // Update editedSuccess with the new tags
@@ -492,6 +499,12 @@ export function SuccessDetailView({
           [field]: value,
           tags: updatedTags
         }));
+        
+        // Track industry tag added or replaced
+        trackEvent('industry_tag_updated', {
+          industry_name: value,
+          is_replacement: existingIndustryTagIndex >= 0
+        });
       }
     }
   };
