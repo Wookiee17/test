@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { X, Loader2 } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { X, Loader2, Check } from "lucide-react";
 import { FeatureWithPermission, PermissionModel } from "../../types";
 import { cn } from "@/lib/utils";
 
@@ -148,6 +148,124 @@ export default function AddRoleForm({
     });
   };
 
+  // Handle selecting all permissions for a specific feature
+  const handleSelectAllFeaturePermissions = (feature: FeatureWithPermission, checked: boolean) => {
+    if (checked) {
+      // Add all permissions for this feature
+      setFormData((prev) => {
+        const featureIndex = prev.roleFeatureModels.findIndex(
+          (fp) => fp.featureId === feature.featureId
+        );
+
+        const updatedFeaturePermissions = [...prev.roleFeatureModels];
+
+        if (featureIndex === -1) {
+          // Feature not in the list yet, add it with all permissions
+          updatedFeaturePermissions.push({
+            featureId: feature.featureId,
+            featureName: feature.featureName,
+            roleFeaturePermissionModels: feature.roleFeaturePermissionModels.map(permission => ({
+              featureId: permission.featureId,
+              featureName: permission.featureName,
+              permissionId: permission.permissionId,
+              permissionName: permission.permissionName,
+            })),
+          });
+        } else {
+          // Feature exists, add any missing permissions
+          const existingPermissions = updatedFeaturePermissions[featureIndex].roleFeaturePermissionModels;
+          const existingPermissionIds = existingPermissions.map(p => p.permissionId);
+          
+          // Find permissions that aren't already added
+          const permissionsToAdd = feature.roleFeaturePermissionModels
+            .filter(p => !existingPermissionIds.includes(p.permissionId))
+            .map(permission => ({
+              featureId: permission.featureId,
+              featureName: permission.featureName,
+              permissionId: permission.permissionId,
+              permissionName: permission.permissionName,
+            }));
+
+          // Add the missing permissions
+          updatedFeaturePermissions[featureIndex].roleFeaturePermissionModels = [
+            ...existingPermissions,
+            ...permissionsToAdd
+          ];
+        }
+
+        return {
+          ...prev,
+          roleFeatureModels: updatedFeaturePermissions,
+        };
+      });
+    } else {
+      // Remove all permissions for this feature
+      setFormData((prev) => {
+        const updatedFeaturePermissions = prev.roleFeatureModels.filter(
+          (fp) => fp.featureId !== feature.featureId
+        );
+
+        return {
+          ...prev,
+          roleFeatureModels: updatedFeaturePermissions,
+        };
+      });
+    }
+  };
+
+  // Handle selecting all permissions for all features
+  const handleSelectAllPermissions = (checked: boolean) => {
+    if (checked) {
+      // Add all permissions for all features
+      const allFeaturePermissions = features.map(feature => ({
+        featureId: feature.featureId,
+        featureName: feature.featureName,
+        roleFeaturePermissionModels: feature.roleFeaturePermissionModels.map(permission => ({
+          featureId: permission.featureId,
+          featureName: permission.featureName,
+          permissionId: permission.permissionId,
+          permissionName: permission.permissionName,
+        })),
+      }));
+
+      setFormData(prev => ({
+        ...prev,
+        roleFeatureModels: allFeaturePermissions,
+      }));
+    } else {
+      // Remove all permissions
+      setFormData(prev => ({
+        ...prev,
+        roleFeatureModels: [],
+      }));
+    }
+  };
+
+  // Check if all permissions are selected for a feature
+  const isFeatureFullySelected = (feature: FeatureWithPermission) => {
+    const featureInForm = formData.roleFeatureModels.find(
+      (fp) => fp.featureId === feature.featureId
+    );
+    
+    if (!featureInForm) return false;
+    
+    // Check if all permissions for this feature are selected
+    return feature.roleFeaturePermissionModels.every(permission => 
+      featureInForm.roleFeaturePermissionModels.some(
+        p => p.permissionId === permission.permissionId
+      )
+    );
+  };
+
+  // Check if all permissions across all features are selected
+  const areAllPermissionsSelected = () => {
+    // If no features are available, return false
+    if (features.length === 0) return false;
+    
+    // Check if every feature is fully selected
+    return features.every(feature => isFeatureFullySelected(feature));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(formData);
@@ -233,18 +351,42 @@ export default function AddRoleForm({
             </div>
 
             <div className="space-y-4">
-              <h3 className="text-md font-semibold text-foreground">
-                Features and Permissions
-              </h3>
+              <div className="flex justify-between items-center">
+                <h3 className="text-md font-semibold text-foreground">
+                  Features and Permissions
+                </h3>
+                <label className="flex items-center space-x-2 bg-teams-hover px-3 py-1 rounded-md cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={areAllPermissionsSelected()}
+                    onChange={(e) => handleSelectAllPermissions(e.target.checked)}
+                    className="rounded border-input"
+                    disabled={isLoading}
+                  />
+                  <span className="text-sm font-medium text-foreground">Select All Permissions</span>
+                </label>
+              </div>
               <div className="space-y-6">
                 {features.map((feature) => (
                   <div
                     key={feature.featureId}
                     className="bg-teams-input p-4 rounded-md"
                   >
-                    <h4 className="text-sm font-medium text-foreground mb-2">
-                      {feature.featureName}
-                    </h4>
+                    <div className="flex justify-between items-center mb-2">
+                      <h4 className="text-sm font-medium text-foreground">
+                        {feature.featureName}
+                      </h4>
+                      <label className="flex items-center space-x-2 bg-teams-hover px-2 py-1 rounded-md cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isFeatureFullySelected(feature)}
+                          onChange={(e) => handleSelectAllFeaturePermissions(feature, e.target.checked)}
+                          className="rounded border-input"
+                          disabled={isLoading}
+                        />
+                        <span className="text-xs text-foreground">Select All</span>
+                      </label>
+                    </div>
                     <div className="grid grid-cols-2 gap-2">
                       {[...feature.roleFeaturePermissionModels]
                         .sort((a, b) => a.permissionName.localeCompare(b.permissionName))
