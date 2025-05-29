@@ -25,6 +25,134 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const [collapsedDepartments, setCollapsedDepartments] = useState<Set<string>>(new Set());
   const [collapsedManagers, setCollapsedManagers] = useState<Set<string>>(new Set());
+  const [roleFilters, setRoleFilters] = useState<Map<string, boolean>>(new Map());
+  const [showFilters, setShowFilters] = useState(false);
+  const filterPanelRef = useRef<HTMLDivElement>(null);
+  const [selectAllChecked, setSelectAllChecked] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Function to extract unique roles from position titles
+  const extractUniqueRoles = (positions: OrgChartPosition[]): string[] => {
+    const roleSet = new Set<string>();
+    
+    // Common role keywords to extract
+    const roleKeywords = [
+      'SVP', 'VP', 'CEO', 'CFO', 'CTO', 'COO', 'CMO', 'CIO', 'CHRO', 'CSO',
+      'Chief', 'Director', 'Manager', 'Head', 'Lead', 'Senior', 'Junior',
+      'Associate', 'Executive', 'President', 'Founder', 'Principal',
+      'Architect', 'Engineer', 'Developer', 'Designer', 'Analyst',
+      'Specialist', 'Coordinator', 'Consultant', 'Advisor', 'Officer',
+      'Scientist', 'Researcher', 'Technician', 'Administrator'
+    ];
+    
+    positions.forEach(position => {
+      // Extract the full title
+      const fullTitle = position.title.trim();
+      
+      // Try to extract role from the title
+      let roleFound = false;
+      
+      // First check for exact matches with role keywords
+      for (const keyword of roleKeywords) {
+        // Check for the keyword at the beginning of the title or after common separators
+        const regex = new RegExp(`(^|\\s|,|&|\\|)${keyword}(\\s|$|,|&|\\|)`, 'i');
+        if (regex.test(fullTitle)) {
+          roleSet.add(keyword);
+          roleFound = true;
+          break;
+        }
+      }
+      
+      // If no role keyword was found, use the first word of the title
+      if (!roleFound) {
+        const firstWord = fullTitle.split(/\s+/)[0];
+        if (firstWord && firstWord.length > 1) {
+          roleSet.add(firstWord);
+        }
+      }
+    });
+    
+    return Array.from(roleSet).sort();
+  };
+  
+  // Handle click outside filter panel
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (filterPanelRef.current && !filterPanelRef.current.contains(event.target as Node)) {
+        setShowFilters(false);
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  // Initialize role filters when positions change
+  useEffect(() => {
+    if (positions.length > 0) {
+      const uniqueRoles = extractUniqueRoles(positions);
+      const newRoleFilters = new Map<string, boolean>();
+      
+      // Initialize all roles as visible (not filtered out)
+      uniqueRoles.forEach(role => {
+        newRoleFilters.set(role, true);
+      });
+      
+      setRoleFilters(newRoleFilters);
+      setSelectAllChecked(true); // Initialize Select All as checked
+    }
+  }, [positions]);
+
+  // Function to toggle a role filter
+  const toggleRoleFilter = (role: string) => {
+    setRoleFilters(prev => {
+      const newFilters = new Map(prev);
+      newFilters.set(role, !prev.get(role));
+      
+      // Update selectAllChecked based on new state
+      const allChecked = Array.from(newFilters.values()).every(value => value === true);
+      setSelectAllChecked(allChecked);
+      
+      return newFilters;
+    });
+  };
+  
+  // Function to toggle all role filters
+  const toggleAllRoles = () => {
+    const newValue = !selectAllChecked;
+    setSelectAllChecked(newValue);
+    
+    setRoleFilters(prev => {
+      const newFilters = new Map(prev);
+      Array.from(newFilters.keys()).forEach(role => {
+        newFilters.set(role, newValue);
+      });
+      return newFilters;
+    });
+  };
+  
+  // Function to check if a position should be visible based on role filters
+  const isPositionVisible = (position: OrgChartPosition): boolean => {
+    // If no filters are active (all are true), show all positions
+    if (Array.from(roleFilters.values()).every(value => value === true)) {
+      return true;
+    }
+    
+    // Get the full title
+    const fullTitle = position.title.trim();
+    
+    // Check if this position's title matches any of our enabled roles
+    for (const [filterRole, isEnabled] of roleFilters.entries()) {
+      if (isEnabled && fullTitle.includes(filterRole)) {
+        return true;
+      }
+    }
+    
+    // If no matching enabled role was found, hide this position
+    return false;
+  };
 
   useEffect(() => {
     const fetchOrgChart = async () => {
@@ -85,7 +213,27 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
     }
   }, [positions]);
 
-  // Build a simple org chart structure
+  // Determine if a position matches the current role filters
+  const matchesRoleFilter = (position: OrgChartPosition): boolean => {
+    // If all filters are active, everything matches
+    if (Array.from(roleFilters.values()).every(value => value === true)) {
+      return true;
+    }
+    
+    // Get the full title
+    const fullTitle = position.title.trim();
+    
+    // Check if this position's title matches any of our known roles
+    for (const [filterRole, isEnabled] of roleFilters.entries()) {
+      if (isEnabled && fullTitle.includes(filterRole)) {
+        return true;
+      }
+    }
+    
+    return false;
+  };
+  
+  // Build the org chart structure while preserving hierarchy
   const buildOrgChart = () => {
     // Create a map of managers to their direct reports
     const managerMap = new Map<string, OrgChartPosition[]>();
@@ -186,11 +334,40 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
     if (!ceo) return null;
     
     return (
-      <div className="bg-teams w-full h-full overflow-auto p-6 text-teams-foreground">
+      <div className="bg-white dark:bg-[#1E1E1E] w-full h-full overflow-auto p-6 text-teams-foreground">
         
-        <div className="text-center mb-8">
+        <div className="text-center mb-4">
           <h2 className="text-2xl font-bold text-teams-foreground mb-1">ORGANIZATIONAL CHART</h2>
-          <p className="text-teams-foreground-muted">for {domain?.replace(/^(https?:\/\/)?(www\.)?/i, '')}</p>
+          <p className="text-teams-foreground-muted mb-2">for {domain?.replace(/^(https?:\/\/)?(www\.)?/i, '')}</p>
+          
+          {/* Active filters display */}
+          <div className="flex flex-wrap justify-center gap-2 mb-6">
+            <div className="bg-teams-card p-2 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 inline-flex flex-wrap gap-2 justify-center">
+              <span className="text-sm text-teams-foreground-muted mr-1 self-center">Filters:</span>
+              {!selectAllChecked && Array.from(roleFilters.entries())
+                .filter(([_, isChecked]) => isChecked)
+                .map(([role]) => (
+                  <div 
+                    key={`chart-pill-${role}`} 
+                    className="flex items-center gap-1 bg-teams-primary/20 text-teams-primary px-3 py-1.5 rounded-full text-sm font-medium shadow-sm border border-teams-primary/30"
+                    onClick={() => toggleRoleFilter(role)}
+                  >
+                    <span>{role}</span>
+                    <X className="w-3.5 h-3.5 ml-1 hover:text-teams-primary-dark" />
+                  </div>
+                ))}
+              {selectAllChecked && (
+                <div className="bg-teams-primary/20 text-teams-primary px-3 py-1.5 rounded-full text-sm font-medium shadow-sm border border-teams-primary/30">
+                  All Roles
+                </div>
+              )}
+              {Array.from(roleFilters.entries()).filter(([_, isChecked]) => isChecked).length === 0 && (
+                <div className="bg-red-100 text-red-600 px-3 py-1.5 rounded-full text-sm font-medium shadow-sm border border-red-200">
+                  No roles selected
+                </div>
+              )}
+            </div>
+          </div>
         </div>
         
         {/* Main org chart container with horizontal scrolling if needed */}
@@ -201,26 +378,26 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
 
           {/* CEO/Head */}
           <div className="flex justify-center mb-16">
-            <div className="border border-teams-divider rounded-lg p-6 w-64 text-center bg-teams-card shadow-lg hover:shadow-xl transition-shadow duration-300">
+            <div className={`border ${matchesRoleFilter(ceo) ? 'border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)] bg-teams-card' : 'border-teams-divider opacity-50 bg-teams-card/80'} rounded-lg p-6 w-64 text-center transition-all duration-300`}>
               <div className="flex justify-center mb-4">
-                <div className="w-24 h-24 rounded-full bg-teams-primary/10 flex items-center justify-center overflow-hidden shadow-inner border-2 border-teams-primary/30">
+                <div className={`w-24 h-24 rounded-full ${matchesRoleFilter(ceo) ? 'bg-teams-primary/30 shadow-[0_0_10px_rgba(79,70,229,0.4)]' : 'bg-teams-primary/10'} flex items-center justify-center overflow-hidden border-2 ${matchesRoleFilter(ceo) ? 'border-teams-primary' : 'border-teams-primary/30'}`}>
                   <span className="text-3xl font-semibold text-teams-primary">
                     {ceo.fullName.split(' ').map(name => name[0]).join('')}
                   </span>
                 </div>
               </div>
-              <p className="text-teams-foreground font-medium mb-1">{ceo.fullName}</p>
-              <p className="text-sm text-teams-foreground-muted">CEO</p>
+              <p className={`font-medium mb-1 ${matchesRoleFilter(ceo) ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{ceo.fullName}</p>
+              <p className={`text-sm ${matchesRoleFilter(ceo) ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{ceo.title}</p>
             </div>
           </div>
           
           {/* Vertical line from CEO to horizontal line */}
           <div className="relative">
-            <div className="absolute left-1/2 -top-16 w-[3px] h-16 bg-black dark:bg-white"></div>
+            <div className={`absolute left-1/2 -top-16 w-[3px] h-16 ${matchesRoleFilter(ceo) ? 'bg-teams-primary shadow-[0_0_5px_rgba(79,70,229,0.5)]' : 'bg-black/40 dark:bg-white/40'}`}></div>
           </div>
           
           {/* Horizontal line */}
-          <div className="relative border-t-[3px] border-black dark:border-white mb-6 mx-auto w-[80%]"></div>
+          <div className="relative border-t-[3px] border-teams-primary/60 mb-6 mx-auto w-[80%] shadow-[0_0_5px_rgba(79,70,229,0.3)]"></div>
           
           {/* SVP/VP Level */}
           <div className="flex justify-around mb-16">
@@ -228,23 +405,24 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
               // Get direct reports for this department
               const directReports = managerMap.get(dept.id) || [];
               const isCollapsed = isDepartmentCollapsed(dept.id);
+              const isHighlighted = matchesRoleFilter(dept);
               
               return (
                 <div key={dept.id} className="flex flex-col items-center" style={{ minWidth: '200px' }}>
                   {/* Vertical line to department */}
-                  <div className="h-6 w-[3px] bg-black dark:bg-white -mt-6 mb-2"></div>
+                  <div className={`h-6 w-[3px] ${isHighlighted ? 'bg-black dark:bg-white' : 'bg-black/40 dark:bg-white/40'} -mt-6 mb-2`}></div>
                   
                   {/* Department box with toggle */}
                   <div 
-                    className="bg-teams-primary/20 rounded-lg py-4 px-6 w-full text-center mb-16 shadow-md hover:shadow-lg transition-shadow duration-300 cursor-pointer border border-teams-primary/30"
+                    className={`${isHighlighted ? 'bg-teams-primary/30 border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)]' : 'bg-teams-primary/10 border-teams-primary/30 border opacity-50'} rounded-lg py-4 px-6 w-full text-center mb-16 transition-all duration-300 cursor-pointer`}
                     onClick={() => toggleDepartment(dept.id)}
                   >
                     <div className="flex items-center justify-center gap-2">
                       {isCollapsed ? 
-                        <ChevronRight className="w-4 h-4 text-teams-primary" /> : 
-                        <ChevronDown className="w-4 h-4 text-teams-primary" />
+                        <ChevronRight className={`w-4 h-4 ${isHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`} /> : 
+                        <ChevronDown className={`w-4 h-4 ${isHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`} />
                       }
-                      <h4 className="font-semibold text-sm whitespace-normal text-teams-foreground">{dept.title}</h4>
+                      <h4 className={`font-semibold text-sm whitespace-normal ${isHighlighted ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{dept.title}</h4>
                     </div>
                   </div>
                   
@@ -255,39 +433,40 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                         // Get this member's direct reports
                         const memberReports = managerMap.get(member.id) || [];
                         const isMemberCollapsed = isManagerCollapsed(member.id);
+                        const isHighlighted = matchesRoleFilter(member);
                         
                         return (
                           <div key={member.id} className="flex flex-col items-center">
                             {/* Vertical line to member */}
-                            <div className="h-6 w-[3px] bg-black dark:bg-white -mt-6 mb-2"></div>
+                            <div className={`h-6 w-[3px] ${isHighlighted ? 'bg-teams-primary shadow-[0_0_5px_rgba(79,70,229,0.5)]' : 'bg-black/40 dark:bg-white/40'} -mt-6 mb-2`}></div>
                             
                             {/* Member circle with shadow */}
                             <div 
-                              className={`w-20 h-20 rounded-full bg-teams-primary/10 flex flex-col items-center justify-center mb-2 shadow-md hover:shadow-lg transition-shadow duration-300 border border-teams-primary/30 ${memberReports.length > 0 ? 'cursor-pointer' : ''}`}
+                              className={`w-20 h-20 rounded-full ${isHighlighted ? 'bg-teams-primary/30 shadow-[0_0_10px_rgba(79,70,229,0.4)]' : 'bg-teams-primary/10 opacity-50'} flex flex-col items-center justify-center mb-2 transition-all duration-300 border ${isHighlighted ? 'border-teams-primary border-2' : 'border-teams-primary/30 border'} ${memberReports.length > 0 ? 'cursor-pointer' : ''}`}
                               onClick={memberReports.length > 0 ? () => toggleManager(member.id) : undefined}
                             >
-                              <span className="text-xl font-semibold text-teams-primary">
+                              <span className={`text-xl font-semibold ${isHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`}>
                                 {member.fullName.split(' ').map(name => name[0]).join('')}
                               </span>
                               {memberReports.length > 0 && (
                                 <span className="text-xs mt-1">
                                   {isMemberCollapsed ? 
-                                    <ChevronRight className="w-3 h-3 text-teams-primary/70" /> : 
-                                    <ChevronDown className="w-3 h-3 text-teams-primary/70" />
+                                    <ChevronRight className={`w-3 h-3 ${isHighlighted ? 'text-teams-primary/70' : 'text-teams-primary/50'}`} /> : 
+                                    <ChevronDown className={`w-3 h-3 ${isHighlighted ? 'text-teams-primary/70' : 'text-teams-primary/50'}`} />
                                   }
                                 </span>
                               )}
                             </div>
                             
                             {/* Member info with shadow */}
-                            <div className="text-center max-w-full bg-teams-card p-2 rounded-md shadow-sm border border-teams-divider">
-                              <p className="text-sm font-medium text-teams-foreground">{member.fullName}</p>
-                              <p className="text-xs text-teams-foreground-muted mt-1 line-clamp-2">{member.title}</p>
+                            <div className={`text-center max-w-full p-2 rounded-md border ${isHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'}`}>
+                              <p className={`text-sm font-medium ${isHighlighted ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{member.fullName}</p>
+                              <p className={`text-xs mt-1 line-clamp-2 ${isHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{member.title}</p>
                               <a 
                                 href={member.linkedInUrl} 
                                 target="_blank" 
                                 rel="noopener noreferrer"
-                                className="text-xs text-teams-link hover:text-teams-link-hover hover:underline mt-1 inline-block"
+                                className={`text-xs hover:underline mt-1 inline-block ${isHighlighted ? 'text-teams-link hover:text-teams-link-hover' : 'text-teams-link/70 hover:text-teams-link-hover/70'}`}
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 LinkedIn
@@ -299,37 +478,39 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                               <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-8 w-full">
                                 {/* Connecting lines for reports */}
                                 <div className="col-span-2 h-6 relative -mb-6">
-                                  <div className="absolute left-1/2 top-0 w-[3px] h-6 bg-black dark:bg-white"></div>
-                                  <div className="absolute top-6 left-[10%] right-[10%] h-[3px] bg-black dark:bg-white"></div>
-                                  <div className="absolute top-6 left-[10%] w-[3px] h-6 bg-black dark:bg-white"></div>
-                                  <div className="absolute top-6 right-[10%] w-[3px] h-6 bg-black dark:bg-white"></div>
+                                  <div className={`absolute left-1/2 top-0 w-[3px] h-6 ${isHighlighted ? 'bg-teams-primary shadow-[0_0_5px_rgba(79,70,229,0.5)]' : 'bg-black/40 dark:bg-white/40'}`}></div>
+                                  <div className={`absolute top-6 left-[10%] right-[10%] h-[3px] ${isHighlighted ? 'bg-teams-primary shadow-[0_0_5px_rgba(79,70,229,0.5)]' : 'bg-black/40 dark:bg-white/40'}`}></div>
+                                  <div className={`absolute top-6 left-[10%] w-[3px] h-6 ${isHighlighted ? 'bg-teams-primary shadow-[0_0_5px_rgba(79,70,229,0.5)]' : 'bg-black/40 dark:bg-white/40'}`}></div>
+                                  <div className={`absolute top-6 right-[10%] w-[3px] h-6 ${isHighlighted ? 'bg-teams-primary shadow-[0_0_5px_rgba(79,70,229,0.5)]' : 'bg-black/40 dark:bg-white/40'}`}></div>
                                 </div>
                                 
-                                {memberReports.map(report => (
+                                {memberReports.map(report => {
+                                  const reportHighlighted = matchesRoleFilter(report);
+                                  return (
                                   <div key={report.id} className="flex flex-col items-center">
                                     {/* Report circle with shadow */}
-                                    <div className="w-16 h-16 rounded-full bg-teams-primary/10 flex items-center justify-center mb-2 shadow-md hover:shadow-lg transition-shadow duration-300 border border-teams-primary/30">
-                                      <span className="text-lg font-semibold text-teams-primary">
+                                    <div className={`w-16 h-16 rounded-full ${reportHighlighted ? 'bg-teams-primary/30 shadow-[0_0_10px_rgba(79,70,229,0.4)]' : 'bg-teams-primary/10 opacity-50'} flex items-center justify-center mb-2 transition-all duration-300 border ${reportHighlighted ? 'border-teams-primary border-2' : 'border-teams-primary/30 border'}`}>
+                                      <span className={`text-lg font-semibold ${reportHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`}>
                                         {report.fullName.split(' ').map(name => name[0]).join('')}
                                       </span>
                                     </div>
                                     
                                     {/* Report info with shadow */}
-                                    <div className="text-center max-w-full bg-teams-card p-2 rounded-md shadow-sm border border-teams-divider">
-                                      <p className="text-xs font-medium text-teams-foreground">{report.fullName}</p>
-                                      <p className="text-xs text-teams-foreground-muted mt-1 line-clamp-2">{report.title}</p>
+                                    <div className={`text-center max-w-full p-2 rounded-md border ${reportHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'}`}>
+                                      <p className={`text-xs font-medium ${reportHighlighted ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{report.fullName}</p>
+                                      <p className={`text-xs mt-1 line-clamp-2 ${reportHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{report.title}</p>
                                       <a 
                                         href={report.linkedInUrl} 
                                         target="_blank" 
                                         rel="noopener noreferrer"
-                                        className="text-xs text-teams-link hover:text-teams-link-hover hover:underline mt-1 inline-block"
+                                        className={`text-xs hover:underline mt-1 inline-block ${reportHighlighted ? 'text-teams-link hover:text-teams-link-hover' : 'text-teams-link/70 hover:text-teams-link-hover/70'}`}
                                         onClick={(e) => e.stopPropagation()}
                                       >
                                         LinkedIn
                                       </a>
                                     </div>
                                   </div>
-                                ))}
+                                )})}
                               </div>
                             )}
                           </div>
@@ -379,8 +560,8 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       </div>
       
       {showPopup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
-          <div className="relative w-full max-w-[90vw] h-[90vh] bg-teams-background rounded-lg shadow-xl border-0 overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-100 dark:bg-[#121212] p-4">
+          <div className="relative w-full h-full bg-white dark:bg-[#1E1E1E] rounded-[32px] overflow-hidden shadow-xl border-2 border-gray-300 dark:border-gray-700">
             <button
               onClick={() => setShowPopup(false)}
               className="absolute top-4 right-4 z-10 text-gray-600 hover:text-gray-900 transition-colors"
@@ -388,13 +569,143 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
               <X className="w-6 h-6" />
             </button>
             
-            {/* Floating zoom controls - positioned relative to the popup */}
+            {/* Floating controls - positioned relative to the popup */}
             {!loading && !error && positions.length > 0 && (
               <div className="absolute bottom-8 right-8 flex flex-col items-end gap-2 z-20">
+                {/* Zoom percentage indicator */}
                 <div className="px-3 py-1 bg-teams-card text-teams-foreground rounded-md shadow-md border border-teams-divider font-medium">
                   {Math.round(scale * 100)}%
                 </div>
-                <div className="flex items-center gap-2 bg-teams-background/80 backdrop-blur-sm p-2 rounded-full shadow-lg border border-teams-divider">
+                
+                {/* Role filters panel */}
+                {showFilters && (
+                  <div 
+                    ref={filterPanelRef}
+                    className="mb-2 bg-white dark:bg-[#2D2D2D] rounded-lg shadow-lg border border-gray-300 dark:border-gray-700 w-64 flex flex-col overflow-hidden"
+                  >
+                    {/* Static header */}
+                    <div className="p-3 border-b border-gray-300 dark:border-gray-700 sticky top-0 bg-white dark:bg-[#2D2D2D] z-10 rounded-t-lg">
+                      <div className="flex justify-between items-center mb-3">
+                        <h3 className="text-sm font-medium text-teams-foreground">Filter by Role</h3>
+                        <button
+                          onClick={() => setShowFilters(false)}
+                          className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white"
+                          aria-label="Close filters"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                      
+                      {/* Search input - also static */}
+                      <div className="relative">
+                        <input
+                          type="text"
+                          placeholder="Search roles..."
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          className="w-full px-3 py-1.5 bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded text-sm text-teams-foreground placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-teams-primary"
+                        />
+                        {searchTerm && (
+                          <button
+                            onClick={() => setSearchTerm('')}
+                            className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-500 dark:hover:text-white"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    
+                    {/* Scrollable content area */}
+                    <div className="p-3 overflow-y-auto max-h-64">
+                      {/* Select All option */}
+                      <div className="mb-2 pb-2 border-b border-gray-300 dark:border-gray-700">
+                        <div className="flex items-center">
+                          <input
+                            type="checkbox"
+                            id="select-all-roles"
+                            checked={selectAllChecked}
+                            onChange={toggleAllRoles}
+                            className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-teams-primary focus:ring-teams-primary/30 bg-gray-100 dark:bg-gray-800"
+                          />
+                          <label htmlFor="select-all-roles" className="ml-2 text-sm font-medium text-teams-foreground">
+                            Select All
+                          </label>
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        {Array.from(roleFilters.entries())
+                          .filter(([role]) => role.toLowerCase().includes(searchTerm.toLowerCase()))
+                          .map(([role, isChecked]) => (
+                            <div key={role} className="flex items-center">
+                              <input
+                                type="checkbox"
+                                id={`role-${role}`}
+                                checked={isChecked}
+                                onChange={() => toggleRoleFilter(role)}
+                                className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-teams-primary focus:ring-teams-primary/30 bg-gray-100 dark:bg-gray-800"
+                              />
+                              <label htmlFor={`role-${role}`} className="ml-2 text-sm text-teams-foreground">
+                                {role}
+                              </label>
+                            </div>
+                          ))}
+                      </div>
+                      
+                      {/* Selected filters pills */}
+                      {/* <div className="mt-3 mb-2 flex flex-wrap gap-2">
+                        {Array.from(roleFilters.entries())
+                          .filter(([_, isChecked]) => isChecked)
+                          .map(([role]) => (
+                            <div 
+                              key={`pill-${role}`} 
+                              className="flex items-center gap-1 bg-teams-primary/20 text-teams-primary px-2 py-1 rounded-full text-xs font-medium"
+                            >
+                              <span>{role}</span>
+                              <button 
+                                onClick={() => toggleRoleFilter(role)} 
+                                className="hover:bg-teams-primary/10 rounded-full p-0.5"
+                                aria-label={`Remove ${role} filter`}
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                        {Array.from(roleFilters.entries()).filter(([_, isChecked]) => isChecked).length === 0 && (
+                          <div className="bg-red-100 text-red-600 px-2 py-1 rounded-full text-xs font-medium">
+                            No roles selected
+                          </div>
+                        )}
+                      </div> */}
+                      
+                      {/* No results message */}
+                      {searchTerm && Array.from(roleFilters.entries()).filter(([role]) => 
+                        role.toLowerCase().includes(searchTerm.toLowerCase())
+                      ).length === 0 && (
+                        <div className="text-center py-2 text-gray-500 text-sm">
+                          No matching roles found
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+                
+                {/* Control buttons */}
+                <div className="flex items-center gap-2 bg-white dark:bg-[#2D2D2D] p-2 rounded-full shadow-lg border border-gray-300 dark:border-gray-700">
+                  {/* Filter button */}
+                  <button 
+                    onClick={() => setShowFilters(!showFilters)}
+                    className={`p-2 rounded-full ${showFilters ? 'bg-teams-primary/30' : 'bg-teams-primary/10'} hover:bg-teams-primary/20 transition-colors`}
+                    aria-label="Toggle role filters"
+                    title="Toggle role filters"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-teams-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                    </svg>
+                  </button>
+                  
+                  {/* Zoom controls */}
                   <button 
                     onClick={zoomOut}
                     className="p-2 rounded-full bg-teams-primary/10 hover:bg-teams-primary/20 transition-colors"
@@ -423,7 +734,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
               </div>
             )}
             
-            <div className="overflow-y-auto h-full p-4">
+            <div className="overflow-y-auto h-full p-4 bg-white dark:bg-[#1E1E1E]">
               {loading ? (
                 <div className="flex justify-center items-center h-64">
                   <SyncLoader color="#4F46E5" size={8} margin={2} />
