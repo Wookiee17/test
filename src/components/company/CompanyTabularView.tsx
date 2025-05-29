@@ -95,6 +95,7 @@ interface CompanyTabularViewProps {
   onToggleDetails: () => void;
   selectedItemName: string | null;
   selectedCompanyDomain: string | null;
+  selectedCompanyId: string | null;
   companyApiResponse?: CompanyApiResponse | null | undefined;
   companyApiResponseB?: CompanyApiResponseSetB | null | undefined;
   companyApiResponseC?: CompanyApiResponseSetC | null | undefined;
@@ -128,6 +129,7 @@ export default function CompanyTabularView({
   companyApiResponsePeopleYouKnow,
   selectedItemName,
   selectedCompanyDomain,
+  selectedCompanyId,
   onAddContact,
   currentInterval,
   onIntervalChange,
@@ -607,6 +609,7 @@ export default function CompanyTabularView({
                 <AskViviSimple 
                   companyName={selectedItemName || undefined} 
                   companyDomain={selectedCompanyDomain || undefined} 
+                  companyId={selectedCompanyId || undefined}
                 />
               </div>
             </div>
