@@ -50,7 +50,7 @@ const MarketAnalysisContent = ({ data, truncate = false }: { data: MarketAnalysi
         <h3 className="text-xs text-muted-foreground mb-1">Citations</h3>
         <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
           {data?.citations?.map((citation, index) => (
-            <React.Fragment key={index}>
+            <span key={index}>
               {index > 0 && ", "}
               <a 
                 href={citation.startsWith('http') ? citation : `https://${citation}`} 
@@ -60,7 +60,7 @@ const MarketAnalysisContent = ({ data, truncate = false }: { data: MarketAnalysi
               >
                 {citation}
               </a>
-            </React.Fragment>
+            </span>
           ))}
         </p>
       </div>

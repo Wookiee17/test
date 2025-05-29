@@ -200,6 +200,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedCompanyDomain, setSelectedCompanyDomain] = useState<string | null>(null);
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
@@ -450,6 +451,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         if (company) {
           setSelectedCompany(company.name);
           setSelectedCompanyDomain(company.domain);
+          setSelectedCompanyId(company.id);
           setSelectedSecondaryItem(company.website);
           fetchCompanyData(company.website);
         }
@@ -1348,6 +1350,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         setSelectedCompany(company.name);
         setSelectedCompanyDomain(company.domain);
+        setSelectedCompanyId(company.id);
         await fetchCompanyData(company.website);
       }
       setShowAddCompanyForm(false);
@@ -4428,6 +4431,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               tickerNewsResponse={tickerNewsResponse}
               selectedItemName={selectedCompany}
               selectedCompanyDomain={selectedCompanyDomain}
+              selectedCompanyId={selectedCompanyId}
               earningsCallData={earningsCallData}
               onAddContact={handleAddContactFromPersonnel}
               currentInterval={currentInterval}
