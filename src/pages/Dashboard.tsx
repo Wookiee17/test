@@ -4922,7 +4922,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               pageSize={successesPageSize}
               className=""
             />
-            {selectedSuccess && selectedSecondaryItem === "details" && (
+            {selectedSecondaryItem === "details" && (
               <SuccessDetailView
                 success={selectedSuccess}
                 onBack={() => {
