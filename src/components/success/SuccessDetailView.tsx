@@ -107,11 +107,13 @@ export function SuccessDetailView({
   const { toast } = useToast();
   const [industries, setIndustries] = useState<Industry[]>([]);
   const [industrySearch, setIndustrySearch] = useState('');
+  const [industryPopoverOpen, setIndustryPopoverOpen] = useState(false);
   const [filteredIndustries, setFilteredIndustries] = useState<Industry[]>([]);
   
   // Projects state
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectSearch, setProjectSearch] = useState('');
+  const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -344,6 +346,8 @@ export function SuccessDetailView({
     
     // Add project as a tag with the specific tagTypeId
     addProjectAsTag(project);
+    
+    setProjectPopoverOpen(false); // Close the popover after selection
   };
 
   // Add project as a tag
@@ -431,6 +435,7 @@ export function SuccessDetailView({
   const handleSelectIndustry = (industry: Industry) => {
     handleInputChange('IndustryId', industry.title);
     setIndustrySearch(industry.title);
+    setIndustryPopoverOpen(false); // Close the popover after selection
   };
 
   // Handle adding a custom industry
@@ -938,7 +943,15 @@ export function SuccessDetailView({
               </div>
               <div>
                 <label className="block text-sm text-muted-foreground mb-1">Industry</label>
-                <Popover>
+                <Popover open={industryPopoverOpen} onOpenChange={(open) => {
+                  setIndustryPopoverOpen(open);
+                  // Clear search when opening the popover
+                  if (open) {
+                    setIndustrySearch('');
+                    // Reset filtered industries to show all options
+                    setFilteredIndustries(industries);
+                  }
+                }}>
                   <PopoverTrigger asChild>
                     <div className="flex min-h-10 w-full rounded-md border border-teams-divider bg-teams-secondary px-3 py-2 text-sm cursor-pointer">
                       <div className="flex-1 flex items-center">
@@ -997,18 +1010,7 @@ export function SuccessDetailView({
                             </CommandItem>
                           ))}
                           
-                          {/* Add custom industry option */}
-                          {industrySearch.trim() && (
-                            <CommandItem
-                              onSelect={handleAddCustomIndustry}
-                              className="cursor-pointer border-t border-teams-divider"
-                            >
-                              <div className="flex items-center gap-2 w-full">
-                                <Plus className="h-4 w-4 text-primary" />
-                                <span>Add "{industrySearch}" as new industry</span>
-                              </div>
-                            </CommandItem>
-                          )}
+                          {/* Industry selection options only - no custom industry option */}
                         </CommandGroup>
                       </CommandList>
                     </Command>
@@ -1021,12 +1023,23 @@ export function SuccessDetailView({
             <div className="mt-4">
               <div>
                 <label className="block text-sm text-muted-foreground mb-1">Project</label>
-                <Popover>
+                <Popover open={projectPopoverOpen} onOpenChange={(open) => {
+                  setProjectPopoverOpen(open);
+                  // Clear search when opening the popover
+                  if (open) {
+                    // Only clear search field, not the selected project
+                    // Store selected project name if it exists
+                    const selectedProjectName = selectedProject?.project || '';
+                    setProjectSearch('');
+                    // Reset filtered projects to show all options
+                    setFilteredProjects(projects);
+                  }
+                }}>
                   <PopoverTrigger asChild>
                     <div className="flex min-h-10 w-full rounded-md border border-teams-divider bg-teams-secondary px-3 py-2 text-sm cursor-pointer">
                       <div className="flex-1 flex items-center">
-                        {projectSearch ? (
-                          <span>{projectSearch}</span>
+                        {selectedProject ? (
+                          <span>{selectedProject.project}</span>
                         ) : (
                           <span className="text-muted-foreground">Search for a project</span>
                         )}
