@@ -1,0 +1,554 @@
+import { useState, useRef, useEffect } from "react";
+import { Loader2, Send, Plus, ChevronLeft, ChevronRight, MessageSquare, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { trackEvent } from "@/utils/analytics";
+import viviLogo from "@/assets/vivi-logo.png";
+
+// Simple function to convert markdown to HTML
+const renderMarkdown = (text: string) => {
+  if (!text) return "";
+  
+  // Replace markdown syntax with HTML
+  let html = text
+    // Bold
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    // Italic
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    // Headers
+    .replace(/^### (.*?)$/gm, '<h3 class="text-lg font-bold mt-3 mb-1">$1</h3>')
+    .replace(/^## (.*?)$/gm, '<h2 class="text-xl font-bold mt-4 mb-2">$1</h2>')
+    .replace(/^# (.*?)$/gm, '<h1 class="text-2xl font-bold mt-4 mb-2">$1</h1>')
+    // Lists
+    .replace(/^- (.*?)$/gm, '<li class="ml-4">$1</li>')
+    .replace(/^\d+\. (.*?)$/gm, '<li class="ml-4 list-decimal">$1</li>')
+    // Code blocks
+    .replace(/```([\s\S]*?)```/g, '<pre class="bg-teams-card-hover p-2 rounded my-2 overflow-x-auto"><code>$1</code></pre>')
+    // Inline code
+    .replace(/`([^`]+)`/g, '<code class="bg-teams-card-hover px-1 rounded">$1</code>')
+    // Links
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-teams-primary underline">$1</a>')
+    // Line breaks
+    .replace(/\n/g, '<br />');
+  
+  // Wrap lists in ul tags
+  if (html.includes('<li')) {
+    html = html.replace(/(<li[^>]*>.*?<\/li>)/gs, '<ul class="list-disc ml-4 my-2">$1</ul>');
+    // Remove nested uls
+    html = html.replace(/<\/ul><ul[^>]*>/g, '');
+  }
+  
+  return html;
+};
+
+interface Message {
+  id: string;
+  text: string;
+  isUser: boolean;
+  timestamp: Date;
+}
+
+interface Conversation {
+  id: string;
+  title: string;
+  messages: Message[];
+  timestamp: Date;
+}
+
+interface AskViviSimpleProps {
+  companyName?: string;
+  companyDomain?: string;
+}
+
+export function AskViviSimple({ companyName, companyDomain }: AskViviSimpleProps) {
+  const [question, setQuestion] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [conversations, setConversations] = useState<Conversation[]>([
+    {
+      id: "default",
+      title: `Chat about ${companyName || "Company"} - ${new Date().toLocaleDateString()}`,
+      messages: [],
+      timestamp: new Date()
+    }
+  ]);
+  const [activeConversationId, setActiveConversationId] = useState<string>("default");
+  const [sessionId, setSessionId] = useState<string>("");
+  
+  // Generate a session ID on component mount
+  useEffect(() => {
+    const generateSessionId = () => {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      }).toUpperCase();
+    };
+    
+    setSessionId(generateSessionId());
+  }, []);
+  
+  // Get active conversation messages
+  const activeConversation = conversations.find(c => c.id === activeConversationId) || conversations[0];
+  const messages = activeConversation.messages;
+  
+  // Track component mount
+  useEffect(() => {
+    trackEvent('ask_vivi_simple_opened', {
+      timestamp: new Date().toISOString()
+    });
+  }, []);
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const adjustTextareaHeight = () => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = "auto";
+      textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+    }
+  };
+
+  const formatTimestamp = (date: Date) => {
+    const now = new Date();
+    const diffInDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+
+    if (diffInDays === 0) {
+      return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+    } else if (diffInDays === 1) {
+      return 'Yesterday';
+    } else {
+      return `${diffInDays} days ago`;
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!question.trim() || isLoading) return;
+
+    // Add user message to the chat
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      text: question.trim(),
+      isUser: true,
+      timestamp: new Date(),
+    };
+
+    // Update conversation with new message
+    setConversations(prev => {
+      return prev.map(conv => {
+        if (conv.id === activeConversationId) {
+          // If this is the first message, update the title
+          const updatedTitle = conv.messages.length === 0 
+            ? question.trim().substring(0, 30) + (question.trim().length > 30 ? '...' : '')
+            : conv.title;
+          
+          return {
+            ...conv,
+            title: updatedTitle,
+            messages: [...conv.messages, userMessage],
+            timestamp: new Date()
+          };
+        }
+        return conv;
+      });
+    });
+    setQuestion("");
+    setIsLoading(true);
+    adjustTextareaHeight();
+
+    // Track user question
+    trackEvent("ask_vivi_question", {
+      question_length: question.trim().length,
+      question_text: question.trim(),
+      domain: companyDomain || "unknown",
+      timestamp: new Date().toISOString()
+    });
+
+    // Scroll to bottom after adding user message
+    scrollToBottom();
+
+    // Get auth token from localStorage or use default
+    const authToken = localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
+    
+    try {
+      // Use the specified API
+      const apiUrl = 'https://09459418.1pageplus.com/api/v1/3DCF6AFA?x-client=saleslife';
+      
+      // Prepare the request body
+      const requestBody = {
+        domain: companyDomain || "unknown.com",
+        query: question.trim(),
+        session_id: sessionId
+      };
+      
+      console.log('Making API request with:', {
+        url: apiUrl,
+        body: requestBody,
+        headers: { authToken }
+      });
+      
+      // Call API
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          'accept': 'application/json',
+          'authToken': authToken,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('API error response:', errorText);
+        throw new Error(`Failed to get response: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log('API response:', data);
+      
+      // Extract the message from the response structure
+      let responseText = "I'm sorry, I couldn't find an answer to that.";
+      
+      if (data.success && data.data && data.data.message) {
+        responseText = data.data.message;
+      } else if (data.answer) {
+        responseText = data.answer;
+      } else if (data.response) {
+        responseText = data.response;
+      }
+      
+      const aiMessage: Message = {
+        id: Date.now().toString(),
+        text: responseText,
+        isUser: false,
+        timestamp: new Date(),
+      };
+
+      // Update conversation with AI response
+      setConversations(prev => {
+        return prev.map(conv => {
+          if (conv.id === activeConversationId) {
+            return {
+              ...conv,
+              messages: [...conv.messages, aiMessage],
+              timestamp: new Date()
+            };
+          }
+          return conv;
+        });
+      });
+
+      // Track bot response
+      trackEvent("ask_vivi_response", {
+        response_length: aiMessage.text.length,
+        has_answer: !!aiMessage.text,
+        domain: companyDomain || "unknown",
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error fetching answer:", error);
+
+      // Add error message to the chat
+      const errorMessage: Message = {
+        id: Date.now().toString(),
+        text: "Sorry, there was an error processing your request. Please try again.",
+        isUser: false,
+        timestamp: new Date(),
+      };
+
+      // Update conversation with error message
+      setConversations(prev => {
+        return prev.map(conv => {
+          if (conv.id === activeConversationId) {
+            return {
+              ...conv,
+              messages: [...conv.messages, errorMessage],
+              timestamp: new Date()
+            };
+          }
+          return conv;
+        });
+      });
+
+      // Track error
+      trackEvent("ask_vivi_error", {
+        error_type: "fetch_error",
+        error_message: error instanceof Error ? error.message : "Unknown error",
+        domain: companyDomain || "unknown",
+        timestamp: new Date().toISOString()
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSamplePromptClick = (prompt: string) => {
+    setQuestion(prompt);
+    adjustTextareaHeight();
+  };
+
+  const handleNewChat = () => {
+    const newConversation: Conversation = {
+      id: Date.now().toString(),
+      title: `New chat - ${new Date().toLocaleTimeString()}`,
+      messages: [],
+      timestamp: new Date()
+    };
+
+    setConversations(prev => [newConversation, ...prev]);
+    setActiveConversationId(newConversation.id);
+  };
+
+  const handleSelectConversation = (id: string) => {
+    setActiveConversationId(id);
+  };
+
+  const handleDeleteConversation = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    
+    setConversations(prev => {
+      const filtered = prev.filter(conv => conv.id !== id);
+      
+      // If we're deleting the active conversation, select another one
+      if (id === activeConversationId && filtered.length > 0) {
+        setActiveConversationId(filtered[0].id);
+      }
+      
+      // If this was the last conversation, create a new empty one
+      if (filtered.length === 0) {
+        const newConversation: Conversation = {
+          id: Date.now().toString(),
+          title: `New chat - ${new Date().toLocaleTimeString()}`,
+          messages: [],
+          timestamp: new Date()
+        };
+        setActiveConversationId(newConversation.id);
+        return [newConversation];
+      }
+      
+      return filtered;
+    });
+  };
+
+  // Sample prompts related to company research
+  const samplePrompts = [
+    `Tell me about ${companyName || "this company"}'s competitors`,
+    `What are ${companyName || "this company"}'s main products?`,
+    `What is ${companyName || "this company"}'s revenue model?`,
+    `Recent news about ${companyName || "this company"}`,
+    `${companyName || "This company"}'s market position`
+  ];
+
+  return (
+    <div className="flex flex-col h-full w-full overflow-hidden">
+      {/* Main content area */}
+      <div className="flex flex-1 overflow-hidden relative" style={{ height: 'calc(100vh - 320px)' }}>
+        {/* Left sidebar - Fixed */}
+        <div 
+          className={`h-full bg-teams-sidebar border-r border-teams-divider transition-all duration-300 flex-shrink-0 ${isSidebarOpen ? 'w-64' : 'w-12'}`}
+        >
+          <div className="flex flex-col h-full">
+            <div className="flex items-center justify-between p-4 border-b border-teams-divider">
+              {isSidebarOpen && (
+                <h3 className="font-medium text-sm text-teams-foreground">Conversations</h3>
+              )}
+              <button 
+                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                className="p-1 rounded-md hover:bg-teams-sidebar-hover transition-colors"
+              >
+                {isSidebarOpen ? <ChevronLeft size={16} className="text-teams-foreground" /> : <ChevronRight size={16} className="text-teams-foreground" />}
+              </button>
+            </div>
+            
+            <div className="p-3">
+              <button
+                onClick={handleNewChat}
+                className="flex items-center gap-2 p-2 rounded-md bg-teams-icon-DEFAULT text-teams-foreground hover:bg-teams-icon-hover transition-colors w-full"
+              >
+                <Plus size={16} />
+                {isSidebarOpen && <span className="text-teams-foreground">New chat</span>}
+              </button>
+            </div>
+            
+            <div className="overflow-y-auto flex-1 px-2">
+              {isSidebarOpen ? (
+                conversations.map(conv => (
+                  <div 
+                    key={conv.id}
+                    onClick={() => handleSelectConversation(conv.id)}
+                    className={`p-2 rounded-md mb-1 flex items-center justify-between cursor-pointer hover:bg-teams-sidebar-hover transition-colors ${activeConversationId === conv.id ? 'bg-teams-sidebar-hover' : ''}`}
+                  >
+                    <div className="flex items-center gap-2 overflow-hidden">
+                      <MessageSquare size={16} className="text-teams-foreground" />
+                      <span className="text-sm truncate text-teams-foreground">{conv.title}</span>
+                    </div>
+                    <button 
+                      onClick={(e) => handleDeleteConversation(conv.id, e)}
+                      className="opacity-0 hover:opacity-100 p-1 rounded-md hover:bg-teams-sidebar-hover transition-opacity"
+                    >
+                      <Trash2 size={14} className="text-teams-foreground" />
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <div className="flex flex-col items-center gap-2 mt-2">
+                  {conversations.map(conv => (
+                    <button
+                      key={conv.id}
+                      onClick={() => handleSelectConversation(conv.id)}
+                      className={`p-1 rounded-md hover:bg-teams-sidebar-hover transition-colors ${activeConversationId === conv.id ? 'bg-teams-sidebar-hover' : ''}`}
+                    >
+                      <MessageSquare size={16} className="text-teams-foreground" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        
+        {/* Middle section - Scrollable chat area */}
+        <div className="flex-1 flex flex-col bg-teams overflow-hidden">
+          <div 
+            className="overflow-y-auto px-8 py-4 h-full pb-4"
+            ref={chatContainerRef}
+            style={{
+              scrollBehavior: 'smooth',
+              WebkitOverflowScrolling: 'touch'
+            }}
+          >
+            <div className="max-w-3xl mx-auto p-4">
+              {messages.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-teams-foreground-muted py-16">
+                  <h2 className="text-2xl font-semibold mb-4 text-teams-foreground">Ask Vivi about {companyName || "this company"}</h2>
+                  <p className="text-lg mb-6">Ask me anything about company details, market information, or competitive analysis.</p>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {messages.map((message) => (
+                    <div
+                      key={message.id}
+                      className={cn(
+                        "flex gap-4 items-start w-full",
+                        message.isUser ? "flex-row-reverse" : "flex-row"
+                      )}
+                    >
+                      <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider">
+                        <div className="flex items-start">
+                          <div className={cn(
+                            "w-10 h-10 flex items-center justify-center flex-shrink-0",
+                            message.isUser ? "bg-teams-primary" : "bg-teams-card"
+                          )}>
+                            {message.isUser ? <span className="text-white font-medium"></span> : <img src={viviLogo} alt="Vivi" className="w-8 h-8 object-contain" />}
+                          </div>
+                          <div className={cn(
+                            "p-4 flex-1 max-w-[80%]",
+                            message.isUser ? "bg-teams-primary text-white" : "bg-teams-card text-teams-foreground"
+                          )}>
+                            {message.isUser ? (
+                              <p className="text-sm mb-1">{message.text}</p>
+                            ) : (
+                              <div 
+                                className="text-sm mb-1 markdown-content" 
+                                dangerouslySetInnerHTML={{ __html: renderMarkdown(message.text) }} 
+                              />
+                            )}
+                            <p className="text-xs opacity-70">{formatTimestamp(message.timestamp)}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {isLoading && (
+                    <div className="flex gap-4 items-start w-full">
+                      <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider">
+                        <div className="flex items-start">
+                          <div className="w-10 h-10 bg-teams-card flex items-center justify-center flex-shrink-0">
+                            <img src={viviLogo} alt="Vivi" className="w-8 h-8 object-contain" />
+                          </div>
+                          <div className="flex-1 p-4 bg-teams-card max-w-[80%]">
+                            <Loader2 className="w-6 h-6 animate-spin text-teams-foreground" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      {/* Bottom section - Fixed */}
+      <div className="bg-teams border-t border-teams-divider shadow-lg px-4 py-3"
+       style={{ position: 'sticky', bottom: 0, left: 0, right: 0, zIndex: 10 }}>
+        <div className="max-w-7xl mx-auto">
+          <div className="max-w-3xl mx-auto">
+            {/* Sample prompts */}
+            <div className="mb-4">
+              <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">Try asking:</h3>
+              <div className="flex flex-wrap gap-2">
+                {samplePrompts.map((prompt, index) => (
+                  <button
+                    key={index}
+                    onClick={() => handleSamplePromptClick(prompt)}
+                    className="bg-teams-card text-sm px-3 py-1.5 rounded-full hover:bg-teams-card-hover transition-colors text-teams-foreground"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Input form */}
+            <form onSubmit={handleSubmit} className="relative">
+              <textarea
+                ref={textareaRef}
+                value={question}
+                onChange={(e) => {
+                  setQuestion(e.target.value);
+                  adjustTextareaHeight();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (question.trim() && !isLoading) {
+                      handleSubmit(e);
+                    }
+                  }
+                }}
+                placeholder="Ask me anything about this company..."
+                className="w-full rounded-lg pl-4 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground"
+                rows={1}
+                style={{ minHeight: '44px', maxHeight: '120px' }}
+              />
+              <button
+                type="submit"
+                disabled={isLoading || !question.trim()}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Send className="w-5 h-5" />
+                )}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -44,6 +44,7 @@ import { WorkPolicyCard } from "../cards/WorkPolicyCard";
 import { MAndACard } from "../cards/MAndACard";
 import { RevenueSourcesCard } from "../cards/RevenueSourcesCard";
 import { Loader2, Building2 } from "lucide-react";
+import { AskViviSimple } from "../askVivi/AskViviSimple";
 import { YahooFinanceStockData, YahooFinanceNewsData } from "@/utils/indexedDB";
 import ProductsCard from "../cards/ProductsCard";
 import ServicesCard from "../cards/ServicesCard";
@@ -84,7 +85,8 @@ type TabCategory =
   | "industry intelligence"
   | "prospecting intelligence"
   | "all"
-  | "sales intelligence";
+  | "sales intelligence"
+  | "ask-vivi";
 
 interface CompanyTabularViewProps {
   orgChartEmbedUrl?: string;
@@ -492,6 +494,9 @@ export default function CompanyTabularView({
         return getSocialCards();
       case "sales intelligence":
         return getSalesIntelligenceCards();
+      case "ask-vivi":
+        // This tab is handled separately in the render method
+        return [];
       case "all":
       default:
         return getAllCards();
@@ -524,15 +529,17 @@ export default function CompanyTabularView({
 
       {/* Tabs with styling similar to the screenshot */}
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
-        {[
-          "all",
-          "corporate intelligence",
-          "financial intelligence",
-          "social intelligence",
-          "industry intelligence",
-          "prospecting intelligence",
-          "sales intelligence",
-        ].map((tab) => (
+        {
+          [
+            "all",
+            "corporate intelligence",
+            "financial intelligence",
+            "social intelligence",
+            "industry intelligence",
+            "prospecting intelligence",
+            "sales intelligence",
+            "ask-vivi",
+          ].map((tab) => (
           <button
             key={tab}
             className={`
@@ -592,6 +599,15 @@ export default function CompanyTabularView({
                 margin={2}
               />
                 <p className="text-teams-foreground">Loading company data...</p>
+              </div>
+            </div>
+          ) : activeTab === "ask-vivi" ? (
+            <div className="w-full h-[calc(100vh-180px)] flex flex-col">
+              <div className="h-full">
+                <AskViviSimple 
+                  companyName={selectedItemName || undefined} 
+                  companyDomain={selectedCompanyDomain || undefined} 
+                />
               </div>
             </div>
           ) : (
