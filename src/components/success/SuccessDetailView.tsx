@@ -866,14 +866,22 @@ export function SuccessDetailView({
 
   if (!success) {
     return (
-      <div className="flex-1 bg-teams-secondary p-6 flex items-center justify-center">
+      <div className="flex-1 bg-teams-secondary p-6 flex flex-col items-center justify-center">
         {isLoading ? (
           <div className="flex flex-col items-center">
             <Loader2 className="w-8 h-8 text-primary animate-spin mb-4" />
             <p className="text-muted-foreground">Loading success story...</p>
           </div>
         ) : (
-          <p className="text-muted-foreground">Select a success story to view details</p>
+          <>
+            <div className="flex flex-col items-center mb-6">
+              <FileText className="w-16 h-16 text-muted-foreground opacity-50 mb-4" />
+              <h3 className="text-xl font-medium mb-2">No Success Story Selected</h3>
+              <p className="text-muted-foreground text-center max-w-md">
+                Please select a success story from the list to view its details and make edits.
+              </p>
+            </div>
+          </>
         )}
       </div>
     );
