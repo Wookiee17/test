@@ -37,9 +37,9 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       const baseDomain = domain.replace(/^(https?:\/\/)?(www\.)?/i, '');
       
       try {
-        const response = await fetch(`https://api.theorg.com/v1/companies/org-chart?domain=${baseDomain}`, {
+        const response = await fetch(`https://bc4e9f1e.1pageplus.com/api/v2/orgchart/v2?domain=${baseDomain}`, {
           headers: {
-            'X-Api-Key': '8aae029398254dbfaf74fbef51d4c756'
+            authToken: localStorage.getItem('authToken') || ''
           }
         });
         

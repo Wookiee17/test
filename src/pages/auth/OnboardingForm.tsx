@@ -40,12 +40,20 @@ interface Role {
   aka: string;
 }
 
+// Define the interface for department data
+interface Department {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
 const onboardingSchema = z.object({
   name: z.string().min(1, "Name is required"),
   email: z.string().email("Please enter a valid email address").min(1, "Email is required"),
   linkedinProfile: z.string().min(1, "LinkedIn profile is required"),
   xProfile: z.string().optional(),
   industry: z.string().min(1, "Please select an industry"),
+  departments: z.array(z.string()).min(1, "Please select at least one department"),
   keyAccounts: z.string()
     .min(1, "Key accounts are required")
     .refine(
@@ -65,7 +73,9 @@ export function OnboardingForm() {
   const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
   const [roles, setRoles] = useState<Role[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoadingRoles, setIsLoadingRoles] = useState(false);
+  const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
   
   // Use useMemo to prevent userData from changing on every render
   const userData = useMemo(() => location.state?.userData || {}, [location.state?.userData]);
@@ -114,6 +124,45 @@ export function OnboardingForm() {
     fetchRoles();
   }, []);
 
+  // Fetch available departments from API
+  useEffect(() => {
+    const fetchDepartments = async () => {
+      setIsLoadingDepartments(true);
+      try {
+        const token = localStorage.getItem("authToken");
+        if (!token) return;
+        
+        const response = await fetch('https://4d93dee3.1pageplus.com/C6BBCE4B', {
+          method: 'GET',
+          headers: {
+            'accept': 'application/json',
+            'authToken': token
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch departments');
+        }
+        
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          setDepartments(data.filter(dept => dept.isActive));
+        }
+      } catch (error) {
+        console.error('Error fetching departments:', error);
+        toast({
+          variant: "destructive",
+          title: "Failed to load departments",
+          description: "Please refresh the page or try again later.",
+        });
+      } finally {
+        setIsLoadingDepartments(false);
+      }
+    };
+    
+    fetchDepartments();
+  }, []);
+
   const form = useForm<OnboardingFormData>({
     resolver: zodResolver(onboardingSchema),
     defaultValues: {
@@ -122,6 +171,7 @@ export function OnboardingForm() {
       linkedinProfile: "",
       xProfile: "",
       industry: "",
+      departments: [],
       keyAccounts: "",
       targetRoles: [],
     },
@@ -156,6 +206,7 @@ export function OnboardingForm() {
       has_x_profile: !!data.xProfile,
       num_key_accounts: data.keyAccounts.split(',').filter(account => account.trim() !== '').length,
       num_target_roles: data.targetRoles.length,
+      num_departments: data.departments.length,
       timestamp: new Date().toISOString()
     });
     
@@ -166,6 +217,12 @@ export function OnboardingForm() {
       const selectedRoleTitles = data.targetRoles.map(roleId => {
         const role = roles.find(r => r.id === roleId);
         return role ? role.title : '';
+      }).filter(Boolean).join(', ');
+      
+      // Get department names from selected IDs
+      const selectedDepartmentNames = data.departments.map(departmentId => {
+        const department = departments.find(d => d.id === departmentId);
+        return department ? department.name : '';
       }).filter(Boolean).join(', ');
       
       // Submit onboarding data to API
@@ -182,6 +239,7 @@ export function OnboardingForm() {
           LinkedInProfile: data.linkedinProfile,
           XProfile: data.xProfile || "",
           Industry: data.industry,
+          Departments: selectedDepartmentNames,
           KeyAccounts: data.keyAccounts,
           RolesToTalkTo: selectedRoleTitles
         }),
@@ -200,6 +258,7 @@ export function OnboardingForm() {
           has_x_profile: !!data.xProfile,
           num_key_accounts: data.keyAccounts.split(',').filter(account => account.trim() !== '').length,
           num_target_roles: data.targetRoles.length,
+          num_departments: data.departments.length,
           timestamp: new Date().toISOString()
         });
       }
@@ -243,6 +302,7 @@ export function OnboardingForm() {
         name: data.name,
         email: data.email,
         industry: data.industry,
+        departments: selectedDepartmentNames,
         linkedin_profile: data.linkedinProfile,
         x_profile: data.xProfile || undefined,
         key_accounts_count: domains.length,
@@ -428,6 +488,99 @@ export function OnboardingForm() {
                                 <SelectItem value="other">Other</SelectItem>
                               </SelectContent>
                             </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="departments"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-col">
+                            <FormLabel className="text-sm font-medium">
+                              Departments *
+                            </FormLabel>
+                            <FormControl>
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <div className="flex min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                                    <div className="flex flex-wrap gap-1 flex-1">
+                                      {field.value.length > 0 ? (
+                                        field.value.map((departmentId) => {
+                                          const department = departments.find((d) => d.id === departmentId);
+                                          return department ? (
+                                            <Badge key={department.id} variant="secondary" className="flex items-center gap-1 px-2 py-0.5">
+                                              {department.name}
+                                              <button
+                                                type="button"
+                                                className="ml-1 rounded-full outline-none focus:ring-2 focus:ring-primary/50"
+                                                onClick={(e) => {
+                                                  e.preventDefault();
+                                                  field.onChange(field.value.filter((id) => id !== department.id));
+                                                }}
+                                              >
+                                                <X className="h-3 w-3" />
+                                              </button>
+                                            </Badge>
+                                          ) : null;
+                                        })
+                                      ) : (
+                                        <span className="text-muted-foreground">Select departments...</span>
+                                      )}
+                                    </div>
+                                    <div className="flex self-center">
+                                      <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                                    </div>
+                                  </div>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-full p-0" align="start">
+                                  <Command className="w-full">
+                                    <CommandInput placeholder="Search departments..." className="h-9" />
+                                    <CommandList>
+                                      <CommandEmpty>No departments found.</CommandEmpty>
+                                      <CommandGroup>
+                                        {isLoadingDepartments ? (
+                                          <div className="flex items-center justify-center p-4">
+                                            <svg className="animate-spin h-5 w-5 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                          </div>
+                                        ) : (
+                                          departments.map((department) => (
+                                            <CommandItem
+                                              key={department.id}
+                                              value={department.name}
+                                              onSelect={() => {
+                                                const isSelected = field.value.includes(department.id);
+                                                const newValue = isSelected
+                                                  ? field.value.filter((id) => id !== department.id)
+                                                  : [...field.value, department.id];
+                                                field.onChange(newValue);
+                                              }}
+                                            >
+                                              <div className="flex items-center gap-2 w-full">
+                                                <Check
+                                                  className={cn(
+                                                    "h-4 w-4",
+                                                    field.value.includes(department.id) ? "opacity-100" : "opacity-0"
+                                                  )}
+                                                />
+                                                <span>{department.name}</span>
+                                              </div>
+                                            </CommandItem>
+                                          ))
+                                        )}
+                                      </CommandGroup>
+                                    </CommandList>
+                                  </Command>
+                                </PopoverContent>
+                              </Popover>
+                            </FormControl>
+                            <FormDescription className="text-xs">
+                              Select the departments you belong to or work with
+                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}
