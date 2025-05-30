@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { X, Loader2 } from "lucide-react";
 import { RoleResponseModel, RoleFeatureModel } from "@/types";
 import { cn } from "@/lib/utils";
+
+const ASK_VIVI_FEATURE_NAME = "Ask Vivi";
 
 interface EditRoleFormProps {
   role: RoleResponseModel;
@@ -36,6 +38,42 @@ export default function EditRoleForm({
       })),
     })),
   });
+
+  // Ensure Ask Vivi permissions are always selected
+  useEffect(() => {
+    const askViviFeature = fetchFeaturesAndPermissions.find(
+      feature => feature.featureName.toLowerCase() === ASK_VIVI_FEATURE_NAME.toLowerCase()
+    );
+    
+    if (askViviFeature) {
+      setFormData(prev => {
+        // Filter out any existing Ask Vivi permissions to avoid duplicates
+        const updatedFeaturePermissions = prev.roleFeatureModels.filter(
+          fp => !fetchFeaturesAndPermissions.some(
+            f => f.featureName.toLowerCase() === ASK_VIVI_FEATURE_NAME.toLowerCase() && 
+                 f.featureId === fp.featureId
+          )
+        );
+        
+        // Add Ask Vivi with all permissions
+        updatedFeaturePermissions.push({
+          featureId: askViviFeature.featureId,
+          featureName: askViviFeature.featureName,
+          roleFeaturePermissionModels: askViviFeature.roleFeaturePermissionModels.map(permission => ({
+            featureId: permission.featureId,
+            featureName: permission.featureName,
+            permissionId: permission.permissionId,
+            permissionName: permission.permissionName,
+          })),
+        });
+        
+        return {
+          ...prev,
+          roleFeatureModels: updatedFeaturePermissions,
+        };
+      });
+    }
+  }, [fetchFeaturesAndPermissions]);
   const handlePermissionChange = (
     featureId: string,
     featureName: string,
@@ -344,40 +382,43 @@ export default function EditRoleForm({
                       <div className="grid grid-cols-2 gap-2">
                         {feature.roleFeaturePermissionModels.map(
                           (permission) => {
+                            const isAskViviFeature = feature.featureName.toLowerCase() === ASK_VIVI_FEATURE_NAME.toLowerCase();
                             // Find if this permission is checked in the role's feature permissions
-                            const isChecked =
-                              formData.roleFeatureModels
-                                .find(
-                                  (model) =>
-                                    model.featureId === feature.featureId
-                                )
-                                ?.roleFeaturePermissionModels.some(
-                                  (p) =>
-                                    p.permissionId === permission.permissionId
-                                ) || false;
+                            const isChecked = formData.roleFeatureModels
+                              .find(
+                                (model) =>
+                                  model.featureId === feature.featureId
+                              )
+                              ?.roleFeaturePermissionModels.some(
+                                (p) =>
+                                  p.permissionId === permission.permissionId
+                              ) || isAskViviFeature; // Always true for Ask Vivi
 
                             return (
                               <label
                                 key={permission.permissionId}
-                                className="flex items-center space-x-2"
+                                className={`flex items-center space-x-2 ${isAskViviFeature ? 'opacity-75' : ''}`}
                               >
                                 <input
                                   type="checkbox"
                                   checked={isChecked}
-                                  onChange={(e) =>
-                                    handlePermissionChange(
-                                      feature.featureId,
-                                      feature.featureName,
-                                      permission.permissionId,
-                                      permission.permissionName,
-                                      e.target.checked
-                                    )
-                                  }
+                                  onChange={(e) => {
+                                    if (!isAskViviFeature) {
+                                      handlePermissionChange(
+                                        feature.featureId,
+                                        feature.featureName,
+                                        permission.permissionId,
+                                        permission.permissionName,
+                                        e.target.checked
+                                      );
+                                    }
+                                  }}
                                   className="rounded border-input"
-                                  disabled={isLoading}
+                                  disabled={isLoading || isAskViviFeature}
                                 />
                                 <span className="text-sm text-foreground">
                                   {permission.permissionName}
+                                  {isAskViviFeature && ' (Required)'}
                                 </span>
                               </label>
                             );
