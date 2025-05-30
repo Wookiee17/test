@@ -1283,7 +1283,7 @@ export function MeetingDetail({
     window.dispatchEvent(setSearchEvent);
 
     // Navigate to the company page
-    navigate(`/company/${company.id}`);
+    navigate(`/a/${company.id}`);
     const selectCompanyEvent = new CustomEvent('navigateToCompany', {
       detail: {
         id: company.id,

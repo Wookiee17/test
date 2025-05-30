@@ -577,7 +577,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const path = location.pathname;
     if (path.startsWith("/c/")) {
       setSelectedMenu("contacts");
-    } else if (path.startsWith("/company/")) {
+    } else if (path.startsWith("/a/")) {
       setSelectedMenu("companies");
     } else if (path.startsWith("/group/")) {
       setSelectedMenu("groups");

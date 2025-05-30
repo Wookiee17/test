@@ -71,7 +71,7 @@ const App = () => {
                   <Dashboard />
                 </AuthWrapper>
               } />
-              <Route path="/dashboard/company/:companyId" element={
+              <Route path="/dashboard/a/:companyId" element={
                 <AuthWrapper>
                   <Dashboard />
                 </AuthWrapper>

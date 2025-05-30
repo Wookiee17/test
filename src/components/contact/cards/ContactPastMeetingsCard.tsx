@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Calendar, Clock, Users } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import MeetingsModal from "../../modals/MeetingsModal";
+import { MeetingDetailsPopup } from "../../meetings/MeetingDetailsPopup";
 
 interface EventAttendee {
   id: string;
@@ -45,6 +46,7 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
   const [totalEvents, setTotalEvents] = useState<number>(0);
   const [hasMore, setHasMore] = useState<boolean>(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
 
   useEffect(() => {
     const fetchPastMeetings = async () => {
@@ -146,7 +148,8 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
           {meetings.map((meeting) => (
             <div
               key={meeting.id}
-              className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider"
+              className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
+              onClick={() => setSelectedMeeting(meeting)}
             >
               <h3 className="font-medium text-teams-foreground line-clamp-1">
                 {meeting.subject}
@@ -191,6 +194,12 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
         emailId={emailId}
         isOpen={isModalOpen} 
         onClose={handleCloseModal} 
+      />
+      
+      <MeetingDetailsPopup 
+        meeting={selectedMeeting}
+        isOpen={!!selectedMeeting}
+        onClose={() => setSelectedMeeting(null)}
       />
     </div>
   );
