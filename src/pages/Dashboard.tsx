@@ -4791,9 +4791,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               handleEditClick={handleEditManageBattleCard}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
-            {selectedManageBattleCard && (
-              <BattleCardView selectedBattleCard={selectedManageBattleCard} />
-            )}
+            <BattleCardView selectedBattleCard={selectedManageBattleCard} />
           </>
         ) : selectedMenu === "playbooks" ? (
           <>
