@@ -167,6 +167,7 @@ interface MeetingDetailProps {
   setSelectedSecondaryItem: (item: string | null) => void;
   onToggleMeetingList?: () => void;
   isMeetingListCollapsed?: boolean;
+  isPlaybooksLoading?: boolean;
 }
 
 // Helper function to get initials from a name
@@ -364,6 +365,7 @@ export function MeetingDetail({
   setSelectedSecondaryItem,
   onToggleMeetingList,
   isMeetingListCollapsed,
+  isPlaybooksLoading = false,
 }: MeetingDetailProps): JSX.Element {
   const navigate = useNavigate();
   const { meetingId } = useParams();
@@ -381,7 +383,7 @@ export function MeetingDetail({
     const storedRecordingState = localStorage.getItem(`recording_${id}`);
     return storedRecordingState === 'true';
   });
-  const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(playbooks.length === 0);
+  // Loading state is controlled by the parent component
   const [companies, setCompanies] = useState<CompanyModel[]>(selectedMeeting?.companies || []);
   const [pastMeetings, setPastMeetings] = useState<PastMeetingEvent[]>([]);
   const [showAllPastMeetings, setShowAllPastMeetings] = useState(false);
@@ -752,14 +754,9 @@ export function MeetingDetail({
         }
       }
     }
-  }, [playbooks, selectedMeeting?.id, meetingId, setSelectedSecondaryItem]);
+  }, [playbooks, selectedMeeting?.id, meetingId]);
 
-  useEffect(() => {
-    // Update loading state when playbooks prop changes
-    setIsPlaybooksLoading(playbooks.length === 0);
-  }, [playbooks]);
-
-  // Update localStorage when recording state changes
+  // Handle recording state in localStorage
   useEffect(() => {
     const id = selectedMeeting?.id || meetingId;
     if (id) {
