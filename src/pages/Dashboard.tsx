@@ -5000,6 +5000,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 onToggleDetails={toggleDetailsPanel}
                 onToggleMeetingList={() => setIsMeetingListCollapsed(!isMeetingListCollapsed)}
                 isMeetingListCollapsed={isMeetingListCollapsed}
+                isPlaybooksLoading={isPlaybooksLoading}
               />
               {showDetailsPanel && (
                 <MeetingPlaybookView
