@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Users, ExternalLink, ZoomIn, ZoomOut, RotateCw, ChevronDown, ChevronRight } from 'lucide-react';
+import { X, Users, ExternalLink, ZoomIn, ZoomOut, RotateCw, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { SyncLoader } from 'react-spinners';
+import { useNavigate } from 'react-router-dom';
+import { toast } from '@/components/ui/use-toast';
+import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
 
 interface OrgChartPosition {
   id: string;
@@ -17,6 +20,7 @@ interface OrgChartCardProps {
 }
 
 const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode => {
+  const navigate = useNavigate();
   const [positions, setPositions] = useState<OrgChartPosition[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +34,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
   const filterPanelRef = useRef<HTMLDivElement>(null);
   const [selectAllChecked, setSelectAllChecked] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [navigatingToContact, setNavigatingToContact] = useState(false);
 
   // Function to extract unique roles from position titles
   const extractUniqueRoles = (positions: OrgChartPosition[]): string[] => {
@@ -316,6 +321,67 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
     return collapsedManagers.has(managerId);
   };
 
+  // Function to navigate to contact page
+  const navigateToContact = async (position: OrgChartPosition) => {
+    if (navigatingToContact) return;
+    
+    try {
+      setNavigatingToContact(true);
+      
+      // Extract first and last name from fullName
+      const nameParts = position.fullName.split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || '';
+      
+      // Prepare contact payload for initial contact creation/identification
+      const contactPayload = {
+        FirstName: firstName,
+        LastName: lastName,
+        Email: '',
+        Linkedin: position.linkedInUrl || '',
+        Designation: position.title || ''
+      };
+      
+      // Step 1: Create/identify the contact
+      const response = await fetch(`${API_BASE_URL}/8D1FD405`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': localStorage.getItem('authToken') || ''
+        },
+        body: JSON.stringify(contactPayload)
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to create contact');
+      }
+      
+      const data = await response.json();
+      const contactId = data.contactId;
+      
+      // Navigate to the contact page directly without search parameter
+      // This avoids duplicate search API calls
+      navigate(`/c/${contactId}`);
+      
+      // Show success toast
+      toast({
+        title: 'Success',
+        description: `Navigating to contact: ${firstName} ${lastName}`,
+        variant: 'default'
+      });
+      
+    } catch (error) {
+      console.error('Error navigating to contact:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to navigate to contact page. Please try again.',
+        variant: 'destructive'
+      });
+    } finally {
+      setNavigatingToContact(false);
+    }
+  };
+
   // Get departments (group by first level managers)
   const getDepartments = () => {
     if (topLevelPositions.length === 0) return { ceo: null, departments: [] };
@@ -378,7 +444,10 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
 
           {/* CEO/Head */}
           <div className="flex justify-center mb-16">
-            <div className={`border ${matchesRoleFilter(ceo) ? 'border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)] bg-teams-card' : 'border-teams-divider opacity-50 bg-teams-card/80'} rounded-lg p-6 w-64 text-center transition-all duration-300`}>
+            <div 
+            className={`border ${matchesRoleFilter(ceo) ? 'border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)] bg-teams-card' : 'border-teams-divider opacity-50 bg-teams-card/80'} rounded-lg p-6 w-64 text-center transition-all duration-300 cursor-pointer hover:bg-teams-primary/10`}
+            onClick={() => navigateToContact(ceo)}
+          >
               <div className="flex justify-center mb-4">
                 <div className={`w-24 h-24 rounded-full ${matchesRoleFilter(ceo) ? 'bg-teams-primary/30 shadow-[0_0_10px_rgba(79,70,229,0.4)]' : 'bg-teams-primary/10'} flex items-center justify-center overflow-hidden border-2 ${matchesRoleFilter(ceo) ? 'border-teams-primary' : 'border-teams-primary/30'}`}>
                   <span className="text-3xl font-semibold text-teams-primary">
@@ -459,7 +528,13 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                             </div>
                             
                             {/* Member info with shadow */}
-                            <div className={`text-center max-w-full p-2 rounded-md border ${isHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'}`}>
+                            <div 
+              className={`text-center max-w-full p-2 rounded-md border ${isHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'} cursor-pointer hover:bg-teams-primary/10 transition-colors`}
+              onClick={(e) => {
+                e.stopPropagation();
+                navigateToContact(member);
+              }}
+            >
                               <p className={`text-sm font-medium ${isHighlighted ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{member.fullName}</p>
                               <p className={`text-xs mt-1 line-clamp-2 ${isHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{member.title}</p>
                               <a 
@@ -496,7 +571,13 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                                     </div>
                                     
                                     {/* Report info with shadow */}
-                                    <div className={`text-center max-w-full p-2 rounded-md border ${reportHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'}`}>
+                                    <div 
+                                      className={`text-center max-w-full p-2 rounded-md border ${reportHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'} cursor-pointer hover:bg-teams-primary/10 transition-colors`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        navigateToContact(report);
+                                      }}
+                                    >
                                       <p className={`text-xs font-medium ${reportHighlighted ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{report.fullName}</p>
                                       <p className={`text-xs mt-1 line-clamp-2 ${reportHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{report.title}</p>
                                       <a 
@@ -537,9 +618,19 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
         <button 
           onClick={() => setShowPopup(true)}
           className="text-teams-link hover:text-teams-link-hover flex items-center gap-1 text-sm"
+          disabled={navigatingToContact}
         >
-          <span>View Org Chart</span>
-          <ExternalLink className="w-4 h-4" />
+          {navigatingToContact ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin mr-1" />
+              <span>Navigating...</span>
+            </>
+          ) : (
+            <>
+              <span>View Org Chart</span>
+              <ExternalLink className="w-4 h-4" />
+            </>
+          )}
         </button>
       </div>
       

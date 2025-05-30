@@ -54,6 +54,23 @@ interface Conversation {
   timestamp: Date;
 }
 
+interface ChatSession {
+  id: string;
+  user_id: string;
+  company_id: string;
+  file_path: string | null;
+  is_active: boolean;
+  created_date: string;
+  modified_date: string;
+}
+
+interface ChatSessionsResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: ChatSession[];
+}
+
 interface AskViviSimpleProps {
   companyName?: string;
   companyDomain?: string;
@@ -75,17 +92,103 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
   const [activeConversationId, setActiveConversationId] = useState<string>("default");
   const [sessionId, setSessionId] = useState<string>("");
   
-  // Generate a session ID on component mount
+  // Fetch sessions and create a new session when component mounts or when company changes
   useEffect(() => {
-    const generateSessionId = () => {
-      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-        const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
-        return v.toString(16);
-      }).toUpperCase();
+    const fetchSessions = async (authToken: string) => {
+      try {
+        const user_id = localStorage.getItem('userId');
+        const response = await fetch(
+          `https://09459418.1pageplus.com/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${companyId || companyDomain || 'unknown'}`,
+          {
+            method: 'GET',
+            headers: {
+              'accept': 'application/json',
+              'authToken': authToken
+            }
+          }
+        );
+
+        if (response.ok) {
+          const data: ChatSessionsResponse = await response.json();
+          console.log('Fetched sessions:', data);
+          
+          // Transform API response to conversations format
+          if (data.data && Array.isArray(data.data)) {
+            const sessionConversations = data.data.map((session: ChatSession) => ({
+              id: session.id || Date.now().toString(),
+              title: session.id || `Chat - ${new Date(session.created_date || Date.now()).toLocaleString()}`,
+              messages: [],
+              timestamp: new Date(session.created_date || Date.now())
+            }));
+            
+            // setConversations(prev => {
+            //   // Merge existing conversations with fetched sessions, avoiding duplicates
+            //   const existingIds = new Set(prev.map(c => c.id));
+            //   const newSessions = sessionConversations.filter((c: any) => !existingIds.has(c.id));
+            //   return [...newSessions, ...prev];
+            // });
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching sessions:', error);
+      }
+    };
+
+    const createChatSession = async () => {
+      try {
+        const authToken = localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
+        
+        // First, fetch existing sessions
+        await fetchSessions(authToken);
+        const user_id = localStorage.getItem('userId');
+        // Then create a new session if needed
+        const response = await fetch(
+          `https://09459418.1pageplus.com/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${companyId || companyDomain || 'unknown'}`,
+          {
+            method: 'POST',
+            headers: {
+              'accept': 'application/json',
+              'authToken': authToken,
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error('Failed to create chat session');
+        }
+
+        const sessionData = await response.json();
+        const newSessionId = sessionData.data;
+        setSessionId(newSessionId);
+        console.log('New chat session created:', newSessionId);
+        
+        // Add the new session to conversations if it doesn't exist
+        setConversations(prev => {
+          if (!prev.some(c => c.id === newSessionId)) {
+            return [{
+              id: newSessionId,
+              title: `New chat - ${new Date().toLocaleTimeString()}`,
+              messages: [],
+              timestamp: new Date()
+            }, ...prev];
+          }
+          return prev;
+        });
+        
+      } catch (error) {
+        console.error('Error in chat session setup:', error);
+        // Fallback to a generated session ID if API call fails
+        const fallbackId = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+          const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+          return v.toString(16);
+        }).toUpperCase();
+        setSessionId(fallbackId);
+      }
     };
     
-    setSessionId(generateSessionId());
-  }, []);
+    createChatSession();
+  }, [companyId, companyDomain]);
   
   // Get active conversation messages
   const activeConversation = conversations.find(c => c.id === activeConversationId) || conversations[0];
@@ -182,27 +285,10 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
     const authToken = localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
     
     try {
-      // First, get a session ID
-      const sessionResponse = await fetch(
-        `https://09459418.1pageplus.com/api/v1/A7B9C3D5?x-client=saleslife&user_id=${authToken}&company_id=${companyId || companyDomain || 'unknown'}`, 
-        {
-          method: 'POST',
-          headers: {
-            'accept': 'application/json',
-            'authToken': authToken,
-            'Content-Type': 'application/json'
-          }
-        }
-      );
-
-      if (!sessionResponse.ok) {
-        throw new Error('Failed to create chat session');
-      }
-
-      const sessionData = await sessionResponse.json();
-      const currentSessionId = sessionData.data; // This is the session ID we'll use
+      // Use the existing session ID or generate a fallback if not available
+      const currentSessionId = sessionId || Date.now().toString();
       
-      // Now make the main API call with the session ID
+      // Make the main API call with the session ID
       const apiUrl = 'https://09459418.1pageplus.com/api/v1/3DCF6AFA?x-client=saleslife';
       
       // Prepare the request body with the session ID
@@ -321,26 +407,22 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
 
   const startNewChatSession = async () => {
     try {
-      const userId = localStorage.getItem('userId');
-      const authToken = localStorage.getItem('authToken') || '';
+      const userId = localStorage.getItem('userId') || '';
+      const authToken = localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
       
-      if (!userId) {
-        console.error('User ID not found in local storage');
-        return null;
-      }
-      
-      if (!companyDomain) {
-        console.error('Company domain is required');
+      if (!companyDomain && !companyId) {
+        console.error('Company domain or ID is required');
         return null;
       }
       
       const response = await fetch(
-        `https://09459418.1pageplus.com/api/v1/A7B9C3D5?x-client=saleslife&user_id=${userId}&company_id=${companyId}`, 
+        `https://09459418.1pageplus.com/api/v1/A7B9C3D5?x-client=saleslife&user_id=${userId || 'unknown'}&company_id=${companyId || companyDomain || 'unknown'}`, 
         {
           method: 'POST',
           headers: {
             'accept': 'application/json',
-            'authToken': authToken
+            'authToken': authToken,
+            'Content-Type': 'application/json'
           }
         }
       );
@@ -350,19 +432,23 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
       }
       
       const data = await response.json();
-      console.log('New chat session started:', data);
-      return data.session_id || Date.now().toString();
+      const newSessionId = data.data || data.session_id || Date.now().toString();
+      setSessionId(newSessionId);
+      console.log('New chat session started:', newSessionId);
+      return newSessionId;
     } catch (error) {
       console.error('Error starting new chat session:', error);
-      return Date.now().toString(); // Fallback to timestamp if API fails
+      const fallbackId = Date.now().toString();
+      setSessionId(fallbackId);
+      return fallbackId;
     }
   };
 
   const handleNewChat = async () => {
-    const sessionId = await startNewChatSession();
+    const newSessionId = await startNewChatSession();
     
     const newConversation: Conversation = {
-      id: sessionId,
+      id: newSessionId || Date.now().toString(),
       title: `New chat - ${new Date().toLocaleTimeString()}`,
       messages: [],
       timestamp: new Date()
@@ -370,7 +456,6 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
 
     setConversations(prev => [newConversation, ...prev]);
     setActiveConversationId(newConversation.id);
-    setSessionId(sessionId);
   };
 
   const handleSelectConversation = (id: string) => {
