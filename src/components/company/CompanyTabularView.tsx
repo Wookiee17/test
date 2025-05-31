@@ -202,10 +202,10 @@ export default function CompanyTabularView({
       
       // Add Past Meetings card to corporate intelligence section for visibility
       
-        <PastMeetingsCard 
-          key="past-meetings-corporate" 
-          domain={selectedCompanyDomain || ""} 
-        />,
+        // <PastMeetingsCard 
+        //   key="past-meetings-corporate" 
+        //   domain={selectedCompanyDomain || ""} 
+        // />,
 
       setAData?.branding_operations &&
         [

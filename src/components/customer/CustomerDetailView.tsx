@@ -1,8 +1,8 @@
-import { GetCustomerModel } from "@/types";
+import { GetCustomerModel, Feature, FeaturePermission, FeatureWithPermission } from "@/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Pencil, Mail, Check, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard } from "lucide-react";
+import { useState, useEffect } from "react";
 import ChatHeader from "../ChatHeader";
 import { API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
@@ -14,6 +14,53 @@ interface CustomerDetailViewProps {
   className?: string;
 }
 
+interface CustomerFeature {
+  id: string;
+  name: string;
+  description: string;
+  first: boolean; // canRead
+  second: boolean; // canCreate
+  third: boolean; // canUpdate
+  fourth: boolean; // canDelete
+  isAdmin: boolean;
+  moduleId: string;
+  showSequence: number;
+  hasSecondaryView: boolean;
+  isActive: boolean;
+}
+
+interface CardPayload {
+  Name: string;
+  Description: string;
+  FeatureId: string;
+  ShowCounter: boolean;
+  ShowMore: boolean;
+  HasActions: boolean;
+  ShowHeader: boolean;
+  ShowFooter: boolean;
+  ShowSequence: number;
+  CustomerId: string;
+}
+
+interface FeatureViewType {
+  cardId: string;
+  cardName: string;
+  featureId: string;
+  featureName: string;
+  viewTypeId: string;
+  viewTypeName: string;
+  isAssigned: boolean;
+}
+
+interface FeatureWithViewTypes {
+  feature: CustomerFeature;
+  viewTypes: FeatureViewType[];
+}
+
+interface EditableViewType extends FeatureViewType {
+  isModified?: boolean;
+}
+
 export default function CustomerDetailView({
   customer,
   onEdit,
@@ -21,6 +68,31 @@ export default function CustomerDetailView({
   className,
 }: CustomerDetailViewProps) {
   const [sendingEmailTo, setSendingEmailTo] = useState<string | null>(null);
+  const [showPermissionsPopup, setShowPermissionsPopup] = useState<boolean>(false);
+  const [customerFeatures, setCustomerFeatures] = useState<CustomerFeature[]>([]);
+  const [featureViewTypes, setFeatureViewTypes] = useState<FeatureViewType[]>([]);
+  const [isLoadingFeatures, setIsLoadingFeatures] = useState<boolean>(false);
+  const [featuresWithViewTypes, setFeaturesWithViewTypes] = useState<FeatureWithViewTypes[]>([]);
+  const [editedViewTypes, setEditedViewTypes] = useState<EditableViewType[]>([]);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  
+  // Card creation states
+  const [showCardPopup, setShowCardPopup] = useState<boolean>(false);
+  const [availableFeatures, setAvailableFeatures] = useState<CustomerFeature[]>([]);
+  const [isLoadingCardFeatures, setIsLoadingCardFeatures] = useState<boolean>(false);
+  const [isCreatingCard, setIsCreatingCard] = useState<boolean>(false);
+  const [cardData, setCardData] = useState<CardPayload>({
+    Name: '',
+    Description: '',
+    FeatureId: '',
+    ShowCounter: false,
+    ShowMore: false,
+    HasActions: false,
+    ShowHeader: true,
+    ShowFooter: true,
+    ShowSequence: 1,
+    CustomerId: customer?.id || ''
+  });
   
   // Sort users by access status and last access time
   const users = [...customer.customerUserList].sort((a, b) => {
@@ -43,6 +115,265 @@ export default function CustomerDetailView({
       </div>
     );
   }
+
+  const handleShowPermissions = async () => {
+    setShowPermissionsPopup(true);
+    setIsLoadingFeatures(true);
+    
+    try {
+      const token = localStorage.getItem("authToken");
+      
+      // Fetch features
+      const featuresResponse = await fetch(`https://4d93dee3.1pageplus.com/77039187?customerId=${customer.id}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "authToken": token,
+        }
+      });
+
+      if (!featuresResponse.ok) {
+        throw new Error(`Failed to fetch customer features: ${featuresResponse.statusText}`);
+      }
+
+      const featuresData = await featuresResponse.json();
+      setCustomerFeatures(Array.isArray(featuresData) ? featuresData : []);
+      
+      // Fetch view types
+      const viewTypesResponse = await fetch(`https://4d93dee3.1pageplus.com/436CB6AE?customerId=${customer.id}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "authToken": token,
+        }
+      });
+
+      if (!viewTypesResponse.ok) {
+        throw new Error(`Failed to fetch view types: ${viewTypesResponse.statusText}`);
+      }
+
+      const viewTypesData = await viewTypesResponse.json();
+      setFeatureViewTypes(Array.isArray(viewTypesData) ? viewTypesData : []);
+      
+      // Combine features with their view types
+      const combinedData = featuresData.map(feature => ({
+        feature,
+        viewTypes: viewTypesData.filter(vt => vt.featureId === feature.id)
+      }));
+      
+      setFeaturesWithViewTypes(combinedData);
+      setEditedViewTypes(viewTypesData);
+    } catch (error) {
+      console.error("Error fetching customer features:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load customer features. Please try again.",
+        duration: 3000,
+      });
+    } finally {
+      setIsLoadingFeatures(false);
+    }
+  };
+
+  const handleClosePermissionsPopup = () => {
+    setShowPermissionsPopup(false);
+    setEditedViewTypes([]);
+  };
+
+  const handleShowCardPopup = async () => {
+    setShowCardPopup(true);
+    setIsLoadingCardFeatures(true);
+    
+    try {
+      const token = localStorage.getItem("authToken");
+      
+      // Fetch features for card creation
+      const featuresResponse = await fetch(`https://4d93dee3.1pageplus.com/77039187?customerId=${customer.id}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "authToken": token,
+        }
+      });
+
+      if (!featuresResponse.ok) {
+        throw new Error(`Failed to fetch features: ${featuresResponse.statusText}`);
+      }
+
+      const featuresData = await featuresResponse.json();
+      setAvailableFeatures(Array.isArray(featuresData) ? featuresData : []);
+      
+      // Reset card data with the customer ID
+      setCardData({
+        Name: '',
+        Description: '',
+        FeatureId: '',
+        ShowCounter: false,
+        ShowMore: false,
+        HasActions: false,
+        ShowHeader: true,
+        ShowFooter: true,
+        ShowSequence: 1,
+        CustomerId: customer.id
+      });
+    } catch (error) {
+      console.error("Error fetching features for card creation:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load features. Please try again.",
+        duration: 3000,
+      });
+    } finally {
+      setIsLoadingCardFeatures(false);
+    }
+  };
+
+  const handleCloseCardPopup = () => {
+    setShowCardPopup(false);
+  };
+
+  const handleCardInputChange = (field: keyof CardPayload, value: string | boolean | number) => {
+    setCardData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleCreateCard = async () => {
+    // Validate required fields
+    if (!cardData.Name || !cardData.FeatureId) {
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Name and Feature are required fields.",
+        duration: 3000,
+      });
+      return;
+    }
+
+    setIsCreatingCard(true);
+    
+    try {
+      const token = localStorage.getItem("authToken");
+      
+      // Send the card data to the API
+      const response = await fetch('https://4d93dee3.1pageplus.com/A9A4076E', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': token
+        },
+        body: JSON.stringify(cardData)
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to create card: ${response.statusText}`);
+      }
+      
+      toast({
+        title: "Card Created",
+        description: "The card has been created successfully.",
+        duration: 3000,
+      });
+      
+      // Close the popup after successful creation
+      handleCloseCardPopup();
+    } catch (error) {
+      console.error("Error creating card:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to create card. Please try again.",
+        duration: 3000,
+      });
+    } finally {
+      setIsCreatingCard(false);
+    }
+  };
+
+  const handleToggleViewTypeAssignment = (viewType: FeatureViewType) => {
+    setEditedViewTypes(prev => 
+      prev.map(vt => 
+        vt.cardId === viewType.cardId 
+          ? { ...vt, isAssigned: !vt.isAssigned, isModified: true } 
+          : vt
+      )
+    );
+  };
+
+  const handleSaveViewTypeChanges = async () => {
+    setIsSaving(true);
+    try {
+      const modifiedViewTypes = editedViewTypes.filter(vt => vt.isModified);
+      
+      if (modifiedViewTypes.length === 0) {
+        toast({
+          title: "No changes to save",
+          description: "You haven't made any changes to the view types.",
+          duration: 3000,
+        });
+        return;
+      }
+      
+      const token = localStorage.getItem("authToken") || "9e24d1f4-9077-49ab-9e91-ff3eb30bd9d3";
+      
+      // Format the data according to the required API structure
+      const requestData = modifiedViewTypes.map(vt => ({
+        FeatureId: vt.featureId,
+        ViewTypeId: vt.viewTypeId,
+        CardId: vt.cardId,
+        IsAssigned: vt.isAssigned
+      }));
+      
+      // Send the data to the API
+      const response = await fetch('https://4d93dee3.1pageplus.com/DE5BC846', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': token
+        },
+        body: JSON.stringify(requestData)
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to save view type changes: ${response.statusText}`);
+      }
+      
+      // Update the featuresWithViewTypes state with the edited view types
+      setFeaturesWithViewTypes(prev => 
+        prev.map(item => ({
+          ...item,
+          viewTypes: item.viewTypes.map(vt => {
+            const editedVT = editedViewTypes.find(evt => evt.cardId === vt.cardId);
+            return editedVT || vt;
+          })
+        }))
+      );
+      
+      // Clear the isModified flag
+      setEditedViewTypes(prev => 
+        prev.map(vt => ({ ...vt, isModified: false }))
+      );
+      
+      toast({
+        title: "Changes saved",
+        description: "View type assignments have been updated successfully.",
+        duration: 3000,
+      });
+    } catch (error) {
+      console.error("Error saving view type changes:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to save changes. Please try again.",
+        duration: 3000,
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleSendWelcomeEmail = async (userId: string, userEmail: string) => {
     setSendingEmailTo(userId);
@@ -94,7 +425,28 @@ export default function CustomerDetailView({
         className
       )}
     >
-      <ChatHeader chatName={customer.name} onToggleDetails={onToggleDetails} />
+      <ChatHeader 
+        chatName={customer.name} 
+        onToggleDetails={onToggleDetails} 
+        rightContent={
+          <div className="flex space-x-2">
+            <button
+              onClick={handleShowCardPopup}
+              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors"
+            >
+              <CreditCard className="w-3.5 h-3.5 mr-1.5" />
+              Create Card
+            </button>
+            <button
+              onClick={handleShowPermissions}
+              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors"
+            >
+              <Shield className="w-3.5 h-3.5 mr-1.5" />
+              Permissions assigned
+            </button>
+          </div>
+        }
+      />
       <div className="flex-1 overflow-y-auto min-h-0">
         <div className="max-w-5xl mx-auto space-y-8 p-6 pb-20">
           <div className="bg-teams-secondary rounded-lg p-6 space-y-6">
@@ -262,6 +614,273 @@ export default function CustomerDetailView({
           </div>
         </div>
       </div>
+
+      {/* Card Creation Popup */}
+      {showCardPopup && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg shadow-lg w-full max-w-lg overflow-hidden flex flex-col border border-teams-border" style={{ backgroundColor: '#292929' }}>
+            <div className="flex items-center justify-between p-4 border-b border-teams-border">
+              <h2 className="text-lg font-medium">Create New Card for {customer.name}</h2>
+              <button
+                onClick={handleCloseCardPopup}
+                className="p-1 rounded-full hover:bg-teams-hover teams-transition"
+                disabled={isCreatingCard}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-auto p-4">
+              {isLoadingCardFeatures ? (
+                <div className="flex items-center justify-center p-8">
+                  <Loader2 className="w-8 h-8 animate-spin text-teams-primary" />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium">Name *</label>
+                    <input
+                      type="text"
+                      value={cardData.Name}
+                      onChange={(e) => handleCardInputChange('Name', e.target.value)}
+                      className="w-full p-2 rounded-md bg-teams-secondary border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-primary"
+                      placeholder="Card Name"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium">Description</label>
+                    <textarea
+                      value={cardData.Description}
+                      onChange={(e) => handleCardInputChange('Description', e.target.value)}
+                      className="w-full p-2 rounded-md bg-teams-secondary border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-primary min-h-[80px]"
+                      placeholder="Card Description"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium">Feature *</label>
+                    <select
+                      value={cardData.FeatureId}
+                      onChange={(e) => handleCardInputChange('FeatureId', e.target.value)}
+                      className="w-full p-2 rounded-md bg-teams-secondary border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-primary"
+                    >
+                      <option value="">Select a feature</option>
+                      {availableFeatures.map((feature) => (
+                        <option key={feature.id} value={feature.id}>
+                          {feature.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium">Show Sequence</label>
+                    <input
+                      type="number"
+                      value={cardData.ShowSequence}
+                      onChange={(e) => handleCardInputChange('ShowSequence', parseInt(e.target.value))}
+                      className="w-full p-2 rounded-md bg-teams-secondary border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-primary"
+                      min="1"
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="showCounter"
+                        checked={cardData.ShowCounter}
+                        onChange={(e) => handleCardInputChange('ShowCounter', e.target.checked)}
+                        className="mr-2"
+                      />
+                      <label htmlFor="showCounter" className="text-sm">Show Counter</label>
+                    </div>
+                    
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="showMore"
+                        checked={cardData.ShowMore}
+                        onChange={(e) => handleCardInputChange('ShowMore', e.target.checked)}
+                        className="mr-2"
+                      />
+                      <label htmlFor="showMore" className="text-sm">Show More</label>
+                    </div>
+                    
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="hasActions"
+                        checked={cardData.HasActions}
+                        onChange={(e) => handleCardInputChange('HasActions', e.target.checked)}
+                        className="mr-2"
+                      />
+                      <label htmlFor="hasActions" className="text-sm">Has Actions</label>
+                    </div>
+                    
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="showHeader"
+                        checked={cardData.ShowHeader}
+                        onChange={(e) => handleCardInputChange('ShowHeader', e.target.checked)}
+                        className="mr-2"
+                      />
+                      <label htmlFor="showHeader" className="text-sm">Show Header</label>
+                    </div>
+                    
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="showFooter"
+                        checked={cardData.ShowFooter}
+                        onChange={(e) => handleCardInputChange('ShowFooter', e.target.checked)}
+                        className="mr-2"
+                      />
+                      <label htmlFor="showFooter" className="text-sm">Show Footer</label>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            <div className="border-t border-teams-border p-4 flex justify-end space-x-3">
+              <button
+                onClick={handleCloseCardPopup}
+                className="px-4 py-2 rounded-md border border-teams-border hover:bg-teams-hover teams-transition"
+                disabled={isCreatingCard}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleCreateCard}
+                disabled={isCreatingCard || isLoadingCardFeatures}
+                className="flex items-center justify-center px-4 py-2 rounded-md bg-teams-primary text-white hover:bg-teams-primary/90 disabled:opacity-50 disabled:cursor-not-allowed teams-transition"
+              >
+                {isCreatingCard ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>Create Card</>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Permissions Popup */}
+      {showPermissionsPopup && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg shadow-lg w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col border border-teams-border" style={{ backgroundColor: '#292929' }}>
+            <div className="flex items-center justify-between p-4 border-b border-teams-border">
+              <h2 className="text-lg font-medium">Permissions for {customer.name}</h2>
+              <button
+                onClick={handleClosePermissionsPopup}
+                className="p-1 rounded-full hover:bg-teams-hover teams-transition"
+                disabled={isSaving}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-hidden flex flex-col">
+              <div className="flex-1 overflow-y-auto p-4">
+              {isLoadingFeatures ? (
+                <div className="flex items-center justify-center p-8">
+                  <Loader2 className="w-8 h-8 animate-spin text-teams-icon-hover" />
+                  <span className="ml-3 text-muted-foreground">Loading features...</span>
+                </div>
+              ) : featuresWithViewTypes.length > 0 ? (
+                <div className="space-y-8">
+                  
+                  {/* View Types Section */}
+                  <div>
+                    <h3 className="text-lg font-medium mb-3">Feature View Types</h3>
+                    <div className="space-y-4">
+                      {featuresWithViewTypes.map(({feature, viewTypes}) => (
+                        <div key={feature.id} className="border border-teams-border rounded-md overflow-hidden">
+                          <div className="bg-teams-hover p-3 font-medium">{feature.name}</div>
+                          {viewTypes.length > 0 ? (
+                            <div className="p-3">
+                              <table className="w-full">
+                                <thead>
+                                  <tr className="border-b border-teams-border">
+                                    <th className="text-left py-2 text-sm font-medium text-muted-foreground">Card Name</th>
+                                    <th className="text-left py-2 text-sm font-medium text-muted-foreground">View Type</th>
+                                    <th className="text-center py-2 text-sm font-medium text-muted-foreground">Assigned</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {viewTypes.map((viewType) => (
+                                    <tr key={viewType.cardId} className="border-b border-teams-border hover:bg-teams-hover/50 teams-transition">
+                                      <td className="py-2">{viewType.cardName}</td>
+                                      <td className="py-2">{viewType.viewTypeName}</td>
+                                      <td className="text-center py-2">
+                                        <label className="relative inline-flex items-center cursor-pointer">
+                                          <input 
+                                            type="checkbox" 
+                                            className="sr-only peer" 
+                                            checked={editedViewTypes.find(vt => vt.cardId === viewType.cardId)?.isAssigned || false}
+                                            onChange={() => handleToggleViewTypeAssignment(viewType)}
+                                          />
+                                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                                        </label>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : (
+                            <div className="p-4 text-center text-muted-foreground">
+                              No view types available for this feature
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center p-8 text-muted-foreground">
+                  <Shield className="w-12 h-12 mb-2" />
+                  <p>No features assigned to this customer</p>
+                </div>
+              )}
+              </div>
+              
+              {/* Footer with Save and Close buttons */}
+              <div className="border-t border-teams-border p-4 flex justify-end space-x-3">
+                <button
+                  onClick={handleClosePermissionsPopup}
+                  className="px-4 py-2 rounded-md border border-teams-border hover:bg-teams-hover teams-transition"
+                  disabled={isSaving}
+                >
+                  Close
+                </button>
+                <button
+                  onClick={handleSaveViewTypeChanges}
+                  disabled={isSaving || !editedViewTypes.some(vt => vt.isModified)}
+                  className="flex items-center justify-center px-4 py-2 rounded-md bg-teams-primary text-white hover:bg-teams-primary/90 disabled:opacity-50 disabled:cursor-not-allowed teams-transition"
+                >
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>Save Changes</>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

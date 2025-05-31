@@ -63,6 +63,7 @@ interface ChatHeaderProps {
   onToggleDetails?: () => void;
   onToggleMeetingList?: () => void;
   isMeetingListCollapsed?: boolean;
+  rightContent?: React.ReactNode;
 }
 
 const getInitials = (name: string | null): string => {
@@ -75,7 +76,7 @@ const getInitials = (name: string | null): string => {
     .slice(0, 2);
 };
 
-const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingList, isMeetingListCollapsed }: ChatHeaderProps) => {
+const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingList, isMeetingListCollapsed, rightContent }: ChatHeaderProps) => {
   const initials = getInitials(chatName);
 
   return (
@@ -106,14 +107,18 @@ const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingLi
         </div>
       </div>
       
-      {/* <div className="flex items-center gap-1">
-        <button 
-          onClick={onToggleDetails} 
-          className="flex items-center justify-center h-8 px-3 rounded-md hover:bg-teams-hover teams-transition"
-        >
-          <BotMessageSquare className="w-5 h-5 text-muted-foreground" />
-        </button>
-      </div> */}
+      <div className="flex items-center gap-1">
+        {rightContent ? (
+          rightContent
+        ) : onToggleDetails ? (
+          <button 
+            onClick={onToggleDetails} 
+            className="flex items-center justify-center h-8 px-3 rounded-md hover:bg-teams-hover teams-transition"
+          >
+            <Info className="w-5 h-5 text-muted-foreground" />
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 };
