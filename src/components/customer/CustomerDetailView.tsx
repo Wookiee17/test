@@ -1,8 +1,8 @@
 import { GetCustomerModel, Feature, FeaturePermission, FeatureWithPermission } from "@/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Pencil, Mail, Check, Loader2, Shield, X } from "lucide-react";
-import { useState } from "react";
+import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard } from "lucide-react";
+import { useState, useEffect } from "react";
 import ChatHeader from "../ChatHeader";
 import { API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
@@ -27,6 +27,19 @@ interface CustomerFeature {
   showSequence: number;
   hasSecondaryView: boolean;
   isActive: boolean;
+}
+
+interface CardPayload {
+  Name: string;
+  Description: string;
+  FeatureId: string;
+  ShowCounter: boolean;
+  ShowMore: boolean;
+  HasActions: boolean;
+  ShowHeader: boolean;
+  ShowFooter: boolean;
+  ShowSequence: number;
+  CustomerId: string;
 }
 
 interface FeatureViewType {
@@ -62,6 +75,24 @@ export default function CustomerDetailView({
   const [featuresWithViewTypes, setFeaturesWithViewTypes] = useState<FeatureWithViewTypes[]>([]);
   const [editedViewTypes, setEditedViewTypes] = useState<EditableViewType[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  
+  // Card creation states
+  const [showCardPopup, setShowCardPopup] = useState<boolean>(false);
+  const [availableFeatures, setAvailableFeatures] = useState<CustomerFeature[]>([]);
+  const [isLoadingCardFeatures, setIsLoadingCardFeatures] = useState<boolean>(false);
+  const [isCreatingCard, setIsCreatingCard] = useState<boolean>(false);
+  const [cardData, setCardData] = useState<CardPayload>({
+    Name: '',
+    Description: '',
+    FeatureId: '',
+    ShowCounter: false,
+    ShowMore: false,
+    HasActions: false,
+    ShowHeader: true,
+    ShowFooter: true,
+    ShowSequence: 1,
+    CustomerId: customer?.id || ''
+  });
   
   // Sort users by access status and last access time
   const users = [...customer.customerUserList].sort((a, b) => {
@@ -148,6 +179,118 @@ export default function CustomerDetailView({
   const handleClosePermissionsPopup = () => {
     setShowPermissionsPopup(false);
     setEditedViewTypes([]);
+  };
+
+  const handleShowCardPopup = async () => {
+    setShowCardPopup(true);
+    setIsLoadingCardFeatures(true);
+    
+    try {
+      const token = localStorage.getItem("authToken");
+      
+      // Fetch features for card creation
+      const featuresResponse = await fetch(`https://4d93dee3.1pageplus.com/77039187?customerId=${customer.id}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "authToken": token,
+        }
+      });
+
+      if (!featuresResponse.ok) {
+        throw new Error(`Failed to fetch features: ${featuresResponse.statusText}`);
+      }
+
+      const featuresData = await featuresResponse.json();
+      setAvailableFeatures(Array.isArray(featuresData) ? featuresData : []);
+      
+      // Reset card data with the customer ID
+      setCardData({
+        Name: '',
+        Description: '',
+        FeatureId: '',
+        ShowCounter: false,
+        ShowMore: false,
+        HasActions: false,
+        ShowHeader: true,
+        ShowFooter: true,
+        ShowSequence: 1,
+        CustomerId: customer.id
+      });
+    } catch (error) {
+      console.error("Error fetching features for card creation:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load features. Please try again.",
+        duration: 3000,
+      });
+    } finally {
+      setIsLoadingCardFeatures(false);
+    }
+  };
+
+  const handleCloseCardPopup = () => {
+    setShowCardPopup(false);
+  };
+
+  const handleCardInputChange = (field: keyof CardPayload, value: string | boolean | number) => {
+    setCardData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleCreateCard = async () => {
+    // Validate required fields
+    if (!cardData.Name || !cardData.FeatureId) {
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Name and Feature are required fields.",
+        duration: 3000,
+      });
+      return;
+    }
+
+    setIsCreatingCard(true);
+    
+    try {
+      const token = localStorage.getItem("authToken");
+      
+      // Send the card data to the API
+      const response = await fetch('https://4d93dee3.1pageplus.com/A9A4076E', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': token
+        },
+        body: JSON.stringify(cardData)
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to create card: ${response.statusText}`);
+      }
+      
+      toast({
+        title: "Card Created",
+        description: "The card has been created successfully.",
+        duration: 3000,
+      });
+      
+      // Close the popup after successful creation
+      handleCloseCardPopup();
+    } catch (error) {
+      console.error("Error creating card:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to create card. Please try again.",
+        duration: 3000,
+      });
+    } finally {
+      setIsCreatingCard(false);
+    }
   };
 
   const handleToggleViewTypeAssignment = (viewType: FeatureViewType) => {
@@ -286,13 +429,22 @@ export default function CustomerDetailView({
         chatName={customer.name} 
         onToggleDetails={onToggleDetails} 
         rightContent={
-          <button
-            onClick={handleShowPermissions}
-            className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors"
-          >
-            <Shield className="w-3.5 h-3.5 mr-1.5" />
-            Permissions assigned
-          </button>
+          <div className="flex space-x-2">
+            <button
+              onClick={handleShowCardPopup}
+              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors"
+            >
+              <CreditCard className="w-3.5 h-3.5 mr-1.5" />
+              Create Card
+            </button>
+            <button
+              onClick={handleShowPermissions}
+              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors"
+            >
+              <Shield className="w-3.5 h-3.5 mr-1.5" />
+              Permissions assigned
+            </button>
+          </div>
         }
       />
       <div className="flex-1 overflow-y-auto min-h-0">
@@ -463,6 +615,163 @@ export default function CustomerDetailView({
         </div>
       </div>
 
+      {/* Card Creation Popup */}
+      {showCardPopup && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg shadow-lg w-full max-w-lg overflow-hidden flex flex-col border border-teams-border" style={{ backgroundColor: '#292929' }}>
+            <div className="flex items-center justify-between p-4 border-b border-teams-border">
+              <h2 className="text-lg font-medium">Create New Card for {customer.name}</h2>
+              <button
+                onClick={handleCloseCardPopup}
+                className="p-1 rounded-full hover:bg-teams-hover teams-transition"
+                disabled={isCreatingCard}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-auto p-4">
+              {isLoadingCardFeatures ? (
+                <div className="flex items-center justify-center p-8">
+                  <Loader2 className="w-8 h-8 animate-spin text-teams-primary" />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium">Name *</label>
+                    <input
+                      type="text"
+                      value={cardData.Name}
+                      onChange={(e) => handleCardInputChange('Name', e.target.value)}
+                      className="w-full p-2 rounded-md bg-teams-secondary border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-primary"
+                      placeholder="Card Name"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium">Description</label>
+                    <textarea
+                      value={cardData.Description}
+                      onChange={(e) => handleCardInputChange('Description', e.target.value)}
+                      className="w-full p-2 rounded-md bg-teams-secondary border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-primary min-h-[80px]"
+                      placeholder="Card Description"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium">Feature *</label>
+                    <select
+                      value={cardData.FeatureId}
+                      onChange={(e) => handleCardInputChange('FeatureId', e.target.value)}
+                      className="w-full p-2 rounded-md bg-teams-secondary border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-primary"
+                    >
+                      <option value="">Select a feature</option>
+                      {availableFeatures.map((feature) => (
+                        <option key={feature.id} value={feature.id}>
+                          {feature.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium">Show Sequence</label>
+                    <input
+                      type="number"
+                      value={cardData.ShowSequence}
+                      onChange={(e) => handleCardInputChange('ShowSequence', parseInt(e.target.value))}
+                      className="w-full p-2 rounded-md bg-teams-secondary border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-primary"
+                      min="1"
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="showCounter"
+                        checked={cardData.ShowCounter}
+                        onChange={(e) => handleCardInputChange('ShowCounter', e.target.checked)}
+                        className="mr-2"
+                      />
+                      <label htmlFor="showCounter" className="text-sm">Show Counter</label>
+                    </div>
+                    
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="showMore"
+                        checked={cardData.ShowMore}
+                        onChange={(e) => handleCardInputChange('ShowMore', e.target.checked)}
+                        className="mr-2"
+                      />
+                      <label htmlFor="showMore" className="text-sm">Show More</label>
+                    </div>
+                    
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="hasActions"
+                        checked={cardData.HasActions}
+                        onChange={(e) => handleCardInputChange('HasActions', e.target.checked)}
+                        className="mr-2"
+                      />
+                      <label htmlFor="hasActions" className="text-sm">Has Actions</label>
+                    </div>
+                    
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="showHeader"
+                        checked={cardData.ShowHeader}
+                        onChange={(e) => handleCardInputChange('ShowHeader', e.target.checked)}
+                        className="mr-2"
+                      />
+                      <label htmlFor="showHeader" className="text-sm">Show Header</label>
+                    </div>
+                    
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="showFooter"
+                        checked={cardData.ShowFooter}
+                        onChange={(e) => handleCardInputChange('ShowFooter', e.target.checked)}
+                        className="mr-2"
+                      />
+                      <label htmlFor="showFooter" className="text-sm">Show Footer</label>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            <div className="border-t border-teams-border p-4 flex justify-end space-x-3">
+              <button
+                onClick={handleCloseCardPopup}
+                className="px-4 py-2 rounded-md border border-teams-border hover:bg-teams-hover teams-transition"
+                disabled={isCreatingCard}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleCreateCard}
+                disabled={isCreatingCard || isLoadingCardFeatures}
+                className="flex items-center justify-center px-4 py-2 rounded-md bg-teams-primary text-white hover:bg-teams-primary/90 disabled:opacity-50 disabled:cursor-not-allowed teams-transition"
+              >
+                {isCreatingCard ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>Create Card</>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      
       {/* Permissions Popup */}
       {showPermissionsPopup && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
