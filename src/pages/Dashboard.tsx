@@ -439,6 +439,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         console.log(`Dashboard - Found search parameter in URL: ${searchParam}`);
         // If we have a search parameter, set it in the state
         setContactsSearchValue(searchParam);
+        // If we're on a contact route, make sure we're searching
+        if (contactId || isNewContactRoute) {
+          setContactsIsSearching(true);
+        }
       }
 
       if (companyId || isNewCompanyRoute) {
@@ -464,21 +468,40 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // First check if the contact is already in our list
         const contact = contacts.find(c => c.id === id);
-        if (contact) {
-          setSelectedContact(contact.firstName + " " + contact.lastName);
-          setSelectedContactId(contact.id);
-          setSelectedSecondaryItem(contact.id);
-          fetchContactData(contact);
-        } else {
-          // If not found in current list, fetch it directly by ID
-          setSelectedSecondaryItem(id);
-          fetchContactById(id);
-        }
-
-        // If there's a search parameter, trigger the search
+        
+        // Set the selected contact ID regardless of whether we found the contact
+        // This ensures the ContactView knows which contact to display
+        setSelectedContactId(id);
+        setSelectedSecondaryItem(id);
+        
+        // If we have a search parameter, set it in the search bar
         if (searchParam) {
+          setContactsSearchValue(searchParam);
+          // Only set searching state, but don't fetch yet
           setContactsIsSearching(true);
-          fetchContacts(1, true);
+        }
+        
+        if (contact) {
+          // Contact found in our list, use it directly
+          setSelectedContact(contact.firstName + " " + contact.lastName);
+          fetchContactData(contact);
+          
+          // If we have a search parameter and need to show search results,
+          // fetch contacts only after setting up the contact view
+          if (searchParam) {
+            // Now fetch the contacts with the search query (only once)
+            fetchContacts(1, true);
+          }
+        } else {
+          // Contact not found in our list, fetch it by ID
+          // This will also update the URL with the search parameter if present
+          await fetchContactById(id);
+          
+          // After fetching the contact, if we have a search parameter,
+          // fetch the search results to populate the list
+          if (searchParam) {
+            fetchContacts(1, true);
+          }
         }
       } else if (meetingId || isNewMeetingRoute) {
         console.log("Dashboard - Handling meeting route");
@@ -2614,8 +2637,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         return;
       }
 
-      // Update URL to reflect the selected contact
-      navigate(`/c/${contact.id}`);
+      // Get the current search parameter from URL
+      const queryParams = new URLSearchParams(window.location.search);
+      const searchParam = queryParams.get('search');
+      
+      // Update URL to reflect the selected contact, preserving search parameter if it exists
+      if (searchParam) {
+        navigate(`/c/${contact.id}?search=${encodeURIComponent(searchParam)}`);
+        // Set the search value but don't trigger a search here
+        // The search will be triggered by handleRouteParams if needed
+        setContactsSearchValue(searchParam);
+      } else {
+        navigate(`/c/${contact.id}`);
+      }
 
       // Update the contacts list to include this contact if it's not already there
       setContacts(prevContacts => {
@@ -2624,6 +2658,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
         return prevContacts;
       });
+      
+      // Important: We don't trigger a search here as it would cause duplicate API calls
+      // The search is handled by handleRouteParams after this function completes
 
       // Set the selected contact and fetch its data
       setSelectedContact(contact.firstName + " " + contact.lastName);

@@ -333,11 +333,20 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       const firstName = nameParts[0] || '';
       const lastName = nameParts.slice(1).join(' ') || '';
       
+      // Generate a company email if not available
+      let email = '';
+      if (domain) {
+        // Create a basic email format: firstname.lastname@domain
+        const formattedFirstName = firstName.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const formattedLastName = lastName.toLowerCase().replace(/[^a-z0-9]/g, '');
+        email = `${formattedFirstName}.${formattedLastName}@${domain}`;
+      }
+      
       // Prepare contact payload for initial contact creation/identification
       const contactPayload = {
         FirstName: firstName,
         LastName: lastName,
-        Email: '',
+        Email: email,
         Linkedin: position.linkedInUrl || '',
         Designation: position.title || ''
       };
@@ -359,9 +368,9 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       const data = await response.json();
       const contactId = data.contactId;
       
-      // Navigate to the contact page directly without search parameter
-      // This avoids duplicate search API calls
-      navigate(`/c/${contactId}`);
+      // Navigate to the contact page with email as search parameter
+      // This ensures the contact appears in the search results
+      navigate(`/c/${contactId}?search=${encodeURIComponent(email)}`);
       
       // Show success toast
       toast({
