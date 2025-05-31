@@ -3914,6 +3914,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     lastName: string;
     email: string;
     phone: string;
+    canAccess: boolean;
     roleList: { roleId: string }[];
   }) => {
     setLoadingUsers(true);
@@ -3930,6 +3931,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           LastName: userData.lastName,
           Email: userData.email,
           Phone: userData.phone,
+          CanAccess: userData.canAccess,
           RoleList: userData.roleList,
         }),
       });
