@@ -88,6 +88,59 @@ interface EventAttachment {
   contentbytes?: string;
 }
 
+// Card API response types
+interface CardFeature {
+  id: string;
+  name: string;
+  moduleId: string;
+  description: string;
+  first: boolean;
+  second: boolean;
+  third: boolean;
+  fourth: boolean;
+  isAdmin: boolean;
+  createdDate: string;
+  modifiedDate: string;
+  isActive: boolean;
+  showSequence: number;
+  hasSecondaryView: boolean;
+  orgId: string;
+}
+
+interface CardCustomer {
+  id: string;
+  orgId: string;
+  name: string;
+  email: string;
+  domain: string;
+  phone: string;
+  isPaid: boolean;
+  isTrial: boolean | null;
+  createdDate: string;
+  modifiedDate: string;
+  isActive: boolean;
+}
+
+interface Card {
+  id: string;
+  name: string;
+  description: string;
+  featureId: string;
+  feature: CardFeature;
+  showCounter: boolean;
+  showMore: boolean;
+  hasActions: boolean;
+  showHeader: boolean;
+  showFooter: boolean;
+  isActive: boolean;
+  showSequence: number;
+  createdDate: string;
+  modifiedDate: string;
+  customerId: string;
+  customer: CardCustomer;
+  orgId: string;
+}
+
 export function AskVivi() {
   const navigate = useNavigate();
   const [question, setQuestion] = useState("");
@@ -96,6 +149,7 @@ export function AskVivi() {
   const [displayEvents, setDisplayEvents] = useState<Event[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
+  const [isLoadingCards, setIsLoadingCards] = useState(false);
   
   // Track component mount
   useEffect(() => {
@@ -173,17 +227,57 @@ export function AskVivi() {
       setIsLoadingEvents(false);
     }
   }, []);
+  
+  // Function to fetch cards from the API
+  const fetchCards = useCallback(async () => {
+    setIsLoadingCards(true);
+    
+    trackEvent('ask_vivi_fetch_cards', {
+      timestamp: new Date().toISOString()
+    });
+
+    try {
+      // Get authToken from localStorage
+      const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
+      
+      // Make the API call
+      const response = await fetch(`${API_BASE_URL}/2EAE28A9`, {
+        method: 'GET',
+        headers: {
+          'authToken': authToken,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Cards API error: ${response.status}`);
+      }
+
+      const cards: Card[] = await response.json();
+      
+      // Store cards in localStorage
+      localStorage.setItem('askViviCards', JSON.stringify(cards));
+      
+      console.log('Cards fetched and stored in localStorage:', cards.length);
+
+    } catch (err) {
+      console.error('Error fetching cards:', err);
+    } finally {
+      setIsLoadingCards(false);
+    }
+  }, []);
 
   // Initial setup
   useEffect(() => {
     adjustTextareaHeight();
     fetchEvents();
+    fetchCards(); // Fetch cards when component mounts
     adjustContentToScreen();
     window.addEventListener('resize', adjustContentToScreen);
     return () => {
       window.removeEventListener('resize', adjustContentToScreen);
     };
-  }, [fetchEvents, adjustContentToScreen]);
+  }, [fetchEvents, fetchCards, adjustContentToScreen]);
 
   // Format date for display
   const formatDate = (dateString?: Date) => {
@@ -231,10 +325,10 @@ export function AskVivi() {
     
     // Convert the event to a MeetingModel format
     const meeting: MeetingModel = {
-      meetingId: event.id,
-      meetingName: event.subject || 'Untitled Meeting',
-      startTime: event.start?.toISOString() || new Date().toISOString(),
-      endTime: event.end?.toISOString() || new Date().toISOString(),
+      id: event.id,
+      subject: event.subject || 'Untitled Meeting',
+      starttime: event.start?.toISOString() || new Date().toISOString(),
+      endtime: event.end?.toISOString() || new Date().toISOString(),
       description: event.description || '',
       attendees: event.eventAttendees?.map(a => ({
         attendeeId: a.id,
@@ -244,7 +338,7 @@ export function AskVivi() {
       })) || []
     };
 
-    navigate(`/dashboard/meetings/${meeting.meetingId}`);
+    navigate(`/dashboard/meetings/${meeting.id}`);
   };
 
   const scrollToBottom = () => {
