@@ -135,7 +135,8 @@ export default function ContactView({
         const cards: Card[] = JSON.parse(storedCards);
         // Filter cards that belong to Contacts feature
         const filteredCards = cards.filter(card => 
-          card.feature && card.feature.name === "Contacts"
+          (card.feature && card.feature.name === "Contacts") ||
+          (card.name === "Role Play")
         );
         setContactCards(filteredCards);
         console.log('Contact cards loaded:', filteredCards.length);
@@ -473,6 +474,15 @@ export default function ContactView({
     return `Loading ${loadingItems.join(", ")} and ${lastItem}...`;
   };
 
+  // Check if there's a Role Play card with empty GUID and feature name Contacts
+  const hasRolePlayCard = contactCards.some(card => 
+    card.name === "Role Play"
+  );
+
+  // Log the cards and the result of the check
+  console.log('Contact Cards:', contactCards);
+  console.log('Role Play Card Found:', hasRolePlayCard);
+
   return (
     <div
       className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
@@ -485,6 +495,7 @@ export default function ContactView({
         onRefresh={handleRefresh}
         onToggleContactList={onToggleContactList}
         isContactListCollapsed={isContactListCollapsed}
+        showRolePlayIcon={hasRolePlayCard}
       />
       {loading && selectedItemName && contactData?.data !== undefined && (
         <div className="bg-teams-hover text-teams-foreground py-2 px-4 text-sm flex items-center justify-center border-b border-teams-divider">

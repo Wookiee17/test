@@ -1,4 +1,5 @@
 import { User, RefreshCw, Headset } from "lucide-react";
+import { useEffect } from "react";
 
 // Custom SVG component for the toggle button
 const ToggleButton = ({ isCollapsed }: { isCollapsed?: boolean }) => {
@@ -62,6 +63,7 @@ interface ContactHeaderProps {
   onRefresh?: () => void;
   isContactListCollapsed?: boolean;
   onToggleContactList?: () => void;
+  showRolePlayIcon?: boolean;
 }
 
 // Utility function to convert text to title case
@@ -78,7 +80,13 @@ export default function ContactHeader({
   onRefresh,
   isContactListCollapsed,
   onToggleContactList,
+  showRolePlayIcon = false,
 }: ContactHeaderProps) {
+  // Log the values using useEffect to avoid rendering issues
+  useEffect(() => {
+    console.log('ContactHeader - showRolePlayIcon:', showRolePlayIcon);
+    console.log('ContactHeader - onToggleDetails exists:', !!onToggleDetails);
+  }, [showRolePlayIcon, onToggleDetails]);
   return (
     <div className="h-14 border-b border-teams-divider px-4 flex items-center justify-between bg-teams">
       <div className="flex items-center gap-3">
@@ -112,7 +120,7 @@ export default function ContactHeader({
             <RefreshCw className="w-4 h-4 text-teams-icon-hover" />
           </button>
         )}
-        {onToggleDetails && (
+        {onToggleDetails && showRolePlayIcon && (
           <button
             onClick={(e) => {
               e.preventDefault();
