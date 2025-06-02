@@ -230,13 +230,13 @@ export default function CompanyTabularView({
         ),
       // History card - if it exists in the API
       companyCards &&
-        companyCards.some((card) => card.name === "History") &&
+        companyCards.some((card) => card.name === "History & Timeline") &&
         setAData?.history_future_outlook && (
           <HistoryCard key="history" data={setAData.history_future_outlook} />
         ),
 
       companyCards &&
-        companyCards.some((card) => card.name === "Workforce") &&
+        companyCards.some((card) => card.name === "Workforce Overview") &&
         setAData &&
         setAData.workforce_overview && (
           <WorkforceCard key="workforce" data={setAData.workforce_overview} />
@@ -250,7 +250,7 @@ export default function CompanyTabularView({
       // />,
 
       companyCards &&
-        companyCards.some((card) => card.name === "Branding") &&
+        companyCards.some((card) => card.name === "Branding and Operations") &&
         setAData?.branding_operations && (
           <BrandingCard key="branding" data={setAData.branding_operations} />
         ),
@@ -272,7 +272,7 @@ export default function CompanyTabularView({
         ),
 
       companyCards &&
-        companyCards.some((card) => card.name === "Key Personnel") &&
+        companyCards.some((card) => card.name === "ELT (Executive Leadership Team)") &&
         keyPersonnelData?.personnel && (
           <KeyPersonnelCard
             key="personnel"
@@ -282,7 +282,7 @@ export default function CompanyTabularView({
         ),
 
       companyCards &&
-        companyCards.some((card) => card.name === "Corporate Info") &&
+        companyCards.some((card) => card.name === "Company Wide Priorities") &&
         setDData &&
         setDData.corporate_info && (
           <CorporateInfoCard
@@ -317,7 +317,7 @@ export default function CompanyTabularView({
         ),
 
       companyCards &&
-        companyCards.some((card) => card.name === "Technographics") &&
+        companyCards.some((card) => card.name === "Tech stack") &&
         setBData?.technographics && (
           <TechnographicsCard
             key="technographics"
@@ -325,7 +325,7 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Business Ecosystem") &&
+        companyCards.some((card) => card.name === "Partners") &&
         setCData?.business_ecosystem && (
           <BusinessEcosystemCard
             key="ecosystem"
@@ -339,19 +339,19 @@ export default function CompanyTabularView({
     console.log("Earnings call data in CompanyTabularView:", earningsCallData);
     return [
       companyCards &&
-        companyCards.some((card) => card.name === "Stock Graph") &&
+        companyCards.some((card) => card.name === "Stock Price") &&
         stockGraphData &&
         setAData?.is_public && (
           <StockGraphCard key="stock-graph" stockData={stockGraphData} />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Ticker News") &&
+        companyCards.some((card) => card.name === "Stock News") &&
         tickerNewsResponse &&
         setAData?.is_public && (
           <TickerNewsCard key="ticker-news" data={tickerNewsResponse} />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Earnings Call") &&
+        companyCards.some((card) => card.name === "Earnings Call Insights") &&
         setAData?.is_public && (
           <EarningsCallCard
             key="earnings-call"
@@ -368,7 +368,7 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Stock Performance") &&
+        companyCards.some((card) => card.name === "Stock Performance Overview") &&
         setAData?.is_public &&
         earningsCallData?.stock_performance_overview && (
           <StockPerformanceOverviewCard
@@ -378,13 +378,13 @@ export default function CompanyTabularView({
         ),
       // setAData?.is_public && <EarningCallTranscriptsCard key="earning-calls" />,
       companyCards &&
-        companyCards.some((card) => card.name === "Stock Info") &&
+        companyCards.some((card) => card.name === "Stock Information") &&
         setDData &&
         setDData.stock_info && (
           <StockInfoCard key="stock-info" data={setDData.stock_info} />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Annual Report") &&
+        companyCards.some((card) => card.name === "Summary of Annual Reports") &&
         setEData?.annual_report_summary && (
           <AnnualReportSummaryCard
             key="annual-report"
@@ -392,7 +392,7 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Corporate Reports") &&
+        companyCards.some((card) => card.name === "10-Ks") &&
         setCData?.corporate_reports &&
         setAData?.is_public && (
           <CorporateReportsCard
@@ -401,7 +401,7 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Achievements") &&
+        companyCards.some((card) => card.name === "Industry awards and recognition") &&
         setAData?.achievements_recognition && (
           <AchievementsCard
             key="achievements"
@@ -409,7 +409,7 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Strategic Priorities") &&
+        companyCards.some((card) => card.name === "CEO Outlook/Strategic plans") &&
         setFData &&
         setFData.priority && (
           <StrategicPrioritiesCard
@@ -418,7 +418,7 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "YoY Growth") &&
+        companyCards.some((card) => card.name === "YOY Growth") &&
         setAData?.company_overview && <YoyGrowthCard key="yoy-growth" />,
       companyCards &&
         companyCards.some((card) => card.name === "M&A") &&
@@ -433,7 +433,7 @@ export default function CompanyTabularView({
           (card) => card.name === "Key Persona Identification"
         ) && <KeyPersonaIdentificationCard key="key-persona" />,
       companyCards &&
-        companyCards.some((card) => card.name === "Recent Org Changes") &&
+        companyCards.some((card) => card.name === "Recent Organizational Changes") &&
         setEData?.recent_org_changes && (
           <RecentOrgChangesCard
             key="changes"
@@ -441,7 +441,7 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "People You Know") &&
+        companyCards.some((card) => card.name === "People you know") &&
         peopleYouKnowData?.contacts && (
           <PeopleYouKnowCard
             key="people-you-know"
@@ -449,7 +449,7 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Org Chart") && (
+        companyCards.some((card) => card.name === "ORGANIZATIONAL CHART") && (
           <OrgChartCard key="org-chart-api" domain={selectedCompanyDomain} />
         ),
       companyCards &&
@@ -460,19 +460,19 @@ export default function CompanyTabularView({
         <HeatMapCard key="heat-map" />
       ),
       companyCards &&
-        companyCards.some((card) => card.name === "Network Intro") && (
+        companyCards.some((card) => card.name === "Network Introductions") && (
           <NetworkIntroCard key="network-intro" />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Org Intro") && (
+        companyCards.some((card) => card.name === "Current Org Introductions") && (
           <OrgIntroCard key="org-intro" />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Investor Intro") && (
+        companyCards.some((card) => card.name === "Investor Introductions") && (
           <InvestorIntroCard key="investor-intro" />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "LinkedIn Hires") && (
+        companyCards.some((card) => card.name === "LinkedIn New Hires") && (
           <LinkedInHiresCard key="linkedin-hires" />
         ),
       companyCards &&
@@ -531,14 +531,14 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "X News") &&
+        companyCards.some((card) => card.name === "X (Twitter) News") &&
         setCData?.x_news &&
         setCData.x_news.length > 0 &&
         setCData.x_news[0].news_title !== "" && (
           <XNewsCard key="x-news" data={setCData.x_news} />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Media Update") &&
+        companyCards.some((card) => card.name === "Media Updates") &&
         setBData &&
         setBData.media_update && (
           <MediaUpdateCard key="media" data={setBData.media_update} />
@@ -565,13 +565,13 @@ export default function CompanyTabularView({
   const getSalesIntelligenceCards = () => {
     return [
       companyCards &&
-        companyCards.some((card) => card.name === "Why Do Anything") && (
+        companyCards.some((card) => card.name === "Why Do Anything?") && (
           <WhyDoAnythingCard key="why-do-anything" />
         ),
-      companyCards && companyCards.some((card) => card.name === "Why Now") && (
+      companyCards && companyCards.some((card) => card.name === "Why Now?") && (
         <WhyNowCard key="why-now" />
       ),
-      companyCards && companyCards.some((card) => card.name === "Why Us") && (
+      companyCards && companyCards.some((card) => card.name === "Why Us?") && (
         <WhyUsCard key="why-us" />
       ),
       companyCards &&
@@ -587,7 +587,7 @@ export default function CompanyTabularView({
   const getIndustryLandscapeCards = () => {
     return [
       companyCards &&
-        companyCards.some((card) => card.name === "Market Analysis") &&
+        companyCards.some((card) => card.name === "Industry insights") &&
         setCData?.market_analysis && (
           <MarketAnalysisCard key="market" data={setCData.market_analysis} />
         ),
@@ -610,7 +610,7 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Testimonials") &&
+        companyCards.some((card) => card.name === "Customer Testimonials") &&
         setBData?.customer_insights && (
           <TestimonialsCard
             key="testimonials"
@@ -618,7 +618,7 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Influencers") &&
+        companyCards.some((card) => card.name === "Key Influencers") &&
         setFData?.influencers &&
         setFData.influencers.length > 0 &&
         setFData.influencers[0].name !== "" && (
