@@ -160,6 +160,28 @@ interface ExtendedMeetingModel extends MeetingModel {
   // Include meetingSummary from the MeetingModel type
 }
 
+interface CardFeature {
+  id: string;
+  name: string;
+}
+
+interface CardCustomer {
+  id: string;
+  companyId: string;
+  firstName: string;
+  lastName: string;
+  jobTitle: string;
+  email: string;
+}
+
+interface Card {
+  id: string;
+  name: string;
+  feature: CardFeature;
+  customer?: CardCustomer;
+  prompt?: string;
+}
+
 interface MeetingDetailProps {
   selectedMeeting: ExtendedMeetingModel;
   onToggleDetails: () => void;
@@ -367,6 +389,8 @@ export function MeetingDetail({
   isMeetingListCollapsed,
   isPlaybooksLoading = false,
 }: MeetingDetailProps): JSX.Element {
+  // State for filtered meeting cards
+  const [meetingCards, setMeetingCards] = useState<Card[]>([]);
   const navigate = useNavigate();
   const { meetingId } = useParams();
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
@@ -531,6 +555,20 @@ export function MeetingDetail({
       return null;
     }
   }, [selectedMeeting, meetingId, selectedPlaybook]);
+
+  // Load cards from localStorage and filter for Meeting feature
+  useEffect(() => {
+    const storedCards = localStorage.getItem('askViviCards');
+    if (storedCards) {
+      const cards: Card[] = JSON.parse(storedCards);
+      const filteredCards = cards.filter(card => card.feature && card.feature.name === "Meetings");
+      setMeetingCards(filteredCards);
+      console.log('Filtered Meeting cards:', filteredCards);
+    } else {
+      // If no cards are found in localStorage, initialize with empty array
+      setMeetingCards([]);
+    }
+  }, []);
 
   // Store the current meeting ID in localStorage for MeetingPlaybookView to use
   useEffect(() => {
@@ -1387,6 +1425,7 @@ export function MeetingDetail({
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className="lg:col-span-2 space-y-4">
                 {/* Meeting Info Card */}
+                {meetingCards && meetingCards.some(card => card.name === "Meeting Detail") && (
                 <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                   <div className="flex items-start justify-between mb-4">
                     <div>
@@ -1440,9 +1479,10 @@ export function MeetingDetail({
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Companies Card - New section */}
-                {companies.length > 0 && (
+                {meetingCards && meetingCards.some(card => card.name === "Associated Companies") && companies.length > 0 && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <div className="flex items-center justify-between mb-4">
                       <h2 className="text-sm font-semibold">Associated Companies</h2>
@@ -1474,6 +1514,7 @@ export function MeetingDetail({
                 )}
 
                 {/* Attendees Card */}
+                {meetingCards && meetingCards.some(card => card.name === "Attendees") && (
                 <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-sm font-semibold">Attendees</h2>
@@ -1520,9 +1561,10 @@ export function MeetingDetail({
                     })}
                   </div>
                 </div>
+                )}
 
                 {/* Past Meetings Card */}
-                {pastMeetings.length > 0 && (
+                {meetingCards && meetingCards.some(card => card.name === "Past Meetings") && pastMeetings.length > 0 && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
@@ -1584,6 +1626,7 @@ export function MeetingDetail({
 
               <div className="space-y-4">
                 {/* Playbook Card */}
+                {meetingCards && meetingCards.some(card => card.name === "Meeting Playbook") && (
                 <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                   <h2 className="text-sm font-semibold mb-4">Meeting Playbook</h2>
                   <div className="relative">
@@ -1648,11 +1691,12 @@ export function MeetingDetail({
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Meeting Summary Card removed from main view, only shown in past meeting popup */}
                 
                 {/* Small Talk Card */}
-                {meetingSummaryData?.small_talk?.length > 0 && (
+                {meetingCards && meetingCards.some(card => card.name === "Small Talk") && meetingSummaryData?.small_talk && meetingSummaryData.small_talk.length > 0 && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                     <div className="flex items-center gap-2 mb-4">
                       <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -1701,7 +1745,7 @@ export function MeetingDetail({
                 )}
                 
                 {/* Sentiment Analysis Card */}
-                {meetingSummaryData?.sentiment_analysis && (
+                {meetingCards && meetingCards.some(card => card.name === "Sentiment Analysis") && meetingSummaryData?.sentiment_analysis && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                     <div className="flex items-center gap-2 mb-4">
                       <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -1737,7 +1781,7 @@ export function MeetingDetail({
                 )}
                 
                 {/* Meeting Overview Card */}
-                {meetingSummaryData?.overview && (
+                {meetingCards && meetingCards.some(card => card.name === "Meeting Overview") && meetingSummaryData?.overview && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                     <div className="flex items-center gap-2 mb-4">
                       <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -1752,7 +1796,7 @@ export function MeetingDetail({
                 )}
                 
                 {/* Unanswered Questions Card */}
-                {meetingSummaryData?.unanswered_questions?.length > 0 && (
+                {meetingCards && meetingCards.some(card => card.name === "Unanswered Questions") && meetingSummaryData?.unanswered_questions && meetingSummaryData.unanswered_questions.length > 0 && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                     <div className="flex items-center gap-2 mb-4">
                       <AlertCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -1770,8 +1814,12 @@ export function MeetingDetail({
                 )}
                 
                 {/* Success Stories Card */}
-                <SuccessStoriesCard className="mt-4" companies={companies} />
-                <SoundBitesCard className="mt-4" companies={companies} />
+                {meetingCards && meetingCards.some(card => card.name === "Success Stories") && (
+                  <SuccessStoriesCard companies={companies} />
+                )}
+                {meetingCards && meetingCards.some(card => card.name === "Sound Bites") && (
+                  <SoundBitesCard companies={companies} />
+                )}
                 
                 {/* Notes Card */}
                 {/* <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
