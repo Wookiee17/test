@@ -765,9 +765,8 @@ export default function CompanyTabularView({
                 <p className="text-teams-foreground">Loading company data...</p>
               </div>
             </div>
-          ) : activeTab === "ask-vivi" &&
-            companyCards &&
-            companyCards.some((card) => card.name === "Ask Vivi") ? (
+          ) : activeTab === "ask-vivi"
+             ? (
             <div className="w-full h-[calc(100vh-180px)] flex flex-col">
               <div className="h-full">
                 <AskViviSimple
