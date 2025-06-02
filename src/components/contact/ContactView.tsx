@@ -30,6 +30,59 @@ import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { LinkedInPost } from "@/types/linkedin";
 import { SyncLoader } from "react-spinners";
 
+// Interface for Card API response
+interface CardFeature {
+  id: string;
+  name: string;
+  moduleId: string;
+  description: string;
+  first: boolean;
+  second: boolean;
+  third: boolean;
+  fourth: boolean;
+  isAdmin: boolean;
+  createdDate: string;
+  modifiedDate: string;
+  isActive: boolean;
+  showSequence: number;
+  hasSecondaryView: boolean;
+  orgId: string;
+}
+
+interface CardCustomer {
+  id: string;
+  orgId: string;
+  name: string;
+  email: string;
+  domain: string;
+  phone: string;
+  isPaid: boolean;
+  isTrial: boolean | null;
+  createdDate: string;
+  modifiedDate: string;
+  isActive: boolean;
+}
+
+interface Card {
+  id: string;
+  name: string;
+  description: string;
+  featureId: string;
+  feature: CardFeature;
+  showCounter: boolean;
+  showMore: boolean;
+  hasActions: boolean;
+  showHeader: boolean;
+  showFooter: boolean;
+  isActive: boolean;
+  showSequence: number;
+  createdDate: string;
+  modifiedDate: string;
+  customerId: string;
+  customer: CardCustomer;
+  orgId: string;
+}
+
 interface ContactViewProps {
   onToggleDetails: () => void;
   selectedItemName: string | null;
@@ -57,6 +110,8 @@ export default function ContactView({
   isContactListCollapsed,
   showContactDetailsPanel,
 }: ContactViewProps) {
+  // State for cards from the /2EAE28A9 API endpoint
+  const [contactCards, setContactCards] = useState<Card[]>([]);
   const [loading, setLoading] = useState(false);
   const [showEditContactPopup, setShowEditContactPopup] = useState(false);
   const { toast } = useToast();
@@ -72,6 +127,24 @@ export default function ContactView({
     }
   }, [onRefreshContact, toast]);
 
+  // Load cards from localStorage
+  useEffect(() => {
+    try {
+      const storedCards = localStorage.getItem('askViviCards');
+      if (storedCards) {
+        const cards: Card[] = JSON.parse(storedCards);
+        // Filter cards that belong to Contacts feature
+        const filteredCards = cards.filter(card => 
+          card.feature && card.feature.name === "Contacts"
+        );
+        setContactCards(filteredCards);
+        console.log('Contact cards loaded:', filteredCards.length);
+      }
+    } catch (error) {
+      console.error('Error loading cards from localStorage:', error);
+    }
+  }, []);
+
   useEffect(() => {
     // Log all relevant state changes
     console.log("ContactView State:", {
@@ -79,6 +152,7 @@ export default function ContactView({
       contactData: contactData || "No contact data",
       loading,
       hasData: contactData?.data !== undefined,
+      contactCards: contactCards.length,
     });
 
     // Add null check before logging
@@ -433,52 +507,86 @@ export default function ContactView({
           >
             {contactData?.data &&
               [
-                <ContactBasicInfoCard key="basic" data={contactData.data} />,
-                <ContactInfoCard key="info" data={contactData.data} />,
-                <ContactWorkCard key="work" data={contactData.data} />,
-                <ContactEducationCard
-                  key="education"
-                  data={contactData.data}
-                />,
-                <ContactLanguagesCard
-                  key="languages"
-                  data={contactData.data}
-                />,
-                <ContactLocationsCard
-                  key="locations"
-                  data={contactData.data}
-                />,
+                // Show ContactBasicInfoCard only if it's in the API response
+                contactCards.some(card => card.name === "Basic Information") && 
+                  <ContactBasicInfoCard key="basic" data={contactData.data} />,
+                  
+                // Show ContactInfoCard only if it's in the API response
+                contactCards.some(card => card.name === "Contact Information") && 
+                  <ContactInfoCard key="info" data={contactData.data} />,
+                  
+                // Show ContactWorkCard only if it's in the API response
+                contactCards.some(card => card.name === "Work Experience") && 
+                  <ContactWorkCard key="work" data={contactData.data} />,
+                  
+                // Show ContactEducationCard only if it's in the API response
+                contactCards.some(card => card.name === "Education") && 
+                  <ContactEducationCard
+                    key="education"
+                    data={contactData.data}
+                  />,
+                  
+                // Show ContactLanguagesCard only if it's in the API response
+                contactCards.some(card => card.name === "Languages") && 
+                  <ContactLanguagesCard
+                    key="languages"
+                    data={contactData.data}
+                  />,
+                  
+                // Show ContactLocationsCard only if it's in the API response
+                contactCards.some(card => card.name === "Locations") && 
+                  <ContactLocationsCard
+                    key="locations"
+                    data={contactData.data}
+                  />,
               ].filter(Boolean)}
             {personalityInsightsData &&
               personalityInsightsData.data &&
               [
-                <ContactPersonalityCard
-                  key="personality"
-                  data={personalityInsightsData.data}
-                />,
-                <ContactCommunicationCard
-                  key="communication"
-                  data={personalityInsightsData.data}
-                />,
-                <ContactWhatToSayCard
-                  key="what-to-say"
-                  data={personalityInsightsData.data}
-                />,
-                <ContactWhatNotToSayCard
-                  key="what-not-to-say"
-                  data={personalityInsightsData.data}
-                />,
-                <ContactInterestsCard
-                  key="interests"
-                  data={personalityInsightsData.data}
-                />,
-                <ContactFollowUpActionsCard
-                  key="follow-up-actions"
-                  data={personalityInsightsData.data}
-                />,
+                // Show ContactPersonalityCard only if it's in the API response
+                contactCards.some(card => card.name === "Personality Traits") && 
+                  <ContactPersonalityCard
+                    key="personality"
+                    data={personalityInsightsData.data}
+                  />,
+                  
+                // Show ContactCommunicationCard only if it's in the API response
+                contactCards.some(card => card.name === "Communication Style") && 
+                  <ContactCommunicationCard
+                    key="communication"
+                    data={personalityInsightsData.data}
+                  />,
+                  
+                // Show ContactWhatToSayCard only if it's in the API response
+                contactCards.some(card => card.name === "What to Say") && 
+                  <ContactWhatToSayCard
+                    key="what-to-say"
+                    data={personalityInsightsData.data}
+                  />,
+                  
+                // Show ContactWhatNotToSayCard only if it's in the API response
+                contactCards.some(card => card.name === "What Not to Say") && 
+                  <ContactWhatNotToSayCard
+                    key="what-not-to-say"
+                    data={personalityInsightsData.data}
+                  />,
+                  
+                // Show ContactInterestsCard only if it's in the API response
+                contactCards.some(card => card.name === "Interests") && 
+                  <ContactInterestsCard
+                    key="interests"
+                    data={personalityInsightsData.data}
+                  />,
+                  
+                // Show ContactFollowUpActionsCard only if it's in the API response
+                contactCards.some(card => card.name === "Follow-up Actions") && 
+                  <ContactFollowUpActionsCard
+                    key="follow-up-actions"
+                    data={personalityInsightsData.data}
+                  />,
               ].filter(Boolean)}
             {/* Key Personnel */}
-            {keyPersonnelData?.personnel && (
+            {keyPersonnelData?.personnel && contactCards.some(card => card.name === "ELT (Executive Leadership Team)") && (
               <KeyPersonnelCard
                 key="personnel"
                 data={keyPersonnelData.personnel}
@@ -486,7 +594,7 @@ export default function ContactView({
               />
             )}
             {/* LinkedIn Posts */}
-            {linkedInPostsData && (
+            {linkedInPostsData && contactCards.some(card => card.name === "Recent LinkedIn Posts") && (
               <LinkedInPostsCard
                 key="linkedin-posts"
                 posts={
@@ -495,12 +603,14 @@ export default function ContactView({
               />
             )}
             {/* Email Personalization */}
-            <EmailPersonalizationCard
-              key="email-personalization"
-              contactId={contactData?.data?.id}
-            />
+            {contactCards.some(card => card.name === "Email Personalization") && (
+              <EmailPersonalizationCard
+                key="email-personalization"
+                contactId={contactData?.data?.id}
+              />
+            )}
             {/* Past Meetings */}
-            {contactData?.data?.email && (
+            {contactData?.data?.email && contactCards.some(card => card.name === "Past Meetings") && (
               <ContactPastMeetingsCard
                 key="past-meetings"
                 emailId={contactData.data.email}
