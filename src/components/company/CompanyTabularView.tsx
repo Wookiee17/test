@@ -170,7 +170,7 @@ export default function CompanyTabularView({
   const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
   const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
   const stockGraphData = stockGraphApiResponse;
-  
+
   // Reset loading state when switching companies
   useEffect(() => {
     if (selectedItemName !== previousCompany) {
@@ -181,12 +181,14 @@ export default function CompanyTabularView({
 
   // Load cards from localStorage and filter for Companies feature
   useEffect(() => {
-    const storedCards = localStorage.getItem('askViviCards');
+    const storedCards = localStorage.getItem("askViviCards");
     if (storedCards) {
       const cards: Card[] = JSON.parse(storedCards);
-      const filteredCards = cards.filter(card => card.feature && card.feature.name === "Companies");
+      const filteredCards = cards.filter(
+        (card) => card.feature && card.feature.name === "Companies"
+      );
       setCompanyCards(filteredCards);
-      console.log('Filtered Company cards:', filteredCards);
+      console.log("Filtered Company cards:", filteredCards);
     } else {
       // If no cards are found in localStorage, initialize with empty array
       setCompanyCards([]);
@@ -218,286 +220,385 @@ export default function CompanyTabularView({
 
   const getCorporateIntelligenceCards = () => {
     return [
-      companyCards && companyCards.some(card => card.name === "Company Overview") && setAData?.company_overview && (
-        <CompanyOverviewCard
-          key="company-overview"
-          data={setAData.company_overview}
-        />
-      ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Company Overview") &&
+        setAData?.company_overview && (
+          <CompanyOverviewCard
+            key="company-overview"
+            data={setAData.company_overview}
+          />
+        ),
       // History card - if it exists in the API
-      companyCards && companyCards.some(card => card.name === "History") && setAData?.history_future_outlook && (
-        <HistoryCard key="history" data={setAData.history_future_outlook} />
-      ),
+      companyCards &&
+        companyCards.some((card) => card.name === "History") &&
+        setAData?.history_future_outlook && (
+          <HistoryCard key="history" data={setAData.history_future_outlook} />
+        ),
 
-      companyCards && companyCards.some(card => card.name === "Workforce") && setAData && setAData.workforce_overview && (
-        <WorkforceCard key="workforce" data={setAData.workforce_overview} />
-      ),
-      
+      companyCards &&
+        companyCards.some((card) => card.name === "Workforce") &&
+        setAData &&
+        setAData.workforce_overview && (
+          <WorkforceCard key="workforce" data={setAData.workforce_overview} />
+        ),
+
       // Add Past Meetings card to corporate intelligence section for visibility
-      
-        // <PastMeetingsCard 
-        //   key="past-meetings-corporate" 
-        //   domain={selectedCompanyDomain || ""} 
-        // />,
 
-      companyCards && companyCards.some(card => card.name === "Branding") && setAData?.branding_operations && (
-        <BrandingCard key="branding" data={setAData.branding_operations} />
-      ),
-      companyCards && companyCards.some(card => card.name === "Headquarters") && setAData?.branding_operations?.headquarters && (
-        <HeadquartersCard
-          key="headquarters"
-          headquarters={setAData.branding_operations?.headquarters}
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "Other Offices") && setAData?.branding_operations?.other_locations && (
-        <OtherOfficesCard
-          key="other-offices"
-          otherLocations={setAData.branding_operations?.other_locations}
-        />
-      ),
+      // <PastMeetingsCard
+      //   key="past-meetings-corporate"
+      //   domain={selectedCompanyDomain || ""}
+      // />,
 
-      companyCards && companyCards.some(card => card.name === "Key Personnel") && keyPersonnelData?.personnel && (
-        <KeyPersonnelCard
-          key="personnel"
-          data={keyPersonnelData.personnel}
-          onAddContact={onAddContact}
-        />
-      ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Branding") &&
+        setAData?.branding_operations && (
+          <BrandingCard key="branding" data={setAData.branding_operations} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Headquarters") &&
+        setAData?.branding_operations?.headquarters && (
+          <HeadquartersCard
+            key="headquarters"
+            headquarters={setAData.branding_operations?.headquarters}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Other Offices") &&
+        setAData?.branding_operations?.other_locations && (
+          <OtherOfficesCard
+            key="other-offices"
+            otherLocations={setAData.branding_operations?.other_locations}
+          />
+        ),
 
-      companyCards && companyCards.some(card => card.name === "Corporate Info") && setDData && setDData.corporate_info && (
-        <CorporateInfoCard
-          key="corporate-info"
-          data={setDData.corporate_info}
-        />
-      ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Key Personnel") &&
+        keyPersonnelData?.personnel && (
+          <KeyPersonnelCard
+            key="personnel"
+            data={keyPersonnelData.personnel}
+            onAddContact={onAddContact}
+          />
+        ),
 
-      companyCards && companyCards.some(card => card.name === "Work Policy") && setEData?.work_policy && (
-        <WorkPolicyCard key="work-policy" policy={setEData.work_policy} />
-      ),
-      companyCards && companyCards.some(card => card.name === "Revenue Sources") && setFData?.revenue_sources && (
-        <RevenueSourcesCard
-          key="revenue-sources"
-          data={setFData.revenue_sources}
-        />
-      ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Corporate Info") &&
+        setDData &&
+        setDData.corporate_info && (
+          <CorporateInfoCard
+            key="corporate-info"
+            data={setDData.corporate_info}
+          />
+        ),
 
-      companyCards && companyCards.some(card => card.name === "Products") && setBData?.products && (
-        <ProductsCard key="products" data={setBData.products} />
-      ),
-      companyCards && companyCards.some(card => card.name === "Services") && setBData?.services && (
-        <ServicesCard key="services" data={setBData.services} />
-      ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Work Policy") &&
+        setEData?.work_policy && (
+          <WorkPolicyCard key="work-policy" policy={setEData.work_policy} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Revenue Sources") &&
+        setFData?.revenue_sources && (
+          <RevenueSourcesCard
+            key="revenue-sources"
+            data={setFData.revenue_sources}
+          />
+        ),
 
-      companyCards && companyCards.some(card => card.name === "Technographics") && setBData?.technographics && (
-        <TechnographicsCard
-          key="technographics"
-          data={setBData.technographics}
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "Business Ecosystem") && setCData?.business_ecosystem && (
-        <BusinessEcosystemCard
-          key="ecosystem"
-          data={setCData.business_ecosystem}
-        />
-      ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Products") &&
+        setBData?.products && (
+          <ProductsCard key="products" data={setBData.products} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Services") &&
+        setBData?.services && (
+          <ServicesCard key="services" data={setBData.services} />
+        ),
+
+      companyCards &&
+        companyCards.some((card) => card.name === "Technographics") &&
+        setBData?.technographics && (
+          <TechnographicsCard
+            key="technographics"
+            data={setBData.technographics}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Business Ecosystem") &&
+        setCData?.business_ecosystem && (
+          <BusinessEcosystemCard
+            key="ecosystem"
+            data={setCData.business_ecosystem}
+          />
+        ),
     ].filter(Boolean);
   };
 
   const getFinancialIntelligenceCards = () => {
     console.log("Earnings call data in CompanyTabularView:", earningsCallData);
     return [
-      companyCards && companyCards.some(card => card.name === "Stock Graph") && stockGraphData && setAData?.is_public && (
-        <StockGraphCard key="stock-graph" stockData={stockGraphData} />
-      ),
-      companyCards && companyCards.some(card => card.name === "Ticker News") && tickerNewsResponse && setAData?.is_public && (
-        <TickerNewsCard key="ticker-news" data={tickerNewsResponse} />
-      ),
-      companyCards && companyCards.some(card => card.name === "Earnings Call") && setAData?.is_public && (
-        <EarningsCallCard 
-          key="earnings-call" 
-          data={earningsCallData?.earnings_call_summary} 
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "Financial Data Analysis") && setAData?.is_public && earningsCallData?.financial_data_analysis && (
-        <FinancialDataAnalysisCard 
-          key="financial-data-analysis" 
-          data={earningsCallData.financial_data_analysis} 
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "Stock Performance") && setAData?.is_public && earningsCallData?.stock_performance_overview && (
-        <StockPerformanceOverviewCard 
-          key="stock-performance-overview" 
-          data={earningsCallData.stock_performance_overview} 
-        />
-      ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Stock Graph") &&
+        stockGraphData &&
+        setAData?.is_public && (
+          <StockGraphCard key="stock-graph" stockData={stockGraphData} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Ticker News") &&
+        tickerNewsResponse &&
+        setAData?.is_public && (
+          <TickerNewsCard key="ticker-news" data={tickerNewsResponse} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Earnings Call") &&
+        setAData?.is_public && (
+          <EarningsCallCard
+            key="earnings-call"
+            data={earningsCallData?.earnings_call_summary}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Financial Data Analysis") &&
+        setAData?.is_public &&
+        earningsCallData?.financial_data_analysis && (
+          <FinancialDataAnalysisCard
+            key="financial-data-analysis"
+            data={earningsCallData.financial_data_analysis}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Stock Performance") &&
+        setAData?.is_public &&
+        earningsCallData?.stock_performance_overview && (
+          <StockPerformanceOverviewCard
+            key="stock-performance-overview"
+            data={earningsCallData.stock_performance_overview}
+          />
+        ),
       // setAData?.is_public && <EarningCallTranscriptsCard key="earning-calls" />,
-      companyCards && companyCards.some(card => card.name === "Stock Info") && setDData && setDData.stock_info && (
-        <StockInfoCard key="stock-info" data={setDData.stock_info} />
-      ),
-      companyCards && companyCards.some(card => card.name === "Annual Report") && setEData?.annual_report_summary && (
-        <AnnualReportSummaryCard
-          key="annual-report"
-          data={setEData.annual_report_summary}
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "Corporate Reports") && setCData?.corporate_reports && setAData?.is_public && (
-        <CorporateReportsCard key="reports" data={setCData.corporate_reports} />
-      ),
-      companyCards && companyCards.some(card => card.name === "Achievements") && setAData?.achievements_recognition && (
-        <AchievementsCard
-          key="achievements"
-          data={setAData.achievements_recognition}
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "Strategic Priorities") && setFData && setFData.priority && (
-        <StrategicPrioritiesCard
-          key="strategic-priorities"
-          data={setFData.priority}
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "YoY Growth") && setAData?.company_overview && <YoyGrowthCard key="yoy-growth" />,
-      companyCards && companyCards.some(card => card.name === "M&A") && setEData?.m_and_a && <MAndACard key="ma" data={setEData.m_and_a} />,
+      companyCards &&
+        companyCards.some((card) => card.name === "Stock Info") &&
+        setDData &&
+        setDData.stock_info && (
+          <StockInfoCard key="stock-info" data={setDData.stock_info} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Annual Report") &&
+        setEData?.annual_report_summary && (
+          <AnnualReportSummaryCard
+            key="annual-report"
+            data={setEData.annual_report_summary}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Corporate Reports") &&
+        setCData?.corporate_reports &&
+        setAData?.is_public && (
+          <CorporateReportsCard
+            key="reports"
+            data={setCData.corporate_reports}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Achievements") &&
+        setAData?.achievements_recognition && (
+          <AchievementsCard
+            key="achievements"
+            data={setAData.achievements_recognition}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Strategic Priorities") &&
+        setFData &&
+        setFData.priority && (
+          <StrategicPrioritiesCard
+            key="strategic-priorities"
+            data={setFData.priority}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "YoY Growth") &&
+        setAData?.company_overview && <YoyGrowthCard key="yoy-growth" />,
+      companyCards &&
+        companyCards.some((card) => card.name === "M&A") &&
+        setEData?.m_and_a && <MAndACard key="ma" data={setEData.m_and_a} />,
     ].filter(Boolean);
   };
 
   const getPersonnelCards = () => {
     return [
-      companyCards && companyCards.some(card => card.name === "Key Persona Identification") && (
-        <KeyPersonaIdentificationCard key="key-persona" />
-      ),
-      companyCards && companyCards.some(card => card.name === "Recent Org Changes") && setEData?.recent_org_changes && (
-        <RecentOrgChangesCard
-          key="changes"
-          changes={setEData.recent_org_changes}
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "People You Know") && peopleYouKnowData?.contacts && (
-        <PeopleYouKnowCard
-          key="people-you-know"
-          data={peopleYouKnowData.contacts}
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "Org Chart") && (
-        <OrgChartCard key="org-chart-api" domain={selectedCompanyDomain} />
-      ),
-      companyCards && companyCards.some(card => card.name === "Past Champions") && (
-        <PastChampionsCard key="past-champions" />
-      ),
-      companyCards && companyCards.some(card => card.name === "Heat Map") && (
+      companyCards &&
+        companyCards.some(
+          (card) => card.name === "Key Persona Identification"
+        ) && <KeyPersonaIdentificationCard key="key-persona" />,
+      companyCards &&
+        companyCards.some((card) => card.name === "Recent Org Changes") &&
+        setEData?.recent_org_changes && (
+          <RecentOrgChangesCard
+            key="changes"
+            changes={setEData.recent_org_changes}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "People You Know") &&
+        peopleYouKnowData?.contacts && (
+          <PeopleYouKnowCard
+            key="people-you-know"
+            data={peopleYouKnowData.contacts}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Org Chart") && (
+          <OrgChartCard key="org-chart-api" domain={selectedCompanyDomain} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Past Champions") && (
+          <PastChampionsCard key="past-champions" />
+        ),
+      companyCards && companyCards.some((card) => card.name === "Heat Map") && (
         <HeatMapCard key="heat-map" />
       ),
-      companyCards && companyCards.some(card => card.name === "Network Intro") && (
-        <NetworkIntroCard key="network-intro" />
-      ),
-      companyCards && companyCards.some(card => card.name === "Org Intro") && (
-        <OrgIntroCard key="org-intro" />
-      ),
-      companyCards && companyCards.some(card => card.name === "Investor Intro") && (
-        <InvestorIntroCard key="investor-intro" />
-      ),
-      companyCards && companyCards.some(card => card.name === "LinkedIn Hires") && (
-        <LinkedInHiresCard key="linkedin-hires" />
-      ),
-      companyCards && companyCards.some(card => card.name === "Organization Chart") && orgChartEmbedUrl && (
-        <div
-          key="org-chart"
-          className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold flex items-center">
-              Organization Chart
-            </h2>
-            <div
-              onClick={() => setShowOrgChart(true)}
-              className="flex items-center gap-2 text-teams-link hover:text-teams-link-hover cursor-pointer transition-colors"
-            >
-              <span className="text-sm text-muted-foreground mb-1">
-                View Chart
-              </span>
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
+      companyCards &&
+        companyCards.some((card) => card.name === "Network Intro") && (
+          <NetworkIntroCard key="network-intro" />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Org Intro") && (
+          <OrgIntroCard key="org-intro" />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Investor Intro") && (
+          <InvestorIntroCard key="investor-intro" />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "LinkedIn Hires") && (
+          <LinkedInHiresCard key="linkedin-hires" />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Organization Chart") &&
+        orgChartEmbedUrl && (
+          <div
+            key="org-chart"
+            className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold flex items-center">
+                Organization Chart
+              </h2>
+              <div
+                onClick={() => setShowOrgChart(true)}
+                className="flex items-center gap-2 text-teams-link hover:text-teams-link-hover cursor-pointer transition-colors"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                />
-              </svg>
+                <span className="text-sm text-muted-foreground mb-1">
+                  View Chart
+                </span>
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                  />
+                </svg>
+              </div>
             </div>
           </div>
-        </div>
-      ),
+        ),
     ].filter(Boolean);
   };
 
   const getSocialCards = () => {
     return [
-      companyCards && companyCards.some(card => card.name === "Digital Presence") && setBData?.digital_presence && (
-        <DigitalPresenceCard key="digital" data={setBData.digital_presence} />
-      ),
-      companyCards && companyCards.some(card => card.name === "News") && (setCData?.company_news || setCData?.industry_news) && (
-        <NewsCard
-          key="news"
-          companyNews={setCData?.company_news || []}
-          industryNews={setCData?.industry_news || []}
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "X News") && setCData?.x_news &&
+      companyCards &&
+        companyCards.some((card) => card.name === "Digital Presence") &&
+        setBData?.digital_presence && (
+          <DigitalPresenceCard key="digital" data={setBData.digital_presence} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "News") &&
+        (setCData?.company_news || setCData?.industry_news) && (
+          <NewsCard
+            key="news"
+            companyNews={setCData?.company_news || []}
+            industryNews={setCData?.industry_news || []}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "X News") &&
+        setCData?.x_news &&
         setCData.x_news.length > 0 &&
         setCData.x_news[0].news_title !== "" && (
           <XNewsCard key="x-news" data={setCData.x_news} />
         ),
-      companyCards && companyCards.some(card => card.name === "Media Update") && setBData && setBData.media_update && (
-        <MediaUpdateCard key="media" data={setBData.media_update} />
-      ),
-      companyCards && companyCards.some(card => card.name === "LinkedIn News") && setCData?.linkedin_news &&
+      companyCards &&
+        companyCards.some((card) => card.name === "Media Update") &&
+        setBData &&
+        setBData.media_update && (
+          <MediaUpdateCard key="media" data={setBData.media_update} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "LinkedIn News") &&
+        setCData?.linkedin_news &&
         setCData.linkedin_news.length > 0 &&
         setCData.linkedin_news[0].news_title !== "" && (
           <LinkedInNewsCard key="linkedin-news" data={setCData.linkedin_news} />
         ),
-      companyCards && companyCards.some(card => card.name === "Community Events") && setEData?.community_events && setEData.community_events.length > 0 && (
-        <CommunityEventsCard
-          key="community-events"
-          events={setEData.community_events}
-        />
-      ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Community Events") &&
+        setEData?.community_events &&
+        setEData.community_events.length > 0 && (
+          <CommunityEventsCard
+            key="community-events"
+            events={setEData.community_events}
+          />
+        ),
     ].filter(Boolean);
   };
 
   const getSalesIntelligenceCards = () => {
     return [
-      companyCards && companyCards.some(card => card.name === "Why Do Anything") && (
-        <WhyDoAnythingCard key="why-do-anything" />
-      ),
-      companyCards && companyCards.some(card => card.name === "Why Now") && (
+      companyCards &&
+        companyCards.some((card) => card.name === "Why Do Anything") && (
+          <WhyDoAnythingCard key="why-do-anything" />
+        ),
+      companyCards && companyCards.some((card) => card.name === "Why Now") && (
         <WhyNowCard key="why-now" />
       ),
-      companyCards && companyCards.some(card => card.name === "Why Us") && (
+      companyCards && companyCards.some((card) => card.name === "Why Us") && (
         <WhyUsCard key="why-us" />
       ),
-      companyCards && companyCards.some(card => card.name === "Past Meetings") && (
-        <PastMeetingsCard 
-          key="past-meetings" 
-          domain={selectedCompanyDomain} 
-        />
-      ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Past Meetings") && (
+          <PastMeetingsCard
+            key="past-meetings"
+            domain={selectedCompanyDomain}
+          />
+        ),
     ].filter(Boolean);
   };
 
   const getIndustryLandscapeCards = () => {
     return [
-      companyCards && companyCards.some(card => card.name === "Market Analysis") && setCData?.market_analysis && (
-        <MarketAnalysisCard key="market" data={setCData.market_analysis} />
-      ),
-      companyCards && companyCards.some(card => card.name === "Competitors") && setCData?.competitors && (
-        <CompetitorsCard key="competitors" data={setCData.competitors} />
-      ),
-      companyCards && companyCards.some(card => card.name === "Reputation Analysis") && setCData?.reputation_analysis &&
+      companyCards &&
+        companyCards.some((card) => card.name === "Market Analysis") &&
+        setCData?.market_analysis && (
+          <MarketAnalysisCard key="market" data={setCData.market_analysis} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Competitors") &&
+        setCData?.competitors && (
+          <CompetitorsCard key="competitors" data={setCData.competitors} />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Reputation Analysis") &&
+        setCData?.reputation_analysis &&
         (setCData.reputation_analysis.google_reviews.length > 0 ||
           setCData.reputation_analysis.analyst_ratings !== "" ||
           setCData.reputation_analysis.forecasts !== "" ||
@@ -508,13 +609,17 @@ export default function CompanyTabularView({
             data={setCData.reputation_analysis}
           />
         ),
-      companyCards && companyCards.some(card => card.name === "Testimonials") && setBData?.customer_insights && (
-        <TestimonialsCard
-          key="testimonials"
-          data={setBData.customer_insights}
-        />
-      ),
-      companyCards && companyCards.some(card => card.name === "Influencers") && setFData?.influencers &&
+      companyCards &&
+        companyCards.some((card) => card.name === "Testimonials") &&
+        setBData?.customer_insights && (
+          <TestimonialsCard
+            key="testimonials"
+            data={setBData.customer_insights}
+          />
+        ),
+      companyCards &&
+        companyCards.some((card) => card.name === "Influencers") &&
+        setFData?.influencers &&
         setFData.influencers.length > 0 &&
         setFData.influencers[0].name !== "" && (
           <InfluencersCard key="influencers" data={setFData.influencers} />
@@ -591,20 +696,21 @@ export default function CompanyTabularView({
 
       {/* Tabs with styling similar to the screenshot */}
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
-        {
-          [
-            "all",
-            getCorporateIntelligenceCards().length > 0 ? "corporate intelligence" : null,
-            getFinancialIntelligenceCards().length > 0 ? "financial intelligence" : null,
-            getSocialCards().length > 0 ? "social intelligence" : null,
-            getIndustryLandscapeCards().length > 0 ? "industry intelligence" : null,
-            getPersonnelCards().length > 0 ? "prospecting intelligence" : null,
-            getSalesIntelligenceCards().length > 0 ? "sales intelligence" : null,
-            "ask-vivi",
-          ].filter(Boolean).map((tab) => (
-          <button
-            key={tab}
-            className={`
+        {[
+          "all",
+          "corporate intelligence",
+          "financial intelligence",
+          "social intelligence",
+          "industry intelligence",
+          "prospecting intelligence",
+          "sales intelligence",
+          "ask-vivi",
+        ]
+          .filter(Boolean)
+          .map((tab) => (
+            <button
+              key={tab}
+              className={`
               px-6 py-2 font-medium text-sm relative overflow-hidden
               transition-all duration-300 ease-in-out rounded-t-lg
               ${
@@ -614,37 +720,37 @@ export default function CompanyTabularView({
               }
               focus:outline-none focus:ring-0 mx-1 first:ml-0 last:mr-0
             `}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setActiveTab(tab as TabCategory);
-            }}
-          >
-            {/* Tab text with scale animation on active */}
-            <span
-              className={`
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setActiveTab(tab as TabCategory);
+              }}
+            >
+              {/* Tab text with scale animation on active */}
+              <span
+                className={`
                 relative z-10 capitalize block transition-transform duration-200
                 ${activeTab === tab ? "transform scale-105" : ""}
               `}
-            >
-              {tab}
-            </span>
+              >
+                {tab}
+              </span>
 
-            {/* Subtle glow effect for active tab */}
-            {activeTab === tab && (
-              <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
-            )}
+              {/* Subtle glow effect for active tab */}
+              {activeTab === tab && (
+                <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
+              )}
 
-            {/* Ripple effect on click */}
-            <span
-              className={`
+              {/* Ripple effect on click */}
+              <span
+                className={`
                 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
                 w-0 h-0 rounded-full bg-white opacity-20
                 ${activeTab === tab ? "animate-ripple" : ""}
               `}
-            />
-          </button>
-        ))}
+              />
+            </button>
+          ))}
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
@@ -655,20 +761,18 @@ export default function CompanyTabularView({
           {loading ? (
             <div className="h-full flex items-center justify-center">
               <div className="flex flex-col items-center gap-4">
-              <SyncLoader 
-                color="#4F46E5" 
-                size={8}
-                margin={2}
-              />
+                <SyncLoader color="#4F46E5" size={8} margin={2} />
                 <p className="text-teams-foreground">Loading company data...</p>
               </div>
             </div>
-          ) : activeTab === "ask-vivi" && companyCards && companyCards.some(card => card.name === "Ask Vivi") ? (
+          ) : activeTab === "ask-vivi" &&
+            companyCards &&
+            companyCards.some((card) => card.name === "Ask Vivi") ? (
             <div className="w-full h-[calc(100vh-180px)] flex flex-col">
               <div className="h-full">
-                <AskViviSimple 
-                  companyName={selectedItemName || undefined} 
-                  companyDomain={selectedCompanyDomain || undefined} 
+                <AskViviSimple
+                  companyName={selectedItemName || undefined}
+                  companyDomain={selectedCompanyDomain || undefined}
                   companyId={selectedCompanyId || undefined}
                 />
               </div>
