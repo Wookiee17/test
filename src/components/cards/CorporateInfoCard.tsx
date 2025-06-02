@@ -120,7 +120,7 @@ export default function CorporateInfoCard({ data }: CorporateInfoCardProps) {
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
         <Leaf className="w-4 h-4 mr-2 text-teams-accent" />
-        Company wide priorities
+        Company Wide Priorities
       </h2>
       <div ref={contentRef} className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
         <CorporateInfoContent data={data} truncate={showMore} />
