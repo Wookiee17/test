@@ -222,6 +222,7 @@ export default function ContactView({
     contactApiResponseKeyPersonnel,
     personalityInsightsData,
     linkedInPostsData,
+    contactCards.length,
   ]);
 
   // Add null check before accessing data
