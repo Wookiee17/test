@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Users2, UserPlus2, ChevronDown, MoreHorizontal, Loader2 } from "lucide-react";
+import { Users2, UserPlus2, ChevronDown, MoreHorizontal, Loader2, User } from "lucide-react";
 import { Personnel } from "@/types";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
@@ -198,11 +198,27 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
         <div className="flex items-start justify-between">
           <div className="flex items-start flex-1 min-w-0">
             <div className="relative w-10 h-10 flex-shrink-0">
-              <img
-                src={person.profile_pic || 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2NjYyI+PHBhdGggZD0iTTEyIDJDNi40OCAyIDIgNi40OCAyIDEyczQuNDggMTAgMTAgMTAgMTAtNC40OCAxMC0xMFMxNy41MiAyIDEyIDJ6bTAgM2MyLjY3IDAgNC44NCAyLjE3IDQuODQgNC44NHYyLjMyQzE2Ljg0IDE0LjgzIDE0LjY3IDE3IDEyIDE3cy00Ljg0LTIuMTctNC44NC00Ljg0VjkuODRDNy4xNiA3LjE3IDkuMzMgNSAxMiA1eiIvPjwvc3ZnPg=='}
-                alt={person.name}
-                className="rounded-full object-cover w-full h-full bg-teams-hover"
-              />
+              {person.profile_pic ? (
+                <>
+                  <img
+                    src={person.profile_pic}
+                    alt={person.name}
+                    className="rounded-full object-cover w-full h-full bg-teams-hover"
+                    onError={(e) => {
+                      // If image fails to load, replace with fallback
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                    }}
+                  />
+                  <div className="hidden absolute inset-0 rounded-full bg-teams-hover flex items-center justify-center">
+                    <User className="w-6 h-6 text-teams-foreground/70" />
+                  </div>
+                </>
+              ) : (
+                <div className="absolute inset-0 rounded-full bg-teams-hover flex items-center justify-center">
+                  <User className="w-6 h-6 text-teams-foreground/70" />
+                </div>
+              )}
             </div>
             <div className="ml-3 min-w-0 flex-1">
               <h3 className="text-sm font-medium text-teams-foreground break-words">
