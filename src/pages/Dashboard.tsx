@@ -528,6 +528,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.log(`Dashboard - Found existing meeting: ${existingMeeting.subject}`);
           setSelectedManageMeeting(existingMeeting);
           setSelectedSecondaryItem("details");
+          // Make sure the details panel is visible
+          // setShowDetailsPanel(true) // Commented out to fix back navigation issue;
         } else if (manageMeetings.length === 0) {
           // Only fetch meetings if we don't have any yet
           console.log(`Dashboard - No meetings in state, fetching meetings`);
@@ -537,17 +539,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             console.log(`Dashboard - Found meeting after fetch: ${meeting.subject}`);
             setSelectedManageMeeting(meeting);
             setSelectedSecondaryItem("details");
+            // Make sure the details panel is visible
+            // setShowDetailsPanel(true) // Commented out to fix back navigation issue;
           } else {
             console.log(`Dashboard - Meeting not found after fetch, will let MeetingDetail handle it`);
             // Even if we don't find the meeting, set selectedSecondaryItem to "details"
             // so that MeetingDetail knows it should display the meeting
             setSelectedSecondaryItem("details");
+            // Make sure the details panel is visible
+            // setShowDetailsPanel(true) // Commented out to fix back navigation issue;
           }
         } else {
           console.log(`Dashboard - Have meetings but not this one, will let MeetingDetail handle it`);
           // Even if we don't find the meeting, set selectedSecondaryItem to "details"
           // so that MeetingDetail knows it should display the meeting
           setSelectedSecondaryItem("details");
+          // Make sure the details panel is visible
+          // setShowDetailsPanel(true) // Commented out to fix back navigation issue;
         }
         // If we have meetings but not this specific one, the MeetingDetail component
         // will handle fetching the specific meeting data
@@ -686,11 +694,32 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Listen for URL changes (browser back/forward buttons)
   useEffect(() => {
     console.log(`Dashboard - Location changed: ${location.pathname}`);
+    console.log('Dashboard - Location state:', location.state);
 
     // Handle meeting routes when URL changes
-    if (location.pathname.startsWith('/m/')) {
-      let meetingIdFromPath = location.pathname.split('/')[2];
+    if (location.pathname === '/m' || location.pathname.startsWith('/m/')) {
+      // Define a proper type for location state
+      type LocationState = { previousMeetingId?: string } | null;
+      const locationState = location.state as LocationState;
+      
+      let meetingIdFromPath = location.pathname.startsWith('/m/') 
+        ? location.pathname.split('/')[2] 
+        : locationState?.previousMeetingId;
+
       console.log(`Dashboard - Detected meeting route with ID: ${meetingIdFromPath}`);
+
+      // If we're at /m without an ID but have a previousMeetingId in state, redirect to full path
+      if (location.pathname === '/m' && meetingIdFromPath) {
+        console.log(`Dashboard - Redirecting from /m to /m/${meetingIdFromPath}`);
+        navigate(`/m/${meetingIdFromPath}`, { replace: true });
+        return;
+      }
+
+      // If we still don't have a valid meeting ID, we can't proceed
+      if (!meetingIdFromPath) {
+        console.error('Dashboard - No meeting ID found in path or state');
+        return;
+      }
 
       // Ensure the meetingId is a valid GUID
       if (/^\d+$/.test(meetingIdFromPath) || !meetingIdFromPath.includes('-')) {
@@ -712,12 +741,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         console.log(`Dashboard - No existing meeting found for ID: ${meetingIdFromPath}, clearing selection`);
         // Clear the selected meeting so MeetingDetail will fetch the new one
         setSelectedManageMeeting(null);
+        
+        // If we have meetings loaded, refresh them to find the meeting
+        if (manageMeetings.length > 0) {
+          fetchMeetings();
+        }
       }
 
       // Always set selectedSecondaryItem to "details" for meeting routes
       setSelectedSecondaryItem("details");
+      
+      // Don't automatically open the details panel when navigating back
+      // Let the user control when to open it
+      // // setShowDetailsPanel(true) // Commented out to fix back navigation issue; // Commented out to fix back navigation issue
     }
-  }, [location.pathname, manageMeetings, selectedManageMeeting?.id]);
+  }, [location, manageMeetings, selectedManageMeeting?.id, navigate]);
 
   const fetchSuccesses = async (successIdParam?: string, page: number = 1, resetList: boolean = true) => {
     setIsSuccessesLoading(true);
