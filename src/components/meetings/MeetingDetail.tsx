@@ -1320,8 +1320,7 @@ export function MeetingDetail({
     });
     window.dispatchEvent(setSearchEvent);
 
-    // Navigate to the company page
-    navigate(`/a/${company.id}`);
+    // Create custom event for company selection
     const selectCompanyEvent = new CustomEvent('navigateToCompany', {
       detail: {
         id: company.id,
@@ -1332,7 +1331,11 @@ export function MeetingDetail({
 
     // Navigate to the company view using the new route structure
     // Add search parameter to the URL to ensure the search is applied
-    navigate(`/a/${company.id}?search=${encodeURIComponent(searchTerm)}`);
+    // ONLY navigate once to prevent history stack issues
+    navigate(`/a/${company.id}?search=${encodeURIComponent(searchTerm)}`, {
+      // Use state to preserve the previous meeting ID for proper back navigation
+      state: { previousMeetingId: selectedMeeting?.id || meetingId }
+    });
 
     // Show a toast notification to help the user
     toast({

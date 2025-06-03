@@ -115,7 +115,7 @@ const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingLi
             onClick={onToggleDetails} 
             className="flex items-center justify-center h-8 px-3 rounded-md hover:bg-teams-hover teams-transition"
           >
-            <Info className="w-5 h-5 text-muted-foreground" />
+            {/* <Info className="w-5 h-5 text-muted-foreground" /> */}
           </button>
         ) : null}
       </div>
