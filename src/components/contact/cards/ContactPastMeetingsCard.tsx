@@ -149,7 +149,19 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
             <div
               key={meeting.id}
               className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
-              onClick={() => setSelectedMeeting(meeting)}
+              onClick={() => {
+                // Process the meeting data to ensure attendee names are properly handled
+                const processedMeeting = {
+                  ...meeting,
+                  eventAttendees: meeting.eventAttendees.map(attendee => ({
+                    ...attendee,
+                    // Ensure name is never null when displayed
+                    name: attendee.name || attendee.email.split('@')[0]
+                  }))
+                };
+                
+                setSelectedMeeting(processedMeeting);
+              }}
             >
               <h3 className="font-medium text-teams-foreground line-clamp-1">
                 {meeting.subject}

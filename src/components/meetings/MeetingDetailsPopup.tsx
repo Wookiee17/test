@@ -133,9 +133,10 @@ const formatTime = (dateString: string) => {
   });
 };
 
-const getInitials = (name: string | null): string => {
-  if (!name) return 'U';
-  return name
+const getInitials = (name: string | null, email: string): string => {
+  // If name is not available, use the email username
+  const displayName = name || email.split('@')[0];
+  return displayName
     .split(' ')
     .map(part => part[0])
     .join('')
@@ -164,6 +165,13 @@ const getAvatarColor = (name: string): string => {
 };
 
 export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetailsPopupProps) {
+  // Debug log for meeting data
+  useEffect(() => {
+    if (meeting && isOpen) {
+      console.log('MeetingDetailsPopup - Meeting data:', meeting);
+      console.log('MeetingDetailsPopup - Attendees:', meeting.eventAttendees);
+    }
+  }, [meeting, isOpen]);
   const [meetingSummaryData, setMeetingSummaryData] = useState<MeetingSummaryData | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   
@@ -352,11 +360,11 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                       <div 
                         className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium ${getAvatarColor(attendee.email)}`}
                       >
-                        {getInitials(attendee.name || attendee.email)}
+                        {getInitials(attendee.name, attendee.email)}
                       </div>
                     )}
                     <div>
-                      <p className="text-sm font-medium">{attendee.name || 'Unknown'}</p>
+                      <p className="text-sm font-medium">{attendee.name || attendee.email.split('@')[0]}</p>
                       <p className="text-xs text-muted-foreground">{attendee.email}</p>
                     </div>
                   </div>

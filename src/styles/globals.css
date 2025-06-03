@@ -68,7 +68,7 @@
   --teams-header: #1F1F1F;
   --teams-hover: #2D2C32;
   --teams-selected: #444791;
-  --teams-divider: #2D2C32;
+  --teams-divider: #6264A7; /* Updated to use the Teams accent color for better visibility */
   --teams-foreground: #FFFFFF;
   --teams-icon: #6264A7;
   --teams-avatar: #6264A7;
