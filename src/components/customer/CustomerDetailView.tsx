@@ -124,7 +124,7 @@ export default function CustomerDetailView({
       const token = localStorage.getItem("authToken");
       
       // Fetch features
-      const featuresResponse = await fetch(`https://4d93dee3.1pageplus.com/77039187?customerId=${customer.id}`, {
+      const featuresResponse = await fetch(`https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/77039187?customerId=${customer.id}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -140,7 +140,7 @@ export default function CustomerDetailView({
       setCustomerFeatures(Array.isArray(featuresData) ? featuresData : []);
       
       // Fetch view types
-      const viewTypesResponse = await fetch(`https://4d93dee3.1pageplus.com/436CB6AE?customerId=${customer.id}`, {
+      const viewTypesResponse = await fetch(`https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/436CB6AE?customerId=${customer.id}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -189,7 +189,7 @@ export default function CustomerDetailView({
       const token = localStorage.getItem("authToken");
       
       // Fetch features for card creation
-      const featuresResponse = await fetch(`https://4d93dee3.1pageplus.com/77039187?customerId=${customer.id}`, {
+      const featuresResponse = await fetch(`https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/77039187?customerId=${customer.id}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -259,7 +259,7 @@ export default function CustomerDetailView({
       const token = localStorage.getItem("authToken");
       
       // Send the card data to the API
-      const response = await fetch('https://4d93dee3.1pageplus.com/A9A4076E', {
+      const response = await fetch('https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/A9A4076E', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -328,7 +328,7 @@ export default function CustomerDetailView({
       }));
       
       // Send the data to the API
-      const response = await fetch('https://4d93dee3.1pageplus.com/DE5BC846', {
+      const response = await fetch('https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/DE5BC846', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
