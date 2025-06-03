@@ -1935,7 +1935,7 @@ export function MeetingDetail({
                           {getInitials(attendee.name || attendee.email)}
                         </div>
                         <div>
-                          <p className="text-sm font-medium">{attendee.name || 'Unknown'}</p>
+                          <p className="text-sm font-medium">{attendee.name || attendee.email.split('@')[0]}</p>
                           <p className="text-xs text-muted-foreground">{attendee.email}</p>
                         </div>
                       </div>
