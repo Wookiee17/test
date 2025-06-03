@@ -578,6 +578,7 @@ export function AskVivi() {
               className="w-full rounded-lg pl-4 pr-12 py-3 bg-card border border-input focus:outline-none focus:ring-1 focus:ring-ring resize-none text-foreground"
               rows={1}
               style={{ minHeight: '44px', maxHeight: '120px' }}
+              disabled
             />
             <button
               type="submit"
