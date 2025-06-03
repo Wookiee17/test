@@ -540,8 +540,8 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       <h2 className="text-sm font-semibold mb-4">Sound Bites</h2>
       
       {/* Section 1: Phrases in the call */}
-      <div className="bg-[#1e1e1e] rounded-lg p-4 mb-4">
-        <h3 className="text-sm font-medium text-white mb-3">Phrases in the call</h3>
+      <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider">
+        <h3 className="text-sm font-medium text-teams-foreground mb-3">Phrases in the call</h3>
         
         <div className="flex flex-wrap gap-2">
           {isLoadingCompanySoundBites ? (
@@ -648,20 +648,20 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
             </>
           ) : (
             <div className="text-center w-full py-2">
-              <p className="text-sm text-muted-foreground">No phrases detected yet</p>
+              <p className="text-sm text-teams-foreground/70">No phrases detected yet</p>
             </div>
           )}
         </div>
       </div>
       
       {/* Section 2: Search bar with active sound bites */}
-      <div className="bg-[#1e1e1e] rounded-lg p-4 mb-4">
-        <h3 className="text-sm font-medium text-white mb-3">Search sound bites</h3>
+      <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider">
+        <h3 className="text-sm font-medium text-teams-foreground mb-3">Search sound bites</h3>
         
         {/* Search input with selected phrases */}
         <div className="relative mb-3" id="phrase-search-container">
           <div 
-            className="flex flex-wrap items-center gap-2 p-2 rounded-md bg-[#2d2d2d] border border-[#444] min-h-[40px]"
+            className="flex flex-wrap items-center gap-2 p-2 rounded-md bg-teams-input border border-teams-divider min-h-[40px]"
             onClick={() => setShowDropdown(true)}
             onDragOver={(e) => {
               e.preventDefault();
@@ -766,22 +766,22 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
               }}
               onFocus={() => setShowDropdown(true)}
               placeholder={selectedPhrases.length === 0 ? "Search phrases..." : ""}
-              className="flex-1 bg-transparent border-none outline-none text-sm text-white min-w-[80px]"
+              className="flex-1 bg-transparent border-none outline-none text-sm text-teams-foreground min-w-[80px]"
             />
           </div>
           
           {/* Dropdown for search results */}
           {showDropdown && (
             <div 
-              className="absolute top-full left-0 right-0 mt-1 bg-[#2d2d2d] border border-[#444] rounded-md max-h-[200px] overflow-y-auto z-10"
+              className="absolute top-full left-0 right-0 mt-1 bg-teams-input border border-teams-divider rounded-md max-h-[200px] overflow-y-auto z-10"
             >
               {isLoading ? (
-                <div className="p-2 text-center text-sm text-white">Loading...</div>
+                <div className="p-2 text-center text-sm text-teams-foreground">Loading...</div>
               ) : filteredPhrases.length > 0 ? (
                 filteredPhrases.map(phrase => (
                   <div
                     key={`filtered-${phrase.id}`}
-                    className="p-2 hover:bg-[#3d3d3d] cursor-pointer text-sm text-white"
+                    className="p-2 hover:bg-teams-hover cursor-pointer text-sm text-teams-foreground"
                     onClick={() => {
                       handleAddPhrase(phrase);
                       setShowDropdown(false);
@@ -791,7 +791,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
                   </div>
                 ))
               ) : (
-                <div className="p-2 text-center text-sm text-white">No matching phrases found</div>
+                <div className="p-2 text-center text-sm text-teams-foreground">No matching phrases found</div>
               )}
             </div>
           )}
@@ -810,7 +810,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
           </div>
         ) : soundBites.length === 0 ? (
           <div className="text-center py-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-teams-foreground/70">
               {selectedPhrases.length > 0 
                 ? "No sound bites found for the selected phrases" 
                 : "No sound bites available"}
@@ -836,7 +836,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
             return soundBitesToDisplay.map((soundBite) => (
               <div
                 key={`display-${soundBite.id}`}
-                className="p-3 rounded-md bg-muted hover:bg-muted/80 transition-colors cursor-pointer"
+                className="p-3 rounded-md bg-teams-hover hover:bg-teams-selected transition-colors cursor-pointer"
                 onClick={() => {
                   setSelectedSoundBite(soundBite);
                   setIsDialogOpen(true);
@@ -851,7 +851,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
                   </div>
                   
                   {soundBite.context && (
-                    <p className="text-xs line-clamp-2 mt-1 ml-8">
+                    <p className="text-xs text-teams-foreground/70 line-clamp-2 mt-1 ml-8">
                       {soundBite.context}
                     </p>
                   )}
@@ -877,7 +877,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
               {selectedSoundBite.context && (
                 <div className="mt-4">
                   <p className="text-sm font-medium mb-1">Context</p>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedSoundBite.context}</p>
+                  <p className="text-sm text-teams-foreground/70 whitespace-pre-wrap">{selectedSoundBite.context}</p>
                 </div>
               )}
             </div>

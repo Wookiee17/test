@@ -752,8 +752,8 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
       <h2 className="text-sm font-semibold mb-4">Success Stories</h2>
       
       {/* Section 1: Keywords in the call */}
-      <div className="bg-[#1e1e1e] rounded-lg p-4 mb-4">
-        <h3 className="text-sm font-medium text-white mb-3">Keywords in the call</h3>
+      <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider">
+        <h3 className="text-sm font-medium text-teams-foreground mb-3">Keywords in the call</h3>
         
         <div className="flex flex-wrap gap-2">
           {inactiveSuccessTags.length > 0 ? (
@@ -786,20 +786,20 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
             })
           ) : (
             <div className="text-center w-full py-2">
-              <p className="text-sm text-muted-foreground">No keywords detected yet</p>
+              <p className="text-sm text-teams-foreground/70">No keywords detected yet</p>
             </div>
           )}
         </div>
       </div>
       
       {/* Section 2: Search bar */}
-      <div className="bg-[#1e1e1e] rounded-lg p-4 mb-4">
-        <h3 className="text-sm font-medium text-white mb-3">Search success stories</h3>
+      <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider">
+        <h3 className="text-sm font-medium text-teams-foreground mb-3">Search success stories</h3>
         
         {/* Search input with selected tags */}
         <div className="relative mb-3" id="tag-search-container">
           <div 
-            className="flex flex-wrap items-center gap-2 p-2 rounded-md bg-[#2d2d2d] border border-[#444] min-h-[40px]"
+            className="flex flex-wrap items-center gap-2 p-2 rounded-md bg-teams-input border border-teams-divider min-h-[40px]"
             onClick={() => setShowDropdown(true)}
             onDragOver={(e) => {
               e.preventDefault();
@@ -901,23 +901,23 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
                 setShowDropdown(true);
               }}
               onFocus={() => setShowDropdown(true)}
-              placeholder={selectedTags.length === 0 ? "Search tags..." : ""}
-              className="flex-1 bg-transparent border-none outline-none text-sm text-white min-w-[80px]"
+              placeholder={activeSuccessTags.length === 0 ? "Search tags..." : ""}
+              className="flex-1 bg-transparent border-none outline-none text-sm text-teams-foreground min-w-[80px]"
             />
           </div>
           
           {/* Dropdown for search results */}
           {showDropdown && (
             <div 
-              className="absolute top-full left-0 right-0 mt-1 bg-[#2d2d2d] border border-[#444] rounded-md max-h-[200px] overflow-y-auto z-10"
+              className="absolute top-full left-0 right-0 mt-1 bg-teams-input border border-teams-divider rounded-md max-h-[200px] overflow-y-auto z-10"
             >
               {isLoading ? (
-                <div className="p-2 text-center text-sm text-white">Loading...</div>
+                <div className="p-2 text-center text-sm text-teams-foreground">Loading...</div>
               ) : filteredTags.length > 0 ? (
                 filteredTags.map(tag => (
                   <div
                     key={tag.id}
-                    className="p-2 hover:bg-[#3d3d3d] cursor-pointer text-sm text-white"
+                    className="p-2 hover:bg-teams-hover cursor-pointer text-sm text-teams-foreground"
                     onClick={() => {
                       handleAddTag(tag);
                       setShowDropdown(false);
@@ -927,7 +927,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
                   </div>
                 ))
               ) : (
-                <div className="p-2 text-center text-sm text-white">No matching tags found</div>
+                <div className="p-2 text-center text-sm text-teams-foreground">No matching tags found</div>
               )}
             </div>
           )}
@@ -977,7 +977,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
             return storiesToDisplay.map((story) => (
               <div
                 key={story.id}
-                className="p-3 rounded-md bg-muted hover:bg-muted/80 transition-colors cursor-pointer"
+                className="p-3 rounded-md bg-teams-hover hover:bg-teams-selected transition-colors cursor-pointer"
                 onClick={() => handleStorySelect(story)}
               >
                 <div className="flex flex-col gap-1">
@@ -1081,7 +1081,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
               {selectedStory.dealDescription && (
                 <div className="mt-4">
                   <p className="text-sm font-medium mb-1">Description</p>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedStory.dealDescription}</p>
+                  <p className="text-xs text-teams-foreground/70 line-clamp-2 mt-1 ml-8">{selectedStory.dealDescription}</p>
                 </div>
               )}
 
@@ -1089,7 +1089,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
               {selectedStory.whatWasBuilt && (
                 <div className="mt-4">
                   <p className="text-sm font-medium mb-1">What was built</p>
-                  <p className="text-sm text-muted-foreground">{selectedStory.whatWasBuilt}</p>
+                  <p className="text-sm text-teams-foreground/70">{selectedStory.whatWasBuilt}</p>
                 </div>
               )}
 
@@ -1097,7 +1097,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
               {selectedStory.whatWasAchived && (
                 <div className="mt-4">
                   <p className="text-sm font-medium mb-1">What was achieved</p>
-                  <p className="text-sm text-muted-foreground">{selectedStory.whatWasAchived}</p>
+                  <p className="text-sm text-teams-foreground/70">{selectedStory.whatWasAchived}</p>
                 </div>
               )}
               

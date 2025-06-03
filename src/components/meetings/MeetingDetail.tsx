@@ -2383,8 +2383,11 @@ export function MeetingDetail({
               </div>
               
               {/* Success Stories Card */}
-              <div className="bg-card rounded-lg p-6 border border-input">
-                <h2 className="text-sm font-semibold mb-4">Success Stories</h2>
+              <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
+                <h2 className="text-sm font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
+                  <Building2 className="w-4 h-4 text-teams-icon-DEFAULT" />
+                  Success Stories
+                </h2>
                 <div className="space-y-4">
                   {companies && companies.length > 0 ? (
                     <SuccessStoriesCard 
@@ -2392,8 +2395,8 @@ export function MeetingDetail({
                       className="p-0 border-0 shadow-none bg-transparent" 
                     />
                   ) : (
-                    <div className="text-sm text-muted-foreground text-center py-4">
-                      <Building2 className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
+                    <div className="text-sm text-teams-foreground/70 text-center py-4">
+                      <Building2 className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" />
                       <p>No success stories available for this meeting</p>
                     </div>
                   )}
@@ -2401,8 +2404,11 @@ export function MeetingDetail({
               </div>
               
               {/* Sound Bites Card */}
-              <div className="bg-card rounded-lg p-6 border border-input">
-                <h2 className="text-sm font-semibold mb-4">Sound Bites</h2>
+              <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
+                <h2 className="text-sm font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
+                  <Headphones className="w-4 h-4 text-teams-icon-DEFAULT" />
+                  Sound Bites
+                </h2>
                 <div className="space-y-4">
                   {companies && companies.length > 0 ? (
                     <SoundBitesCard 
@@ -2410,8 +2416,8 @@ export function MeetingDetail({
                       className="p-0 border-0 shadow-none bg-transparent" 
                     />
                   ) : (
-                    <div className="text-sm text-muted-foreground text-center py-4">
-                      <Headphones className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
+                    <div className="text-sm text-teams-foreground/70 text-center py-4">
+                      <Headphones className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" />
                       <p>No sound bites available for this meeting</p>
                     </div>
                   )}
