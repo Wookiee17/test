@@ -16,6 +16,7 @@ import { Login } from "./pages/auth/Login";
 import { Verify } from "./pages/auth/Verify";
 import { OnboardingForm } from "./pages/auth/OnboardingForm";
 import { WelcomePage } from "./pages/auth/WelcomePage";
+import { SamlCallback } from "./pages/auth/SamlCallback";
 import { MeetingDetail } from "./components/meetings/MeetingDetail";
 import Dashboard from "./pages/Dashboard";
 import "@/styles/globals.css";
@@ -64,6 +65,7 @@ const App = () => {
               <Route path="/auth/verify" element={<Verify />} />
               <Route path="/auth/onboarding" element={<OnboardingForm />} />
               <Route path="/auth/welcome" element={<WelcomePage />} />
+              <Route path="/auth/callback" element={<SamlCallback />} />
 
               {/* Original dashboard routes */}
               <Route path="/dashboard" element={

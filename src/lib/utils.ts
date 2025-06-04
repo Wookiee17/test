@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 export const API_BASE_URL = 'https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net';
-export const GoLang_API_BASE_URL = 'https://09459418.1pageplus.com/api/v1';
+export const GoLang_API_BASE_URL = 'https://saleslife-company-data.azurewebsites.net/api/v1';
 export const Person_enrichment_GoLang_API_BASE_URL = 'https://saleslife-person-data.azurewebsites.net/api/v2';
 export const GoLang_API_BASE_URL2 = 'https://cfddb2e8.1pageplus.com';
 export const GoLang_API_BASE_URL3 = 'https://ee20d42f.1pageplus.com/api/v2';

@@ -98,7 +98,7 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
       try {
         const user_id = localStorage.getItem('userId');
         const response = await fetch(
-          `https://09459418.1pageplus.com/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${companyId || companyDomain || 'unknown'}`,
+          `https://saleslife-company-data.azurewebsites.net/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${companyId || companyDomain || 'unknown'}`,
           {
             method: 'GET',
             headers: {
@@ -143,7 +143,7 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
         const user_id = localStorage.getItem('userId');
         // Then create a new session if needed
         const response = await fetch(
-          `https://09459418.1pageplus.com/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${companyId || companyDomain || 'unknown'}`,
+          `https://saleslife-company-data.azurewebsites.net/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${companyId || companyDomain || 'unknown'}`,
           {
             method: 'POST',
             headers: {
@@ -289,7 +289,7 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
       const currentSessionId = sessionId || Date.now().toString();
       
       // Make the main API call with the session ID
-      const apiUrl = 'https://09459418.1pageplus.com/api/v1/3DCF6AFA?x-client=saleslife';
+      const apiUrl = 'https://saleslife-company-data.azurewebsites.net/api/v1/3DCF6AFA?x-client=saleslife';
       
       // Prepare the request body with the session ID
       const requestBody = {
@@ -416,7 +416,7 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
       }
       
       const response = await fetch(
-        `https://09459418.1pageplus.com/api/v1/A7B9C3D5?x-client=saleslife&user_id=${userId || 'unknown'}&company_id=${companyId || companyDomain || 'unknown'}`, 
+        `https://saleslife-company-data.azurewebsites.net/api/v1/A7B9C3D5?x-client=saleslife&user_id=${userId || 'unknown'}&company_id=${companyId || companyDomain || 'unknown'}`, 
         {
           method: 'POST',
           headers: {

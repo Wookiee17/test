@@ -278,7 +278,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const fetchStockData = async (symbol: string, interval: string) => {
     const response = await fetch(
-      `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+      `https://saleslife-stock-data.azurewebsites.net/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
       {
         method: "GET",
         headers: {
@@ -1949,7 +1949,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Fetch org chart data
       const orgChartPromise = fetch(
-        `https://bc4e9f1e.1pageplus.com/api/v2/orgchart?domain=${domain}`,
+        `https://saleslife-stock-data.azurewebsites.net/api/v2/orgchart?domain=${domain}`,
         {
           method: "GET",
           headers: {
@@ -2184,7 +2184,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
        const fetchStockData = async (symbol: string, interval: string) => {
          const response = await fetch(
-           `https://bc4e9f1e.1pageplus.com/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+           `https://saleslife-stock-data.azurewebsites.net/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
            {
              method: "GET",
              headers: {
@@ -2231,7 +2231,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Fetch earnings call data if we have a ticker symbol
       if (tickerSymbol) {
         fetch(
-          `https://09459418.1pageplus.com/api/v1/58D6D3B7?ticker=${tickerSymbol}&x-client=saleslife`,
+          `https://saleslife-company-data.azurewebsites.net/api/v1/58D6D3B7?ticker=${tickerSymbol}&x-client=saleslife`,
           {
             method: "GET",
             headers: {
@@ -2269,7 +2269,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Fetch ticker news data
         try {
           const newsResponse = await fetch(
-            `https://bc4e9f1e.1pageplus.com/api/v2/news?symbol=${tickerSymbol}`,
+            `https://saleslife-stock-data.azurewebsites.net/api/v2/news?symbol=${tickerSymbol}`,
             {
               method: "GET",
               headers: {
