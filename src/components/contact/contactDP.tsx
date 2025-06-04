@@ -32,9 +32,6 @@ type MoodType = string | null;
 const MIN_WIDTH = 384; // w-96
 const MAX_WIDTH_PERCENTAGE = 50;
 
-// Google Speech-to-Text API key (in a real app, this should be stored securely on the server)
-const GOOGLE_SPEECH_API_KEY = 'AIzaSyBOti4mM-6x9WDnZIjIeyEU21OpBXqWBgw';
-
 interface SpeechRecognitionResult {
   transcript: string;
   isFinal: boolean;
