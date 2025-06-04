@@ -330,7 +330,7 @@ export function Login() {
             </div>
           </div>
 
-          <div className="flex justify-center items-center">
+          <div className="flex flex-col items-center space-y-4">
             <GoogleLogin
               onSuccess={handleGoogleLogin}
               onError={() => {
@@ -358,6 +358,17 @@ export function Login() {
               context="signin"
               ux_mode="popup"
             />
+            <Button
+              variant="outline"
+              className="w-[320px]"
+              onClick={() => {
+                // Redirect to the SAML IdP
+                window.location.href = "https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/auth/login";
+              }}
+              disabled={isLoading}
+            >
+              Sign in with Google SAML
+            </Button>
           </div>
         </div>
       </AuthLayout>
