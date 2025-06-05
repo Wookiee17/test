@@ -503,7 +503,7 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
       {/* Main content area */}
       <div className="flex flex-1 overflow-hidden relative" style={{ height: 'calc(100vh - 320px)' }}>
         {/* Left sidebar - Fixed */}
-        <div 
+        {/* <div 
           className={`h-full bg-teams-sidebar border-r border-teams-divider transition-all duration-300 flex-shrink-0 ${isSidebarOpen ? 'w-64' : 'w-12'}`}
         >
           <div className="flex flex-col h-full">
@@ -564,7 +564,7 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
               )}
             </div>
           </div>
-        </div>
+        </div> */}
         
         {/* Middle section - Scrollable chat area */}
         <div className="flex-1 flex flex-col bg-teams overflow-hidden">
