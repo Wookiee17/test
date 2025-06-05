@@ -1230,6 +1230,13 @@ export function MeetingDetail({
       attendee_role: attendee.attendeeRole,
     });
     
+    // Store the current meeting ID in localStorage for back navigation
+    const currentMeetingId = selectedMeeting?.id || meetingId || '';
+    if (currentMeetingId) {
+      localStorage.setItem('lastViewedMeetingId', currentMeetingId);
+      console.log(`Stored meeting ID in localStorage: ${currentMeetingId}`);
+    }
+    
     console.log("contactId: " + attendee.contactId);
     console.log("attendeeId: " + attendee.attendeeId);
     console.log("email: " + attendee.attendeeEmail);

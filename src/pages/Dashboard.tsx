@@ -438,12 +438,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       if (searchParam) {
         console.log(`Dashboard - Found search parameter in URL: ${searchParam}`);
-        // If we have a search parameter, set it in the state
-        setContactsSearchValue(searchParam);
-        // If we're on a contact route, make sure we're searching
+        
+        // Only set search value for the appropriate page
         if (contactId || isNewContactRoute) {
+          // Set search value for contacts page
+          setContactsSearchValue(searchParam);
           setContactsIsSearching(true);
+        } else if (companyId || isNewCompanyRoute) {
+          // Set search value for companies page
+          setCompaniesSearchValue(searchParam);
+          setCompaniesIsSearching(true);
         }
+        // Don't set search values for other pages
       }
 
       if (companyId || isNewCompanyRoute) {
@@ -512,10 +518,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Get the ID from either the old or new route structure
         let id = isNewMeetingRoute ? path.split('/')[2] : meetingId;
+        
+        // If we're on the /m route without an ID, check localStorage for the last viewed meeting ID
+        if (!id && path === '/m') {
+          const lastViewedMeetingId = localStorage.getItem('lastViewedMeetingId');
+          if (lastViewedMeetingId) {
+            console.log(`Dashboard - Retrieved meeting ID from localStorage: ${lastViewedMeetingId}`);
+            // Redirect to the proper meeting page
+            navigate(`/m/${lastViewedMeetingId}`);
+            return; // Exit early since we're redirecting
+          }
+        }
+        
         console.log(`Dashboard - Meeting ID from route: ${id}`);
 
         // Ensure the meetingId is a valid GUID
-        if (/^\d+$/.test(id) || !id.includes('-')) {
+        if (id && (/^\d+$/.test(id) || !id.includes('-'))) {
           // Convert to a valid GUID format if it's numeric
           const originalId = id;
           id = crypto.randomUUID();
@@ -2947,6 +2965,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       fetchCompanies(1, true);
     }
   }, [fetchCompanies]);
+
+  // Clear selected items and search values when changing menu items
+  useEffect(() => {
+    // Clear meeting details when navigating to meetings page
+    if (selectedMenu === "meetings") {
+      setSelectedManageMeeting(null);
+    }
+    
+    // Clear search values when navigating between different sections
+    if (selectedMenu !== "contacts") {
+      setContactsSearchValue("");
+      setContactsIsSearching(false);
+    }
+    
+    if (selectedMenu !== "companies") {
+      setCompaniesSearchValue("");
+      setCompaniesIsSearching(false);
+    }
+  }, [selectedMenu]);
 
   // Track dashboard view and set up event listeners
   useEffect(() => {
