@@ -512,10 +512,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Get the ID from either the old or new route structure
         let id = isNewMeetingRoute ? path.split('/')[2] : meetingId;
+        
+        // If we're on the /m route without an ID, check localStorage for the last viewed meeting ID
+        if (!id && path === '/m') {
+          const lastViewedMeetingId = localStorage.getItem('lastViewedMeetingId');
+          if (lastViewedMeetingId) {
+            console.log(`Dashboard - Retrieved meeting ID from localStorage: ${lastViewedMeetingId}`);
+            // Redirect to the proper meeting page
+            navigate(`/m/${lastViewedMeetingId}`);
+            return; // Exit early since we're redirecting
+          }
+        }
+        
         console.log(`Dashboard - Meeting ID from route: ${id}`);
 
         // Ensure the meetingId is a valid GUID
-        if (/^\d+$/.test(id) || !id.includes('-')) {
+        if (id && (/^\d+$/.test(id) || !id.includes('-'))) {
           // Convert to a valid GUID format if it's numeric
           const originalId = id;
           id = crypto.randomUUID();
