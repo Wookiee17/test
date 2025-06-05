@@ -438,12 +438,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       if (searchParam) {
         console.log(`Dashboard - Found search parameter in URL: ${searchParam}`);
-        // If we have a search parameter, set it in the state
-        setContactsSearchValue(searchParam);
-        // If we're on a contact route, make sure we're searching
+        
+        // Only set search value for the appropriate page
         if (contactId || isNewContactRoute) {
+          // Set search value for contacts page
+          setContactsSearchValue(searchParam);
           setContactsIsSearching(true);
+        } else if (companyId || isNewCompanyRoute) {
+          // Set search value for companies page
+          setCompaniesSearchValue(searchParam);
+          setCompaniesIsSearching(true);
         }
+        // Don't set search values for other pages
       }
 
       if (companyId || isNewCompanyRoute) {
@@ -2959,6 +2965,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       fetchCompanies(1, true);
     }
   }, [fetchCompanies]);
+
+  // Clear selected items and search values when changing menu items
+  useEffect(() => {
+    // Clear meeting details when navigating to meetings page
+    if (selectedMenu === "meetings") {
+      setSelectedManageMeeting(null);
+    }
+    
+    // Clear search values when navigating between different sections
+    if (selectedMenu !== "contacts") {
+      setContactsSearchValue("");
+      setContactsIsSearching(false);
+    }
+    
+    if (selectedMenu !== "companies") {
+      setCompaniesSearchValue("");
+      setCompaniesIsSearching(false);
+    }
+  }, [selectedMenu]);
 
   // Track dashboard view and set up event listeners
   useEffect(() => {
