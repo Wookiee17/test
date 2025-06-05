@@ -1664,7 +1664,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (contactData.linkedin) {
         finalUrl += `linkedin_url=${contactData.linkedin}&`;
       }
-      finalUrl += `new=${refreshData ? 'true' : 'false'}&x-client=saleslife&ln=en`;
+      finalUrl += `new=${refreshData ? 'true' : 'false'}&contact_id=${contactData.id}&x-client=saleslife&ln=en`;
 
       // Clear any existing data first - only if this is still the current contact
       if (currentContactIdRef.current === contactId) {

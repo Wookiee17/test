@@ -368,8 +368,21 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       const data = await response.json();
       const contactId = data.contactId;
       
+      // Create a custom event to trigger contact loading in Dashboard
+      // This is the same event that's used when selecting a contact from meeting attendees
+      const selectContactEvent = new CustomEvent('selectContact', {
+        detail: {
+          id: contactId,
+          name: `${firstName} ${lastName}`,
+          email: email
+        }
+      });
+      
+      // Dispatch the event to load contact data
+      document.dispatchEvent(selectContactEvent);
+      
       // Navigate to the contact page with email as search parameter
-      // This ensures the contact appears in the search results
+      // The search parameter ensures the contact appears in the search results
       navigate(`/c/${contactId}?search=${encodeURIComponent(email)}`);
       
       // Show success toast
