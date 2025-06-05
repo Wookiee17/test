@@ -168,16 +168,6 @@ export function AskVivi() {
     if (mainContainerRef.current) {
       const viewportHeight = window.innerHeight;
       mainContainerRef.current.style.height = `${viewportHeight}px`;
-      
-      if (chatContainerRef.current) {
-        const headerHeight = 64; // Approximate header height
-        const inputHeight = textareaRef.current?.offsetHeight || 44;
-        const calendarSectionHeight = 300; // Approximate calendar section height
-        const padding = 48; // Additional padding
-        
-        const availableHeight = viewportHeight - headerHeight - inputHeight - calendarSectionHeight - padding;
-        chatContainerRef.current.style.maxHeight = `${availableHeight}px`;
-      }
     }
   }, []);
 
@@ -454,20 +444,18 @@ export function AskVivi() {
   };
 
   return (
-    <div ref={mainContainerRef} className="flex-1 h-full bg-background text-foreground flex flex-col">
-      <div className="flex-1 flex flex-col items-center justify-center max-w-7xl mx-auto w-full px-4 py-6 overflow-hidden">
+    <div ref={mainContainerRef} className="flex-1 h-full bg-background text-foreground flex flex-col items-center justify-center">
+      <div className="flex flex-col items-center justify-center w-full max-w-2xl px-4 py-6">
         <div
           ref={chatContainerRef}
-          className="w-full max-w-2xl mb-4 overflow-y-auto flex-1 flex flex-col-reverse"
-          style={{ minHeight: '200px', maxHeight: 'calc(100vh - 400px)' }}
+          className="w-full mb-4 flex flex-col-reverse"
         >
           <div className="space-y-6">
             {messages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-muted-foreground py-16">
                 <img src={viviLogo} alt="Vivi" className="w-32 h-32 mb-8 object-contain" />
-                <h2 className="text-3xl font-semibold mb-4 text-foreground">How can I help you?</h2>
-                <p className="text-lg">Coming soon...</p>
-                {/* <p className="text-lg">Ask me anything about your work, tasks, or general questions.</p> */}
+                <h2 className="text-3xl font-semibold mb-4 text-foreground">Hello from Vivi</h2>
+                <p className="text-lg">More coming soon...</p>
               </div>
             ) : (
               <>
@@ -509,7 +497,7 @@ export function AskVivi() {
           </div>
         </div>
 
-        <div className="w-full max-w-2xl">
+        <div className="w-full">
           <div className="mb-4">
             <h3 className="text-lg font-semibold mb-3">Upcoming Meetings</h3>
             {isLoadingEvents ? (
@@ -558,7 +546,7 @@ export function AskVivi() {
             )}
           </div>
 
-          <form onSubmit={handleSubmit} className="relative">
+          {/* <form onSubmit={handleSubmit} className="relative">
             <textarea
               ref={textareaRef}
               value={question}
@@ -590,7 +578,7 @@ export function AskVivi() {
             >
               <Send className="w-5 h-5 text-teams-icon-hover" />
             </button>
-          </form>
+          </form> */}
         </div>
       </div>
     </div>
