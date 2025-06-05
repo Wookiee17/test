@@ -303,11 +303,23 @@ export function AskVivi() {
   };
 
   const handleMeetingClick = (event: Event) => {
+    // Format date for tracking and meeting model
+    const formatDate = (dateValue: Date | string | undefined): string => {
+      if (!dateValue) return new Date().toISOString();
+      
+      if (dateValue instanceof Date) {
+        return dateValue.toISOString();
+      } else {
+        // If it's a string, return it directly as it's likely already formatted
+        return String(dateValue);
+      }
+    };
+    
     // Track meeting click
     trackEvent('ask_vivi_meeting_click', {
       meeting_id: event.id,
       meeting_title: event.subject || 'Untitled Meeting',
-      meeting_date: event.start?.toISOString(),
+      meeting_date: formatDate(event.start),
       attendee_count: event.eventAttendees?.length || 0,
       is_organizer: event.isorganizer || false,
       timestamp: new Date().toISOString()
@@ -317,8 +329,8 @@ export function AskVivi() {
     const meeting: MeetingModel = {
       id: event.id,
       subject: event.subject || 'Untitled Meeting',
-      starttime: event.start?.toISOString() || new Date().toISOString(),
-      endtime: event.end?.toISOString() || new Date().toISOString(),
+      starttime: formatDate(event.start),
+      endtime: formatDate(event.end),
       description: event.description || '',
       attendees: event.eventAttendees?.map(a => ({
         attendeeId: a.id,
@@ -328,7 +340,13 @@ export function AskVivi() {
       })) || []
     };
 
-    navigate(`/dashboard/meetings/${meeting.id}`);
+    // Use eventid if available as it's more likely to be in the correct GUID format
+    // expected by the Dashboard component
+    const meetingId = event.id;
+    
+    console.log(`Navigating to meeting with ID: ${meetingId}`);
+    // Navigate to the new meeting detail route
+    navigate(`/m/${meetingId}`);
   };
 
   const scrollToBottom = () => {
