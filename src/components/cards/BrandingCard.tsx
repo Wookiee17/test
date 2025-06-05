@@ -23,7 +23,16 @@ export default function BrandingCard({ data }: BrandingCardProps) {
         </div>
       )}
       {data.domain && (
-        <p className="text-sm text-teams-foreground mb-2">{data.domain}</p>
+        <p className="text-sm text-teams-foreground mb-2">
+          <a 
+            href={`https://${data.domain}`} 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="text-teams-accent hover:underline transition-all"
+          >
+            {data.domain}
+          </a>
+        </p>
       )}
       {data?.corporate_hierarchy && (
         <div className="text-teams-muted">
