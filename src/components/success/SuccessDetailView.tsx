@@ -927,6 +927,14 @@ export function SuccessDetailView({
                 <p className="text-sm text-muted-foreground mb-1">Won On</p>
                 <p className="text-sm font-medium">{formatDateOnly(success.wonOn)}</p>
               </div>
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Amount</p>
+                <p className="text-sm font-medium">
+                  {success.amount !== undefined 
+                    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(success.amount))
+                    : "Not specified"}
+                </p>
+              </div>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Description</p>
@@ -1414,10 +1422,39 @@ export function SuccessDetailView({
               <p className="text-sm text-muted-foreground mb-1">Won On</p>
               <p className="text-sm font-medium">{formatDateOnly(success.wonOn)}</p>
             </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Amount</p>
+              <p className="text-sm font-medium">
+                {success.amount !== undefined 
+                  ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(success.amount))
+                  : "Not specified"}
+              </p>
+            </div>
           </div>
           <div>
             <p className="text-sm text-muted-foreground mb-1">Description</p>
             <p className="text-sm">{success.description || "No description provided."}</p>
+          </div>
+        </div>
+
+         {/* What was built and achieved */}
+         <div className="bg-teams p-4 rounded-md mb-6">
+          <h3 className="text-lg font-medium mb-4">Success Details</h3>
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <p className="text-sm font-medium">What was built?</p>
+              <div className="bg-teams-secondary p-3 rounded-md">
+                <div className="text-sm text-muted-foreground"
+                  dangerouslySetInnerHTML={{ __html: success.whatWasBuilt || "Not specified" }} />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">What was achieved?</p>
+              <div className="bg-teams-secondary p-3 rounded-md">
+                <div className="text-sm text-muted-foreground"
+                  dangerouslySetInnerHTML={{ __html: success.whatWasAchieved || "Not specified" }} />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1559,27 +1596,6 @@ export function SuccessDetailView({
             </div>
           </div>
         )}
-
-        {/* What was built and achieved */}
-        <div className="bg-teams p-4 rounded-md mb-6">
-          <h3 className="text-lg font-medium mb-4">Success Details</h3>
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <p className="text-sm font-medium">What was built?</p>
-              <div className="bg-teams-secondary p-3 rounded-md">
-                <div className="text-sm text-muted-foreground"
-                  dangerouslySetInnerHTML={{ __html: success.whatWasBuilt || "Not specified" }} />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <p className="text-sm font-medium">What was achieved?</p>
-              <div className="bg-teams-secondary p-3 rounded-md">
-                <div className="text-sm text-muted-foreground"
-                  dangerouslySetInnerHTML={{ __html: success.whatWasAchieved || "Not specified" }} />
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

@@ -53,7 +53,7 @@ export interface SuccessModel {
   contactNames?: string;
   tags?: Tag[];
   documentUrl?: string;
-  amount?: number;
+  amount?: string;
   pipeline?: string;
 }
 
