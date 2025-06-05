@@ -1230,14 +1230,20 @@ export function MeetingDetail({
       attendee_role: attendee.attendeeRole,
     });
     
-    console.log("cid: " + attendee.contactId);
-    console.log("cid2: " + attendee.attendeeId);
+    console.log("contactId: " + attendee.contactId);
+    console.log("attendeeId: " + attendee.attendeeId);
     console.log("email: " + attendee.attendeeEmail);
     
     // If there's a contactId, navigate to the contact page
     if (attendee.contactId) {
       // Set the selected secondary item to 'contacts' to ensure the contact list is visible
       setSelectedSecondaryItem('contacts');
+      
+      // First, show a toast notification to provide immediate feedback to the user
+      toast({
+        title: "Contact Found",
+        description: `Navigating to ${attendee.attendeeName}'s contact profile.`,
+      });
       
       // IMPORTANT: First directly trigger a refresh of the contact data
       // This ensures fresh data is loaded regardless of cache state
@@ -1251,7 +1257,8 @@ export function MeetingDetail({
       });
       window.dispatchEvent(refreshEvent);
       
-      // After a small delay, set the search value to ensure the contact appears in the list
+      // After a longer delay to ensure refreshContact event is fully processed,
+      // set the search value to ensure the contact appears in the list
       setTimeout(() => {
         if (attendee.attendeeEmail) {
           // Then set the search to find the contact in the list
@@ -1263,30 +1270,34 @@ export function MeetingDetail({
             }
           });
           window.dispatchEvent(setSearchEvent);
+          
+          // Log that we've dispatched the search event
+          console.log(`Dispatched setContactSearch event with email: ${attendee.attendeeEmail} and contactId: ${attendee.contactId}`);
         }
-        
-        // Show a toast notification to help the user
-        toast({
-          title: "Contact Found",
-          description: `Navigating to ${attendee.attendeeName}'s contact profile.`,
-        });
-      }, 100); // Small delay to ensure proper sequence of operations
-    } else {
-      // Try to find a contact by email
-      const email = attendee.attendeeEmail;
-      if (!email) {
-        toast({
-          title: "No contact information",
-          description: "This attendee doesn't have contact information available.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Show a toast notification
+      }, 300); // Increased delay to ensure proper sequence of operations
+    } else if (attendee.attendeeEmail) {
+      // If no contactId but we have an email, try to find a contact by email
+      setSelectedSecondaryItem('contacts');
+      
+      // Set the search directly using the email
+      const setSearchEvent = new CustomEvent('setContactSearch', {
+        detail: { 
+          searchTerm: attendee.attendeeEmail,
+          forceDataFetch: true
+        }
+      });
+      window.dispatchEvent(setSearchEvent);
+      
+      // Show a notification that we're searching
       toast({
-        title: "Contact not found",
-        description: "This attendee doesn't have a contact profile yet.",
+        title: "Searching for contact",
+        description: `Searching for contact with email: ${attendee.attendeeEmail}`,
+      });
+    } else {
+      // No contactId and no email
+      toast({
+        title: "No contact information",
+        description: "This attendee doesn't have contact information available.",
         variant: "destructive",
       });
     }
