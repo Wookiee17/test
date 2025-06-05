@@ -168,6 +168,7 @@ interface SuccessEntry {
   industry?: string;
   industryId?: string | null;
   successTags?: SuccessTag[];
+  amount?: number; // Added amount field as a number
 }
 
 interface DashboardProps {
@@ -817,7 +818,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           wonOn: entry.wonOn || '',
           dealStatus: entry.dealStatus || '',
           contactNames: entry.contactNames || '',
-          tags: tags
+          tags: tags,
+          amount: entry.amount !== undefined ? String(entry.amount) : undefined
         };
       });
 
