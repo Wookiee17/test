@@ -934,6 +934,31 @@ export function SuccessDetailView({
             </div>
           </div>
 
+           {/* What was built and achieved */}
+           <div className="bg-teams p-4 rounded-md mb-6">
+            <h3 className="text-lg font-medium mb-4">Success Details</h3>
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <label className="block text-sm font-medium">What was built?</label>
+                <RichTextEditor
+                  value={editedSuccess.whatWasBuilt || ''}
+                  onChange={(value) => handleInputChange('whatWasBuilt', value)}
+                  placeholder="Describe what was built..."
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium">What was achieved?</label>
+                <RichTextEditor
+                  value={editedSuccess.whatWasAchieved || ''}
+                  onChange={(value) => handleInputChange('whatWasAchieved', value)}
+                  placeholder="Describe what was achieved..."
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Company info */}
           <div className="bg-teams p-4 rounded-md mb-6">
             <h3 className="text-lg font-medium mb-3">Company Information</h3>
@@ -1215,7 +1240,7 @@ export function SuccessDetailView({
           </div>
 
           {/* Document upload section */}
-          <div className="bg-teams p-4 rounded-md mb-6">
+          {/* <div className="bg-teams p-4 rounded-md mb-6">
             <h3 className="text-lg font-medium mb-4">Attachments</h3>
             <div className="space-y-4">
               <div
@@ -1250,7 +1275,6 @@ export function SuccessDetailView({
                 )}
               </div>
 
-              {/* Display existing attachments */}
               {documents.length > 0 && (
                 <div className="mt-4 space-y-2">
                   <h4 className="text-sm font-medium">Uploaded Attachments</h4>
@@ -1281,9 +1305,6 @@ export function SuccessDetailView({
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
-
-{/* Share button removed as requested */}
-
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -1339,39 +1360,13 @@ export function SuccessDetailView({
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
-
-{/* Share button removed as requested */}
                     </div>
                   </div>
                 </div>
               )}
             </div>
-          </div>
+          </div> */}
 
-          {/* What was built and achieved */}
-          <div className="bg-teams p-4 rounded-md mb-6">
-            <h3 className="text-lg font-medium mb-4">Success Details</h3>
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <label className="block text-sm font-medium">What was built?</label>
-                <RichTextEditor
-                  value={editedSuccess.whatWasBuilt || ''}
-                  onChange={(value) => handleInputChange('whatWasBuilt', value)}
-                  placeholder="Describe what was built..."
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium">What was achieved?</label>
-                <RichTextEditor
-                  value={editedSuccess.whatWasAchieved || ''}
-                  onChange={(value) => handleInputChange('whatWasAchieved', value)}
-                  placeholder="Describe what was achieved..."
-                  disabled={isLoading}
-                />
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     );
