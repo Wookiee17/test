@@ -323,8 +323,8 @@ export function Login() {
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t border-teams-divider" />
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">
+            <div className="relative flex justify-center text-xs">
+              <span className="px-2 text-muted-foreground">
                 Or continue with
               </span>
             </div>
@@ -358,17 +358,17 @@ export function Login() {
               context="signin"
               ux_mode="popup"
             />
-            <Button
+            {/* <Button
               variant="outline"
               className="w-[320px]"
               onClick={() => {
                 // Redirect to the SAML IdP
-                window.location.href = "https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/auth/login";
+                window.location.href = "https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/SAML/saml/login";
               }}
               disabled={isLoading}
             >
               Sign in with Google SAML
-            </Button>
+            </Button> */}
           </div>
         </div>
       </AuthLayout>
