@@ -358,17 +358,22 @@ export function Login() {
               context="signin"
               ux_mode="popup"
             />
-            {/* <Button
+            <Button
               variant="outline"
               className="w-[320px]"
               onClick={() => {
+                // Track SAML login attempt
+                trackEvent('saml_login_attempt', {
+                  timestamp: new Date().toISOString()
+                });
+                
                 // Redirect to the SAML IdP
-                window.location.href = "https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/SAML/saml/login";
+                window.location.href = "https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/SAML/saml/callback";
               }}
               disabled={isLoading}
             >
               Sign in with Google SAML
-            </Button> */}
+            </Button>
           </div>
         </div>
       </AuthLayout>
