@@ -84,8 +84,8 @@ const GoogleSamlHandler: React.FC = () => {
         // Determine navigation path
         let redirectPath = '/dashboard'; // Default
         
-        if (isOnboardingDone === 'true') {
-          if (isEnrichmentDone === 'true') {
+        if (isOnboardingDone === 'True') {
+          if (isEnrichmentDone === 'True') {
             redirectPath = '/dashboard';
           } else {
             redirectPath = '/auth/welcome';
