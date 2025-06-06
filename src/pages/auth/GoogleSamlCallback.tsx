@@ -21,7 +21,14 @@ export function GoogleSamlCallback() {
         // Store authentication data
         localStorage.setItem('authToken', token);
         
-        // Store user data
+        // Store additional required data
+        localStorage.setItem('orgId', orgId || '');
+        localStorage.setItem('isOnboardingDone', isOnboardingDone || 'false');
+        localStorage.setItem('isEnrichmentDone', isEnrichmentDone || 'false');
+        localStorage.setItem('userId', userId || '');
+        localStorage.setItem('userEmail', userEmail || '');
+        
+        // Store user data as an object for backward compatibility
         const userData = {
           id: userId,
           email: userEmail,
@@ -29,6 +36,12 @@ export function GoogleSamlCallback() {
           orgId: orgId
         };
         localStorage.setItem('user', JSON.stringify(userData));
+        
+        // Log successful authentication
+        console.log('Google SAML authentication successful', {
+          isOnboardingDone,
+          isEnrichmentDone
+        });
         
         // Determine where to navigate based on onboarding status
         if (isOnboardingDone === 'true') {
