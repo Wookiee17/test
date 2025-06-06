@@ -368,7 +368,7 @@ export function Login() {
                 });
                 
                 // Redirect to the SAML IdP
-                window.location.href = "https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/SAML/saml/login";
+                window.location.href = "https://3b78-2401-4900-1c35-c38-7d17-6923-67f7-2aa0.ngrok-free.app/api/SAML/saml/login";
               }}
               disabled={isLoading}
             >
