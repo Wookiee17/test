@@ -18,6 +18,7 @@ import { OnboardingForm } from "./pages/auth/OnboardingForm";
 import { WelcomePage } from "./pages/auth/WelcomePage";
 import { SamlCallback } from "./pages/auth/SamlCallback";
 import { GoogleSamlCallback } from "./pages/auth/GoogleSamlCallback";
+import GoogleSamlHandler from "./pages/auth/GoogleSamlHandler";
 import { MeetingDetail } from "./components/meetings/MeetingDetail";
 import Dashboard from "./pages/Dashboard";
 import "@/styles/globals.css";
@@ -67,7 +68,7 @@ const App = () => {
               <Route path="/auth/onboarding" element={<OnboardingForm />} />
               <Route path="/auth/welcome" element={<WelcomePage />} />
               <Route path="/auth/callback" element={<SamlCallback />} />
-              <Route path="/auth/google-callback" element={<GoogleSamlCallback />} />
+              <Route path="/auth/google-callback" element={<GoogleSamlHandler />} />
 
               {/* Original dashboard routes */}
               <Route path="/dashboard" element={
