@@ -1,23 +1,44 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
 
 export function GoogleSamlCallback() {
   const navigate = useNavigate();
+  const [processingComplete, setProcessingComplete] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const success = urlParams.get('success');
-    const token = urlParams.get('token');
-    const orgId = urlParams.get('orgId');
-    const isOnboardingDone = urlParams.get('isOnboardingDone');
-    const isEnrichmentDone = urlParams.get('isEnrichmentDone');
-    const userId = urlParams.get('userId');
-    const userEmail = urlParams.get('userEmail');
-    const name = urlParams.get('name');
-
-    if (success === 'true' && token) {
+    // Function to process the callback parameters
+    const processCallback = () => {
       try {
+        // Get URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const success = urlParams.get('success');
+        const token = urlParams.get('token');
+        const orgId = urlParams.get('orgId');
+        const isOnboardingDone = urlParams.get('isOnboardingDone');
+        const isEnrichmentDone = urlParams.get('isEnrichmentDone');
+        const userId = urlParams.get('userId');
+        const userEmail = urlParams.get('userEmail');
+        const name = urlParams.get('name');
+
+        console.log('SAML callback received:', { 
+          success, 
+          token: token ? 'exists' : 'missing', 
+          orgId, 
+          isOnboardingDone, 
+          isEnrichmentDone 
+        });
+
+        // Validate required parameters
+        if (success !== 'true' || !token) {
+          setAuthError('Missing or invalid authentication data');
+          return false;
+        }
+
+        // Clear any existing auth data
+        localStorage.clear();
+        
         // Store authentication data
         localStorage.setItem('authToken', token);
         
@@ -37,59 +58,73 @@ export function GoogleSamlCallback() {
         };
         localStorage.setItem('user', JSON.stringify(userData));
         
-        // Log successful authentication
-        console.log('Google SAML authentication successful', {
-          isOnboardingDone,
-          isEnrichmentDone
+        // Verify data was stored correctly
+        const storedToken = localStorage.getItem('authToken');
+        if (!storedToken) {
+          console.error('Failed to store token in localStorage');
+          setAuthError('Failed to store authentication data');
+          return false;
+        }
+        
+        console.log('Auth data stored successfully', {
+          tokenStored: !!storedToken,
+          isOnboardingDone: localStorage.getItem('isOnboardingDone'),
+          isEnrichmentDone: localStorage.getItem('isEnrichmentDone')
         });
         
-        // Show toast first
-        toast({
-          title: "Authentication successful",
-          description: `Welcome${name ? `, ${name}` : ''}!`,
-        });
-        
-        // Determine where to navigate based on onboarding status
-        // Use setTimeout to ensure the toast is shown and localStorage is updated before navigation
-        setTimeout(() => {
-          if (isOnboardingDone === 'true') {
-            if (isEnrichmentDone === 'true') {
-              // Both onboarding and enrichment are done, go to dashboard
-              window.location.href = '/dashboard';
-            } else {
-              // Onboarding is done but enrichment is not, go to welcome page
-              window.location.href = '/auth/welcome';
-            }
-          } else {
-            // Onboarding is not done, go to onboarding form
-            window.location.href = '/auth/onboarding';
-          }
-        }, 500); // Small delay to ensure toast is shown and localStorage is updated
+        return true;
       } catch (e) {
         console.error('Error processing Google SAML callback:', e);
-        toast({
-          variant: "destructive",
-          title: "Authentication error",
-          description: "There was a problem processing your login. Please try again.",
-        });
-        // Use setTimeout to ensure the toast is shown before navigation
-        setTimeout(() => {
-          window.location.href = '/auth/login?error=google_saml_processing_error';
-        }, 1000);
+        setAuthError('An unexpected error occurred');
+        return false;
       }
+    };
+
+    // Process the callback and navigate accordingly
+    const success = processCallback();
+    
+    if (success) {
+      // Show success toast
+      toast({
+        title: "Authentication successful",
+        description: "Welcome! Redirecting you to the appropriate page...",
+      });
+      
+      // Get stored values for navigation
+      const isOnboardingDone = localStorage.getItem('isOnboardingDone');
+      const isEnrichmentDone = localStorage.getItem('isEnrichmentDone');
+      
+      // Determine where to navigate based on onboarding status
+      setTimeout(() => {
+        setProcessingComplete(true);
+        
+        if (isOnboardingDone === 'true') {
+          if (isEnrichmentDone === 'true') {
+            // Both onboarding and enrichment are done, go to dashboard
+            window.location.replace('/dashboard');
+          } else {
+            // Onboarding is done but enrichment is not, go to welcome page
+            window.location.replace('/auth/welcome');
+          }
+        } else {
+          // Onboarding is not done, go to onboarding form
+          window.location.replace('/auth/onboarding');
+        }
+      }, 1000);
     } else {
-      console.error('Google SAML Auth error: Invalid or missing parameters');
+      // Show error toast
       toast({
         variant: "destructive",
         title: "Authentication failed",
-        description: "Missing or invalid authentication data. Please try again.",
+        description: authError || "There was a problem with your login",
       });
-      // Use setTimeout to ensure the toast is shown before navigation
+      
+      // Navigate back to login after showing the error
       setTimeout(() => {
-        window.location.href = '/auth/login?error=google_saml_missing_data';
-      }, 1000);
+        window.location.replace('/auth/login?error=saml_auth_failed');
+      }, 2000);
     }
-  }, [navigate]);
+  }, [navigate, authError]);
 
   // Render a loading indicator while processing
   return (
@@ -97,7 +132,11 @@ export function GoogleSamlCallback() {
       <div className="text-center space-y-4">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mx-auto"></div>
         <p className="text-lg font-medium text-foreground">Processing Google SAML authentication...</p>
-        <p className="text-sm text-muted-foreground">Please wait while we set up your account.</p>
+        {authError ? (
+          <p className="text-sm text-destructive">Error: {authError}</p>
+        ) : (
+          <p className="text-sm text-muted-foreground">Please wait while we set up your account.</p>
+        )}
       </div>
     </div>
   );
