@@ -35,14 +35,36 @@ const GoogleSamlHandler: React.FC = () => {
           return;
         }
         
-        // Store token first (most important)
-        localStorage.setItem('authToken', token);
+        // First, log the actual token value to debug
+        console.log('Token received:', token.substring(0, 5) + '...');
         
-        // Verify token was stored
-        const storedToken = localStorage.getItem('authToken');
-        if (!storedToken) {
-          console.error('Failed to store token in localStorage');
-          setErrorMessage('Failed to store authentication token');
+        // Clear localStorage first to avoid any conflicts
+        localStorage.clear();
+        
+        // Store token first (most important) - try multiple approaches
+        try {
+          // Method 1: Direct assignment
+          localStorage.setItem('authToken', token);
+          
+          // Method 2: Use setTimeout to ensure browser has time to process
+          setTimeout(() => {
+            localStorage.setItem('authToken', token);
+          }, 100);
+          
+          // Verify token was stored
+          const storedToken = localStorage.getItem('authToken');
+          console.log('Token stored successfully?', !!storedToken);
+          console.log('Stored token value:', storedToken ? storedToken.substring(0, 5) + '...' : 'missing');
+          
+          if (!storedToken) {
+            console.error('Failed to store token in localStorage');
+            setErrorMessage('Failed to store authentication token');
+            setStatus('error');
+            return;
+          }
+        } catch (storageError) {
+          console.error('Error storing token:', storageError);
+          setErrorMessage('Error storing authentication data');
           setStatus('error');
           return;
         }
@@ -82,16 +104,37 @@ const GoogleSamlHandler: React.FC = () => {
         
         // Navigate based on onboarding status
         setTimeout(() => {
-          if (isOnboardingDone === 'true') {
-            if (isEnrichmentDone === 'true') {
-              window.location.href = '/dashboard';
-            } else {
-              window.location.href = '/auth/welcome';
+          try {
+            // Double check token is still there before navigation
+            const finalCheck = localStorage.getItem('authToken');
+            if (!finalCheck) {
+              console.error('Token disappeared before navigation!');
+              // Try one more time
+              localStorage.setItem('authToken', token);
             }
-          } else {
-            window.location.href = '/auth/onboarding';
+            
+            console.log('Final navigation check - token exists:', !!localStorage.getItem('authToken'));
+            console.log('Navigation path determination:', { isOnboardingDone, isEnrichmentDone });
+            
+            // Force a full page reload with the new URL to ensure fresh context
+            if (isOnboardingDone === 'true') {
+              if (isEnrichmentDone === 'true') {
+                console.log('Navigating to: /dashboard');
+                window.location.replace('/dashboard');
+              } else {
+                console.log('Navigating to: /auth/welcome');
+                window.location.replace('/auth/welcome');
+              }
+            } else {
+              console.log('Navigating to: /auth/onboarding');
+              window.location.replace('/auth/onboarding');
+            }
+          } catch (navError) {
+            console.error('Navigation error:', navError);
+            // Fallback navigation
+            window.location.replace('/dashboard');
           }
-        }, 1500);
+        }, 2000); // Increased timeout to ensure localStorage operations complete
         
       } catch (error) {
         console.error('Error handling SAML callback:', error);
