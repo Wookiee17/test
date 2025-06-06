@@ -103,7 +103,6 @@ const GoogleSamlHandler: React.FC = () => {
         });
         
         // Navigate based on onboarding status
-        setTimeout(() => {
           try {
             // Double check token is still there before navigation
             const finalCheck = localStorage.getItem('authToken');
@@ -133,9 +132,7 @@ const GoogleSamlHandler: React.FC = () => {
             console.error('Navigation error:', navError);
             // Fallback navigation
             window.location.replace('/dashboard');
-          }
-        }, 2000); // Increased timeout to ensure localStorage operations complete
-        
+          }        
       } catch (error) {
         console.error('Error handling SAML callback:', error);
         setErrorMessage('An unexpected error occurred');
@@ -148,9 +145,7 @@ const GoogleSamlHandler: React.FC = () => {
         });
         
         // Redirect to login after error
-        setTimeout(() => {
-          window.location.href = '/auth/login?error=saml_error';
-        }, 2000);
+        window.location.href = '/auth/login?error=saml_error';
       }
     };
     
