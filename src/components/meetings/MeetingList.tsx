@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Search, Filter, Plus, FileEdit, Calendar } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
-import { trackEvent } from "@/utils/analytics";
+import { trackEvent } from "@/utils/tracking";
 import { cn } from "@/lib/utils";
 import { getEventsApiUrl } from "@/lib/eventCache";
 import { MeetingModel, PlaybookModel, SampleTemplateModel } from "@/types";
@@ -233,9 +233,10 @@ export function MeetingList({
   
   // Track meetings page view
   useEffect(() => {
-    trackEvent('meetings_page_viewed', {
-      meetings_count: meetings.length,
-      timestamp: new Date().toISOString()
+    trackEvent({
+      page: 'Meetings',
+      element: 'PageView',
+      meetingsCount: meetings.length
     });
   }, [meetings.length]);
 
@@ -348,9 +349,10 @@ export function MeetingList({
       }
 
       // Track meeting details fetch attempt
-      trackEvent('meeting_details_fetch_started', {
-        meeting_id: meetingId,
-        timestamp: new Date().toISOString()
+      await trackEvent({
+        page: 'Meetings',
+        element: 'MeetingDetailsFetchStarted',
+        meetingId: meetingId
       });
 
       // Call the /B32B822F API endpoint to get event details
@@ -364,11 +366,12 @@ export function MeetingList({
 
       if (!response.ok) {
         // Track API error
-        trackEvent('meeting_details_fetch_error', {
-          meeting_id: meetingId,
-          status_code: response.status,
-          status_text: response.statusText,
-          timestamp: new Date().toISOString()
+        await trackEvent({
+          page: 'Meetings',
+          element: 'MeetingDetailsFetchError',
+          meetingId: meetingId,
+          statusCode: response.status,
+          statusText: response.statusText
         });
         throw new Error(`Error fetching meeting details: ${response.statusText}`);
       }
@@ -377,10 +380,11 @@ export function MeetingList({
       console.log("Meeting details from API:", data);
 
       // Track successful fetch
-      trackEvent('meeting_details_fetch_success', {
-        meeting_id: meetingId,
-        has_companies: data.companies?.length > 0,
-        timestamp: new Date().toISOString()
+      await trackEvent({
+        page: 'Meetings',
+        element: 'MeetingDetailsFetchSuccess',
+        meetingId: meetingId,
+        hasCompanies: data.companies?.length > 0
       });
       
       // After successfully fetching meeting details, fetch the meeting summary
@@ -474,11 +478,12 @@ export function MeetingList({
   // Function to handle meeting item click
   const handleMeetingItemClick = useCallback(async (meeting: MeetingModel) => {
     // Track meeting selection
-    trackEvent('meeting_selected', {
-      meeting_id: meeting.id,
-      meeting_name: meeting.subject,
-      attendee_count: meeting.attendees.length,
-      timestamp: new Date().toISOString()
+    await trackEvent({
+      page: 'Meetings',
+      element: 'MeetingTapped',
+      meetingId: meeting.id,
+      meetingName: meeting.subject,
+      attendeeCount: meeting.attendees.length
     });
     
     // First, set the meeting in the parent component to show something immediately
@@ -620,11 +625,12 @@ export function MeetingList({
                 setSearchValue(e.target.value);
                 // Track search after a short delay
                 if (e.target.value.length > 2) {
-                  setTimeout(() => {
-                    trackEvent('meeting_search', {
-                      search_term: e.target.value,
-                      results_count: filteredMeetings.length,
-                      timestamp: new Date().toISOString()
+                  setTimeout(async () => {
+                    await trackEvent({
+                      page: 'Meetings',
+                      element: 'MeetingSearch',
+                      searchTerm: e.target.value,
+                      resultsCount: filteredMeetings.length
                     });
                   }, 500);
                 }

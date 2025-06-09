@@ -24,7 +24,8 @@ import {
 import { cn } from "@/lib/utils";
 import { MenuItem } from "@/types";
 import viviLogo from "@/assets/vivi-logo.png";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import { trackSidebarClick } from "@/utils/tracking";
 
 const iconMap = {
   Companies: Building,
@@ -152,6 +153,10 @@ export default function Sidebar({
                         const menuName = item.name.toLowerCase().replace(/\s+/g, "-");
                         setSelectedMenu(menuName);
                         console.log(menuName);
+                        console.log(item.name);
+                        
+                        // Track the sidebar click
+                        trackSidebarClick(item.name);
 
                         // Navigate to the new routes for specific menu items
                         if (menuName === "ask-vivi") {
