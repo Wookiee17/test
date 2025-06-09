@@ -349,11 +349,11 @@ export function MeetingList({
       }
 
       // Track meeting details fetch attempt
-      await trackEvent({
-        page: 'Meetings',
-        element: 'MeetingDetailsFetchStarted',
-        meetingId: meetingId
-      });
+      // await trackEvent({
+      //   page: 'Meetings',
+      //   element: 'MeetingDetailsFetchStarted',
+      //   meetingId: meetingId
+      // });
 
       // Call the /B32B822F API endpoint to get event details
       const response = await fetch(`${API_BASE_URL}/B32B822F?id=${meetingId}`, {
@@ -380,12 +380,12 @@ export function MeetingList({
       console.log("Meeting details from API:", data);
 
       // Track successful fetch
-      await trackEvent({
-        page: 'Meetings',
-        element: 'MeetingDetailsFetchSuccess',
-        meetingId: meetingId,
-        hasCompanies: data.companies?.length > 0
-      });
+      // await trackEvent({
+      //   page: 'Meetings',
+      //   element: 'MeetingDetailsFetchSuccess',
+      //   meetingId: meetingId,
+      //   hasCompanies: data.companies?.length > 0
+      // });
       
       // After successfully fetching meeting details, fetch the meeting summary
       try {
