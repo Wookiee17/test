@@ -5,6 +5,7 @@ import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompani
 import { toast } from "@/components/ui/use-toast";
 import { Company } from "@/types";
 import { SyncLoader } from "react-spinners";
+import { trackEvent } from "@/utils/tracking";
 
 // Helper function to generate UUID in browser
 function generateUUID() {
@@ -191,6 +192,21 @@ export default function CompanyListSimple({
 
     //  const data = await response.json();
 
+      if (onAddCompany) {
+        onAddCompany({
+          ...newCompany,
+          createdDate: new Date().toISOString(),
+          modifiedDate: new Date().toISOString(),
+        });
+      }
+
+      // Track company creation
+      await trackEvent({
+        page: 'CompanyList',
+        element: 'CompanyAdded',
+        companyName: newCompany.name
+      });
+
       // Show success toast
       toast({
         title: "Success",
@@ -311,7 +327,13 @@ export default function CompanyListSimple({
             <Filter className="w-5 h-5 text-foreground" />
           </button>
           <button 
-            onClick={() => setShowAddModal(true)}
+            onClick={async () => {
+              await trackEvent({
+                page: 'CompanyList',
+                element: 'AddCompanyButton'
+              });
+              setShowAddModal(true);
+            }}
             className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
           >
             <Plus className="w-5 h-5 text-foreground" />
@@ -381,7 +403,15 @@ export default function CompanyListSimple({
         {sortedCompanies.map((company, index) => (
           <div
             key={`${company.id}-${index}`}
-            onClick={() => {
+            onClick={async () => {
+              // Track company tap
+              await trackEvent({
+                page: 'CompanyList',
+                element: 'CompanyTapped',
+                companyName: company.name,
+                companyId: company.id
+              });
+              
               handleGroupClick(company.id);
               if (setSelectedSecondaryItem) {
                 setSelectedSecondaryItem(company.id);
@@ -402,8 +432,14 @@ export default function CompanyListSimple({
                   </h3>
                   <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
+                        await trackEvent({
+                          page: 'CompanyList',
+                          element: 'EditCompanyButton',
+                          companyName: company.name,
+                          companyId: company.id
+                        });
                         setSelectedCompanyForAction(company);
                         setShowEditModal(true);
                       }}
@@ -412,8 +448,14 @@ export default function CompanyListSimple({
                       <Pencil className="w-4 h-4 text-foreground" />
                     </button>
                     <button
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
+                        await trackEvent({
+                          page: 'CompanyList',
+                          element: 'DeleteCompanyButton',
+                          companyName: company.name,
+                          companyId: company.id
+                        });
                         setSelectedCompanyForAction(company);
                         setShowDeleteConfirm(true);
                       }}
@@ -591,6 +633,14 @@ export default function CompanyListSimple({
                   throw new Error('Failed to update company');
                 }
                 
+                // Track company update
+                await trackEvent({
+                  page: 'CompanyList',
+                  element: 'CompanyUpdated',
+                  companyName: selectedCompanyForAction.name,
+                  companyId: selectedCompanyForAction.id
+                });
+
                 // Show success toast
                 toast({
                   title: "Success",
@@ -737,6 +787,14 @@ export default function CompanyListSimple({
                     if (!response.ok) {
                       throw new Error('Failed to delete company');
                     }
+
+                    // Track company deletion
+                    await trackEvent({
+                      page: 'CompanyList',
+                      element: 'CompanyDeleted',
+                      companyName: selectedCompanyForAction.name,
+                      companyId: selectedCompanyForAction.id
+                    });
 
                     // Show success toast
                     toast({

@@ -3,6 +3,7 @@ import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, Chevr
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts } from "@/lib/utils";
+import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
 
@@ -178,6 +179,13 @@ export default function ContactListSimple({
         });
       }
 
+      // Track successful contact creation
+      await trackEvent({
+        page: 'ContactList',
+        element: 'ContactAdded',
+        contactName: `${newContact.firstName} ${newContact.lastName}`
+      });
+
       // Show success toast
       toast({
         title: "Success",
@@ -263,7 +271,13 @@ export default function ContactListSimple({
                 <Filter className="w-5 h-5 text-foreground" />
               </button>
               <button
-                onClick={() => setShowAddModal(true)}
+                onClick={async () => {
+                  await trackEvent({
+                    page: 'ContactList',
+                    element: 'AddContactButton'
+                  });
+                  setShowAddModal(true);
+                }}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
               >
                 <Plus className="w-5 h-5 text-foreground" />
@@ -337,7 +351,16 @@ export default function ContactListSimple({
         {sortedContacts.map((contact, index) => (
           <div
             key={`${contact.id}-${index}`}
-            onClick={() => handleGroupClick(contact.id)}
+            onClick={async () => {
+              // Track the contact tap
+              await trackEvent({
+                page: 'ContactList',
+                element: 'ContactTapped',
+                contactName: `${contact.firstName} ${contact.lastName}`,
+                contactId: contact.id
+              });
+              handleGroupClick(contact.id);
+            }}
             className={cn(
               "group cursor-pointer teams-transition",
               className?.includes('w-20') ? "px-2 py-3" : "px-4 py-3",
@@ -363,8 +386,14 @@ export default function ContactListSimple({
                     </h3>
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
+                          await trackEvent({
+                            page: 'ContactList',
+                            element: 'EditContactButton',
+                            contactName: `${contact.firstName} ${contact.lastName}`,
+                            contactId: contact.id
+                          });
                           setSelectedContactForAction(contact);
                           setShowEditModal(true);
                         }}
@@ -373,8 +402,14 @@ export default function ContactListSimple({
                         <Pencil className="w-4 h-4 text-foreground" />
                       </button>
                       <button
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
+                          await trackEvent({
+                            page: 'ContactList',
+                            element: 'DeleteContactButton',
+                            contactName: `${contact.firstName} ${contact.lastName}`,
+                            contactId: contact.id
+                          });
                           setSelectedContactForAction(contact);
                           setShowDeleteConfirm(true);
                         }}
@@ -574,6 +609,14 @@ export default function ContactListSimple({
                   throw new Error('Failed to update contact');
                 }
 
+                // Track successful contact update
+                await trackEvent({
+                  page: 'ContactList',
+                  element: 'ContactUpdated',
+                  contactName: `${selectedContactForAction.firstName} ${selectedContactForAction.lastName}`,
+                  contactId: selectedContactForAction.id
+                });
+
                 // Show success toast
                 toast({
                   title: "Success",
@@ -744,6 +787,14 @@ export default function ContactListSimple({
                     if (!response.ok) {
                       throw new Error('Failed to delete contact');
                     }
+
+                    // Track successful contact deletion
+                    await trackEvent({
+                      page: 'ContactList',
+                      element: 'ContactDeleted',
+                      contactName: `${selectedContactForAction.firstName} ${selectedContactForAction.lastName}`,
+                      contactId: selectedContactForAction.id
+                    });
 
                     // Show success toast
                     toast({
