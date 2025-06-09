@@ -45,7 +45,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
       setError(null);
       try {
         const response = await fetch(
-          'https://cc729a5a.1pageplus.com/api/v2/34D8F791?page=1&limit=100&x-client=client',
+          'https://saleslife-emails-data.azurewebsites.net/api/v2/34D8F791?page=1&limit=100&x-client=client',
           {
             headers: {
               'accept': 'application/json',
@@ -83,7 +83,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
       setError(null);
       try {
         const response = await fetch(
-          `https://cc729a5a.1pageplus.com/api/v2/F13B8E5C/${selectedEmailType}?x-client=client`,
+          `https://saleslife-emails-data.azurewebsites.net/api/v2/F13B8E5C/${selectedEmailType}?x-client=client`,
           {
             headers: {
               'accept': 'application/json',
