@@ -146,7 +146,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
       const orgID = localStorage.getItem('orgId') || '';
 
       // Use the API endpoint for listing documents
-      const response = await fetch(`https://412829ae.1pageplus.com/documents/list/success/${orgID}/${successId}`, {
+      const response = await fetch(`https://saleslife-documents-api.azurewebsites.net/documents/list/success/${orgID}/${successId}`, {
         method: 'GET',
         headers: {
           'accept': 'application/json',
@@ -198,7 +198,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
     setIsDownloading(documentId);
     try {
       // Call the download API
-      const response = await fetch(`https://412829ae.1pageplus.com/documents/download/document/${documentId}`, {
+      const response = await fetch(`https://saleslife-documents-api.azurewebsites.net/documents/download/document/${documentId}`, {
         method: 'GET',
         headers: {
           'accept': 'application/json',
