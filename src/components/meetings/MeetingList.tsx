@@ -234,8 +234,9 @@ export function MeetingList({
   // Track meetings page view
   useEffect(() => {
     trackEvent({
-      page: 'Meetings',
-      element: 'PageView',
+      page: 'Meeting',
+      element: 'MeetingListViewed',
+      pageAction: 'ListViewed',
       meetingsCount: meetings.length
     });
   }, [meetings.length]);
@@ -367,8 +368,9 @@ export function MeetingList({
       if (!response.ok) {
         // Track API error
         await trackEvent({
-          page: 'Meetings',
+          page: 'Meeting',
           element: 'MeetingDetailsFetchError',
+          pageAction: 'Error',
           meetingId: meetingId,
           statusCode: response.status,
           statusText: response.statusText
@@ -479,8 +481,9 @@ export function MeetingList({
   const handleMeetingItemClick = useCallback(async (meeting: MeetingModel) => {
     // Track meeting selection
     await trackEvent({
-      page: 'Meetings',
+      page: 'Meeting',
       element: 'MeetingTapped',
+      pageAction: 'Viewed',
       meetingId: meeting.id,
       meetingName: meeting.subject,
       attendeeCount: meeting.attendees.length
@@ -627,8 +630,9 @@ export function MeetingList({
                 if (e.target.value.length > 2) {
                   setTimeout(async () => {
                     await trackEvent({
-                      page: 'Meetings',
+                      page: 'Meeting',
                       element: 'MeetingSearch',
+                      pageAction: 'Searched',
                       searchTerm: e.target.value,
                       resultsCount: filteredMeetings.length
                     });
