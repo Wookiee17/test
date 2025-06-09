@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 interface TrackEvent {
   page: string;
   element: string;
+  pageAction: string;
   isActive?: boolean;
   customerId?: string;
   userId?: string;
@@ -24,9 +25,13 @@ export const trackEvent = async (event: TrackEvent) => {
       return;
     }
 
+    // Format pageAction as 'PageAction' (e.g., 'ContactViewed', 'CompanyListViewed')
+    const formattedPageAction = `${event.page}${event.pageAction.charAt(0).toUpperCase() + event.pageAction.slice(1)}`;
+
     const payload = {
       page: event.page,
-      element: event.element
+      element: event.element, // This will be the specific action like 'ContactTapped', 'ContactAdded'
+      pageAction: formattedPageAction
     };
     console.log(payload);
 
@@ -57,6 +62,7 @@ export const trackPageView = (pageName: string) => {
   trackEvent({
     page: pageName,
     element: 'PageView',
+    pageAction: 'View'
   });
 };
 
@@ -65,5 +71,6 @@ export const trackSidebarClick = (menuItem: string) => {
   trackEvent({
     page: 'Sidebar',
     element: menuItem,
-  });
+    pageAction: menuItem + 'Click'
+      });
 };

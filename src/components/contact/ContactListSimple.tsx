@@ -181,8 +181,9 @@ export default function ContactListSimple({
 
       // Track successful contact creation
       await trackEvent({
-        page: 'ContactList',
+        page: 'Contact',
         element: 'ContactAdded',
+        pageAction: 'Contact Added',
         contactName: `${newContact.firstName} ${newContact.lastName}`
       });
 
@@ -273,8 +274,9 @@ export default function ContactListSimple({
               <button
                 onClick={async () => {
                   await trackEvent({
-                    page: 'ContactList',
-                    element: 'AddContactButton'
+                    page: 'Contact',
+                    element: 'AddContactButton',
+                    pageAction: 'Click'
                   });
                   setShowAddModal(true);
                 }}
@@ -354,8 +356,9 @@ export default function ContactListSimple({
             onClick={async () => {
               // Track the contact tap
               await trackEvent({
-                page: 'ContactList',
+                page: 'Contact',
                 element: 'ContactTapped',
+                pageAction: 'Viewed',
                 contactName: `${contact.firstName} ${contact.lastName}`,
                 contactId: contact.id
               });
@@ -389,8 +392,9 @@ export default function ContactListSimple({
                         onClick={async (e) => {
                           e.stopPropagation();
                           await trackEvent({
-                            page: 'ContactList',
-                            element: 'EditContactButton',
+                            page: 'Contact',
+                            element: 'ContactEditButton',
+                            pageAction: 'Edited',
                             contactName: `${contact.firstName} ${contact.lastName}`,
                             contactId: contact.id
                           });
@@ -405,8 +409,9 @@ export default function ContactListSimple({
                         onClick={async (e) => {
                           e.stopPropagation();
                           await trackEvent({
-                            page: 'ContactList',
-                            element: 'DeleteContactButton',
+                            page: 'Contact',
+                            element: 'ContactDeleteButton',
+                            pageAction: 'Deleted',
                             contactName: `${contact.firstName} ${contact.lastName}`,
                             contactId: contact.id
                           });
@@ -611,8 +616,9 @@ export default function ContactListSimple({
 
                 // Track successful contact update
                 await trackEvent({
-                  page: 'ContactList',
+                  page: 'Contact',
                   element: 'ContactUpdated',
+                  pageAction: 'Edited',
                   contactName: `${selectedContactForAction.firstName} ${selectedContactForAction.lastName}`,
                   contactId: selectedContactForAction.id
                 });
@@ -790,8 +796,9 @@ export default function ContactListSimple({
 
                     // Track successful contact deletion
                     await trackEvent({
-                      page: 'ContactList',
+                      page: 'Contact',
                       element: 'ContactDeleted',
+                      pageAction: 'Deleted',
                       contactName: `${selectedContactForAction.firstName} ${selectedContactForAction.lastName}`,
                       contactId: selectedContactForAction.id
                     });

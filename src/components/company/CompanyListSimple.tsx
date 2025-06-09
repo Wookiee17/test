@@ -202,8 +202,9 @@ export default function CompanyListSimple({
 
       // Track company creation
       await trackEvent({
-        page: 'CompanyList',
+        page: 'Company',
         element: 'CompanyAdded',
+        pageAction: 'Added',
         companyName: newCompany.name
       });
 
@@ -329,8 +330,9 @@ export default function CompanyListSimple({
           <button 
             onClick={async () => {
               await trackEvent({
-                page: 'CompanyList',
-                element: 'AddCompanyButton'
+                page: 'Company',
+                element: 'AddCompanyButton',
+                pageAction: 'ListViewed'
               });
               setShowAddModal(true);
             }}
@@ -343,36 +345,36 @@ export default function CompanyListSimple({
 
       {showFilters && (
         <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
-          <div className="flex justify-between items-center mb-2">
-            <div className="text-sm font-medium">Sort by:</div>
-            <button 
-              onClick={() => setShowFilters(false)}
-              className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
-            >
-              <X className="w-4 h-4 text-foreground" />
-            </button>
-          </div>
-          <div className="flex flex-col gap-2">
-            <button 
-              onClick={() => handleSortByChange('name')}
-              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'name' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
-            >
-              <span>Name</span>
-              {sortBy === 'name' && (
-                sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
-              )}
-            </button>
-            <button 
-              onClick={() => handleSortByChange('date')}
-              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'date' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
-            >
-              <span>Last Modified</span>
-              {sortBy === 'date' && (
-                sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
-              )}
-            </button>
-          </div>
+        <div className="flex justify-between items-center mb-2">
+          <div className="text-sm font-medium">Sort by:</div>
+          <button 
+            onClick={() => setShowFilters(false)}
+            className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
+          >
+            <X className="w-4 h-4 text-foreground" />
+          </button>
         </div>
+        <div className="flex flex-col gap-2">
+          <button 
+            onClick={() => handleSortByChange('name')}
+            className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'name' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+          >
+            <span>Name</span>
+            {sortBy === 'name' && (
+              sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+            )}
+          </button>
+          <button 
+            onClick={() => handleSortByChange('date')}
+            className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'date' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+          >
+            <span>Last Modified</span>
+            {sortBy === 'date' && (
+              sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      </div>
       )}
 
       <div className="px-4 mb-3">
@@ -406,8 +408,9 @@ export default function CompanyListSimple({
             onClick={async () => {
               // Track company tap
               await trackEvent({
-                page: 'CompanyList',
+                page: 'Company',
                 element: 'CompanyTapped',
+                pageAction: 'Viewed',
                 companyName: company.name,
                 companyId: company.id
               });
@@ -435,8 +438,9 @@ export default function CompanyListSimple({
                       onClick={async (e) => {
                         e.stopPropagation();
                         await trackEvent({
-                          page: 'CompanyList',
-                          element: 'EditCompanyButton',
+                          page: 'Company',
+                          element: 'CompanyEditButton',
+                          pageAction: 'Edited',
                           companyName: company.name,
                           companyId: company.id
                         });
@@ -451,8 +455,9 @@ export default function CompanyListSimple({
                       onClick={async (e) => {
                         e.stopPropagation();
                         await trackEvent({
-                          page: 'CompanyList',
-                          element: 'DeleteCompanyButton',
+                          page: 'Company',
+                          element: 'CompanyDeleteButton',
+                          pageAction: 'Deleted',
                           companyName: company.name,
                           companyId: company.id
                         });
@@ -635,8 +640,9 @@ export default function CompanyListSimple({
                 
                 // Track company update
                 await trackEvent({
-                  page: 'CompanyList',
+                  page: 'Company',
                   element: 'CompanyUpdated',
+                  pageAction: 'Edited',
                   companyName: selectedCompanyForAction.name,
                   companyId: selectedCompanyForAction.id
                 });
@@ -790,8 +796,9 @@ export default function CompanyListSimple({
 
                     // Track company deletion
                     await trackEvent({
-                      page: 'CompanyList',
+                      page: 'Company',
                       element: 'CompanyDeleted',
+                      pageAction: 'Deleted',
                       companyName: selectedCompanyForAction.name,
                       companyId: selectedCompanyForAction.id
                     });
