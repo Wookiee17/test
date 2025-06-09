@@ -440,7 +440,7 @@ export function MeetingDetail({
         return;
       }
       
-      const summaryResponse = await fetch(`https://9d038aba.1pageplus.com/api/v1/41CD5091?callID=${meetingId}`, {
+      const summaryResponse = await fetch(`https://saleslife-meetings-api.azurewebsites.net/api/v1/41CD5091?callID=${meetingId}`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',
@@ -659,7 +659,7 @@ export function MeetingDetail({
           const meetingIdForApi = meetingId;
           console.log('Using meeting ID for API call:', meetingIdForApi);
           
-          const summaryResponse = await fetch(`https://9d038aba.1pageplus.com/api/v1/41CD5091?callID=${meetingIdForApi}`, {
+          const summaryResponse = await fetch(`https://saleslife-meetings-api.azurewebsites.net/api/v1/41CD5091?callID=${meetingIdForApi}`, {
             method: 'POST',
             headers: {
               'accept': 'application/json',
@@ -882,7 +882,7 @@ export function MeetingDetail({
             console.log('Fetching meeting summary after meeting details');
             // Always use the hardcoded callID from the example for testing
             const callID = "84c5ab99-0920-4a44-8bc5-29f9ca492c83";
-            const summaryResponse = await fetch(`https://9d038aba.1pageplus.com/api/v1/41CD5091?callID=${meetingIdForApi}`, {
+            const summaryResponse = await fetch(`https://saleslife-meetings-api.azurewebsites.net/api/v1/41CD5091?callID=${meetingIdForApi}`, {
               method: 'POST',
               headers: {
                 'accept': 'application/json',

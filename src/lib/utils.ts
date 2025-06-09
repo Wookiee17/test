@@ -8,7 +8,7 @@ export const API_BASE_URL = 'https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-
 export const GoLang_API_BASE_URL = 'https://saleslife-company-data.azurewebsites.net/api/v1';
 export const Person_enrichment_GoLang_API_BASE_URL = 'https://saleslife-person-data.azurewebsites.net/api/v2';
 export const GoLang_API_BASE_URL2 = 'https://cfddb2e8.1pageplus.com';
-export const GoLang_API_BASE_URL3 = 'https://ee20d42f.1pageplus.com/api/v2';
+export const GoLang_API_BASE_URL3 = 'https://saleslife-neo4j-data.azurewebsites.net/api/v2';
 export const GoLang_API_BASE_URL4 = 'https://2932a455.1pageplus.com';
 
 export const GetMenuItems = '9777BE8E';
