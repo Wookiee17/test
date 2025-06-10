@@ -554,7 +554,6 @@ export function AskViviSimple({
 
   // Sample prompts related to company research
   const samplePrompts = [
-    `Are they our ICP?`,
     `Potential contacts (ELT) at this organization`,
     `Recent media releases and announcements`,
     `Tell me about their competitors`,
