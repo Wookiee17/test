@@ -1,5 +1,13 @@
 import { useState, useRef, useEffect } from "react";
-import { Loader2, Send, Plus, ChevronLeft, ChevronRight, MessageSquare, Trash2 } from "lucide-react";
+import {
+  Loader2,
+  Send,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  MessageSquare,
+  Trash2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
@@ -7,13 +15,13 @@ import viviLogo from "@/assets/vivi-logo.png";
 // Simple function to convert markdown to HTML
 const renderMarkdown = (text: string) => {
   if (!text) return "";
-  
+
   // Replace markdown syntax with HTML
   let html = text
     // Bold
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
     // Italic
-    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/\*(.*?)\*/g, "<em>$1</em>")
     // Headers
     .replace(/^### (.*?)$/gm, '<h3 class="text-lg font-bold mt-3 mb-1">$1</h3>')
     .replace(/^## (.*?)$/gm, '<h2 class="text-xl font-bold mt-4 mb-2">$1</h2>')
@@ -22,21 +30,33 @@ const renderMarkdown = (text: string) => {
     .replace(/^- (.*?)$/gm, '<li class="ml-4">$1</li>')
     .replace(/^\d+\. (.*?)$/gm, '<li class="ml-4 list-decimal">$1</li>')
     // Code blocks
-    .replace(/```([\s\S]*?)```/g, '<pre class="bg-teams-card-hover p-2 rounded my-2 overflow-x-auto"><code>$1</code></pre>')
+    .replace(
+      /```([\s\S]*?)```/g,
+      '<pre class="bg-teams-card-hover p-2 rounded my-2 overflow-x-auto"><code>$1</code></pre>'
+    )
     // Inline code
-    .replace(/`([^`]+)`/g, '<code class="bg-teams-card-hover px-1 rounded">$1</code>')
+    .replace(
+      /`([^`]+)`/g,
+      '<code class="bg-teams-card-hover px-1 rounded">$1</code>'
+    )
     // Links
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-teams-primary underline">$1</a>')
+    .replace(
+      /\[([^\]]+)\]\(([^)]+)\)/g,
+      '<a href="$2" class="text-teams-primary underline">$1</a>'
+    )
     // Line breaks
-    .replace(/\n/g, '<br />');
-  
+    .replace(/\n/g, "<br />");
+
   // Wrap lists in ul tags
-  if (html.includes('<li')) {
-    html = html.replace(/(<li[^>]*>.*?<\/li>)/gs, '<ul class="list-disc ml-4 my-2">$1</ul>');
+  if (html.includes("<li")) {
+    html = html.replace(
+      /(<li[^>]*>.*?<\/li>)/gs,
+      '<ul class="list-disc ml-4 my-2">$1</ul>'
+    );
     // Remove nested uls
-    html = html.replace(/<\/ul><ul[^>]*>/g, '');
+    html = html.replace(/<\/ul><ul[^>]*>/g, "");
   }
-  
+
   return html;
 };
 
@@ -77,50 +97,65 @@ interface AskViviSimpleProps {
   companyId?: string;
 }
 
-export function AskViviSimple({ companyName, companyDomain, companyId }: AskViviSimpleProps) {
+export function AskViviSimple({
+  companyName,
+  companyDomain,
+  companyId,
+}: AskViviSimpleProps) {
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [conversations, setConversations] = useState<Conversation[]>([
     {
       id: "default",
-      title: `Chat about ${companyName || "Company"} - ${new Date().toLocaleDateString()}`,
+      title: `Chat about ${
+        companyName || "Company"
+      } - ${new Date().toLocaleDateString()}`,
       messages: [],
-      timestamp: new Date()
-    }
+      timestamp: new Date(),
+    },
   ]);
-  const [activeConversationId, setActiveConversationId] = useState<string>("default");
+  const [activeConversationId, setActiveConversationId] =
+    useState<string>("default");
   const [sessionId, setSessionId] = useState<string>("");
-  
+
   // Fetch sessions and create a new session when component mounts or when company changes
   useEffect(() => {
     const fetchSessions = async (authToken: string) => {
       try {
-        const user_id = localStorage.getItem('userId');
+        const user_id = localStorage.getItem("userId");
         const response = await fetch(
-          `https://saleslife-company-data.azurewebsites.net/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${companyId || companyDomain || 'unknown'}`,
+          `https://saleslife-company-data.azurewebsites.net/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${
+            companyId || companyDomain || "unknown"
+          }`,
           {
-            method: 'GET',
+            method: "GET",
             headers: {
-              'accept': 'application/json',
-              'authToken': authToken
-            }
+              accept: "application/json",
+              authToken: authToken,
+            },
           }
         );
 
         if (response.ok) {
           const data: ChatSessionsResponse = await response.json();
-          console.log('Fetched sessions:', data);
-          
+          console.log("Fetched sessions:", data);
+
           // Transform API response to conversations format
           if (data.data && Array.isArray(data.data)) {
-            const sessionConversations = data.data.map((session: ChatSession) => ({
-              id: session.id || Date.now().toString(),
-              title: session.id || `Chat - ${new Date(session.created_date || Date.now()).toLocaleString()}`,
-              messages: [],
-              timestamp: new Date(session.created_date || Date.now())
-            }));
-            
+            const sessionConversations = data.data.map(
+              (session: ChatSession) => ({
+                id: session.id || Date.now().toString(),
+                title:
+                  session.id ||
+                  `Chat - ${new Date(
+                    session.created_date || Date.now()
+                  ).toLocaleString()}`,
+                messages: [],
+                timestamp: new Date(session.created_date || Date.now()),
+              })
+            );
+
             // setConversations(prev => {
             //   // Merge existing conversations with fetched sessions, avoiding duplicates
             //   const existingIds = new Set(prev.map(c => c.id));
@@ -130,74 +165,85 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
           }
         }
       } catch (error) {
-        console.error('Error fetching sessions:', error);
+        console.error("Error fetching sessions:", error);
       }
     };
 
     const createChatSession = async () => {
       try {
-        const authToken = localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
-        
+        const authToken =
+          localStorage.getItem("authToken") ||
+          "bef101cd-4eeb-4418-ae6f-660a51f6407d";
+
         // First, fetch existing sessions
         await fetchSessions(authToken);
-        const user_id = localStorage.getItem('userId');
+        const user_id = localStorage.getItem("userId");
         // Then create a new session if needed
         const response = await fetch(
-          `https://saleslife-company-data.azurewebsites.net/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${companyId || companyDomain || 'unknown'}`,
+          `https://saleslife-company-data.azurewebsites.net/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${
+            companyId || companyDomain || "unknown"
+          }`,
           {
-            method: 'POST',
+            method: "POST",
             headers: {
-              'accept': 'application/json',
-              'authToken': authToken,
-              'Content-Type': 'application/json'
-            }
+              accept: "application/json",
+              authToken: authToken,
+              "Content-Type": "application/json",
+            },
           }
         );
 
         if (!response.ok) {
-          throw new Error('Failed to create chat session');
+          throw new Error("Failed to create chat session");
         }
 
         const sessionData = await response.json();
         const newSessionId = sessionData.data;
         setSessionId(newSessionId);
-        console.log('New chat session created:', newSessionId);
-        
+        console.log("New chat session created:", newSessionId);
+
         // Add the new session to conversations if it doesn't exist
-        setConversations(prev => {
-          if (!prev.some(c => c.id === newSessionId)) {
-            return [{
-              id: newSessionId,
-              title: `New chat - ${new Date().toLocaleTimeString()}`,
-              messages: [],
-              timestamp: new Date()
-            }, ...prev];
+        setConversations((prev) => {
+          if (!prev.some((c) => c.id === newSessionId)) {
+            return [
+              {
+                id: newSessionId,
+                title: `New chat - ${new Date().toLocaleTimeString()}`,
+                messages: [],
+                timestamp: new Date(),
+              },
+              ...prev,
+            ];
           }
           return prev;
         });
-        
       } catch (error) {
-        console.error('Error in chat session setup:', error);
+        console.error("Error in chat session setup:", error);
         // Fallback to a generated session ID if API call fails
-        const fallbackId = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-          const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
-          return v.toString(16);
-        }).toUpperCase();
+        const fallbackId = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
+          .replace(/[xy]/g, function (c) {
+            const r = (Math.random() * 16) | 0,
+              v = c === "x" ? r : (r & 0x3) | 0x8;
+            return v.toString(16);
+          })
+          .toUpperCase();
         setSessionId(fallbackId);
       }
     };
-    
+
     createChatSession();
   }, [companyId, companyDomain]);
-  
+
   // Get active conversation messages
-  const activeConversation = conversations.find(c => c.id === activeConversationId) || conversations[0];
+  const activeConversation =
+    conversations.find((c) => c.id === activeConversationId) ||
+    conversations[0];
   const messages = activeConversation.messages;
-  
+
   // Track component mount
   useEffect(() => {
-    trackEvent('ask_vivi_simple_opened', {
-      timestamp: new Date().toISOString()
+    trackEvent("ask_vivi_simple_opened", {
+      timestamp: new Date().toISOString(),
     });
   }, []);
 
@@ -206,7 +252,8 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      chatContainerRef.current.scrollTop =
+        chatContainerRef.current.scrollHeight;
     }
   };
 
@@ -224,12 +271,18 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
 
   const formatTimestamp = (date: Date) => {
     const now = new Date();
-    const diffInDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+    const diffInDays = Math.floor(
+      (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24)
+    );
 
     if (diffInDays === 0) {
-      return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+      return date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      });
     } else if (diffInDays === 1) {
-      return 'Yesterday';
+      return "Yesterday";
     } else {
       return `${diffInDays} days ago`;
     }
@@ -248,19 +301,21 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
     };
 
     // Update conversation with new message
-    setConversations(prev => {
-      return prev.map(conv => {
+    setConversations((prev) => {
+      return prev.map((conv) => {
         if (conv.id === activeConversationId) {
           // If this is the first message, update the title
-          const updatedTitle = conv.messages.length === 0 
-            ? question.trim().substring(0, 30) + (question.trim().length > 30 ? '...' : '')
-            : conv.title;
-          
+          const updatedTitle =
+            conv.messages.length === 0
+              ? question.trim().substring(0, 30) +
+                (question.trim().length > 30 ? "..." : "")
+              : conv.title;
+
           return {
             ...conv,
             title: updatedTitle,
             messages: [...conv.messages, userMessage],
-            timestamp: new Date()
+            timestamp: new Date(),
           };
         }
         return conv;
@@ -275,58 +330,61 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
       question_length: question.trim().length,
       question_text: question.trim(),
       domain: companyDomain || "unknown",
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     // Scroll to bottom after adding user message
     scrollToBottom();
 
     // Get auth token from localStorage or use default
-    const authToken = localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
-    
+    const authToken =
+      localStorage.getItem("authToken") ||
+      "bef101cd-4eeb-4418-ae6f-660a51f6407d";
+
     try {
       // Use the existing session ID or generate a fallback if not available
       const currentSessionId = sessionId || Date.now().toString();
-      
+
       // Make the main API call with the session ID
-      const apiUrl = 'https://saleslife-company-data.azurewebsites.net/api/v1/3DCF6AFA?x-client=saleslife';
-      
+      const apiUrl =
+        "https://saleslife-company-data.azurewebsites.net/api/v1/3DCF6AFA?x-client=saleslife";
+
       // Prepare the request body with the session ID
       const requestBody = {
         domain: companyDomain || "unknown.com",
         query: question.trim(),
-        session_id: currentSessionId
+        session_id: currentSessionId,
       };
-      
-      console.log('Making API request with:', {
+
+      console.log("Making API request with:", {
         url: apiUrl,
         body: requestBody,
-        headers: { authToken }
+        headers: { authToken },
       });
-      
+
       // Call API
       const response = await fetch(apiUrl, {
         method: "POST",
         headers: {
-          'accept': 'application/json',
-          'authToken': authToken,
-          'Content-Type': 'application/json'
+          accept: "application/json",
+          authToken: authToken,
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify(requestBody)
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('API error response:', errorText);
+        console.error("API error response:", errorText);
         throw new Error(`Failed to get response: ${response.status}`);
       }
 
       const data = await response.json();
-      console.log('API response:', data);
-      
+      console.log("API response:", data);
+
       // Extract the message from the response structure
       let responseText = "I'm sorry, I couldn't find an answer to that.";
-      
+
       if (data.success && data.data && data.data.message) {
         responseText = data.data.message;
       } else if (data.answer) {
@@ -334,7 +392,7 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
       } else if (data.response) {
         responseText = data.response;
       }
-      
+
       const aiMessage: Message = {
         id: Date.now().toString(),
         text: responseText,
@@ -343,13 +401,13 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
       };
 
       // Update conversation with AI response
-      setConversations(prev => {
-        return prev.map(conv => {
+      setConversations((prev) => {
+        return prev.map((conv) => {
           if (conv.id === activeConversationId) {
             return {
               ...conv,
               messages: [...conv.messages, aiMessage],
-              timestamp: new Date()
+              timestamp: new Date(),
             };
           }
           return conv;
@@ -361,7 +419,7 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
         response_length: aiMessage.text.length,
         has_answer: !!aiMessage.text,
         domain: companyDomain || "unknown",
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       });
     } catch (error) {
       console.error("Error fetching answer:", error);
@@ -375,13 +433,13 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
       };
 
       // Update conversation with error message
-      setConversations(prev => {
-        return prev.map(conv => {
+      setConversations((prev) => {
+        return prev.map((conv) => {
           if (conv.id === activeConversationId) {
             return {
               ...conv,
               messages: [...conv.messages, errorMessage],
-              timestamp: new Date()
+              timestamp: new Date(),
             };
           }
           return conv;
@@ -393,7 +451,7 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
         error_type: "fetch_error",
         error_message: error instanceof Error ? error.message : "Unknown error",
         domain: companyDomain || "unknown",
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       });
     } finally {
       setIsLoading(false);
@@ -407,37 +465,42 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
 
   const startNewChatSession = async () => {
     try {
-      const userId = localStorage.getItem('userId') || '';
-      const authToken = localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d';
-      
+      const userId = localStorage.getItem("userId") || "";
+      const authToken =
+        localStorage.getItem("authToken") ||
+        "bef101cd-4eeb-4418-ae6f-660a51f6407d";
+
       if (!companyDomain && !companyId) {
-        console.error('Company domain or ID is required');
+        console.error("Company domain or ID is required");
         return null;
       }
-      
+
       const response = await fetch(
-        `https://saleslife-company-data.azurewebsites.net/api/v1/A7B9C3D5?x-client=saleslife&user_id=${userId || 'unknown'}&company_id=${companyId || companyDomain || 'unknown'}`, 
+        `https://saleslife-company-data.azurewebsites.net/api/v1/A7B9C3D5?x-client=saleslife&user_id=${
+          userId || "unknown"
+        }&company_id=${companyId || companyDomain || "unknown"}`,
         {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'accept': 'application/json',
-            'authToken': authToken,
-            'Content-Type': 'application/json'
-          }
+            accept: "application/json",
+            authToken: authToken,
+            "Content-Type": "application/json",
+          },
         }
       );
-      
+
       if (!response.ok) {
         throw new Error(`Failed to start chat session: ${response.status}`);
       }
-      
+
       const data = await response.json();
-      const newSessionId = data.data || data.session_id || Date.now().toString();
+      const newSessionId =
+        data.data || data.session_id || Date.now().toString();
       setSessionId(newSessionId);
-      console.log('New chat session started:', newSessionId);
+      console.log("New chat session started:", newSessionId);
       return newSessionId;
     } catch (error) {
-      console.error('Error starting new chat session:', error);
+      console.error("Error starting new chat session:", error);
       const fallbackId = Date.now().toString();
       setSessionId(fallbackId);
       return fallbackId;
@@ -446,15 +509,15 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
 
   const handleNewChat = async () => {
     const newSessionId = await startNewChatSession();
-    
+
     const newConversation: Conversation = {
       id: newSessionId || Date.now().toString(),
       title: `New chat - ${new Date().toLocaleTimeString()}`,
       messages: [],
-      timestamp: new Date()
+      timestamp: new Date(),
     };
 
-    setConversations(prev => [newConversation, ...prev]);
+    setConversations((prev) => [newConversation, ...prev]);
     setActiveConversationId(newConversation.id);
   };
 
@@ -464,44 +527,47 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
 
   const handleDeleteConversation = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    
-    setConversations(prev => {
-      const filtered = prev.filter(conv => conv.id !== id);
-      
+
+    setConversations((prev) => {
+      const filtered = prev.filter((conv) => conv.id !== id);
+
       // If we're deleting the active conversation, select another one
       if (id === activeConversationId && filtered.length > 0) {
         setActiveConversationId(filtered[0].id);
       }
-      
+
       // If this was the last conversation, create a new empty one
       if (filtered.length === 0) {
         const newConversation: Conversation = {
           id: Date.now().toString(),
           title: `New chat - ${new Date().toLocaleTimeString()}`,
           messages: [],
-          timestamp: new Date()
+          timestamp: new Date(),
         };
         setActiveConversationId(newConversation.id);
         return [newConversation];
       }
-      
+
       return filtered;
     });
   };
 
   // Sample prompts related to company research
   const samplePrompts = [
-    `Tell me about ${companyName || "this company"}'s competitors`,
-    `What are ${companyName || "this company"}'s main products?`,
-    `What is ${companyName || "this company"}'s revenue model?`,
-    `Recent news about ${companyName || "this company"}`,
-    `${companyName || "This company"}'s market position`
+    `Give me a list of potential contacts (ELT) at the organization we should be targeting?`,
+    `Tell me about their recent media releases and recent announcements for specific things`,
+    `Give me the summary of annual/quarterly reports to understand their challenges/priorities`,
+    `Tell me about their competitors`,
+    `Have we done previous work in the industry?`,
   ];
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden">
       {/* Main content area */}
-      <div className="flex flex-1 overflow-hidden relative" style={{ height: 'calc(100vh - 320px)' }}>
+      <div
+        className="flex flex-1 overflow-hidden relative"
+        style={{ height: "calc(100vh - 320px)" }}
+      >
         {/* Left sidebar - Fixed */}
         {/* <div 
           className={`h-full bg-teams-sidebar border-r border-teams-divider transition-all duration-300 flex-shrink-0 ${isSidebarOpen ? 'w-64' : 'w-12'}`}
@@ -565,22 +631,27 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
             </div>
           </div>
         </div> */}
-        
+
         {/* Middle section - Scrollable chat area */}
         <div className="flex-1 flex flex-col bg-teams overflow-hidden">
-          <div 
+          <div
             className="overflow-y-auto px-8 py-4 h-full pb-4"
             ref={chatContainerRef}
             style={{
-              scrollBehavior: 'smooth',
-              WebkitOverflowScrolling: 'touch'
+              scrollBehavior: "smooth",
+              WebkitOverflowScrolling: "touch",
             }}
           >
             <div className="max-w-3xl mx-auto p-4">
               {messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-teams-foreground-muted py-16">
-                  <h2 className="text-2xl font-semibold mb-4 text-teams-foreground">Ask Vivi about {companyName || "this company"}</h2>
-                  <p className="text-lg mb-6">Ask me anything about company details, market information, or competitive analysis.</p>
+                  <h2 className="text-2xl font-semibold mb-4 text-teams-foreground">
+                    Ask Vivi about {companyName || "this company"}
+                  </h2>
+                  <p className="text-lg mb-6">
+                    Ask me anything about company details, market information,
+                    or competitive analysis.
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -594,25 +665,45 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
                     >
                       <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider">
                         <div className="flex items-start">
-                          <div className={cn(
-                            "w-10 h-10 flex items-center justify-center flex-shrink-0",
-                            message.isUser ? "bg-teams-primary" : "bg-teams-card"
-                          )}>
-                            {message.isUser ? <span className="text-white font-medium"></span> : <img src={viviLogo} alt="Vivi" className="w-8 h-8 object-contain" />}
+                          <div
+                            className={cn(
+                              "w-10 h-10 flex items-center justify-center flex-shrink-0",
+                              message.isUser
+                                ? "bg-teams-primary"
+                                : "bg-teams-card"
+                            )}
+                          >
+                            {message.isUser ? (
+                              <span className="text-white font-medium"></span>
+                            ) : (
+                              <img
+                                src={viviLogo}
+                                alt="Vivi"
+                                className="w-8 h-8 object-contain"
+                              />
+                            )}
                           </div>
-                          <div className={cn(
-                            "p-4 flex-1 max-w-[80%]",
-                            message.isUser ? "bg-teams-primary text-white" : "bg-teams-card text-teams-foreground"
-                          )}>
+                          <div
+                            className={cn(
+                              "p-4 flex-1 max-w-[80%]",
+                              message.isUser
+                                ? "bg-teams-primary text-white"
+                                : "bg-teams-card text-teams-foreground"
+                            )}
+                          >
                             {message.isUser ? (
                               <p className="text-sm mb-1">{message.text}</p>
                             ) : (
-                              <div 
-                                className="text-sm mb-1 markdown-content" 
-                                dangerouslySetInnerHTML={{ __html: renderMarkdown(message.text) }} 
+                              <div
+                                className="text-sm mb-1 markdown-content"
+                                dangerouslySetInnerHTML={{
+                                  __html: renderMarkdown(message.text),
+                                }}
                               />
                             )}
-                            <p className="text-xs opacity-70">{formatTimestamp(message.timestamp)}</p>
+                            <p className="text-xs opacity-70">
+                              {formatTimestamp(message.timestamp)}
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -623,7 +714,11 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
                       <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider">
                         <div className="flex items-start">
                           <div className="w-10 h-10 bg-teams-card flex items-center justify-center flex-shrink-0">
-                            <img src={viviLogo} alt="Vivi" className="w-8 h-8 object-contain" />
+                            <img
+                              src={viviLogo}
+                              alt="Vivi"
+                              className="w-8 h-8 object-contain"
+                            />
                           </div>
                           <div className="flex-1 p-4 bg-teams-card max-w-[80%]">
                             <Loader2 className="w-6 h-6 animate-spin text-teams-foreground" />
@@ -638,62 +733,68 @@ export function AskViviSimple({ companyName, companyDomain, companyId }: AskVivi
           </div>
         </div>
       </div>
-      
+
       {/* Bottom section - Fixed */}
-      <div className="bg-teams border-t border-teams-divider shadow-lg px-4 py-3"
-       style={{ position: 'sticky', bottom: 0, left: 0, right: 0, zIndex: 10 }}>
+      <div
+        className="bg-teams border-t border-teams-divider shadow-lg px-4 py-3"
+        style={{ position: "sticky", bottom: 0, left: 0, right: 0, zIndex: 10 }}
+      >
         <div className="max-w-7xl mx-auto">
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-7xl mx-auto">
             {/* Sample prompts */}
             <div className="mb-4">
-              <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">Try asking:</h3>
+              <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
+                Try asking:
+              </h3>
               <div className="flex flex-wrap gap-2">
                 {samplePrompts.map((prompt, index) => (
                   <button
                     key={index}
                     onClick={() => handleSamplePromptClick(prompt)}
-                    className="bg-teams-card text-sm px-3 py-1.5 rounded-full hover:bg-teams-card-hover transition-colors text-teams-foreground"
+                    className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
+                               hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
                   >
                     {prompt}
                   </button>
                 ))}
               </div>
             </div>
-
-            {/* Input form */}
-            <form onSubmit={handleSubmit} className="relative">
-              <textarea
-                ref={textareaRef}
-                value={question}
-                onChange={(e) => {
-                  setQuestion(e.target.value);
-                  adjustTextareaHeight();
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    if (question.trim() && !isLoading) {
-                      handleSubmit(e);
+            <div className="max-w-3xl mx-auto">
+              {/* Input form */}
+              <form onSubmit={handleSubmit} className="relative">
+                <textarea
+                  ref={textareaRef}
+                  value={question}
+                  onChange={(e) => {
+                    setQuestion(e.target.value);
+                    adjustTextareaHeight();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      if (question.trim() && !isLoading) {
+                        handleSubmit(e);
+                      }
                     }
-                  }
-                }}
-                placeholder="Ask me anything about this company..."
-                className="w-full rounded-lg pl-4 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground"
-                rows={1}
-                style={{ minHeight: '44px', maxHeight: '120px' }}
-              />
-              <button
-                type="submit"
-                disabled={isLoading || !question.trim()}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <Send className="w-5 h-5" />
-                )}
-              </button>
-            </form>
+                  }}
+                  placeholder="Ask me anything about this company..."
+                  className="w-full rounded-lg pl-4 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground"
+                  rows={1}
+                  style={{ minHeight: "44px", maxHeight: "120px" }}
+                />
+                <button
+                  type="submit"
+                  disabled={isLoading || !question.trim()}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLoading ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Send className="w-5 h-5" />
+                  )}
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </div>
