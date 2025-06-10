@@ -554,11 +554,12 @@ export function AskViviSimple({
 
   // Sample prompts related to company research
   const samplePrompts = [
-    `Give me a list of potential contacts (ELT) at the organization we should be targeting?`,
-    `Tell me about their recent media releases and recent announcements for specific things`,
-    `Give me the summary of annual/quarterly reports to understand their challenges/priorities`,
+    `Are they our ICP?`,
+    `Potential contacts (ELT) at this organization`,
+    `Recent media releases and announcements`,
     `Tell me about their competitors`,
-    `Have we done previous work in the industry?`,
+    `Done previous work in industry of this company?`,
+    `Summary of annual/quarterly reports (Public Orgs)`
   ];
 
   return (
