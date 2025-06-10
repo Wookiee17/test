@@ -461,10 +461,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const company = companies.find(c => c.id === id);
         if (company) {
           setSelectedCompany(company.name);
-          setSelectedCompanyDomain(company.domain);
+          setSelectedCompanyDomain(company.website?.split("www.")[1].split("/")[0]);
+          console.log("company domain", company.website?.split("www.")[1].split("/")[0]);
           setSelectedCompanyId(company.id);
           setSelectedSecondaryItem(company.website);
           fetchCompanyData(company.website);
+          console.log("company website", company.website);
         }
       } else if (contactId || isNewContactRoute) {
         // Set the menu to contacts
@@ -1430,9 +1432,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setCompanyApiResponseF(null);
 
         setSelectedCompany(company.name);
-        setSelectedCompanyDomain(company.domain);
+        setSelectedCompanyDomain(company.website?.split("www.")[1].split("/")[0]);
+        console.log("company domain", company.website?.split("www.")[1].split("/")[0]);
         setSelectedCompanyId(company.id);
         await fetchCompanyData(company.website);
+        console.log("company website", company.website);
       }
       setShowAddCompanyForm(false);
     } else if (selectedMenu === "contacts") {
