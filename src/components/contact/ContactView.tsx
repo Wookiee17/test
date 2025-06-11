@@ -129,6 +129,9 @@ export default function ContactView({
 
   // Load cards from localStorage
   useEffect(() => {
+    // Debug the incoming contact data
+    console.log("ContactView received contactData:", contactData);
+    
     try {
       const storedCards = localStorage.getItem('askViviCards');
       if (storedCards) {
@@ -144,7 +147,7 @@ export default function ContactView({
     } catch (error) {
       console.error('Error loading cards from localStorage:', error);
     }
-  }, []);
+  }, [contactData]);
 
   useEffect(() => {
     // Log all relevant state changes
@@ -321,8 +324,10 @@ export default function ContactView({
   };
 
   // Show error state when data failed to load or LinkedIn data is missing
-  if (contactData === null || !contactData?.data || 
-      (contactData?.data && (!contactData.data.linkedin_url || contactData.data.linkedin_url.trim() === ''))) {
+  // Check if contactData is null, undefined, or doesn't have the expected structure
+  // Only show error state if we're sure data failed to load (contactData is null)
+  // If contactData is undefined, it means it's still loading
+  if (contactData === null) {
     return (
       <div
         className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
@@ -453,7 +458,7 @@ export default function ContactView({
   // Define loading message based on what's being loaded
   const getLoadingMessage = () => {
     // Check if contact data is still loading
-    if (contactData === undefined) return "Loading contact data...";
+    if (contactData === undefined || contactData === null) return "Loading contact data...";
 
     // If contact data is loaded, check which additional data is loading
     const loadingItems = [];
@@ -497,14 +502,14 @@ export default function ContactView({
         isContactListCollapsed={isContactListCollapsed}
         showRolePlayIcon={hasRolePlayCard}
       />
-      {loading && selectedItemName && contactData?.data !== undefined && (
+      {loading && selectedItemName && (
         <div className="bg-teams-hover text-teams-foreground py-2 px-4 text-sm flex items-center justify-center border-b border-teams-divider">
           <SyncLoader color="#4F46E5" size={10} margin={2} />
-          {getLoadingMessage()}
+          <span className="ml-2">{getLoadingMessage()}</span>
         </div>
       )}
       <div className="flex-1 overflow-y-auto p-4">
-        {!contactData?.data ? (
+        {!contactData || !contactData.data ? (
           <div className="h-full flex items-center justify-center">
             <div className="flex flex-col items-center gap-4">
               <SyncLoader color="#4F46E5" size={10} margin={2} />
