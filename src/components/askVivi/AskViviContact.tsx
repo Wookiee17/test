@@ -775,7 +775,7 @@ export function AskViviContact({
                       }
                     }
                   }}
-                  placeholder="Ask me anything about this company..."
+                  placeholder="Ask me anything about this contact..."
                   className="w-full rounded-lg pl-4 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground"
                   rows={1}
                   style={{ minHeight: "44px", maxHeight: "120px" }}
