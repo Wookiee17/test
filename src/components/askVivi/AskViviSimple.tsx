@@ -43,7 +43,7 @@ const renderMessageContent = (
 
       const linkClass = isNavigating
         ? "mentioned-person-trigger font-semibold text-teams-accent cursor-wait"
-        : "mentioned-person-trigger font-semibold text-teams-accent hover:underline";
+        : "mentioned-person-trigger font-semibold text-teams-accent hover:underline cursor-pointer";
 
       processedText = processedText.replace(
         regex,

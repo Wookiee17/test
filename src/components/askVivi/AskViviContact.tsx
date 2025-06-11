@@ -554,9 +554,11 @@ export function AskViviContact({
 
   // Sample prompts related to company research
   const samplePrompts = [
-    `Tell me about this contact`,
-    `Tell me about this contact's company`,
-    `Tell me about this contact's location`
+    `Out-of-box Outreach 1`,
+    `Out-of-box Outreach 2`,
+    `Ghosting Outreach`,
+    `List the latest 3 LinkedIn posts of this person`,
+    `List the top 3 highest commented posts of this person`
   ];
 
   return (
