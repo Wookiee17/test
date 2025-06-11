@@ -1420,25 +1420,59 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
     } else if (selectedMenu === "companies") {
       const company = companies.find((c) => c.id === itemName);
-      if (company && company.website) {
-        // Update URL to reflect the selected company using the new route structure
-        navigate(`/a/${company.id}`);
-
-        setCompanyApiResponse(null);
-        setCompanyApiResponseB(null);
-        setCompanyApiResponseC(null);
-        setCompanyApiResponseD(null);
-        setCompanyApiResponseE(null);
-        setCompanyApiResponseF(null);
-
-        setSelectedCompany(company.name);
-        setSelectedCompanyDomain(company.website?.split("www.")[1].split("/")[0]);
-        console.log("company domain", company.website?.split("www.")[1].split("/")[0]);
-        setSelectedCompanyId(company.id);
-        await fetchCompanyData(company.website);
-        console.log("company website", company.website);
+      console.log("company", company);
+      
+      // Check if company exists and has valid properties
+      if (company) {
+        // Ensure company has an id before proceeding
+        const companyId = company.id;
+        console.log("company id", companyId);
+        
+        if (companyId) {
+          // Update URL to reflect the selected company using the new route structure
+          navigate(`/a/${companyId}`);
+          
+          // Reset previous company data
+          setCompanyApiResponse(null);
+          setCompanyApiResponseB(null);
+          setCompanyApiResponseC(null);
+          setCompanyApiResponseD(null);
+          setCompanyApiResponseE(null);
+          setCompanyApiResponseF(null);
+          
+          // Set company information
+          setSelectedCompany(company.name || "Unknown Company");
+          console.log("company name", company.name);
+          
+          // Handle website domain extraction safely
+          const website = company.website || company.domain || "";
+          let domain = website;
+          
+          if (website) {
+            try {
+              // Try to extract domain safely
+              if (website.includes("www.")) {
+                domain = website.split("www.")[1].split("/")[0];
+              } else if (website.includes("://")) {
+                domain = website.split("://")[1].split("/")[0];
+              }
+            } catch (error) {
+              console.error("Error parsing domain:", error);
+              domain = website;
+            }
+          }
+          
+          setSelectedCompanyDomain(domain);
+          console.log("company domain", domain);
+          setSelectedCompanyId(companyId);
+          
+          // Fetch company data if website is available
+          if (website) {
+            await fetchCompanyData(website);
+            console.log("company website", website);
+          }
+        }
       }
-      setShowAddCompanyForm(false);
     } else if (selectedMenu === "contacts") {
       setContactApiResponse(null);
       setPersonalityInsightsApiResponse(null);
