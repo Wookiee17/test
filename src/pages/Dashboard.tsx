@@ -485,11 +485,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactId(id);
         setSelectedSecondaryItem(id);
         
-        // If we have a search parameter, set it in the search bar
+        // If we have a search parameter, set it in the search bar and trigger search
         if (searchParam) {
+          console.log(`Dashboard - Setting search parameter for contacts: ${searchParam}`);
           setContactsSearchValue(searchParam);
-          // Only set searching state, but don't fetch yet
           setContactsIsSearching(true);
+          // Trigger the search immediately
+          handleContactSearchChange(searchParam);
         }
         
         if (contact) {
