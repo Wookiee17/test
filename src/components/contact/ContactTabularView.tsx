@@ -84,7 +84,7 @@ interface Card {
 
 // Define tab categories
 type TabCategory = 
-  | "contact research"
+  | "prospect intelligence"
   | "ask-vivi";
 
 interface ContactTabularViewProps {
@@ -117,7 +117,7 @@ export default function ContactTabularView({
   // State for cards from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabCategory>("contact research");
+  const [activeTab, setActiveTab] = useState<TabCategory>("prospect intelligence");
 
   // Load cards from localStorage
   useEffect(() => {
@@ -355,7 +355,7 @@ export default function ContactTabularView({
   // Get cards based on active tab
   const getActiveTabCards = () => {
     switch (activeTab) {
-      case "contact research":
+      case "prospect intelligence":
         return getAllCards();
       case "ask-vivi":
         return [];
@@ -435,7 +435,7 @@ export default function ContactTabularView({
       {/* Tabs with styling similar to CompanyTabularView */}
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
         {[
-          "contact research",
+          "prospect intelligence",
           "ask-vivi",
         ]
           .filter(Boolean)
