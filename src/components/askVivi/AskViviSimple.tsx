@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Loader2,
   Send,
@@ -7,12 +7,54 @@ import {
   ChevronRight,
   MessageSquare,
   Trash2,
+  X,
+  Mail,
+  Linkedin,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
+import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
+import { ContactApiResponse } from "@/types";
+import { useNavigate } from 'react-router-dom';
 
 // Simple function to convert markdown to HTML
+const renderMessageContent = (
+  text: string,
+  messageId: string, // Added messageId
+  navigatingToContactId: string | null,
+  mentioned_people?: MentionedPerson[]
+) => {
+  if (!text) return "";
+
+  let processedText = text;
+
+  if (mentioned_people && mentioned_people.length > 0) {
+    mentioned_people.forEach((person, index) => { // Added index parameter
+      // Use a regex to avoid replacing parts of words and handle special characters.
+      const escapedName = person.name.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
+      const regex = new RegExp(`\\b(${escapedName})\\b`, "g");
+      
+      const isNavigating = navigatingToContactId === person.name;
+      
+      const spinner = isNavigating 
+        ? ` <span class="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full ml-2" role="status"></span>` 
+        : '';
+
+      const linkClass = isNavigating
+        ? "mentioned-person-trigger font-semibold text-teams-accent cursor-wait"
+        : "mentioned-person-trigger font-semibold text-teams-accent hover:underline";
+
+      processedText = processedText.replace(
+        regex,
+        `<u class="${linkClass}" title="${person.title}" data-message-id="${messageId}" data-person-index="${index}">${person.name}${spinner}</u>`
+      );
+    });
+  }
+
+  return renderMarkdown(processedText);
+};
+
 const renderMarkdown = (text: string) => {
   if (!text) return "";
 
@@ -60,11 +102,22 @@ const renderMarkdown = (text: string) => {
   return html;
 };
 
+interface MentionedPerson {
+  id: string;
+  name: string;
+  email: string;
+  linked_in: string;
+  title: string;
+  profile_pic: string;
+  is_contact: boolean;
+}
+
 interface Message {
   id: string;
   text: string;
   isUser: boolean;
   timestamp: Date;
+  mentioned_people?: MentionedPerson[];
 }
 
 interface Conversation {
@@ -118,6 +171,60 @@ export function AskViviSimple({
   const [activeConversationId, setActiveConversationId] =
     useState<string>("default");
   const [sessionId, setSessionId] = useState<string>("");
+  const [navigatingToContactId, setNavigatingToContactId] = useState<string | null>(null);
+
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  const handleMentionNavigation = useCallback(async (person: MentionedPerson) => {
+    setNavigatingToContactId(person.name); // Use name as a temporary unique ID
+    try {
+      const [firstName, ...lastNameParts] = person.name.split(' ');
+      const lastName = lastNameParts.join(' ');
+
+      const response = await fetch(`${API_BASE_URL}/8D1FD405`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': localStorage.getItem('authToken') || ''
+        },
+        body: JSON.stringify({
+          FirstName: firstName,
+          LastName: lastName,
+          Email: person.email,
+          Linkedin: person.linked_in || '',
+          Designation: person.title || ''
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create or identify contact');
+      }
+
+      const data = await response.json();
+      const contactId = data.contactId;
+      const contactName = data.name;
+
+      if (contactId) {
+        const selectContactEvent = new CustomEvent('selectContact', {
+          detail: {
+            id: contactId,
+            name: contactName,
+            email: person.email,
+            linkedin: person.linked_in
+          }
+        });
+        document.dispatchEvent(selectContactEvent);
+        navigate(`/c/${contactId}?search=${encodeURIComponent(selectContactEvent.detail.email)}`);
+      }
+
+    } catch (error) {
+      console.error('Error handling mention navigation:', error);
+      // Optionally, show a toast notification for the error
+    } finally {
+      setNavigatingToContactId(null);
+    }
+  }, [navigate]);
 
   // Fetch sessions and create a new session when component mounts or when company changes
   useEffect(() => {
@@ -180,9 +287,7 @@ export function AskViviSimple({
         const user_id = localStorage.getItem("userId");
         // Then create a new session if needed
         const response = await fetch(
-          `https://saleslife-company-data.azurewebsites.net/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${
-            companyId || companyDomain || "unknown"
-          }`,
+          `https://saleslife-company-data.azurewebsites.net/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${companyId}`,
           {
             method: "POST",
             headers: {
@@ -248,12 +353,10 @@ export function AskViviSimple({
   }, []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const chatContainerRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop =
-        chatContainerRef.current.scrollHeight;
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
   };
 
@@ -268,6 +371,40 @@ export function AskViviSimple({
       textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
     }
   };
+
+  useEffect(() => {
+    adjustTextareaHeight();
+  }, [question]);
+
+  // Effect to handle clicks on mentioned people
+  useEffect(() => {
+    const handleMentionClick = async (event: MouseEvent) => {
+      event.preventDefault();
+      const target = (event.target as HTMLElement).closest('.mentioned-person-trigger');
+
+      if (target) {
+        const messageId = target.getAttribute("data-message-id");
+        const personIndexStr = target.getAttribute("data-person-index");
+        const personIndex = personIndexStr ? parseInt(personIndexStr, 10) : -1;
+
+        const message = messages.find((m) => m.id === messageId);
+
+        if (message && message.mentioned_people && personIndex !== -1) {
+          const person = message.mentioned_people[personIndex];
+          await handleMentionNavigation(person);
+        }
+      }
+    };
+
+    const chatContainer = chatContainerRef.current;
+    if (chatContainer) {
+      chatContainer.addEventListener("click", handleMentionClick);
+    }
+
+    return () => {
+      chatContainer?.removeEventListener("click", handleMentionClick);
+    };
+  }, [messages, handleMentionNavigation]);
 
   const formatTimestamp = (date: Date) => {
     const now = new Date();
@@ -384,9 +521,15 @@ export function AskViviSimple({
 
       // Extract the message from the response structure
       let responseText = "I'm sorry, I couldn't find an answer to that.";
+      let mentioned_people: MentionedPerson[] = [];
 
-      if (data.success && data.data && data.data.message) {
-        responseText = data.data.message;
+      if (data.success && data.data) {
+        if (data.data.message) {
+          responseText = data.data.message;
+        }
+        if (data.data.mentioned_people) {
+          mentioned_people = data.data.mentioned_people;
+        }
       } else if (data.answer) {
         responseText = data.answer;
       } else if (data.response) {
@@ -398,6 +541,7 @@ export function AskViviSimple({
         text: responseText,
         isUser: false,
         timestamp: new Date(),
+        mentioned_people: mentioned_people,
       };
 
       // Update conversation with AI response
@@ -562,85 +706,19 @@ export function AskViviSimple({
   ];
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden">
+    <>
+      <div className="flex flex-col h-full w-full overflow-hidden">
       {/* Main content area */}
       <div
         className="flex flex-1 overflow-hidden relative"
         style={{ height: "calc(100vh - 320px)" }}
       >
-        {/* Left sidebar - Fixed */}
-        {/* <div 
-          className={`h-full bg-teams-sidebar border-r border-teams-divider transition-all duration-300 flex-shrink-0 ${isSidebarOpen ? 'w-64' : 'w-12'}`}
-        >
-          <div className="flex flex-col h-full">
-            <div className="flex items-center justify-between p-4 border-b border-teams-divider">
-              {isSidebarOpen && (
-                <h3 className="font-medium text-sm text-teams-foreground">Conversations</h3>
-              )}
-              <button 
-                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                className="p-1 rounded-md hover:bg-teams-sidebar-hover transition-colors"
-              >
-                {isSidebarOpen ? <ChevronLeft size={16} className="text-teams-foreground" /> : <ChevronRight size={16} className="text-teams-foreground" />}
-              </button>
-            </div>
-            
-            <div className="p-3">
-              <button
-                onClick={handleNewChat}
-                className="flex items-center gap-2 p-2 rounded-md bg-teams-icon-DEFAULT text-teams-foreground hover:bg-teams-icon-hover transition-colors w-full"
-              >
-                <Plus size={16} />
-                {isSidebarOpen && <span className="text-teams-foreground">New chat</span>}
-              </button>
-            </div>
-            
-            <div className="overflow-y-auto flex-1 px-2">
-              {isSidebarOpen ? (
-                conversations.map(conv => (
-                  <div 
-                    key={conv.id}
-                    onClick={() => handleSelectConversation(conv.id)}
-                    className={`p-2 rounded-md mb-1 flex items-center justify-between cursor-pointer hover:bg-teams-sidebar-hover transition-colors ${activeConversationId === conv.id ? 'bg-teams-sidebar-hover' : ''}`}
-                  >
-                    <div className="flex items-center gap-2 overflow-hidden">
-                      <MessageSquare size={16} className="text-teams-foreground" />
-                      <span className="text-sm truncate text-teams-foreground">{conv.title}</span>
-                    </div>
-                    <button 
-                      onClick={(e) => handleDeleteConversation(conv.id, e)}
-                      className="opacity-0 hover:opacity-100 p-1 rounded-md hover:bg-teams-sidebar-hover transition-opacity"
-                    >
-                      <Trash2 size={14} className="text-teams-foreground" />
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <div className="flex flex-col items-center gap-2 mt-2">
-                  {conversations.map(conv => (
-                    <button
-                      key={conv.id}
-                      onClick={() => handleSelectConversation(conv.id)}
-                      className={`p-1 rounded-md hover:bg-teams-sidebar-hover transition-colors ${activeConversationId === conv.id ? 'bg-teams-sidebar-hover' : ''}`}
-                    >
-                      <MessageSquare size={16} className="text-teams-foreground" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div> */}
-
         {/* Middle section - Scrollable chat area */}
         <div className="flex-1 flex flex-col bg-teams overflow-hidden">
           <div
-            className="overflow-y-auto px-8 py-4 h-full pb-4"
+            className="flex-1 overflow-y-auto p-6 space-y-6 scroll-smooth"
             ref={chatContainerRef}
-            style={{
-              scrollBehavior: "smooth",
-              WebkitOverflowScrolling: "touch",
-            }}
+            style={{ scrollBehavior: "smooth" }}
           >
             <div className="max-w-3xl mx-auto p-4">
               {messages.length === 0 ? (
@@ -697,7 +775,12 @@ export function AskViviSimple({
                               <div
                                 className="text-sm mb-1 markdown-content"
                                 dangerouslySetInnerHTML={{
-                                  __html: renderMarkdown(message.text),
+                                  __html: renderMessageContent(
+                                    message.text,
+                                    message.id, // Pass messageId
+                                    navigatingToContactId,
+                                    message.mentioned_people
+                                  ),
                                 }}
                               />
                             )}
@@ -799,5 +882,6 @@ export function AskViviSimple({
         </div>
       </div>
     </div>
+  </>
   );
 }
