@@ -129,18 +129,60 @@ export default function ContactTabularView({
     // Debug the incoming contact data
     console.log("ContactTabularView received contactData:", contactData);
     
+    let activeCardsConfig: Card[] = [];
     try {
-      const storedCards = localStorage.getItem('askViviCards');
-      if (storedCards) {
-        const parsedCards = JSON.parse(storedCards);
-        // Filter cards for the Contacts feature
-        const contactsCards = parsedCards.filter(
-          (card: Card) => card.feature.name === "Contacts"
+      const storedCardsRaw = localStorage.getItem('askViviCards');
+      if (storedCardsRaw) {
+        const parsedCards = JSON.parse(storedCardsRaw) as Card[];
+        // Ensure card.feature exists before accessing card.feature.name
+        activeCardsConfig = parsedCards.filter(
+          (card: Card) => card.feature && card.feature.name === "Contacts"
         );
-        setContactCards(contactsCards);
       }
+
+      if (activeCardsConfig.length === 0) {
+        // If no cards from localStorage, or no "Contacts" feature cards found, use a default set.
+        const defaultCardNames = [
+          "Basic Information", "Contact Information", "Locations", "Interests",
+          "Work History", "Education", "Languages", // Assuming these names from typical contact views
+          "Personality", "Communication Style", "What To Say", "What Not To Say", // Assuming these
+          // Card names derived from imports in ContactTabularView.tsx
+          "Key Personnel", 
+          "LinkedIn Posts", 
+          "Past Meetings", 
+          "Follow Up Actions", 
+          "Email Personalization"
+        ];
+
+        const now = new Date().toISOString();
+        activeCardsConfig = defaultCardNames.map((name, index) => ({
+          id: `default-${name.toLowerCase().replace(/\s+/g, '-')}-${index}`,
+          name: name,
+          description: `Default configuration for ${name}`,
+          featureId: "default-contacts-feature", // Static placeholder
+          feature: { 
+            id: "default-contacts-feature", name: "Contacts", moduleId: "contacts", description: "Contacts feature",
+            first: false, second: false, third: false, fourth: false, isAdmin: false,
+            createdDate: now, modifiedDate: now, isActive: true, showSequence: index, 
+            hasSecondaryView: false, orgId: "default-org" // Static placeholder
+          },
+          showCounter: false, showMore: true, hasActions: false, showHeader: true, showFooter: false,
+          isActive: true, showSequence: index, createdDate: now, modifiedDate: now,
+          customerId: "default-customer", // Static placeholder
+          customer: { 
+              id: "default-customer", orgId: "default-org", name: "Default Customer", 
+              email: "", domain: "", phone: "", isPaid: false, isTrial: null, 
+              createdDate: now, modifiedDate: now, isActive: true
+          },
+          orgId: "default-org" // Static placeholder
+        } as Card)); // Cast to Card, assuming this structure is sufficient for the component's needs
+      }
+      setContactCards(activeCardsConfig);
+
     } catch (error) {
-      console.error('Error loading cards from localStorage:', error);
+      console.error('Error loading or defaulting card configurations:', error);
+      // Fallback to an empty array if any error occurs during setup, to prevent crashes
+      setContactCards([]); 
     }
     
     // Reset loading state when contactData changes
