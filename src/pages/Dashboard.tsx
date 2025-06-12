@@ -467,7 +467,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.log("company domain", company.website?.split("www.")[1].split("/")[0]);
           setSelectedCompanyId(company.id);
           setSelectedSecondaryItem(company.website);
-          fetchCompanyData(company.website);
+          fetchCompanyData(company.website, company.id);
           console.log("company website", company.website);
         }
       } else if (contactId || isNewContactRoute) {
@@ -1472,7 +1472,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           
           // Fetch company data if website is available
           if (website) {
-            await fetchCompanyData(website);
+            await fetchCompanyData(website, companyId);
             console.log("company website", website);
           }
         }
@@ -2003,7 +2003,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, []);
 
-  const fetchCompanyData = async (website: string) => {
+  const fetchCompanyData = async (website: string, company_id: string) => {
     setLoading(true);
 
     try {
@@ -2059,7 +2059,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Fetch Set A
       const setAPromise = fetch(
-        `${GoLang_API_BASE_URL}/AF39FD55?x-client=saleslife`,
+        `${GoLang_API_BASE_URL}/AF39FD55?x-client=saleslife&company_id=${company_id}`,
         {
           method: "POST",
           headers: {
