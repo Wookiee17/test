@@ -442,16 +442,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         console.log(`Dashboard - Found search parameter in URL: ${searchParam}`);
         
         // Only set search value for the appropriate page
-        if (contactId || isNewContactRoute) {
-          // Set search value for contacts page
-          setContactsSearchValue(searchParam);
-          setContactsIsSearching(true);
-        } else if (companyId || isNewCompanyRoute) {
+        if (companyId || isNewCompanyRoute) {
           // Set search value for companies page
           setCompaniesSearchValue(searchParam);
           setCompaniesIsSearching(true);
+        } else if (contactId || isNewContactRoute) {
+          // For contacts, we'll handle the search in the contact-specific section below
+          // to avoid duplicate search triggers
         }
-        // Don't set search values for other pages
       }
 
       if (companyId || isNewCompanyRoute) {
@@ -467,7 +465,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.log("company domain", company.website?.split("www.")[1].split("/")[0]);
           setSelectedCompanyId(company.id);
           setSelectedSecondaryItem(company.website);
-          fetchCompanyData(company.website);
+          fetchCompanyData(company.website, company.id);
           console.log("company website", company.website);
         }
       } else if (contactId || isNewContactRoute) {
@@ -486,12 +484,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedSecondaryItem(id);
         
         // If we have a search parameter, set it in the search bar and trigger search
-        if (searchParam) {
+        // But only if we don't already have a contact from the URL
+        if (searchParam && !contact) {
           console.log(`Dashboard - Setting search parameter for contacts: ${searchParam}`);
+          // Set the search value and let the search happen through the normal flow
           setContactsSearchValue(searchParam);
           setContactsIsSearching(true);
-          // Trigger the search immediately
-          handleContactSearchChange(searchParam);
+          // Don't call handleContactSearchChange directly as it will be handled by the effect
         }
         
         if (contact) {
@@ -1472,7 +1471,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           
           // Fetch company data if website is available
           if (website) {
-            await fetchCompanyData(website);
+            await fetchCompanyData(website, companyId);
             console.log("company website", website);
           }
         }
@@ -2003,7 +2002,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, []);
 
-  const fetchCompanyData = async (website: string) => {
+  const fetchCompanyData = async (website: string, company_id: string) => {
     setLoading(true);
 
     try {
@@ -2059,7 +2058,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Fetch Set A
       const setAPromise = fetch(
-        `${GoLang_API_BASE_URL}/AF39FD55?x-client=saleslife`,
+        `${GoLang_API_BASE_URL}/AF39FD55?x-client=saleslife&company_id=${company_id}`,
         {
           method: "POST",
           headers: {
@@ -2578,6 +2577,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const fetchContacts = useCallback(async (pageNum: number = 1, isInitialLoad: boolean = false) => {
     try {
+      console.log(`[fetchContacts] Starting fetch - page: ${pageNum}, isInitialLoad: ${isInitialLoad}`);
+      console.log(`[fetchContacts] Current search state - isSearching: ${contactsIsSearching}, searchValue: "${contactsSearchValue}"`);
+      
       setContactsIsLoading(true);
 
       const token = localStorage.getItem("authToken");
@@ -2587,6 +2589,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const url = isSearchActive
         ? `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactsSearchValue)}&page=${pageNum}&pageSize=${contactsPageSize}`
         : `${API_BASE_URL}/D19EDEBA?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+        
+      console.log(`[fetchContacts] Making API call to: ${url}`);
 
       console.log(`Dashboard - Fetching contacts: ${url}`);
       console.log(`Dashboard - Search active: ${isSearchActive}, Search value: ${contactsSearchValue}`);
@@ -2636,8 +2640,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       console.log(`Dashboard - Processed ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
 
-      // Update state with received contacts
-      setContacts(prev => isInitialLoad || pageNum === 1 ? contactsArray : [...prev, ...contactsArray]);
+      // Update state with received contacts, ensuring no duplicates by contact ID
+      setContacts(prev => {
+        if (isInitialLoad || pageNum === 1) {
+          return contactsArray;
+        }
+        
+        // Create a map of existing contacts by ID for faster lookup
+        const existingContactsMap = new Map(prev.map(contact => [contact.id, contact]));
+        
+        // Filter out any contacts that already exist in the current list
+        const newContacts = contactsArray.filter(contact => !existingContactsMap.has(contact.id));
+        
+        // Only update if we have new contacts to add
+        return newContacts.length > 0 ? [...prev, ...newContacts] : prev;
+      });
+      
       setContactsHasMore(hasMoreResults);
       setContactsPage(pageNum);
     } catch (error) {
@@ -2662,7 +2680,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.log(`Dashboard - Fetching contact by ID: ${contactId}`);
 
       // Try to fetch the contact from the API
-      const response = await fetch(`${API_BASE_URL}/D19EDEBA/${contactId}`, {
+      const response = await fetch(`${API_BASE_URL}/B49DF23F/${contactId}`, {
         method: "GET",
         headers: {
           authToken: token || "",
@@ -3288,8 +3306,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setContactsIsLoading, contactsPageSize, setContacts, setContactsHasMore]);
 
   const handleContactSearchChange = (value: string) => {
+    console.log(`[handleContactSearchChange] Called with value: "${value}"`);
+    console.trace('Stack trace for handleContactSearchChange');
+    
     // Clear any existing timeout
     if (searchTimeoutRef.current) {
+      console.log('[handleContactSearchChange] Clearing existing timeout');
       window.clearTimeout(searchTimeoutRef.current);
     }
 

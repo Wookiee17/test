@@ -37,18 +37,26 @@ const renderMessageContent = (
       
       const isNavigating = navigatingToContactId === person.name;
       
+      // Check if both email and LinkedIn are empty
+      const hasNoContactInfo = !person.email && !person.linked_in;
+      
       const spinner = isNavigating 
         ? ` <span class="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full ml-2" role="status"></span>` 
         : '';
 
-      const linkClass = isNavigating
-        ? "mentioned-person-trigger font-semibold text-teams-accent cursor-wait"
-        : "mentioned-person-trigger font-semibold text-teams-accent hover:underline cursor-pointer";
+      if (hasNoContactInfo) {
+        // If no contact info, just show the name without a link
+        processedText = processedText.replace(regex, person.name);
+      } else {
+        const linkClass = isNavigating
+          ? "mentioned-person-trigger font-semibold text-teams-accent cursor-wait"
+          : "mentioned-person-trigger font-semibold text-teams-accent hover:underline cursor-pointer";
 
-      processedText = processedText.replace(
-        regex,
-        `<u class="${linkClass}" title="${person.title}" data-message-id="${messageId}" data-person-index="${index}">${person.name}${spinner}</u>`
-      );
+        processedText = processedText.replace(
+          regex,
+          `<u class="${linkClass}" title="${person.title}" data-message-id="${messageId}" data-person-index="${index}">${person.name}${spinner}</u>`
+        );
+      }
     });
   }
 
