@@ -129,55 +129,18 @@ export default function ContactTabularView({
     // Debug the incoming contact data
     console.log("ContactTabularView received contactData:", contactData);
     
-    let activeCardsConfig: Card[] = [];
     try {
-      const storedCardsRaw = localStorage.getItem('askViviCards');
-      if (storedCardsRaw) {
-        const parsedCards = JSON.parse(storedCardsRaw) as Card[];
-        // Ensure card.feature exists before accessing card.feature.name
-        activeCardsConfig = parsedCards.filter(
-          (card: Card) => card.feature && card.feature.name === "Contacts"
+      const storedCards = localStorage.getItem('askViviCards');
+      if (storedCards) {
+        const cards: Card[] = JSON.parse(storedCards);
+        // Filter cards that belong to Contacts feature
+        const filteredCards = cards.filter(card => 
+          (card.feature && card.feature.name === "Contacts") ||
+          (card.name === "Role Play")
         );
+        setContactCards(filteredCards);
+        console.log('Contact cards loaded:', filteredCards.length);
       }
-
-      if (activeCardsConfig.length === 0) {
-        // If no cards from localStorage, or no "Contacts" feature cards found, use a default set.
-        const defaultCardNames = [
-          "Basic Information", "Contact Information", "Locations", "Interests",
-          "Work History", "Education", "Languages", // Assuming these names from typical contact views
-          "Personality", "Communication Style", "What To Say", "What Not To Say", // Assuming these
-          // Card names derived from imports in ContactTabularView.tsx
-          "Key Personnel", 
-          "LinkedIn Posts", 
-          "Past Meetings", 
-          "Follow Up Actions", 
-          "Email Personalization"
-        ];
-
-        const now = new Date().toISOString();
-        activeCardsConfig = defaultCardNames.map((name, index) => ({
-          id: `default-${name.toLowerCase().replace(/\s+/g, '-')}-${index}`,
-          name: name,
-          description: `Default configuration for ${name}`,
-          featureId: "default-contacts-feature", // Static placeholder
-          feature: { 
-            id: "default-contacts-feature", name: "Contacts", moduleId: "contacts", description: "Contacts feature",
-            first: false, second: false, third: false, fourth: false, isAdmin: false,
-            createdDate: now, modifiedDate: now, isActive: true, showSequence: index, 
-            hasSecondaryView: false, orgId: "default-org" // Static placeholder
-          },
-          showCounter: false, showMore: true, hasActions: false, showHeader: true, showFooter: false,
-          isActive: true, showSequence: index, createdDate: now, modifiedDate: now,
-          customerId: "default-customer", // Static placeholder
-          customer: { 
-              id: "default-customer", orgId: "default-org", name: "Default Customer", 
-              email: "", domain: "", phone: "", isPaid: false, isTrial: null, 
-              createdDate: now, modifiedDate: now, isActive: true
-          },
-          orgId: "default-org" // Static placeholder
-        } as Card)); // Cast to Card, assuming this structure is sufficient for the component's needs
-      }
-      setContactCards(activeCardsConfig);
 
     } catch (error) {
       console.error('Error loading or defaulting card configurations:', error);
@@ -237,11 +200,6 @@ export default function ContactTabularView({
   // Check if we have key personnel data
   const keyPersonnelData = contactApiResponseKeyPersonnel || null;
 
-  // Check if there's a Role Play card with empty GUID and feature name Contacts
-  const hasRolePlayCard = contactCards.some(
-    (card) => card.id === "00000000-0000-0000-0000-000000000000" && card.feature.name === "Contacts"
-  );
-
   // Define loading message based on what's being loaded
   const getLoadingMessage = () => {
     // Check if contact data is still loading
@@ -265,10 +223,20 @@ export default function ContactTabularView({
     const lastItem = loadingItems.pop();
     return `Loading ${loadingItems.join(", ")} and ${lastItem}...`;
   };
+    // Check if there's a Role Play card with empty GUID and feature name Contacts
+    const hasRolePlayCard = contactCards.some(card => 
+      card.name === "Role Play"
+    );
+    console.log('Role Play Card Found:', hasRolePlayCard);
 
   // Get personal info cards
   const getPersonalInfoCards = () => {
-    if (!contactData?.data) return [];
+    console.log("Inside getPersonalInfoCards, contactData:", contactData);
+    console.log("contact basic card check", contactCards.some(card => card.name === "Basic Information"));
+    if (!contactData?.data) {
+      console.log("getPersonalInfoCards returning early because !contactData?.data");
+      return [];
+    }
 
     return [
       // Basic info card
@@ -455,6 +423,10 @@ export default function ContactTabularView({
   // Show error only if we're not in loading state
   console.log("contactDAta: ", contactData );
   if (contactData === null) {
+    console.log("contactCards: " , contactCards);
+     const hasRolePlayCard = contactCards.some(card => 
+      card.name === "Role Play"
+    );
     // If we're loading, show loading spinner instead of error
     if (loading) {
       return (
