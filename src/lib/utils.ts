@@ -9,7 +9,7 @@ export const GoLang_API_BASE_URL = 'https://saleslife-company-data.azurewebsites
 export const Person_enrichment_GoLang_API_BASE_URL = 'https://saleslife-person-data.azurewebsites.net/api/v2';
 export const GoLang_API_BASE_URL2 = 'https://cfddb2e8.1pageplus.com';
 export const GoLang_API_BASE_URL3 = 'https://saleslife-neo4j-data.azurewebsites.net/api/v2';
-export const GoLang_API_BASE_URL4 = 'https://2932a455.1pageplus.com';
+export const GoLang_API_BASE_URL4 = 'https://saleslife-roleplay-api.azurewebsites.net';
 
 export const GetMenuItems = '9777BE8E';
 export const GetUsers = '9C3189E6';
