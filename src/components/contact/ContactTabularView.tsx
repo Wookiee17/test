@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
+import { X, User2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 // Import components and types
 import {
@@ -118,9 +120,12 @@ export default function ContactTabularView({
   const [contactCards, setContactCards] = useState<Card[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<TabCategory>("prospect intelligence");
+  const [showEditContactPopup, setShowEditContactPopup] = useState(false);
+  const { toast } = useToast();
 
   // Load cards from localStorage
   useEffect(() => {
+    setLoading(true);
     // Debug the incoming contact data
     console.log("ContactTabularView received contactData:", contactData);
     
@@ -137,12 +142,52 @@ export default function ContactTabularView({
     } catch (error) {
       console.error('Error loading cards from localStorage:', error);
     }
+    
+    // Reset loading state when contactData changes
+    setLoading(false);
   }, [contactData]);
 
   // Handle refresh button click
   const handleRefresh = () => {
     if (onRefreshContact) {
       setLoading(true);
+      toast({
+        description: "Refreshing contact data...",
+        variant: "default",
+      });
+      onRefreshContact(true);
+    }
+  };
+
+  // Functions to handle edit contact popup
+  const handleOpenEditContact = () => {
+    setShowEditContactPopup(true);
+  };
+
+  const handleCloseEditContact = () => {
+    setShowEditContactPopup(false);
+  };
+  
+  // Function to handle form submission
+  const handleSubmitContactEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const firstName = (form.elements.namedItem('firstName') as HTMLInputElement).value;
+    const lastName = (form.elements.namedItem('lastName') as HTMLInputElement).value;
+    const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+    const linkedin = (form.elements.namedItem('linkedin') as HTMLInputElement).value;
+    const designation = (form.elements.namedItem('designation') as HTMLInputElement).value;
+    
+    // Here you would typically save the contact data to the API
+    // For now, we'll just close the popup and refresh the data
+    handleCloseEditContact();
+    
+    // Refresh the contact data
+    if (onRefreshContact) {
+      toast({
+        description: "Refreshing contact data...",
+        variant: "default",
+      });
       onRefreshContact(true);
     }
   };
@@ -364,8 +409,42 @@ export default function ContactTabularView({
     }
   };
 
-  // Check if contactData is null, which indicates an error
+  // Check if contactData is null and we're not loading
+  // Show error only if we're not in loading state
+  console.log("contactDAta: ", contactData );
   if (contactData === null) {
+    // If we're loading, show loading spinner instead of error
+    if (loading) {
+      return (
+        <div
+          className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
+            showContactDetailsPanel ? "w-full" : ""
+          }`}
+        >
+          <ContactHeader
+            title={selectedItemName}
+            onToggleDetails={onToggleDetails}
+            onRefresh={handleRefresh}
+            onToggleContactList={onToggleContactList}
+            isContactListCollapsed={isContactListCollapsed}
+            showRolePlayIcon={hasRolePlayCard}
+          />
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-center p-8 max-w-md">
+              <div className="mb-4">
+                <SyncLoader color="#4F46E5" size={8} margin={2} />
+              </div>
+              <h3 className="text-xl font-semibold mb-2 text-teams-foreground">
+                Loading Contact
+              </h3>
+              <p className="text-teams-foreground-secondary mb-4">
+                Please wait while we load the contact data...
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <div
         className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
@@ -380,36 +459,18 @@ export default function ContactTabularView({
           isContactListCollapsed={isContactListCollapsed}
           showRolePlayIcon={hasRolePlayCard}
         />
+        {/* This section was commented out and moved to the main error state */}
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-center p-8 max-w-md">
-            <div className="mb-4 text-red-500">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-12 w-12 mx-auto"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </div>
-            <h3 className="text-xl font-semibold mb-2 text-teams-foreground">
-              Error Loading Contact
-            </h3>
-            <p className="text-teams-foreground-secondary mb-4">
-              We couldn't load the contact data. This might be due to network
-              issues or the contact may not exist.
+          <div className="text-center p-8 flex flex-col items-center">
+            <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground max-w-md mb-4">
+              Add the LinkedIn data to fetch the contact details.
             </p>
             <button
-              onClick={handleRefresh}
-              className="bg-teams-accent text-white px-4 py-2 rounded hover:bg-teams-accent-hover transition-colors"
+              onClick={handleOpenEditContact}
+              className="bg-teams-icon-hover text-white px-4 py-2 rounded-md teams-transition flex items-center justify-center gap-2 text-sm font-medium hover:bg-teams-icon-hover/90 mx-auto"
             >
-              Try Again
+              Edit Contact
             </button>
           </div>
         </div>
@@ -431,6 +492,8 @@ export default function ContactTabularView({
         isContactListCollapsed={isContactListCollapsed}
         showRolePlayIcon={hasRolePlayCard}
       />
+      
+      {/* Edit Contact button is now only shown when contactData is null */}
 
       {/* Tabs with styling similar to CompanyTabularView */}
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
@@ -522,6 +585,102 @@ export default function ContactTabularView({
           )}
         </div>
       </div>
+      
+      {/* Edit Contact Popup */}
+      {showEditContactPopup && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-teams p-6 rounded-lg shadow-lg w-full max-w-md">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-semibold">Edit Contact</h2>
+              <button
+                onClick={handleCloseEditContact}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            
+            <form className="space-y-4" onSubmit={handleSubmitContactEdit}>
+              <div className="space-y-2">
+                <label htmlFor="firstName" className="block text-sm font-medium">
+                  First Name
+                </label>
+                <input
+                  type="text"
+                  id="firstName"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                  defaultValue={contactData?.data?.first_name || ''}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <label htmlFor="lastName" className="block text-sm font-medium">
+                  Last Name
+                </label>
+                <input
+                  type="text"
+                  id="lastName"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                  defaultValue={contactData?.data?.last_name || ''}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <label htmlFor="email" className="block text-sm font-medium">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  id="email"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                  defaultValue={contactData?.data?.email || ''}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <label htmlFor="linkedin" className="block text-sm font-medium">
+                  LinkedIn URL <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="linkedin"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                  defaultValue={contactData?.data?.linkedin_url || ''}
+                  required
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <label htmlFor="designation" className="block text-sm font-medium">
+                  Designation
+                </label>
+                <input
+                  type="text"
+                  id="designation"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                  defaultValue={contactData?.data?.current_work?.position || ''}
+                />
+              </div>
+              
+              <div className="flex justify-end gap-2 mt-6">
+                <button
+                  type="button"
+                  onClick={handleCloseEditContact}
+                  className="px-4 py-2 border border-teams-divider rounded-md hover:bg-teams-hover teams-transition text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium hover:bg-teams-icon-hover/90"
+                >
+                  Save
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
