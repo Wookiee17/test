@@ -86,8 +86,7 @@ interface Card {
 
 // Define tab categories
 type TabCategory = 
-  | "prospect intelligence"
-  | "ask-vivi";
+  | "prospect intelligence";
 
 interface ContactTabularViewProps {
   onToggleDetails: () => void;
@@ -412,8 +411,8 @@ export default function ContactTabularView({
     switch (activeTab) {
       case "prospect intelligence":
         return getAllCards();
-      case "ask-vivi":
-        return [];
+      // case "ask-vivi":
+      //   return [];
       default:
         return getAllCards();
     }
@@ -513,7 +512,6 @@ export default function ContactTabularView({
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
         {[
           "prospect intelligence",
-          "ask-vivi",
         ]
           .filter(Boolean)
           .map((tab) => (
@@ -576,17 +574,7 @@ export default function ContactTabularView({
             </div>
           )}
           
-          {!loading && activeTab === "ask-vivi" ? (
-            <div className="w-full h-[calc(100vh-180px)] flex flex-col">
-                          <div className="h-full">
-                            <AskViviContact
-                              contactName={selectedItemName || undefined}
-                              contactEmail={contactData?.data?.email || undefined}
-                              contactId={contactData?.data?.id || undefined}
-                            />
-                          </div>
-                        </div>
-          ) : (
+          {!loading && (
             <div>
               <Masonry
                 breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
