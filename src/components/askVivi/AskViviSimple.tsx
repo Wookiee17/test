@@ -66,7 +66,7 @@ const renderMessageContent = (
 const renderMarkdown = (text: string) => {
   if (!text) return "";
 
-  // Replace markdown syntax with HTML
+  // First, handle all non-link markdown formatting
   let html = text
     // Bold
     .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
@@ -88,14 +88,92 @@ const renderMarkdown = (text: string) => {
     .replace(
       /`([^`]+)`/g,
       '<code class="bg-teams-card-hover px-1 rounded">$1</code>'
-    )
-    // Links
-    .replace(
+    );
+  
+  // Create a temporary DOM element to safely process links
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = html;
+  
+  // Check if the content already has HTML links
+  const existingLinks = tempDiv.querySelectorAll('a');
+  
+  // Only process links if there are no existing HTML links
+  if (existingLinks.length === 0) {
+    // Process markdown links
+    html = html.replace(
       /\[([^\]]+)\]\(([^)]+)\)/g,
-      '<a href="$2" class="text-teams-primary underline">$1</a>'
-    )
-    // Line breaks
-    .replace(/\n/g, "<br />");
+      '<a href="$2" class="text-teams-primary underline" target="_blank" rel="noopener noreferrer">$1</a>'
+    );
+    
+    // Process plain URLs - use a safer approach without negative lookbehind
+    // First, create another temporary element with the current HTML
+    const urlTempDiv = document.createElement('div');
+    urlTempDiv.innerHTML = html;
+    
+    // Find all text nodes
+    const textNodes = [];
+    const walker = document.createTreeWalker(
+      urlTempDiv,
+      NodeFilter.SHOW_TEXT,
+      null
+    );
+    
+    let node;
+    // eslint-disable-next-line no-cond-assign
+    while (node = walker.nextNode()) {
+      textNodes.push(node);
+    }
+    
+    // Process each text node to find and replace URLs
+    textNodes.forEach(textNode => {
+      const urlRegex = /(https?:\/\/[^\s"<>]+)/g;
+      const text = textNode.nodeValue;
+      const matches = text.match(urlRegex);
+      
+      if (matches) {
+        const fragment = document.createDocumentFragment();
+        let lastIndex = 0;
+        
+        matches.forEach(url => {
+          const urlIndex = text.indexOf(url, lastIndex);
+          
+          // Add text before the URL
+          if (urlIndex > lastIndex) {
+            fragment.appendChild(
+              document.createTextNode(text.substring(lastIndex, urlIndex))
+            );
+          }
+          
+          // Create link element
+          const link = document.createElement('a');
+          link.href = url;
+          link.className = 'text-teams-primary underline';
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = url;
+          fragment.appendChild(link);
+          
+          lastIndex = urlIndex + url.length;
+        });
+        
+        // Add remaining text
+        if (lastIndex < text.length) {
+          fragment.appendChild(
+            document.createTextNode(text.substring(lastIndex))
+          );
+        }
+        
+        // Replace the text node with the fragment
+        textNode.parentNode.replaceChild(fragment, textNode);
+      }
+    });
+    
+    // Get the processed HTML
+    html = urlTempDiv.innerHTML;
+  }
+  
+  // Line breaks
+  html = html.replace(/\n/g, "<br />");
 
   // Wrap lists in ul tags
   if (html.includes("<li")) {
@@ -387,10 +465,11 @@ export function AskViviSimple({
   // Effect to handle clicks on mentioned people
   useEffect(() => {
     const handleMentionClick = async (event: MouseEvent) => {
-      event.preventDefault();
       const target = (event.target as HTMLElement).closest('.mentioned-person-trigger');
-
+      
+      // Only prevent default for mentioned person triggers
       if (target) {
+        event.preventDefault();
         const messageId = target.getAttribute("data-message-id");
         const personIndexStr = target.getAttribute("data-person-index");
         const personIndex = personIndexStr ? parseInt(personIndexStr, 10) : -1;
@@ -402,6 +481,7 @@ export function AskViviSimple({
           await handleMentionNavigation(person);
         }
       }
+      // Let regular links work normally without interference
     };
 
     const chatContainer = chatContainerRef.current;

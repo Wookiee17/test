@@ -1116,7 +1116,7 @@ export function MeetingDetail({
             await fetchPlaybookData(selectedPlaybook.id);
           }
 
-          const url = `sl://start?email=${localStorage.getItem('email')}`;
+          const url = `saleslife://start?email=${localStorage.getItem('email')}`;
           try {
             window.open(url, "_blank");
             const link = document.createElement("a");
@@ -1132,7 +1132,7 @@ export function MeetingDetail({
         }
       } else {
         try {
-          const url = "sl://stop";
+          const url = "saleslife://stop";
           window.open(url, "_blank");
           const link = document.createElement("a");
           link.href = url;
