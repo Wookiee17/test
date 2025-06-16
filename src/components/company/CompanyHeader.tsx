@@ -28,7 +28,7 @@ export default function CompanyHeader({
             <Building className="w-4 h-4 text-white" />
           </div>
           <div className="flex items-center gap-2">
-            <h2 className="font-semibold">{formattedTitle}</h2>
+            <h2 className="font-semibold">{title}</h2>
           </div>
         </div>
       </div>
