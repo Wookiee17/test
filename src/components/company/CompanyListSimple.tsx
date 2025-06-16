@@ -431,7 +431,7 @@ export default function CompanyListSimple({
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-center">
                   <h3 className={cn("text-sm font-medium truncate")}>
-                    {toTitleCase(company.name)}
+                    {company.name}
                   </h3>
                   <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button

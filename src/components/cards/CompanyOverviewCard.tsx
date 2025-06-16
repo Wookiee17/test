@@ -13,7 +13,7 @@ const CompanyOverviewContent = ({ data, truncate = false }: { data: CompanyOverv
     {data.name && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Company Name</h3>
-        <p className="text-sm text-teams-foreground capitalize">{data.name.toLowerCase()}</p>
+        <p className="text-sm text-teams-foreground capitalize">{data.name}</p>
       </div>
     )}
     {data.industry_type && (
