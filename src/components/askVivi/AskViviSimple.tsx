@@ -204,6 +204,7 @@ interface Message {
   isUser: boolean;
   timestamp: Date;
   mentioned_people?: MentionedPerson[];
+  citations?: string[];
 }
 
 interface Conversation {
@@ -610,6 +611,7 @@ export function AskViviSimple({
       // Extract the message from the response structure
       let responseText = "I'm sorry, I couldn't find an answer to that.";
       let mentioned_people: MentionedPerson[] = [];
+      let citations: string[] = [];
 
       if (data.success && data.data) {
         if (data.data.message) {
@@ -617,6 +619,9 @@ export function AskViviSimple({
         }
         if (data.data.mentioned_people) {
           mentioned_people = data.data.mentioned_people;
+        }
+        if (data.data.citations) {
+          citations = data.data.citations;
         }
       } else if (data.answer) {
         responseText = data.answer;
@@ -630,6 +635,7 @@ export function AskViviSimple({
         isUser: false,
         timestamp: new Date(),
         mentioned_people: mentioned_people,
+        citations: citations.length > 0 ? citations : undefined,
       };
 
       // Update conversation with AI response
@@ -860,17 +866,38 @@ export function AskViviSimple({
                             {message.isUser ? (
                               <p className="text-sm mb-1">{message.text}</p>
                             ) : (
-                              <div
-                                className="text-sm mb-1 markdown-content"
-                                dangerouslySetInnerHTML={{
-                                  __html: renderMessageContent(
-                                    message.text,
-                                    message.id, // Pass messageId
-                                    navigatingToContactId,
-                                    message.mentioned_people
-                                  ),
-                                }}
-                              />
+                              <>
+                                <div
+                                  className="text-sm mb-1 markdown-content"
+                                  dangerouslySetInnerHTML={{
+                                    __html: renderMessageContent(
+                                      message.text,
+                                      message.id, // Pass messageId
+                                      navigatingToContactId,
+                                      message.mentioned_people
+                                    ),
+                                  }}
+                                />
+                                {message.citations && message.citations.length > 0 && (
+                                  <div className="mt-2 pt-2 border-t border-teams-divider">
+                                    <p className="text-xs font-medium mb-1 text-teams-foreground-muted">Sources:</p>
+                                    <ul className="text-xs space-y-1">
+                                      {message.citations.map((citation, index) => (
+                                        <li key={index}>
+                                          <a 
+                                            href={citation} 
+                                            target="_blank" 
+                                            rel="noopener noreferrer"
+                                            className="text-teams-primary hover:underline"
+                                          >
+                                            [{index + 1}] {citation}
+                                          </a>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+                              </>
                             )}
                             <p className="text-xs opacity-70">
                               {formatTimestamp(message.timestamp)}
