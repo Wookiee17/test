@@ -326,6 +326,7 @@ export default function CustomerDetailView({
         FeatureId: vt.featureId,
         ViewTypeId: vt.viewTypeId,
         CardId: vt.cardId,
+        ViewTypeName: vt.cardName,
         IsAssigned: vt.isAssigned
       }));
       
@@ -348,8 +349,12 @@ export default function CustomerDetailView({
         prev.map(item => ({
           ...item,
           viewTypes: item.viewTypes.map(vt => {
-            const editedVT = editedViewTypes.find(evt => evt.cardId === vt.cardId);
-            return editedVT || vt;
+            const editedVT = editedViewTypes.find(evt => 
+              evt.cardId === vt.cardId && 
+              evt.cardName === vt.cardName && 
+              evt.featureId === vt.featureId
+            );
+            return editedVT ? { ...vt, isAssigned: editedVT.isAssigned } : vt;
           })
         }))
       );
@@ -818,7 +823,7 @@ export default function CustomerDetailView({
                                 </thead>
                                 <tbody>
                                   {viewTypes.map((viewType) => (
-                                    <tr key={viewType.cardId} className="border-b border-teams-border hover:bg-teams-hover/50 teams-transition">
+                                    <tr key={`${viewType.cardId}-${viewType.cardName}-${viewType.featureId}`} className="border-b border-teams-border hover:bg-teams-hover/50 teams-transition">
                                       <td className="py-2">{viewType.cardName}</td>
                                       <td className="py-2">{viewType.viewTypeName}</td>
                                       <td className="text-center py-2">
@@ -826,11 +831,22 @@ export default function CustomerDetailView({
                                           <input 
                                             type="checkbox" 
                                             className="sr-only peer" 
-                                            checked={editedViewTypes.find(vt => 
-                                              vt.cardId === viewType.cardId && 
-                                              vt.cardName === viewType.cardName && 
-                                              vt.featureId === viewType.featureId
-                                            )?.isAssigned || viewType.isAssigned}
+                                            checked={
+                                              // Find the matching viewType in editedViewTypes
+                                              // If found, use its isAssigned value
+                                              // If not found, use the original viewType.isAssigned
+                                              (editedViewTypes.find(vt => 
+                                                vt.cardId === viewType.cardId && 
+                                                vt.cardName === viewType.cardName && 
+                                                vt.featureId === viewType.featureId
+                                              )?.isAssigned !== undefined) 
+                                                ? editedViewTypes.find(vt => 
+                                                    vt.cardId === viewType.cardId && 
+                                                    vt.cardName === viewType.cardName && 
+                                                    vt.featureId === viewType.featureId
+                                                  )?.isAssigned 
+                                                : viewType.isAssigned
+                                            }
                                             onChange={() => handleToggleViewTypeAssignment(viewType)}
                                           />
                                           <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>

@@ -243,6 +243,20 @@ export default function CompanyTabularView({
       setCompanyCards([]);
     }
   }, []);
+  
+  // Function to check if a tab exists in stored cards
+  const isTabAvailable = useCallback((tab: string) => {
+    const storedCards = localStorage.getItem("askViviCards");
+    if (!storedCards) return true; // Default to showing tab if no stored cards
+    
+    const parsedCards = JSON.parse(storedCards);
+    console.log("parsedCards",parsedCards);
+    return parsedCards.some(viewType => 
+      viewType.id === "00000000-0000-0000-0000-000000000000" && 
+      viewType.name?.toLowerCase() === tab.toLowerCase()
+    );
+
+  }, []);
 
   // Check if all data is loaded
   useEffect(() => {
@@ -756,6 +770,7 @@ export default function CompanyTabularView({
           "ask-vivi",
         ]
           .filter(Boolean)
+          .filter(tab => isTabAvailable(tab))
           .map((tab) => (
             <button
               key={tab}
