@@ -626,8 +626,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
       wsTagsReceived.forEach(wsTag => {
         // First check if this tag already exists in allTags
         const existingTag = allTags.find(tag => 
-          tag.tag.toLowerCase() === wsTag.name.toLowerCase() && 
-          tag.tagType.name.toLowerCase() === wsTag.type_name.toLowerCase()
+          tag.tag.toLowerCase() === wsTag.name.toLowerCase()
         );
         
         if (existingTag) {

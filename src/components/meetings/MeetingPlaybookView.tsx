@@ -49,9 +49,9 @@ interface MeetingPlaybookViewProps {
 const MIN_WIDTH = 384;
 const MAX_WIDTH_PERCENTAGE = 50;
 // Primary WebSocket URL
-const WS_URL = "wss://9d038aba.1pageplus.com/ws";
+const WS_URL = "wss://saleslife-meetings-api.azurewebsites.net/ws";
 // Fallback URL in case the primary one fails - using a different URL
-const FALLBACK_WS_URL = "wss://9d038aba.1pageplus.com/ws";
+const FALLBACK_WS_URL = "wss://saleslife-meetings-api.azurewebsites.net/ws";
 // Maximum number of reconnection attempts
 const MAX_RECONNECT_ATTEMPTS = 5;
 // Connection timeout in milliseconds
