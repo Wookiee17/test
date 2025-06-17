@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -97,14 +98,38 @@ type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 
 // Define tab categories
 type TabCategory =
+  | "all"
   | "corporate intelligence"
   | "financial intelligence"
   | "social intelligence"
   | "industry intelligence"
   | "prospecting intelligence"
-  | "all"
   | "sales intelligence"
   | "ask-vivi";
+
+// Map tab categories to URL paths
+const tabToUrlMap: Record<TabCategory, string> = {
+  "all": "overview",
+  "corporate intelligence": "corporateIntelligence",
+  "financial intelligence": "financialIntelligence",
+  "social intelligence": "socialIntelligence",
+  "industry intelligence": "industryIntelligence",
+  "prospecting intelligence": "prospectingIntelligence",
+  "sales intelligence": "salesIntelligence",
+  "ask-vivi": "askVivi"
+};
+
+// Map URL paths to tab categories
+const urlToTabMap: Record<string, TabCategory> = {
+  "overview": "all",
+  "corporateIntelligence": "corporate intelligence",
+  "financialIntelligence": "financial intelligence",
+  "socialIntelligence": "social intelligence",
+  "industryIntelligence": "industry intelligence",
+  "prospectingIntelligence": "prospecting intelligence",
+  "salesIntelligence": "sales intelligence",
+  "askVivi": "ask-vivi"
+};
 
 interface CompanyTabularViewProps {
   orgChartEmbedUrl?: string;
@@ -114,23 +139,26 @@ interface CompanyTabularViewProps {
   selectedItemName: string | null;
   selectedCompanyDomain: string | null;
   selectedCompanyId: string | null;
-  companyApiResponse?: CompanyApiResponse | null | undefined;
-  companyApiResponseB?: CompanyApiResponseSetB | null | undefined;
-  companyApiResponseC?: CompanyApiResponseSetC | null | undefined;
-  companyApiResponseD?: CompanyApiResponseSetD | null | undefined;
-  companyApiResponseE?: CompanyApiResponseSetE | null | undefined;
-  companyApiResponseF?: CompanyApiResponseSetF | null | undefined;
-  stockGraphApiResponse?: YahooFinanceStockData;
-  tickerNewsResponse?: YahooFinanceNewsData;
-  companyApiResponseKeyPersonnel?: KeyPersonnelResponse | null | undefined;
-  companyApiResponsePeopleYouKnow?: PeopleYouKnowResponse | null | undefined;
-  onAddContact?: (person: Personnel) => Promise<void>;
+  companyApiResponse: CompanyApiResponse | null;
+  companyApiResponseB: CompanyApiResponseSetB | null;
+  companyApiResponseC: CompanyApiResponseSetC | null;
+  companyApiResponseD: CompanyApiResponseSetD | null;
+  companyApiResponseE: CompanyApiResponseSetE | null;
+  companyApiResponseF: CompanyApiResponseSetF | null;
+  stockGraphApiResponse: YahooFinanceStockData | null;
+  tickerNewsResponse?: YahooFinanceNewsData | null;
+  companyApiResponseKeyPersonnel: KeyPersonnelResponse | null;
+  companyApiResponsePeopleYouKnow: PeopleYouKnowResponse | null;
+  onAddContact: (person: Personnel) => Promise<void>;
   earningsCallData?: {
-    id: string;
     earnings_call_summary: string[];
     financial_data_analysis: string[];
     stock_performance_overview: string[];
   } | null;
+  id?: string;
+  earnings_call_summary?: string[];
+  financial_data_analysis?: string[];
+  stock_performance_overview?: string[];
 }
 
 export default function CompanyTabularView({
@@ -154,9 +182,20 @@ export default function CompanyTabularView({
   orgChartEmbedUrl,
   earningsCallData,
 }: CompanyTabularViewProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { companyId } = useParams<{ companyId?: string }>();
+
+  // Extract the current tab from the URL path
+  const getTabFromUrl = useCallback((): TabCategory => {
+    const pathSegments = location.pathname.split('/');
+    const lastSegment = pathSegments[pathSegments.length - 1];
+    return urlToTabMap[lastSegment] || "all";
+  }, [location.pathname]);
+
+  const [activeTab, setActiveTab] = useState<TabCategory>(getTabFromUrl());
+  const [loading, setLoading] = useState(false);
   const [showOrgChart, setShowOrgChart] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabCategory>("all");
-  const [loading, setLoading] = useState(true);
   const [previousCompany, setPreviousCompany] = useState<string | null>(null);
   const [companyCards, setCompanyCards] = useState<Card[]>([]);
 
@@ -173,11 +212,21 @@ export default function CompanyTabularView({
 
   // Reset loading state when switching companies
   useEffect(() => {
-    if (selectedItemName !== previousCompany) {
-      setLoading(true);
-      setPreviousCompany(selectedItemName);
+    // Simulate loading
+    setLoading(true);
+    const timer = setTimeout(() => {
+      setLoading(false);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [activeTab]);
+
+  // Listen for URL changes and update the active tab accordingly
+  useEffect(() => {
+    const tabFromUrl = getTabFromUrl();
+    if (activeTab !== tabFromUrl) {
+      setActiveTab(tabFromUrl);
     }
-  }, [selectedItemName, previousCompany]);
+  }, [location.pathname, activeTab, getTabFromUrl]);
 
   // Load cards from localStorage and filter for Companies feature
   useEffect(() => {
@@ -348,7 +397,7 @@ export default function CompanyTabularView({
         companyCards.some((card) => card.name === "Stock News") &&
         tickerNewsResponse &&
         setAData?.is_public && (
-          <TickerNewsCard key="ticker-news" data={tickerNewsResponse} />
+          <TickerNewsCard key="ticker-news" data={tickerNewsResponse as YahooFinanceNewsData} />
         ),
       companyCards &&
         companyCards.some((card) => card.name === "Earnings Call Insights") &&
@@ -723,7 +772,12 @@ export default function CompanyTabularView({
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                setActiveTab(tab as TabCategory);
+                const newTab = tab as TabCategory;
+                setActiveTab(newTab);
+                // Update the URL based on the selected tab
+                if (companyId) {
+                  navigate(`/a/${companyId}/${tabToUrlMap[newTab]}`);
+                }
               }}
             >
               {/* Tab text with scale animation on active */}
