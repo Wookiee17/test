@@ -47,7 +47,7 @@ export function GoogleSamlCallback() {
         localStorage.setItem('isOnboardingDone', isOnboardingDone || 'false');
         localStorage.setItem('isEnrichmentDone', isEnrichmentDone || 'false');
         localStorage.setItem('userId', userId || '');
-        localStorage.setItem('userEmail', userEmail || '');
+        localStorage.setItem('email', userEmail || '');
         
         // Store user data as an object for backward compatibility
         const userData = {
