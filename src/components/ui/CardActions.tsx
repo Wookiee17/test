@@ -30,7 +30,7 @@ const CardActions: React.FC<CardActionsProps> = ({
   onLike,
   onDislike,
   onEditSave,
-  showEdit = true,
+  showEdit = false,
   className = "",
   cardName
 }) => {
@@ -117,6 +117,13 @@ const CardActions: React.FC<CardActionsProps> = ({
       
       // Close the dialog after successful submission
       setDislikeDialogOpen(false);
+      
+      // Show success toast
+      toast({
+        title: "Feedback Submitted",
+        description: "Thank you for your feedback.",
+        variant: "default",
+      });
     } catch (error) {
       console.error('Error updating dislike status:', error);
       toast({
