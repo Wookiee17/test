@@ -1,6 +1,7 @@
 import React from "react";
 import { Quote } from "lucide-react";
 import { Testimonial } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface TestimonialsCardProps {
   data: {
@@ -31,6 +32,7 @@ export default function TestimonialsCard({ data }: TestimonialsCardProps) {
           </div>
         ))}
       </div>
+      <CardActions />
     </div>
   );
 }

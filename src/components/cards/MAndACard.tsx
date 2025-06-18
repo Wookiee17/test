@@ -1,4 +1,5 @@
 import { MAndAData } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface MAndACardProps {
   data: MAndAData[];
@@ -47,6 +48,7 @@ export const MAndACard = ({ data }: MAndACardProps) => {
           </div>
         ))}
       </div>
+      <CardActions />
     </div>
   );
 };

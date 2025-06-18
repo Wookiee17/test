@@ -1,6 +1,12 @@
 import { LinkedInPost } from "@/types/linkedin";
 import { useState } from "react";
-import { Calendar, MessageSquare, Repeat2, ThumbsUp, ChevronDown } from "lucide-react";
+import {
+  Calendar,
+  MessageSquare,
+  Repeat2,
+  ThumbsUp,
+  ChevronDown,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import CardActions from "@/components/ui/CardActions";
 
 interface LinkedInPostsCardProps {
   posts: LinkedInPost[];
@@ -16,13 +23,18 @@ interface LinkedInPostsCardProps {
 
 export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
   const [showAllDialog, setShowAllDialog] = useState(false);
-  
+
   // Ensure posts is an array
   const postsArray = Array.isArray(posts) ? posts : [];
-  
+
   // Log for debugging
-  console.log('LinkedInPostsCard received posts:', posts, 'isArray:', Array.isArray(posts));
-  
+  console.log(
+    "LinkedInPostsCard received posts:",
+    posts,
+    "isArray:",
+    Array.isArray(posts)
+  );
+
   if (!postsArray.length) {
     return null;
   }
@@ -38,7 +50,9 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
 
   const PostItem = ({ post }: { post: LinkedInPost }) => (
     <div className="p-3 bg-teams-hover rounded-md">
-      <p className="text-sm text-teams-foreground mb-2 line-clamp-3">{post.text}</p>
+      <p className="text-sm text-teams-foreground mb-2 line-clamp-3">
+        {post.text}
+      </p>
       <div className="flex items-center gap-4 text-xs text-teams-foreground-secondary">
         {post.postedAt && (
           <div className="flex items-center gap-1">
@@ -59,9 +73,9 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
           <span>{post.repostsCount}</span>
         </div>
       </div>
-      <a 
-        href={post.postUrl} 
-        target="_blank" 
+      <a
+        href={post.postUrl}
+        target="_blank"
         rel="noopener noreferrer"
         className="text-xs text-teams-accent hover:underline mt-2 inline-block"
       >
@@ -72,14 +86,17 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Recent LinkedIn Posts</h2>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+        Recent LinkedIn Posts
+      </h2>
       <div className="space-y-4 max-h-[400px] overflow-y-auto mb-2">
         {visiblePosts.map((post, index) => (
           <PostItem key={index} post={post} />
         ))}
       </div>
-      {hasMore && (
-        <div className="flex justify-end mt-3 pt-2 border-t border-teams-border">
+      <div className="mt-4 flex justify-between items-center">
+        <CardActions />
+        {hasMore && (
           <Button
             variant="ghost"
             size="sm"
@@ -89,8 +106,8 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
             Show All
             <ChevronDown className="w-4 h-4 ml-1" />
           </Button>
-        </div>
-      )}
+        )}
+      </div>
 
       <Dialog open={showAllDialog} onOpenChange={setShowAllDialog}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">

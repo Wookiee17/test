@@ -1,6 +1,7 @@
 import React from "react";
 import { News } from "@/types";
 import { Twitter } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 interface XNewsCardProps {
   data: News[];
@@ -40,6 +41,7 @@ export const XNewsCard = ({ data }: XNewsCardProps) => {
           </div>
         ))}
       </div>
+      <CardActions />
     </div>
   );
 };

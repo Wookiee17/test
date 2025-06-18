@@ -1,6 +1,7 @@
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExternalLink, Loader2 } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 interface StrategicPrioritiesCardProps {
   data:
@@ -91,6 +92,7 @@ export default function StrategicPrioritiesCard({
           </div>
         )}
       </div>
+      <CardActions />
     </div>
   );
 }

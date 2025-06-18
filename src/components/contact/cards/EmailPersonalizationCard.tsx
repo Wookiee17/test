@@ -3,6 +3,7 @@ import { Loader2, Mail, Copy, Check } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import CardActions from "@/components/ui/CardActions";
 
 interface EmailType {
   id: string;
@@ -207,6 +208,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
               <span className="text-sm text-teams-foreground">Loading email types...</span>
             </div>
           )}
+          <CardActions />
         </div>
 
         {selectedEmailType && (

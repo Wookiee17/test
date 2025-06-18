@@ -1,5 +1,6 @@
 import React from "react";
 import { TrendingUp } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 export default function YoyGrowthCard() {
   return (
@@ -11,6 +12,7 @@ export default function YoyGrowthCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Year-over-year growth metrics will be available soon
       </div>
+      <CardActions />
     </div>
   );
 }

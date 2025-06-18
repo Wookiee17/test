@@ -1,5 +1,6 @@
 import React from "react";
 import { Clock } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 export default function WhyNowCard() {
   return (
@@ -11,6 +12,7 @@ export default function WhyNowCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Timing factors and urgency indicators will be available soon
       </div>
+      <CardActions />
     </div>
   );
 }

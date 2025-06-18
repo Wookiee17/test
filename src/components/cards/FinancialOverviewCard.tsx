@@ -1,6 +1,7 @@
 import React from "react";
 import { DollarSign } from "lucide-react";
 import { FinancialOverview } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface FinancialOverviewCardProps {
   data: FinancialOverview;
@@ -53,6 +54,7 @@ export default function FinancialOverviewCard({ data }: FinancialOverviewCardPro
           </div>
         )}
       </div>
+      <CardActions />
     </div>
   );
 }

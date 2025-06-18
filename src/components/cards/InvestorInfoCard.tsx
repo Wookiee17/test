@@ -1,6 +1,7 @@
 import React from "react";
 import { Users } from "lucide-react";
 import { StockInfo } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface InvestorInfoCardProps {
   data: StockInfo["investor_details"];
@@ -54,6 +55,7 @@ export default function InvestorInfoCard({ data }: InvestorInfoCardProps) {
           </div>
         )}
       </div>
+      <CardActions />
     </div>
   );
 }

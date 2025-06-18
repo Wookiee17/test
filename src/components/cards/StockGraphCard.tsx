@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import CardActions from "../ui/CardActions";
 
 interface StockGraphCardProps {
   stockData?: YahooFinanceStockData;
@@ -137,6 +138,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
           </ResponsiveContainer>
         </div>
       </div>
+      <CardActions />
     </div>
   );
 }

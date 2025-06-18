@@ -1,5 +1,6 @@
 import { AnnualReportSummary } from "@/types";
 import { FileText } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 interface AnnualReportSummaryCardProps {
   data: AnnualReportSummary;
@@ -37,6 +38,7 @@ export const AnnualReportSummaryCard = ({
           )}
         </div>
       </div>
+      <CardActions />
     </div>
   );
 };

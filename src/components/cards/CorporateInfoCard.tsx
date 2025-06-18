@@ -1,14 +1,27 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Leaf, MoreHorizontal } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CorporateInfo } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface CorporateInfoCardProps {
   data: CorporateInfo;
 }
 
-const CorporateInfoContent = ({ data, truncate = false }: { data: CorporateInfo, truncate?: boolean }) => (
+const CorporateInfoContent = ({
+  data,
+  truncate = false,
+}: {
+  data: CorporateInfo;
+  truncate?: boolean;
+}) => (
   <div className="space-y-4">
     {/* Sustainability */}
     {data.sustainability && (
@@ -18,21 +31,37 @@ const CorporateInfoContent = ({ data, truncate = false }: { data: CorporateInfo,
           {data.sustainability?.focus_areas?.length > 0 && (
             <div>
               <h4 className="text-xs text-muted-foreground">Focus Areas</h4>
-              <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+              <ul
+                className={`list-disc pl-4 space-y-1 ${
+                  truncate ? "line-clamp-3" : ""
+                }`}
+              >
                 {data.sustainability?.focus_areas?.map((area, index) => (
-                  <li key={index} className="text-sm text-teams-foreground">{area}</li>
+                  <li key={index} className="text-sm text-teams-foreground">
+                    {area}
+                  </li>
                 ))}
               </ul>
             </div>
           )}
           {data.sustainability?.carbon_neutrality?.status && (
             <div>
-              <h4 className="text-xs text-muted-foreground">Carbon Neutrality</h4>
-              <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+              <h4 className="text-xs text-muted-foreground">
+                Carbon Neutrality
+              </h4>
+              <p
+                className={`text-sm text-teams-foreground ${
+                  truncate ? "line-clamp-2" : ""
+                }`}
+              >
                 {data.sustainability?.carbon_neutrality?.status}
               </p>
               {data.sustainability?.carbon_neutrality?.methods && (
-                <p className={`text-sm text-teams-foreground mt-1 ${truncate ? 'line-clamp-2' : ''}`}>
+                <p
+                  className={`text-sm text-teams-foreground mt-1 ${
+                    truncate ? "line-clamp-2" : ""
+                  }`}
+                >
                   {data.sustainability?.carbon_neutrality?.methods}
                 </p>
               )}
@@ -45,22 +74,36 @@ const CorporateInfoContent = ({ data, truncate = false }: { data: CorporateInfo,
     {/* Community Engagement */}
     {data.community_engagement && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Community Engagement</h3>
+        <h3 className="text-xs text-muted-foreground mb-1">
+          Community Engagement
+        </h3>
         <div className="space-y-2">
           {data.community_engagement?.csr_focus_areas?.length > 0 && (
             <div>
               <h4 className="text-xs text-muted-foreground">CSR Focus Areas</h4>
-              <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
-                {data.community_engagement?.csr_focus_areas?.map((area, index) => (
-                  <li key={index} className="text-sm text-teams-foreground">{area}</li>
-                ))}
+              <ul
+                className={`list-disc pl-4 space-y-1 ${
+                  truncate ? "line-clamp-3" : ""
+                }`}
+              >
+                {data.community_engagement?.csr_focus_areas?.map(
+                  (area, index) => (
+                    <li key={index} className="text-sm text-teams-foreground">
+                      {area}
+                    </li>
+                  )
+                )}
               </ul>
             </div>
           )}
           {data.community_engagement?.social_impact && (
             <div>
               <h4 className="text-xs text-muted-foreground">Social Impact</h4>
-              <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+              <p
+                className={`text-sm text-teams-foreground ${
+                  truncate ? "line-clamp-2" : ""
+                }`}
+              >
                 {data.community_engagement?.social_impact}
               </p>
             </div>
@@ -72,22 +115,36 @@ const CorporateInfoContent = ({ data, truncate = false }: { data: CorporateInfo,
     {/* Compliance and Ethics */}
     {data.compliance_and_ethics && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Compliance & Ethics</h3>
+        <h3 className="text-xs text-muted-foreground mb-1">
+          Compliance & Ethics
+        </h3>
         <div className="space-y-2">
           {data.compliance_and_ethics?.certifications?.length > 0 && (
             <div>
               <h4 className="text-xs text-muted-foreground">Certifications</h4>
-              <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
-                {data.compliance_and_ethics?.certifications?.map((cert, index) => (
-                  <li key={index} className="text-sm text-teams-foreground">{cert}</li>
-                ))}
+              <ul
+                className={`list-disc pl-4 space-y-1 ${
+                  truncate ? "line-clamp-3" : ""
+                }`}
+              >
+                {data.compliance_and_ethics?.certifications?.map(
+                  (cert, index) => (
+                    <li key={index} className="text-sm text-teams-foreground">
+                      {cert}
+                    </li>
+                  )
+                )}
               </ul>
             </div>
           )}
           {data.compliance_and_ethics?.ethical_recognition && (
             <div>
               <h4 className="text-xs text-muted-foreground">Recognition</h4>
-              <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+              <p
+                className={`text-sm text-teams-foreground ${
+                  truncate ? "line-clamp-2" : ""
+                }`}
+              >
                 {data.compliance_and_ethics?.ethical_recognition}
               </p>
             </div>
@@ -110,8 +167,8 @@ export default function CorporateInfoCard({ data }: CorporateInfoCardProps) {
     };
 
     checkHeight();
-    window.addEventListener('resize', checkHeight);
-    return () => window.removeEventListener('resize', checkHeight);
+    window.addEventListener("resize", checkHeight);
+    return () => window.removeEventListener("resize", checkHeight);
   }, [data]);
 
   if (!data) return null;
@@ -122,14 +179,26 @@ export default function CorporateInfoCard({ data }: CorporateInfoCardProps) {
         <Leaf className="w-4 h-4 mr-2 text-teams-accent" />
         Company Wide Priorities
       </h2>
-      <div ref={contentRef} className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
+      <div
+        ref={contentRef}
+        className={`${
+          showMore
+            ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+            : ""
+        }`}
+      >
         <CorporateInfoContent data={data} truncate={showMore} />
       </div>
-      {showMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-end">
+        <CardActions />
+        {showMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All
               </Button>
@@ -143,8 +212,8 @@ export default function CorporateInfoCard({ data }: CorporateInfoCardProps) {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

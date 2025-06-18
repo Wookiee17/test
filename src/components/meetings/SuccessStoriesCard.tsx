@@ -7,6 +7,7 @@ import { WebSocketTag } from "@/contexts/TagsTypes";
 import { toast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/utils/analytics";
+import CardActions from "../ui/CardActions";
 
 // Utility function to format date to show only the date part (YYYY-MM-DD)
 const formatDateOnly = (dateString: string | undefined): string => {
@@ -1020,6 +1021,8 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
           })()
         )}
       </div>
+
+      <CardActions />
 
       {/* Success Story Detail Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

@@ -7,6 +7,7 @@ import { WebSocketTag } from "@/contexts/TagsTypes";
 import { useSoundbitesContext } from "@/contexts/useSoundbitesContext";
 import { WebSocketSoundbite } from "@/contexts/SoundbitesTypes";
 import { toast } from "@/components/ui/use-toast";
+import CardActions from "../ui/CardActions";
 
 // Define the SoundBite type based on the API response
 export interface SoundBite {
@@ -861,6 +862,8 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
           })()
         )}
       </div>
+
+      <CardActions />
 
       {/* Sound Bite Detail Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

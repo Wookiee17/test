@@ -1,4 +1,5 @@
 import { PersonalityInsightsApiResponse } from "@/types";
+import CardActions from "@/components/ui/CardActions";
 
 interface ContactWhatToSayCardProps {
   data: PersonalityInsightsApiResponse["data"];
@@ -28,6 +29,7 @@ export default function ContactWhatToSayCard({ data }: ContactWhatToSayCardProps
           ))}
         </ul>
       </div>
+      <CardActions />
     </div>
   );
 }

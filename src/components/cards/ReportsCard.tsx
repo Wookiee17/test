@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, Link, List, ListItem, Typography } from "@mui/material";
 import { Report } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface ReportsCardProps {
   data: {
@@ -47,6 +48,7 @@ const ReportsCard = ({ data }: ReportsCardProps) => {
           </>
         )}
       </CardContent>
+      <CardActions />
     </Card>
   );
 };

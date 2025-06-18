@@ -1,6 +1,7 @@
 import React from "react";
 import { DollarSign } from "lucide-react";
 import { FinancialOverview } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface RevenueCardProps {
   data: FinancialOverview;
@@ -21,6 +22,7 @@ export default function RevenueCard({ data }: RevenueCardProps) {
           <p className="text-sm text-teams-foreground">{data?.total_funding_received}</p>
         </div>
       </div>
+      <CardActions />
     </div>
   );
 }

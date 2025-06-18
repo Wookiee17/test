@@ -1,5 +1,6 @@
 import { ReputationAnalysis } from "@/types";
 import { Star, MessageSquare, Building2, Globe2 } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 interface ReputationAnalysisCardProps {
   data: ReputationAnalysis;
@@ -84,6 +85,7 @@ export const ReputationAnalysisCard = ({
           </div>
         )}
       </div>
+      <CardActions />
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { SyncLoader } from 'react-spinners';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
 import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
+import CardActions from "../ui/CardActions";
 
 interface OrgChartPosition {
   id: string;
@@ -671,6 +672,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
           </div>
         )}
       </div>
+      <CardActions />
       
       {showPopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-100 dark:bg-[#121212] p-4">

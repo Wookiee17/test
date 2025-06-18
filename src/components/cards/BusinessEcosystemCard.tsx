@@ -1,6 +1,7 @@
 import React from "react";
 import { Network } from "lucide-react";
 import { BusinessEcosystem } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface BusinessEcosystemCardProps {
   data: BusinessEcosystem;
@@ -35,6 +36,7 @@ export default function BusinessEcosystemCard({ data }: BusinessEcosystemCardPro
           </div>
         )}
       </div>
+      <CardActions />
     </div>
   );
 }

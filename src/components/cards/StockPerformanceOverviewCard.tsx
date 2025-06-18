@@ -3,6 +3,7 @@ import { TrendingUp } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { containsMarkdown } from "../../utils/markdownUtils";
+import CardActions from "../ui/CardActions";  
 
 interface StockPerformanceOverviewCardProps {
   data?: string[];
@@ -40,6 +41,7 @@ export default function StockPerformanceOverviewCard({ data }: StockPerformanceO
           Stock performance overview will be available soon
         </div>
       )}
+      <CardActions />
     </div>
   );
 }

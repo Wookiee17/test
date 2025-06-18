@@ -1,19 +1,34 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Trophy, MoreHorizontal } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Achievement } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface AchievementsCardProps {
   data: Achievement[];
 }
 
-const AchievementsList = ({ data, truncate = false }: { data: Achievement[], truncate?: boolean }) => (
+const AchievementsList = ({
+  data,
+  truncate = false,
+}: {
+  data: Achievement[];
+  truncate?: boolean;
+}) => (
   <ul className="space-y-4">
     {data.map((award, index) => (
       <li key={index} className="flex items-start">
         <div>
-          <p className="text-sm text-teams-foreground font-medium">{award?.awards_name}</p>
+          <p className="text-sm text-teams-foreground font-medium">
+            {award?.awards_name}
+          </p>
           {award?.award_url && (
             <a
               href={award.award_url}
@@ -25,7 +40,11 @@ const AchievementsList = ({ data, truncate = false }: { data: Achievement[], tru
             </a>
           )}
           {award.award_description && (
-            <p className={`text-xs text-muted-foreground mt-1 ${truncate ? 'line-clamp-2' : ''}`}>
+            <p
+              className={`text-xs text-muted-foreground mt-1 ${
+                truncate ? "line-clamp-2" : ""
+              }`}
+            >
               {award.award_description}
             </p>
           )}
@@ -47,15 +66,18 @@ export default function AchievementsCard({ data }: AchievementsCardProps) {
     };
 
     checkHeight();
-    window.addEventListener('resize', checkHeight);
-    return () => window.removeEventListener('resize', checkHeight);
+    window.addEventListener("resize", checkHeight);
+    return () => window.removeEventListener("resize", checkHeight);
   }, [data]);
 
   if (!data.length || data.length === 0) return null;
 
-  if(data[0].awards_name === "" && data[0].award_url === "" && data[0].award_description === "")  
+  if (
+    data[0].awards_name === "" &&
+    data[0].award_url === "" &&
+    data[0].award_description === ""
+  )
     return null;
-
 
   return (
     <div className="bg-teams p-4 rounded-lg shadow-md mb-4 border border-teams-border text-teams-foreground">
@@ -63,14 +85,27 @@ export default function AchievementsCard({ data }: AchievementsCardProps) {
         <Trophy className="w-5 h-5 mr-2 text-teams-accent" />
         Industry Awards & Recognition
       </h2>
-      <div ref={contentRef} className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
+      <div
+        ref={contentRef}
+        className={`${
+          showMore
+            ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+            : ""
+        }`}
+      >
         <AchievementsList data={data} truncate={showMore} />
       </div>
-      {showMore && (
-        <div className="mt-4 flex justify-end">
+
+      <div className="mt-4 flex justify-between items-center">
+        <CardActions className="mr-2" />
+        {showMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All ({data.length})
               </Button>
@@ -84,8 +119,8 @@ export default function AchievementsCard({ data }: AchievementsCardProps) {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

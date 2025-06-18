@@ -3,6 +3,7 @@ import { Calendar, Clock, Users } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import MeetingsModal from "../modals/MeetingsModal";
 import { MeetingDetailsPopup } from "../meetings/MeetingDetailsPopup";
+import CardActions from "../ui/CardActions";
 
 interface EventAttendee {
   id: string;
@@ -214,6 +215,7 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
         isOpen={!!selectedMeeting}
         onClose={() => setSelectedMeeting(null)}
       />
+      <CardActions />
     </div>
   );
 }

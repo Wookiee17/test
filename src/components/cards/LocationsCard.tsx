@@ -1,4 +1,5 @@
 import { Building2, MapPin } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 interface LocationsCardProps {
   headquarters?: string;
@@ -36,6 +37,7 @@ export default function LocationsCard({ headquarters, otherLocations }: Location
           </div>
         )}
       </div>
+      <CardActions />
     </div>
   );
 }

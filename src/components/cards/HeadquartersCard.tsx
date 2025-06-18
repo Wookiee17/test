@@ -1,4 +1,5 @@
 import { Building2 } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 interface HeadquartersCardProps {
   headquarters: string | null;
@@ -25,6 +26,7 @@ export const HeadquartersCard = ({ headquarters }: HeadquartersCardProps) => {
         Headquarters
       </h2>
       <p className="text-sm text-muted-foreground">{formattedHeadquarters}</p>
+      <CardActions />
     </div>
   );
 };

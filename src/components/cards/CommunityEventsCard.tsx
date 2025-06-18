@@ -1,4 +1,5 @@
 import { CommunityEvent } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface CommunityEventsCardProps {
   events: CommunityEvent[];
@@ -25,6 +26,7 @@ export const CommunityEventsCard = ({ events }: CommunityEventsCardProps) => {
           </div>
         ))}
       </div>
+      <CardActions />
     </div>
   );
 };

@@ -1,21 +1,45 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Users, MoreHorizontal } from "lucide-react";
 import { WorkforceOverview } from "@/types";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import CardActions from "../ui/CardActions";
 
 interface WorkforceCardProps {
   data: WorkforceOverview;
 }
 
-const DepartmentList = ({ data, truncate = false }: { data: [string, number][], truncate?: boolean }) => (
+const DepartmentList = ({
+  data,
+  truncate = false,
+}: {
+  data: [string, number][];
+  truncate?: boolean;
+}) => (
   <div className="space-y-2">
     {data.map(([dept, count], index) => (
-      <div key={index} className="flex justify-between items-center py-1 border-b border-teams-border last:border-b-0">
+      <div
+        key={index}
+        className="flex justify-between items-center py-1 border-b border-teams-border last:border-b-0"
+      >
         <span className="text-sm text-teams-foreground">
-          {dept.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ')}
+          {dept
+            .split("_")
+            .map(
+              (word) =>
+                word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+            )
+            .join(" ")}
         </span>
-        <span className="text-sm font-medium text-teams-foreground">{count}</span>
+        <span className="text-sm font-medium text-teams-foreground">
+          {count}
+        </span>
       </div>
     ))}
   </div>
@@ -26,8 +50,9 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
   const [showMore, setShowMore] = useState(false);
 
   const sortedDepts = data.dept_headcount
-    ? Object.entries(data.dept_headcount)
-        .sort(([, a], [, b]) => (b || 0) - (a || 0))
+    ? Object.entries(data.dept_headcount).sort(
+        ([, a], [, b]) => (b || 0) - (a || 0)
+      )
     : null;
 
   useEffect(() => {
@@ -38,8 +63,8 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
     };
 
     checkHeight();
-    window.addEventListener('resize', checkHeight);
-    return () => window.removeEventListener('resize', checkHeight);
+    window.addEventListener("resize", checkHeight);
+    return () => window.removeEventListener("resize", checkHeight);
   }, [data]);
 
   if (!data.total_headcount && !data.dept_headcount) return null;
@@ -52,22 +77,35 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
       </h2>
       <div className="mb-4">
         <h3 className="text-xs text-muted-foreground mb-1">Total Headcount</h3>
-        <p className="text-2xl font-semibold text-teams-foreground">{data?.total_headcount}</p>
+        <p className="text-2xl font-semibold text-teams-foreground">
+          {data?.total_headcount}
+        </p>
       </div>
       {sortedDepts && sortedDepts.length > 0 && (
         <>
-          <h3 className="text-xs text-muted-foreground mb-2">Department Headcount</h3>
-          <div 
-            ref={contentRef} 
-            className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}
+          <h3 className="text-xs text-muted-foreground mb-2">
+            Department Headcount
+          </h3>
+          <div
+            ref={contentRef}
+            className={`${
+              showMore
+                ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+                : ""
+            }`}
           >
             <DepartmentList data={sortedDepts} truncate={showMore} />
           </div>
-          {showMore && (
-            <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex justify-between items-center">
+          <CardActions />
+            {showMore && (
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-teams-link hover:text-teams-link-hover"
+                  >
                     <MoreHorizontal className="w-4 h-4 mr-1" />
                     Show All ({sortedDepts.length})
                   </Button>
@@ -81,8 +119,8 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
                   </div>
                 </DialogContent>
               </Dialog>
-            </div>
-          )}
+            )}
+          </div>
         </>
       )}
     </div>

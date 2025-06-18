@@ -1,8 +1,15 @@
 import { MoreHorizontal, Newspaper } from "lucide-react";
 import { News } from "@/types";
 import { useEffect, useRef, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import CardActions from "../ui/CardActions";
 
 interface NewsCardProps {
   companyNews: News[];
@@ -21,17 +28,26 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
     };
 
     checkHeight();
-    window.addEventListener('resize', checkHeight);
-    return () => window.removeEventListener('resize', checkHeight);
+    window.addEventListener("resize", checkHeight);
+    return () => window.removeEventListener("resize", checkHeight);
   }, []);
 
-  if ((!companyNews || companyNews.length === 0) && (!industryNews || industryNews.length === 0)) {
+  if (
+    (!companyNews || companyNews.length === 0) &&
+    (!industryNews || industryNews.length === 0)
+  ) {
     return null;
   }
 
   const allNews = [
-    ...(companyNews || []).map(news => ({ ...news, type: 'Company' as const })),
-    ...(industryNews || []).map(news => ({ ...news, type: 'Industry' as const }))
+    ...(companyNews || []).map((news) => ({
+      ...news,
+      type: "Company" as const,
+    })),
+    ...(industryNews || []).map((news) => ({
+      ...news,
+      type: "Industry" as const,
+    })),
   ];
 
   return (
@@ -40,18 +56,36 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
         <Newspaper className="w-5 h-5 text-teams-accent" />
         News
       </h2>
-      <div ref={contentRef} className={`space-y-4 ${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
+      <div
+        ref={contentRef}
+        className={`space-y-4 ${
+          showMore
+            ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+            : ""
+        }`}
+      >
         {allNews.map((news, index) => (
-          <div key={index} className="border-b border-teams-border last:border-b-0 pb-4 last:pb-0">
+          <div
+            key={index}
+            className="border-b border-teams-border last:border-b-0 pb-4 last:pb-0"
+          >
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-medium text-teams-foreground">
                 {news.news_title}
               </h3>
-              <span className={`text-xs px-2 py-1 rounded ${news.type === 'Company' ? 'bg-teams-accent/30 text-teams-accent font-medium' : 'bg-teams-hover/50 text-muted-foreground'}`}>
+              <span
+                className={`text-xs px-2 py-1 rounded ${
+                  news.type === "Company"
+                    ? "bg-teams-accent/30 text-teams-accent font-medium"
+                    : "bg-teams-hover/50 text-muted-foreground"
+                }`}
+              >
                 {news.type}
               </span>
             </div>
-            <p className="text-sm text-muted-foreground">{news.news_description}</p>
+            <p className="text-sm text-muted-foreground">
+              {news.news_description}
+            </p>
             {news.citations && news.citations.length > 0 && (
               <div className="mt-2">
                 {news.citations.map((citation, citationIndex) => (
@@ -70,11 +104,16 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
           </div>
         ))}
       </div>
-      {showMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-end">
+        <CardActions />
+        {showMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All ({allNews.length})
               </Button>
@@ -86,16 +125,27 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
               <div className="max-h-[60vh] overflow-y-auto pr-2">
                 <div className="space-y-4">
                   {allNews.map((news, index) => (
-                    <div key={index} className="border-b border-teams-border last:border-b-0 pb-4 last:pb-0">
+                    <div
+                      key={index}
+                      className="border-b border-teams-border last:border-b-0 pb-4 last:pb-0"
+                    >
                       <div className="flex items-center justify-between mb-2">
                         <h3 className="text-sm font-medium text-teams-foreground">
                           {news.news_title}
                         </h3>
-                        <span className={`text-xs px-2 py-1 rounded ${news.type === 'Company' ? 'bg-teams-accent/30 text-teams-accent font-medium' : 'bg-teams-hover/50 text-muted-foreground'}`}>
+                        <span
+                          className={`text-xs px-2 py-1 rounded ${
+                            news.type === "Company"
+                              ? "bg-teams-accent/30 text-teams-accent font-medium"
+                              : "bg-teams-hover/50 text-muted-foreground"
+                          }`}
+                        >
                           {news.type}
                         </span>
                       </div>
-                      <p className="text-sm text-muted-foreground">{news.news_description}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {news.news_description}
+                      </p>
                       {news.citations && news.citations.length > 0 && (
                         <div className="mt-2">
                           {news.citations.map((citation, citationIndex) => (
@@ -117,8 +167,8 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

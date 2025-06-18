@@ -1,6 +1,7 @@
 import React from "react";
 import { Tags } from "lucide-react";
 import { BrandingOperations } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface TagsCardProps {
   data: BrandingOperations;
@@ -31,6 +32,7 @@ export default function TagsCard({ data }: TagsCardProps) {
           </span>
         ))}
       </div>
+      <CardActions />
     </div>
   );
 }

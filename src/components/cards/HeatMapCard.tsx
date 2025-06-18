@@ -1,5 +1,6 @@
 import React from "react";
 import { Map } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 export default function HeatMapCard() {
   return (
@@ -11,6 +12,7 @@ export default function HeatMapCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Activity heat map visualization will be available soon
       </div>
+      <CardActions />
     </div>
   );
 }
