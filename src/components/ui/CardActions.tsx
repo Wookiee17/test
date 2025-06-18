@@ -40,6 +40,8 @@ const CardActions: React.FC<CardActionsProps> = ({
   const [dislikeAnim, setDislikeAnim] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [editContent, setEditContent] = useState("");
+  const [dislikeDialogOpen, setDislikeDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   const toggleLike = async () => {
     // animate
@@ -112,6 +114,9 @@ const CardActions: React.FC<CardActionsProps> = ({
       // Call the callback if provided
       onDislike?.(nextDisliked, feedback);
       setFeedback("");
+      
+      // Close the dialog after successful submission
+      setDislikeDialogOpen(false);
     } catch (error) {
       console.error('Error updating dislike status:', error);
       toast({
@@ -127,6 +132,7 @@ const CardActions: React.FC<CardActionsProps> = ({
   const handleSaveEdit = () => {
     onEditSave?.(editContent);
     setEditContent("");
+    setEditDialogOpen(false);
   };
 
   return (
@@ -143,7 +149,7 @@ const CardActions: React.FC<CardActionsProps> = ({
       </Button>
 
       {/* Dislike */}
-      <Dialog>
+      <Dialog open={dislikeDialogOpen} onOpenChange={setDislikeDialogOpen}>
         <DialogTrigger asChild>
           <Button
             variant="ghost"
@@ -165,14 +171,20 @@ const CardActions: React.FC<CardActionsProps> = ({
             onChange={(e) => setFeedback(e.target.value)}
           />
           <div className="flex justify-end mt-4">
-            <Button size="sm" onClick={handleSubmitDislike}>Submit</Button>
+            <button
+              type="button"
+              onClick={handleSubmitDislike}
+              className="px-4 py-2 rounded-md text-sm bg-teams-icon-hover text-white teams-transition"
+            >
+              Submit
+            </button>
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Edit */}
       {showEdit && (
-        <Dialog>
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
           <DialogTrigger asChild>
             <Button variant="ghost" size="icon" className="w-7 h-7" aria-label="Edit">
               <Pencil className="w-2 h-2" />
@@ -189,7 +201,13 @@ const CardActions: React.FC<CardActionsProps> = ({
               onChange={(e) => setEditContent(e.target.value)}
             />
             <div className="flex justify-end mt-4">
-              <Button size="sm" onClick={handleSaveEdit}>Save</Button>
+              <button
+                type="button"
+                onClick={handleSaveEdit}
+                className="px-4 py-2 rounded-md text-sm bg-teams-icon-hover text-white teams-transition"
+              >
+                Save
+              </button>
             </div>
           </DialogContent>
         </Dialog>
