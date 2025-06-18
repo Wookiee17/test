@@ -47,7 +47,7 @@ export default function TechnographicsCard({ data }: TechnographicsCardProps) {
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Technographics" />
     </div>
   );
 }

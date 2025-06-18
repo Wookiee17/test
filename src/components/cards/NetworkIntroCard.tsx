@@ -12,7 +12,7 @@ export default function NetworkIntroCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Potential introductions through your network will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="Network Introductions" />
     </div>
   );
 }

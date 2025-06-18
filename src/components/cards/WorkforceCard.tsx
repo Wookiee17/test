@@ -97,7 +97,7 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
             <DepartmentList data={sortedDepts} truncate={showMore} />
           </div>
           <div className="mt-4 flex justify-between items-center">
-          <CardActions />
+          <CardActions cardName="Workforce Overview" />
             {showMore && (
               <Dialog>
                 <DialogTrigger asChild>

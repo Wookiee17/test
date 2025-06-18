@@ -12,7 +12,7 @@ export default function OrgIntroCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Potential introductions through current organization will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="Current Org Introductions" />
     </div>
   );
 }

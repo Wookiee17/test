@@ -44,7 +44,7 @@ export const WorkPolicyCard = ({ policy }: WorkPolicyCardProps) => {
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Work Policy" />
     </div>
   );
 };

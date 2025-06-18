@@ -32,7 +32,7 @@ export default function TagsCard({ data }: TagsCardProps) {
           </span>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="Tags" />
     </div>
   );
 }

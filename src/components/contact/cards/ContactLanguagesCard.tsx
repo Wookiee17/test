@@ -24,7 +24,7 @@ export default function ContactLanguagesCard({ data }: ContactLanguagesCardProps
             </span>
           ))}
         </div>
-      <CardActions />
+      <CardActions cardName="Languages" />
     </div>
   );
 }

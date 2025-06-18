@@ -214,7 +214,7 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
         isOpen={!!selectedMeeting}
         onClose={() => setSelectedMeeting(null)}
       />
-      <CardActions />
+      <CardActions cardName="Past Meetings" />
     </div>
   );
 }

@@ -26,7 +26,7 @@ export const HeadquartersCard = ({ headquarters }: HeadquartersCardProps) => {
         Headquarters
       </h2>
       <p className="text-sm text-muted-foreground">{formattedHeadquarters}</p>
-      <CardActions />
+      <CardActions cardName="Headquarters" />
     </div>
   );
 };

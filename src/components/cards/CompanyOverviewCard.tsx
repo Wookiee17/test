@@ -84,7 +84,7 @@ export default function CompanyOverviewCard({ data }: CompanyOverviewCardProps) 
         <CompanyOverviewContent data={data} truncate={showMore} />
       </div>
       <div className="mt-4 flex justify-between items-center">
-        <CardActions className="mr-2" />
+        <CardActions className="mr-2" cardName="Company Overview" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

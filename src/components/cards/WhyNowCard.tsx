@@ -12,7 +12,7 @@ export default function WhyNowCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Timing factors and urgency indicators will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="Why Now?" />
     </div>
   );
 }

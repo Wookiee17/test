@@ -12,7 +12,7 @@ export default function EarningCallTranscriptsCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Earning call transcripts will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="Earning Call Transcripts" />
     </div>
   );
 }

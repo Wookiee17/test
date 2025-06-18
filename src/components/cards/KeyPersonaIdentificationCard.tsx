@@ -12,7 +12,7 @@ export default function KeyPersonaIdentificationCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Key persona identification data will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="Key Persona Identification" />
     </div>
   );
 }

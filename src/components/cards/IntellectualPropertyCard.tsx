@@ -157,7 +157,7 @@ export default function IntellectualPropertyCard({
         <IntellectualPropertyContent data={data} truncate={showMore} />
       </div>
       <div className="mt-4 flex justify-end">
-        <CardActions />
+        <CardActions cardName="Intellectual Property" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

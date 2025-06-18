@@ -63,7 +63,7 @@ export default function ContactEducationCard({
         ))}
       </div>
       <div className="mt-4 flex justify-between items-center">
-        <CardActions />
+        <CardActions cardName="Education" />
         {hasMore && (
           <Dialog>
             <DialogTrigger asChild>

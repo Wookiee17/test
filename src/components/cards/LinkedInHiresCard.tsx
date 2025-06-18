@@ -12,7 +12,7 @@ export default function LinkedInHiresCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Recent hiring activity will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="LinkedIn New Hires" />
     </div>
   );
 }

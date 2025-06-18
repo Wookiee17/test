@@ -41,7 +41,7 @@ export default function FinancialDataAnalysisCard({ data }: FinancialDataAnalysi
           Financial data analysis will be available soon
         </div>
       )}
-      <CardActions />
+      <CardActions cardName="Financial Data Analysis" />
     </div>
   );
 }

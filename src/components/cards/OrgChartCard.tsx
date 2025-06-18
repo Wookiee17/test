@@ -672,7 +672,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Organization Chart" />
       
       {showPopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-100 dark:bg-[#121212] p-4">

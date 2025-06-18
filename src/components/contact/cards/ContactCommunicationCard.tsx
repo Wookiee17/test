@@ -25,7 +25,7 @@ export default function ContactCommunicationCard({ data }: ContactCommunicationC
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Communication Style" />
     </div>
   );
 }

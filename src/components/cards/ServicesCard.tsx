@@ -157,7 +157,7 @@ export default function ServicesCard({ data }: ServicesCardProps) {
         <ServicesContent data={data} truncate={showMore} />
       </div>
       <div className="mt-4 flex justify-between items-center">
-        <CardActions />
+        <CardActions cardName="Services" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

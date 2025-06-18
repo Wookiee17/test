@@ -56,7 +56,7 @@ export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps
           <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words">{contactData.bio}</p>
         </div>
       )}
-      <CardActions />
+      <CardActions cardName="Basic Information" />
     </div>
   );
 }

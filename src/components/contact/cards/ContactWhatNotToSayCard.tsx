@@ -29,7 +29,7 @@ export default function ContactWhatNotToSayCard({ data }: ContactWhatNotToSayCar
           ))}
         </ul>
       </div>
-      <CardActions />
+      <CardActions cardName="What Not to Say" />
     </div>
   );
 }

@@ -54,7 +54,7 @@ export default function FinancialOverviewCard({ data }: FinancialOverviewCardPro
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Financial Overview" />
     </div>
   );
 }

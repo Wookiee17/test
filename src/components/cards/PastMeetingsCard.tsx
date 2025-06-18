@@ -215,7 +215,7 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
         isOpen={!!selectedMeeting}
         onClose={() => setSelectedMeeting(null)}
       />
-      <CardActions />
+      <CardActions cardName="Past Meetings" />
     </div>
   );
 }

@@ -177,7 +177,7 @@ export default function CompetitorsCard({ data }: CompetitorsCardProps) {
         ))}
       </div>
       <div className="mt-4 flex justify-between items-center">
-        <CardActions />
+        <CardActions cardName="Competitors" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

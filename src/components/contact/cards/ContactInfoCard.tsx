@@ -80,7 +80,7 @@ export default function ContactInfoCard({ data }: ContactInfoCardProps) {
             )}
           </div>
         </div>
-        <CardActions />
+        <CardActions cardName="Contact Information" />
     </div>
   );
 }

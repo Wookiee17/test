@@ -44,7 +44,7 @@ export default function PeopleYouKnowCard({ data }: PeopleYouKnowCardProps) {
           </div>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="People You Know" />
     </div>
   );
 }

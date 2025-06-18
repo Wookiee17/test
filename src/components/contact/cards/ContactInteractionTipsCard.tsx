@@ -37,7 +37,7 @@ export default function ContactInteractionTipsCard({ data }: ContactInteractionT
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Interaction Tips" />
     </div>
   );
 }

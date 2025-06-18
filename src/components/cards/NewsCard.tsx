@@ -105,7 +105,7 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
         ))}
       </div>
       <div className="mt-4 flex justify-end">
-        <CardActions />
+        <CardActions cardName="News" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

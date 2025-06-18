@@ -12,7 +12,7 @@ export default function WhyDoAnythingCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Information on business challenges and motivations will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="Why Do Anything?" />
     </div>
   );
 }

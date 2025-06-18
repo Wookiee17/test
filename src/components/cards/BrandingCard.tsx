@@ -41,7 +41,7 @@ export default function BrandingCard({ data }: BrandingCardProps) {
           <p className="text-sm text-teams-foreground">{data?.corporate_hierarchy}</p>
         </div>
       )}
-      <CardActions />
+      <CardActions cardName="Branding and Operations" />
     </div>
   );
 }

@@ -208,7 +208,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
               <span className="text-sm text-teams-foreground">Loading email types...</span>
             </div>
           )}
-          <CardActions />
+          <CardActions cardName="Email Personalization" />
         </div>
 
         {selectedEmailType && (

@@ -12,7 +12,7 @@ export default function WhyUsCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Competitive advantages and differentiators will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="Why Us?" />
     </div>
   );
 }

@@ -77,7 +77,7 @@ export default function CorporateReportsCard({
             </div>
           </div>
         )}
-        <CardActions />
+        <CardActions cardName="10-Ks" />
       </div>
     </div>
   );

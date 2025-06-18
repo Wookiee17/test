@@ -41,7 +41,7 @@ export default function StockPerformanceOverviewCard({ data }: StockPerformanceO
           Stock performance overview will be available soon
         </div>
       )}
-      <CardActions />
+      <CardActions cardName="Stock Performance Overview" />
     </div>
   );
 }

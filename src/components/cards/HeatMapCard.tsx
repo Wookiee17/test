@@ -12,7 +12,7 @@ export default function HeatMapCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Activity heat map visualization will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="Heat Map" />
     </div>
   );
 }

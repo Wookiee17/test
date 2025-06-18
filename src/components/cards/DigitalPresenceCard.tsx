@@ -42,7 +42,7 @@ export default function DigitalPresenceCard({
           </a>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="Digital Presence" />
     </div>
   );
 }

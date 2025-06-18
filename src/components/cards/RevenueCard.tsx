@@ -22,7 +22,7 @@ export default function RevenueCard({ data }: RevenueCardProps) {
           <p className="text-sm text-teams-foreground">{data?.total_funding_received}</p>
         </div>
       </div>
-      <CardActions />
+      <CardActions cardName="Revenue" />
     </div>
   );
 }

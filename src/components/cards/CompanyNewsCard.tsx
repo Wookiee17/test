@@ -38,7 +38,7 @@ export default function CompanyNewsCard({ data }: CompanyNewsCardProps) {
           </div>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="Company News" />
     </div>
   );
 }

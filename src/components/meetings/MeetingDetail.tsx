@@ -1698,7 +1698,7 @@ export function MeetingDetail({
                           )}
                         </div>
                       </div>
-                      <CardActions />
+                      <CardActions cardName="Agenda" />
                     </div>
                   )}
 
@@ -1740,7 +1740,7 @@ export function MeetingDetail({
                         ))}
                       </div>
 
-                      <CardActions />
+                      <CardActions cardName="Companies"/>
                     </div>
                   )}
 
@@ -1799,7 +1799,7 @@ export function MeetingDetail({
                           );
                         })}
                       </div>
-                      <CardActions />
+                      <CardActions cardName="Attendees" />
                     </div>
                   )}
 
@@ -1834,7 +1834,7 @@ export function MeetingDetail({
                       </div>
 
                       <div className="mt-4 flex justify-between items-center">
-                      <CardActions />
+                      <CardActions cardName="Past Meetings" />
                         {pastMeetings.length > 3 && (
                           <Dialog>
                             <DialogTrigger asChild>
@@ -2936,7 +2936,7 @@ export function MeetingDetail({
                   )}
                 </div>
 
-                <CardActions />
+                <CardActions cardName="Sound Bites" />
               </div>
             </div>
           </DialogContent>

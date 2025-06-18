@@ -117,7 +117,7 @@ export default function FundingEventsCard({ data }: FundingEventsCardProps) {
         <FundingEventsList data={data} truncate={showMore} />
       </div>
       <div className="mt-4 flex justify-end">
-        <CardActions />
+        <CardActions cardName="Funding Events" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

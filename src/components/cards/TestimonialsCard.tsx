@@ -32,7 +32,7 @@ export default function TestimonialsCard({ data }: TestimonialsCardProps) {
           </div>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="Customer Testimonials" />
     </div>
   );
 }

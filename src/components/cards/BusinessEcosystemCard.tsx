@@ -36,7 +36,7 @@ export default function BusinessEcosystemCard({ data }: BusinessEcosystemCardPro
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Partners" />
     </div>
   );
 }

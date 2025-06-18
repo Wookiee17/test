@@ -55,7 +55,7 @@ export default function InvestorInfoCard({ data }: InvestorInfoCardProps) {
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Investor Information" />
     </div>
   );
 }

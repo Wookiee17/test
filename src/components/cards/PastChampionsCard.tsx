@@ -12,7 +12,7 @@ export default function PastChampionsCard() {
           Need CRM access to view past champions information.
         </AlertDescription>
       </Alert>
-      <CardActions />
+      <CardActions cardName="Past Champions" />
     </div>
   );
 }

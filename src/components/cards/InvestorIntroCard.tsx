@@ -12,7 +12,7 @@ export default function InvestorIntroCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Potential investor introductions will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="Investor Introductions" />
     </div>
   );
 }

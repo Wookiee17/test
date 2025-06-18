@@ -41,7 +41,7 @@ export const XNewsCard = ({ data }: XNewsCardProps) => {
           </div>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="X (Twitter) News" />
     </div>
   );
 };

@@ -863,7 +863,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
         )}
       </div>
 
-      <CardActions />
+      <CardActions cardName="Sound Bites" />
 
       {/* Sound Bite Detail Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

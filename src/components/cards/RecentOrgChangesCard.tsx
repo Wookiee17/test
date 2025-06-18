@@ -99,7 +99,7 @@ export const RecentOrgChangesCard = ({
         <OrgChangesList changes={changes} truncate={showMore} />
       </div>
       <div className="mt-4 flex justify-between items-center">
-        <CardActions />
+        <CardActions cardName="Recent Organizational Changes" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

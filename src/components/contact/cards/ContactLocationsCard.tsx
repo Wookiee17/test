@@ -24,7 +24,7 @@ export default function ContactLocationsCard({ data }: ContactLocationsCardProps
           </div>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="Locations" />
     </div>
   );
 }

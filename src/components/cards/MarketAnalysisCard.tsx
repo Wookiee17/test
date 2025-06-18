@@ -159,7 +159,7 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
         <MarketAnalysisContent data={data} truncate={showMore} />
       </div>
       <div className="mt-4 flex justify-between items-center">
-        <CardActions />
+        <CardActions cardName="Industry insights" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

@@ -25,7 +25,7 @@ export default function ContactFollowUpActionsCard({ data }: ContactFollowUpActi
           </div>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="Follow-up Actions" />
     </div>
   );
 }

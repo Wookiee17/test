@@ -43,7 +43,7 @@ export default function EarningsCallCard({ data }: EarningsCallCardProps) {
           Earnings call insights will be available soon
         </div>
       )}
-      <CardActions />
+      <CardActions cardName="Earnings Call Insights" />
     </div>
   );
 }

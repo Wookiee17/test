@@ -174,7 +174,7 @@ export default function MediaUpdateCard({ data }: MediaUpdateCardProps) {
       </div>
 
       <div className="mt-4 flex justify-between items-center">
-        <CardActions />
+        <CardActions cardName="Media Updates" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

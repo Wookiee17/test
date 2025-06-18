@@ -92,7 +92,7 @@ export default function StrategicPrioritiesCard({
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Strategic Priorities" />
     </div>
   );
 }

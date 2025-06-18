@@ -12,7 +12,7 @@ export default function YoyGrowthCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Year-over-year growth metrics will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="YOY Growth" />
     </div>
   );
 }

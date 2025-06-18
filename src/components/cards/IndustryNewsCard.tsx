@@ -32,7 +32,7 @@ export default function IndustryNewsCard({ data }: IndustryNewsCardProps) {
           </div>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="Industry News" />
     </div>
   );
 }

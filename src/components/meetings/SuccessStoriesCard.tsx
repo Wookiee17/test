@@ -1022,7 +1022,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
         )}
       </div>
 
-      <CardActions />
+      <CardActions cardName="Success Stories" />
 
       {/* Success Story Detail Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

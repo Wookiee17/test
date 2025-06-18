@@ -12,7 +12,7 @@ export default function CompetitorFinanceCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Competitor financial insights will be available soon
       </div>
-      <CardActions />
+      <CardActions cardName="Competitor Financial Intelligence" />
     </div>
   );
 }

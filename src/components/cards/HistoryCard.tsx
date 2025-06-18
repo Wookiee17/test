@@ -77,7 +77,7 @@ export default function HistoryCard({ data }: HistoryCardProps) {
           <p className="text-sm text-teams-foreground">{data?.strategic_planning}</p>
         </div>
       )}
-      <CardActions />
+      <CardActions cardName="History & Timeline" />
     </div>
   );
 }

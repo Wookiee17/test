@@ -138,7 +138,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
           </ResponsiveContainer>
         </div>
       </div>
-      <CardActions />
+      <CardActions cardName="Stock Price" />
     </div>
   );
 }

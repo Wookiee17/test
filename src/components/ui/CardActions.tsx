@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { ThumbsUp, ThumbsDown, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { toast } from "@/components/ui/use-toast";
+import { API_BASE_URL } from "@/lib/utils";
 
 interface CardActionsProps {
   /** Called after like is toggled */
@@ -14,6 +16,10 @@ interface CardActionsProps {
   showEdit?: boolean;
   /** Optional className passed to wrapper div */
   className?: string;
+  /** Card name for API identification */
+  cardName: string;
+  /** API base URL, defaults to empty string which will use relative URL */
+  apiBaseUrl?: string;
 }
 
 /**
@@ -26,6 +32,7 @@ const CardActions: React.FC<CardActionsProps> = ({
   onEditSave,
   showEdit = true,
   className = "",
+  cardName
 }) => {
   const [liked, setLiked] = useState(false);
   const [disliked, setDisliked] = useState(false);
@@ -34,7 +41,7 @@ const CardActions: React.FC<CardActionsProps> = ({
   const [feedback, setFeedback] = useState("");
   const [editContent, setEditContent] = useState("");
 
-  const toggleLike = () => {
+  const toggleLike = async () => {
     // animate
     setLikeAnim(true);
     setTimeout(() => setLikeAnim(false), 800);
@@ -42,18 +49,79 @@ const CardActions: React.FC<CardActionsProps> = ({
     const nextLiked = !liked;
     setLiked(nextLiked);
     if (nextLiked) setDisliked(false);
-    onLike?.(nextLiked);
+    
+    try {
+      // Call the API
+      const response = await fetch(`${API_BASE_URL}/4CD2DF3E`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': localStorage.getItem('authToken'),
+        },
+        body: JSON.stringify({
+          CardName: cardName,
+          IsLiked: nextLiked,
+          FeedbackText: ''
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update feedback');
+      }
+      
+      // Call the callback if provided
+      onLike?.(nextLiked);
+    } catch (error) {
+      console.error('Error updating like status:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update feedback. Please try again.",
+        variant: "destructive",
+      });
+      // Revert the UI state on error
+      setLiked(!nextLiked);
+    }
   };
 
-  const handleSubmitDislike = () => {
+  const handleSubmitDislike = async () => {
     const nextDisliked = !disliked;
     setDisliked(nextDisliked);
     if (nextDisliked) setLiked(false);
     setDislikeAnim(true);
     setTimeout(() => setDislikeAnim(false), 800);
 
-    onDislike?.(nextDisliked, feedback);
-    setFeedback("");
+    try {
+      // Call the API
+      const response = await fetch(`${API_BASE_URL}/4CD2DF3E`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': localStorage.getItem('authToken'),
+        },
+        body: JSON.stringify({
+          CardName: cardName,
+          IsLiked: false,
+          FeedbackText: feedback
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update feedback');
+      }
+      
+      // Call the callback if provided
+      onDislike?.(nextDisliked, feedback);
+      setFeedback("");
+    } catch (error) {
+      console.error('Error updating dislike status:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update feedback. Please try again.",
+        variant: "destructive",
+      });
+      // Revert the UI state on error
+      setDisliked(!nextDisliked);
+    }
   };
 
   const handleSaveEdit = () => {

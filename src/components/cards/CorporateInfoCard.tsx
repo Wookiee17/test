@@ -190,7 +190,7 @@ export default function CorporateInfoCard({ data }: CorporateInfoCardProps) {
         <CorporateInfoContent data={data} truncate={showMore} />
       </div>
       <div className="mt-4 flex justify-end">
-        <CardActions />
+        <CardActions cardName="Company Wide Priorities"/>
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

@@ -199,7 +199,7 @@ export default function ProductsCard({ data }: ProductsCardProps) {
         <ProductsContent data={data} truncate={showMore} />
       </div>
       <div className="mt-4 flex justify-between items-center">
-        <CardActions />
+        <CardActions cardName="Products" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

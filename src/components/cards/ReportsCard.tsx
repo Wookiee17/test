@@ -48,7 +48,7 @@ const ReportsCard = ({ data }: ReportsCardProps) => {
           </>
         )}
       </CardContent>
-      <CardActions />
+      <CardActions cardName="Corporate Reports" />
     </Card>
   );
 };

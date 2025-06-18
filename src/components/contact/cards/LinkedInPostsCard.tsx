@@ -95,7 +95,7 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
         ))}
       </div>
       <div className="mt-4 flex justify-between items-center">
-        <CardActions />
+        <CardActions cardName="LinkedIn Posts" />
         {hasMore && (
           <Button
             variant="ghost"

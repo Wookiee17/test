@@ -48,7 +48,7 @@ export const MAndACard = ({ data }: MAndACardProps) => {
           </div>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="M&A" />
     </div>
   );
 };

@@ -37,7 +37,7 @@ export default function LocationsCard({ headquarters, otherLocations }: Location
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Locations" />
     </div>
   );
 }

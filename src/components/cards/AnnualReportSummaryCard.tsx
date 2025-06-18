@@ -38,7 +38,7 @@ export const AnnualReportSummaryCard = ({
           )}
         </div>
       </div>
-      <CardActions />
+      <CardActions cardName="Summary of Annual Reports" />
     </div>
   );
 };

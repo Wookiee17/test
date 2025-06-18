@@ -21,7 +21,7 @@ export const OtherOfficesCard = ({ otherLocations }: OtherOfficesCardProps) => {
           </p>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="Other Offices" />
     </div>
   );
 };

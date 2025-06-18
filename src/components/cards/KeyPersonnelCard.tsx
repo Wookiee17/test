@@ -294,7 +294,7 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
               </Button> */}
             </div>
           )}
-          <CardActions />
+          <CardActions cardName="ELT (Executive Leadership Team)" />
         </div>
       </div>
 

@@ -88,7 +88,7 @@ export const RevenueSourcesCard = ({ data }: RevenueSourcesCardProps) => {
         <RevenueList data={data} truncate={showMore} />
       </div>
       <div className="mt-4 flex justify-between items-center">
-        <CardActions />
+        <CardActions cardName="Revenue Sources"/>
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

@@ -61,7 +61,7 @@ export default function InfluencersCard({ data }: InfluencersCardProps) {
           ))}
         </div>
       </div>
-      <CardActions />
+      <CardActions cardName="Key Influencers" />
     </div>
   );
 }

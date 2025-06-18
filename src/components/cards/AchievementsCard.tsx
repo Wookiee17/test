@@ -97,7 +97,7 @@ export default function AchievementsCard({ data }: AchievementsCardProps) {
       </div>
 
       <div className="mt-4 flex justify-between items-center">
-        <CardActions className="mr-2" />
+        <CardActions className="mr-2" cardName="Industry Awards & Recognition" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>

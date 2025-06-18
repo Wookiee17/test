@@ -20,7 +20,7 @@ export default function ContactInterestsCard({ data }: ContactInterestsCardProps
       <div className="space-y-4">
         <p className="text-sm text-teams-foreground whitespace-pre-line">{data.interests}</p>
       </div>
-      <CardActions />
+      <CardActions cardName="Interests" />
     </div>
   );
 }

@@ -26,7 +26,7 @@ export const CommunityEventsCard = ({ events }: CommunityEventsCardProps) => {
           </div>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="Community Events" />
     </div>
   );
 };

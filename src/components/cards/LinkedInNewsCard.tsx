@@ -41,7 +41,7 @@ export const LinkedInNewsCard = ({ data }: LinkedInNewsCardProps) => {
           </div>
         ))}
       </div>
-      <CardActions />
+      <CardActions cardName="LinkedIn News" />
     </div>
   );
 };

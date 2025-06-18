@@ -85,7 +85,7 @@ export const ReputationAnalysisCard = ({
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Reputation Analysis" />
     </div>
   );
 };

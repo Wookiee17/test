@@ -47,7 +47,7 @@ export default function ContactPersonalityCard({ data }: ContactPersonalityCardP
           </div>
         )}
       </div>
-      <CardActions />
+      <CardActions cardName="Personality Traits" />
     </div>
   );
 }

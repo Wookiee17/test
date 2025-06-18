@@ -95,7 +95,7 @@ export const TickerNewsCard = ({ data }: TickerNewsCardProps) => {
         <TickerNewsContent data={data} truncate={showMore} />
       </div>
       <div className="mt-4 flex justify-end">
-        <CardActions />
+        <CardActions cardName="Stock News" />
         {showMore && (
           <Dialog>
             <DialogTrigger asChild>
