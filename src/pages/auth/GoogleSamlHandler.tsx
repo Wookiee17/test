@@ -64,7 +64,7 @@ const GoogleSamlHandler: React.FC = () => {
         window.localStorage.setItem('isOnboardingDone', isOnboardingDone);
         window.localStorage.setItem('isEnrichmentDone', isEnrichmentDone);
         window.localStorage.setItem('userId', userId);
-        window.localStorage.setItem('userEmail', userEmail);
+        window.localStorage.setItem('email', userEmail);
         
         // Store user object for backward compatibility
         window.localStorage.setItem('user', JSON.stringify({
