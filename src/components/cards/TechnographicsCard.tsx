@@ -1,6 +1,7 @@
 import React from "react";
 import Field from "./Field";
 import { Technographics } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface TechnographicsCardProps {
   data: Technographics;
@@ -46,6 +47,7 @@ export default function TechnographicsCard({ data }: TechnographicsCardProps) {
           </div>
         )}
       </div>
+      <CardActions cardName="Technographics" />
     </div>
   );
 }

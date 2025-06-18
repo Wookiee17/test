@@ -1,19 +1,36 @@
 import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Services } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface ServicesCardProps {
   data: Services;
 }
 
-const ServicesContent = ({ data, truncate = false }: { data: Services, truncate?: boolean }) => (
+const ServicesContent = ({
+  data,
+  truncate = false,
+}: {
+  data: Services;
+  truncate?: boolean;
+}) => (
   <div className="space-y-4">
     {data?.pricing?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Pricing</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        <p
+          className={`text-sm text-teams-foreground ${
+            truncate ? "line-clamp-2" : ""
+          }`}
+        >
           {data?.pricing?.join(", ")}
         </p>
       </div>
@@ -22,7 +39,11 @@ const ServicesContent = ({ data, truncate = false }: { data: Services, truncate?
     {data?.subscription?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Subscription</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        <p
+          className={`text-sm text-teams-foreground ${
+            truncate ? "line-clamp-2" : ""
+          }`}
+        >
           {data?.subscription?.join(", ")}
         </p>
       </div>
@@ -31,9 +52,15 @@ const ServicesContent = ({ data, truncate = false }: { data: Services, truncate?
     {data?.support_tiers?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Support Tiers</h3>
-        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+        <ul
+          className={`list-disc pl-4 space-y-1 ${
+            truncate ? "line-clamp-3" : ""
+          }`}
+        >
           {data?.support_tiers?.map((tier, index) => (
-            <li key={index} className="text-sm text-teams-foreground">{tier}</li>
+            <li key={index} className="text-sm text-teams-foreground">
+              {tier}
+            </li>
           ))}
         </ul>
       </div>
@@ -42,7 +69,11 @@ const ServicesContent = ({ data, truncate = false }: { data: Services, truncate?
     {data?.implementation && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Implementation</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        <p
+          className={`text-sm text-teams-foreground ${
+            truncate ? "line-clamp-2" : ""
+          }`}
+        >
           {data?.implementation}
         </p>
       </div>
@@ -51,9 +82,15 @@ const ServicesContent = ({ data, truncate = false }: { data: Services, truncate?
     {data?.success_metrics?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Success Metrics</h3>
-        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+        <ul
+          className={`list-disc pl-4 space-y-1 ${
+            truncate ? "line-clamp-3" : ""
+          }`}
+        >
           {data?.success_metrics?.map((metric, index) => (
-            <li key={index} className="text-sm text-teams-foreground">{metric}</li>
+            <li key={index} className="text-sm text-teams-foreground">
+              {metric}
+            </li>
           ))}
         </ul>
       </div>
@@ -62,9 +99,15 @@ const ServicesContent = ({ data, truncate = false }: { data: Services, truncate?
     {data?.customization?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Customization</h3>
-        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+        <ul
+          className={`list-disc pl-4 space-y-1 ${
+            truncate ? "line-clamp-3" : ""
+          }`}
+        >
           {data?.customization?.map((option, index) => (
-            <li key={index} className="text-sm text-teams-foreground">{option}</li>
+            <li key={index} className="text-sm text-teams-foreground">
+              {option}
+            </li>
           ))}
         </ul>
       </div>
@@ -84,8 +127,8 @@ export default function ServicesCard({ data }: ServicesCardProps) {
     };
 
     checkHeight();
-    window.addEventListener('resize', checkHeight);
-    return () => window.removeEventListener('resize', checkHeight);
+    window.addEventListener("resize", checkHeight);
+    return () => window.removeEventListener("resize", checkHeight);
   }, [data]);
 
   const hasData =
@@ -95,20 +138,34 @@ export default function ServicesCard({ data }: ServicesCardProps) {
     data?.implementation ||
     data?.success_metrics?.length > 0 ||
     data?.customization?.length > 0;
-    
+
   if (!hasData) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Services</h2>
-      <div ref={contentRef} className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+        Services
+      </h2>
+      <div
+        ref={contentRef}
+        className={`${
+          showMore
+            ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+            : ""
+        }`}
+      >
         <ServicesContent data={data} truncate={showMore} />
       </div>
-      {showMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-between items-center">
+        <CardActions cardName="Services" />
+        {showMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All
               </Button>
@@ -122,8 +179,8 @@ export default function ServicesCard({ data }: ServicesCardProps) {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

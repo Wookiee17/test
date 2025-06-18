@@ -1,6 +1,7 @@
 import React from "react";
 import { History } from "lucide-react";
 import { Timeline } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface HistoryCardProps {
   data: {
@@ -76,6 +77,7 @@ export default function HistoryCard({ data }: HistoryCardProps) {
           <p className="text-sm text-teams-foreground">{data?.strategic_planning}</p>
         </div>
       )}
+      <CardActions cardName="History & Timeline" />
     </div>
   );
 }

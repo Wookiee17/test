@@ -1,14 +1,23 @@
 import { Calendar, MoreHorizontal } from "lucide-react";
 import { ContactData } from "@/types";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toTitleCase } from "@/lib/utils";
+import CardActions from "@/components/ui/CardActions";
 
 interface ContactEducationCardProps {
   data: ContactData;
 }
 
-export default function ContactEducationCard({ data }: ContactEducationCardProps) {
+export default function ContactEducationCard({
+  data,
+}: ContactEducationCardProps) {
   if (!data.education_list || data.education_list.length === 0) {
     return null;
   }
@@ -16,14 +25,15 @@ export default function ContactEducationCard({ data }: ContactEducationCardProps
   const visibleEducation = data.education_list.slice(0, 5);
   const hasMore = data.education_list.length > 5;
 
-  const EducationItem = ({ edu }: { edu: typeof data.education_list[0] }) => (
+  const EducationItem = ({ edu }: { edu: (typeof data.education_list)[0] }) => (
     <div key={edu.id} className="border-l-2 border-teams-divider pl-3">
       <p className="text-sm font-medium">{toTitleCase(edu.school_name)}</p>
       <p className="text-xs text-muted-foreground">{toTitleCase(edu.study)}</p>
       {(edu.from || edu.to || edu.is_current) && (
         <p className="text-xs text-muted-foreground flex items-center gap-1">
           <Calendar className="w-3 h-3" />
-          {edu.from || 'Unknown'} - {edu.is_current ? "Present" : (edu.to || 'Unknown')}
+          {edu.from || "Unknown"} -{" "}
+          {edu.is_current ? "Present" : edu.to || "Unknown"}
         </p>
       )}
       {edu.domain && (
@@ -44,17 +54,24 @@ export default function ContactEducationCard({ data }: ContactEducationCardProps
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Education</h2>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+        Education
+      </h2>
       <div className="space-y-4">
         {visibleEducation.map((edu) => (
           <EducationItem key={edu.id} edu={edu} />
         ))}
       </div>
-      {hasMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-between items-center">
+        <CardActions cardName="Education" />
+        {hasMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All ({data.education_list.length})
               </Button>
@@ -72,8 +89,8 @@ export default function ContactEducationCard({ data }: ContactEducationCardProps
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

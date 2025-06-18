@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Building2, MoreHorizontal } from "lucide-react";
+import CardActions from "@/components/ui/CardActions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CompanyOverview } from "@/types";
@@ -82,8 +83,9 @@ export default function CompanyOverviewCard({ data }: CompanyOverviewCardProps) 
       <div ref={contentRef} className={`${showMore ? 'max-h-[460px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
         <CompanyOverviewContent data={data} truncate={showMore} />
       </div>
-      {showMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-between items-center">
+        <CardActions className="mr-2" cardName="Company Overview" />
+        {showMore && (
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
@@ -100,8 +102,8 @@ export default function CompanyOverviewCard({ data }: CompanyOverviewCardProps) 
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

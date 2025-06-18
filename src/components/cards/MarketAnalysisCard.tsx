@@ -1,60 +1,117 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { MarketAnalysis } from '@/types';
+import { MarketAnalysis } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface MarketAnalysisCardProps {
   data: MarketAnalysis;
 }
 
-const MarketAnalysisContent = ({ data, truncate = false }: { data: MarketAnalysis, truncate?: boolean }) => (
+const MarketAnalysisContent = ({
+  data,
+  truncate = false,
+}: {
+  data: MarketAnalysis;
+  truncate?: boolean;
+}) => (
   <div className="space-y-4">
     {data?.target_market && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Target Market</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data?.target_market}</p>
+        <p
+          className={`text-sm text-teams-foreground ${
+            truncate ? "line-clamp-2" : ""
+          }`}
+        >
+          {data?.target_market}
+        </p>
       </div>
     )}
 
     {data?.industry_reports_research && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Industry Reports & Research</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data?.industry_reports_research}</p>
+        <h3 className="text-xs text-muted-foreground mb-1">
+          Industry Reports & Research
+        </h3>
+        <p
+          className={`text-sm text-teams-foreground ${
+            truncate ? "line-clamp-2" : ""
+          }`}
+        >
+          {data?.industry_reports_research}
+        </p>
       </div>
     )}
 
     {data?.market_share_analysis && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Market Share Analysis</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data?.market_share_analysis}</p>
+        <h3 className="text-xs text-muted-foreground mb-1">
+          Market Share Analysis
+        </h3>
+        <p
+          className={`text-sm text-teams-foreground ${
+            truncate ? "line-clamp-2" : ""
+          }`}
+        >
+          {data?.market_share_analysis}
+        </p>
       </div>
     )}
 
     {data?.market_challenges && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Market Challenges</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data?.market_challenges}</p>
+        <h3 className="text-xs text-muted-foreground mb-1">
+          Market Challenges
+        </h3>
+        <p
+          className={`text-sm text-teams-foreground ${
+            truncate ? "line-clamp-2" : ""
+          }`}
+        >
+          {data?.market_challenges}
+        </p>
       </div>
     )}
 
     {data?.market_opportunities && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Market Opportunities</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data?.market_opportunities}</p>
+        <h3 className="text-xs text-muted-foreground mb-1">
+          Market Opportunities
+        </h3>
+        <p
+          className={`text-sm text-teams-foreground ${
+            truncate ? "line-clamp-2" : ""
+          }`}
+        >
+          {data?.market_opportunities}
+        </p>
       </div>
     )}
 
     {data?.citations && data?.citations?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Citations</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        <p
+          className={`text-sm text-teams-foreground ${
+            truncate ? "line-clamp-2" : ""
+          }`}
+        >
           {data?.citations?.map((citation, index) => (
             <span key={index}>
               {index > 0 && ", "}
-              <a 
-                href={citation.startsWith('http') ? citation : `https://${citation}`} 
-                target="_blank" 
+              <a
+                href={
+                  citation.startsWith("http") ? citation : `https://${citation}`
+                }
+                target="_blank"
                 rel="noopener noreferrer"
                 className="text-teams-link hover:text-teams-link-hover hover:underline"
               >
@@ -80,23 +137,37 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
     };
 
     checkHeight();
-    window.addEventListener('resize', checkHeight);
-    return () => window.removeEventListener('resize', checkHeight);
+    window.addEventListener("resize", checkHeight);
+    return () => window.removeEventListener("resize", checkHeight);
   }, [data]);
 
   if (!data) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Industry insights</h2>
-      <div ref={contentRef} className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+        Industry insights
+      </h2>
+      <div
+        ref={contentRef}
+        className={`${
+          showMore
+            ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+            : ""
+        }`}
+      >
         <MarketAnalysisContent data={data} truncate={showMore} />
       </div>
-      {showMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-between items-center">
+        <CardActions cardName="Industry insights" />
+        {showMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All
               </Button>
@@ -110,8 +181,8 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

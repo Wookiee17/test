@@ -1,5 +1,6 @@
 import { Linkedin, Twitter, Globe, Facebook } from "lucide-react";
 import { ContactData } from "@/types";
+import CardActions from "@/components/ui/CardActions";
 
 interface ContactInfoCardProps {
   data: ContactData;
@@ -79,6 +80,7 @@ export default function ContactInfoCard({ data }: ContactInfoCardProps) {
             )}
           </div>
         </div>
+        <CardActions cardName="Contact Information" />
     </div>
   );
 }

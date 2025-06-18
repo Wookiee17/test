@@ -1,6 +1,7 @@
 import { MapPin } from "lucide-react";
 import { ContactData } from "@/types";
 import { Card } from "@/components/ui/card";
+import CardActions from "@/components/ui/CardActions";
 
 interface ContactLocationsCardProps {
   data: ContactData;
@@ -23,6 +24,7 @@ export default function ContactLocationsCard({ data }: ContactLocationsCardProps
           </div>
         ))}
       </div>
+      <CardActions cardName="Locations" />
     </div>
   );
 }

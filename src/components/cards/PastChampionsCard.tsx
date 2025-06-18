@@ -1,5 +1,6 @@
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import CardActions from "../ui/CardActions";
 
 export default function PastChampionsCard() {
   return (
@@ -11,6 +12,7 @@ export default function PastChampionsCard() {
           Need CRM access to view past champions information.
         </AlertDescription>
       </Alert>
+      <CardActions cardName="Past Champions" />
     </div>
   );
 }

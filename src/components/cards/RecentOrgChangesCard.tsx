@@ -1,15 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { RecentOrgChange } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface RecentOrgChangesCardProps {
   changes: RecentOrgChange[];
 }
 
-const OrgChangesList = ({ changes, truncate = false }: { changes: RecentOrgChange[], truncate?: boolean }) => (
-  
+const OrgChangesList = ({
+  changes,
+  truncate = false,
+}: {
+  changes: RecentOrgChange[];
+  truncate?: boolean;
+}) => (
   <div className="space-y-4">
     {changes.map((change, index) => (
       <div key={index} className="border-b pb-4 last:border-b-0">
@@ -21,9 +33,15 @@ const OrgChangesList = ({ changes, truncate = false }: { changes: RecentOrgChang
             <p className="text-xs text-muted-foreground">{change?.date}</p>
           </div>
         </div>
-        <p className={`mt-2 text-sm ${truncate ? 'line-clamp-2' : ''}`}>{change?.details}</p>
+        <p className={`mt-2 text-sm ${truncate ? "line-clamp-2" : ""}`}>
+          {change?.details}
+        </p>
         {change?.sales_impact && (
-          <p className={`mt-2 text-sm font-medium ${truncate ? 'line-clamp-2' : ''}`}>
+          <p
+            className={`mt-2 text-sm font-medium ${
+              truncate ? "line-clamp-2" : ""
+            }`}
+          >
             Sales Impact:{" "}
             <span className="text-sm text-teams-foreground">
               {change?.sales_impact}
@@ -59,8 +77,8 @@ export const RecentOrgChangesCard = ({
     };
 
     checkHeight();
-    window.addEventListener('resize', checkHeight);
-    return () => window.removeEventListener('resize', checkHeight);
+    window.addEventListener("resize", checkHeight);
+    return () => window.removeEventListener("resize", checkHeight);
   }, [changes]);
 
   if (!changes?.length) return null;
@@ -70,14 +88,26 @@ export const RecentOrgChangesCard = ({
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
         Recent Organizational Changes
       </h2>
-      <div ref={contentRef} className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
+      <div
+        ref={contentRef}
+        className={`${
+          showMore
+            ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+            : ""
+        }`}
+      >
         <OrgChangesList changes={changes} truncate={showMore} />
       </div>
-      {showMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-between items-center">
+        <CardActions cardName="Recent Organizational Changes" />
+        {showMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All ({changes.length})
               </Button>
@@ -91,8 +121,8 @@ export const RecentOrgChangesCard = ({
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

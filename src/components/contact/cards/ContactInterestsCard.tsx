@@ -1,4 +1,5 @@
 import { PersonalityInsightsApiResponse } from "@/types";
+import CardActions from "@/components/ui/CardActions";
 
 interface ContactInterestsCardProps {
   data: PersonalityInsightsApiResponse["data"];
@@ -19,6 +20,7 @@ export default function ContactInterestsCard({ data }: ContactInterestsCardProps
       <div className="space-y-4">
         <p className="text-sm text-teams-foreground whitespace-pre-line">{data.interests}</p>
       </div>
+      <CardActions cardName="Interests" />
     </div>
   );
 }

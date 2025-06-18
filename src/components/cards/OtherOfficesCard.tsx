@@ -1,4 +1,5 @@
 import { MapPin } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 interface OtherOfficesCardProps {
   otherLocations: string[] | null;
@@ -20,6 +21,7 @@ export const OtherOfficesCard = ({ otherLocations }: OtherOfficesCardProps) => {
           </p>
         ))}
       </div>
+      <CardActions cardName="Other Offices" />
     </div>
   );
 };

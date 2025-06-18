@@ -1,4 +1,5 @@
 import { WorkPolicy } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface WorkPolicyCardProps {
   policy: WorkPolicy;
@@ -43,6 +44,7 @@ export const WorkPolicyCard = ({ policy }: WorkPolicyCardProps) => {
           </div>
         )}
       </div>
+      <CardActions cardName="Work Policy" />
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import React from "react";
 import { News } from "@/types";
 import { Linkedin } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 interface LinkedInNewsCardProps {
   data: News[];
@@ -40,6 +41,7 @@ export const LinkedInNewsCard = ({ data }: LinkedInNewsCardProps) => {
           </div>
         ))}
       </div>
+      <CardActions cardName="LinkedIn News" />
     </div>
   );
 };

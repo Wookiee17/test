@@ -1,8 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Competitor } from '@/types';
+import { Competitor } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface CompetitorsCardProps {
   data: Competitor[];
@@ -18,7 +25,7 @@ const formatCompetitor = (competitor: Competitor) => {
     `Customer Wins: ${competitor.customer_wins.join(", ")}`,
     `Strengths: ${competitor.strengths}`,
     `Weaknesses: ${competitor.weaknesses}`,
-    `Pricing: ${competitor.pricing_comparison}`
+    `Pricing: ${competitor.pricing_comparison}`,
   ];
   return sections.join("\n");
 };
@@ -28,62 +35,102 @@ const formatCompetitors = (competitors: Competitor[]) => {
   return competitors.map(formatCompetitor).join("\n\n");
 };
 
-const CompetitorDetails = ({ competitor, truncate = false }: { competitor: Competitor, truncate?: boolean }) => (
+const CompetitorDetails = ({
+  competitor,
+  truncate = false,
+}: {
+  competitor: Competitor;
+  truncate?: boolean;
+}) => (
   <div className="space-y-2">
-    <h3 className="text-sm font-medium text-teams-foreground">{competitor?.competitor_name}</h3>
-    
+    <h3 className="text-sm font-medium text-teams-foreground">
+      {competitor?.competitor_name}
+    </h3>
+
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Products</h4>
-      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+      <p
+        className={`text-sm text-teams-foreground ${
+          truncate ? "line-clamp-2" : ""
+        }`}
+      >
         {competitor?.products?.join(", ")}
       </p>
     </div>
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Positioning</h4>
-      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+      <p
+        className={`text-sm text-teams-foreground ${
+          truncate ? "line-clamp-2" : ""
+        }`}
+      >
         {competitor?.competitive_positioning}
       </p>
     </div>
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">USP</h4>
-      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+      <p
+        className={`text-sm text-teams-foreground ${
+          truncate ? "line-clamp-2" : ""
+        }`}
+      >
         {competitor?.usp}
       </p>
     </div>
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Features</h4>
-      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+      <p
+        className={`text-sm text-teams-foreground ${
+          truncate ? "line-clamp-2" : ""
+        }`}
+      >
         {competitor?.features?.join(", ")}
       </p>
     </div>
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Customer Wins</h4>
-      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+      <p
+        className={`text-sm text-teams-foreground ${
+          truncate ? "line-clamp-2" : ""
+        }`}
+      >
         {competitor?.customer_wins?.join(", ")}
       </p>
     </div>
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Strengths</h4>
-      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+      <p
+        className={`text-sm text-teams-foreground ${
+          truncate ? "line-clamp-2" : ""
+        }`}
+      >
         {competitor?.strengths}
       </p>
     </div>
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Weaknesses</h4>
-      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+      <p
+        className={`text-sm text-teams-foreground ${
+          truncate ? "line-clamp-2" : ""
+        }`}
+      >
         {competitor?.weaknesses}
       </p>
     </div>
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Pricing</h4>
-      <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+      <p
+        className={`text-sm text-teams-foreground ${
+          truncate ? "line-clamp-2" : ""
+        }`}
+      >
         {competitor?.pricing_comparison}
       </p>
     </div>
@@ -102,25 +149,43 @@ export default function CompetitorsCard({ data }: CompetitorsCardProps) {
     };
 
     checkHeight();
-    window.addEventListener('resize', checkHeight);
-    return () => window.removeEventListener('resize', checkHeight);
+    window.addEventListener("resize", checkHeight);
+    return () => window.removeEventListener("resize", checkHeight);
   }, [data]);
 
   if (!data?.length) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Competitors</h2>
-      <div ref={contentRef} className={`space-y-6 ${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+        Competitors
+      </h2>
+      <div
+        ref={contentRef}
+        className={`space-y-6 ${
+          showMore
+            ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+            : ""
+        }`}
+      >
         {data.map((competitor, index) => (
-          <CompetitorDetails key={index} competitor={competitor} truncate={showMore} />
+          <CompetitorDetails
+            key={index}
+            competitor={competitor}
+            truncate={showMore}
+          />
         ))}
       </div>
-      {showMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-between items-center">
+        <CardActions cardName="Competitors" />
+        {showMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All ({data.length})
               </Button>
@@ -138,8 +203,8 @@ export default function CompetitorsCard({ data }: CompetitorsCardProps) {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

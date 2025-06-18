@@ -1,4 +1,5 @@
 import React from "react";
+import CardActions from "../ui/CardActions";
 import { UserPlus } from "lucide-react";
 
 export default function LinkedInHiresCard() {
@@ -11,6 +12,7 @@ export default function LinkedInHiresCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Recent hiring activity will be available soon
       </div>
+      <CardActions cardName="LinkedIn New Hires" />
     </div>
   );
 }

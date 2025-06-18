@@ -1,12 +1,15 @@
 import React from "react";
 import { Globe, Twitter, Linkedin, Facebook, Instagram } from "lucide-react";
 import { DigitalPresence } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface DigitalPresenceCardProps {
   data: DigitalPresence;
 }
 
-export default function DigitalPresenceCard({ data }: DigitalPresenceCardProps) {
+export default function DigitalPresenceCard({
+  data,
+}: DigitalPresenceCardProps) {
   if (!data) return null;
 
   const socialLinks = [
@@ -39,6 +42,7 @@ export default function DigitalPresenceCard({ data }: DigitalPresenceCardProps) 
           </a>
         ))}
       </div>
+      <CardActions cardName="Digital Presence" />
     </div>
   );
 }

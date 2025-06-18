@@ -1,6 +1,7 @@
 import { ContactData, ContactApiResponse } from "@/types";
 import { User2 } from "lucide-react";
 import { toTitleCase } from "@/lib/utils";
+import CardActions from "@/components/ui/CardActions";
 
 interface ContactBasicInfoCardProps {
   data: ContactData | ContactApiResponse;
@@ -55,6 +56,7 @@ export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps
           <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words">{contactData.bio}</p>
         </div>
       )}
+      <CardActions cardName="Basic Information" />
     </div>
   );
 }

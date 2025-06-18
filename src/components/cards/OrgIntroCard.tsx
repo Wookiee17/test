@@ -1,5 +1,6 @@
 import React from "react";
 import { Users2 } from "lucide-react";
+import CardActions from "../ui/CardActions";
 
 export default function OrgIntroCard() {
   return (
@@ -11,6 +12,7 @@ export default function OrgIntroCard() {
       <div className="flex items-center justify-center h-10 text-muted-foreground text-sm">
         Potential introductions through current organization will be available soon
       </div>
+      <CardActions cardName="Current Org Introductions" />
     </div>
   );
 }

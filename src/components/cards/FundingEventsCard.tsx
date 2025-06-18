@@ -1,21 +1,34 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRightSquare, MoreHorizontal } from "lucide-react";
 import { FundingEvent } from "@/types";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import CardActions from "../ui/CardActions";
 
 interface FundingEventsCardProps {
   data: FundingEvent[];
 }
 
-const FundingEventsList = ({ data, truncate = false }: { data: FundingEvent[], truncate?: boolean }) => (
+const FundingEventsList = ({
+  data,
+  truncate = false,
+}: {
+  data: FundingEvent[];
+  truncate?: boolean;
+}) => (
   <ul className="space-y-4">
     {data.map((event) => (
       <li
         key={event.id}
         className="border-b border-teams-border pb-4 last:border-0"
       >
-        <div className={`space-y-3 ${truncate ? 'line-clamp-4' : ''}`}>
+        <div className={`space-y-3 ${truncate ? "line-clamp-4" : ""}`}>
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Date</h3>
             <p className="text-sm text-teams-foreground">
@@ -32,9 +45,7 @@ const FundingEventsList = ({ data, truncate = false }: { data: FundingEvent[], t
 
           {event?.investors && (
             <div>
-              <h3 className="text-xs text-muted-foreground mb-1">
-                Investors
-              </h3>
+              <h3 className="text-xs text-muted-foreground mb-1">Investors</h3>
               <p className="text-sm text-teams-foreground">
                 {event?.investors}
               </p>
@@ -83,8 +94,8 @@ export default function FundingEventsCard({ data }: FundingEventsCardProps) {
     };
 
     checkHeight();
-    window.addEventListener('resize', checkHeight);
-    return () => window.removeEventListener('resize', checkHeight);
+    window.addEventListener("resize", checkHeight);
+    return () => window.removeEventListener("resize", checkHeight);
   }, [data]);
 
   if (!data || !Array.isArray(data)) return null;
@@ -95,14 +106,26 @@ export default function FundingEventsCard({ data }: FundingEventsCardProps) {
       <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
         Funding Events
       </h2>
-      <div ref={contentRef} className={`${showMore ? 'max-h-[460px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
+      <div
+        ref={contentRef}
+        className={`${
+          showMore
+            ? "max-h-[460px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+            : ""
+        }`}
+      >
         <FundingEventsList data={data} truncate={showMore} />
       </div>
-      {showMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-end">
+        <CardActions cardName="Funding Events" />
+        {showMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All
               </Button>
@@ -116,8 +139,8 @@ export default function FundingEventsCard({ data }: FundingEventsCardProps) {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

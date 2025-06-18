@@ -2,6 +2,7 @@ import React from "react";
 import { Phone } from "lucide-react";
 import Field from "./Field";
 import { BrandingOperations } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface BrandingCardProps {
   data: BrandingOperations;
@@ -40,6 +41,7 @@ export default function BrandingCard({ data }: BrandingCardProps) {
           <p className="text-sm text-teams-foreground">{data?.corporate_hierarchy}</p>
         </div>
       )}
+      <CardActions cardName="Branding and Operations" />
     </div>
   );
 }

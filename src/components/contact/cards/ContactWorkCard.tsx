@@ -1,8 +1,15 @@
 import { Calendar, MoreHorizontal } from "lucide-react";
 import { ContactData } from "@/types";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toTitleCase } from "@/lib/utils";
+import CardActions from "@/components/ui/CardActions";
 
 interface ContactWorkCardProps {
   data: ContactData;
@@ -16,7 +23,7 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
   const visibleWork = data.work_list.slice(0, 5);
   const hasMore = data.work_list.length > 5;
 
-  const WorkItem = ({ work }: { work: typeof data.work_list[0] }) => (
+  const WorkItem = ({ work }: { work: (typeof data.work_list)[0] }) => (
     <div className="border-l-2 border-teams-divider pl-3">
       <p className="text-sm font-medium">{toTitleCase(work.company_name)}</p>
       <p className="text-xs text-muted-foreground">
@@ -25,7 +32,8 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
       {(work.from || work.to || work.is_current) && (
         <p className="text-xs text-muted-foreground flex items-center gap-1">
           <Calendar className="w-3 h-3" />
-          {work.from || 'Unknown'} - {work.is_current ? "Present" : (work.to || 'Unknown')}
+          {work.from || "Unknown"} -{" "}
+          {work.is_current ? "Present" : work.to || "Unknown"}
         </p>
       )}
       {work.domain && (
@@ -54,11 +62,16 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
           <WorkItem key={work.id} work={work} />
         ))}
       </div>
-      {hasMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-between items-center">
+        <CardActions cardName="Work Experience" />
+        {hasMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All ({data.work_list.length})
               </Button>
@@ -76,8 +89,8 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

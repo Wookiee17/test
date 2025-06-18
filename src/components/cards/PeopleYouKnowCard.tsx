@@ -1,6 +1,7 @@
 import React from "react";
 import { Users2, UserPlus2 } from "lucide-react";
 import { Personnel } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface PeopleYouKnowCardProps {
   data: Personnel[];
@@ -43,6 +44,7 @@ export default function PeopleYouKnowCard({ data }: PeopleYouKnowCardProps) {
           </div>
         ))}
       </div>
+      <CardActions cardName="People You Know" />
     </div>
   );
 }

@@ -106,7 +106,7 @@ export default function Sidebar({
             </div>
           )}
         </div>
-        <span className="text-xs text-center mt-0 w-full px-0  leading-tight">
+        <span className="text-[10px] text-center mt-0 w-full px-0 leading-tight">
           {label}
         </span>
       </div>

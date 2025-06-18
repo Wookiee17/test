@@ -1,6 +1,7 @@
 import React from "react";
 import { Newspaper } from "lucide-react";
 import { News } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface CompanyNewsCardProps {
   data: News[];
@@ -37,6 +38,7 @@ export default function CompanyNewsCard({ data }: CompanyNewsCardProps) {
           </div>
         ))}
       </div>
+      <CardActions cardName="Company News" />
     </div>
   );
 }

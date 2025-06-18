@@ -3,6 +3,7 @@ import { FileText } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { containsMarkdown } from "../../utils/markdownUtils";
+import CardActions from "../ui/CardActions";
 
 interface EarningsCallCardProps {
   data?: string[];
@@ -42,6 +43,7 @@ export default function EarningsCallCard({ data }: EarningsCallCardProps) {
           Earnings call insights will be available soon
         </div>
       )}
+      <CardActions cardName="Earnings Call Insights" />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { PersonalityInsightsApiResponse } from "@/types";
+import CardActions from "@/components/ui/CardActions";
 
 interface ContactWhatNotToSayCardProps {
   data: PersonalityInsightsApiResponse["data"];
@@ -28,6 +29,7 @@ export default function ContactWhatNotToSayCard({ data }: ContactWhatNotToSayCar
           ))}
         </ul>
       </div>
+      <CardActions cardName="What Not to Say" />
     </div>
   );
 }

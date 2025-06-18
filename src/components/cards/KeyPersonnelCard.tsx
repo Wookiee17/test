@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import CardActions from "../ui/CardActions";
 
 // Dispatch a custom event to set the search parameter in the Dashboard component
 const dispatchSearchEvent = (searchParam: string) => {
@@ -293,6 +294,7 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
               </Button> */}
             </div>
           )}
+          <CardActions cardName="ELT (Executive Leadership Team)" />
         </div>
       </div>
 

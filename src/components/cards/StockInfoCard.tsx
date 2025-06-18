@@ -1,6 +1,7 @@
 import React from "react";
 import { DollarSign } from "lucide-react";
 import { StockInfo } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface StockInfoCardProps {
   data: StockInfo;
@@ -89,6 +90,7 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
           </div>
         )}
       </div>
+      <CardActions cardName="Stock Information" />
     </div>
   );
 }

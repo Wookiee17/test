@@ -1,5 +1,6 @@
 import { Languages } from "lucide-react";
 import { ContactData } from "@/types";
+import CardActions from "@/components/ui/CardActions";
 
 interface ContactLanguagesCardProps {
   data: ContactData;
@@ -23,6 +24,7 @@ export default function ContactLanguagesCard({ data }: ContactLanguagesCardProps
             </span>
           ))}
         </div>
+      <CardActions cardName="Languages" />
     </div>
   );
 }

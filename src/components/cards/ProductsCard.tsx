@@ -1,23 +1,36 @@
 import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Products } from "@/types";
+import CardActions from "../ui/CardActions";
 
 interface ProductsCardProps {
   data: Products;
 }
 
-const ProductsContent = ({ data, truncate = false }: { data: Products, truncate?: boolean }) => (
+const ProductsContent = ({
+  data,
+  truncate = false,
+}: {
+  data: Products;
+  truncate?: boolean;
+}) => (
   <div className="space-y-4">
-
     {data?.product_types?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Product Types</h3>
-        <div className={`space-y-2 ${truncate ? 'line-clamp-4' : ''}`}>
+        <div className={`space-y-2 ${truncate ? "line-clamp-4" : ""}`}>
           {data?.product_types?.map((product, index) => (
             <div key={index} className="text-sm text-teams-foreground">
-              <span className="font-medium">{product.name}:</span> {product.description}
+              <span className="font-medium">{product.name}:</span>{" "}
+              {product.description}
             </div>
           ))}
         </div>
@@ -27,9 +40,15 @@ const ProductsContent = ({ data, truncate = false }: { data: Products, truncate?
     {data?.product_features?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Features</h3>
-        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-4' : ''}`}>
+        <ul
+          className={`list-disc pl-4 space-y-1 ${
+            truncate ? "line-clamp-4" : ""
+          }`}
+        >
           {data?.product_features?.map((feature, index) => (
-            <li key={index} className="text-sm text-teams-foreground">{feature}</li>
+            <li key={index} className="text-sm text-teams-foreground">
+              {feature}
+            </li>
           ))}
         </ul>
       </div>
@@ -38,7 +57,11 @@ const ProductsContent = ({ data, truncate = false }: { data: Products, truncate?
     {data?.usp_uvp && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">USP/UVP</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>
+        <p
+          className={`text-sm text-teams-foreground ${
+            truncate ? "line-clamp-2" : ""
+          }`}
+        >
           {data?.usp_uvp}
         </p>
       </div>
@@ -47,9 +70,15 @@ const ProductsContent = ({ data, truncate = false }: { data: Products, truncate?
     {data?.product_roadmap?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Product Roadmap</h3>
-        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+        <ul
+          className={`list-disc pl-4 space-y-1 ${
+            truncate ? "line-clamp-3" : ""
+          }`}
+        >
           {data?.product_roadmap?.map((item, index) => (
-            <li key={index} className="text-sm text-teams-foreground">{item}</li>
+            <li key={index} className="text-sm text-teams-foreground">
+              {item}
+            </li>
           ))}
         </ul>
       </div>
@@ -58,9 +87,15 @@ const ProductsContent = ({ data, truncate = false }: { data: Products, truncate?
     {data?.target_audience?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Target Audience</h3>
-        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+        <ul
+          className={`list-disc pl-4 space-y-1 ${
+            truncate ? "line-clamp-3" : ""
+          }`}
+        >
           {data?.target_audience?.map((item, index) => (
-            <li key={index} className="text-sm text-teams-foreground">{item}</li>
+            <li key={index} className="text-sm text-teams-foreground">
+              {item}
+            </li>
           ))}
         </ul>
       </div>
@@ -69,9 +104,15 @@ const ProductsContent = ({ data, truncate = false }: { data: Products, truncate?
     {data?.competitive_edge?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Competitive Edge</h3>
-        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+        <ul
+          className={`list-disc pl-4 space-y-1 ${
+            truncate ? "line-clamp-3" : ""
+          }`}
+        >
           {data?.competitive_edge?.map((item, index) => (
-            <li key={index} className="text-sm text-teams-foreground">{item}</li>
+            <li key={index} className="text-sm text-teams-foreground">
+              {item}
+            </li>
           ))}
         </ul>
       </div>
@@ -80,9 +121,15 @@ const ProductsContent = ({ data, truncate = false }: { data: Products, truncate?
     {data?.roi_metrics?.length > 0 && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">ROI Metrics</h3>
-        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+        <ul
+          className={`list-disc pl-4 space-y-1 ${
+            truncate ? "line-clamp-3" : ""
+          }`}
+        >
           {data?.roi_metrics?.map((item, index) => (
-            <li key={index} className="text-sm text-teams-foreground">{item}</li>
+            <li key={index} className="text-sm text-teams-foreground">
+              {item}
+            </li>
           ))}
         </ul>
       </div>
@@ -90,10 +137,18 @@ const ProductsContent = ({ data, truncate = false }: { data: Products, truncate?
 
     {data?.integration_options?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Integration Options</h3>
-        <ul className={`list-disc pl-4 space-y-1 ${truncate ? 'line-clamp-3' : ''}`}>
+        <h3 className="text-xs text-muted-foreground mb-1">
+          Integration Options
+        </h3>
+        <ul
+          className={`list-disc pl-4 space-y-1 ${
+            truncate ? "line-clamp-3" : ""
+          }`}
+        >
           {data?.integration_options?.map((item, index) => (
-            <li key={index} className="text-sm text-teams-foreground">{item}</li>
+            <li key={index} className="text-sm text-teams-foreground">
+              {item}
+            </li>
           ))}
         </ul>
       </div>
@@ -113,8 +168,8 @@ export default function ProductsCard({ data }: ProductsCardProps) {
     };
 
     checkHeight();
-    window.addEventListener('resize', checkHeight);
-    return () => window.removeEventListener('resize', checkHeight);
+    window.addEventListener("resize", checkHeight);
+    return () => window.removeEventListener("resize", checkHeight);
   }, [data]);
 
   const hasData =
@@ -130,15 +185,29 @@ export default function ProductsCard({ data }: ProductsCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Products</h2>
-      <div ref={contentRef} className={`${showMore ? 'max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent' : ''}`}>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+        Products
+      </h2>
+      <div
+        ref={contentRef}
+        className={`${
+          showMore
+            ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+            : ""
+        }`}
+      >
         <ProductsContent data={data} truncate={showMore} />
       </div>
-      {showMore && (
-        <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-between items-center">
+        <CardActions cardName="Products" />
+        {showMore && (
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-teams-link hover:text-teams-link-hover">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-teams-link hover:text-teams-link-hover"
+              >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All
               </Button>
@@ -152,8 +221,8 @@ export default function ProductsCard({ data }: ProductsCardProps) {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

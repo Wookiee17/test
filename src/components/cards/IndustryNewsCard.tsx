@@ -1,6 +1,7 @@
 import React from 'react';
 import { News } from '@/types';
 import Field from './Field';
+import CardActions from "../ui/CardActions";
 
 interface IndustryNewsCardProps {
   data: News[];
@@ -31,6 +32,7 @@ export default function IndustryNewsCard({ data }: IndustryNewsCardProps) {
           </div>
         ))}
       </div>
+      <CardActions cardName="Industry News" />
     </div>
   );
 }
