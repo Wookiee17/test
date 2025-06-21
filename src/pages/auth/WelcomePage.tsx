@@ -2,24 +2,27 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { Button } from "@/components/ui/button";
-import { trackEvent, trackWelcomePage } from "@/utils/analytics";
+import { trackEvent } from "@/utils/tracking";
 
 export function WelcomePage() {
   const navigate = useNavigate();
 
   useEffect(() => {
     // Track welcome page view
-    trackWelcomePage();
-    
+    trackEvent({
+      page: 'Auth',
+      element: 'WelcomePage',
+      pageAction: 'View'
+    });
     // Check for token and clear it after showing welcome page
     // This ensures that refreshing the page will redirect to login
     const token = localStorage.getItem("authToken");
     if (!token) {
-      // Track unauthorized access attempt
-      trackEvent('unauthorized_access_attempt', {
-        attempted_page: 'welcome',
-        redirected_to: 'login',
-        timestamp: new Date().toISOString()
+      // Track unauthorized access
+      trackEvent({
+        page: 'Auth',
+        element: 'WelcomePage',
+        pageAction: 'UnauthorizedAccess'
       });
       navigate("/auth/login");
     } else {
@@ -27,21 +30,21 @@ export function WelcomePage() {
       // This is intentional to ensure security and proper flow
       localStorage.removeItem("authToken");
       
-      // Track token cleared event
-      trackEvent('auth_token_cleared', {
-        page: 'welcome',
-        reason: 'security_flow',
-        timestamp: new Date().toISOString()
+      // Track token cleared
+      trackEvent({
+        page: 'Auth',
+        element: 'WelcomePage',
+        pageAction: 'TokenCleared'
       });
     }
   }, [navigate]);
 
   const handleContinue = () => {
     // Track navigation to dashboard
-    trackEvent('navigation', {
-      source: 'welcome',
-      destination: 'dashboard',
-      timestamp: new Date().toISOString()
+    trackEvent({
+      page: 'Auth',
+      element: 'WelcomePage',
+      pageAction: 'NavigateToDashboard'
     });
     navigate("/dashboard");
   };

@@ -5,7 +5,7 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { OTPInput } from "@/components/ui/otp-input";
 import { API_BASE_URL } from "@/lib/utils";
 import { DateTime } from 'luxon';
-import { trackEvent, identifyUser, trackVerifyPage } from "@/utils/analytics";
+import { trackEvent } from "@/utils/tracking";
 
 export function Verify() {
   const navigate = useNavigate();
@@ -16,7 +16,11 @@ export function Verify() {
   
   // Track verification page view
   useEffect(() => {
-    trackVerifyPage(!!email);
+    trackEvent({
+      page: 'Auth',
+      element: 'Verify',
+      pageAction: 'View'
+    });
   }, [email]);
 
   useEffect(() => {
@@ -38,9 +42,10 @@ export function Verify() {
     setIsLoading(true);
     
     // Track verification attempt
-    trackEvent('verification_attempt', {
-      email_domain: email?.split('@')[1],
-      timestamp: new Date().toISOString()
+    trackEvent({
+      page: 'Auth',
+      element: 'Verify',
+      pageAction: 'Attempt'
     });
     try {
       const response = await fetch(`${API_BASE_URL}/D7A434C8`, {
@@ -69,21 +74,13 @@ export function Verify() {
         localStorage.setItem("isOnboardingDone", data.isOnboardingDone);
         localStorage.setItem("isEnrichmentDone", data.isEnrichmentDone);
         
-        // Identify user in PostHog
-        identifyUser(data.userId, {
-          email: data.userEmail,
-          name: data.name || '',
-          org_id: data.orgId,
-          is_onboarding_done: data.isOnboardingDone,
-          is_enrichment_done: data.isEnrichmentDone
-        });
-        
         // Track successful verification
-        trackEvent('verification_success', {
-          email_domain: email?.split('@')[1],
-          requires_onboarding: !data.isOnboardingDone,
-          requires_enrichment: !data.isEnrichmentDone,
-          timestamp: new Date().toISOString()
+        trackEvent({
+          page: 'Auth',
+          element: 'Verify',
+          pageAction: 'Success',
+          userId: data.userId,
+          customerId: data.orgId
         });
         
         // Set timezone value directly for India (+5:30)
@@ -120,10 +117,10 @@ export function Verify() {
         console.log(data.isEnrichmentDone);
         if (data.isOnboardingDone == false) {
           // If onboarding is not done, navigate to the onboarding form
-          trackEvent('navigation', {
-            destination: 'onboarding',
-            source: 'verify',
-            timestamp: new Date().toISOString()
+          trackEvent({
+            page: 'Auth',
+            element: 'Verify',
+            pageAction: 'NavigateToOnboarding'
           });
           
           navigate("/auth/onboarding", { 
@@ -138,18 +135,18 @@ export function Verify() {
           // If onboarding is not done, check enrichment status
           if (data.isEnrichmentDone) {
             // If enrichment is done, navigate to dashboard
-            trackEvent('navigation', {
-              destination: 'dashboard',
-              source: 'verify',
-              timestamp: new Date().toISOString()
+            trackEvent({
+              page: 'Auth',
+              element: 'Verify',
+              pageAction: 'NavigateToDashboard'
             });
             navigate("/dashboard");
           } else {
             // If enrichment is not done, navigate to welcome page
-            trackEvent('navigation', {
-              destination: 'welcome',
-              source: 'verify',
-              timestamp: new Date().toISOString()
+            trackEvent({
+              page: 'Auth',
+              element: 'Verify',
+              pageAction: 'NavigateToWelcome'
             });
             navigate("/auth/welcome");
           }
@@ -159,10 +156,10 @@ export function Verify() {
       console.error("Verification error:", error);
       
       // Track verification error
-      trackEvent('verification_error', {
-        error_message: error instanceof Error ? error.message : "Unknown error",
-        email_domain: email?.split('@')[1],
-        timestamp: new Date().toISOString()
+      trackEvent({
+        page: 'Auth',
+        element: 'Verify',
+        pageAction: 'Error'
       });
     } finally {
       setIsLoading(false);
@@ -171,9 +168,10 @@ export function Verify() {
 
   const handleResendCode = async () => {
     // Track resend code attempt
-    trackEvent('resend_code_attempt', {
-      email_domain: email?.split('@')[1],
-      timestamp: new Date().toISOString()
+    trackEvent({
+      page: 'Auth',
+      element: 'Verify',
+      pageAction: 'ResendAttempt'
     });
     
     try {
@@ -191,18 +189,19 @@ export function Verify() {
       }
       
       // Track successful resend
-      trackEvent('resend_code_success', {
-        email_domain: email?.split('@')[1],
-        timestamp: new Date().toISOString()
+      trackEvent({
+        page: 'Auth',
+        element: 'Verify',
+        pageAction: 'ResendSuccess'
       });
     } catch (error) {
       console.error("Resend error:", error);
       
       // Track resend error
-      trackEvent('resend_code_error', {
-        error_message: error instanceof Error ? error.message : "Unknown error",
-        email_domain: email?.split('@')[1],
-        timestamp: new Date().toISOString()
+      trackEvent({
+        page: 'Auth',
+        element: 'Verify',
+        pageAction: 'ResendError'
       });
     }
   };

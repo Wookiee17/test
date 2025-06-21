@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { DateTime } from 'luxon';
 import { zodResolver } from "@hookform/resolvers/zod";
-import { trackEvent, trackLoginPage } from "@/utils/analytics";
+import { trackEvent } from "@/utils/tracking";
 import posthog from "posthog-js";
 import {
   GoogleOAuthProvider,
@@ -36,7 +36,11 @@ export function Login() {
   
   // Track page view with additional context
   useEffect(() => {
-    trackLoginPage();
+    trackEvent({
+      page: 'Auth',
+      element: 'Login',
+      pageAction: 'View'
+    });
   }, []);
 
   useEffect(() => {
@@ -56,10 +60,11 @@ export function Login() {
   const onSubmit = async (data: EmailFormData) => {
     setIsLoading(true);
     
-    // Track login attempt
-    trackEvent('email_login_attempt', {
-      email_domain: data.email.split('@')[1],
-      timestamp: new Date().toISOString()
+    // Track email login attempt
+    trackEvent({
+      page: 'Auth',
+      element: 'EmailLogin',
+      pageAction: 'Attempt'
     });
     // Track email login attempt
     posthog.capture("email_login_attempt", {
@@ -96,9 +101,10 @@ export function Login() {
       });
       
       // Track successful email verification request
-      trackEvent('email_verification_sent', {
-        email_domain: data.email.split('@')[1],
-        timestamp: new Date().toISOString()
+      trackEvent({
+        page: 'Auth',
+        element: 'EmailLogin',
+        pageAction: 'VerificationSent'
       });
       
       navigate("/auth/verify", { state: { email: data.email } });
@@ -106,10 +112,10 @@ export function Login() {
       console.error("Login error:", error);
       
       // Track login error
-      trackEvent('email_login_error', {
-        error_message: error instanceof Error ? error.message : "Unknown error",
-        email_domain: data.email.split('@')[1],
-        timestamp: new Date().toISOString()
+      trackEvent({
+        page: 'Auth',
+        element: 'EmailLogin',
+        pageAction: 'Error'
       });
       
       // Track login error
@@ -126,8 +132,10 @@ export function Login() {
     setIsLoading(true);
     
     // Track Google login attempt
-    trackEvent('google_login_attempt', {
-      timestamp: new Date().toISOString()
+    trackEvent({
+      page: 'Auth',
+      element: 'GoogleOAuth',
+      pageAction: 'Attempt'
     });
     // Track Google login attempt
     posthog.capture("google_login_attempt");
@@ -337,9 +345,10 @@ export function Login() {
                 console.error("Google Login Failed");
                 
                 // Track Google login error
-                trackEvent('google_login_error', {
-                  error_message: "Google authentication failed",
-                  timestamp: new Date().toISOString()
+                trackEvent({
+                  page: 'Auth',
+                  element: 'GoogleOAuth',
+                  pageAction: 'Error'
                 });
                 
                 toast({
@@ -363,8 +372,10 @@ export function Login() {
               className="w-[320px]"
               onClick={() => {
                 // Track SAML login attempt
-                trackEvent('saml_login_attempt', {
-                  timestamp: new Date().toISOString()
+                trackEvent({
+                  page: 'Auth',
+                  element: 'GoogleSAML',
+                  pageAction: 'Attempt'
                 });
                 
                 // Redirect to the SAML IdP
