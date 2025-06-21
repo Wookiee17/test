@@ -52,7 +52,7 @@ const formatDateOnly = (dateString: string | undefined): string => {
 // Filter out tags with the specified tagTypeId
 const filterTags = (tags: TagType[]) => {
   if (!tags || !Array.isArray(tags)) return [];
-  return tags.filter(tag => tag.tagTypeId !== 'fd9f0391-6b44-4ec2-b00e-73e9e6cec540');
+  return tags.filter(tag => tag.tagTypeId !== 'fd9f0391-6b44-4ec2-b00e-73e9e6cec540' && tag.tagTypeId !== 'c07e8734-cdbb-44cc-b46e-68d7cf95855b');
 };
 
 interface TagType {
