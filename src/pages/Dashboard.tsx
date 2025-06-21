@@ -4309,6 +4309,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           body: JSON.stringify({
             TemplateName: updatedTemplate.templateName,
             ShowSequence: updatedTemplate.showSequence,
+            IsActive: updatedTemplate.isActive,
           }),
         }
       );

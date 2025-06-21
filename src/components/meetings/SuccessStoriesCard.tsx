@@ -49,6 +49,12 @@ const formatDateOnly = (dateString: string | undefined): string => {
   }
 };
 
+// Filter out tags with the specified tagTypeId
+const filterTags = (tags: TagType[]) => {
+  if (!tags || !Array.isArray(tags)) return [];
+  return tags.filter(tag => tag.tagTypeId !== 'fd9f0391-6b44-4ec2-b00e-73e9e6cec540');
+};
+
 interface TagType {
   id: string;
   tag: string;
@@ -994,9 +1000,9 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
                   )}
 
                   {/* Display tags */}
-                  {story.successTags && story.successTags.length > 0 && (
+                  {story.successTags && filterTags(story.successTags).length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-2">
-                      {story.successTags.slice(0, 3).map(tag => (
+                      {filterTags(story.successTags).slice(0, 3).map(tag => (
                         <span
                           key={tag.id}
                           className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs"
@@ -1010,8 +1016,8 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
                           </span>
                         </span>
                       ))}
-                      {story.successTags.length > 3 && (
-                        <span className="text-xs text-muted-foreground">+{story.successTags.length - 3} more</span>
+                      {filterTags(story.successTags).length > 3 && (
+                        <span className="text-xs text-muted-foreground">+{filterTags(story.successTags).length - 3} more</span>
                       )}
                     </div>
                   )}
@@ -1063,7 +1069,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
               {selectedStory.successTags && selectedStory.successTags.length > 0 && (
                 <div className="mt-4">
                   <div className="flex flex-wrap gap-2">
-                    {selectedStory.successTags.map(tag => (
+                    {filterTags(selectedStory.successTags).map(tag => (
                       <span
                         key={tag.id}
                         className="inline-flex items-center px-2 py-1 rounded-sm text-xs"

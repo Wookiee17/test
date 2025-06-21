@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
+import { trackEvent } from '@/utils/tracking';
 
 export function GoogleSamlCallback() {
   const navigate = useNavigate();
@@ -11,6 +12,13 @@ export function GoogleSamlCallback() {
     // Function to process the callback parameters
     const processCallback = () => {
       try {
+        // Track page view
+        trackEvent({
+          page: 'Auth',
+          element: 'GoogleSamlCallback',
+          pageAction: 'View'
+        });
+        
         // Get URL parameters
         const urlParams = new URLSearchParams(window.location.search);
         const success = urlParams.get('success');
@@ -32,12 +40,28 @@ export function GoogleSamlCallback() {
 
         // Validate required parameters
         if (success !== 'true' || !token) {
+          // Track authentication failure
+          trackEvent({
+            page: 'Auth',
+            element: 'GoogleSamlCallback',
+            pageAction: 'AuthenticationFailed'
+          });
+          
           setAuthError('Missing or invalid authentication data');
           return false;
         }
 
         // Clear any existing auth data
         localStorage.clear();
+        
+        // Track authentication success
+        trackEvent({
+          page: 'Auth',
+          element: 'GoogleSamlCallback',
+          pageAction: 'AuthenticationSuccess',
+          userId: userId || undefined,
+          customerId: orgId || undefined
+        });
         
         // Store authentication data
         localStorage.setItem('authToken', token);
@@ -61,6 +85,13 @@ export function GoogleSamlCallback() {
         // Verify data was stored correctly
         const storedToken = localStorage.getItem('authToken');
         if (!storedToken) {
+          // Track storage failure
+          trackEvent({
+            page: 'Auth',
+            element: 'GoogleSamlCallback',
+            pageAction: 'StorageFailed'
+          });
+          
           console.error('Failed to store token in localStorage');
           setAuthError('Failed to store authentication data');
           return false;
@@ -74,6 +105,13 @@ export function GoogleSamlCallback() {
         
         return true;
       } catch (e) {
+        // Track error
+        trackEvent({
+          page: 'Auth',
+          element: 'GoogleSamlCallback',
+          pageAction: 'Error'
+        });
+        
         console.error('Error processing Google SAML callback:', e);
         setAuthError('An unexpected error occurred');
         return false;
@@ -100,13 +138,31 @@ export function GoogleSamlCallback() {
         
         if (isOnboardingDone === 'true') {
           if (isEnrichmentDone === 'true') {
+            // Track navigation to dashboard
+            trackEvent({
+              page: 'Auth',
+              element: 'GoogleSamlCallback',
+              pageAction: 'NavigateToDashboard'
+            });
             // Both onboarding and enrichment are done, go to dashboard
             window.location.replace('/dashboard');
           } else {
+            // Track navigation to welcome page
+            trackEvent({
+              page: 'Auth',
+              element: 'GoogleSamlCallback',
+              pageAction: 'NavigateToWelcome'
+            });
             // Onboarding is done but enrichment is not, go to welcome page
             window.location.replace('/auth/welcome');
           }
         } else {
+          // Track navigation to onboarding
+          trackEvent({
+            page: 'Auth',
+            element: 'GoogleSamlCallback',
+            pageAction: 'NavigateToOnboarding'
+          });
           // Onboarding is not done, go to onboarding form
           window.location.replace('/auth/onboarding');
         }
@@ -117,6 +173,13 @@ export function GoogleSamlCallback() {
         variant: "destructive",
         title: "Authentication failed",
         description: authError || "There was a problem with your login",
+      });
+      
+      // Track navigation back to login
+      trackEvent({
+        page: 'Auth',
+        element: 'GoogleSamlCallback',
+        pageAction: 'NavigateToLogin'
       });
       
       // Navigate back to login after showing the error
