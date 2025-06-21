@@ -132,6 +132,8 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
   const [isLoadingStories, setIsLoadingStories] = useState(false);
   const [selectedStory, setSelectedStory] = useState<SuccessStory | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  // Whether to display all stories or just one
+  const [showAll, setShowAll] = useState(false);
   const [documents, setDocuments] = useState<Document[]>([]);
   const [isDownloading, setIsDownloading] = useState<string | null>(null);
   const [isLoadingDocuments, setIsLoadingDocuments] = useState(false);
@@ -303,6 +305,8 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
   // Fetch the latest success stories (no tags)
   const fetchLatestSuccessStories = useCallback(async () => {
     setIsLoadingStories(true);
+    const companyIds = companies.map(c => c.id);
+    console.log("company ids: ",companyIds);
     try {
       // Use the same endpoint but with an empty tag array to get all stories
       const response = await fetch(`${API_BASE_URL}/D7231CA6`, {
@@ -312,7 +316,8 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          TagNames: []
+          TagNames: [],
+          CompanyIds: companyIds
         })
       });
 
@@ -341,7 +346,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
     } finally {
       setIsLoadingStories(false);
     }
-  }, [setError, setSuccessStories]);
+  }, [setError, setSuccessStories, companies]);
 
   // Fetch success stories based on selected tags
   const fetchSuccessStories = useCallback(async (tags: TagType[]) => {
@@ -351,6 +356,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
     }
     
     setIsLoadingStories(true);
+    const companyIds = companies.map(c => c.id);
     try {
       // Extract tag names for the API request
       const tagNames = tags.map(tag => tag.tag);
@@ -364,7 +370,8 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          TagNames: tagNames
+          TagNames: tagNames,
+          CompanyIds: companyIds
         })
       });
 
@@ -389,7 +396,7 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
     } finally {
       setIsLoadingStories(false);
     }
-  }, [setError, setSuccessStories, fetchLatestSuccessStories]);
+  }, [setError, setSuccessStories, fetchLatestSuccessStories, companies]);
 
   // Handle adding a tag
   const handleAddTag = useCallback((tag: TagType) => {
@@ -980,7 +987,8 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
               console.log('Displaying default 3 success stories');
             }
             
-            return storiesToDisplay.map((story) => (
+            const visibleStories = showAll ? storiesToDisplay : storiesToDisplay.slice(0, 1);
+            return visibleStories.map((story) => (
               <div
                 key={story.id}
                 className="p-3 rounded-md bg-teams-hover hover:bg-teams-selected transition-colors cursor-pointer"
@@ -1028,6 +1036,14 @@ export function SuccessStoriesCard({ className, companies = [] }: SuccessStories
         )}
       </div>
 
+      {successStories.length > 1 && (
+        <button
+          onClick={() => setShowAll(prev => !prev)}
+          className="text-sm text-teams-primary hover:underline mb-2"
+        >
+          {showAll ? "Show Less" : "Show All"}
+        </button>
+      )}
       <CardActions cardName="Success Stories" />
 
       {/* Success Story Detail Dialog */}
