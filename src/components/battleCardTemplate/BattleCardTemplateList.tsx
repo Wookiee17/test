@@ -103,10 +103,17 @@ export default function BattleCardTemplateList({
           >
             <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0" onClick={() => handleBattleCardTemplateClick(battleCardTemplate)}>
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col">
                   <h3 className={cn("text-sm font-medium truncate")}>
                     {battleCardTemplate.templateName}
                   </h3>
+                  {!battleCardTemplate.isActive && (
+                    <div className="mt-1">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-muted text-muted-foreground">
+                        Inactive
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="flex">

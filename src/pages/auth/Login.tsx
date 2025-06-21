@@ -81,6 +81,15 @@ export function Login() {
       });
 
       if (!response.ok) {
+        if (response.status === 400) {
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Your account is locked. Please contact your admin",
+          });
+          return;
+        }
+        
         const errorData = await response.json().catch(() => ({}));
         const errorMessage =
           errorData.message ||
