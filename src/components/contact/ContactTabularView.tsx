@@ -100,6 +100,7 @@ interface ContactTabularViewProps {
   onToggleContactList?: () => void;
   isContactListCollapsed?: boolean;
   showContactDetailsPanel?: boolean;
+  isLoading?: boolean; // External loading state from parent component
 }
 
 export default function ContactTabularView({
@@ -114,6 +115,7 @@ export default function ContactTabularView({
   onToggleContactList,
   isContactListCollapsed,
   showContactDetailsPanel,
+  isLoading: externalLoading = false,
 }: ContactTabularViewProps) {
   // State for cards from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
@@ -124,9 +126,9 @@ export default function ContactTabularView({
 
   // Load cards from localStorage
   useEffect(() => {
-    setLoading(true);
-    // Debug the incoming contact data
+    // Debug the incoming contact data and loading state
     console.log("ContactTabularView received contactData:", contactData);
+    console.log("ContactTabularView external loading state:", externalLoading);
     
     try {
       const storedCards = localStorage.getItem('askViviCards');
@@ -147,9 +149,13 @@ export default function ContactTabularView({
       setContactCards([]); 
     }
     
-    // Reset loading state when contactData changes
-    setLoading(false);
-  }, [contactData]);
+    // Set loading state based on both external loading prop and contactData status
+    // If external loading is true OR contactData is undefined, show loading state
+    setLoading(externalLoading || contactData === undefined);
+    
+    // Debug loading state
+    console.log(`ContactTabularView loading states: external=${externalLoading}, internal=${loading}, contactData=${contactData === undefined ? 'undefined' : 'defined'}`);
+  }, [contactData, externalLoading, loading]);
 
   // Handle refresh button click
   const handleRefresh = () => {
@@ -421,43 +427,18 @@ export default function ContactTabularView({
   // Check if contactData is null and we're not loading
   // Show error only if we're not in loading state
   console.log("contactDAta: ", contactData );
-  if (contactData === null) {
-    console.log("contactCards: " , contactCards);
-     const hasRolePlayCard = contactCards.some(card => 
-      card.name === "Role Play"
-    );
-    // If we're loading, show loading spinner instead of error
-    if (loading) {
-      return (
-        <div
-          className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
-            showContactDetailsPanel ? "w-full" : ""
-          }`}
-        >
-          <ContactHeader
-            title={selectedItemName}
-            onToggleDetails={onToggleDetails}
-            onRefresh={handleRefresh}
-            onToggleContactList={onToggleContactList}
-            isContactListCollapsed={isContactListCollapsed}
-            showRolePlayIcon={hasRolePlayCard}
-          />
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center p-8 max-w-md">
-              <div className="mb-4">
-                <SyncLoader color="#4F46E5" size={8} margin={2} />
-              </div>
-              <h3 className="text-xl font-semibold mb-2 text-teams-foreground">
-                Loading Contact
-              </h3>
-              <p className="text-teams-foreground-secondary mb-4">
-                Please wait while we load the contact data...
-              </p>
-            </div>
-          </div>
-        </div>
-      );
+  
+  // Make sure loading is true when contactData is undefined (initial load)
+  useEffect(() => {
+    if (contactData === undefined) {
+      setLoading(true);
     }
+  }, [contactData]);
+
+  
+  // Show loading state when loading is true (regardless of contactData value)
+  // Show loading spinner when either external or internal loading state is true
+  if (loading || externalLoading) {
     return (
       <div
         className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
@@ -472,7 +453,40 @@ export default function ContactTabularView({
           isContactListCollapsed={isContactListCollapsed}
           showRolePlayIcon={hasRolePlayCard}
         />
-        {/* This section was commented out and moved to the main error state */}
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center p-8 max-w-md">
+            <div className="mb-4">
+              <SyncLoader color="#4F46E5" size={8} margin={2} />
+            </div>
+            <h3 className="text-xl font-semibold mb-2 text-teams-foreground">
+              Loading Contact
+            </h3>
+            <p className="text-sm text-muted-foreground">{getLoadingMessage()}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
+  // Show the Edit Contact button if contactData is null and not loading
+  if (contactData === null && !externalLoading) {
+    console.log("contactCards: " , contactCards);
+    // Loading state is now handled separately above
+    return (
+      <div
+        className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
+          showContactDetailsPanel ? "w-full" : ""
+        }`}
+      >
+        <ContactHeader
+          title={selectedItemName}
+          onToggleDetails={onToggleDetails}
+          onRefresh={handleRefresh}
+          onToggleContactList={onToggleContactList}
+          isContactListCollapsed={isContactListCollapsed}
+          showRolePlayIcon={hasRolePlayCard}
+        />
+        {/* Contact edit button when no data */}
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8 flex flex-col items-center">
             <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
@@ -565,26 +579,15 @@ export default function ContactTabularView({
           className="transition-opacity duration-300 ease-in-out"
           style={{ opacity: loading ? 0.5 : 1 }}
         >
-          {loading && (
-            <div className="h-full flex items-center justify-center">
-              <div className="flex flex-col items-center gap-4">
-                <SyncLoader color="#4F46E5" size={8} margin={2} />
-                <p className="text-teams-foreground">{getLoadingMessage()}</p>
-              </div>
-            </div>
-          )}
-          
-          {!loading && (
-            <div>
-              <Masonry
-                breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
-                className="flex w-auto -ml-4"
-                columnClassName="pl-4"
-              >
-                {getActiveTabCards()}
-              </Masonry>
-            </div>
-          )}
+          <div>
+          <Masonry
+            breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
+            className="flex w-auto -ml-4"
+            columnClassName="pl-4"
+          >
+            {getActiveTabCards()}
+          </Masonry>
+        </div>
         </div>
       </div>
       
