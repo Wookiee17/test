@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { BattleCardModel } from "@/types";
+import { BattleCardModel, TemplateContentReturnModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash2, X, Check, Loader2 } from "lucide-react";
@@ -12,6 +12,7 @@ interface ManageBattleCardViewProps {
   isEditing: boolean;
   onEditCancel: () => void;
   setSelectedSecondaryItem: (item: string | null) => void;
+  templates?: TemplateContentReturnModel[];
 }
 
 export function ManageBattleCardView({
@@ -22,6 +23,7 @@ export function ManageBattleCardView({
   isEditing,
   onEditCancel,
   setSelectedSecondaryItem,
+  templates = [],
 }: ManageBattleCardViewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -29,8 +31,40 @@ export function ManageBattleCardView({
   const { toast } = useToast();
 
   useEffect(() => {
-    setEditedData(selectedBattleCard);
-  }, [selectedBattleCard]);
+    if (selectedBattleCard) {
+      // If we have templates and we're in edit mode, we need to ensure all active templates are included
+      if (isEditing && templates && templates.length > 0) {
+        // Get the existing template IDs from the battle card
+        const existingTemplateIds = selectedBattleCard.templateContentReturnModels.map(
+          (template) => template.templateId
+        );
+
+        // Filter active templates that are not already in the battle card
+        const activeTemplatesNotInCard = templates
+          .filter((template) => template.isActive)
+          .filter(
+            (template) => !existingTemplateIds.includes(template.templateId)
+          )
+          .map((template) => ({
+            ...template,
+            content: "", // Initialize with empty content
+          }));
+
+        // Create a new battle card with all templates
+        const updatedBattleCard = {
+          ...selectedBattleCard,
+          templateContentReturnModels: [
+            ...selectedBattleCard.templateContentReturnModels,
+            ...activeTemplatesNotInCard,
+          ],
+        };
+
+        setEditedData(updatedBattleCard);
+      } else {
+        setEditedData(selectedBattleCard);
+      }
+    }
+  }, [selectedBattleCard, isEditing, templates]);
 
   useEffect(() => {
     if (selectedBattleCard && contentRef.current) {
@@ -226,49 +260,60 @@ export function ManageBattleCardView({
           {/* Template Content */}
           <div className="space-y-6">
             <h2 className="text-lg font-medium">Battle Card Content</h2>
-            {(isEditing ? editedData : selectedBattleCard).templateContentReturnModels.map(
-              (template, index) => (
-                <div
-                  key={template.templateId}
-                  className={cn(
-                    "space-y-4 pb-6",
-                    isEditing
-                      ? "bg-teams-hover rounded-lg p-4"
-                      : "border-b border-teams-divider last:border-b-0"
-                  )}
-                >
-                  <h3 className="text-sm font-medium">
-                    {template.templateName}
-                  </h3>
-                  {isEditing ? (
-                    <div className="bg-teams rounded-lg">
-                      <textarea
-                        value={template.content}
-                        onChange={(e) => {
-                          const updatedTemplates = [
-                            ...editedData.templateContentReturnModels,
-                          ];
-                          updatedTemplates[index] = {
-                            ...template,
-                            content: e.target.value,
-                          };
-                          setEditedData({
-                            ...editedData,
-                            templateContentReturnModels: updatedTemplates,
-                          });
-                        }}
-                        className="w-full min-h-[200px] p-4 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
-                        placeholder={`Enter content for ${template.templateName}`}
-                      />
-                    </div>
-                  ) : (
-                    <div className="w-full p-3 rounded-md bg-teams-input text-sm text-muted-foreground border border-teams-border">
-                      {template.content}
-                    </div>
-                  )}
-                </div>
-              )
-            )}
+            {(isEditing ? editedData : selectedBattleCard).templateContentReturnModels
+              // Sort templates by name for consistency
+              .sort((a, b) => a.templateName.localeCompare(b.templateName))
+              .map((template, index) => {
+                // Find the corresponding template from the templates list to get additional info if needed
+                const templateInfo = templates.find(t => t.templateId === template.templateId);
+                
+                return (
+                  <div
+                    key={template.templateId}
+                    className={cn(
+                      "space-y-4 pb-6",
+                      isEditing
+                        ? "bg-teams-hover rounded-lg p-4"
+                        : "border-b border-teams-divider last:border-b-0"
+                    )}
+                  >
+                    <h3 className="text-sm font-medium">
+                      {template.templateName}
+                    </h3>
+                    {isEditing ? (
+                      <div className="bg-teams rounded-lg">
+                        <textarea
+                          value={template.content}
+                          onChange={(e) => {
+                            const updatedTemplates = [
+                              ...editedData.templateContentReturnModels,
+                            ];
+                            const templateIndex = updatedTemplates.findIndex(
+                              t => t.templateId === template.templateId
+                            );
+                            if (templateIndex !== -1) {
+                              updatedTemplates[templateIndex] = {
+                                ...template,
+                                content: e.target.value,
+                              };
+                              setEditedData({
+                                ...editedData,
+                                templateContentReturnModels: updatedTemplates,
+                              });
+                            }
+                          }}
+                          className="w-full min-h-[200px] p-4 rounded-md bg-teams text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+                          placeholder={`Enter content for ${template.templateName}`}
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-full p-3 rounded-md bg-teams-input text-sm text-muted-foreground border border-teams-border">
+                        {template.content}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
           </div>
         </div>
       </div>

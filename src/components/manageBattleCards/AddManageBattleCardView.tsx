@@ -24,7 +24,7 @@ export function AddManageBattleCardView({
     competitorDomain: "",
     aka: "",
     showSequence: 0,
-    templateContentReturnModels: templates.map((template) => ({
+    templateContentReturnModels: templates.filter((template) => template.isActive).map((template) => ({
       ...template,
       content: "",
     })),
