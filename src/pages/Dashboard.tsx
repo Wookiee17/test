@@ -4738,6 +4738,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     onToggleContactList={toggleContactList}
                     isContactListCollapsed={isContactListCollapsed}
                     showContactDetailsPanel={showContactDetailsPanel}
+                    isLoading={loading}
                   />
                 {/* View mode toggle */}
                 {/* <div className="absolute top-2 right-16 z-10 flex space-x-2">
