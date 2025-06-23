@@ -80,8 +80,15 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
   
   // Process company sound bites and map them with the full list
   const processCompanySoundBites = useCallback((companySoundBiteData: CompanySoundBite[]) => {
-    if (!soundBites.length || !companySoundBiteData.length) {
-      console.log('Cannot process company sound bites - soundBites:', soundBites.length, 'companySoundBiteData:', companySoundBiteData.length);
+    // If no company sound bites came back, clear any previously selected lists so UI doesn't show stale data
+    if (companySoundBiteData.length === 0) {
+      setActiveSoundBites([]);
+      setInactiveSoundBites([]);
+      return;
+    }
+
+    if (!soundBites.length) {
+      console.log('Cannot process company sound bites - soundBites list empty');
       return;
     }
     
@@ -169,9 +176,21 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
     }
   }, [companies]);
 
+  // Reset local state whenever meeting (companies prop) changes to avoid stale data
+  useEffect(() => {
+    setCompanySoundBites([]);
+    setActiveSoundBites([]);
+    setInactiveSoundBites([]);
+    setSoundBites([]);
+  }, [companies]);
+
   // Fetch company sound bites
   const fetchCompanySoundBites = useCallback(async () => {
     if (companies.length === 0) {
+      // If there are no companies for this meeting, clear state to avoid showing previous meeting data
+      setCompanySoundBites([]);
+      setActiveSoundBites([]);
+      setInactiveSoundBites([]);
       console.log('No companies available to fetch sound bites');
       return;
     }
@@ -210,12 +229,12 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       console.log('Parsed company sound bites API response:', responseData);
       
       // Check if the response is directly an array or has a data property
-      let companySoundBitesData;
+      let companySoundBitesData: CompanySoundBite[] = [];
       if (Array.isArray(responseData)) {
         // Direct array response
         companySoundBitesData = responseData;
         console.log('Response is a direct array');
-      } else if (responseData.success && Array.isArray(responseData.data)) {
+      } else if (responseData?.success && Array.isArray(responseData.data)) {
         // Success with data property
         companySoundBitesData = responseData.data;
         console.log('Response has success and data properties');
