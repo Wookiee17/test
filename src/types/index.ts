@@ -540,6 +540,7 @@ export type TemplateContentReturnModel = {
   templateId: string;
   templateName: string;
   content: string;
+  isActive: boolean;
 };
 
 export type GroupQuestionModel = {

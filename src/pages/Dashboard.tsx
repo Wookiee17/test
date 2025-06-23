@@ -5004,6 +5004,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 templateId: template.id,
                 templateName: template.templateName,
                 content: template.templateName,
+                isActive: template.isActive,
               }))}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
             />
@@ -5018,6 +5019,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   templateId: template.id,
                   templateName: template.templateName,
                   content: template.templateName,
+                  isActive: template.isActive,
                 }))}
               />
             )}
@@ -5029,6 +5031,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 isEditing={selectedSecondaryItem === "edit"}
                 onEditCancel={() => setSelectedSecondaryItem("details")}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
+                templates={battleCardTemplates.map((template) => ({
+                  templateId: template.id,
+                  templateName: template.templateName,
+                  content: template.templateName,
+                  isActive: template.isActive,
+                }))}
               />
             )}
           </>
