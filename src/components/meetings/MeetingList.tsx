@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Search, Filter, Plus, FileEdit, Calendar } from "lucide-react";
+import { Search, Filter, Plus, FileEdit, Calendar, RefreshCw } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
 import { cn } from "@/lib/utils";
@@ -259,7 +259,7 @@ export function MeetingList({
   }, [location.pathname, localMeetings, selectedMeeting, handleMeetingClick]);
 
   // Function to fetch events from the API
-  const fetchEvents = useCallback(async () => {
+  const fetchEvents = useCallback(async (forceOnline = false) => {
     setIsLoading(true);
     setError(null);
 
@@ -267,10 +267,13 @@ export function MeetingList({
       // Get authToken from localStorage
       const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
 
-      console.log(`MeetingList - Fetching events from API`);
+      console.log(`MeetingList - Fetching events from API${forceOnline ? ' (forced online)' : ''}`);
 
       // Use the utility function to get the API URL with appropriate fetchOnline parameter
-      const apiUrl = getEventsApiUrl(API_BASE_URL);
+      // If forceOnline is true, directly construct the URL with fetchOnline=true
+      const apiUrl = forceOnline 
+        ? `${API_BASE_URL}/CD2B5156?fetchOnline=true`
+        : getEventsApiUrl(API_BASE_URL);
       
       // Make the API call
       const response = await fetch(apiUrl, {
@@ -331,7 +334,7 @@ export function MeetingList({
     sessionStorage.removeItem('hasFetchedEventsInSession');
 
     // Fetch events from API
-    fetchEvents();
+    fetchEvents(false);
 
     // We're intentionally not including fetchEvents in the dependency array
     // to prevent it from being called on re-renders
@@ -599,12 +602,33 @@ export function MeetingList({
     );
   };
 
+  // Function to handle refresh button click
+  const handleRefresh = useCallback(async () => {
+    // Track refresh event
+    await trackEvent({
+      page: 'Meeting',
+      element: 'RefreshButton',
+      pageAction: 'Clicked'
+    });
+    
+    // Force online fetch
+    fetchEvents(true);
+  }, [fetchEvents]);
+
   return (
     <>
       <div className={cn("w-80 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
           <h2 className="text-xl font-semibold">Meetings</h2>
           <div className="flex gap-2">
+            <button 
+              onClick={handleRefresh}
+              disabled={isLoading}
+              className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+              title="Refresh meetings"
+            >
+              <RefreshCw className={cn("w-5 h-5 text-muted-foreground", isLoading && "animate-spin")} />
+            </button>
             {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
               <Filter className="w-5 h-5 text-muted-foreground" />
             </button> */} 

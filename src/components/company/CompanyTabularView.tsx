@@ -105,7 +105,7 @@ type TabCategory =
   | "industry intelligence"
   | "prospecting intelligence"
   | "sales intelligence"
-  | "ask-vivi";
+  | "ask vivi";
 
 // Map tab categories to URL paths
 const tabToUrlMap: Record<TabCategory, string> = {
@@ -116,7 +116,7 @@ const tabToUrlMap: Record<TabCategory, string> = {
   "industry intelligence": "industryIntelligence",
   "prospecting intelligence": "prospectingIntelligence",
   "sales intelligence": "salesIntelligence",
-  "ask-vivi": "askVivi"
+  "ask vivi": "askVivi"
 };
 
 // Map URL paths to tab categories
@@ -128,7 +128,7 @@ const urlToTabMap: Record<string, TabCategory> = {
   "industryIntelligence": "industry intelligence",
   "prospectingIntelligence": "prospecting intelligence",
   "salesIntelligence": "sales intelligence",
-  "askVivi": "ask-vivi"
+  "ask vivi": "ask vivi"
 };
 
 interface CompanyTabularViewProps {
@@ -724,7 +724,7 @@ export default function CompanyTabularView({
         return getSocialCards();
       case "sales intelligence":
         return getSalesIntelligenceCards();
-      case "ask-vivi":
+      case "ask vivi":
         // This tab is handled separately in the render method
         return [];
       case "all":
@@ -767,7 +767,7 @@ export default function CompanyTabularView({
           "industry intelligence",
           "prospecting intelligence",
           "sales intelligence",
-          "ask-vivi",
+          "ask vivi",
         ]
           .filter(Boolean)
           .filter(tab => isTabAvailable(tab))
@@ -834,7 +834,7 @@ export default function CompanyTabularView({
                 <p className="text-teams-foreground">Loading company data...</p>
               </div>
             </div>
-          ) : activeTab === "ask-vivi"
+          ) : activeTab === "ask vivi"
              ? (
             <div className="w-full h-[calc(100vh-180px)] flex flex-col">
               <div className="h-full">
