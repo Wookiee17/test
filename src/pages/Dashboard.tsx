@@ -887,6 +887,65 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  const handleRefreshSuccesses = async () => {
+    try {
+      console.log('handleRefreshSuccesses called');
+      setIsSuccessesLoading(true);
+      
+      // First call the refresh endpoint to trigger data refresh on the server
+      const refreshUrl = `${API_BASE_URL}/E5327CCD?pageSize=10&pageNumber=1`;
+      console.log('Making refresh API call to:', refreshUrl);
+      const refreshResponse = await fetch(refreshUrl, {
+        method: 'GET',
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!refreshResponse.ok) {
+        const errorMsg = `Failed to refresh success stories: ${refreshResponse.status} ${refreshResponse.statusText}`;
+        console.error(errorMsg);
+        throw new Error(errorMsg);
+      }
+
+      // const refreshResponseData = await refreshResponse.json();
+
+      // if (!refreshResponseData.success) {
+      //   throw new Error(refreshResponseData.message || 'Failed to refresh success stories');
+      // }
+
+      // console.log('Refresh API call successful, now fetching updated success entries');
+      
+      // After successful refresh, fetch the updated success entries using the standard endpoint
+      await fetchSuccesses(undefined, 1, true);
+      
+      // If there was a selected success, try to find it in the updated data
+      if (selectedSuccess) {
+        const refreshedSelected = successes.find(s => s.id === selectedSuccess.id);
+        if (!refreshedSelected) {
+          // If the selected success is no longer in the data, clear the selection
+          setSelectedSuccess(null);
+          setSelectedSecondaryItem(null);
+          navigate('/s');
+        }
+      }
+      
+      toast({
+        description: "Success stories refreshed successfully",
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error refreshing success stories:", error);
+      toast({
+        description: "Failed to refresh success stories",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSuccessesLoading(false);
+    }
+  };
+
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
     const newDetailsState = !showDetailsPanel;
     setShowDetailsPanel(newDetailsState);
@@ -5180,6 +5239,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               isLoading={isSuccessesLoading}
               hasMore={successesHasMore}
               onLoadMore={loadMoreSuccesses}
+              onRefresh={handleRefreshSuccesses}
               totalCount={successesTotalCount}
               currentPage={successesPage}
               pageSize={successesPageSize}

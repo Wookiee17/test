@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { trackEvent } from "@/utils/analytics";
-import { Search, Plus, Loader2 } from "lucide-react";
+import { Search, Plus, Loader2, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash } from "lucide-react";
@@ -76,6 +76,7 @@ interface SuccessListProps {
   isLoading?: boolean;
   hasMore?: boolean;
   onLoadMore?: () => void;
+  onRefresh?: () => void;
   totalCount?: number;
   currentPage?: number;
   pageSize?: number;
@@ -95,6 +96,7 @@ export function SuccessList({
   isLoading = false,
   hasMore = false,
   onLoadMore,
+  onRefresh,
   totalCount = 0,
   currentPage = 1,
   pageSize = 10,
@@ -163,8 +165,30 @@ export function SuccessList({
       >
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
           <h2 className="text-xl font-semibold">Success Stories</h2>
-          {/* <div className="flex gap-2">
+          <div className="flex gap-2">
             <button
+              onClick={() => {
+                const handleRefreshClick = () => {
+                  console.log('Refresh button clicked');
+                  if (onRefresh) {
+                    console.log('Calling onRefresh handler');
+                    onRefresh();
+                    trackEvent('refresh_success_stories', {
+                      timestamp: new Date().toISOString()
+                    });
+                  } else {
+                    console.error('onRefresh handler is not defined');
+                  }
+                };
+                handleRefreshClick();
+              }}
+              disabled={isLoading}
+              className={`w-8 h-8 rounded-md flex items-center justify-center ${isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-teams-hover teams-transition'}`}
+              title="Refresh success stories"
+            >
+              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            </button>
+            {/* <button
               onClick={() => {
                 // Track add success story click
                 trackEvent('add_success_story_clicked', {
@@ -175,8 +199,8 @@ export function SuccessList({
               className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
             >
               <Plus className="w-5 h-5 text-foreground" />
-            </button>
-          </div> */}
+            </button> */}
+          </div>
         </div>
 
         <div className="px-4 py-3">
@@ -223,7 +247,8 @@ export function SuccessList({
                 <div className="flex items-start gap-3">
                   <div
                     className="flex-1 min-w-0"
-                    onClick={() => {
+                    onClick={(e) => {
+                      console.log('Button click event:', e);
                       // Track success story selection
                       trackEvent('success_story_selected', {
                         success_id: success.id,
