@@ -1,11 +1,12 @@
 import { GetCustomerModel, Feature, FeaturePermission, FeatureWithPermission } from "@/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard } from "lucide-react";
+import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard, BarChart } from "lucide-react";
 import { useState, useEffect } from "react";
 import ChatHeader from "../ChatHeader";
 import { API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
+import CustomerAnalyticsModal from "./CustomerAnalyticsModal";
 
 interface CustomerDetailViewProps {
   customer: GetCustomerModel;
@@ -69,6 +70,7 @@ export default function CustomerDetailView({
 }: CustomerDetailViewProps) {
   const [sendingEmailTo, setSendingEmailTo] = useState<string | null>(null);
   const [showPermissionsPopup, setShowPermissionsPopup] = useState<boolean>(false);
+  const [showAnalyticsModal, setShowAnalyticsModal] = useState<boolean>(false);
   const [customerFeatures, setCustomerFeatures] = useState<CustomerFeature[]>([]);
   const [featureViewTypes, setFeatureViewTypes] = useState<FeatureViewType[]>([]);
   const [isLoadingFeatures, setIsLoadingFeatures] = useState<boolean>(false);
@@ -438,6 +440,13 @@ export default function CustomerDetailView({
         rightContent={
           <div className="flex space-x-2">
             <button
+              onClick={() => setShowAnalyticsModal(true)}
+              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors"
+            >
+              <BarChart className="w-3.5 h-3.5 mr-1.5" />
+              Analytics
+            </button>
+            <button
               onClick={handleShowCardPopup}
               className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors"
             >
@@ -777,6 +786,15 @@ export default function CustomerDetailView({
             </div>
           </div>
         </div>
+      )}
+      
+      {/* Analytics Modal */}
+      {showAnalyticsModal && (
+        <CustomerAnalyticsModal
+          customerId={customer.id}
+          customerName={customer.name}
+          onClose={() => setShowAnalyticsModal(false)}
+        />
       )}
       
       {/* Permissions Popup */}
