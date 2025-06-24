@@ -68,7 +68,7 @@ export default function CustomerAnalyticsModal({
         }
 
         const data = await response.json();
-        setMetrics(data);
+        setMetrics(data.cumulativeMetrics);
       } catch (error) {
         console.error("Error fetching analytics:", error);
         toast({
