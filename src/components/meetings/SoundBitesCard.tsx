@@ -3,6 +3,7 @@ import { Search, X, AudioLines, Loader2, GripHorizontal } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTagsContext } from "@/contexts/useTagsContext";
+import { trackEvent } from "@/utils/tracking";
 import { WebSocketTag } from "@/contexts/TagsTypes";
 import { useSoundbitesContext } from "@/contexts/useSoundbitesContext";
 import { WebSocketSoundbite } from "@/contexts/SoundbitesTypes";
@@ -399,11 +400,27 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
     createCompanySoundbite(phraseId, false);
   }, [selectedPhrases, createCompanySoundbite]);
 
-  // Fetch phrases and latest sound bites on component mount
+  // Fetch phrases and latest sound bites on component mount and when companies change
   useEffect(() => {
-    fetchPhrases();
-    fetchLatestSoundBites();
-  }, [fetchPhrases, fetchLatestSoundBites]);
+    let isMounted = true;
+    
+    const fetchData = async () => {
+      try {
+        await fetchPhrases();
+        if (isMounted) {
+          await fetchLatestSoundBites();
+        }
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      }
+    };
+    
+    fetchData();
+    
+    return () => {
+      isMounted = false;
+    };
+  }, [fetchPhrases, fetchLatestSoundBites, companies]);
   
   // Fetch company sound bites when companies or soundBites change
   useEffect(() => {
@@ -860,6 +877,11 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
                 onClick={() => {
                   setSelectedSoundBite(soundBite);
                   setIsDialogOpen(true);
+                  trackEvent({
+                    page: 'Meeting',
+                    element: 'soundBite',
+                    pageAction: 'dialogOpened'
+                  });
                 }}
               >
                 <div className="flex flex-col gap-1">

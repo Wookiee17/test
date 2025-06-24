@@ -117,6 +117,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
   const [wsError, setWsError] = useState<string | null>(null);
+  const [tracks, setTracks] = useState<Array<{id: string; name: string; content: string}>>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
