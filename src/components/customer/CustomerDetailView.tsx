@@ -1,7 +1,7 @@
 import { GetCustomerModel, Feature, FeaturePermission, FeatureWithPermission } from "@/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard, BarChart } from "lucide-react";
+import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard, BarChart, Send, Info } from "lucide-react";
 import { useState, useEffect } from "react";
 import ChatHeader from "../ChatHeader";
 import { API_BASE_URL } from "@/lib/utils";
@@ -96,6 +96,62 @@ export default function CustomerDetailView({
     CustomerId: customer?.id || ''
   });
   
+  // Metrics email state
+  const [showMetricsEmailModal, setShowMetricsEmailModal] = useState(false);
+  const [email, setEmail] = useState('');
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  
+  const handleSendMetricsEmail = async () => {
+    if (!email) {
+      setEmailError('Please enter a valid email address');
+      return;
+    }
+    
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setEmailError('Please enter a valid email address');
+      return;
+    }
+    
+    try {
+      setIsSendingEmail(true);
+      setEmailError('');
+      
+      const response = await fetch('https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/Track/send-metrics-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          recipientEmail: email,
+          customerId: customer.id
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to send metrics email');
+      }
+      
+      toast({
+        title: 'Success',
+        description: 'Metrics email sent successfully',
+        variant: 'default',
+      });
+      
+      setShowMetricsEmailModal(false);
+      setEmail('');
+    } catch (error) {
+      console.error('Error sending metrics email:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to send metrics email. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSendingEmail(false);
+    }
+  };
+
   // Sort users by access status and last access time
   const users = [...customer.customerUserList].sort((a, b) => {
     // First sort by access status
@@ -434,35 +490,53 @@ export default function CustomerDetailView({
         className
       )}
     >
-      <ChatHeader 
-        chatName={customer.name} 
-        onToggleDetails={onToggleDetails} 
-        rightContent={
-          <div className="flex space-x-2">
-            <button
-              onClick={() => setShowAnalyticsModal(true)}
-              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors"
-            >
-              <BarChart className="w-3.5 h-3.5 mr-1.5" />
-              Analytics
-            </button>
-            <button
-              onClick={handleShowCardPopup}
-              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors"
-            >
-              <CreditCard className="w-3.5 h-3.5 mr-1.5" />
-              Create Card
-            </button>
-            <button
-              onClick={handleShowPermissions}
-              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors"
-            >
-              <Shield className="w-3.5 h-3.5 mr-1.5" />
-              Permissions assigned
-            </button>
+      <div className="h-14 border-b border-teams-divider px-4 flex items-center justify-between bg-teams">
+        <div className="flex items-center gap-3">
+          <div className="teams-avatar w-8 h-8 bg-primary/80 flex items-center justify-center rounded-md">
+            <span className="text-sm font-medium text-white">
+              {customer.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)}
+            </span>
           </div>
-        }
-      />
+          <h2 className="font-semibold">{customer.name}</h2>
+        </div>
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={() => setShowAnalyticsModal(true)}
+            className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
+          >
+            <BarChart className="w-3.5 h-3.5 mr-1.5" />
+            Analytics
+          </button>
+          <button
+            onClick={() => setShowMetricsEmailModal(true)}
+            className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
+          >
+            <Send className="w-3.5 h-3.5 mr-1.5" />
+            Send Metrics
+          </button>
+          <button
+            onClick={handleShowCardPopup}
+            className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
+          >
+            <CreditCard className="w-3.5 h-3.5 mr-1.5" />
+            Create Card
+          </button>
+          <button
+            onClick={handleShowPermissions}
+            className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
+          >
+            <Shield className="w-3.5 h-3.5 mr-1.5" />
+            Permissions
+          </button>
+          <button
+            onClick={onToggleDetails}
+            className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+            title="Toggle details"
+          >
+            <Info className="w-4 h-4 text-teams-icon-hover" />
+          </button>
+        </div>
+      </div>
       <div className="flex-1 overflow-y-auto min-h-0">
         <div className="max-w-5xl mx-auto space-y-8 p-6 pb-20">
           <div className="bg-teams-secondary rounded-lg p-6 space-y-6">
@@ -914,6 +988,77 @@ export default function CustomerDetailView({
                     </>
                   ) : (
                     <>Save Changes</>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Metrics Email Modal */}
+      {showMetricsEmailModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Send Metrics Email</h3>
+              <button 
+                onClick={() => {
+                  setShowMetricsEmailModal(false);
+                  setEmail('');
+                  setEmailError('');
+                }}
+                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Recipient Email
+                </label>
+                <input
+                  type="email"
+                  id="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={`w-full px-3 py-2 border ${emailError ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'} rounded-md shadow-sm focus:ring-teams-primary focus:border-teams-primary dark:bg-gray-700 dark:text-white`}
+                  placeholder="Enter recipient email"
+                  disabled={isSendingEmail}
+                />
+                {emailError && (
+                  <p className="mt-1 text-sm text-red-600 dark:text-red-400">{emailError}</p>
+                )}
+              </div>
+              
+              <div className="flex justify-end space-x-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMetricsEmailModal(false);
+                    setEmail('');
+                    setEmailError('');
+                  }}
+                  className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teams-primary disabled:opacity-50"
+                  disabled={isSendingEmail}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSendMetricsEmail}
+                  disabled={isSendingEmail || !email}
+                  className="px-4 py-2 text-sm font-medium text-white bg-teams-primary border border-transparent rounded-md hover:bg-teams-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teams-primary disabled:opacity-50 flex items-center"
+                >
+                  {isSendingEmail ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    'Send Email'
                   )}
                 </button>
               </div>

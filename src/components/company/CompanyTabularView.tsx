@@ -108,7 +108,7 @@ type TabCategory =
   | "ask vivi";
 
 // Map tab categories to URL paths
-const tabToUrlMap: Record<TabCategory, string> = {
+const tabToUrlMap: Record<Exclude<TabCategory, 'ask vivi'>, string> = {
   "all": "overview",
   "corporate intelligence": "corporateIntelligence",
   "financial intelligence": "financialIntelligence",
@@ -116,12 +116,12 @@ const tabToUrlMap: Record<TabCategory, string> = {
   "industry intelligence": "industryIntelligence",
   "prospecting intelligence": "prospectingIntelligence",
   "sales intelligence": "salesIntelligence",
-  "ask vivi": "askVivi"
 };
 
 // Map URL paths to tab categories
 const urlToTabMap: Record<string, TabCategory> = {
   "overview": "all",
+  "ask-vivi": "ask vivi",
   "corporateIntelligence": "corporate intelligence",
   "financialIntelligence": "financial intelligence",
   "socialIntelligence": "social intelligence",
@@ -190,6 +190,8 @@ export default function CompanyTabularView({
   const getTabFromUrl = useCallback((): TabCategory => {
     const pathSegments = location.pathname.split('/');
     const lastSegment = pathSegments[pathSegments.length - 1];
+    // Special case for 'ask-vivi' URL segment
+    if (lastSegment === 'ask-vivi') return 'ask vivi';
     return urlToTabMap[lastSegment] || "all";
   }, [location.pathname]);
 
@@ -790,7 +792,9 @@ export default function CompanyTabularView({
                 setActiveTab(newTab);
                 // Update the URL based on the selected tab
                 if (companyId) {
-                  navigate(`/a/${companyId}/${tabToUrlMap[newTab]}`);
+                  // Special handling for 'ask vivi' tab since it's not in tabToUrlMap
+                  const pathSegment = tab === 'ask vivi' ? 'ask-vivi' : tabToUrlMap[newTab];
+                  navigate(`/a/${companyId}/${pathSegment}`);
                 }
               }}
             >
