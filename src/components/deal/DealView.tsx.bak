@@ -1,0 +1,766 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import Masonry from 'react-masonry-css';
+import { useParams } from 'react-router-dom';
+import { format, parseISO } from 'date-fns';
+import { CalendarIcon, DollarSign, Building, User, Tag, FileText, Clock, CheckCircle, XCircle, BarChart2, Linkedin, Mail } from 'lucide-react';
+import { API_BASE_URL, GoLang_API_BASE_URL } from '@/lib/utils';
+import { trackEvent } from '@/utils/tracking';
+import { Deal } from '@/types';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from '@/components/ui/use-toast';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import DealHeader from './DealHeader';
+
+interface PeopleYouKnowPerson {
+  name: string;
+  email: string;
+  title?: string;
+  company?: string;
+  linkedin?: string;
+  twitter?: string;
+  phone?: string;
+  location?: string;
+  avatar?: string;
+}
+
+interface DealActivity {
+  engagement: {
+    id: number;
+    type: string;
+    timestamp: number;
+    bodyPreview: string;
+    bodyPreviewHtml: string;
+    createdAt: number;
+  };
+  associations: {
+    dealIds: number[];
+  };
+  metadata: {
+    body: string;
+    status: string | null;
+    subject: string | null;
+    taskType: string | null;
+  };
+}
+
+interface DealViewProps {
+  deal?: Deal;
+  dealId?: string;
+}
+
+const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
+  const { dealId: paramDealId } = useParams<{ dealId: string }>();
+  const dealId = propDealId || paramDealId;
+  
+  const [deal, setDeal] = useState<Deal | null>(initialDeal || null);
+  const [isLoading, setIsLoading] = useState(!initialDeal);
+  const [error, setError] = useState<string | null>(null);
+  
+  // State for People You Know
+  const [peopleYouKnow, setPeopleYouKnow] = useState<PeopleYouKnowPerson[]>([]);
+  const [isPeopleYouKnowLoading, setIsPeopleYouKnowLoading] = useState(true);
+  const [peopleError, setPeopleError] = useState<string | null>(null);
+  
+  // Deal Activities API state
+  const [activities, setActivities] = useState<DealActivity[]>([]);
+  const [isActivitiesLoading, setIsActivitiesLoading] = useState(true);
+  const [activitiesError, setActivitiesError] = useState<string | null>(null);
+  const [showAllActivities, setShowAllActivities] = useState(false);
+
+  // State for People You Should Know
+  interface KeyPersonnel {
+    name: string;
+    title?: string;
+    email?: string;
+    linkedin?: string;
+  }
+  
+  const [peopleYouShouldKnow, setPeopleYouShouldKnow] = useState<KeyPersonnel[]>([]);
+  const [isPeopleYouShouldKnowLoading, setIsPeopleYouShouldKnowLoading] = useState(true);
+  const [peopleYouShouldKnowError, setPeopleYouShouldKnowError] = useState<string | null>(null);
+  const [showAllPeople, setShowAllPeople] = useState(false);
+
+  // Function to fetch deal details
+  const fetchDealDetails = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      const authToken = localStorage.getItem('authToken');
+      if (!authToken) {
+        throw new Error('No authentication token found');
+      }
+      
+      const response = await fetch(`${API_BASE_URL}/59FB2AB1?id=${dealId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': authToken,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch deal: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      setDeal(data);
+      
+      // Track the event
+      await trackEvent({
+        page: 'DealView',
+        element: 'DealDetails',
+        pageAction: 'Loaded',
+        dealId,
+        dealName: data.name,
+      });
+    } catch (err) {
+      console.error('Error fetching deal details:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load deal details');
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to load deal details. Please try again.',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [dealId]);
+
+  // Function to fetch deal activities
+  const fetchDealActivities = useCallback(async (id: string) => {
+    setIsActivitiesLoading(true);
+    setActivitiesError(null);
+    
+    try {
+      const authToken = localStorage.getItem('authToken');
+      if (!authToken) {
+        throw new Error('No authentication token found');
+      }
+      
+      const response = await fetch(`${API_BASE_URL}/8BDAE210?id=${id}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': authToken,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch deal activities: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      const flattenedActivities = data.flat().map((item: Partial<DealActivity>) => item as DealActivity);
+      setActivities(flattenedActivities);
+      
+      // Track the event
+      await trackEvent({
+        page: 'DealView',
+        element: 'DealActivities',
+        pageAction: 'Loaded',
+        dealId,
+      });
+    } catch (err) {
+      console.error('Error fetching deal activities:', err);
+      setActivitiesError(err instanceof Error ? err.message : 'Failed to load deal activities');
+    } finally {
+      setIsActivitiesLoading(false);
+    }
+  }, [dealId]);
+
+  // Function to fetch people you know
+  const fetchPeopleYouKnow = useCallback(async () => {
+    if (!deal || !deal.Companies || deal.Companies.length === 0) return;
+    
+    setIsPeopleYouKnowLoading(true);
+    setPeopleError(null);
+    
+    try {
+      const authToken = localStorage.getItem('authToken');
+      if (!authToken) {
+        throw new Error('No authentication token found');
+      }
+      
+      // Get domains from companies
+      const domains = deal.Companies.map(company => company.CompanyDomain).filter(Boolean);
+      if (domains.length === 0) {
+        setPeopleYouKnow([]);
+        return;
+      }
+      
+      const response = await fetch(
+        `${GoLang_API_BASE_URL}/43EDAF7F?domain=${domains[0]}&x-client=saleslife`,
+        {
+          method: 'POST',
+          headers: {
+            accept: 'application/json',
+            authToken: authToken,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            domains: domains,
+          }),
+        }
+      );
+      
+      if (!response.ok) {
+        throw new Error(`People You Know HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      // Process the response data to match our PeopleYouKnowPerson interface
+      const people = Array.isArray(data) ? data.map((person: {
+        name?: string;
+        email?: string;
+        title?: string;
+        company?: string;
+        linkedin?: string;
+        twitter?: string;
+        phone?: string;
+        location?: string;
+        avatar?: string;
+      }) => ({
+        name: person.name || 'Unknown',
+        email: person.email || '',
+        title: person.title,
+        company: person.company,
+        linkedin: person.linkedin,
+        twitter: person.twitter,
+        phone: person.phone,
+        location: person.location,
+        avatar: person.avatar
+      })) : [];
+      
+      setPeopleYouKnow(people);
+    } catch (err) {
+      console.error('Error fetching people you know:', err);
+      setPeopleError(err instanceof Error ? err.message : 'Failed to load people you know');
+    } finally {
+      setIsPeopleYouKnowLoading(false);
+    }
+  }, [deal]);
+
+  // Function to fetch people you should know
+  const fetchPeopleYouShouldKnow = useCallback(async (domain: string) => {
+    setIsPeopleYouShouldKnowLoading(true);
+    setPeopleYouShouldKnowError(null);
+    try {
+      const authToken = localStorage.getItem('authToken');
+      if (!authToken) {
+        throw new Error('No authentication token found');
+      }
+      
+      const response = await fetch(
+        `${GoLang_API_BASE_URL}/87D072DB?x-client=saleslife`,
+        {
+          method: 'POST',
+          headers: {
+            accept: 'application/json',
+            authToken: authToken,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            domains: [domain],
+          }),
+        }
+      );
+      
+      if (!response.ok) {
+        throw new Error(`Key Personnel HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      if (data && data.data && Array.isArray(data.data)) {
+        setPeopleYouShouldKnow(data.data);
+      } else {
+        setPeopleYouShouldKnow([]);
+      }
+    } catch (err) {
+      console.error('Error fetching people you should know:', err);
+      setPeopleYouShouldKnowError(err instanceof Error ? err.message : 'Failed to load people data');
+    } finally {
+      setIsPeopleYouShouldKnowLoading(false);
+    }
+  }, []);
+
+  // Fetch deal details when dealId changes
+  useEffect(() => {
+    if (!initialDeal && dealId) {
+      fetchDealDetails();
+    }
+  }, [dealId, initialDeal, fetchDealDetails]);
+
+  // Fetch deal activities when deal is loaded
+  useEffect(() => {
+    if (dealId) {
+      fetchDealActivities(dealId);
+    }
+  }, [dealId, fetchDealActivities]);
+
+  // Fetch people you know when deal is loaded
+  useEffect(() => {
+    if (deal?.id) {
+      fetchPeopleYouKnow();
+    }
+  }, [deal, fetchPeopleYouKnow]);
+
+  // Fetch people you should know when deal is loaded
+  useEffect(() => {
+    if (deal?.Companies && deal.Companies.length > 0) {
+      // Check if we can get the domain from the company
+      const company = deal.Companies[0];
+      // Try to get domain from company domain
+      const domain = company.CompanyDomain || '';
+      
+      if (domain) {
+        fetchPeopleYouShouldKnow(domain);
+      }
+    }
+  }, [deal, fetchPeopleYouShouldKnow]);
+
+  // Format currency
+  const formatCurrency = (amount: string | number) => {
+    const numericAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+    if (isNaN(numericAmount)) return '$0';
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(numericAmount);
+  };
+
+  // Get stage color
+  const getStageColor = (stage: string) => {
+    const stageMap: Record<string, string> = {
+      'appointmentscheduled': 'bg-blue-100 text-blue-800',
+      'qualifiedtobuy': 'bg-indigo-100 text-indigo-800',
+      'presentationscheduled': 'bg-purple-100 text-purple-800',
+      'decisionmakerboughtin': 'bg-pink-100 text-pink-800',
+      'contractsent': 'bg-yellow-100 text-yellow-800',
+      'closedwon': 'bg-green-100 text-green-800',
+      'closedlost': 'bg-red-100 text-red-800',
+    };
+    return stageMap[stage.toLowerCase()] || 'bg-gray-100 text-gray-800';
+  };
+
+  // Format stage name
+  const formatStageName = (stage: string) => {
+    return stage
+      .replace(/([A-Z])/g, ' $1')
+      .split(/(?=[A-Z])/).join(' ')
+      .split(/\s+/)
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-4 space-y-4">
+        <Skeleton className="h-12 w-3/4" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Skeleton key={i} className="h-40" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 text-center">
+        <div className="bg-red-50 text-red-800 p-4 rounded-md">
+          <h3 className="text-lg font-medium">Error Loading Deal</h3>
+          <p>{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!deal) {
+    return (
+      <div className="p-4 text-center">
+        <div className="bg-yellow-50 text-yellow-800 p-4 rounded-md">
+          <h3 className="text-lg font-medium">Deal Not Found</h3>
+          <p>The requested deal could not be found.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <DealHeader 
+        title={deal.name} 
+        amount={deal.amount} 
+        stage={deal.stage} 
+      />
+      <div className="p-4 overflow-auto flex-1">
+        <Masonry
+          breakpointCols={{
+            default: 3,
+            1600: 3,
+            1200: 2,
+            700: 1,
+          }}
+          className="flex w-auto -ml-4 masonry-grid"
+          columnClassName="pl-4 masonry-grid_column"
+        >
+          {/* Deal Overview */}
+          <Card>
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-sm font-medium flex items-center">
+                <FileText className="w-4 h-4 mr-2 text-teams-accent" /> Deal Overview
+              </h3>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div>
+                <h3 className="text-xs text-muted-foreground mb-1">Deal Name</h3>
+                <p className="text-sm text-teams-foreground">{deal.name}</p>
+              </div>
+              <div>
+                <h3 className="text-xs text-muted-foreground mb-1">Deal Size</h3>
+                <p className="text-sm text-teams-foreground">{formatCurrency(deal.amount)}</p>
+              </div>
+              <div>
+                <h3 className="text-xs text-muted-foreground mb-1">Start Date</h3>
+                <p className="text-sm text-teams-foreground">
+                  {deal.createddate ? format(parseISO(deal.createddate), 'MMM d, yyyy') : 'N/A'}
+                </p>
+              </div>
+              <div>
+                <h3 className="text-xs text-muted-foreground mb-1">Status</h3>
+                <Badge className={getStageColor(deal.stage)}>
+                  {formatStageName(deal.stage)}
+                </Badge>
+                {deal.iswon === 'True' && (
+                  <Badge className="bg-green-100 text-green-800 ml-2">Won</Badge>
+                )}
+              </div>
+              <div>
+                <h3 className="text-xs text-muted-foreground mb-1">Description</h3>
+                <p className="text-sm text-teams-foreground">{deal.description || 'No description provided'}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Company Information */}
+          <Card>
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-sm font-medium flex items-center">
+                <Building className="w-4 h-4 mr-2 text-teams-accent" /> Company Information
+                {((deal.companies)?.length > 0 || deal.Companies?.length > 0) && (
+                  <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
+                    {(deal.companies?.length || 0) + (deal.Companies?.length || 0)}
+                  </span>
+                )}
+              </h3>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {((deal.companies)?.length > 0) || (deal.Companies?.length > 0) ? (
+                <div className="grid grid-cols-1 gap-3">
+                  {(deal.companies)?.map((company: { companyName: string; companyDomain: string; companyId: string; }, index: number) => (
+                    <div key={company.companyId || `new-company-${index}`} 
+                      className="bg-muted/30 hover:bg-muted/50 rounded-md p-3 transition-colors"
+                    >
+                      <div className="flex items-start">
+                        <div className="w-10 h-10 rounded-md bg-teams-accent/20 flex items-center justify-center text-teams-accent flex-shrink-0">
+                          <Building className="w-5 h-5" />
+                        </div>
+                        <div className="ml-3 flex-1">
+                          <h4 className="font-medium text-sm">{company.companyName}</h4>
+                          {company.companyDomain && (
+                            <a 
+                              href={`https://${company.companyDomain}`} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-xs text-teams-link hover:underline"
+                            >
+                              {company.companyDomain}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {deal.Companies && deal.Companies.map((company, index) => (
+                    <div key={company.CompanyId || `old-company-${index}`} 
+                      className="bg-muted/30 hover:bg-muted/50 rounded-md p-3 transition-colors"
+                    >
+                      <div className="flex items-start">
+                        <div className="w-10 h-10 rounded-md bg-teams-accent/20 flex items-center justify-center text-teams-accent flex-shrink-0">
+                          <Building className="w-5 h-5" />
+                        </div>
+                        <div className="ml-3 flex-1">
+                          <h4 className="font-medium text-sm">{company.CompanyName}</h4>
+                          {company.CompanyDomain && (
+                            <a 
+                              href={`https://${company.CompanyDomain}`} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-xs text-teams-link hover:underline"
+                            >
+                              {company.CompanyDomain}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-4">
+                  <Building className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">No companies associated with this deal</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* People You Know */}
+          <Card>
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-sm font-medium flex items-center">
+                <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Know
+                {((deal.contacts)?.length > 0 || deal.Contacts?.length > 0) && (
+                  <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
+                    {((deal.contacts)?.length || 0) + (deal.Contacts?.length || 0)}
+                  </span>
+                )}
+              </h3>
+            </CardHeader>
+            <CardContent>
+              {((deal.contacts)?.length > 0) || (deal.Contacts?.length > 0) ? (
+                <div className="space-y-3">
+                  {(deal.contacts)?.map((contact: { contactName: string; contactEmail: string; contactId: string; }, index: number) => (
+                    <div key={contact.contactId || `new-contact-${index}`} 
+                      className="flex items-start space-x-3 group hover:bg-muted/50 p-2 rounded-md transition-colors"
+                    >
+                      <div className="w-10 h-10 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
+                        {contact.contactName ? contact.contactName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').slice(0, 2) : 'U'}
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{contact.contactName}</p>
+                        {contact.contactEmail && (
+                          <a 
+                            href={`mailto:${contact.contactEmail}`}
+                            className="text-xs text-teams-link hover:underline flex items-center gap-1"
+                          >
+                            <Mail className="w-3 h-3" />
+                            {contact.contactEmail}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {deal.Contacts && deal.Contacts.map((contact, index) => (
+                    <div key={contact.ContactId || `old-contact-${index}`} 
+                      className="flex items-start space-x-3 group hover:bg-muted/50 p-2 rounded-md transition-colors"
+                    >
+                      <div className="w-10 h-10 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
+                        {contact.ContactName ? contact.ContactName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').slice(0, 2) : 'U'}
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{contact.ContactName}</p>
+                        {contact.ContactEmail && (
+                          <a 
+                            href={`mailto:${contact.ContactEmail}`}
+                            className="text-xs text-teams-link hover:underline flex items-center gap-1"
+                          >
+                            <Mail className="w-3 h-3" />
+                            {contact.ContactEmail}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-4">
+                  <User className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">No contacts associated with this deal</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* People You Should Know */}
+          <Card>
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-sm font-medium flex items-center">
+                <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Should Know
+              </h3>
+            </CardHeader>
+            <CardContent>
+              {isPeopleYouShouldKnowLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : peopleYouShouldKnowError ? (
+                <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
+                  <XCircle className="w-4 h-4 mr-2 text-destructive" />
+                  Unable to load people data. Please try again later.
+                </div>
+              ) : peopleYouShouldKnow.length > 0 ? (
+                <div className="space-y-3">
+                  {peopleYouShouldKnow
+                    .slice(0, showAllPeople ? peopleYouShouldKnow.length : 5)
+                    .map((person, index) => (
+                      <div key={index} className="flex items-start space-x-3 group hover:bg-muted/50 p-1 rounded-md transition-colors">
+                        <div className="w-8 h-8 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
+                          {person.name ? person.name.split(' ').map(n => n.charAt(0).toUpperCase()).join('').slice(0, 2) : 'U'}
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">{person.name || 'Unknown'}</p>
+                          <p className="text-xs text-muted-foreground">{person.title || 'No title'}</p>
+                        </div>
+                        {person.linkedin && (
+                          <a 
+                            href={person.linkedin} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <Linkedin className="w-4 h-4 text-teams-link" />
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  {peopleYouShouldKnow.length > 5 && (
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="w-full text-xs text-teams-link hover:text-teams-link-hover"
+                      onClick={() => setShowAllPeople(!showAllPeople)}
+                    >
+                      {showAllPeople ? 'Show less' : `View ${peopleYouShouldKnow.length - 5} more people`}
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No key personnel found for this company</p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Deal Activities */}
+          <Card>
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-sm font-medium flex items-center">
+                <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal Activities
+              </h3>
+            </CardHeader>
+            <CardContent>
+              {isActivitiesLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : activitiesError ? (
+                <p className="text-sm text-destructive">{activitiesError}</p>
+              ) : activities.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No activities found for this deal</p>
+              ) : (
+                <div className="space-y-3">
+                  {/* Show only first 3 activities */}
+                  {activities.slice(0, 3).map((activity, index) => (
+                    <div key={activity.engagement.id} className="p-3 border border-teams-border rounded-md">
+                      <div className="flex justify-between items-start mb-1">
+                        <Badge variant={activity.engagement.type === 'NOTE' ? 'outline' : 'default'}>
+                          {activity.engagement.type}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">
+                          {format(new Date(activity.engagement.timestamp), 'MMM d, yyyy h:mm a')}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-medium mb-1">
+                        {activity.metadata.subject || (activity.engagement.type === 'NOTE' ? 'Note' : 'Task')}
+                      </h4>
+                      <div 
+                        className="text-sm text-muted-foreground"
+                        dangerouslySetInnerHTML={{ __html: activity.engagement.bodyPreviewHtml }}
+                      />
+                    </div>
+                  ))}
+                  
+                  {/* Show All button if more than 3 activities */}
+                  {activities.length > 3 && (
+                    <Button 
+                      variant="outline" 
+                      className="w-full mt-2" 
+                      onClick={() => setShowAllActivities(true)}
+                    >
+                      Show All ({activities.length})
+                    </Button>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          
+          {/* Activities Modal */}
+          <Dialog open={showAllActivities} onOpenChange={setShowAllActivities}>
+            <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Deal Activities</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 mt-4">
+                {activities.map((activity) => (
+                  <div key={activity.engagement.id} className="p-4 border border-teams-border rounded-md">
+                    <div className="flex justify-between items-start mb-2">
+                      <Badge variant={activity.engagement.type === 'NOTE' ? 'outline' : 'default'} className="mb-2">
+                        {activity.engagement.type}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {format(new Date(activity.engagement.timestamp), 'MMM d, yyyy h:mm a')}
+                      </span>
+                    </div>
+                    <h4 className="text-sm font-medium mb-2">
+                      {activity.metadata.subject || (activity.engagement.type === 'NOTE' ? 'Note' : 'Task')}
+                    </h4>
+                    <div 
+                      className="text-sm text-muted-foreground"
+                      dangerouslySetInnerHTML={{ __html: activity.engagement.bodyPreviewHtml }}
+                    />
+                    {activity.metadata.status && (
+                      <div className="mt-2 flex items-center">
+                        <span className="text-xs font-medium mr-2">Status:</span>
+                        <Badge variant="outline">{activity.metadata.status}</Badge>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </DialogContent>
+          </Dialog>
+        </Masonry>
+        
+        <style>{`
+          .masonry-grid {
+            display: flex;
+            width: auto;
+          }
+          .masonry-grid_column {
+            background-clip: padding-box;
+          }
+          .masonry-grid_column > div {
+            margin-bottom: 16px;
+          }
+        `}</style>
+      </div>
+    </div>
+  );
+};
+
+export default DealView;

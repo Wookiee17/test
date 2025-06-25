@@ -118,6 +118,16 @@ const App = () => {
                   <Dashboard initialMenu="companies" />
                 </AuthWrapper>
               } />
+              <Route path="/d" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="deals" />
+                </AuthWrapper>
+              } />
+              <Route path="/d/:dealId" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="deals" />
+                </AuthWrapper>
+              } />
               <Route path="/m" element={
                 <AuthWrapper>
                   <Dashboard initialMenu="meetings" />
