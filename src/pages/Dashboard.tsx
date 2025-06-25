@@ -133,7 +133,11 @@ import { SuccessModel, SuccessHeadingModel, SuccessQuestionModel } from "@/compo
 
 // Import SoundBites components
 import SoundBiteList, { SoundBite } from "@/components/soundbites/SoundBiteList";
+import { Deal } from "@/types";
 import SoundBiteDetailView from "@/components/soundbites/SoundBiteDetailView";
+import DealList from "@/components/deal/DealList";
+import DealView from "@/components/deal/DealView";
+// import DealList from "@/components/deal/DealList";
 
 // Define the HubSpot success entry interface
 interface TagType {
@@ -205,6 +209,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedCompanyDomain, setSelectedCompanyDomain] = useState<string | null>(null);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
+  const [selectedDeal, setSelectedDeal] = useState<string | null>(null);
+  const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [dealsSearchValue, setDealsSearchValue] = useState("");
+  const [dealsIsLoading, setDealsIsLoading] = useState(false);
+  const [dealsHasMore, setDealsHasMore] = useState(true);
+  const [dealsIsSearching, setDealsIsSearching] = useState(false);
+  const [isDealListCollapsed, setIsDealListCollapsed] = useState(false);
+  const currentDealIdRef = useRef<string | null>(null);
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [actions, setActions] = useState<Action[]>([]);
@@ -1031,6 +1044,234 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setSelectedSecondaryItem("details");
   };
 
+  // Function to fetch deals with pagination support
+  const fetchDeals = useCallback(async (pageNum: number = 1, isInitialLoad: boolean = true) => {
+    try {
+      setDealsIsLoading(true);
+      
+      // Get the auth token from localStorage
+      const authToken = localStorage.getItem("authToken");
+      if (!authToken) {
+        console.error("No auth token found");
+        return;
+      }
+
+      // Construct the API URL with pagination and filter
+      // Using the endpoint 368E0B86 as specified in the curl command
+      const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical`;
+      
+      // Add search parameter if available
+      const searchUrl = dealsSearchValue 
+        ? `${apiUrl}&search=${encodeURIComponent(dealsSearchValue)}` 
+        : apiUrl;
+      
+      // Set searching state if there's a search value
+      if (dealsSearchValue) {
+        setDealsIsSearching(true);
+      }
+
+      const response = await fetch(searchUrl, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "authToken": authToken, // Using authToken header directly as specified in the curl command
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Error fetching deals: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      // The API now returns { deals: Deal[], hasMore: boolean }
+      console.log('Fetched deals response:', data);
+      
+      const dealsArray = data.deals || [];
+      const hasMoreDeals = data.hasMore || false;
+      
+      // Update state based on whether this is initial load or pagination
+      if (isInitialLoad) {
+        setDeals(dealsArray);
+      } else {
+        setDeals(prevDeals => [...prevDeals, ...dealsArray]);
+      }
+      
+      // Update pagination state using hasMore from API response
+      setDealsHasMore(hasMoreDeals);
+      
+      // Track the event
+      await trackEvent('deals_fetched', {
+        page: 'Dashboard',
+        element: 'DealsFetched',
+        pageAction: 'Loaded',
+        count: data.deals?.length || 0,
+        totalCount: data.totalCount || 0,
+      });
+
+    } catch (error) {
+      console.error("Error fetching deals:", error);
+      toast({
+        description: "Failed to load deals. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDealsIsLoading(false);
+      setDealsIsSearching(false);
+    }
+  }, [dealsSearchValue, toast]);
+
+  // Function to load more deals (pagination)
+  const loadMoreDeals = useCallback(() => {
+    if (dealsIsLoading || !dealsHasMore) return;
+    
+    // Calculate the next page number based on current deals count
+    const nextPage = Math.floor(deals.length / 20) + 1;
+    fetchDeals(nextPage, false);
+  }, [deals.length, dealsIsLoading, dealsHasMore, fetchDeals]);
+
+  // Function to handle adding a new deal
+  const handleAddDeal = useCallback(async (dealData: Omit<Deal, 'id'>) => {
+    try {
+      setDealsIsLoading(true);
+      
+      // Get the auth token from localStorage
+      const authToken = localStorage.getItem("authToken");
+      if (!authToken) {
+        console.error("No auth token found");
+        return;
+      }
+
+      // Using the correct API endpoint format for creating deals
+      const response = await fetch(`${API_BASE_URL}/29E47320`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "authToken": authToken,
+        },
+        body: JSON.stringify(dealData),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Error creating deal: ${response.status}`);
+      }
+
+      const newDeal = await response.json();
+      
+      // Add the new deal to the state
+      setDeals(prevDeals => [newDeal, ...prevDeals]);
+      
+      // Show success message
+      toast({
+        description: "Deal created successfully",
+        variant: "default",
+      });
+
+      // Track the event
+      await trackEvent('deal_created', {
+        page: 'Dashboard',
+        element: 'DealCreated',
+        pageAction: 'Created',
+        dealName: dealData.name,
+      });
+
+      return newDeal;
+    } catch (error) {
+      console.error("Error creating deal:", error);
+      toast({
+        description: "Failed to create deal. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDealsIsLoading(false);
+    }
+  }, [toast]);
+
+  // Function to fetch deal data by ID
+  const fetchDealById = useCallback(async (dealId: string) => {
+    try {
+      // Get the auth token from localStorage
+      const authToken = localStorage.getItem("authToken");
+      if (!authToken) {
+        console.error("No auth token found");
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/59FB2AB1?id=${dealId}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          'authToken': authToken,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Error fetching deal: ${response.status}`);
+      }
+
+      const deal = await response.json();
+      
+      // Set the current deal ID
+      currentDealIdRef.current = deal.id;
+      
+      // Update state with the fetched deal
+      setSelectedDeal(deal.name);
+      setSelectedDealId(deal.id);
+      
+      // Fetch additional deal data if needed
+      // Use the local fetchDealData function to avoid circular dependency
+      const fetchAdditionalData = async (deal: Deal) => {
+        try {
+          // Get the auth token from localStorage
+          const authToken = localStorage.getItem("authToken");
+          if (!authToken) {
+            console.error("No auth token found");
+            return;
+          }
+
+          // Example: Fetch related contacts, companies, etc.
+          console.log(`Fetching additional data for deal: ${deal.id}`);
+          
+          // Track the event
+          await trackEvent('deal_data_fetched', {
+            page: 'Dashboard',
+            element: 'DealDataFetched',
+            pageAction: 'Loaded',
+            dealId: deal.id,
+            dealName: deal.name,
+          });
+
+        } catch (error) {
+          console.error("Error fetching deal data:", error);
+        }
+      };
+      
+      fetchAdditionalData(deal);
+
+      return deal;
+    } catch (error) {
+      console.error("Error fetching deal by ID:", error);
+      toast({
+        description: "Failed to load deal details. Please try again.",
+        variant: "destructive",
+      });
+    }
+  }, [toast]);
+
+  // Load deals when the component mounts or when the selected menu changes to "deals"
+  // Using a ref to prevent repeated API calls
+  const dealsLoadedRef = useRef(false);
+  
+  useEffect(() => {
+    if (selectedMenu === "deals" && !dealsLoadedRef.current) {
+      fetchDeals();
+      dealsLoadedRef.current = true;
+    } else if (selectedMenu !== "deals") {
+      // Reset the ref when menu changes away from deals
+      dealsLoadedRef.current = false;
+    }
+  }, [selectedMenu, fetchDeals]);
+
   const handleAddContactFromPersonnel = async (person: Personnel) => {
     // Track contact creation from personnel
     trackEvent('contact_creation_from_personnel', {
@@ -1559,6 +1800,56 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       } else if (itemName) {
         // Contact not found in current list, fetch it by ID
         fetchContactById(itemName);
+      }
+    } else if (selectedMenu === "deals") {
+      const deal = deals.find((d) => d.id === itemName);
+      if (deal) {
+        // Update URL to reflect the selected deal using the new route structure
+        navigate(`/d/${deal.id}`);
+
+        // Set the current deal ID to track which deal we're fetching data for
+        currentDealIdRef.current = deal.id;
+        console.log(`Setting current deal ID to: ${deal.id} (handleMenuItemClick)`);
+
+        setTimeout(() => {
+          // Only proceed if this is still the current deal
+          if (currentDealIdRef.current === deal.id) {
+            setSelectedDeal(deal.name);
+            setSelectedDealId(deal.id);
+            
+            // Fetch additional deal data if needed
+            const fetchAdditionalData = async (deal: Deal) => {
+              try {
+                // Get the auth token from localStorage
+                const authToken = localStorage.getItem("authToken");
+                if (!authToken) {
+                  console.error("No auth token found");
+                  return;
+                }
+
+                // Example: Fetch related contacts, companies, etc.
+                console.log(`Fetching additional data for deal: ${deal.id}`);
+                
+                // Track the event
+                await trackEvent('deal_data_fetched', {
+                  page: 'Dashboard',
+                  element: 'DealDataFetched',
+                  pageAction: 'Loaded',
+                  dealId: deal.id,
+                  dealName: deal.name,
+                });
+
+              } catch (error) {
+                console.error("Error fetching deal data:", error);
+              }
+            };
+            
+            fetchAdditionalData(deal);
+          }
+        }, 0);
+      } else if (itemName) {
+        // Deal not found in current list, fetch it by ID
+        fetchDealById(itemName);
       }
     } else if (itemName === "success") {
       // Navigate to the success stories route
@@ -4693,6 +4984,31 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               }}
             />
             {showCompanyDetailsPanel && <CompanyDetailsPanel />}
+          </>
+        ) : selectedMenu === "deals" ? (
+          <>
+          <DealList
+            selectedDeal={selectedDeal || ""}
+            selectedSecondaryItem={selectedSecondaryItem}
+            handleGroupClick={handleMenuItemClick}
+            deals={deals}
+            className={isDealListCollapsed ? "w-20" : ""}
+            onAddDeal={handleAddDeal}
+            refreshDeals={fetchDeals}
+            setSelectedSecondaryItem={setSelectedSecondaryItem}
+            searchValue={dealsSearchValue}
+            onSearchChange={(value) => setDealsSearchValue(value)}
+            onClearSearch={() => setDealsSearchValue("")}
+            isLoading={dealsIsLoading}
+            hasMore={dealsHasMore}
+            onLoadMore={loadMoreDeals}
+            isSearching={dealsIsSearching}
+          />
+          {selectedDealId && (
+            <div className="flex-1 overflow-auto">
+              <DealView dealId={selectedDealId} />
+            </div>
+          )}
           </>
         ) : selectedMenu === "contacts" ? (
           <>

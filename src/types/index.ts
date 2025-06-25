@@ -32,6 +32,70 @@ export interface Action {
   actionPrompts?: Record<string, unknown>;
 }
 
+// Deal Types
+export interface DealCompanyModel {
+  CompanyName: string;
+  CompanyDomain: string;
+  CompanyId: string; // Guid
+}
+
+export interface DealContactModel {
+  ContactName: string;
+  ContactEmail: string;
+  ContactId: string; // Guid
+}
+
+export interface Deal {
+  id: string; // Guid
+  name: string;
+  description: string;
+  amount: string;
+  stage: string;
+  iswon: string;
+  pipeline: string;
+  closeddate: string;
+  ownerid: string;
+  crmdealid: string;
+  // Support both naming conventions for companies
+  Companies?: DealCompanyModel[];
+  companies?: {
+    companyName: string;
+    companyDomain: string;
+    companyId: string;
+  }[];
+  // Support both naming conventions for contacts
+  Contacts?: DealContactModel[];
+  contacts?: {
+    contactName: string;
+    contactEmail: string;
+    contactId: string;
+  }[];
+  
+  // Keep these fields for backward compatibility with existing code
+  // They might be used in other components
+  providerid?: string;
+  userid?: string;
+  orgid?: string;
+  customerid?: string;
+  accountid?: string | null;
+  closed_lost_reason?: string | null;
+  closed_won_reason?: string | null;
+  company_type?: string | null;
+  country?: string | null;
+  deal_currency_code?: string | null;
+  dealtype?: string | null;
+  hs_closed_amount?: string | null;
+  industry?: string | null;
+  lead_source?: string | null;
+  days_to_close?: string | null;
+  technology_used?: string | null;
+  crmcontactid?: string;
+  crmcompanyid?: string;
+  isactive?: boolean;
+  createddate?: string;
+  modifieddate?: string;
+}
+
 export interface FilterOption {
   id: number;
   name: string;
@@ -949,6 +1013,7 @@ export interface CompanyApiResponseSetC {
 }
 
 import { YahooFinanceStockData, YahooFinanceNewsData } from '@/utils/indexedDB';
+import { StringValidation } from 'zod';
 
 export interface StockInfo {
   ticker_info: {

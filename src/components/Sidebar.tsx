@@ -169,6 +169,8 @@ export default function Sidebar({
                           navigate("/m");
                         } else if (menuName === "success") {
                           navigate("/s");
+                        } else if (menuName === "deals") {
+                          navigate("/d");
                         } else if (menuName === "soundbites") {
                           navigate("/sb");
                         }
