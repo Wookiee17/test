@@ -121,7 +121,7 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
   };
 
   return (
-    <div className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider">
+    <div className="bg-teams rounded-lg shadow-md p-4 mb-4 border border-teams-divider">
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-semibold flex items-center">
           <Calendar className="w-5 h-5 mr-2 text-teams-primary" />

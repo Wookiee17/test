@@ -212,15 +212,42 @@ export default function CompanyTabularView({
   const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
   const stockGraphData = stockGraphApiResponse;
 
-  // Reset loading state when switching companies
+  // Reset loading state when switching companies or when API responses change
   useEffect(() => {
-    // Simulate loading
-    setLoading(true);
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [activeTab]);
+    if (activeTab === 'all') {
+      // For 'All' tab, show loading until all required APIs have responded
+      const allApisLoaded = 
+        companyApiResponse &&
+        companyApiResponseB &&
+        companyApiResponseC &&
+        companyApiResponseD &&
+        companyApiResponseE &&
+        companyApiResponseF &&
+        companyApiResponseKeyPersonnel &&
+        companyApiResponsePeopleYouKnow &&
+        stockGraphApiResponse;
+      
+      setLoading(!allApisLoaded);
+    } else {
+      // For other tabs, use a short loading state
+      setLoading(true);
+      const timer = setTimeout(() => {
+        setLoading(false);
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [
+    activeTab,
+    companyApiResponse,
+    companyApiResponseB,
+    companyApiResponseC,
+    companyApiResponseD,
+    companyApiResponseE,
+    companyApiResponseF,
+    companyApiResponseKeyPersonnel,
+    companyApiResponsePeopleYouKnow,
+    stockGraphApiResponse
+  ]);
 
   // Listen for URL changes and update the active tab accordingly
   useEffect(() => {
@@ -228,7 +255,7 @@ export default function CompanyTabularView({
     if (activeTab !== tabFromUrl) {
       setActiveTab(tabFromUrl);
     }
-  }, [location.pathname, activeTab, getTabFromUrl]);
+  }, [location.pathname, getTabFromUrl]);
 
   // Load cards from localStorage and filter for Companies feature
   useEffect(() => {
@@ -259,26 +286,7 @@ export default function CompanyTabularView({
 
   }, []);
 
-  // Check if all data is loaded
-  useEffect(() => {
-    if (
-      companyApiResponse &&
-      companyApiResponseB &&
-      companyApiResponseC &&
-      companyApiResponseD &&
-      companyApiResponseE &&
-      companyApiResponseF
-    ) {
-      setLoading(false);
-    }
-  }, [
-    companyApiResponse,
-    companyApiResponseB,
-    companyApiResponseC,
-    companyApiResponseD,
-    companyApiResponseE,
-    companyApiResponseF,
-  ]);
+  // This effect is no longer needed as loading state is now handled in the first effect
 
   // Define cards for each category
 
@@ -825,16 +833,33 @@ export default function CompanyTabularView({
           ))}
       </div>
 
+      {/* Loading Banner */}
+      {loading && (
+        <div className="w-full bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+          <div className="max-w-[2000px] mx-auto px-6 py-2 text-center">
+            <div className="flex items-center justify-center space-x-2 text-sm text-gray-700 dark:text-gray-300">
+              <div className="h-2 w-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-ping" />
+              <span>Loading {selectedItemName || 'company'} data...</span>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto p-4">
         <div
           className="transition-opacity duration-300 ease-in-out"
           style={{ opacity: loading ? 0.5 : 1 }}
         >
           {loading ? (
-            <div className="h-full flex items-center justify-center">
-              <div className="flex flex-col items-center gap-4">
-                <SyncLoader color="#4F46E5" size={8} margin={2} />
-                <p className="text-teams-foreground">Loading company data...</p>
+            <div className="h-full flex items-center justify-center min-h-[300px]">
+              <div className="flex flex-col items-center gap-4 p-6 bg-teams-bg-secondary/50 rounded-lg">
+                <SyncLoader color="#4F46E5" size={10} margin={4} />
+                <div className="text-center space-y-2">
+                  <p className="text-teams-foreground font-medium text-lg">Loading {selectedItemName || 'Company'} Data</p>
+                  <p className="text-teams-foreground/70 text-sm animate-pulse">
+                    {['Gathering insights', 'Analyzing data', 'Preparing information', 'Almost there'][Math.floor((Date.now() / 1000) % 4)]}...
+                  </p>
+                </div>
               </div>
             </div>
           ) : activeTab === "ask vivi"
