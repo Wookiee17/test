@@ -255,7 +255,7 @@ export default function CompanyTabularView({
     if (activeTab !== tabFromUrl) {
       setActiveTab(tabFromUrl);
     }
-  }, [location.pathname, activeTab, getTabFromUrl]);
+  }, [location.pathname, getTabFromUrl]);
 
   // Load cards from localStorage and filter for Companies feature
   useEffect(() => {
