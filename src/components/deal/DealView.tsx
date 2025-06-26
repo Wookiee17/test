@@ -813,11 +813,11 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
             </CardContent>
           </Card>
 
-          {/* Deal Activities */}
+          {/* Deal Activities Timeline */}
           <Card>
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
-                <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal Activities
+                <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal Activities Timeline
               </h3>
             </CardHeader>
             <CardContent>
@@ -832,75 +832,163 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
               ) : activities.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No activities found for this deal</p>
               ) : (
-                <div className="space-y-3">
-                  {/* Show only first 3 activities */}
-                  {activities.slice(0, 3).map((activity, index) => (
-                    <div key={activity.engagement.id} className="p-3 border border-teams-border rounded-md">
-                      <div className="flex justify-between items-start mb-1">
-                        <Badge variant={activity.engagement.type === 'NOTE' ? 'outline' : 'default'}>
-                          {activity.engagement.type}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground">
-                          {format(new Date(activity.engagement.timestamp), 'MMM d, yyyy h:mm a')}
-                        </span>
+                <div className="relative">
+                  {/* Timeline connecting line */}
+                  <div className="absolute left-[19px] top-6 bottom-10 w-[2px] bg-teams-border-light z-0"></div>
+                  
+                  {/* Timeline Items */}
+                  <div className="space-y-4">
+                    {/* Show only first 3 activities */}
+                    {activities.slice(0, 3).map((activity, index) => (
+                      <div key={activity.engagement.id} className="relative pl-10">
+                        {/* Timeline dot with connecting elements */}
+                        <div className="absolute left-0 w-10 flex items-center justify-center z-10">
+                          {/* Connection line from dot */}
+                          <div className="absolute w-3 h-[2px] bg-teams-border-light right-0"></div>
+                          
+                          {/* Main dot */}
+                          <div 
+                            className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center relative
+                            ${activity.engagement.type === 'NOTE' ? 'bg-blue-100' : 
+                              activity.engagement.type === 'TASK' ? 'bg-amber-100' : 'bg-green-100'}`}
+                          >
+                            <div className={`w-2 h-2 rounded-full 
+                              ${activity.engagement.type === 'NOTE' ? 'bg-blue-500' : 
+                                activity.engagement.type === 'TASK' ? 'bg-amber-500' : 'bg-green-500'}`}
+                            />
+                          </div>
+                        </div>
+                        
+                        {/* Content */}
+                        <div className={`bg-muted/30 p-3 rounded-md border-l-4 hover:shadow-sm transition-shadow
+                          ${activity.engagement.type === 'NOTE' ? 'border-l-blue-500' : 
+                            activity.engagement.type === 'TASK' ? 'border-l-amber-500' : 'border-l-green-500'}`}
+                        >
+                          <div className="flex justify-between items-start mb-1">
+                            <Badge 
+                              variant={activity.engagement.type === 'NOTE' ? 'outline' : 'default'}
+                              className={`${activity.engagement.type === 'NOTE' ? 'bg-blue-100 text-blue-800 hover:bg-blue-200' : 
+                                activity.engagement.type === 'TASK' ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 
+                                'bg-green-100 text-green-800 hover:bg-green-200'}`}
+                            >
+                              {activity.engagement.type}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              {format(new Date(activity.engagement.timestamp), 'MMM d, yyyy h:mm a')}
+                            </span>
+                          </div>
+                          <h4 className="text-sm font-medium mb-1">
+                            {activity.metadata.subject || (activity.engagement.type === 'NOTE' ? 'Note' : 'Task')}
+                          </h4>
+                          <div 
+                            className="text-sm text-muted-foreground"
+                            dangerouslySetInnerHTML={{ __html: activity.engagement.bodyPreviewHtml }}
+                          />
+                        </div>
                       </div>
-                      <h4 className="text-sm font-medium mb-1">
-                        {activity.metadata.subject || (activity.engagement.type === 'NOTE' ? 'Note' : 'Task')}
-                      </h4>
-                      <div 
-                        className="text-sm text-muted-foreground"
-                        dangerouslySetInnerHTML={{ __html: activity.engagement.bodyPreviewHtml }}
-                      />
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                   
                   {/* Show All button if more than 3 activities */}
                   {activities.length > 3 && (
-                    <Button 
-                      variant="outline" 
-                      className="w-full mt-2" 
-                      onClick={() => setShowAllActivities(true)}
-                    >
-                      Show All ({activities.length})
-                    </Button>
+                    <div className="relative pl-10 mt-4">
+                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-10 flex items-center justify-center">
+                        <div className="w-5 h-5 rounded-full border-2 border-teams-border bg-muted flex items-center justify-center">
+                          <div className="w-2 h-2 rounded-full bg-teams-accent"/>
+                        </div>
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        className="w-full" 
+                        onClick={() => setShowAllActivities(true)}
+                      >
+                        Show All Activities ({activities.length})
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
             </CardContent>
           </Card>
           
-          {/* Activities Modal */}
+          {/* Activities Timeline Modal */}
           <Dialog open={showAllActivities} onOpenChange={setShowAllActivities}>
             <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Deal Activities</DialogTitle>
+                <DialogTitle>Deal Activities Timeline</DialogTitle>
               </DialogHeader>
-              <div className="space-y-4 mt-4">
-                {activities.map((activity) => (
-                  <div key={activity.engagement.id} className="p-4 border border-teams-border rounded-md">
-                    <div className="flex justify-between items-start mb-2">
-                      <Badge variant={activity.engagement.type === 'NOTE' ? 'outline' : 'default'} className="mb-2">
-                        {activity.engagement.type}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {format(new Date(activity.engagement.timestamp), 'MMM d, yyyy h:mm a')}
-                      </span>
-                    </div>
-                    <h4 className="text-sm font-medium mb-2">
-                      {activity.metadata.subject || (activity.engagement.type === 'NOTE' ? 'Note' : 'Task')}
-                    </h4>
-                    <div 
-                      className="text-sm text-muted-foreground"
-                      dangerouslySetInnerHTML={{ __html: activity.engagement.bodyPreviewHtml }}
-                    />
-                    {activity.metadata.status && (
-                      <div className="mt-2 flex items-center">
-                        <span className="text-xs font-medium mr-2">Status:</span>
-                        <Badge variant="outline">{activity.metadata.status}</Badge>
+              
+              {/* Timeline View */}
+              <div className="relative mt-6">
+                {/* Vertical timeline line */}
+                <div className="absolute left-[19px] top-2 bottom-6 w-[2px] bg-teams-border-light z-0"></div>
+                
+                {/* Timeline Items */}
+                <div className="space-y-6">
+                  {activities.map((activity, index) => (
+                    <div key={activity.engagement.id} className="relative pl-10">
+                      {/* Timeline dot with connecting elements */}
+                      <div className="absolute left-0 w-10 flex items-center justify-center z-10">
+                        {/* Connection line from dot */}
+                        <div className="absolute w-3 h-[2px] bg-teams-border-light right-0"></div>
+                        
+                        {/* Main dot */}
+                        <div 
+                          className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center
+                          ${activity.engagement.type === 'NOTE' ? 'bg-blue-100' : 
+                            activity.engagement.type === 'TASK' ? 'bg-amber-100' : 'bg-green-100'}`}
+                        >
+                          <div className={`w-2 h-2 rounded-full 
+                            ${activity.engagement.type === 'NOTE' ? 'bg-blue-500' : 
+                              activity.engagement.type === 'TASK' ? 'bg-amber-500' : 'bg-green-500'}`} 
+                          />
+                        </div>
                       </div>
-                    )}
-                  </div>
-                ))}
+                      
+                      {/* Content */}
+                      <div className={`bg-muted/30 p-4 rounded-md border-l-4 shadow-sm
+                        ${activity.engagement.type === 'NOTE' ? 'border-l-blue-500' : 
+                          activity.engagement.type === 'TASK' ? 'border-l-amber-500' : 'border-l-green-500'}`}
+                      >
+                        <div className="flex justify-between items-start mb-2">
+                          <Badge 
+                            variant={activity.engagement.type === 'NOTE' ? 'outline' : 'default'}
+                            className={`mb-2 ${activity.engagement.type === 'NOTE' ? 'bg-blue-100 text-blue-800 hover:bg-blue-200' : 
+                              activity.engagement.type === 'TASK' ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 
+                              'bg-green-100 text-green-800 hover:bg-green-200'}`}
+                          >
+                            {activity.engagement.type}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {format(new Date(activity.engagement.timestamp), 'MMM d, yyyy h:mm a')}
+                          </span>
+                        </div>
+                        <h4 className="text-sm font-medium mb-2">
+                          {activity.metadata.subject || (activity.engagement.type === 'NOTE' ? 'Note' : 'Task')}
+                        </h4>
+                        <div 
+                          className="text-sm text-muted-foreground"
+                          dangerouslySetInnerHTML={{ __html: activity.engagement.bodyPreviewHtml }}
+                        />
+                        {activity.metadata.status && (
+                          <div className="mt-2 flex items-center">
+                            <span className="text-xs font-medium mr-2">Status:</span>
+                            <Badge variant="outline">{activity.metadata.status}</Badge>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Date label on the line */}
+                      {(index === 0 || 
+                        format(new Date(activity.engagement.timestamp), 'yyyy-MM-dd') !== 
+                        format(new Date(activities[index-1].engagement.timestamp), 'yyyy-MM-dd')) && (
+                        <div className="absolute -left-2 top-0 -mt-3 bg-white dark:bg-background px-1 text-xs text-muted-foreground z-10">
+                          {format(new Date(activity.engagement.timestamp), 'MMM d, yyyy')}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             </DialogContent>
           </Dialog>
