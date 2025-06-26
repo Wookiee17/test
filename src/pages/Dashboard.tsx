@@ -3967,6 +3967,174 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }, 500); // 500ms debounce
   };
 
+  // Handle newly added company - automatically search for it and select it
+  const handleCompanyAdded = (companyName: string) => {
+    console.log(`Dashboard - Company added: ${companyName}, setting search value`);
+    
+    // First set the search value to trigger the search
+    setCompaniesSearchValue(companyName);
+    setCompaniesIsSearching(true);
+    setCompaniesPage(1);
+    
+    // Clear any existing timeout
+    if (companiesSearchTimeoutRef.current) {
+      window.clearTimeout(companiesSearchTimeoutRef.current);
+    }
+    
+    // Use direct fetch to search for the company
+    const token = localStorage.getItem("authToken");
+    const url = `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(companyName)}&page=1&pageSize=${companiesPageSize}`;
+    
+    console.log(`Dashboard - Searching companies directly for newly added company: ${url}`);
+    
+    setCompaniesIsLoading(true);
+    
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Error searching companies: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log(`Dashboard - Search results received for newly added company:`, data);
+      
+      // Process search API response
+      let companiesArray: Company[] = [];
+      let hasMoreResults = false;
+      
+      if (Array.isArray(data)) {
+        companiesArray = data;
+        hasMoreResults = data.length === companiesPageSize;
+      } else if (data.companies && Array.isArray(data.companies)) {
+        companiesArray = data.companies;
+        hasMoreResults = data.hasMore || companiesArray.length === companiesPageSize;
+      } else {
+        console.error('Dashboard - Unexpected search response format:', data);
+      }
+      
+      // Update companies list
+      setCompanies(companiesArray);
+      setCompaniesHasMore(hasMoreResults);
+      
+      // Find the newly added company in the search results
+      const newCompany = companiesArray.find(company => 
+        company.name.trim() === companyName.trim());
+      
+      if (newCompany) {
+        console.log(`Dashboard - Found newly added company in search results:`, newCompany);
+        
+        // Select the company
+        setSelectedCompany(newCompany.name.trim());
+        setSelectedCompanyId(newCompany.id);
+        setSelectedMenu("companies");
+        
+        // Fetch and load the company data
+        fetchCompanyData(newCompany.website || '', newCompany.id);
+      } else {
+        console.log(`Dashboard - Newly added company not found in search results`);
+      }
+    })
+    .catch(error => {
+      console.error('Dashboard - Error searching companies:', error);
+      setCompanies([]);
+      setCompaniesHasMore(false);
+    })
+    .finally(() => {
+      setCompaniesIsLoading(false);
+    });
+  };
+  
+  // Handle newly added contact - automatically search for it and select it
+  const handleContactAdded = (contactName: string) => {
+    console.log(`Dashboard - Contact added: ${contactName}, setting search value`);
+    
+    // First set the search value to trigger the search
+    setContactsSearchValue(contactName);
+    setContactsIsSearching(true);
+    setContactsPage(1);
+    
+    // Clear any existing timeout
+    if (searchTimeoutRef.current) {
+      window.clearTimeout(searchTimeoutRef.current);
+    }
+    
+    // Use direct fetch to search for the contact
+    const token = localStorage.getItem("authToken");
+    const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactName)}&page=1&pageSize=${contactsPageSize}`;
+    
+    console.log(`Dashboard - Searching contacts directly for newly added contact: ${url}`);
+    
+    setContactsIsLoading(true);
+    
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Error searching contacts: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log(`Dashboard - Search results received for newly added contact:`, data);
+      
+      // Process search API response
+      let contactsArray: Contact[] = [];
+      let hasMoreResults = false;
+      
+      if (Array.isArray(data)) {
+        contactsArray = data;
+        hasMoreResults = data.length === contactsPageSize;
+      } else if (data.contacts && Array.isArray(data.contacts)) {
+        contactsArray = data.contacts;
+        hasMoreResults = data.hasMore || contactsArray.length === contactsPageSize;
+      } else {
+        console.error('Dashboard - Unexpected search response format:', data);
+      }
+      
+      // Update contacts list
+      setContacts(contactsArray);
+      setContactsHasMore(hasMoreResults);
+      
+      // Find the newly added contact in the search results
+      const newContact = contactsArray.find(contact => 
+        `${contact.firstName} ${contact.lastName}`.trim() === contactName.trim());
+      
+      if (newContact) {
+        console.log(`Dashboard - Found newly added contact in search results:`, newContact);
+        
+        // Select the contact
+        setSelectedContact(`${newContact.firstName} ${newContact.lastName}`.trim());
+        setSelectedContactId(newContact.id);
+        setSelectedMenu("contacts");
+        
+        // Fetch and load the contact data
+        fetchContactData(newContact);
+      } else {
+        console.log(`Dashboard - Newly added contact not found in search results`);
+      }
+    })
+    .catch(error => {
+      console.error('Dashboard - Error searching contacts:', error);
+      setContacts([]);
+      setContactsHasMore(false);
+    })
+    .finally(() => {
+      setContactsIsLoading(false);
+    });
+  };
+
   // Clear company search
   const clearCompanySearch = () => {
     // Clear any existing timeout
@@ -4950,6 +5118,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               hasMore={companiesHasMore}
               onLoadMore={loadMoreCompanies}
               isSearching={companiesIsSearching}
+              onCompanyAdded={handleCompanyAdded}
             />
             <CompanyTabularView
               onToggleDetails={toggleCompanyDetailsPanel}
@@ -5028,6 +5197,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               onLoadMore={loadMoreContacts}
               isSearching={contactsIsSearching}
               className={isContactListCollapsed ? "w-20" : ""}
+              onContactAdded={handleContactAdded}
             />
             {selectedContact ? (
               <>

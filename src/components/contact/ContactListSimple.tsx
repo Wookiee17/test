@@ -43,6 +43,7 @@ type SecondaryNavProps = {
   onLoadMore: () => void;
   isSearching: boolean;
   className?: string;
+  onContactAdded?: (contactName: string) => void;
 };
 
 export default function ContactListSimple({
@@ -61,7 +62,8 @@ export default function ContactListSimple({
   hasMore,
   onLoadMore,
   isSearching,
-  className
+  className,
+  onContactAdded
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -196,6 +198,12 @@ export default function ContactListSimple({
 
       if (refreshContacts) {
         await refreshContacts(1, true);
+      }
+
+      // Notify parent component about the newly added contact
+      if (onContactAdded) {
+        const contactFullName = `${newContact.firstName} ${newContact.lastName}`.trim();
+        onContactAdded(contactFullName);
       }
 
       // Reset form
