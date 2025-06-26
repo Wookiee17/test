@@ -159,8 +159,8 @@ export default function Sidebar({
                         trackSidebarClick(item.name);
 
                         // Navigate to the new routes for specific menu items
-                        if (menuName === "ask-vivi") {
-                          navigate("/ask-vivi");
+                        if (menuName === "vivi") {
+                          navigate("/vivi");
                         } else if (menuName === "contacts") {
                           navigate("/c");
                         } else if (menuName === "companies") {
