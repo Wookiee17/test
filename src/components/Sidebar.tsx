@@ -49,7 +49,7 @@ const iconMap = {
   Customers: Users,
   "Knowledge base groups": Group, 
   Questions: MessageSquare,
-  "Ask Vivi": Bot,
+  "Vivi": Bot,
   Roles: UserRoundCog,
   Features: SlidersVertical,
   Prompts: SquareTerminal,
@@ -129,7 +129,7 @@ export default function Sidebar({
                   <li key={item.id}>
                     <SidebarItem
                       icon={
-                        item.name === "Ask Vivi" ? (
+                        item.name === "Vivi" ? (
                           <img
                             src={viviLogo}
                             alt="Vivi"
