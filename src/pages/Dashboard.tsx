@@ -203,7 +203,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
   >([]);
-  const [selectedMenu, setSelectedMenu] = useState<string>(initialMenu || "ask-vivi");
+  const [selectedMenu, setSelectedMenu] = useState<string>(initialMenu || "vivi");
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedCompanyDomain, setSelectedCompanyDomain] = useState<string | null>(null);
@@ -667,8 +667,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("success");
     } else if (path.startsWith("/roles/")) {
       setSelectedMenu("roles");
-    } else if (path.startsWith("/ask-vivi")) {
-      setSelectedMenu("ask-vivi");
+    } else if (path.startsWith("/vivi")) {
+      setSelectedMenu("vivi");
     }
   }, [location.pathname]);
 
@@ -5614,7 +5614,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               />
             )}
           </>
-        ) : selectedMenu === "ask-vivi" ? (
+        ) : selectedMenu === "vivi" ? (
           <AskVivi />
         ) : selectedMenu === "meetings" ? (
           <>

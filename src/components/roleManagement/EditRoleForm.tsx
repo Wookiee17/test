@@ -3,7 +3,7 @@ import { X, Loader2 } from "lucide-react";
 import { RoleResponseModel, RoleFeatureModel } from "@/types";
 import { cn } from "@/lib/utils";
 
-const ASK_VIVI_FEATURE_NAME = "Ask Vivi";
+const ASK_VIVI_FEATURE_NAME = "Vivi";
 
 interface EditRoleFormProps {
   role: RoleResponseModel;

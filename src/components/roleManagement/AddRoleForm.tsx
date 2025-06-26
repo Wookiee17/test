@@ -3,7 +3,7 @@ import { X, Loader2, Check } from "lucide-react";
 import { FeatureWithPermission, PermissionModel } from "../../types";
 import { cn } from "@/lib/utils";
 
-const ASK_VIVI_FEATURE_NAME = "Ask Vivi";
+const ASK_VIVI_FEATURE_NAME = "Vivi";
 
 interface AddRoleFormProps {
   onClose: () => void;

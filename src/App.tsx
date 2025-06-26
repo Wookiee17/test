@@ -88,9 +88,9 @@ const App = () => {
               } />
 
               {/* New simplified routes */}
-              <Route path="/ask-vivi" element={
+              <Route path="/vivi" element={
                 <AuthWrapper>
-                  <Dashboard initialMenu="ask-vivi" />
+                  <Dashboard initialMenu="vivi" />
                 </AuthWrapper>
               } />
               <Route path="/c" element={
