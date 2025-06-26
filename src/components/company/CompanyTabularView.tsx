@@ -214,6 +214,8 @@ export default function CompanyTabularView({
 
   // Reset loading state when switching companies or when API responses change
   useEffect(() => {
+    console.log("CompanyTabularView - Checking API responses for loading state");
+    
     if (activeTab === 'all') {
       // For 'All' tab, show loading until all required APIs have responded
       const allApisLoaded = 
@@ -227,13 +229,14 @@ export default function CompanyTabularView({
         companyApiResponsePeopleYouKnow &&
         stockGraphApiResponse;
       
+      console.log(`CompanyTabularView - All APIs loaded: ${allApisLoaded}`);
       setLoading(!allApisLoaded);
     } else {
       // For other tabs, use a short loading state
       setLoading(true);
       const timer = setTimeout(() => {
         setLoading(false);
-      }, 500);
+      }, 300); // Reduced from 500ms to 300ms for faster response
       return () => clearTimeout(timer);
     }
   }, [

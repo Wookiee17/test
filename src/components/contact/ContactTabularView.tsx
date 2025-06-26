@@ -155,7 +155,7 @@ export default function ContactTabularView({
     
     // Debug loading state
     console.log(`ContactTabularView loading states: external=${externalLoading}, internal=${loading}, contactData=${contactData === undefined ? 'undefined' : 'defined'}`);
-  }, [contactData, externalLoading, loading]);
+  }, [contactData, externalLoading]);
 
   // Handle refresh button click
   const handleRefresh = () => {

@@ -44,6 +44,7 @@ type SecondaryNavProps = {
   hasMore: boolean;
   onLoadMore: () => void;
   isSearching: boolean;
+  onCompanyAdded?: (companyName: string) => void; // New prop to notify parent of added company
 };
 
 export default function CompanyListSimple({
@@ -62,7 +63,8 @@ export default function CompanyListSimple({
   isLoading,
   hasMore,
   onLoadMore,
-  isSearching
+  isSearching,
+  onCompanyAdded
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -217,6 +219,11 @@ export default function CompanyListSimple({
 
       // Refresh companies list
       await refreshCompanies(1, true);
+      
+      // Notify parent component about the newly added company for search
+      if (onCompanyAdded) {
+        onCompanyAdded(newCompany.name);
+      }
 
       // Reset form and close modal
       setNewCompany({
