@@ -216,21 +216,33 @@ export default function CompanyTabularView({
   useEffect(() => {
     console.log("CompanyTabularView - Checking API responses for loading state");
     
+    // Check for minimum required data to show content
+    // Only require the basic company info to show content, don't block on all APIs
+    const hasMinimumRequiredData = companyApiResponse !== null;
+    
     if (activeTab === 'all') {
-      // For 'All' tab, show loading until all required APIs have responded
-      const allApisLoaded = 
-        companyApiResponse &&
-        companyApiResponseB &&
-        companyApiResponseC &&
-        companyApiResponseD &&
-        companyApiResponseE &&
-        companyApiResponseF &&
-        companyApiResponseKeyPersonnel &&
-        companyApiResponsePeopleYouKnow &&
-        stockGraphApiResponse;
+      // For 'All' tab, only require the minimum data to proceed
+      // Log which APIs have loaded for debugging
+      console.log('API loading status:', {
+        companyApiResponse: !!companyApiResponse,
+        companyApiResponseB: !!companyApiResponseB,
+        companyApiResponseC: !!companyApiResponseC,
+        companyApiResponseD: !!companyApiResponseD,
+        companyApiResponseE: !!companyApiResponseE,
+        companyApiResponseF: !!companyApiResponseF,
+        keyPersonnel: !!companyApiResponseKeyPersonnel,
+        peopleYouKnow: !!companyApiResponsePeopleYouKnow,
+        stockGraph: !!stockGraphApiResponse
+      });
       
-      console.log(`CompanyTabularView - All APIs loaded: ${allApisLoaded}`);
-      setLoading(!allApisLoaded);
+      // If we have the minimum required data, stop showing loading state
+      if (hasMinimumRequiredData) {
+        console.log('CompanyTabularView - Minimum required data loaded, showing content');
+        setLoading(false);
+      } else {
+        console.log('CompanyTabularView - Waiting for minimum required data');
+        setLoading(true);
+      }
     } else {
       // For other tabs, use a short loading state
       setLoading(true);
