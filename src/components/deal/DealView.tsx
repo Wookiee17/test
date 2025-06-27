@@ -47,11 +47,12 @@ interface DealActivity {
 }
 
 interface DealViewProps {
-  deal?: Deal;
+  deal?: Deal | null;
   dealId?: string;
+  onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
 }
 
-const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
+const DealView = ({ deal: initialDeal, dealId: propDealId, onCompanyClick }: DealViewProps) => {
   const { dealId: paramDealId } = useParams<{ dealId: string }>();
   const dealId = propDealId || paramDealId;
   
@@ -586,9 +587,10 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
                 <div className="grid grid-cols-1 gap-3">
                   {(deal.companies)?.map((company: { companyName: string; companyDomain: string; companyId: string; }, index: number) => (
                     <div key={company.companyId || `new-company-${index}`} 
-                      className="bg-muted/30 hover:bg-muted/50 rounded-md p-3 transition-colors"
-                    >
-                      <div className="flex items-start">
+                      className="flex items-start p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => onCompanyClick && company.companyId && onCompanyClick(company.companyId, company.companyName || 'Company', company.companyDomain)}>
+                      <div className="flex-shrink-0 mr-3">
                         <div className="relative w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex-shrink-0">
                           {(company.companyDomain || company.companyDomain) ? (
                               <img
@@ -625,8 +627,10 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
                   ))}
                   
                   {deal.Companies && deal.Companies.map((company, index) => (
-                    <div key={company.CompanyId || `old-company-${index}`} 
-                      className="bg-muted/30 hover:bg-muted/50 rounded-md p-3 transition-colors"
+                    <div 
+                      key={company.CompanyId} 
+                      className="p-4 border border-gray-200 rounded-lg flex items-center space-x-2 cursor-pointer hover:bg-gray-50"
+                      onClick={() => onCompanyClick && onCompanyClick(company.CompanyId, company.CompanyName || 'Company', company.CompanyDomain)}
                     >
                       <div className="flex items-start">
                         <div className="relative w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex-shrink-0">

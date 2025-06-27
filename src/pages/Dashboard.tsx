@@ -35,6 +35,15 @@ import {
   GoLang_API_BASE_URL3,
   Person_enrichment_GoLang_API_BASE_URL,
 } from "@/lib/utils";
+
+// Helper function to get auth token from localStorage
+const getTokenFromLocalStorage = (): string | null => {
+  if (typeof window !== 'undefined') {
+    return localStorage.getItem('token');
+  }
+  return null;
+};
+
 import {
   CompanyApiResponseSetD,
   GetCustomerModel,
@@ -120,8 +129,8 @@ import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
 import IntegrationList from "@/components/integrations/IntegrationList";
 import ApiToken from "@/components/integrations/ApiToken";
 import { Provider, LinkedInPostsResponse } from "@/types";
+// DealTabWrapper imported below
 import UploadForm from "@/components/integrations/UploadForm";
-import ContactListSimple from "@/components/contact/ContactListSimple";
 import { LinkedInPost } from "@/types/linkedin";
 import CompanyTabularView from "@/components/company/CompanyTabularView";
 import { useToast } from "@/hooks/use-toast";
@@ -137,7 +146,9 @@ import { Deal } from "@/types";
 import SoundBiteDetailView from "@/components/soundbites/SoundBiteDetailView";
 import DealList from "@/components/deal/DealList";
 import DealView from "@/components/deal/DealView";
-// import DealList from "@/components/deal/DealList";
+// DealTabWrapper imported below
+import DealTabWrapper from "@/components/deal/DealTabWrapper";
+import ContactListSimple from "@/components/contact/ContactListSimple";
 
 // Define the HubSpot success entry interface
 interface TagType {
@@ -209,7 +220,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedCompanyDomain, setSelectedCompanyDomain] = useState<string | null>(null);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
-  const [selectedDeal, setSelectedDeal] = useState<string | null>(null);
+  const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [dealsSearchValue, setDealsSearchValue] = useState("");
@@ -1025,6 +1036,53 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  // Handle clicks on deals from various places in the UI
+  const handleDealClick = useCallback((dealIdOrObject: string | Deal) => {
+    // Handle either a deal ID string or a Deal object
+    const dealId = typeof dealIdOrObject === 'string' ? dealIdOrObject : dealIdOrObject.id;
+    
+    // Find the deal in the existing deals array if we only have an ID
+    if (typeof dealIdOrObject === 'string') {
+      const existingDeal = deals.find((deal) => deal.id === dealIdOrObject);
+      
+      if (existingDeal) {
+        setSelectedDeal(existingDeal);
+        setSelectedSecondaryItem(dealIdOrObject);
+      } else {
+        // Fetch the deal if not in the current list
+        // Will use fetchDealById function defined later
+        const authToken = getTokenFromLocalStorage();
+        if (!authToken) {
+          console.error("No auth token found");
+          return;
+        }
+        
+        // Use API fetch directly here to avoid using fetchDealById before declaration
+        fetch(`${API_BASE_URL}/deal/${dealIdOrObject}`, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+            "Content-Type": "application/json"
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data) {
+            setSelectedDeal(data);
+            setSelectedSecondaryItem(dealIdOrObject);
+          }
+        })
+        .catch(error => {
+          console.error("Error fetching deal by ID:", error);
+        });
+      }
+    } else {
+      // We already have the full deal object
+      setSelectedDeal(dealIdOrObject);
+      setSelectedSecondaryItem(dealIdOrObject.id);
+    }
+  }, [deals]);
+
   const toggleContactList = () => {
     setIsContactListCollapsed(!isContactListCollapsed);
   };
@@ -1215,7 +1273,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       currentDealIdRef.current = deal.id;
       
       // Update state with the fetched deal
-      setSelectedDeal(deal.name);
+      setSelectedDeal(deal);
       setSelectedDealId(deal.id);
       
       // Fetch additional deal data if needed
@@ -1814,7 +1872,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setTimeout(() => {
           // Only proceed if this is still the current deal
           if (currentDealIdRef.current === deal.id) {
-            setSelectedDeal(deal.name);
+            setSelectedDeal(deal);
             setSelectedDealId(deal.id);
             
             // Fetch additional deal data if needed
@@ -5090,18 +5148,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         description: "Click a navigation item to see details.",
       };
 
-  return (
-    <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
-      <AppHeader />
-      <div className="flex-1 flex overflow-hidden">
-        <Sidebar
-          menuGroups={menuGroups}
-          setSelectedMenu={setSelectedMenu}
-          selectedMenu={selectedMenu}
-          fetchIntegrations={fetchIntegrations}
-        />
+return (
+  <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
+    <AppHeader />
+    <div className="flex-1 flex overflow-hidden">
+      <Sidebar
+        menuGroups={menuGroups}
+        setSelectedMenu={setSelectedMenu}
+        selectedMenu={selectedMenu}
+        fetchIntegrations={fetchIntegrations}
+      />
 
-        {selectedMenu === "companies" ? (
+      {selectedMenu === "companies" ? (
           <>
             <CompanyListSimple
               companies={companies}
@@ -5155,31 +5213,67 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             {showCompanyDetailsPanel && <CompanyDetailsPanel />}
           </>
         ) : selectedMenu === "deals" ? (
-          <>
-          <DealList
-            selectedDeal={selectedDeal || ""}
-            selectedSecondaryItem={selectedSecondaryItem}
-            handleGroupClick={handleMenuItemClick}
-            deals={deals}
-            className={isDealListCollapsed ? "w-20" : ""}
-            onAddDeal={handleAddDeal}
-            refreshDeals={fetchDeals}
-            setSelectedSecondaryItem={setSelectedSecondaryItem}
-            searchValue={dealsSearchValue}
-            onSearchChange={(value) => setDealsSearchValue(value)}
-            onClearSearch={() => setDealsSearchValue("")}
-            isLoading={dealsIsLoading}
-            hasMore={dealsHasMore}
-            onLoadMore={loadMoreDeals}
-            isSearching={dealsIsSearching}
-          />
-          {selectedDealId && (
-            <div className="flex-1 overflow-auto">
-              <DealView dealId={selectedDealId} />
+          <div className="flex w-full h-full">
+            {/* Always show DealList in a collapsed or expanded state */}
+            <div className={`${isDealListCollapsed ? "w-20" : "w-[300px] min-w-[300px]"}`}>
+              <DealList
+                selectedDeal={selectedDeal ? selectedDeal.id : ""}
+                selectedSecondaryItem={selectedSecondaryItem}
+                handleGroupClick={handleDealClick}
+                deals={deals}
+                className={isDealListCollapsed ? "w-20" : ""}
+                onAddDeal={handleAddDeal}
+                refreshDeals={fetchDeals}
+                setSelectedSecondaryItem={setSelectedSecondaryItem}
+                searchValue={dealsSearchValue}
+                onSearchChange={(value) => setDealsSearchValue(value)}
+                onClearSearch={() => setDealsSearchValue("")}
+                isLoading={dealsIsLoading}
+                hasMore={dealsHasMore}
+                onLoadMore={loadMoreDeals}
+                isSearching={dealsIsSearching}
+              />
             </div>
-          )}
-          </>
-        ) : selectedMenu === "contacts" ? (
+
+            {/* Always render DealTabWrapper which contains TabManager for Chrome-like tabs */}
+            <div className="flex-1">
+              <DealTabWrapper 
+                selectedDeal={selectedDeal}
+                fetchCompanyData={fetchCompanyData}
+                companyData={{
+                  companyApiResponse: companyApiResponse,
+                  companyApiResponseB: companyApiResponseB,
+                  companyApiResponseC: companyApiResponseC,
+                  companyApiResponseD: companyApiResponseD,
+                  companyApiResponseE: companyApiResponseE,
+                  companyApiResponseF: companyApiResponseF,
+                  stockGraphApiResponse: stockGraphApiResponse,
+                  tickerNewsResponse: tickerNewsResponse,
+                  companyApiResponseKeyPersonnel: companyApiResponseKeyPersonnel,
+                  companyApiResponsePeopleYouKnow: companyApiResponsePeopleYouKnow,
+                  selectedItemName: selectedItemName,
+                  selectedCompanyDomain: selectedCompanyDomain,
+                  selectedCompanyId: selectedCompany,
+                  currentInterval: currentInterval,
+                  onIntervalChange: async (interval) => {
+                    setCurrentInterval(interval);
+                    if (
+                      selectedCompany &&
+                      companyApiResponse?.data?.stock_symbol
+                    ) {
+                      const symbol = companyApiResponse?.data?.stock_symbol;
+                      const newData = await fetchStockData(symbol, interval);
+                      setStockGraphApiResponse(newData);
+                      await saveData(newData);
+                    }
+                  },
+                  onToggleDetails: toggleCompanyDetailsPanel,
+                  onAddContact: handleAddContactFromPersonnel
+                }}
+              />
+            </div>
+          </div>
+      ) : selectedMenu === "contacts" ? (
           <>
             <ContactListSimple
               contacts={contacts}
