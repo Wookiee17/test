@@ -15,6 +15,7 @@ import {
   BarChart2,
   Linkedin,
   Mail,
+  Globe,
 } from "lucide-react";
 import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/tracking";
@@ -706,7 +707,7 @@ const DealView = ({
                     ) => (
                       <div
                         key={company.companyId || `new-company-${index}`}
-                        className="flex items-start p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
+                        className="flex items-start p-3 border-b border-teams-border last:border-0 hover:bg-muted/30 transition-colors duration-200 rounded-md"
                         style={{ cursor: "pointer" }}
                         onClick={() =>
                           onCompanyClick &&
@@ -718,53 +719,46 @@ const DealView = ({
                           )
                         }
                       >
-                        <div className="flex-shrink-0 mr-3">
-                          <div className="relative w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex-shrink-0">
-                            {company.companyDomain || company.companyDomain ? (
+                        <div className="flex items-start w-full">
+                          <div className="flex-shrink-0 w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex items-center justify-center">
+                            {company.companyDomain ? (
                               <img
-                                src={`https://logo.clearbit.com/${
-                                  company.companyDomain || company.companyDomain
-                                }`}
-                                alt={`${
-                                  company.companyName || company.companyName
-                                } logo`}
-                                className="w-full h-full object-contain"
+                                src={`https://logo.clearbit.com/${company.companyDomain}?size=80`}
+                                alt={`${company.companyName || 'Company'} logo`}
+                                className="w-full h-full object-cover"
                                 onError={(e) => {
-                                  const target =
-                                    e.currentTarget as HTMLImageElement;
-                                  target.style.display = "none";
-                                  const parent =
-                                    target.parentElement as HTMLElement;
+                                  const target = e.currentTarget as HTMLImageElement;
+                                  target.style.display = 'none';
+                                  const parent = target.parentElement as HTMLElement;
                                   parent.classList.add(
-                                    "bg-teams-accent/20",
-                                    "flex",
-                                    "items-center",
-                                    "justify-center"
+                                    'bg-teams-accent/10',
+                                    'flex',
+                                    'items-center',
+                                    'justify-center'
                                   );
-                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${
-                                    (
-                                      company.companyName || company.companyName
-                                    )?.charAt(0) || ""
-                                  }</span>`;
+                                  const initial = company.companyName?.charAt(0)?.toUpperCase() || 'C';
+                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${initial}</span>`;
                                 }}
                               />
                             ) : (
-                              <Building className="w-5 h-5 text-teams-accent m-auto" />
+                              <Building className="w-5 h-5 text-teams-accent" />
                             )}
                           </div>
-                          <div className="ml-3 flex-1">
-                            <h4 className="font-medium text-sm">
-                              {company.companyName}
+                          <div className="ml-3 flex-1 min-w-0">
+                            <h4 className="font-medium text-sm text-ellipsis overflow-hidden whitespace-nowrap">
+                              {company.companyName || 'Unnamed Company'}
                             </h4>
                             {company.companyDomain && (
-                              <a
-                                href={`https://${company.companyDomain}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs text-teams-link hover:underline"
-                              >
-                                {company.companyDomain}
-                              </a>
+                              <div className="mt-1">
+                                <a
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-teams-link hover:underline flex items-center"
+                                >
+                                  <Globe className="w-3 h-3 mr-1 text-muted-foreground" />
+                                  <span className="truncate">{company.companyDomain}</span>
+                                </a>
+                              </div>
                             )}
                           </div>
                         </div>
