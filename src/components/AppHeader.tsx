@@ -4,6 +4,7 @@ import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
 import { clearDB } from '@/utils/indexedDB';
+import { trackEvent } from '@/utils/tracking';
 
 const AppHeader = () => {
   const [searchValue, setSearchValue] = useState("");
@@ -24,6 +25,13 @@ const AppHeader = () => {
   const handleLogout = async () => {
     setShowProfileMenu(false);
     try {
+      // Track the event
+      trackEvent({
+        page: 'Dashboard',
+        element: 'Logout',
+        pageAction: 'Logout'
+      });
+      
       await clearDB(); // Clear IndexedDB
       localStorage.clear();
       window.location.href = '/auth/login';

@@ -1,18 +1,43 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import Masonry from 'react-masonry-css';
-import { useParams } from 'react-router-dom';
-import { format, parseISO } from 'date-fns';
-import { CalendarIcon, DollarSign, Building, User, Tag, FileText, Clock, CheckCircle, XCircle, BarChart2, Linkedin, Mail } from 'lucide-react';
-import { API_BASE_URL, GoLang_API_BASE_URL } from '@/lib/utils';
-import { trackEvent } from '@/utils/tracking';
-import { Deal } from '@/types';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { toast } from '@/components/ui/use-toast';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import DealHeader from './DealHeader';
+import React, { useState, useEffect, useCallback } from "react";
+import Masonry from "react-masonry-css";
+import { useParams } from "react-router-dom";
+import { format, parseISO } from "date-fns";
+import {
+  CalendarIcon,
+  DollarSign,
+  Building,
+  User,
+  Tag,
+  FileText,
+  Clock,
+  CheckCircle,
+  XCircle,
+  BarChart2,
+  Linkedin,
+  Mail,
+} from "lucide-react";
+import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
+import { trackEvent } from "@/utils/tracking";
+import { Deal } from "@/types";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/use-toast";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import DealHeader from "./DealHeader";
 
 interface PeopleYouKnowPerson {
   name: string;
@@ -47,23 +72,39 @@ interface DealActivity {
 }
 
 interface DealViewProps {
-  deal?: Deal;
+  deal?: Deal | null;
   dealId?: string;
+  onCompanyClick?: (
+    companyId: string,
+    companyName: string,
+    companyWebsite?: string
+  ) => void;
+  onContactClick?: (
+    contactId: string,
+    contactName: string,
+    contactEmail?: string,
+    linkedinUrl?: string
+  ) => void;
 }
 
-const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
+const DealView = ({
+  deal: initialDeal,
+  dealId: propDealId,
+  onCompanyClick,
+  onContactClick,
+}: DealViewProps) => {
   const { dealId: paramDealId } = useParams<{ dealId: string }>();
   const dealId = propDealId || paramDealId;
-  
+
   const [deal, setDeal] = useState<Deal | null>(initialDeal || null);
   const [isLoading, setIsLoading] = useState(!initialDeal);
   const [error, setError] = useState<string | null>(null);
-  
+
   // State for People You Know
   const [peopleYouKnow, setPeopleYouKnow] = useState<PeopleYouKnowPerson[]>([]);
   const [isPeopleYouKnowLoading, setIsPeopleYouKnowLoading] = useState(true);
   const [peopleError, setPeopleError] = useState<string | null>(null);
-  
+
   // Deal Activities API state
   const [activities, setActivities] = useState<DealActivity[]>([]);
   const [isActivitiesLoading, setIsActivitiesLoading] = useState(true);
@@ -80,53 +121,60 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
     profile_pic?: string;
     is_contact?: boolean;
   }
-  
-  const [peopleYouShouldKnow, setPeopleYouShouldKnow] = useState<KeyPersonnel[]>([]);
-  const [isPeopleYouShouldKnowLoading, setIsPeopleYouShouldKnowLoading] = useState(true);
-  const [peopleYouShouldKnowError, setPeopleYouShouldKnowError] = useState<string | null>(null);
+
+  const [peopleYouShouldKnow, setPeopleYouShouldKnow] = useState<
+    KeyPersonnel[]
+  >([]);
+  const [isPeopleYouShouldKnowLoading, setIsPeopleYouShouldKnowLoading] =
+    useState(true);
+  const [peopleYouShouldKnowError, setPeopleYouShouldKnowError] = useState<
+    string | null
+  >(null);
   const [showAllPeople, setShowAllPeople] = useState(false);
 
   // Function to fetch deal details
   const fetchDealDetails = useCallback(async () => {
     setIsLoading(true);
     setError(null);
-    
+
     try {
-      const authToken = localStorage.getItem('authToken');
+      const authToken = localStorage.getItem("authToken");
       if (!authToken) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
-      
+
       const response = await fetch(`${API_BASE_URL}/59FB2AB1?id=${dealId}`, {
-        method: 'GET',
+        method: "GET",
         headers: {
-          'Content-Type': 'application/json',
-          'authToken': authToken,
+          "Content-Type": "application/json",
+          authToken: authToken,
         },
       });
-      
+
       if (!response.ok) {
         throw new Error(`Failed to fetch deal: ${response.status}`);
       }
-      
+
       const data = await response.json();
       setDeal(data);
-      
+
       // Track the event
       await trackEvent({
-        page: 'DealView',
-        element: 'DealDetails',
-        pageAction: 'Loaded',
+        page: "DealView",
+        element: "DealDetails",
+        pageAction: "Loaded",
         dealId,
         dealName: data.name,
       });
     } catch (err) {
-      console.error('Error fetching deal details:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load deal details');
+      console.error("Error fetching deal details:", err);
+      setError(
+        err instanceof Error ? err.message : "Failed to load deal details"
+      );
       toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to load deal details. Please try again.',
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load deal details. Please try again.",
       });
     } finally {
       setIsLoading(false);
@@ -134,115 +182,134 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
   }, [dealId]);
 
   // Function to fetch deal activities
-  const fetchDealActivities = useCallback(async (id: string) => {
-    setIsActivitiesLoading(true);
-    setActivitiesError(null);
-    
-    try {
-      const authToken = localStorage.getItem('authToken');
-      if (!authToken) {
-        throw new Error('No authentication token found');
+  const fetchDealActivities = useCallback(
+    async (id: string) => {
+      setIsActivitiesLoading(true);
+      setActivitiesError(null);
+
+      try {
+        const authToken = localStorage.getItem("authToken");
+        if (!authToken) {
+          throw new Error("No authentication token found");
+        }
+
+        const response = await fetch(`${API_BASE_URL}/8BDAE210?id=${id}`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: authToken,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            `Failed to fetch deal activities: ${response.status}`
+          );
+        }
+
+        const data = await response.json();
+        const flattenedActivities = data
+          .flat()
+          .map((item: Partial<DealActivity>) => item as DealActivity);
+        setActivities(flattenedActivities);
+
+        // Track the event
+        await trackEvent({
+          page: "DealView",
+          element: "DealActivities",
+          pageAction: "Loaded",
+          dealId,
+        });
+      } catch (err) {
+        console.error("Error fetching deal activities:", err);
+        setActivitiesError(
+          err instanceof Error ? err.message : "Failed to load deal activities"
+        );
+      } finally {
+        setIsActivitiesLoading(false);
       }
-      
-      const response = await fetch(`${API_BASE_URL}/8BDAE210?id=${id}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'authToken': authToken,
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch deal activities: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      const flattenedActivities = data.flat().map((item: Partial<DealActivity>) => item as DealActivity);
-      setActivities(flattenedActivities);
-      
-      // Track the event
-      await trackEvent({
-        page: 'DealView',
-        element: 'DealActivities',
-        pageAction: 'Loaded',
-        dealId,
-      });
-    } catch (err) {
-      console.error('Error fetching deal activities:', err);
-      setActivitiesError(err instanceof Error ? err.message : 'Failed to load deal activities');
-    } finally {
-      setIsActivitiesLoading(false);
-    }
-  }, [dealId]);
+    },
+    [dealId]
+  );
 
   // Function to fetch people you know
   const fetchPeopleYouKnow = useCallback(async () => {
     if (!deal || !deal.Companies || deal.Companies.length === 0) return;
-    
+
     setIsPeopleYouKnowLoading(true);
     setPeopleError(null);
-    
+
     try {
-      const authToken = localStorage.getItem('authToken');
+      const authToken = localStorage.getItem("authToken");
       if (!authToken) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
-      
+
       // Get domains from companies
-      const domains = deal.Companies.map(company => company.CompanyDomain).filter(Boolean);
+      const domains = deal.Companies.map(
+        (company) => company.CompanyDomain
+      ).filter(Boolean);
       if (domains.length === 0) {
         setPeopleYouKnow([]);
         return;
       }
-      
+
       const response = await fetch(
         `${GoLang_API_BASE_URL}/43EDAF7F?domain=${domains[0]}&x-client=saleslife`,
         {
-          method: 'POST',
+          method: "POST",
           headers: {
-            accept: 'application/json',
+            accept: "application/json",
             authToken: authToken,
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({
             domains: domains,
           }),
         }
       );
-      
+
       if (!response.ok) {
-        throw new Error(`People You Know HTTP error! status: ${response.status}`);
+        throw new Error(
+          `People You Know HTTP error! status: ${response.status}`
+        );
       }
-      
+
       const data = await response.json();
-      
+
       // Process the response data to match our PeopleYouKnowPerson interface
-      const people = Array.isArray(data) ? data.map((person: {
-        name?: string;
-        email?: string;
-        title?: string;
-        company?: string;
-        linkedin?: string;
-        twitter?: string;
-        phone?: string;
-        location?: string;
-        avatar?: string;
-      }) => ({
-        name: person.name || 'Unknown',
-        email: person.email || '',
-        title: person.title,
-        company: person.company,
-        linkedin: person.linkedin,
-        twitter: person.twitter,
-        phone: person.phone,
-        location: person.location,
-        avatar: person.avatar
-      })) : [];
-      
+      const people = Array.isArray(data)
+        ? data.map(
+            (person: {
+              name?: string;
+              email?: string;
+              title?: string;
+              company?: string;
+              linkedin?: string;
+              twitter?: string;
+              phone?: string;
+              location?: string;
+              avatar?: string;
+            }) => ({
+              name: person.name || "Unknown",
+              email: person.email || "",
+              title: person.title,
+              company: person.company,
+              linkedin: person.linkedin,
+              twitter: person.twitter,
+              phone: person.phone,
+              location: person.location,
+              avatar: person.avatar,
+            })
+          )
+        : [];
+
       setPeopleYouKnow(people);
     } catch (err) {
-      console.error('Error fetching people you know:', err);
-      setPeopleError(err instanceof Error ? err.message : 'Failed to load people you know');
+      console.error("Error fetching people you know:", err);
+      setPeopleError(
+        err instanceof Error ? err.message : "Failed to load people you know"
+      );
     } finally {
       setIsPeopleYouKnowLoading(false);
     }
@@ -252,55 +319,59 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
   const fetchPeopleYouShouldKnow = useCallback(async (domains: string[]) => {
     setIsPeopleYouShouldKnowLoading(true);
     setPeopleYouShouldKnowError(null);
-    
+
     // Filter out empty domains
-    const validDomains = domains.filter(domain => domain && domain.trim() !== '');
-    
+    const validDomains = domains.filter(
+      (domain) => domain && domain.trim() !== ""
+    );
+
     if (validDomains.length === 0) {
-      console.warn('No valid domains provided to fetchPeopleYouShouldKnow');
+      console.warn("No valid domains provided to fetchPeopleYouShouldKnow");
       setPeopleYouShouldKnow([]);
       setIsPeopleYouShouldKnowLoading(false);
       return;
     }
-    
+
     try {
-      const authToken = localStorage.getItem('authToken');
+      const authToken = localStorage.getItem("authToken");
       if (!authToken) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
-      
+
       console.log(`Fetching people you should know for domains:`, validDomains);
-      
+
       const response = await fetch(
         `${GoLang_API_BASE_URL}/87D072DB?x-client=saleslife`,
         {
-          method: 'POST',
+          method: "POST",
           headers: {
-            accept: 'application/json',
+            accept: "application/json",
             authToken: authToken,
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({
             domains: validDomains,
           }),
         }
       );
-      
+
       if (!response.ok) {
         throw new Error(`Key Personnel HTTP error! status: ${response.status}`);
       }
-      
+
       const data = await response.json();
       if (data && data.data && Array.isArray(data.data)) {
         console.log(`Found ${data.data.length} people you should know`);
         setPeopleYouShouldKnow(data.data);
       } else {
-        console.log('No people you should know data found in response');
+        console.log("No people you should know data found in response");
         setPeopleYouShouldKnow([]);
       }
     } catch (err) {
-      console.error('Error fetching people you should know:', err);
-      setPeopleYouShouldKnowError(err instanceof Error ? err.message : 'Failed to load people data');
+      console.error("Error fetching people you should know:", err);
+      setPeopleYouShouldKnowError(
+        err instanceof Error ? err.message : "Failed to load people data"
+      );
     } finally {
       setIsPeopleYouShouldKnowLoading(false);
     }
@@ -329,126 +400,150 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
 
   // Direct function to force API call for debugging
   const forceFetchPeopleYouShouldKnow = useCallback(async () => {
-    console.log('FORCE FETCHING PEOPLE YOU SHOULD KNOW');
-    console.log('Deal structure:', deal);
-    
+    console.log("FORCE FETCHING PEOPLE YOU SHOULD KNOW");
+    console.log("Deal structure:", deal);
+
     // Show we're loading
     setIsPeopleYouShouldKnowLoading(true);
     setPeopleYouShouldKnowError(null);
-    
+
     try {
       // Get auth token
-      const authToken = localStorage.getItem('authToken');
+      const authToken = localStorage.getItem("authToken");
       if (!authToken) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
-      
+
       // Extract domains from companies if available
       let domains: string[] = [];
-      
-      console.log('Full deal object for debugging:', JSON.stringify(deal, null, 2));
-      
+
+      console.log(
+        "Full deal object for debugging:",
+        JSON.stringify(deal, null, 2)
+      );
+
       if (deal?.companies && deal.companies.length > 0) {
-        console.log('Companies found in deal:', deal.companies.length);
-        
+        console.log("Companies found in deal:", deal.companies.length);
+
         // Debug each company in the deal
         deal.companies.forEach((company, idx) => {
           console.log(`Company ${idx + 1} details:`, {
             id: company.companyId,
             name: company.companyName,
-            domain: company.companyDomain || 'MISSING DOMAIN'
+            domain: company.companyDomain || "MISSING DOMAIN",
           });
         });
-        
+
         domains = deal.companies
-          .map(company => {
+          .map((company) => {
             // Get domain from CompanyDomain property
-            const domain = company.companyDomain || '';
-            console.log(`Mapped domain for company ${company.companyName || 'Unknown'}: ${domain || 'MISSING'}`);
+            const domain = company.companyDomain || "";
+            console.log(
+              `Mapped domain for company ${company.companyName || "Unknown"}: ${
+                domain || "MISSING"
+              }`
+            );
             return domain;
           })
-          .filter(domain => {
-            const isValid = domain && domain.trim() !== '';
+          .filter((domain) => {
+            const isValid = domain && domain.trim() !== "";
             if (!isValid) {
-              console.warn('Filtered out empty domain');
+              console.warn("Filtered out empty domain");
             }
             return isValid;
           });
-          
-        console.log('Final extracted domains from deal companies:', domains);
+
+        console.log("Final extracted domains from deal companies:", domains);
       } else {
-        console.warn('No companies found in deal object:', deal);
+        console.warn("No companies found in deal object:", deal);
       }
-      
+
       // Only proceed if we have domains
       if (domains.length === 0) {
-        console.error('No valid domains available, cannot fetch people you should know');
+        console.error(
+          "No valid domains available, cannot fetch people you should know"
+        );
         setIsPeopleYouShouldKnowLoading(false);
         setPeopleYouShouldKnow([]);
         return;
       }
-      
+
       // Log the API call
       console.log(`Making direct API call to /87D072DB with domains:`, domains);
-      
+
       // Make the API call
       const response = await fetch(
         `${GoLang_API_BASE_URL}/87D072DB?x-client=saleslife`,
         {
-          method: 'POST',
+          method: "POST",
           headers: {
-            accept: 'application/json',
+            accept: "application/json",
             authToken: authToken,
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({
             domains: domains,
           }),
         }
       );
-      
+
       // Check response
-      console.log('API response status:', response.status);
-      
+      console.log("API response status:", response.status);
+
       if (!response.ok) {
         throw new Error(`Key Personnel HTTP error! status: ${response.status}`);
       }
-      
+
       // Parse response
       const data = await response.json();
-      console.log('API response data:', data);
-      
+      console.log("API response data:", data);
+
       // Update state with data
-      if (data && data.data && data.data.personnel && Array.isArray(data.data.personnel)) {
-        console.log(`Successfully loaded ${data.data.personnel.length} people you should know`);
+      if (
+        data &&
+        data.data &&
+        data.data.personnel &&
+        Array.isArray(data.data.personnel)
+      ) {
+        console.log(
+          `Successfully loaded ${data.data.personnel.length} people you should know`
+        );
         setPeopleYouShouldKnow(data.data.personnel);
       } else {
-        console.log('No people data found in response');
+        console.log("No people data found in response");
         setPeopleYouShouldKnow([]);
       }
     } catch (err) {
-      console.error('Error in forceFetchPeopleYouShouldKnow:', err);
-      setPeopleYouShouldKnowError(err instanceof Error ? err.message : 'Failed to load people data');
+      console.error("Error in forceFetchPeopleYouShouldKnow:", err);
+      setPeopleYouShouldKnowError(
+        err instanceof Error ? err.message : "Failed to load people data"
+      );
     } finally {
       setIsPeopleYouShouldKnowLoading(false);
     }
-  }, [deal, setPeopleYouShouldKnow, setIsPeopleYouShouldKnowLoading, setPeopleYouShouldKnowError]);
-  
+  }, [
+    deal,
+    setPeopleYouShouldKnow,
+    setIsPeopleYouShouldKnowLoading,
+    setPeopleYouShouldKnowError,
+  ]);
+
   // Fetch people you should know when deal is loaded
   useEffect(() => {
     if (deal) {
-      console.log('Deal data loaded, calling forceFetchPeopleYouShouldKnow');
+      console.log("Deal data loaded, calling forceFetchPeopleYouShouldKnow");
       forceFetchPeopleYouShouldKnow();
     }
   }, [deal, forceFetchPeopleYouShouldKnow]); // Include forceFetchPeopleYouShouldKnow to fix dependency warning
 
   // Format currency
   const formatCurrency = (amount: string | number) => {
-    const numericAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
-    if (isNaN(numericAmount)) return '$0';
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
+    const numericAmount =
+      typeof amount === "string" ? parseFloat(amount) : amount;
+    if (isNaN(numericAmount)) return "$0";
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(numericAmount);
@@ -457,25 +552,26 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
   // Get stage color
   const getStageColor = (stage: string) => {
     const stageMap: Record<string, string> = {
-      'appointmentscheduled': 'bg-blue-100 text-blue-800',
-      'qualifiedtobuy': 'bg-indigo-100 text-indigo-800',
-      'presentationscheduled': 'bg-purple-100 text-purple-800',
-      'decisionmakerboughtin': 'bg-pink-100 text-pink-800',
-      'contractsent': 'bg-yellow-100 text-yellow-800',
-      'closedwon': 'bg-green-100 text-green-800',
-      'closedlost': 'bg-red-100 text-red-800',
+      appointmentscheduled: "bg-blue-100 text-blue-800",
+      qualifiedtobuy: "bg-indigo-100 text-indigo-800",
+      presentationscheduled: "bg-purple-100 text-purple-800",
+      decisionmakerboughtin: "bg-pink-100 text-pink-800",
+      contractsent: "bg-yellow-100 text-yellow-800",
+      closedwon: "bg-green-100 text-green-800",
+      closedlost: "bg-red-100 text-red-800",
     };
-    return stageMap[stage.toLowerCase()] || 'bg-gray-100 text-gray-800';
+    return stageMap[stage.toLowerCase()] || "bg-gray-100 text-gray-800";
   };
 
   // Format stage name
   const formatStageName = (stage: string) => {
     return stage
-      .replace(/([A-Z])/g, ' $1')
-      .split(/(?=[A-Z])/).join(' ')
+      .replace(/([A-Z])/g, " $1")
+      .split(/(?=[A-Z])/)
+      .join(" ")
       .split(/\s+/)
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(' ');
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
   };
 
   if (isLoading) {
@@ -514,12 +610,8 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <DealHeader 
-        title={deal.name} 
-        amount={deal.amount} 
-        stage={deal.stage} 
-      />
+    <div className="flex flex-col w-full h-full">
+      <DealHeader title={deal.name} amount={deal.amount} stage={deal.stage} />
       <div className="p-4 overflow-auto flex-1">
         <Masonry
           breakpointCols={{
@@ -535,22 +627,33 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
           <Card>
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
-                <FileText className="w-4 h-4 mr-2 text-teams-accent" /> Deal Overview
+                <FileText className="w-4 h-4 mr-2 text-teams-accent" /> Deal
+                Overview
               </h3>
             </CardHeader>
             <CardContent className="space-y-2">
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">Deal Name</h3>
+                <h3 className="text-xs text-muted-foreground mb-1">
+                  Deal Name
+                </h3>
                 <p className="text-sm text-teams-foreground">{deal.name}</p>
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">Deal Size</h3>
-                <p className="text-sm text-teams-foreground">{formatCurrency(deal.amount)}</p>
+                <h3 className="text-xs text-muted-foreground mb-1">
+                  Deal Size
+                </h3>
+                <p className="text-sm text-teams-foreground">
+                  {formatCurrency(deal.amount)}
+                </p>
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">Start Date</h3>
+                <h3 className="text-xs text-muted-foreground mb-1">
+                  Start Date
+                </h3>
                 <p className="text-sm text-teams-foreground">
-                  {deal.createddate ? format(parseISO(deal.createddate), 'MMM d, yyyy') : 'N/A'}
+                  {deal.createddate
+                    ? format(parseISO(deal.createddate), "MMM d, yyyy")
+                    : "N/A"}
                 </p>
               </div>
               <div>
@@ -558,13 +661,19 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
                 <Badge className={getStageColor(deal.stage)}>
                   {formatStageName(deal.stage)}
                 </Badge>
-                {deal.iswon === 'True' && (
-                  <Badge className="bg-green-100 text-green-800 ml-2">Won</Badge>
+                {deal.iswon === "True" && (
+                  <Badge className="bg-green-100 text-green-800 ml-2">
+                    Won
+                  </Badge>
                 )}
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">Description</h3>
-                <p className="text-sm text-teams-foreground">{deal.description || 'No description provided'}</p>
+                <h3 className="text-xs text-muted-foreground mb-1">
+                  Description
+                </h3>
+                <p className="text-sm text-teams-foreground">
+                  {deal.description || "No description provided"}
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -573,101 +682,169 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
           <Card>
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
-                <Building className="w-4 h-4 mr-2 text-teams-accent" /> Company Information
-                {((deal.companies)?.length > 0 || deal.Companies?.length > 0) && (
+                <Building className="w-4 h-4 mr-2 text-teams-accent" /> Company
+                Information
+                {(deal.companies?.length > 0 || deal.Companies?.length > 0) && (
                   <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                    {(deal.companies?.length || 0) + (deal.Companies?.length || 0)}
+                    {(deal.companies?.length || 0) +
+                      (deal.Companies?.length || 0)}
                   </span>
                 )}
               </h3>
             </CardHeader>
             <CardContent className="space-y-2">
-              {((deal.companies)?.length > 0) || (deal.Companies?.length > 0) ? (
+              {deal.companies?.length > 0 || deal.Companies?.length > 0 ? (
                 <div className="grid grid-cols-1 gap-3">
-                  {(deal.companies)?.map((company: { companyName: string; companyDomain: string; companyId: string; }, index: number) => (
-                    <div key={company.companyId || `new-company-${index}`} 
-                      className="bg-muted/30 hover:bg-muted/50 rounded-md p-3 transition-colors"
-                    >
-                      <div className="flex items-start">
-                        <div className="relative w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex-shrink-0">
-                          {(company.companyDomain || company.companyDomain) ? (
+                  {deal.companies?.map(
+                    (
+                      company: {
+                        companyName: string;
+                        companyDomain: string;
+                        companyId: string;
+                      },
+                      index: number
+                    ) => (
+                      <div
+                        key={company.companyId || `new-company-${index}`}
+                        className="flex items-start p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
+                        style={{ cursor: "pointer" }}
+                        onClick={() =>
+                          onCompanyClick &&
+                          company.companyId &&
+                          onCompanyClick(
+                            company.companyId,
+                            company.companyName || "Company",
+                            company.companyDomain
+                          )
+                        }
+                      >
+                        <div className="flex-shrink-0 mr-3">
+                          <div className="relative w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex-shrink-0">
+                            {company.companyDomain || company.companyDomain ? (
                               <img
-                                src={`https://logo.clearbit.com/${company.companyDomain || company.companyDomain}`}
-                                alt={`${company.companyName || company.companyName} logo`}
+                                src={`https://logo.clearbit.com/${
+                                  company.companyDomain || company.companyDomain
+                                }`}
+                                alt={`${
+                                  company.companyName || company.companyName
+                                } logo`}
                                 className="w-full h-full object-contain"
                                 onError={(e) => {
-                                  const target = e.currentTarget as HTMLImageElement;
-                                  target.style.display = 'none';
-                                  const parent = target.parentElement as HTMLElement;
-                                  parent.classList.add('bg-teams-accent/20','flex','items-center','justify-center');
-                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${(company.companyName || company.companyName)?.charAt(0) || ''}</span>`;
+                                  const target =
+                                    e.currentTarget as HTMLImageElement;
+                                  target.style.display = "none";
+                                  const parent =
+                                    target.parentElement as HTMLElement;
+                                  parent.classList.add(
+                                    "bg-teams-accent/20",
+                                    "flex",
+                                    "items-center",
+                                    "justify-center"
+                                  );
+                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${
+                                    (
+                                      company.companyName || company.companyName
+                                    )?.charAt(0) || ""
+                                  }</span>`;
                                 }}
                               />
                             ) : (
                               <Building className="w-5 h-5 text-teams-accent m-auto" />
                             )}
-                        </div>
-                        <div className="ml-3 flex-1">
-                          <h4 className="font-medium text-sm">{company.companyName}</h4>
-                          {company.companyDomain && (
-                            <a 
-                              href={`https://${company.companyDomain}`} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="text-xs text-teams-link hover:underline"
-                            >
-                              {company.companyDomain}
-                            </a>
-                          )}
+                          </div>
+                          <div className="ml-3 flex-1">
+                            <h4 className="font-medium text-sm">
+                              {company.companyName}
+                            </h4>
+                            {company.companyDomain && (
+                              <a
+                                href={`https://${company.companyDomain}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-teams-link hover:underline"
+                              >
+                                {company.companyDomain}
+                              </a>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                  
-                  {deal.Companies && deal.Companies.map((company, index) => (
-                    <div key={company.CompanyId || `old-company-${index}`} 
-                      className="bg-muted/30 hover:bg-muted/50 rounded-md p-3 transition-colors"
-                    >
-                      <div className="flex items-start">
-                        <div className="relative w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex-shrink-0">
-                          {(company.CompanyDomain || company.CompanyDomain) ? (
+                    )
+                  )}
+
+                  {deal.Companies &&
+                    deal.Companies.map((company, index) => (
+                      <div
+                        key={company.CompanyId}
+                        className="p-4 border border-gray-200 rounded-lg flex items-center space-x-2 cursor-pointer hover:bg-gray-50"
+                        onClick={() =>
+                          onCompanyClick &&
+                          onCompanyClick(
+                            company.CompanyId,
+                            company.CompanyName || "Company",
+                            company.CompanyDomain
+                          )
+                        }
+                      >
+                        <div className="flex items-start">
+                          <div className="relative w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex-shrink-0">
+                            {company.CompanyDomain || company.CompanyDomain ? (
                               <img
-                                src={`https://logo.clearbit.com/${company.CompanyDomain || company.CompanyDomain}`}
-                                alt={`${company.CompanyName || company.CompanyName} logo`}
+                                src={`https://logo.clearbit.com/${
+                                  company.CompanyDomain || company.CompanyDomain
+                                }`}
+                                alt={`${
+                                  company.CompanyName || company.CompanyName
+                                } logo`}
                                 className="w-full h-full object-contain"
                                 onError={(e) => {
-                                  const target = e.currentTarget as HTMLImageElement;
-                                  target.style.display = 'none';
-                                  const parent = target.parentElement as HTMLElement;
-                                  parent.classList.add('bg-teams-accent/20','flex','items-center','justify-center');
-                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${(company.CompanyName || company.CompanyName)?.charAt(0) || ''}</span>`;
+                                  const target =
+                                    e.currentTarget as HTMLImageElement;
+                                  target.style.display = "none";
+                                  const parent =
+                                    target.parentElement as HTMLElement;
+                                  parent.classList.add(
+                                    "bg-teams-accent/20",
+                                    "flex",
+                                    "items-center",
+                                    "justify-center"
+                                  );
+                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${
+                                    (
+                                      company.CompanyName || company.CompanyName
+                                    )?.charAt(0) || ""
+                                  }</span>`;
                                 }}
                               />
                             ) : (
                               <Building className="w-5 h-5 text-teams-accent m-auto" />
                             )}
-                        </div>
-                        <div className="ml-3 flex-1">
-                          <h4 className="font-medium text-sm">{company.CompanyName}</h4>
-                          {company.CompanyDomain && (
-                            <a 
-                              href={`https://${company.CompanyDomain}`} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="text-xs text-teams-link hover:underline"
-                            >
-                              {company.CompanyDomain}
-                            </a>
-                          )}
+                          </div>
+                          <div className="ml-3 flex-1">
+                            <h4 className="font-medium text-sm">
+                              {company.CompanyName}
+                            </h4>
+                            {company.CompanyDomain && (
+                              <a
+                                href={`https://${company.CompanyDomain}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-teams-link hover:underline"
+                              >
+                                {company.CompanyDomain}
+                              </a>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               ) : (
                 <div className="text-center py-4">
                   <Building className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">No companies associated with this deal</p>
+                  <p className="text-sm text-muted-foreground">
+                    No companies associated with this deal
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -677,65 +854,111 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
           <Card>
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
-                <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Know
-                {((deal.contacts)?.length > 0 || deal.Contacts?.length > 0) && (
+                <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
+                Know
+                {(deal.contacts?.length > 0 || deal.Contacts?.length > 0) && (
                   <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                    {((deal.contacts)?.length || 0) + (deal.Contacts?.length || 0)}
+                    {(deal.contacts?.length || 0) +
+                      (deal.Contacts?.length || 0)}
                   </span>
                 )}
               </h3>
             </CardHeader>
             <CardContent>
-              {((deal.contacts)?.length > 0) || (deal.Contacts?.length > 0) ? (
+              {deal.contacts?.length > 0 || deal.Contacts?.length > 0 ? (
                 <div className="space-y-3">
-                  {(deal.contacts)?.map((contact: { contactName: string; contactEmail: string; contactId: string; }, index: number) => (
-                    <div key={contact.contactId || `new-contact-${index}`} 
-                      className="flex items-start space-x-3 group hover:bg-muted/50 p-2 rounded-md transition-colors"
-                    >
-                      <div className="w-10 h-10 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
-                        {contact.contactName ? contact.contactName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').slice(0, 2) : 'U'}
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">{contact.contactName}</p>
-                        {contact.contactEmail && (
-                          <a 
-                            href={`mailto:${contact.contactEmail}`}
-                            className="text-xs text-teams-link hover:underline flex items-center gap-1"
-                          >
-                            <Mail className="w-3 h-3" />
+                  {deal.contacts?.map(
+                    (
+                      contact: {
+                        contactName: string;
+                        contactEmail: string;
+                        contactId: string;
+                        linkedinUrl: string;
+                      },
+                      index: number
+                    ) => (
+                      <div
+                        key={contact.contactId || `new-contact-${index}`}
+                        className="flex items-start p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
+                        style={{ cursor: "pointer" }}
+                        onClick={() =>
+                          onContactClick &&
+                          contact.contactId &&
+                          onContactClick(
+                            contact.contactId,
+                            contact.contactName,
+                            contact.contactEmail,
+                            contact.linkedinUrl
+                          )
+                        }
+                      >
+                        <div className="w-10 h-10 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
+                          {contact.contactName
+                            ? contact.contactName
+                                .split(" ")
+                                .map((n) => n.charAt(0).toUpperCase())
+                                .join("")
+                                .slice(0, 2)
+                            : "U"}
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">
+                            {contact.contactName}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
                             {contact.contactEmail}
-                          </a>
-                        )}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                  
-                  {deal.Contacts && deal.Contacts.map((contact, index) => (
-                    <div key={contact.ContactId || `old-contact-${index}`} 
-                      className="flex items-start space-x-3 group hover:bg-muted/50 p-2 rounded-md transition-colors"
-                    >
-                      <div className="w-10 h-10 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
-                        {contact.ContactName ? contact.ContactName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').slice(0, 2) : 'U'}
+                    )
+                  )}
+
+                  {deal.Contacts &&
+                    deal.Contacts.map((contact, index) => (
+                      <div
+                        key={contact.ContactId || `old-contact-${index}`}
+                        className="p-4 border border-gray-200 rounded-lg flex items-center space-x-2 cursor-pointer hover:bg-gray-50"
+                        onClick={() =>
+                          onContactClick &&
+                          onContactClick(
+                            contact.ContactId,
+                            contact.ContactName || "Contact",
+                            contact.ContactEmail,
+                            contact.LinkedinUrl
+                          )
+                        }
+                      >
+                        <div className="w-10 h-10 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
+                          {contact.ContactName
+                            ? contact.ContactName.split(" ")
+                                .map((n) => n.charAt(0).toUpperCase())
+                                .join("")
+                                .slice(0, 2)
+                            : "U"}
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">
+                            {contact.ContactName}
+                          </p>
+                          {contact.ContactEmail && (
+                            <a
+                              href={`mailto:${contact.ContactEmail}`}
+                              className="text-xs text-teams-link hover:underline flex items-center gap-1"
+                            >
+                              <Mail className="w-3 h-3" />
+                              {contact.ContactEmail}
+                            </a>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">{contact.ContactName}</p>
-                        {contact.ContactEmail && (
-                          <a 
-                            href={`mailto:${contact.ContactEmail}`}
-                            className="text-xs text-teams-link hover:underline flex items-center gap-1"
-                          >
-                            <Mail className="w-3 h-3" />
-                            {contact.ContactEmail}
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               ) : (
                 <div className="text-center py-4">
                   <User className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">No contacts associated with this deal</p>
+                  <p className="text-sm text-muted-foreground">
+                    No contacts associated with this deal
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -745,7 +968,8 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
           <Card>
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
-                <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Should Know
+                <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
+                Should Know
               </h3>
             </CardHeader>
             <CardContent>
@@ -765,29 +989,44 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
                   {peopleYouShouldKnow
                     .slice(0, showAllPeople ? peopleYouShouldKnow.length : 5)
                     .map((person, index) => (
-                      <div key={person.id || index} className="flex items-start space-x-3 group hover:bg-muted/50 p-1 rounded-md transition-colors">
+                      <div
+                        key={person.id || index}
+                        className="flex items-start space-x-3 group hover:bg-muted/50 p-1 rounded-md transition-colors"
+                      >
                         {person.profile_pic ? (
-                          <img 
-                            src={person.profile_pic} 
-                            alt={person.name || 'Profile'} 
+                          <img
+                            src={person.profile_pic}
+                            alt={person.name || "Profile"}
                             className="w-8 h-8 rounded-full object-cover"
                           />
                         ) : (
                           <div className="w-8 h-8 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
-                            {person.name ? person.name.split(' ').map(n => n.charAt(0).toUpperCase()).join('').slice(0, 2) : 'U'}
+                            {person.name
+                              ? person.name
+                                  .split(" ")
+                                  .map((n) => n.charAt(0).toUpperCase())
+                                  .join("")
+                                  .slice(0, 2)
+                              : "U"}
                           </div>
                         )}
                         <div className="flex-1">
-                          <p className="text-sm font-medium">{person.name || 'Unknown'}</p>
-                          <p className="text-xs text-muted-foreground">{person.title || 'No title'}</p>
+                          <p className="text-sm font-medium">
+                            {person.name || "Unknown"}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {person.title || "No title"}
+                          </p>
                           {person.email && (
-                            <p className="text-xs text-teams-link mt-1">{person.email}</p>
+                            <p className="text-xs text-teams-link mt-1">
+                              {person.email}
+                            </p>
                           )}
                         </div>
                         {person.linked_in && (
-                          <a 
-                            href={person.linked_in} 
-                            target="_blank" 
+                          <a
+                            href={person.linked_in}
+                            target="_blank"
                             rel="noopener noreferrer"
                             className="opacity-0 group-hover:opacity-100 transition-opacity"
                           >
@@ -797,18 +1036,22 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
                       </div>
                     ))}
                   {peopleYouShouldKnow.length > 5 && (
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       className="w-full text-xs text-teams-link hover:text-teams-link-hover"
                       onClick={() => setShowAllPeople(!showAllPeople)}
                     >
-                      {showAllPeople ? 'Show less' : `View ${peopleYouShouldKnow.length - 5} more people`}
+                      {showAllPeople
+                        ? "Show less"
+                        : `View ${peopleYouShouldKnow.length - 5} more people`}
                     </Button>
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">No key personnel found for this company</p>
+                <p className="text-sm text-muted-foreground">
+                  No key personnel found for this company
+                </p>
               )}
             </CardContent>
           </Card>
@@ -817,7 +1060,8 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
           <Card>
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
-                <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal Activities Timeline
+                <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal
+                Activities Timeline
               </h3>
             </CardHeader>
             <CardContent>
@@ -830,76 +1074,114 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
               ) : activitiesError ? (
                 <p className="text-sm text-destructive">{activitiesError}</p>
               ) : activities.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No activities found for this deal</p>
+                <p className="text-sm text-muted-foreground">
+                  No activities found for this deal
+                </p>
               ) : (
                 <div className="relative">
                   {/* Timeline connecting line */}
                   <div className="absolute left-[19px] top-6 bottom-10 w-[2px] bg-teams-border-light z-0"></div>
-                  
+
                   {/* Timeline Items */}
                   <div className="space-y-4">
                     {/* Show only first 3 activities */}
                     {activities.slice(0, 3).map((activity, index) => (
-                      <div key={activity.engagement.id} className="relative pl-10">
+                      <div
+                        key={activity.engagement.id}
+                        className="relative pl-10"
+                      >
                         {/* Timeline dot with connecting elements */}
                         <div className="absolute left-0 w-10 flex items-center justify-center z-10">
                           {/* Connection line from dot */}
                           <div className="absolute w-3 h-[2px] bg-teams-border-light right-0"></div>
-                          
+
                           {/* Main dot */}
-                          <div 
+                          <div
                             className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center relative
-                            ${activity.engagement.type === 'NOTE' ? 'bg-blue-100' : 
-                              activity.engagement.type === 'TASK' ? 'bg-amber-100' : 'bg-green-100'}`}
+                            ${
+                              activity.engagement.type === "NOTE"
+                                ? "bg-blue-100"
+                                : activity.engagement.type === "TASK"
+                                ? "bg-amber-100"
+                                : "bg-green-100"
+                            }`}
                           >
-                            <div className={`w-2 h-2 rounded-full 
-                              ${activity.engagement.type === 'NOTE' ? 'bg-blue-500' : 
-                                activity.engagement.type === 'TASK' ? 'bg-amber-500' : 'bg-green-500'}`}
+                            <div
+                              className={`w-2 h-2 rounded-full 
+                              ${
+                                activity.engagement.type === "NOTE"
+                                  ? "bg-blue-500"
+                                  : activity.engagement.type === "TASK"
+                                  ? "bg-amber-500"
+                                  : "bg-green-500"
+                              }`}
                             />
                           </div>
                         </div>
-                        
+
                         {/* Content */}
-                        <div className={`bg-muted/30 p-3 rounded-md border-l-4 hover:shadow-sm transition-shadow
-                          ${activity.engagement.type === 'NOTE' ? 'border-l-blue-500' : 
-                            activity.engagement.type === 'TASK' ? 'border-l-amber-500' : 'border-l-green-500'}`}
+                        <div
+                          className={`bg-muted/30 p-3 rounded-md border-l-4 hover:shadow-sm transition-shadow
+                          ${
+                            activity.engagement.type === "NOTE"
+                              ? "border-l-blue-500"
+                              : activity.engagement.type === "TASK"
+                              ? "border-l-amber-500"
+                              : "border-l-green-500"
+                          }`}
                         >
                           <div className="flex justify-between items-start mb-1">
-                            <Badge 
-                              variant={activity.engagement.type === 'NOTE' ? 'outline' : 'default'}
-                              className={`${activity.engagement.type === 'NOTE' ? 'bg-blue-100 text-blue-800 hover:bg-blue-200' : 
-                                activity.engagement.type === 'TASK' ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 
-                                'bg-green-100 text-green-800 hover:bg-green-200'}`}
+                            <Badge
+                              variant={
+                                activity.engagement.type === "NOTE"
+                                  ? "outline"
+                                  : "default"
+                              }
+                              className={`${
+                                activity.engagement.type === "NOTE"
+                                  ? "bg-blue-100 text-blue-800 hover:bg-blue-200"
+                                  : activity.engagement.type === "TASK"
+                                  ? "bg-amber-100 text-amber-800 hover:bg-amber-200"
+                                  : "bg-green-100 text-green-800 hover:bg-green-200"
+                              }`}
                             >
                               {activity.engagement.type}
                             </Badge>
                             <span className="text-xs text-muted-foreground">
-                              {format(new Date(activity.engagement.timestamp), 'MMM d, yyyy h:mm a')}
+                              {format(
+                                new Date(activity.engagement.timestamp),
+                                "MMM d, yyyy h:mm a"
+                              )}
                             </span>
                           </div>
                           <h4 className="text-sm font-medium mb-1">
-                            {activity.metadata.subject || (activity.engagement.type === 'NOTE' ? 'Note' : 'Task')}
+                            {activity.metadata.subject ||
+                              (activity.engagement.type === "NOTE"
+                                ? "Note"
+                                : "Task")}
                           </h4>
-                          <div 
+                          <div
                             className="text-sm text-muted-foreground"
-                            dangerouslySetInnerHTML={{ __html: activity.engagement.bodyPreviewHtml }}
+                            dangerouslySetInnerHTML={{
+                              __html: activity.engagement.bodyPreviewHtml,
+                            }}
                           />
                         </div>
                       </div>
                     ))}
                   </div>
-                  
+
                   {/* Show All button if more than 3 activities */}
                   {activities.length > 3 && (
                     <div className="relative pl-10 mt-4">
                       <div className="absolute left-0 top-1/2 -translate-y-1/2 w-10 flex items-center justify-center">
                         <div className="w-5 h-5 rounded-full border-2 border-teams-border bg-muted flex items-center justify-center">
-                          <div className="w-2 h-2 rounded-full bg-teams-accent"/>
+                          <div className="w-2 h-2 rounded-full bg-teams-accent" />
                         </div>
                       </div>
-                      <Button 
-                        variant="outline" 
-                        className="w-full" 
+                      <Button
+                        variant="outline"
+                        className="w-full"
                         onClick={() => setShowAllActivities(true)}
                       >
                         Show All Activities ({activities.length})
@@ -910,80 +1192,131 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
               )}
             </CardContent>
           </Card>
-          
+
           {/* Activities Timeline Modal */}
           <Dialog open={showAllActivities} onOpenChange={setShowAllActivities}>
             <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Deal Activities Timeline</DialogTitle>
               </DialogHeader>
-              
+
               {/* Timeline View */}
               <div className="relative mt-6">
                 {/* Vertical timeline line */}
                 <div className="absolute left-[19px] top-2 bottom-6 w-[2px] bg-teams-border-light z-0"></div>
-                
+
                 {/* Timeline Items */}
                 <div className="space-y-6">
                   {activities.map((activity, index) => (
-                    <div key={activity.engagement.id} className="relative pl-10">
+                    <div
+                      key={activity.engagement.id}
+                      className="relative pl-10"
+                    >
                       {/* Timeline dot with connecting elements */}
                       <div className="absolute left-0 w-10 flex items-center justify-center z-10">
                         {/* Connection line from dot */}
                         <div className="absolute w-3 h-[2px] bg-teams-border-light right-0"></div>
-                        
+
                         {/* Main dot */}
-                        <div 
+                        <div
                           className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center
-                          ${activity.engagement.type === 'NOTE' ? 'bg-blue-100' : 
-                            activity.engagement.type === 'TASK' ? 'bg-amber-100' : 'bg-green-100'}`}
+                          ${
+                            activity.engagement.type === "NOTE"
+                              ? "bg-blue-100"
+                              : activity.engagement.type === "TASK"
+                              ? "bg-amber-100"
+                              : "bg-green-100"
+                          }`}
                         >
-                          <div className={`w-2 h-2 rounded-full 
-                            ${activity.engagement.type === 'NOTE' ? 'bg-blue-500' : 
-                              activity.engagement.type === 'TASK' ? 'bg-amber-500' : 'bg-green-500'}`} 
+                          <div
+                            className={`w-2 h-2 rounded-full 
+                            ${
+                              activity.engagement.type === "NOTE"
+                                ? "bg-blue-500"
+                                : activity.engagement.type === "TASK"
+                                ? "bg-amber-500"
+                                : "bg-green-500"
+                            }`}
                           />
                         </div>
                       </div>
-                      
+
                       {/* Content */}
-                      <div className={`bg-muted/30 p-4 rounded-md border-l-4 shadow-sm
-                        ${activity.engagement.type === 'NOTE' ? 'border-l-blue-500' : 
-                          activity.engagement.type === 'TASK' ? 'border-l-amber-500' : 'border-l-green-500'}`}
+                      <div
+                        className={`bg-muted/30 p-4 rounded-md border-l-4 shadow-sm
+                        ${
+                          activity.engagement.type === "NOTE"
+                            ? "border-l-blue-500"
+                            : activity.engagement.type === "TASK"
+                            ? "border-l-amber-500"
+                            : "border-l-green-500"
+                        }`}
                       >
                         <div className="flex justify-between items-start mb-2">
-                          <Badge 
-                            variant={activity.engagement.type === 'NOTE' ? 'outline' : 'default'}
-                            className={`mb-2 ${activity.engagement.type === 'NOTE' ? 'bg-blue-100 text-blue-800 hover:bg-blue-200' : 
-                              activity.engagement.type === 'TASK' ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 
-                              'bg-green-100 text-green-800 hover:bg-green-200'}`}
+                          <Badge
+                            variant={
+                              activity.engagement.type === "NOTE"
+                                ? "outline"
+                                : "default"
+                            }
+                            className={`mb-2 ${
+                              activity.engagement.type === "NOTE"
+                                ? "bg-blue-100 text-blue-800 hover:bg-blue-200"
+                                : activity.engagement.type === "TASK"
+                                ? "bg-amber-100 text-amber-800 hover:bg-amber-200"
+                                : "bg-green-100 text-green-800 hover:bg-green-200"
+                            }`}
                           >
                             {activity.engagement.type}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
-                            {format(new Date(activity.engagement.timestamp), 'MMM d, yyyy h:mm a')}
+                            {format(
+                              new Date(activity.engagement.timestamp),
+                              "MMM d, yyyy h:mm a"
+                            )}
                           </span>
                         </div>
                         <h4 className="text-sm font-medium mb-2">
-                          {activity.metadata.subject || (activity.engagement.type === 'NOTE' ? 'Note' : 'Task')}
+                          {activity.metadata.subject ||
+                            (activity.engagement.type === "NOTE"
+                              ? "Note"
+                              : "Task")}
                         </h4>
-                        <div 
+                        <div
                           className="text-sm text-muted-foreground"
-                          dangerouslySetInnerHTML={{ __html: activity.engagement.bodyPreviewHtml }}
+                          dangerouslySetInnerHTML={{
+                            __html: activity.engagement.bodyPreviewHtml,
+                          }}
                         />
                         {activity.metadata.status && (
                           <div className="mt-2 flex items-center">
-                            <span className="text-xs font-medium mr-2">Status:</span>
-                            <Badge variant="outline">{activity.metadata.status}</Badge>
+                            <span className="text-xs font-medium mr-2">
+                              Status:
+                            </span>
+                            <Badge variant="outline">
+                              {activity.metadata.status}
+                            </Badge>
                           </div>
                         )}
                       </div>
-                      
+
                       {/* Date label on the line */}
-                      {(index === 0 || 
-                        format(new Date(activity.engagement.timestamp), 'yyyy-MM-dd') !== 
-                        format(new Date(activities[index-1].engagement.timestamp), 'yyyy-MM-dd')) && (
+                      {(index === 0 ||
+                        format(
+                          new Date(activity.engagement.timestamp),
+                          "yyyy-MM-dd"
+                        ) !==
+                          format(
+                            new Date(
+                              activities[index - 1].engagement.timestamp
+                            ),
+                            "yyyy-MM-dd"
+                          )) && (
                         <div className="absolute -left-2 top-0 -mt-3 bg-white dark:bg-background px-1 text-xs text-muted-foreground z-10">
-                          {format(new Date(activity.engagement.timestamp), 'MMM d, yyyy')}
+                          {format(
+                            new Date(activity.engagement.timestamp),
+                            "MMM d, yyyy"
+                          )}
                         </div>
                       )}
                     </div>
@@ -993,7 +1326,7 @@ const DealView = ({ deal: initialDeal, dealId: propDealId }: DealViewProps) => {
             </DialogContent>
           </Dialog>
         </Masonry>
-        
+
         <style>{`
           .masonry-grid {
             display: flex;

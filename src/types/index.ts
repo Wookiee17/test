@@ -43,6 +43,7 @@ export interface DealContactModel {
   ContactName: string;
   ContactEmail: string;
   ContactId: string; // Guid
+  LinkedinUrl: string;
 }
 
 export interface Deal {
@@ -69,6 +70,7 @@ export interface Deal {
     contactName: string;
     contactEmail: string;
     contactId: string;
+    linkedinUrl: string;
   }[];
   
   // Keep these fields for backward compatibility with existing code
