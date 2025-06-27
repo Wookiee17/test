@@ -2,8 +2,10 @@ import React from 'react';
 import { Tab } from './TabsContainer';
 import DealView from '../deal/DealView';
 import CompanyTabularView from '../company/CompanyTabularView';
-import { Deal, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse } from '@/types';
+import { Deal, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, ContactApiResponse, PersonalityInsightsApiResponse } from '@/types';
 import { YahooFinanceNewsData, YahooFinanceStockData } from '@/utils/indexedDB';
+import ContactTabularView from '../contact/ContactTabularView';
+import { LinkedInPost } from '@/types/linkedin';
 
 type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 
@@ -32,10 +34,29 @@ interface TabContentProps {
     deal: Deal | null;
   };
   activeCompanyId?: string;
+  activeContactId?: string;
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
+  onContactClick?: (contactId: string,
+    contactName: string,
+    contactEmail?: string,
+    linkedinUrl?: string) => void;
+  contactData?: {
+    contactData: ContactApiResponse | null;
+    contactApiResponseKeyPersonnel: KeyPersonnelResponse | null;
+    personalityInsightsData: PersonalityInsightsApiResponse | null;
+    linkedInPostsData: LinkedInPost[] | null;
+    selectedItemName: string | null;
+    onToggleDetails: () => void;
+    onAddContact: (contact: Personnel) => Promise<void>;
+    onRefreshContact: (refreshData: boolean) => void;
+    onToggleContactList: () => void;
+    isContactListCollapsed: boolean;
+    showContactDetailsPanel: boolean;
+    isLoading: boolean;
+  };
 }
 
-const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, onCompanyClick }) => {
+const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick }) => {
   if (!tab) return null;
 
   switch (tab.type) {
@@ -46,7 +67,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       }
       return (
         <div className="flex-1 overflow-auto">
-          <DealView dealId={dealId} onCompanyClick={onCompanyClick} />
+          <DealView dealId={dealId} onCompanyClick={onCompanyClick} onContactClick={onContactClick} />
         </div>
       );
     }
@@ -78,6 +99,33 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onIntervalChange={companyData.onIntervalChange}
             onToggleDetails={companyData.onToggleDetails}
             onAddContact={companyData.onAddContact}
+          />
+        </div>
+      );
+    }
+    case 'contact': {
+      if (!contactData) return <div className="p-4">Loading contact data...</div>;
+      
+      // Use the activeContactId for this specific tab instead of the global selectedContactId
+      const contactId = activeContactId || tab.data?.contactId?.toString() || activeContactId;
+      
+      if (!contactId) return <div className="p-4">Error: Contact ID is missing</div>;
+      
+      return (
+        <div className="flex-1 overflow-auto">
+          <ContactTabularView
+            contactData={contactData.contactData}
+            contactApiResponseKeyPersonnel={contactData.contactApiResponseKeyPersonnel}
+            personalityInsightsData={contactData.personalityInsightsData}
+            linkedInPostsData={contactData.linkedInPostsData}
+            selectedItemName={tab.title || contactData.selectedItemName || ''}
+            onToggleDetails={contactData.onToggleDetails}
+            onAddContact={contactData.onAddContact}
+            onRefreshContact={contactData.onRefreshContact}
+            onToggleContactList={contactData.onToggleContactList}
+            isContactListCollapsed={contactData.isContactListCollapsed}
+            showContactDetailsPanel={contactData.showContactDetailsPanel}
+            isLoading={contactData.isLoading}
           />
         </div>
       );

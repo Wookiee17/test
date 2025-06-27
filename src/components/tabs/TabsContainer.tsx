@@ -57,14 +57,23 @@ const TabsContainer: React.FC<TabsContainerProps> = ({
   };
 
   return (
-    <div className="flex items-center bg-teams-bg-secondary border-b border-teams-border overflow-x-auto">
-      {tabs.map((tab) => (
+    <div className="flex items-center bg-teams-background border-b border-teams-divider overflow-x-auto px-2 py-1 relative">
+      {tabs.map((tab, index) => (
         <div
           key={tab.id}
           className={`
-            flex items-center px-3 py-2 border-r border-teams-border relative
-            ${activeTabId === tab.id ? 'bg-teams-bg text-teams-foreground' : 'bg-teams-bg-secondary text-teams-foreground-muted hover:bg-teams-bg-hover'}
+            flex items-center pl-4 pr-6 py-1.5 mr-4 relative
+            transition-all duration-200 ease-in-out transform
+            ${activeTabId === tab.id 
+              ? "text-white bg-black/80 font-semibold"
+                  : "text-teams-foreground hover:text-white hover:bg-black/50"}
+            ${index === 0 ? 'ml-0' : '-ml-2'}
+            ${activeTabId === tab.id ? 'z-10' : 'z-0'}
             cursor-pointer select-none
+            border border-l-0 border-r-0
+            rounded-r-lg
+            ${index > 0 ? 'border-l border-teams-divider' : ''}
+            ${activeTabId === tab.id ? 'hover:bg-black/60' : 'hover:bg-teams-bg-hover'}
           `}
           onClick={() => onTabClick(tab.id)}
           draggable
@@ -73,38 +82,50 @@ const TabsContainer: React.FC<TabsContainerProps> = ({
           onDrop={(e) => handleDrop(e, tab.id)}
           onDragEnd={handleDragEnd}
         >
+          {/* Subtle glow effect for active tab */}
+          {activeTabId === tab.id && (
+            <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle pointer-events-none rounded-r-lg" />
+          )}
+
           {/* Tab icon */}
           {tab.icon && <span className="mr-2">{tab.icon}</span>}
           
           {/* Tab title */}
-          <span className="truncate max-w-[150px]">{tab.title}</span>
+          <span className={`truncate max-w-[120px] text-sm font-medium ${activeTabId === tab.id ? 'text-white' : (tab.type === 'deal' ? 'text-teams-primary font-semibold' : 'text-teams-foreground')}`}>
+            {tab.title}
+          </span>
           
-          {/* Close button */}
-          <button
-            className="ml-2 p-1 rounded-full hover:bg-teams-bg-hover text-teams-foreground-muted hover:text-teams-foreground"
-            onClick={(e) => {
-              e.stopPropagation();
-              onTabClose(tab.id);
-            }}
-          >
-            <X size={14} />
-          </button>
-          
-          {/* Active tab indicator */}
-          {activeTabId === tab.id && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teams-primary" />
+          {/* Close button - Hide for deal type tabs */}
+          {tab.type !== 'deal' && (
+            <button
+              className={`ml-1.5 p-0.5 rounded-full absolute right-1.5
+                ${activeTabId === tab.id 
+                  ? 'text-white hover:bg-white/20 hover:text-white' 
+                  : 'text-teams-foreground-muted hover:bg-teams-bg-hover hover:text-teams-foreground'}
+                transition-colors duration-200`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onTabClose(tab.id);
+              }}
+            >
+              <X size={14} className="w-3.5 h-3.5" />
+            </button>
           )}
+          
+          {/* Active tab indicator - Removed as we're using filled style */}
         </div>
       ))}
       
       {/* Add new tab button */}
       {onTabAdd && (
-        <button
-          className="px-3 py-2 hover:bg-teams-bg-hover text-teams-foreground-muted hover:text-teams-foreground"
-          onClick={onTabAdd}
-        >
-          +
-        </button>
+        <div className="relative z-20 ml-1">
+          <button
+            className="px-3 py-1.5 bg-teams-bg-secondary hover:bg-teams-bg-hover text-teams-foreground-muted hover:text-teams-foreground rounded-r-lg border border-l-0 border-teams-divider"
+            onClick={onTabAdd}
+          >
+            +
+          </button>
+        </div>
       )}
     </div>
   );

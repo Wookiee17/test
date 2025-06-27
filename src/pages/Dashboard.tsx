@@ -38,8 +38,8 @@ import {
 
 // Helper function to get auth token from localStorage
 const getTokenFromLocalStorage = (): string | null => {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('token');
+  if (typeof window !== "undefined") {
+    return localStorage.getItem("token");
   }
   return null;
 };
@@ -138,10 +138,16 @@ import { SuccessList } from "@/components/success/SuccessList";
 import { SuccessDetailView } from "@/components/success/SuccessDetailView";
 
 // Import SuccessModel types from the SuccessList component
-import { SuccessModel, SuccessHeadingModel, SuccessQuestionModel } from "@/components/success/SuccessList";
+import {
+  SuccessModel,
+  SuccessHeadingModel,
+  SuccessQuestionModel,
+} from "@/components/success/SuccessList";
 
 // Import SoundBites components
-import SoundBiteList, { SoundBite } from "@/components/soundbites/SoundBiteList";
+import SoundBiteList, {
+  SoundBite,
+} from "@/components/soundbites/SoundBiteList";
 import { Deal } from "@/types";
 import SoundBiteDetailView from "@/components/soundbites/SoundBiteDetailView";
 import DealList from "@/components/deal/DealList";
@@ -204,21 +210,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Parse query parameters
   const queryParams = new URLSearchParams(location.search);
-  const searchParam = queryParams.get('search');
+  const searchParam = queryParams.get("search");
 
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
   const [showCompanyDetailsPanel, setShowCompanyDetailsPanel] = useState(false);
   const [showContactDetailsPanel, setShowContactDetailsPanel] = useState(false);
-  const [contactViewMode, setContactViewMode] = useState<'card' | 'tabular'>('card');
+  const [contactViewMode, setContactViewMode] = useState<"card" | "tabular">(
+    "card"
+  );
   const [isMeetingListCollapsed, setIsMeetingListCollapsed] = useState(false);
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
   >([]);
-  const [selectedMenu, setSelectedMenu] = useState<string>(initialMenu || "vivi");
+  const [selectedMenu, setSelectedMenu] = useState<string>(
+    initialMenu || "vivi"
+  );
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
-  const [selectedCompanyDomain, setSelectedCompanyDomain] = useState<string | null>(null);
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
+  const [selectedCompanyDomain, setSelectedCompanyDomain] = useState<
+    string | null
+  >(null);
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(
+    null
+  );
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
@@ -229,7 +243,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [dealsIsSearching, setDealsIsSearching] = useState(false);
   const [isDealListCollapsed, setIsDealListCollapsed] = useState(false);
   const currentDealIdRef = useRef<string | null>(null);
-  const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
+  const [selectedContactId, setSelectedContactId] = useState<string | null>(
+    null
+  );
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [actions, setActions] = useState<Action[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
@@ -253,8 +269,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedPlaybook, setSelectedPlaybook] =
     useState<PlaybookModel | null>(null);
   const [successes, setSuccesses] = useState<SuccessModel[]>([]);
-  const [selectedSuccess, setSelectedSuccess] = useState<SuccessModel | null>(null);
-  const [selectedSoundBite, setSelectedSoundBite] = useState<SoundBite | null>(null);
+  const [selectedSuccess, setSelectedSuccess] = useState<SuccessModel | null>(
+    null
+  );
+  const [selectedSoundBite, setSelectedSoundBite] = useState<SoundBite | null>(
+    null
+  );
   const [soundBitesRefreshCounter, setSoundBitesRefreshCounter] = useState(0);
   const [isSuccessesLoading, setIsSuccessesLoading] = useState(false);
   const [successesPage, setSuccessesPage] = useState(1);
@@ -266,7 +286,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [featurePermissions, setFeaturePermissions] = useState<
     FeatureWithPermission[]
   >([]);
-  const [linkedInPosts, setLinkedInPosts] = useState<LinkedInPostsResponse | null>(null);
+  const [linkedInPosts, setLinkedInPosts] =
+    useState<LinkedInPostsResponse | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [customers, setCustomers] = useState<GetCustomerModel[]>([]);
   const [isCustomersLoading, setIsCustomersLoading] = useState(false);
@@ -274,7 +295,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesPage, setCompaniesPage] = useState(1);
   const [companiesPageSize] = useState(10);
   const [companiesHasMore, setCompaniesHasMore] = useState(true);
-  const [companiesFilter, setCompaniesFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
+  const [companiesFilter, setCompaniesFilter] = useState<
+    "alphabetical" | "latest"
+  >("alphabetical");
   const [companiesSearchValue, setCompaniesSearchValue] = useState("");
   const [companiesIsSearching, setCompaniesIsSearching] = useState(false);
   const [companiesIsLoading, setCompaniesIsLoading] = useState(false);
@@ -283,7 +306,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactsPageSize] = useState(10);
   const [contactsHasMore, setContactsHasMore] = useState(true);
   const [contactsIsLoading, setContactsIsLoading] = useState(false);
-  const [contactsFilter, setContactsFilter] = useState<'alphabetical' | 'latest'>('alphabetical');
+  const [contactsFilter, setContactsFilter] = useState<
+    "alphabetical" | "latest"
+  >("alphabetical");
   const [contactsSearchValue, setContactsSearchValue] = useState("");
   const [contactsIsSearching, setContactsIsSearching] = useState(false);
   const [isContactListCollapsed, setIsContactListCollapsed] = useState(false);
@@ -366,8 +391,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     useState<ContactApiResponse | null>(null);
   const [personalityInsightsApiResponse, setPersonalityInsightsApiResponse] =
     useState<PersonalityInsightsApiResponse | null>(null);
-  const [linkedInPostsApiResponse, setLinkedInPostsApiResponse] =
-    useState<LinkedInPost[] | null>(null);
+  const [linkedInPostsApiResponse, setLinkedInPostsApiResponse] = useState<
+    LinkedInPost[] | null
+  >(null);
   const [companyApiResponseB, setCompanyApiResponseB] =
     useState<CompanyApiResponseSetB | null>(null);
   const [companyApiResponseC, setCompanyApiResponseC] =
@@ -398,9 +424,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedItemName, setSelectedItemName] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [loadingRoleAction, setLoadingRoleAction] = useState<string | null>(null);
+  const [loadingRoleAction, setLoadingRoleAction] = useState<string | null>(
+    null
+  );
   const [isRolesLoading, setIsRolesLoading] = useState(false);
-  const [loadingTemplateAction, setLoadingTemplateAction] = useState<string | null>(null);
+  const [loadingTemplateAction, setLoadingTemplateAction] = useState<
+    string | null
+  >(null);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
     useState<RoleFeatureModel[]>([]);
@@ -444,27 +474,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   useEffect(() => {
     // Track dashboard page view
-    trackEvent('dashboard_page_viewed', {
-      initial_menu: initialMenu || 'default',
-      timestamp: new Date().toISOString()
+    trackEvent("dashboard_page_viewed", {
+      initial_menu: initialMenu || "default",
+      timestamp: new Date().toISOString(),
     });
 
     const handleRouteParams = async () => {
       // Check URL path to determine if we're using the new routing structure
       const path = location.pathname;
-      const isNewCompanyRoute = path.startsWith('/a/');
-      const isNewContactRoute = path.startsWith('/c/');
-      const isNewMeetingRoute = path.startsWith('/m/');
-      const isSuccessRoute = path.startsWith('/s/') || path === '/s';
-      const isSoundBiteRoute = path.startsWith('/sb/') || path === '/sb';
+      const isNewCompanyRoute = path.startsWith("/a/");
+      const isNewContactRoute = path.startsWith("/c/");
+      const isNewMeetingRoute = path.startsWith("/m/");
+      const isSuccessRoute = path.startsWith("/s/") || path === "/s";
+      const isSoundBiteRoute = path.startsWith("/sb/") || path === "/sb";
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
-      const searchParam = queryParams.get('search');
+      const searchParam = queryParams.get("search");
 
       if (searchParam) {
-        console.log(`Dashboard - Found search parameter in URL: ${searchParam}`);
-        
+        console.log(
+          `Dashboard - Found search parameter in URL: ${searchParam}`
+        );
+
         // Only set search value for the appropriate page
         if (companyId || isNewCompanyRoute) {
           // Set search value for companies page
@@ -481,12 +513,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedMenu("companies");
         // Fetch companies and find the one with matching ID
         await fetchCompanies();
-        const id = isNewCompanyRoute ? path.split('/')[2] : companyId;
-        const company = companies.find(c => c.id === id);
+        const id = isNewCompanyRoute ? path.split("/")[2] : companyId;
+        const company = companies.find((c) => c.id === id);
         if (company) {
           setSelectedCompany(company.name);
-          setSelectedCompanyDomain(company.website?.split("www.")[1].split("/")[0]);
-          console.log("company domain", company.website?.split("www.")[1].split("/")[0]);
+          setSelectedCompanyDomain(
+            company.website?.split("www.")[1].split("/")[0]
+          );
+          console.log(
+            "company domain",
+            company.website?.split("www.")[1].split("/")[0]
+          );
           setSelectedCompanyId(company.id);
           setSelectedSecondaryItem(company.website);
           fetchCompanyData(company.website, company.id);
@@ -497,31 +534,33 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedMenu("contacts");
 
         // Get the ID from either the old or new route structure
-        const id = isNewContactRoute ? path.split('/')[2] : contactId;
+        const id = isNewContactRoute ? path.split("/")[2] : contactId;
 
         // First check if the contact is already in our list
-        const contact = contacts.find(c => c.id === id);
-        
+        const contact = contacts.find((c) => c.id === id);
+
         // Set the selected contact ID regardless of whether we found the contact
         // This ensures the ContactView knows which contact to display
         setSelectedContactId(id);
         setSelectedSecondaryItem(id);
-        
+
         // If we have a search parameter, set it in the search bar and trigger search
         // But only if we don't already have a contact from the URL
         if (searchParam && !contact) {
-          console.log(`Dashboard - Setting search parameter for contacts: ${searchParam}`);
+          console.log(
+            `Dashboard - Setting search parameter for contacts: ${searchParam}`
+          );
           // Set the search value and let the search happen through the normal flow
           setContactsSearchValue(searchParam);
           setContactsIsSearching(true);
           // Don't call handleContactSearchChange directly as it will be handled by the effect
         }
-        
+
         if (contact) {
           // Contact found in our list, use it directly
           setSelectedContact(contact.firstName + " " + contact.lastName);
           fetchContactData(contact);
-          
+
           // If we have a search parameter and need to show search results,
           // fetch contacts only after setting up the contact view
           if (searchParam) {
@@ -532,7 +571,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Contact not found in our list, fetch it by ID
           // This will also update the URL with the search parameter if present
           await fetchContactById(id);
-          
+
           // After fetching the contact, if we have a search parameter,
           // fetch the search results to populate the list
           if (searchParam) {
@@ -546,34 +585,42 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedMenu("meetings");
 
         // Get the ID from either the old or new route structure
-        let id = isNewMeetingRoute ? path.split('/')[2] : meetingId;
-        
+        let id = isNewMeetingRoute ? path.split("/")[2] : meetingId;
+
         // If we're on the /m route without an ID, check localStorage for the last viewed meeting ID
-        if (!id && path === '/m') {
-          const lastViewedMeetingId = localStorage.getItem('lastViewedMeetingId');
+        if (!id && path === "/m") {
+          const lastViewedMeetingId = localStorage.getItem(
+            "lastViewedMeetingId"
+          );
           if (lastViewedMeetingId) {
-            console.log(`Dashboard - Retrieved meeting ID from localStorage: ${lastViewedMeetingId}`);
+            console.log(
+              `Dashboard - Retrieved meeting ID from localStorage: ${lastViewedMeetingId}`
+            );
             // Redirect to the proper meeting page
             navigate(`/m/${lastViewedMeetingId}`);
             return; // Exit early since we're redirecting
           }
         }
-        
+
         console.log(`Dashboard - Meeting ID from route: ${id}`);
 
         // Ensure the meetingId is a valid GUID
-        if (id && (/^\d+$/.test(id) || !id.includes('-'))) {
+        if (id && (/^\d+$/.test(id) || !id.includes("-"))) {
           // Convert to a valid GUID format if it's numeric
           const originalId = id;
           id = crypto.randomUUID();
-          console.log(`Dashboard - Converting numeric ID ${originalId} to GUID: ${id}`);
+          console.log(
+            `Dashboard - Converting numeric ID ${originalId} to GUID: ${id}`
+          );
         }
 
         // Check if we already have the meeting in our state
-        const existingMeeting = manageMeetings.find(m => m.id === id);
+        const existingMeeting = manageMeetings.find((m) => m.id === id);
         if (existingMeeting) {
           // If we already have the meeting, just set it as selected
-          console.log(`Dashboard - Found existing meeting: ${existingMeeting.subject}`);
+          console.log(
+            `Dashboard - Found existing meeting: ${existingMeeting.subject}`
+          );
           setSelectedManageMeeting(existingMeeting);
           setSelectedSecondaryItem("details");
           // Make sure the details panel is visible
@@ -582,15 +629,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Only fetch meetings if we don't have any yet
           console.log(`Dashboard - No meetings in state, fetching meetings`);
           await fetchMeetings();
-          const meeting = manageMeetings.find(m => m.id === id);
+          const meeting = manageMeetings.find((m) => m.id === id);
           if (meeting) {
-            console.log(`Dashboard - Found meeting after fetch: ${meeting.subject}`);
+            console.log(
+              `Dashboard - Found meeting after fetch: ${meeting.subject}`
+            );
             setSelectedManageMeeting(meeting);
             setSelectedSecondaryItem("details");
             // Make sure the details panel is visible
             // setShowDetailsPanel(true) // Commented out to fix back navigation issue;
           } else {
-            console.log(`Dashboard - Meeting not found after fetch, will let MeetingDetail handle it`);
+            console.log(
+              `Dashboard - Meeting not found after fetch, will let MeetingDetail handle it`
+            );
             // Even if we don't find the meeting, set selectedSecondaryItem to "details"
             // so that MeetingDetail knows it should display the meeting
             setSelectedSecondaryItem("details");
@@ -598,7 +649,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             // setShowDetailsPanel(true) // Commented out to fix back navigation issue;
           }
         } else {
-          console.log(`Dashboard - Have meetings but not this one, will let MeetingDetail handle it`);
+          console.log(
+            `Dashboard - Have meetings but not this one, will let MeetingDetail handle it`
+          );
           // Even if we don't find the meeting, set selectedSecondaryItem to "details"
           // so that MeetingDetail knows it should display the meeting
           setSelectedSecondaryItem("details");
@@ -610,9 +663,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       } else if (isSoundBiteRoute) {
         // Handle SoundBite route
         setSelectedMenu("soundbites");
-        
+
         // If we have a specific SoundBite ID in the URL
-        const soundBiteId = path.startsWith('/sb/') ? path.split('/sb/')[1] : null;
+        const soundBiteId = path.startsWith("/sb/")
+          ? path.split("/sb/")[1]
+          : null;
         if (soundBiteId) {
           // Fetch the specific sound bite and set it as selected
           // This would be implemented when we have a specific sound bite API
@@ -625,16 +680,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedMenu("success");
 
         // Get the success ID from the route if available
-        const successId = path.startsWith('/s/') ? path.split('/')[2] : null;
-        console.log(`Dashboard - Success ID from route: ${successId || 'none'}`);
+        const successId = path.startsWith("/s/") ? path.split("/")[2] : null;
+        console.log(
+          `Dashboard - Success ID from route: ${successId || "none"}`
+        );
 
         // Only fetch success stories if they haven't been loaded yet or if we're on the main success page
-        if (successes.length === 0 || path === '/s') {
+        if (successes.length === 0 || path === "/s") {
           fetchSuccesses(successId);
         } else if (successId) {
           // If we already have successes loaded and we're navigating to a specific success,
           // just find and select it from the existing data instead of making another API call
-          const success = successes.find(s => s.id === successId);
+          const success = successes.find((s) => s.id === successId);
           if (success) {
             setSelectedSuccess(success);
             setSelectedSecondaryItem("details");
@@ -649,7 +706,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Only run this effect once when the component mounts
     handleRouteParams();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyId, contactId, meetingId, location.pathname, location.search, navigate]);
+  }, [
+    companyId,
+    contactId,
+    meetingId,
+    location.pathname,
+    location.search,
+    navigate,
+  ]);
 
   useEffect(() => {
     // Set the selected menu based on the URL path
@@ -742,54 +806,66 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Listen for URL changes (browser back/forward buttons)
   useEffect(() => {
     console.log(`Dashboard - Location changed: ${location.pathname}`);
-    console.log('Dashboard - Location state:', location.state);
+    console.log("Dashboard - Location state:", location.state);
 
     // Handle meeting routes when URL changes
-    if (location.pathname === '/m' || location.pathname.startsWith('/m/')) {
+    if (location.pathname === "/m" || location.pathname.startsWith("/m/")) {
       // Define a proper type for location state
       type LocationState = { previousMeetingId?: string } | null;
       const locationState = location.state as LocationState;
-      
-      let meetingIdFromPath = location.pathname.startsWith('/m/') 
-        ? location.pathname.split('/')[2] 
+
+      let meetingIdFromPath = location.pathname.startsWith("/m/")
+        ? location.pathname.split("/")[2]
         : locationState?.previousMeetingId;
 
-      console.log(`Dashboard - Detected meeting route with ID: ${meetingIdFromPath}`);
+      console.log(
+        `Dashboard - Detected meeting route with ID: ${meetingIdFromPath}`
+      );
 
       // If we're at /m without an ID but have a previousMeetingId in state, redirect to full path
-      if (location.pathname === '/m' && meetingIdFromPath) {
-        console.log(`Dashboard - Redirecting from /m to /m/${meetingIdFromPath}`);
+      if (location.pathname === "/m" && meetingIdFromPath) {
+        console.log(
+          `Dashboard - Redirecting from /m to /m/${meetingIdFromPath}`
+        );
         navigate(`/m/${meetingIdFromPath}`, { replace: true });
         return;
       }
 
       // If we still don't have a valid meeting ID, we can't proceed
       if (!meetingIdFromPath) {
-        console.error('Dashboard - No meeting ID found in path or state');
+        console.error("Dashboard - No meeting ID found in path or state");
         return;
       }
 
       // Ensure the meetingId is a valid GUID
-      if (/^\d+$/.test(meetingIdFromPath) || !meetingIdFromPath.includes('-')) {
+      if (/^\d+$/.test(meetingIdFromPath) || !meetingIdFromPath.includes("-")) {
         // Convert to a valid GUID format if it's numeric
         const originalId = meetingIdFromPath;
         meetingIdFromPath = crypto.randomUUID();
-        console.log(`Dashboard - Converting numeric ID ${originalId} to GUID: ${meetingIdFromPath}`);
+        console.log(
+          `Dashboard - Converting numeric ID ${originalId} to GUID: ${meetingIdFromPath}`
+        );
       }
 
       // Set the menu to meetings
       setSelectedMenu("meetings");
 
       // Check if we already have this meeting in state
-      const existingMeeting = manageMeetings.find(m => m.id === meetingIdFromPath);
+      const existingMeeting = manageMeetings.find(
+        (m) => m.id === meetingIdFromPath
+      );
       if (existingMeeting) {
-        console.log(`Dashboard - Found existing meeting for ID: ${meetingIdFromPath}`);
+        console.log(
+          `Dashboard - Found existing meeting for ID: ${meetingIdFromPath}`
+        );
         setSelectedManageMeeting(existingMeeting);
       } else if (selectedManageMeeting?.id !== meetingIdFromPath) {
-        console.log(`Dashboard - No existing meeting found for ID: ${meetingIdFromPath}, clearing selection`);
+        console.log(
+          `Dashboard - No existing meeting found for ID: ${meetingIdFromPath}, clearing selection`
+        );
         // Clear the selected meeting so MeetingDetail will fetch the new one
         setSelectedManageMeeting(null);
-        
+
         // If we have meetings loaded, refresh them to find the meeting
         if (manageMeetings.length > 0) {
           fetchMeetings();
@@ -798,89 +874,107 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Always set selectedSecondaryItem to "details" for meeting routes
       setSelectedSecondaryItem("details");
-      
+
       // Don't automatically open the details panel when navigating back
       // Let the user control when to open it
       // // setShowDetailsPanel(true) // Commented out to fix back navigation issue; // Commented out to fix back navigation issue
     }
   }, [location, manageMeetings, selectedManageMeeting?.id, navigate]);
 
-  const fetchSuccesses = async (successIdParam?: string, page: number = 1, resetList: boolean = true) => {
+  const fetchSuccesses = async (
+    successIdParam?: string,
+    page: number = 1,
+    resetList: boolean = true
+  ) => {
     setIsSuccessesLoading(true);
     try {
       // Call the HubSpotExporter API to get success entries with pagination
-      const response = await fetch(`${API_BASE_URL}/api/${API_ENDPOINTS.GET_SUCCESS_ENTRIES}?page=${page}&pageSize=${successesPageSize}`, {
-        method: 'GET',
-        headers: {
-          'authToken': localStorage.getItem('authToken') || '',
-          'Content-Type': 'application/json'
+      const response = await fetch(
+        `${API_BASE_URL}/api/${API_ENDPOINTS.GET_SUCCESS_ENTRIES}?page=${page}&pageSize=${successesPageSize}`,
+        {
+          method: "GET",
+          headers: {
+            authToken: localStorage.getItem("authToken") || "",
+            "Content-Type": "application/json",
+          },
         }
-      });
+      );
 
       if (!response.ok) {
-        throw new Error(`Failed to fetch success entries: ${response.status} ${response.statusText}`);
+        throw new Error(
+          `Failed to fetch success entries: ${response.status} ${response.statusText}`
+        );
       }
 
       const responseData = await response.json();
 
       if (!responseData.success) {
-        throw new Error(responseData.message || 'Failed to fetch success entries');
+        throw new Error(
+          responseData.message || "Failed to fetch success entries"
+        );
       }
 
       // The API now returns success entries in data.successEntries and pagination info in a pagination object
       const successEntriesData = responseData.data?.successEntries || [];
-      const pagination = responseData.pagination || { totalCount: 0, hasNextPage: false };
+      const pagination = responseData.pagination || {
+        totalCount: 0,
+        hasNextPage: false,
+      };
 
       // Transform the API response into SuccessModel format
-      const successEntries: SuccessModel[] = successEntriesData.map((entry: SuccessEntry) => {
-        // Process tags if they exist
-        const tags = entry.successTags?.map(tag => {
-          // Generate random colors if not provided
-          const defaultFColor = tag.tagType?.fColor || '#ffffff';
-          const defaultBColor = tag.tagType?.bColor || '#6264A7';
+      const successEntries: SuccessModel[] = successEntriesData.map(
+        (entry: SuccessEntry) => {
+          // Process tags if they exist
+          const tags =
+            entry.successTags?.map((tag) => {
+              // Generate random colors if not provided
+              const defaultFColor = tag.tagType?.fColor || "#ffffff";
+              const defaultBColor = tag.tagType?.bColor || "#6264A7";
 
+              return {
+                id: tag.tag || tag.id,
+                name: tag.tag || tag.id,
+                type: tag.tagType?.name || "Tag",
+                tagTypeId: tag.tagTypeId, // Preserve the tagTypeId for edit API
+                fColor: defaultFColor,
+                bColor: defaultBColor,
+              };
+            }) || [];
+
+          // Create the success model with headings
           return {
-            id: tag.tag || tag.id,
-            name: tag.tag || tag.id,
-            type: tag.tagType?.name || 'Tag',
-            tagTypeId: tag.tagTypeId, // Preserve the tagTypeId for edit API
-            fColor: defaultFColor,
-            bColor: defaultBColor
+            id: entry.id,
+            name: entry.dealName,
+            description: entry.dealDescription || "",
+            isActive: true, // Default to active
+            headings: [], // Empty array for headings since we're removing sections
+            createdAt: entry.createdDate || new Date().toISOString(),
+            updatedAt: entry.modifiedDate || new Date().toISOString(),
+            companyName: entry.companyName || "Unknown Company",
+            IndustryId: entry.industryId || "Not specified",
+            whatWasBuilt: entry.whatWasBuilt || "",
+            whatWasAchieved: entry.whatWasAchived || "", // Note the typo in the API field name
+            wonOn: entry.wonOn || "",
+            dealStatus: entry.dealStatus || "",
+            contactNames: entry.contactNames || "",
+            tags: tags,
+            amount:
+              entry.amount !== undefined ? String(entry.amount) : undefined,
           };
-        }) || [];
-
-        // Create the success model with headings
-        return {
-          id: entry.id,
-          name: entry.dealName,
-          description: entry.dealDescription || '',
-          isActive: true, // Default to active
-          headings: [], // Empty array for headings since we're removing sections
-          createdAt: entry.createdDate || new Date().toISOString(),
-          updatedAt: entry.modifiedDate || new Date().toISOString(),
-          companyName: entry.companyName || 'Unknown Company',
-          IndustryId: entry.industryId || 'Not specified',
-          whatWasBuilt: entry.whatWasBuilt || '',
-          whatWasAchieved: entry.whatWasAchived || '', // Note the typo in the API field name
-          wonOn: entry.wonOn || '',
-          dealStatus: entry.dealStatus || '',
-          contactNames: entry.contactNames || '',
-          tags: tags,
-          amount: entry.amount !== undefined ? String(entry.amount) : undefined
-        };
-      });
+        }
+      );
 
       // Update total count from pagination
       setSuccessesTotalCount(pagination.totalCount || 0);
-      
+
       // Update has more flag from pagination
       setSuccessesHasMore(pagination.hasNextPage || false);
-      
+
       // Update the successes state based on whether we're resetting or appending
       if (resetList) {
         setSuccesses(successEntries);
       } else {
-        setSuccesses(prev => [...prev, ...successEntries]);
+        setSuccesses((prev) => [...prev, ...successEntries]);
       }
 
       // Update the current page
@@ -888,7 +982,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Check for successId in URL params
       if (successIdParam && successEntries.length > 0) {
-        const success = successEntries.find(s => s.id === successIdParam);
+        const success = successEntries.find((s) => s.id === successIdParam);
         if (success) {
           setSelectedSuccess(success);
           setSelectedSecondaryItem("details");
@@ -913,18 +1007,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const handleRefreshSuccesses = async () => {
     try {
-      console.log('handleRefreshSuccesses called');
+      console.log("handleRefreshSuccesses called");
       setIsSuccessesLoading(true);
-      
+
       // First call the refresh endpoint to trigger data refresh on the server
       const refreshUrl = `${API_BASE_URL}/E5327CCD?pageSize=10&pageNumber=1`;
-      console.log('Making refresh API call to:', refreshUrl);
+      console.log("Making refresh API call to:", refreshUrl);
       const refreshResponse = await fetch(refreshUrl, {
-        method: 'GET',
+        method: "GET",
         headers: {
-          'authToken': localStorage.getItem('authToken') || '',
-          'Content-Type': 'application/json'
-        }
+          authToken: localStorage.getItem("authToken") || "",
+          "Content-Type": "application/json",
+        },
       });
 
       if (!refreshResponse.ok) {
@@ -940,21 +1034,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // }
 
       // console.log('Refresh API call successful, now fetching updated success entries');
-      
+
       // After successful refresh, fetch the updated success entries using the standard endpoint
       await fetchSuccesses(undefined, 1, true);
-      
+
       // If there was a selected success, try to find it in the updated data
       if (selectedSuccess) {
-        const refreshedSelected = successes.find(s => s.id === selectedSuccess.id);
+        const refreshedSelected = successes.find(
+          (s) => s.id === selectedSuccess.id
+        );
         if (!refreshedSelected) {
           // If the selected success is no longer in the data, clear the selection
           setSelectedSuccess(null);
           setSelectedSecondaryItem(null);
-          navigate('/s');
+          navigate("/s");
         }
       }
-      
+
       toast({
         description: "Success stories refreshed successfully",
         variant: "default",
@@ -973,7 +1069,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const toggleDetailsPanel = (playbook?: PlaybookModel) => {
     const newDetailsState = !showDetailsPanel;
     setShowDetailsPanel(newDetailsState);
-    
+
     // If we're in the meetings menu, handle the MeetingList collapse/expand
     if (selectedMenu === "meetings") {
       // If we're opening the details panel, collapse the meeting list
@@ -986,7 +1082,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setIsMeetingListCollapsed(false);
       }
     }
-    
+
     if (playbook) {
       setSelectedPlaybook(playbook);
     }
@@ -1006,19 +1102,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
 
     // Log for debugging
-    console.log('Toggle contact details panel:', { 
-      newDetailsState, 
-      selectedContact, 
+    console.log("Toggle contact details panel:", {
+      newDetailsState,
+      selectedContact,
       selectedContactId,
-      contactApiResponse: contactApiResponse?.data ? 'Available' : 'Not available',
-      isContactListCollapsed: newDetailsState ? true : isContactListCollapsed
+      contactApiResponse: contactApiResponse?.data
+        ? "Available"
+        : "Not available",
+      isContactListCollapsed: newDetailsState ? true : isContactListCollapsed,
     });
 
     // If we're opening the details panel and have a selected contact but no ID, try to find it
     if (newDetailsState && selectedContact && !selectedContactId) {
-      const contact = contacts.find(c => c.firstName + ' ' + c.lastName === selectedContact);
+      const contact = contacts.find(
+        (c) => c.firstName + " " + c.lastName === selectedContact
+      );
       if (contact && contact.id) {
-        console.log(`Setting selectedContactId to ${contact.id} for ${selectedContact}`);
+        console.log(
+          `Setting selectedContactId to ${contact.id} for ${selectedContact}`
+        );
         setSelectedContactId(contact.id);
       }
     }
@@ -1026,62 +1128,67 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // If we're opening the details panel, make sure the contact list is visible when we close it later
     if (newDetailsState && isContactListCollapsed) {
       // Remember that the list was collapsed before opening details panel
-      localStorage.setItem('contactListWasCollapsed', 'true');
+      localStorage.setItem("contactListWasCollapsed", "true");
     } else if (!newDetailsState) {
       // When closing the details panel, restore the previous collapsed state
-      const wasCollapsed = localStorage.getItem('contactListWasCollapsed') === 'true';
+      const wasCollapsed =
+        localStorage.getItem("contactListWasCollapsed") === "true";
       setIsContactListCollapsed(wasCollapsed);
       // Clean up storage
-      localStorage.removeItem('contactListWasCollapsed');
+      localStorage.removeItem("contactListWasCollapsed");
     }
   };
 
   // Handle clicks on deals from various places in the UI
-  const handleDealClick = useCallback((dealIdOrObject: string | Deal) => {
-    // Handle either a deal ID string or a Deal object
-    const dealId = typeof dealIdOrObject === 'string' ? dealIdOrObject : dealIdOrObject.id;
-    
-    // Find the deal in the existing deals array if we only have an ID
-    if (typeof dealIdOrObject === 'string') {
-      const existingDeal = deals.find((deal) => deal.id === dealIdOrObject);
-      
-      if (existingDeal) {
-        setSelectedDeal(existingDeal);
-        setSelectedSecondaryItem(dealIdOrObject);
-      } else {
-        // Fetch the deal if not in the current list
-        // Will use fetchDealById function defined later
-        const authToken = getTokenFromLocalStorage();
-        if (!authToken) {
-          console.error("No auth token found");
-          return;
+  const handleDealClick = useCallback(
+    (dealIdOrObject: string | Deal) => {
+      // Handle either a deal ID string or a Deal object
+      const dealId =
+        typeof dealIdOrObject === "string" ? dealIdOrObject : dealIdOrObject.id;
+
+      // Find the deal in the existing deals array if we only have an ID
+      if (typeof dealIdOrObject === "string") {
+        const existingDeal = deals.find((deal) => deal.id === dealIdOrObject);
+
+        if (existingDeal) {
+          setSelectedDeal(existingDeal);
+          setSelectedSecondaryItem(dealIdOrObject);
+        } else {
+          // Fetch the deal if not in the current list
+          // Will use fetchDealById function defined later
+          const authToken = getTokenFromLocalStorage();
+          if (!authToken) {
+            console.error("No auth token found");
+            return;
+          }
+
+          // Use API fetch directly here to avoid using fetchDealById before declaration
+          fetch(`${API_BASE_URL}/deal/${dealIdOrObject}`, {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+              "Content-Type": "application/json",
+            },
+          })
+            .then((response) => response.json())
+            .then((data) => {
+              if (data) {
+                setSelectedDeal(data);
+                setSelectedSecondaryItem(dealIdOrObject);
+              }
+            })
+            .catch((error) => {
+              console.error("Error fetching deal by ID:", error);
+            });
         }
-        
-        // Use API fetch directly here to avoid using fetchDealById before declaration
-        fetch(`${API_BASE_URL}/deal/${dealIdOrObject}`, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${authToken}`,
-            "Content-Type": "application/json"
-          }
-        })
-        .then(response => response.json())
-        .then(data => {
-          if (data) {
-            setSelectedDeal(data);
-            setSelectedSecondaryItem(dealIdOrObject);
-          }
-        })
-        .catch(error => {
-          console.error("Error fetching deal by ID:", error);
-        });
+      } else {
+        // We already have the full deal object
+        setSelectedDeal(dealIdOrObject);
+        setSelectedSecondaryItem(dealIdOrObject.id);
       }
-    } else {
-      // We already have the full deal object
-      setSelectedDeal(dealIdOrObject);
-      setSelectedSecondaryItem(dealIdOrObject.id);
-    }
-  }, [deals]);
+    },
+    [deals]
+  );
 
   const toggleContactList = () => {
     setIsContactListCollapsed(!isContactListCollapsed);
@@ -1103,223 +1210,230 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   // Function to fetch deals with pagination support
-  const fetchDeals = useCallback(async (pageNum: number = 1, isInitialLoad: boolean = true) => {
-    try {
-      setDealsIsLoading(true);
-      
-      // Get the auth token from localStorage
-      const authToken = localStorage.getItem("authToken");
-      if (!authToken) {
-        console.error("No auth token found");
-        return;
+  const fetchDeals = useCallback(
+    async (pageNum: number = 1, isInitialLoad: boolean = true) => {
+      try {
+        setDealsIsLoading(true);
+
+        // Get the auth token from localStorage
+        const authToken = localStorage.getItem("authToken");
+        if (!authToken) {
+          console.error("No auth token found");
+          return;
+        }
+
+        // Construct the API URL with pagination and filter
+        // Using the endpoint 368E0B86 as specified in the curl command
+        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical`;
+
+        // Add search parameter if available
+        const searchUrl = dealsSearchValue
+          ? `${apiUrl}&search=${encodeURIComponent(dealsSearchValue)}`
+          : apiUrl;
+
+        // Set searching state if there's a search value
+        if (dealsSearchValue) {
+          setDealsIsSearching(true);
+        }
+
+        const response = await fetch(searchUrl, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: authToken, // Using authToken header directly as specified in the curl command
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`Error fetching deals: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // The API now returns { deals: Deal[], hasMore: boolean }
+        console.log("Fetched deals response:", data);
+
+        const dealsArray = data.deals || [];
+        const hasMoreDeals = data.hasMore || false;
+
+        // Update state based on whether this is initial load or pagination
+        if (isInitialLoad) {
+          setDeals(dealsArray);
+        } else {
+          setDeals((prevDeals) => [...prevDeals, ...dealsArray]);
+        }
+
+        // Update pagination state using hasMore from API response
+        setDealsHasMore(hasMoreDeals);
+
+        // Track the event
+        await trackEvent("deals_fetched", {
+          page: "Dashboard",
+          element: "DealsFetched",
+          pageAction: "Loaded",
+          count: data.deals?.length || 0,
+          totalCount: data.totalCount || 0,
+        });
+      } catch (error) {
+        console.error("Error fetching deals:", error);
+        toast({
+          description: "Failed to load deals. Please try again.",
+          variant: "destructive",
+        });
+      } finally {
+        setDealsIsLoading(false);
+        setDealsIsSearching(false);
       }
-
-      // Construct the API URL with pagination and filter
-      // Using the endpoint 368E0B86 as specified in the curl command
-      const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical`;
-      
-      // Add search parameter if available
-      const searchUrl = dealsSearchValue 
-        ? `${apiUrl}&search=${encodeURIComponent(dealsSearchValue)}` 
-        : apiUrl;
-      
-      // Set searching state if there's a search value
-      if (dealsSearchValue) {
-        setDealsIsSearching(true);
-      }
-
-      const response = await fetch(searchUrl, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          "authToken": authToken, // Using authToken header directly as specified in the curl command
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`Error fetching deals: ${response.status}`);
-      }
-
-      const data = await response.json();
-      
-      // The API now returns { deals: Deal[], hasMore: boolean }
-      console.log('Fetched deals response:', data);
-      
-      const dealsArray = data.deals || [];
-      const hasMoreDeals = data.hasMore || false;
-      
-      // Update state based on whether this is initial load or pagination
-      if (isInitialLoad) {
-        setDeals(dealsArray);
-      } else {
-        setDeals(prevDeals => [...prevDeals, ...dealsArray]);
-      }
-      
-      // Update pagination state using hasMore from API response
-      setDealsHasMore(hasMoreDeals);
-      
-      // Track the event
-      await trackEvent('deals_fetched', {
-        page: 'Dashboard',
-        element: 'DealsFetched',
-        pageAction: 'Loaded',
-        count: data.deals?.length || 0,
-        totalCount: data.totalCount || 0,
-      });
-
-    } catch (error) {
-      console.error("Error fetching deals:", error);
-      toast({
-        description: "Failed to load deals. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setDealsIsLoading(false);
-      setDealsIsSearching(false);
-    }
-  }, [dealsSearchValue, toast]);
+    },
+    [dealsSearchValue, toast]
+  );
 
   // Function to load more deals (pagination)
   const loadMoreDeals = useCallback(() => {
     if (dealsIsLoading || !dealsHasMore) return;
-    
+
     // Calculate the next page number based on current deals count
     const nextPage = Math.floor(deals.length / 20) + 1;
     fetchDeals(nextPage, false);
   }, [deals.length, dealsIsLoading, dealsHasMore, fetchDeals]);
 
   // Function to handle adding a new deal
-  const handleAddDeal = useCallback(async (dealData: Omit<Deal, 'id'>) => {
-    try {
-      setDealsIsLoading(true);
-      
-      // Get the auth token from localStorage
-      const authToken = localStorage.getItem("authToken");
-      if (!authToken) {
-        console.error("No auth token found");
-        return;
+  const handleAddDeal = useCallback(
+    async (dealData: Omit<Deal, "id">) => {
+      try {
+        setDealsIsLoading(true);
+
+        // Get the auth token from localStorage
+        const authToken = localStorage.getItem("authToken");
+        if (!authToken) {
+          console.error("No auth token found");
+          return;
+        }
+
+        // Using the correct API endpoint format for creating deals
+        const response = await fetch(`${API_BASE_URL}/29E47320`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: authToken,
+          },
+          body: JSON.stringify(dealData),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Error creating deal: ${response.status}`);
+        }
+
+        const newDeal = await response.json();
+
+        // Add the new deal to the state
+        setDeals((prevDeals) => [newDeal, ...prevDeals]);
+
+        // Show success message
+        toast({
+          description: "Deal created successfully",
+          variant: "default",
+        });
+
+        // Track the event
+        await trackEvent("deal_created", {
+          page: "Dashboard",
+          element: "DealCreated",
+          pageAction: "Created",
+          dealName: dealData.name,
+        });
+
+        return newDeal;
+      } catch (error) {
+        console.error("Error creating deal:", error);
+        toast({
+          description: "Failed to create deal. Please try again.",
+          variant: "destructive",
+        });
+      } finally {
+        setDealsIsLoading(false);
       }
-
-      // Using the correct API endpoint format for creating deals
-      const response = await fetch(`${API_BASE_URL}/29E47320`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "authToken": authToken,
-        },
-        body: JSON.stringify(dealData),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Error creating deal: ${response.status}`);
-      }
-
-      const newDeal = await response.json();
-      
-      // Add the new deal to the state
-      setDeals(prevDeals => [newDeal, ...prevDeals]);
-      
-      // Show success message
-      toast({
-        description: "Deal created successfully",
-        variant: "default",
-      });
-
-      // Track the event
-      await trackEvent('deal_created', {
-        page: 'Dashboard',
-        element: 'DealCreated',
-        pageAction: 'Created',
-        dealName: dealData.name,
-      });
-
-      return newDeal;
-    } catch (error) {
-      console.error("Error creating deal:", error);
-      toast({
-        description: "Failed to create deal. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setDealsIsLoading(false);
-    }
-  }, [toast]);
+    },
+    [toast]
+  );
 
   // Function to fetch deal data by ID
-  const fetchDealById = useCallback(async (dealId: string) => {
-    try {
-      // Get the auth token from localStorage
-      const authToken = localStorage.getItem("authToken");
-      if (!authToken) {
-        console.error("No auth token found");
-        return;
-      }
-
-      const response = await fetch(`${API_BASE_URL}/59FB2AB1?id=${dealId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          'authToken': authToken,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`Error fetching deal: ${response.status}`);
-      }
-
-      const deal = await response.json();
-      
-      // Set the current deal ID
-      currentDealIdRef.current = deal.id;
-      
-      // Update state with the fetched deal
-      setSelectedDeal(deal);
-      setSelectedDealId(deal.id);
-      
-      // Fetch additional deal data if needed
-      // Use the local fetchDealData function to avoid circular dependency
-      const fetchAdditionalData = async (deal: Deal) => {
-        try {
-          // Get the auth token from localStorage
-          const authToken = localStorage.getItem("authToken");
-          if (!authToken) {
-            console.error("No auth token found");
-            return;
-          }
-
-          // Example: Fetch related contacts, companies, etc.
-          console.log(`Fetching additional data for deal: ${deal.id}`);
-          
-          // Track the event
-          await trackEvent('deal_data_fetched', {
-            page: 'Dashboard',
-            element: 'DealDataFetched',
-            pageAction: 'Loaded',
-            dealId: deal.id,
-            dealName: deal.name,
-          });
-
-        } catch (error) {
-          console.error("Error fetching deal data:", error);
+  const fetchDealById = useCallback(
+    async (dealId: string) => {
+      try {
+        // Get the auth token from localStorage
+        const authToken = localStorage.getItem("authToken");
+        if (!authToken) {
+          console.error("No auth token found");
+          return;
         }
-      };
-      
-      fetchAdditionalData(deal);
 
-      return deal;
-    } catch (error) {
-      console.error("Error fetching deal by ID:", error);
-      toast({
-        description: "Failed to load deal details. Please try again.",
-        variant: "destructive",
-      });
-    }
-  }, [toast]);
+        const response = await fetch(`${API_BASE_URL}/59FB2AB1?id=${dealId}`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: authToken,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`Error fetching deal: ${response.status}`);
+        }
+
+        const deal = await response.json();
+
+        // Set the current deal ID
+        currentDealIdRef.current = deal.id;
+
+        // Update state with the fetched deal
+        setSelectedDeal(deal);
+        setSelectedDealId(deal.id);
+
+        // Fetch additional deal data if needed
+        // Use the local fetchDealData function to avoid circular dependency
+        const fetchAdditionalData = async (deal: Deal) => {
+          try {
+            // Get the auth token from localStorage
+            const authToken = localStorage.getItem("authToken");
+            if (!authToken) {
+              console.error("No auth token found");
+              return;
+            }
+
+            // Example: Fetch related contacts, companies, etc.
+            console.log(`Fetching additional data for deal: ${deal.id}`);
+
+            // Track the event
+            await trackEvent("deal_data_fetched", {
+              page: "Dashboard",
+              element: "DealDataFetched",
+              pageAction: "Loaded",
+              dealId: deal.id,
+              dealName: deal.name,
+            });
+          } catch (error) {
+            console.error("Error fetching deal data:", error);
+          }
+        };
+
+        fetchAdditionalData(deal);
+
+        return deal;
+      } catch (error) {
+        console.error("Error fetching deal by ID:", error);
+        toast({
+          description: "Failed to load deal details. Please try again.",
+          variant: "destructive",
+        });
+      }
+    },
+    [toast]
+  );
 
   // Load deals when the component mounts or when the selected menu changes to "deals"
   // Using a ref to prevent repeated API calls
   const dealsLoadedRef = useRef(false);
-  
+
   useEffect(() => {
     if (selectedMenu === "deals" && !dealsLoadedRef.current) {
       fetchDeals();
@@ -1332,9 +1446,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const handleAddContactFromPersonnel = async (person: Personnel) => {
     // Track contact creation from personnel
-    trackEvent('contact_creation_from_personnel', {
+    trackEvent("contact_creation_from_personnel", {
       person_name: person.name,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
     try {
       setLoading(true);
@@ -1374,7 +1488,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error("Failed to create contact");
       }
 
-     // const responseData = await response.json();
+      // const responseData = await response.json();
 
       // Refresh contacts list
       await fetchContacts(1, true);
@@ -1574,10 +1688,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const handleManageBattleCardClick = (battleCard: BattleCardModel) => {
     // Track battle card selection
-    trackEvent('battle_card_selected', {
+    trackEvent("battle_card_selected", {
       battle_card_id: battleCard.id,
-      battle_card_title: battleCard.compititorName || 'Untitled',
-      timestamp: new Date().toISOString()
+      battle_card_title: battleCard.compititorName || "Untitled",
+      timestamp: new Date().toISOString(),
     });
 
     setSelectedManageBattleCard(battleCard);
@@ -1586,10 +1700,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const handleManagePlaybookClick = (playbook: PlaybookModel) => {
     // Track playbook selection
-    trackEvent('playbook_selected', {
+    trackEvent("playbook_selected", {
       playbook_id: playbook.id,
       playbook_name: playbook.name,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     setSelectedManagePlaybook(playbook);
@@ -1598,10 +1712,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const handleManageMeetingClick = (meeting: MeetingModel) => {
     // Track meeting selection
-    trackEvent('meeting_selected', {
+    trackEvent("meeting_selected", {
       meeting_id: meeting.id,
       meeting_name: meeting.subject,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     setSelectedManageMeeting(meeting);
@@ -1611,17 +1725,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     trackEvent("meeting_selected", {
       meeting_id: meeting.id,
       meeting_name: meeting.subject,
-      attendee_count: meeting.attendees?.length || 0
+      attendee_count: meeting.attendees?.length || 0,
     });
   };
 
   const handleKnowledgeGroupClick = (group: KnowledgeGroupQuestionModel) => {
     // Track knowledge group selection
-    trackEvent('knowledge_group_selected', {
+    trackEvent("knowledge_group_selected", {
       group_id: group.groupId,
       group_name: group.name,
       question_count: group.questions?.length || 0,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     setSelectedKnowledgeGroup(group);
@@ -1656,14 +1770,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
 
       // Remove the deleted customer from state
-      setCustomers(prevCustomers => prevCustomers.filter(customer => customer.id !== customerId));
-      
+      setCustomers((prevCustomers) =>
+        prevCustomers.filter((customer) => customer.id !== customerId)
+      );
+
       // If the deleted customer was selected, clear the selection
       if (selectedCustomer?.id === customerId) {
         setSelectedCustomer(null);
         setSelectedSecondaryItem(null);
       }
-      
+
       // Show success notification
       toast({
         title: "Success",
@@ -1782,17 +1898,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (selectedMenu === "companies") {
       const company = companies.find((c) => c.id === itemName);
       console.log("company", company);
-      
+
       // Check if company exists and has valid properties
       if (company) {
         // Ensure company has an id before proceeding
         const companyId = company.id;
         console.log("company id", companyId);
-        
+
         if (companyId) {
           // Update URL to reflect the selected company using the new route structure
           navigate(`/a/${companyId}`);
-          
+
           // Reset previous company data
           setCompanyApiResponse(null);
           setCompanyApiResponseB(null);
@@ -1800,15 +1916,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setCompanyApiResponseD(null);
           setCompanyApiResponseE(null);
           setCompanyApiResponseF(null);
-          
+
           // Set company information
           setSelectedCompany(company.name || "Unknown Company");
           console.log("company name", company.name);
-          
+
           // Handle website domain extraction safely
           const website = company.website || company.domain || "";
           let domain = website;
-          
+
           if (website) {
             try {
               // Try to extract domain safely
@@ -1822,11 +1938,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               domain = website;
             }
           }
-          
+
           setSelectedCompanyDomain(domain);
           console.log("company domain", domain);
           setSelectedCompanyId(companyId);
-          
+
           // Fetch company data if website is available
           if (website) {
             await fetchCompanyData(website, companyId);
@@ -1845,7 +1961,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Set the current contact ID to track which contact we're fetching data for
         currentContactIdRef.current = contact.id;
-        console.log(`Setting current contact ID to: ${contact.id} (handleMenuItemClick)`);
+        console.log(
+          `Setting current contact ID to: ${contact.id} (handleMenuItemClick)`
+        );
 
         setTimeout(() => {
           // Only proceed if this is still the current contact
@@ -1867,14 +1985,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Set the current deal ID to track which deal we're fetching data for
         currentDealIdRef.current = deal.id;
-        console.log(`Setting current deal ID to: ${deal.id} (handleMenuItemClick)`);
+        console.log(
+          `Setting current deal ID to: ${deal.id} (handleMenuItemClick)`
+        );
 
         setTimeout(() => {
           // Only proceed if this is still the current deal
           if (currentDealIdRef.current === deal.id) {
             setSelectedDeal(deal);
             setSelectedDealId(deal.id);
-            
+
             // Fetch additional deal data if needed
             const fetchAdditionalData = async (deal: Deal) => {
               try {
@@ -1887,21 +2007,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                 // Example: Fetch related contacts, companies, etc.
                 console.log(`Fetching additional data for deal: ${deal.id}`);
-                
+
                 // Track the event
-                await trackEvent('deal_data_fetched', {
-                  page: 'Dashboard',
-                  element: 'DealDataFetched',
-                  pageAction: 'Loaded',
+                await trackEvent("deal_data_fetched", {
+                  page: "Dashboard",
+                  element: "DealDataFetched",
+                  pageAction: "Loaded",
                   dealId: deal.id,
                   dealName: deal.name,
                 });
-
               } catch (error) {
                 console.error("Error fetching deal data:", error);
               }
             };
-            
+
             fetchAdditionalData(deal);
           }
         }, 0);
@@ -1939,19 +2058,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      
+
       // Fetch updated roles
       const updatedRoles = await fetchRoles();
-      
+
       // Update the selected role with the latest data
-      const updatedRole = updatedRoles.find(role => role.id === roleData.id);
+      const updatedRole = updatedRoles.find((role) => role.id === roleData.id);
       if (updatedRole) {
         setSelectedRole(updatedRole);
       }
       toast({
         description: "Role edited successfully",
         variant: "default",
-      }); 
+      });
       setSelectedSecondaryItem("details");
     } catch (error) {
       toast({
@@ -2039,10 +2158,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const handleRoleClick = (role: RoleResponseModel) => {
     // Track role selection
-    trackEvent('role_selected', {
+    trackEvent("role_selected", {
       role_id: role.id,
       role_name: role.name,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     setSelectedRole(role);
@@ -2051,10 +2170,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const handleEditRoleClick = (role: RoleResponseModel) => {
     // Track role edit initiation
-    trackEvent('role_edit_initiated', {
+    trackEvent("role_edit_initiated", {
       role_id: role.id,
       role_name: role.name,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     setSelectedRole(role);
@@ -2076,148 +2195,95 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     initializeDB();
   }, []);
 
-  const fetchContactData = useCallback(async (contactData: Contact, refreshData: boolean = false) => {
-    try {
-      const email = contactData.email?.trim() || null;
-      const linkedin = contactData.linkedin?.trim() || null;
-      const contactId = email || linkedin || contactData.id; // Fallback to id if both are null
-
-      // Set the current contact ID to track which contact we're fetching data for
-      currentContactIdRef.current = contactId;
-      console.log(`Setting current contact ID to: ${contactId}`);
-
-      setLoading(true);
-
-      let cachedContactPersonnel = null;
-      let cachedContact = null;
-
-      // Ensure IndexedDB is initialized
+  const fetchContactData = useCallback(
+    async (contactData: Contact, refreshData: boolean = false) => {
       try {
-        await initDB();
+        const email = contactData.email?.trim() || null;
+        const linkedin = contactData.linkedin?.trim() || null;
+        const contactId = email || linkedin || contactData.id; // Fallback to id if both are null
 
-        // First check local cache and show immediately if available (unless refreshing)
-        if (!refreshData) {
-          [cachedContactPersonnel, cachedContact] = await Promise.all([
-            getContactPersonnel(contactId),
-            getContact(contactId),
-          ]);
-        }
-      } catch (error) {
-        console.error(
-          "Error initializing IndexedDB or accessing cache:",
-          error
-        );
-        throw error;
-      }
+        // Set the current contact ID to track which contact we're fetching data for
+        currentContactIdRef.current = contactId;
+        console.log(`Setting current contact ID to: ${contactId}`);
 
-      // Only update state if this is still the current contact
-      if (currentContactIdRef.current === contactId) {
-        if (cachedContactPersonnel && !refreshData) {
-          setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
-        }
-        if (cachedContact && !refreshData) {
-          setContactApiResponse(cachedContact.data.contactData);
-          setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
-          setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
-        }
-      } else {
-        console.log(`Skipping cache update - current contact changed from ${contactId} to ${currentContactIdRef.current}`);
-        return; // Exit early if the contact has changed
-      }
+        setLoading(true);
 
-      // Construct API URL for fresh data fetch
-      let finalUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
-      if (contactData.email) {
-        finalUrl += `email=${contactData.email}&`;
-      }
-      if (contactData.linkedin) {
-        finalUrl += `linkedin_url=${contactData.linkedin}&`;
-      }
-      finalUrl += `new=${refreshData ? 'true' : 'false'}&contact_id=${contactData.id}&x-client=saleslife&ln=en`;
+        let cachedContactPersonnel = null;
+        let cachedContact = null;
 
-      // Instead of clearing data completely, set loading state
-      // This prevents the UI from showing empty state while loading
-      if (currentContactIdRef.current === contactId) {
-        // Don't set contactApiResponse to undefined as it causes UI issues
-        // Just keep the previous data until new data is loaded
-        setContactApiResponseKeyPersonnel(null);
-        setPersonalityInsightsApiResponse(null);
-        setLinkedInPostsApiResponse(null);
-      } else {
-        console.log(`Skipping state clear - current contact changed from ${contactId} to ${currentContactIdRef.current}`);
-        return; // Exit early if the contact has changed
-      }
-
-      // Start background fetch for fresh data
-      const fetchFreshData = async () => {
+        // Ensure IndexedDB is initialized
         try {
-          // Store the contact ID we're fetching for to check later
-          const fetchingForContactId = contactId;
+          await initDB();
 
-          // Fetch basic person data
-          const response = await fetch(finalUrl, {
-            method: "GET",
-            headers: {
-              accept: "application/json",
-              authToken: localStorage.getItem("authToken") || "",
-              "Content-Type": "application/json",
-            },
-          });
-
-          // Check if the contact has changed before processing the response
-          if (currentContactIdRef.current !== fetchingForContactId) {
-            console.log(`Skipping response processing - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`);
-            return; // Exit early if the contact has changed
+          // First check local cache and show immediately if available (unless refreshing)
+          if (!refreshData) {
+            [cachedContactPersonnel, cachedContact] = await Promise.all([
+              getContactPersonnel(contactId),
+              getContact(contactId),
+            ]);
           }
+        } catch (error) {
+          console.error(
+            "Error initializing IndexedDB or accessing cache:",
+            error
+          );
+          throw error;
+        }
 
-          if (!response.ok) {
-            // Set contact data to null to indicate error
-            setContactApiResponse(null);
-            setLoading(false);
-
-            const errorMessage =
-              response.status === 400
-                ? "Could not load contact data: Missing required information"
-                : `Could not load contact data: Server error (${response.status})`;
-
-            setError(errorMessage);
-            setNotification({
-              message: errorMessage,
-              type: "error",
-            });
-
-            // If we have cached data, restore it after indicating error
-            if (cachedContact) {
-              setTimeout(() => {
-                // Check again before restoring cached data
-                if (currentContactIdRef.current === fetchingForContactId) {
-                  setContactApiResponse(cachedContact.data.contactData);
-                  setPersonalityInsightsApiResponse(
-                    cachedContact.data.personalityData
-                  );
-                  setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
-                }
-              }, 0);
-            }
-            return;
+        // Only update state if this is still the current contact
+        if (currentContactIdRef.current === contactId) {
+          if (cachedContactPersonnel && !refreshData) {
+            setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
           }
-
-          const contactResponse = await response.json();
-
-          // Update UI with contact data immediately - only if this is still the current contact
-          if (currentContactIdRef.current === fetchingForContactId) {
-            console.log("Setting contactApiResponse in Dashboard:", contactResponse);
-            setContactApiResponse(contactResponse);
-          } else {
-            console.log(`Skipping contact data update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`);
-            return; // Exit early if the contact has changed
+          if (cachedContact && !refreshData) {
+            setContactApiResponse(cachedContact.data.contactData);
+            setPersonalityInsightsApiResponse(
+              cachedContact.data.personalityData
+            );
+            setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
           }
+        } else {
+          console.log(
+            `Skipping cache update - current contact changed from ${contactId} to ${currentContactIdRef.current}`
+          );
+          return; // Exit early if the contact has changed
+        }
 
-          // Fetch personality insights
-          const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${contactResponse?.data?.id}/391ECA2F?new=${refreshData ? 'true' : 'false'}&x-client=saleslife&ln=en`;
-          let personalityResponse = null;
+        // Construct API URL for fresh data fetch
+        let finalUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
+        if (contactData.email) {
+          finalUrl += `email=${contactData.email}&`;
+        }
+        if (contactData.linkedin) {
+          finalUrl += `linkedin_url=${contactData.linkedin}&`;
+        }
+        finalUrl += `new=${refreshData ? "true" : "false"}&contact_id=${
+          contactData.id
+        }&x-client=saleslife&ln=en`;
+
+        // Instead of clearing data completely, set loading state
+        // This prevents the UI from showing empty state while loading
+        if (currentContactIdRef.current === contactId) {
+          // Don't set contactApiResponse to undefined as it causes UI issues
+          // Just keep the previous data until new data is loaded
+          setContactApiResponseKeyPersonnel(null);
+          setPersonalityInsightsApiResponse(null);
+          setLinkedInPostsApiResponse(null);
+        } else {
+          console.log(
+            `Skipping state clear - current contact changed from ${contactId} to ${currentContactIdRef.current}`
+          );
+          return; // Exit early if the contact has changed
+        }
+
+        // Start background fetch for fresh data
+        const fetchFreshData = async () => {
           try {
-            const response = await fetch(personalityInsightsUrl, {
+            // Store the contact ID we're fetching for to check later
+            const fetchingForContactId = contactId;
+
+            // Fetch basic person data
+            const response = await fetch(finalUrl, {
               method: "GET",
               headers: {
                 accept: "application/json",
@@ -2225,190 +2291,293 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 "Content-Type": "application/json",
               },
             });
-            
-            if (!response.ok) {
-              console.warn(`Personality insights API failed with status: ${response.status}. Will continue with contact data.`);
-              // Don't throw error, just log warning and continue with contactResponse data
-            } else {
-              personalityResponse = await response.json();
-              console.log("Personality Insights API Response:", personalityResponse);
+
+            // Check if the contact has changed before processing the response
+            if (currentContactIdRef.current !== fetchingForContactId) {
+              console.log(
+                `Skipping response processing - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
+              );
+              return; // Exit early if the contact has changed
             }
-          } catch (error) {
-            console.warn("Error fetching personality insights:", error);
-            // Continue with contactResponse data even if personality insights fails
-          }
-          
-          // Update personality insights in state if available
-          if (personalityResponse) {
-            setPersonalityInsightsApiResponse(personalityResponse);
-          } else {
-            console.log("Using contact data from /74683A13 API since personality insights API failed");
-            // We'll continue with the contact data from the first API call
-          }
 
-          // Check again if the contact has changed
-          if (currentContactIdRef.current !== fetchingForContactId) {
-            console.log(`Skipping personality insights update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`);
-            return; // Exit early if the contact has changed
-          }
-
-          const fetchPostsAndComments = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${contactResponse?.data?.linkedin_url}`;
-          let linkedInPostsResponse = null;
-          try {
-            const response = await fetch(fetchPostsAndComments, {
-              method: "GET",
-              headers: {
-                accept: "application/json",
-                authToken: localStorage.getItem("authToken") || "",
-                "Content-Type": "application/json",
-              },
-            });
-            
             if (!response.ok) {
-              console.warn(`LinkedIn posts API failed with status: ${response.status}. Will continue with available data.`);
-              // Don't throw error, just log warning and continue with available data
-            } else {
-              linkedInPostsResponse = await response.json() as LinkedInPostsResponse;
-              console.log("LinkedIn Posts API Response:", linkedInPostsResponse);
-            }
-          } catch (error) {
-            console.warn("Error fetching LinkedIn posts:", error);
-            // Continue with available data even if LinkedIn posts API fails
-          }
-          
-          // Update LinkedIn posts in state if available
-          if (linkedInPostsResponse && linkedInPostsResponse.data) {
-            // Ensure data is an array
-            const postsData = Array.isArray(linkedInPostsResponse.data) 
-              ? linkedInPostsResponse.data 
-              : [];
-            console.log("Setting LinkedIn posts data:", postsData);
-            setLinkedInPostsApiResponse(postsData);
-          } else {
-            console.log("LinkedIn posts API failed or returned invalid data, setting empty array");
-            // Set an empty array to avoid errors in the LinkedInPostsCard component
-            setLinkedInPostsApiResponse([]);
-          }
+              // Set contact data to null to indicate error
+              setContactApiResponse(null);
+              setLoading(false);
 
-          // Check again if the contact has changed
-          if (currentContactIdRef.current !== fetchingForContactId) {
-            console.log(`Skipping LinkedIn posts update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`);
-            return; // Exit early if the contact has changed
-          }
+              const errorMessage =
+                response.status === 400
+                  ? "Could not load contact data: Missing required information"
+                  : `Could not load contact data: Server error (${response.status})`;
 
-          // Fetch key personnel if email is available
-          const keyPersonnelResponse = null;
-          if (contactData.email) {
-            const domain = contactData.email?.split("@")?.[1];
-            if (!domain) {
-              if (currentContactIdRef.current === fetchingForContactId) {
-                setContactApiResponseKeyPersonnel(null);
+              setError(errorMessage);
+              setNotification({
+                message: errorMessage,
+                type: "error",
+              });
+
+              // If we have cached data, restore it after indicating error
+              if (cachedContact) {
+                setTimeout(() => {
+                  // Check again before restoring cached data
+                  if (currentContactIdRef.current === fetchingForContactId) {
+                    setContactApiResponse(cachedContact.data.contactData);
+                    setPersonalityInsightsApiResponse(
+                      cachedContact.data.personalityData
+                    );
+                    setLinkedInPostsApiResponse(
+                      cachedContact.data.linkedInPosts
+                    );
+                  }
+                }, 0);
               }
               return;
             }
-          }
 
-          //   try {
-          //     const keyPersonnelResult = await fetch(
-          //       `${GoLang_API_BASE_URL}/EB41E1BB?x-client=saleslife`,
-          //       {
-          //         method: "POST",
-          //         headers: {
-          //           accept: "application/json",
-          //           authToken: localStorage.getItem("authToken") || "",
-          //           "Content-Type": "application/json",
-          //         },
-          //         body: JSON.stringify({
-          //           domains: [domain],
-          //         }),
-          //       }
-          //     );
+            const contactResponse = await response.json();
 
-          //     if (!keyPersonnelResult.ok) {
-          //       setContactApiResponseKeyPersonnel(null);
-          //       return;
-          //     }
-
-          //     keyPersonnelResponse = await keyPersonnelResult.json();
-          //   } catch (error) {
-          //     console.error("Error fetching key personnel:", error);
-          //     setContactApiResponseKeyPersonnel(null);
-          //   }
-          // }
-
-          // Update IndexedDB and state atomically
-          await Promise.all([
-            saveContact(contactId, {
-              contactData: contactResponse.data,
-              personalityData: personalityResponse,
-              keyPersonnel: keyPersonnelResponse?.data,
-              linkedInPosts: linkedInPostsResponse?.data?.posts,
-            }),
-            keyPersonnelResponse
-              ? saveContactPersonnel(contactId, keyPersonnelResponse)
-              : Promise.resolve(),
-          ]);
-
-          // Final check before updating UI state with fresh data
-          if (currentContactIdRef.current === fetchingForContactId) {
-            console.log("Setting personality insights data:", personalityResponse);
-            setPersonalityInsightsApiResponse(personalityResponse);
-            if (keyPersonnelResponse) {
-              setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
+            // Update UI with contact data immediately - only if this is still the current contact
+            if (currentContactIdRef.current === fetchingForContactId) {
+              console.log(
+                "Setting contactApiResponse in Dashboard:",
+                contactResponse
+              );
+              setContactApiResponse(contactResponse);
+            } else {
+              console.log(
+                `Skipping contact data update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
+              );
+              return; // Exit early if the contact has changed
             }
-            setLinkedInPostsApiResponse(linkedInPostsResponse?.data?.posts || []);
-          } else {
-            console.log(`Skipping final state updates - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`);
-          }
-        } catch (error) {
-          // Only update state if this is still the current contact
-          if (currentContactIdRef.current === contactId) {
-            // Always set state to null on API failure
-            setContactApiResponse(null);
-            setContactApiResponseKeyPersonnel(null);
 
-            const errorMessage =
-              error instanceof Error ? error.message : "An error occurred";
-            setError(errorMessage);
-            setNotification({
-              message: errorMessage,
-              type: "error",
-            });
+            // Fetch personality insights
+            const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${
+              contactResponse?.data?.id
+            }/391ECA2F?new=${
+              refreshData ? "true" : "false"
+            }&x-client=saleslife&ln=en`;
+            let personalityResponse = null;
+            try {
+              const response = await fetch(personalityInsightsUrl, {
+                method: "GET",
+                headers: {
+                  accept: "application/json",
+                  authToken: localStorage.getItem("authToken") || "",
+                  "Content-Type": "application/json",
+                },
+              });
 
-            // If we have cached data, restore it
-            if (cachedContact) {
-              setContactApiResponse(cachedContact.data);
+              if (!response.ok) {
+                console.warn(
+                  `Personality insights API failed with status: ${response.status}. Will continue with contact data.`
+                );
+                // Don't throw error, just log warning and continue with contactResponse data
+              } else {
+                personalityResponse = await response.json();
+                console.log(
+                  "Personality Insights API Response:",
+                  personalityResponse
+                );
+              }
+            } catch (error) {
+              console.warn("Error fetching personality insights:", error);
+              // Continue with contactResponse data even if personality insights fails
             }
-            if (cachedContactPersonnel) {
-              setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
+
+            // Update personality insights in state if available
+            if (personalityResponse) {
+              setPersonalityInsightsApiResponse(personalityResponse);
+            } else {
+              console.log(
+                "Using contact data from /74683A13 API since personality insights API failed"
+              );
+              // We'll continue with the contact data from the first API call
+            }
+
+            // Check again if the contact has changed
+            if (currentContactIdRef.current !== fetchingForContactId) {
+              console.log(
+                `Skipping personality insights update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
+              );
+              return; // Exit early if the contact has changed
+            }
+
+            const fetchPostsAndComments = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${contactResponse?.data?.linkedin_url}`;
+            let linkedInPostsResponse = null;
+            try {
+              const response = await fetch(fetchPostsAndComments, {
+                method: "GET",
+                headers: {
+                  accept: "application/json",
+                  authToken: localStorage.getItem("authToken") || "",
+                  "Content-Type": "application/json",
+                },
+              });
+
+              if (!response.ok) {
+                console.warn(
+                  `LinkedIn posts API failed with status: ${response.status}. Will continue with available data.`
+                );
+                // Don't throw error, just log warning and continue with available data
+              } else {
+                linkedInPostsResponse =
+                  (await response.json()) as LinkedInPostsResponse;
+                console.log(
+                  "LinkedIn Posts API Response:",
+                  linkedInPostsResponse
+                );
+              }
+            } catch (error) {
+              console.warn("Error fetching LinkedIn posts:", error);
+              // Continue with available data even if LinkedIn posts API fails
+            }
+
+            // Update LinkedIn posts in state if available
+            if (linkedInPostsResponse && linkedInPostsResponse.data) {
+              // Ensure data is an array
+              const postsData = Array.isArray(linkedInPostsResponse.data)
+                ? linkedInPostsResponse.data
+                : [];
+              console.log("Setting LinkedIn posts data:", postsData);
+              setLinkedInPostsApiResponse(postsData);
+            } else {
+              console.log(
+                "LinkedIn posts API failed or returned invalid data, setting empty array"
+              );
+              // Set an empty array to avoid errors in the LinkedInPostsCard component
+              setLinkedInPostsApiResponse([]);
+            }
+
+            // Check again if the contact has changed
+            if (currentContactIdRef.current !== fetchingForContactId) {
+              console.log(
+                `Skipping LinkedIn posts update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
+              );
+              return; // Exit early if the contact has changed
+            }
+
+            // Fetch key personnel if email is available
+            const keyPersonnelResponse = null;
+            if (contactData.email) {
+              const domain = contactData.email?.split("@")?.[1];
+              if (!domain) {
+                if (currentContactIdRef.current === fetchingForContactId) {
+                  setContactApiResponseKeyPersonnel(null);
+                }
+                return;
+              }
+            }
+
+            //   try {
+            //     const keyPersonnelResult = await fetch(
+            //       `${GoLang_API_BASE_URL}/EB41E1BB?x-client=saleslife`,
+            //       {
+            //         method: "POST",
+            //         headers: {
+            //           accept: "application/json",
+            //           authToken: localStorage.getItem("authToken") || "",
+            //           "Content-Type": "application/json",
+            //         },
+            //         body: JSON.stringify({
+            //           domains: [domain],
+            //         }),
+            //       }
+            //     );
+
+            //     if (!keyPersonnelResult.ok) {
+            //       setContactApiResponseKeyPersonnel(null);
+            //       return;
+            //     }
+
+            //     keyPersonnelResponse = await keyPersonnelResult.json();
+            //   } catch (error) {
+            //     console.error("Error fetching key personnel:", error);
+            //     setContactApiResponseKeyPersonnel(null);
+            //   }
+            // }
+
+            // Update IndexedDB and state atomically
+            await Promise.all([
+              saveContact(contactId, {
+                contactData: contactResponse.data,
+                personalityData: personalityResponse,
+                keyPersonnel: keyPersonnelResponse?.data,
+                linkedInPosts: linkedInPostsResponse?.data?.posts,
+              }),
+              keyPersonnelResponse
+                ? saveContactPersonnel(contactId, keyPersonnelResponse)
+                : Promise.resolve(),
+            ]);
+
+            // Final check before updating UI state with fresh data
+            if (currentContactIdRef.current === fetchingForContactId) {
+              console.log(
+                "Setting personality insights data:",
+                personalityResponse
+              );
+              setPersonalityInsightsApiResponse(personalityResponse);
+              if (keyPersonnelResponse) {
+                setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
+              }
+              setLinkedInPostsApiResponse(
+                linkedInPostsResponse?.data?.posts || []
+              );
+            } else {
+              console.log(
+                `Skipping final state updates - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
+              );
+            }
+          } catch (error) {
+            // Only update state if this is still the current contact
+            if (currentContactIdRef.current === contactId) {
+              // Always set state to null on API failure
+              setContactApiResponse(null);
+              setContactApiResponseKeyPersonnel(null);
+
+              const errorMessage =
+                error instanceof Error ? error.message : "An error occurred";
+              setError(errorMessage);
+              setNotification({
+                message: errorMessage,
+                type: "error",
+              });
+
+              // If we have cached data, restore it
+              if (cachedContact) {
+                setContactApiResponse(cachedContact.data);
+              }
+              if (cachedContactPersonnel) {
+                setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
+              }
+            }
+          } finally {
+            // Only update loading state if this is still the current contact
+            if (currentContactIdRef.current === contactId) {
+              setLoading(false);
             }
           }
-        } finally {
-          // Only update loading state if this is still the current contact
-          if (currentContactIdRef.current === contactId) {
-            setLoading(false);
-          }
+        };
+
+        // Start background fetch
+        fetchFreshData();
+      } catch (error) {
+        console.error("Error in fetchContactData:", error);
+        // Only update state if this is still the current contact
+        if (currentContactIdRef.current === contactId) {
+          const errorMessage =
+            error instanceof Error ? error.message : "An error occurred";
+          setError(errorMessage);
+          setNotification({
+            message: `Failed to fetch contact data: ${errorMessage}`,
+            type: "error",
+          });
+          setTimeout(() => setNotification(null), 3000);
+          setLoading(false);
         }
-      };
-
-      // Start background fetch
-      fetchFreshData();
-    } catch (error) {
-      console.error("Error in fetchContactData:", error);
-      // Only update state if this is still the current contact
-      if (currentContactIdRef.current === contactId) {
-        const errorMessage =
-          error instanceof Error ? error.message : "An error occurred";
-        setError(errorMessage);
-        setNotification({
-          message: `Failed to fetch contact data: ${errorMessage}`,
-          type: "error",
-        });
-        setTimeout(() => setNotification(null), 3000);
-        setLoading(false);
       }
-    }
-  }, []);
+    },
+    []
+  );
 
   const fetchCompanyData = async (website: string, company_id: string) => {
     setLoading(true);
@@ -2654,24 +2823,24 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         return data;
       });
 
-       const fetchStockData = async (symbol: string, interval: string) => {
-         const response = await fetch(
-           `https://saleslife-stock-data.azurewebsites.net/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
-           {
-             method: "GET",
-             headers: {
-               accept: "application/json",
-               authToken: localStorage.getItem("authToken") || "",
-               "Content-Type": "application/json",
-             },
-           }
-         );
-         if (!response.ok)
-           console.error(
-             `Stock graph data HTTP error! status: ${response.status}`
-           );
-         return await response.json();
-       };
+      const fetchStockData = async (symbol: string, interval: string) => {
+        const response = await fetch(
+          `https://saleslife-stock-data.azurewebsites.net/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+          {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken: localStorage.getItem("authToken") || "",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+        if (!response.ok)
+          console.error(
+            `Stock graph data HTTP error! status: ${response.status}`
+          );
+        return await response.json();
+      };
 
       // Wait for company data API calls to complete
       const [
@@ -2699,7 +2868,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Now that we have the fresh company data, get the ticker symbol
       const tickerSymbol = companyData.data.stock_symbol;
       console.log("tickerSymbol", tickerSymbol);
-      
+
       // Fetch earnings call data if we have a ticker symbol
       if (tickerSymbol) {
         fetch(
@@ -2711,23 +2880,27 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               authToken: "bef101cd-4eeb-4418-ae6f-660a51f6407d",
             },
           }
-        ).then(async (response) => {
-          if (!response.ok) {
-            console.error(`Earnings call data HTTP error! status: ${response.status}`);
-            return null;
-          }
-          const data = await response.json();
-          console.log("Earnings call data:", data);
-          console.log("Earnings call data success:", data.success);
-          console.log("Earnings call data content:", data.data);
-          if (data.success && data.data) {
-            setEarningsCallData(data.data);
-            console.log("Earnings call data set in state:", data.data);
-          }
-          return data;
-        }).catch(error => {
-          console.error("Error fetching earnings call data:", error);
-        });
+        )
+          .then(async (response) => {
+            if (!response.ok) {
+              console.error(
+                `Earnings call data HTTP error! status: ${response.status}`
+              );
+              return null;
+            }
+            const data = await response.json();
+            console.log("Earnings call data:", data);
+            console.log("Earnings call data success:", data.success);
+            console.log("Earnings call data content:", data.data);
+            if (data.success && data.data) {
+              setEarningsCallData(data.data);
+              console.log("Earnings call data set in state:", data.data);
+            }
+            return data;
+          })
+          .catch((error) => {
+            console.error("Error fetching earnings call data:", error);
+          });
       }
 
       let stockGraphData = null;
@@ -2753,7 +2926,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           );
 
           if (!newsResponse.ok) {
-            throw new Error(`Ticker news data HTTP error! status: ${newsResponse.status}`);
+            throw new Error(
+              `Ticker news data HTTP error! status: ${newsResponse.status}`
+            );
           }
 
           tickerNewsData = await newsResponse.json();
@@ -2762,7 +2937,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Don't throw here, allow the app to continue even if news fetch fails
         }
       } else {
-        console.log("No ticker symbol found, skipping stock and news data fetch.");
+        console.log(
+          "No ticker symbol found, skipping stock and news data fetch."
+        );
       }
 
       // Update state with stock data
@@ -2827,7 +3004,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       );
       if (!response.ok)
-        console.error(`Features and Permissions HTTP error! status: ${response.status}`);
+        console.error(
+          `Features and Permissions HTTP error! status: ${response.status}`
+        );
       const data = await response.json();
       setFeaturePermissions(data || []);
       return data;
@@ -2924,14 +3103,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   //   }
   // };
 
-  const fetchCompanies = async (pageNum: number = 1, isInitialLoad: boolean = false) => {
+  const fetchCompanies = async (
+    pageNum: number = 1,
+    isInitialLoad: boolean = false
+  ) => {
     try {
       setCompaniesIsLoading(true);
 
       const token = localStorage.getItem("authToken");
-      const url = companiesIsSearching && companiesSearchValue.trim()
-        ? `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(companiesSearchValue)}&page=${pageNum}&pageSize=${companiesPageSize}`
-        : `${API_BASE_URL}/9067620A?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
+      const url =
+        companiesIsSearching && companiesSearchValue.trim()
+          ? `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(
+              companiesSearchValue
+            )}&page=${pageNum}&pageSize=${companiesPageSize}`
+          : `${API_BASE_URL}/9067620A?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
       // Fetching companies
 
@@ -2961,17 +3146,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (companiesIsSearching) {
         // Search API response format
         companiesArray = Array.isArray(data) ? data : data.companies || [];
-        hasMoreResults = Array.isArray(data) ? companiesArray.length === companiesPageSize : (data.hasMore || false);
+        hasMoreResults = Array.isArray(data)
+          ? companiesArray.length === companiesPageSize
+          : data.hasMore || false;
       } else {
         // Regular companies API response format - direct array in this API
         companiesArray = Array.isArray(data) ? data : data.companies || [];
-        hasMoreResults = Array.isArray(data) ? companiesArray.length === companiesPageSize : (data.hasMore || false);
+        hasMoreResults = Array.isArray(data)
+          ? companiesArray.length === companiesPageSize
+          : data.hasMore || false;
       }
 
       // Update state with received companies
 
       // Update companies state
-      setCompanies(prev => isInitialLoad || pageNum === 1 ? companiesArray : [...prev, ...companiesArray]);
+      setCompanies((prev) =>
+        isInitialLoad || pageNum === 1
+          ? companiesArray
+          : [...prev, ...companiesArray]
+      );
       setCompaniesHasMore(hasMoreResults);
       setCompaniesPage(pageNum);
     } catch (error) {
@@ -2983,459 +3176,589 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const fetchContacts = useCallback(async (pageNum: number = 1, isInitialLoad: boolean = false) => {
-    try {
-      console.log(`[fetchContacts] Starting fetch - page: ${pageNum}, isInitialLoad: ${isInitialLoad}`);
-      console.log(`[fetchContacts] Current search state - isSearching: ${contactsIsSearching}, searchValue: "${contactsSearchValue}"`);
-      
-      setContactsIsLoading(true);
+  const fetchContacts = useCallback(
+    async (pageNum: number = 1, isInitialLoad: boolean = false) => {
+      try {
+        console.log(
+          `[fetchContacts] Starting fetch - page: ${pageNum}, isInitialLoad: ${isInitialLoad}`
+        );
+        console.log(
+          `[fetchContacts] Current search state - isSearching: ${contactsIsSearching}, searchValue: "${contactsSearchValue}"`
+        );
 
-      const token = localStorage.getItem("authToken");
+        setContactsIsLoading(true);
 
-      // Check if search is active - only use contactsIsSearching state to determine API
-      const isSearchActive = contactsIsSearching;
-      const url = isSearchActive
-        ? `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactsSearchValue)}&page=${pageNum}&pageSize=${contactsPageSize}`
-        : `${API_BASE_URL}/D19EDEBA?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
-        
-      console.log(`[fetchContacts] Making API call to: ${url}`);
+        const token = localStorage.getItem("authToken");
 
-      console.log(`Dashboard - Fetching contacts: ${url}`);
-      console.log(`Dashboard - Search active: ${isSearchActive}, Search value: ${contactsSearchValue}`);
+        // Check if search is active - only use contactsIsSearching state to determine API
+        const isSearchActive = contactsIsSearching;
+        const url = isSearchActive
+          ? `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+              contactsSearchValue
+            )}&page=${pageNum}&pageSize=${contactsPageSize}`
+          : `${API_BASE_URL}/D19EDEBA?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
 
-      // Fetching contacts
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          authToken: token || "",
-          "Content-Type": "application/json",
-        },
-      });
+        console.log(`[fetchContacts] Making API call to: ${url}`);
 
-      if (!response.ok) {
-        console.error(`Dashboard - Error fetching contacts: ${response.status}`);
-        // Handle contacts HTTP error
-        setContacts([]);
-        setContactsHasMore(false);
-        return;
-      }
+        console.log(`Dashboard - Fetching contacts: ${url}`);
+        console.log(
+          `Dashboard - Search active: ${isSearchActive}, Search value: ${contactsSearchValue}`
+        );
 
-      const data = await response.json();
-      console.log(`Dashboard - Contacts data received:`, data);
+        // Fetching contacts
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            authToken: token || "",
+            "Content-Type": "application/json",
+          },
+        });
 
-      // Process API response
-
-      // Handle different response formats
-      let contactsArray: Contact[] = [];
-      let hasMoreResults = false;
-
-      if (isSearchActive) {
-        // Search API response format - ensure we handle all possible response formats
-        if (Array.isArray(data)) {
-          contactsArray = data;
-          hasMoreResults = data.length === contactsPageSize;
-        } else if (data.contacts && Array.isArray(data.contacts)) {
-          contactsArray = data.contacts;
-          hasMoreResults = data.hasMore || contactsArray.length === contactsPageSize;
-        } else {
-          console.error('Dashboard - Unexpected search response format:', data);
-        }
-      } else {
-        // Regular contacts API response format - direct array in this API
-        contactsArray = Array.isArray(data) ? data : [];
-        hasMoreResults = contactsArray.length === contactsPageSize;
-      }
-
-      console.log(`Dashboard - Processed ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
-
-      // Update state with received contacts, ensuring no duplicates by contact ID
-      setContacts(prev => {
-        if (isInitialLoad || pageNum === 1) {
-          return contactsArray;
-        }
-        
-        // Create a map of existing contacts by ID for faster lookup
-        const existingContactsMap = new Map(prev.map(contact => [contact.id, contact]));
-        
-        // Filter out any contacts that already exist in the current list
-        const newContacts = contactsArray.filter(contact => !existingContactsMap.has(contact.id));
-        
-        // Only update if we have new contacts to add
-        return newContacts.length > 0 ? [...prev, ...newContacts] : prev;
-      });
-      
-      setContactsHasMore(hasMoreResults);
-      setContactsPage(pageNum);
-    } catch (error) {
-      console.error('Dashboard - Error in fetchContacts:', error);
-      // Handle error fetching contacts
-      setContacts([]); // Fallback to empty array
-      setContactsHasMore(false);
-    } finally {
-      setContactsIsLoading(false);
-    }
-  }, [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter]);
-
-  const fetchContactById = useCallback(async (contactId: string, attendeeEmail?: string, attendeeName?: string) => {
-    try {
-      // Set the current contact ID to track which contact we're fetching data for
-      currentContactIdRef.current = contactId;
-      console.log(`Setting current contact ID to: ${contactId} (fetchContactById)`);
-
-      setLoading(true);
-      const token = localStorage.getItem("authToken");
-
-      console.log(`Dashboard - Fetching contact by ID: ${contactId}`);
-
-      // Try to fetch the contact from the API
-      const response = await fetch(`${API_BASE_URL}/B49DF23F/${contactId}`, {
-        method: "GET",
-        headers: {
-          authToken: token || "",
-          "Content-Type": "application/json",
-        },
-      });
-
-      // Check if the contact ID has changed during the fetch
-      if (currentContactIdRef.current !== contactId) {
-        console.log(`Skipping response processing - current contact changed from ${contactId} to ${currentContactIdRef.current}`);
-        return; // Exit early if the contact has changed
-      }
-
-      if (!response.ok) {
-        console.log(`Dashboard - Contact not found in API, creating temporary contact`);
-
-        // If we have attendee information, create a temporary contact
-        if (attendeeName && attendeeEmail) {
-          const tempContact: Contact = {
-            id: contactId,
-            firstName: attendeeName.split(' ')[0] || '',
-            lastName: attendeeName.split(' ').slice(1).join(' ') || '',
-            displayName: attendeeName,
-            email: attendeeEmail,
-            designation: '',
-            linkedin: '',
-            isActive: true,
-            userId: localStorage.getItem('userId') || '',
-            orgId: localStorage.getItem('orgId') || '',
-            createdDate: new Date().toISOString(),
-            modifiedDate: new Date().toISOString()
-          };
-
-          // Check again if the contact ID has changed
-          if (currentContactIdRef.current !== contactId) {
-            console.log(`Skipping temp contact processing - current contact changed from ${contactId} to ${currentContactIdRef.current}`);
-            return;
-          }
-
-          // Set the selected contact and fetch its data
-          setSelectedContact(attendeeName);
-          // Find the contact ID for the attendee
-          const attendeeContact = contacts.find(c => c.firstName + " " + c.lastName === attendeeName);
-          if (attendeeContact) {
-            setSelectedContactId(attendeeContact.id);
-          }
-          fetchContactData(tempContact);
-
-          // Show notification that this is a temporary contact
-          setNotification({
-            message: "This contact is not in your contacts list. Add it to save for future reference.",
-            type: "info",
-          });
-          setTimeout(() => setNotification(null), 5000);
+        if (!response.ok) {
+          console.error(
+            `Dashboard - Error fetching contacts: ${response.status}`
+          );
+          // Handle contacts HTTP error
+          setContacts([]);
+          setContactsHasMore(false);
           return;
         }
 
-        // If we don't have attendee information, show error
+        const data = await response.json();
+        console.log(`Dashboard - Contacts data received:`, data);
+
+        // Process API response
+
+        // Handle different response formats
+        let contactsArray: Contact[] = [];
+        let hasMoreResults = false;
+
+        if (isSearchActive) {
+          // Search API response format - ensure we handle all possible response formats
+          if (Array.isArray(data)) {
+            contactsArray = data;
+            hasMoreResults = data.length === contactsPageSize;
+          } else if (data.contacts && Array.isArray(data.contacts)) {
+            contactsArray = data.contacts;
+            hasMoreResults =
+              data.hasMore || contactsArray.length === contactsPageSize;
+          } else {
+            console.error(
+              "Dashboard - Unexpected search response format:",
+              data
+            );
+          }
+        } else {
+          // Regular contacts API response format - direct array in this API
+          contactsArray = Array.isArray(data) ? data : [];
+          hasMoreResults = contactsArray.length === contactsPageSize;
+        }
+
+        console.log(
+          `Dashboard - Processed ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`
+        );
+
+        // Update state with received contacts, ensuring no duplicates by contact ID
+        setContacts((prev) => {
+          if (isInitialLoad || pageNum === 1) {
+            return contactsArray;
+          }
+
+          // Create a map of existing contacts by ID for faster lookup
+          const existingContactsMap = new Map(
+            prev.map((contact) => [contact.id, contact])
+          );
+
+          // Filter out any contacts that already exist in the current list
+          const newContacts = contactsArray.filter(
+            (contact) => !existingContactsMap.has(contact.id)
+          );
+
+          // Only update if we have new contacts to add
+          return newContacts.length > 0 ? [...prev, ...newContacts] : prev;
+        });
+
+        setContactsHasMore(hasMoreResults);
+        setContactsPage(pageNum);
+      } catch (error) {
+        console.error("Dashboard - Error in fetchContacts:", error);
+        // Handle error fetching contacts
+        setContacts([]); // Fallback to empty array
+        setContactsHasMore(false);
+      } finally {
+        setContactsIsLoading(false);
+      }
+    },
+    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter]
+  );
+
+  const fetchContactById = useCallback(
+    async (
+      contactId: string,
+      attendeeEmail?: string,
+      attendeeName?: string
+    ) => {
+      try {
+        // Set the current contact ID to track which contact we're fetching data for
+        currentContactIdRef.current = contactId;
+        console.log(
+          `Setting current contact ID to: ${contactId} (fetchContactById)`
+        );
+
+        setLoading(true);
+        const token = localStorage.getItem("authToken");
+
+        console.log(`Dashboard - Fetching contact by ID: ${contactId}`);
+
+        // Try to fetch the contact from the API
+        const response = await fetch(`${API_BASE_URL}/B49DF23F/${contactId}`, {
+          method: "GET",
+          headers: {
+            authToken: token || "",
+            "Content-Type": "application/json",
+          },
+        });
+
+        // Check if the contact ID has changed during the fetch
+        if (currentContactIdRef.current !== contactId) {
+          console.log(
+            `Skipping response processing - current contact changed from ${contactId} to ${currentContactIdRef.current}`
+          );
+          return; // Exit early if the contact has changed
+        }
+
+        if (!response.ok) {
+          console.log(
+            `Dashboard - Contact not found in API, creating temporary contact`
+          );
+
+          // If we have attendee information, create a temporary contact
+          if (attendeeName && attendeeEmail) {
+            const tempContact: Contact = {
+              id: contactId,
+              firstName: attendeeName.split(" ")[0] || "",
+              lastName: attendeeName.split(" ").slice(1).join(" ") || "",
+              displayName: attendeeName,
+              email: attendeeEmail,
+              designation: "",
+              linkedin: "",
+              isActive: true,
+              userId: localStorage.getItem("userId") || "",
+              orgId: localStorage.getItem("orgId") || "",
+              createdDate: new Date().toISOString(),
+              modifiedDate: new Date().toISOString(),
+            };
+
+            // Check again if the contact ID has changed
+            if (currentContactIdRef.current !== contactId) {
+              console.log(
+                `Skipping temp contact processing - current contact changed from ${contactId} to ${currentContactIdRef.current}`
+              );
+              return;
+            }
+
+            // Set the selected contact and fetch its data
+            setSelectedContact(attendeeName);
+            // Find the contact ID for the attendee
+            const attendeeContact = contacts.find(
+              (c) => c.firstName + " " + c.lastName === attendeeName
+            );
+            if (attendeeContact) {
+              setSelectedContactId(attendeeContact.id);
+            }
+            fetchContactData(tempContact);
+
+            // Show notification that this is a temporary contact
+            setNotification({
+              message:
+                "This contact is not in your contacts list. Add it to save for future reference.",
+              type: "info",
+            });
+            setTimeout(() => setNotification(null), 5000);
+            return;
+          }
+
+          // If we don't have attendee information, show error
+          if (currentContactIdRef.current === contactId) {
+            setNotification({
+              message: "Failed to fetch contact details",
+              type: "error",
+            });
+            setTimeout(() => setNotification(null), 3000);
+          }
+          return;
+        }
+
+        const contact: Contact = await response.json();
+        console.log(
+          `Dashboard - Contact found in API: ${contact.firstName} ${contact.lastName}`
+        );
+
+        // Check again if the contact ID has changed
+        if (currentContactIdRef.current !== contactId) {
+          console.log(
+            `Skipping contact data processing - current contact changed from ${contactId} to ${currentContactIdRef.current}`
+          );
+          return;
+        }
+
+        // Get the current search parameter from URL
+        const queryParams = new URLSearchParams(window.location.search);
+        const searchParam = queryParams.get("search");
+
+        // Update URL to reflect the selected contact, preserving search parameter if it exists
+        if (searchParam) {
+          navigate(
+            `/c/${contact.id}?search=${encodeURIComponent(searchParam)}`
+          );
+          // Set the search value but don't trigger a search here
+          // The search will be triggered by handleRouteParams if needed
+          setContactsSearchValue(searchParam);
+        } else {
+          navigate(`/c/${contact.id}`);
+        }
+
+        // Update the contacts list to include this contact if it's not already there
+        setContacts((prevContacts) => {
+          if (!prevContacts.some((c) => c.id === contact.id)) {
+            return [...prevContacts, contact];
+          }
+          return prevContacts;
+        });
+
+        // Important: We don't trigger a search here as it would cause duplicate API calls
+        // The search is handled by handleRouteParams after this function completes
+
+        // Set the selected contact and fetch its data
+        setSelectedContact(contact.firstName + " " + contact.lastName);
+        setSelectedContactId(contact.id);
+        fetchContactData(contact);
+      } catch (error) {
+        // Handle error fetching contact by ID - only if this is still the current contact
         if (currentContactIdRef.current === contactId) {
           setNotification({
-            message: "Failed to fetch contact details",
+            message: `Failed to fetch contact: ${
+              error instanceof Error ? error.message : "Unknown error"
+            }`,
             type: "error",
           });
           setTimeout(() => setNotification(null), 3000);
         }
-        return;
-      }
-
-      const contact: Contact = await response.json();
-      console.log(`Dashboard - Contact found in API: ${contact.firstName} ${contact.lastName}`);
-
-      // Check again if the contact ID has changed
-      if (currentContactIdRef.current !== contactId) {
-        console.log(`Skipping contact data processing - current contact changed from ${contactId} to ${currentContactIdRef.current}`);
-        return;
-      }
-
-      // Get the current search parameter from URL
-      const queryParams = new URLSearchParams(window.location.search);
-      const searchParam = queryParams.get('search');
-      
-      // Update URL to reflect the selected contact, preserving search parameter if it exists
-      if (searchParam) {
-        navigate(`/c/${contact.id}?search=${encodeURIComponent(searchParam)}`);
-        // Set the search value but don't trigger a search here
-        // The search will be triggered by handleRouteParams if needed
-        setContactsSearchValue(searchParam);
-      } else {
-        navigate(`/c/${contact.id}`);
-      }
-
-      // Update the contacts list to include this contact if it's not already there
-      setContacts(prevContacts => {
-        if (!prevContacts.some(c => c.id === contact.id)) {
-          return [...prevContacts, contact];
+      } finally {
+        // Only update loading state if this is still the current contact
+        if (currentContactIdRef.current === contactId) {
+          setLoading(false);
         }
-        return prevContacts;
-      });
-      
-      // Important: We don't trigger a search here as it would cause duplicate API calls
-      // The search is handled by handleRouteParams after this function completes
-
-      // Set the selected contact and fetch its data
-      setSelectedContact(contact.firstName + " " + contact.lastName);
-      setSelectedContactId(contact.id);
-      fetchContactData(contact);
-    } catch (error) {
-      // Handle error fetching contact by ID - only if this is still the current contact
-      if (currentContactIdRef.current === contactId) {
-        setNotification({
-          message: `Failed to fetch contact: ${error instanceof Error ? error.message : "Unknown error"}`,
-          type: "error",
-        });
-        setTimeout(() => setNotification(null), 3000);
       }
-    } finally {
-      // Only update loading state if this is still the current contact
-      if (currentContactIdRef.current === contactId) {
-        setLoading(false);
-      }
-    }
-  }, [navigate, fetchContactData]);
+    },
+    [navigate, fetchContactData]
+  );
 
   // Handle contact selection from meeting attendees
-  const handleSelectContact = useCallback((event: CustomEvent) => {
-    console.log('Dashboard - Contact selection event received:', event.detail);
+  const handleSelectContact = useCallback(
+    (event: CustomEvent) => {
+      console.log(
+        "Dashboard - Contact selection event received:",
+        event.detail
+      );
 
-    // Set the menu to contacts
-    setSelectedMenu("contacts");
-    
-    // Ensure the contact details panel remains collapsed by default
-    // The user can open it manually from the ContactHeader
-    setShowContactDetailsPanel(false);
+      // Set the menu to contacts
+      setSelectedMenu("contacts");
 
-    // Set the selected contact
-    if (event.detail && event.detail.id) {
-      console.log(`Dashboard - Setting selected contact: ${event.detail.name} (${event.detail.id})`);
+      // Ensure the contact details panel remains collapsed by default
+      // The user can open it manually from the ContactHeader
+      setShowContactDetailsPanel(false);
 
-      // Set the current contact ID to track which contact we're fetching data for
-      currentContactIdRef.current = event.detail.id;
-      console.log(`Setting current contact ID to: ${event.detail.id} (handleSelectContact)`);
+      // Set the selected contact
+      if (event.detail && event.detail.id) {
+        console.log(
+          `Dashboard - Setting selected contact: ${event.detail.name} (${event.detail.id})`
+        );
 
-      // Check if the contact exists in our contacts list
-      const existingContact = contacts.find(c => c.id === event.detail.id);
+        // Set the current contact ID to track which contact we're fetching data for
+        currentContactIdRef.current = event.detail.id;
+        console.log(
+          `Setting current contact ID to: ${event.detail.id} (handleSelectContact)`
+        );
 
-      if (existingContact) {
-        console.log(`Dashboard - Found existing contact in list: ${existingContact.firstName} ${existingContact.lastName}`);
-        // Set the selected contact and secondary item
-        setSelectedContact(existingContact.firstName + " " + existingContact.lastName);
-        setSelectedContactId(existingContact.id);
-        setSelectedSecondaryItem(existingContact.id);
+        // Check if the contact exists in our contacts list
+        const existingContact = contacts.find((c) => c.id === event.detail.id);
 
-        // Fetch contact data
-        fetchContactData(existingContact);
-      } else {
-        console.log(`Dashboard - Contact not found in list, fetching by ID: ${event.detail.id}`);
-        // Fetch contact by ID with attendee information
-        fetchContactById(event.detail.id, event.detail.email, event.detail.name);
+        if (existingContact) {
+          console.log(
+            `Dashboard - Found existing contact in list: ${existingContact.firstName} ${existingContact.lastName}`
+          );
+          // Set the selected contact and secondary item
+          setSelectedContact(
+            existingContact.firstName + " " + existingContact.lastName
+          );
+          setSelectedContactId(existingContact.id);
+          setSelectedSecondaryItem(existingContact.id);
+
+          // Fetch contact data
+          fetchContactData(existingContact);
+        } else {
+          console.log(
+            `Dashboard - Contact not found in list, fetching by ID: ${event.detail.id}`
+          );
+          // Fetch contact by ID with attendee information
+          fetchContactById(
+            event.detail.id,
+            event.detail.email,
+            event.detail.name
+          );
+        }
       }
-    }
-  }, [contacts, fetchContactData, fetchContactById, setSelectedContact, setSelectedMenu, setSelectedSecondaryItem]);
+    },
+    [
+      contacts,
+      fetchContactData,
+      fetchContactById,
+      setSelectedContact,
+      setSelectedMenu,
+      setSelectedSecondaryItem,
+    ]
+  );
 
   // NOTE: The selectContact event listener has been moved after the searchTimeoutRef declaration
   // to avoid using the variable before it's declared
 
   // Handle company selection from meeting companies
-  const handleSelectCompany = useCallback((event: CustomEvent) => {
-    console.log('Dashboard - Company selection event received:', event.detail);
+  const handleSelectCompany = useCallback(
+    (event: CustomEvent) => {
+      console.log(
+        "Dashboard - Company selection event received:",
+        event.detail
+      );
 
-    // Set the menu to companies
-    setSelectedMenu("companies");
-
-    // Set the selected company
-    if (event.detail) {
-      // Check if the detail is an object with id and name properties (new format)
-      if (typeof event.detail === 'object' && event.detail.id) {
-        console.log(`Dashboard - Setting selected company ID: ${event.detail.id}, Name: ${event.detail.name}`);
-        
-        // Set the selected company name (for display in header)
-        setSelectedCompany(event.detail.name);
-        setSelectedSecondaryItem(event.detail.id);
-        
-        // Update URL to reflect the selected company
-        navigate(`/a/${event.detail.id}`);
-      } else {
-        // Handle legacy format (just ID)
-        console.log(`Dashboard - Setting selected company ID (legacy format): ${event.detail}`);
-        
-        // Set the selected company ID
-        setSelectedCompany(event.detail);
-        setSelectedSecondaryItem(event.detail);
-        
-        // Update URL to reflect the selected company
-        navigate(`/a/${event.detail}`);
-      }
-    }
-  }, [navigate, setSelectedCompany, setSelectedMenu, setSelectedSecondaryItem]);
-
-  // Handle contact search from KeyPersonnelCard and MeetingDetail
-  const handleSetContactSearch = useCallback((event: CustomEvent) => {
-    console.log('Dashboard - Contact search event received:', event.detail);
-
-    // Extract search term - handle both formats
-    let searchTerm = '';
-    let contactId = '';
-    let forceDataFetch = false;
-    
-    if (typeof event.detail === 'string') {
-      // Format from KeyPersonnelCard
-      searchTerm = event.detail;
-    } else if (event.detail && typeof event.detail === 'object' && 'searchTerm' in event.detail) {
-      // Format from MeetingDetail
-      searchTerm = event.detail.searchTerm;
-      // If there's a contactId in the event, store it for later use
-      if ('contactId' in event.detail) {
-        contactId = event.detail.contactId;
-      }
-      // Check if we should force data fetch (coming from MeetingDetail)
-      if ('forceDataFetch' in event.detail) {
-        forceDataFetch = !!event.detail.forceDataFetch;
-      }
-    }
-
-    // Set the search value if we have a valid search term
-    if (searchTerm) {
-      console.log('Setting contact search value to:', searchTerm);
-      
-      // Set the menu to contacts first
-      setSelectedMenu("contacts");
-      
-      // Ensure the contact details panel remains collapsed by default
-      // The user can open it manually from the ContactHeader
-      setShowContactDetailsPanel(false);
-      
-      // IMPORTANT: We need to make sure the search is properly triggered
-      // First, set the search value and trigger search state
-      setContactsSearchValue(searchTerm);
-      setContactsIsSearching(true);
-      setContactsPage(1);
-      
-      // Force the search to be active by directly setting the state
-      // This ensures the correct API endpoint is used
-      const token = localStorage.getItem("authToken");
-      const searchUrl = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(searchTerm)}&page=1&pageSize=${contactsPageSize}`;
-      
-      console.log(`Dashboard - Directly fetching contacts with search: ${searchUrl}`);
-      
-      // Immediately perform the search API call
-      fetch(searchUrl, {
-        method: "GET",
-        headers: {
-          authToken: token || "",
-          "Content-Type": "application/json",
-        },
-      })
-      .then(response => {
-        if (!response.ok) {
-          console.error(`Dashboard - Error fetching contacts with search: ${response.status}`);
-          return null;
-        }
-        return response.json();
-      })
-      .then(data => {
-        if (!data) return;
-        
-        console.log(`Dashboard - Search results received:`, data);
-        
-        // Process search results
-        let contactsArray: Contact[] = [];
-        
-        // Handle different response formats
-        if (Array.isArray(data)) {
-          contactsArray = data;
-        } else if (data.contacts && Array.isArray(data.contacts)) {
-          contactsArray = data.contacts;
-        }
-        
-        console.log(`Dashboard - Processed ${contactsArray.length} contacts from search`);
-        
-        // Update contacts list with search results
-        setContacts(contactsArray);
-        setContactsHasMore(contactsArray.length === contactsPageSize);
-        setContactsIsLoading(false);
-        
-        // If we have a contactId, directly fetch and show that contact
-        if (contactId) {
-          console.log(`We have a contactId (${contactId}), fetching directly`);
-          fetchContactById(contactId, searchTerm);
-        } else if (searchTerm.includes('@')) {
-          // Try to find a matching contact by email
-          const matchingContact = contactsArray.find(c => 
-            c.email && c.email.toLowerCase() === searchTerm.toLowerCase()
-          );
-          
-          if (matchingContact) {
-            console.log(`Found matching contact by email: ${matchingContact.firstName} ${matchingContact.lastName}`);
-            // Set the selected contact and fetch its data
-            setSelectedContact(matchingContact.firstName + " " + matchingContact.lastName);
-            setSelectedContactId(matchingContact.id);
-            
-            // Always fetch contact data if forceDataFetch is true
-            // This ensures data is refreshed when coming from MeetingDetail
-            if (forceDataFetch) {
-              console.log(`Force fetching contact data for: ${matchingContact.id} with refresh=true`);
-              // Pass true as the second parameter to force a refresh
-              fetchContactData(matchingContact, true);
-            } else {
-              // Only fetch if we don't already have the data
-              console.log(`Regular fetch for contact data: ${matchingContact.id}`);
-              fetchContactData(matchingContact, false);
-            }
-            
-            // Update URL to reflect the selected contact
-            navigate(`/c/${matchingContact.id}`);
-          }
-        }
-      })
-      .catch(error => {
-        console.error('Dashboard - Error in direct contact search:', error);
-        setContactsIsLoading(false);
-      });
-    }
-  }, [API_BASE_URL, contactsPageSize, fetchContactById, fetchContactData, navigate, setContacts, setContactsHasMore, setContactsIsLoading, setContactsIsSearching, setContactsPage, setContactsSearchValue, setSelectedContact, setSelectedContactId, setSelectedMenu, setShowContactDetailsPanel]);
-
-  
-  // This function is used by the event listener below
-  
-  // Handle company search from MeetingDetail
-  const handleSetCompanySearch = useCallback((event: CustomEvent) => {
-    console.log('Dashboard - Company search event received:', event.detail);
-    
-    // Extract the search term from the event detail
-    const { searchTerm } = event.detail;
-    
-    if (searchTerm) {
-      // Set the company search value
-      setCompaniesSearchValue(searchTerm);
-      
       // Set the menu to companies
       setSelectedMenu("companies");
-      
-      // Trigger search with the new value
-      setCompaniesIsSearching(true);
-      setCompaniesPage(1);
-      fetchCompanies(1, true);
-    }
-  }, [fetchCompanies]);
+
+      // Set the selected company
+      if (event.detail) {
+        // Check if the detail is an object with id and name properties (new format)
+        if (typeof event.detail === "object" && event.detail.id) {
+          console.log(
+            `Dashboard - Setting selected company ID: ${event.detail.id}, Name: ${event.detail.name}`
+          );
+
+          // Set the selected company name (for display in header)
+          setSelectedCompany(event.detail.name);
+          setSelectedSecondaryItem(event.detail.id);
+
+          // Update URL to reflect the selected company
+          navigate(`/a/${event.detail.id}`);
+        } else {
+          // Handle legacy format (just ID)
+          console.log(
+            `Dashboard - Setting selected company ID (legacy format): ${event.detail}`
+          );
+
+          // Set the selected company ID
+          setSelectedCompany(event.detail);
+          setSelectedSecondaryItem(event.detail);
+
+          // Update URL to reflect the selected company
+          navigate(`/a/${event.detail}`);
+        }
+      }
+    },
+    [navigate, setSelectedCompany, setSelectedMenu, setSelectedSecondaryItem]
+  );
+
+  // Handle contact search from KeyPersonnelCard and MeetingDetail
+  const handleSetContactSearch = useCallback(
+    (event: CustomEvent) => {
+      console.log("Dashboard - Contact search event received:", event.detail);
+
+      // Extract search term - handle both formats
+      let searchTerm = "";
+      let contactId = "";
+      let forceDataFetch = false;
+
+      if (typeof event.detail === "string") {
+        // Format from KeyPersonnelCard
+        searchTerm = event.detail;
+      } else if (
+        event.detail &&
+        typeof event.detail === "object" &&
+        "searchTerm" in event.detail
+      ) {
+        // Format from MeetingDetail
+        searchTerm = event.detail.searchTerm;
+        // If there's a contactId in the event, store it for later use
+        if ("contactId" in event.detail) {
+          contactId = event.detail.contactId;
+        }
+        // Check if we should force data fetch (coming from MeetingDetail)
+        if ("forceDataFetch" in event.detail) {
+          forceDataFetch = !!event.detail.forceDataFetch;
+        }
+      }
+
+      // Set the search value if we have a valid search term
+      if (searchTerm) {
+        console.log("Setting contact search value to:", searchTerm);
+
+        // Set the menu to contacts first
+        setSelectedMenu("contacts");
+
+        // Ensure the contact details panel remains collapsed by default
+        // The user can open it manually from the ContactHeader
+        setShowContactDetailsPanel(false);
+
+        // IMPORTANT: We need to make sure the search is properly triggered
+        // First, set the search value and trigger search state
+        setContactsSearchValue(searchTerm);
+        setContactsIsSearching(true);
+        setContactsPage(1);
+
+        // Force the search to be active by directly setting the state
+        // This ensures the correct API endpoint is used
+        const token = localStorage.getItem("authToken");
+        const searchUrl = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+          searchTerm
+        )}&page=1&pageSize=${contactsPageSize}`;
+
+        console.log(
+          `Dashboard - Directly fetching contacts with search: ${searchUrl}`
+        );
+
+        // Immediately perform the search API call
+        fetch(searchUrl, {
+          method: "GET",
+          headers: {
+            authToken: token || "",
+            "Content-Type": "application/json",
+          },
+        })
+          .then((response) => {
+            if (!response.ok) {
+              console.error(
+                `Dashboard - Error fetching contacts with search: ${response.status}`
+              );
+              return null;
+            }
+            return response.json();
+          })
+          .then((data) => {
+            if (!data) return;
+
+            console.log(`Dashboard - Search results received:`, data);
+
+            // Process search results
+            let contactsArray: Contact[] = [];
+
+            // Handle different response formats
+            if (Array.isArray(data)) {
+              contactsArray = data;
+            } else if (data.contacts && Array.isArray(data.contacts)) {
+              contactsArray = data.contacts;
+            }
+
+            console.log(
+              `Dashboard - Processed ${contactsArray.length} contacts from search`
+            );
+
+            // Update contacts list with search results
+            setContacts(contactsArray);
+            setContactsHasMore(contactsArray.length === contactsPageSize);
+            setContactsIsLoading(false);
+
+            // If we have a contactId, directly fetch and show that contact
+            if (contactId) {
+              console.log(
+                `We have a contactId (${contactId}), fetching directly`
+              );
+              fetchContactById(contactId, searchTerm);
+            } else if (searchTerm.includes("@")) {
+              // Try to find a matching contact by email
+              const matchingContact = contactsArray.find(
+                (c) =>
+                  c.email && c.email.toLowerCase() === searchTerm.toLowerCase()
+              );
+
+              if (matchingContact) {
+                console.log(
+                  `Found matching contact by email: ${matchingContact.firstName} ${matchingContact.lastName}`
+                );
+                // Set the selected contact and fetch its data
+                setSelectedContact(
+                  matchingContact.firstName + " " + matchingContact.lastName
+                );
+                setSelectedContactId(matchingContact.id);
+
+                // Always fetch contact data if forceDataFetch is true
+                // This ensures data is refreshed when coming from MeetingDetail
+                if (forceDataFetch) {
+                  console.log(
+                    `Force fetching contact data for: ${matchingContact.id} with refresh=true`
+                  );
+                  // Pass true as the second parameter to force a refresh
+                  fetchContactData(matchingContact, true);
+                } else {
+                  // Only fetch if we don't already have the data
+                  console.log(
+                    `Regular fetch for contact data: ${matchingContact.id}`
+                  );
+                  fetchContactData(matchingContact, false);
+                }
+
+                // Update URL to reflect the selected contact
+                navigate(`/c/${matchingContact.id}`);
+              }
+            }
+          })
+          .catch((error) => {
+            console.error("Dashboard - Error in direct contact search:", error);
+            setContactsIsLoading(false);
+          });
+      }
+    },
+    [
+      API_BASE_URL,
+      contactsPageSize,
+      fetchContactById,
+      fetchContactData,
+      navigate,
+      setContacts,
+      setContactsHasMore,
+      setContactsIsLoading,
+      setContactsIsSearching,
+      setContactsPage,
+      setContactsSearchValue,
+      setSelectedContact,
+      setSelectedContactId,
+      setSelectedMenu,
+      setShowContactDetailsPanel,
+    ]
+  );
+
+  // This function is used by the event listener below
+
+  // Handle company search from MeetingDetail
+  const handleSetCompanySearch = useCallback(
+    (event: CustomEvent) => {
+      console.log("Dashboard - Company search event received:", event.detail);
+
+      // Extract the search term from the event detail
+      const { searchTerm } = event.detail;
+
+      if (searchTerm) {
+        // Set the company search value
+        setCompaniesSearchValue(searchTerm);
+
+        // Set the menu to companies
+        setSelectedMenu("companies");
+
+        // Trigger search with the new value
+        setCompaniesIsSearching(true);
+        setCompaniesPage(1);
+        fetchCompanies(1, true);
+      }
+    },
+    [fetchCompanies]
+  );
 
   // Clear selected items and search values when changing menu items
   useEffect(() => {
@@ -3443,13 +3766,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     if (selectedMenu === "meetings") {
       setSelectedManageMeeting(null);
     }
-    
+
     // Clear search values when navigating between different sections
     if (selectedMenu !== "contacts") {
       setContactsSearchValue("");
       setContactsIsSearching(false);
     }
-    
+
     if (selectedMenu !== "companies") {
       setCompaniesSearchValue("");
       setCompaniesIsSearching(false);
@@ -3463,7 +3786,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       initialMenu,
       companyId,
       contactId,
-      meetingId
+      meetingId,
     });
 
     // Define event handlers for custom events
@@ -3476,32 +3799,61 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       menuId?: string;
     }
 
-    const handleNavigationEvent = (event: CustomEvent<NavigationEventDetail>) => {
+    const handleNavigationEvent = (
+      event: CustomEvent<NavigationEventDetail>
+    ) => {
       const detail = event.detail;
 
-      if (detail?.type === 'action' && detail.actionId) {
-        setSelectedSecondaryItem('details');
+      if (detail?.type === "action" && detail.actionId) {
+        setSelectedSecondaryItem("details");
         setSelectedAction(detail.actionId);
-      } else if (detail?.type === 'menu' && detail.menuId) {
+      } else if (detail?.type === "menu" && detail.menuId) {
         setSelectedMenu(detail.menuId);
       }
     };
 
     // Add event listeners
-    window.addEventListener('navigate', handleNavigationEvent as EventListener);
+    window.addEventListener("navigate", handleNavigationEvent as EventListener);
     // Add event listeners for custom events
-    window.addEventListener('selectContact', handleSelectContact as EventListener);
-    window.addEventListener('navigateToCompany', handleSelectCompany as EventListener);
-    window.addEventListener('setContactSearch', handleSetContactSearch as EventListener);
-    window.addEventListener('setCompanySearch', handleSetCompanySearch as EventListener);
+    window.addEventListener(
+      "selectContact",
+      handleSelectContact as EventListener
+    );
+    window.addEventListener(
+      "navigateToCompany",
+      handleSelectCompany as EventListener
+    );
+    window.addEventListener(
+      "setContactSearch",
+      handleSetContactSearch as EventListener
+    );
+    window.addEventListener(
+      "setCompanySearch",
+      handleSetCompanySearch as EventListener
+    );
 
     return () => {
       // Clean up event listeners
-      window.removeEventListener('navigate', handleNavigationEvent as EventListener);
-      window.removeEventListener('selectContact', handleSelectContact as EventListener);
-      window.removeEventListener('navigateToCompany', handleSelectCompany as EventListener);
-      window.removeEventListener('setContactSearch', handleSetContactSearch as EventListener);
-      window.removeEventListener('setCompanySearch', handleSetCompanySearch as EventListener);
+      window.removeEventListener(
+        "navigate",
+        handleNavigationEvent as EventListener
+      );
+      window.removeEventListener(
+        "selectContact",
+        handleSelectContact as EventListener
+      );
+      window.removeEventListener(
+        "navigateToCompany",
+        handleSelectCompany as EventListener
+      );
+      window.removeEventListener(
+        "setContactSearch",
+        handleSetContactSearch as EventListener
+      );
+      window.removeEventListener(
+        "setCompanySearch",
+        handleSetCompanySearch as EventListener
+      );
     };
   }, [
     initialMenu,
@@ -3514,7 +3866,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     handleSetCompanySearch,
     setSelectedSecondaryItem,
     setSelectedAction,
-    setSelectedMenu
+    setSelectedMenu,
   ]);
 
   // Handle search input changes with debounce
@@ -3524,86 +3876,105 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   useEffect(() => {
     // Handle refreshContact event - this is a new event specifically for forcing data refresh
     const handleRefreshContact = (event: CustomEvent) => {
-      const { contactId, contactName, contactEmail, forceRefresh } = event.detail;
-      console.log(`Dashboard - Received refreshContact event: ${contactName} (${contactId}), Email: ${contactEmail}, ForceRefresh: ${forceRefresh}`);
-      
+      const { contactId, contactName, contactEmail, forceRefresh } =
+        event.detail;
+      console.log(
+        `Dashboard - Received refreshContact event: ${contactName} (${contactId}), Email: ${contactEmail}, ForceRefresh: ${forceRefresh}`
+      );
+
       // Set the selected menu to contacts first
       setSelectedMenu("contacts");
-      
+
       // Keep the contact details panel collapsed by default
       setShowContactDetailsPanel(false);
-      
+
       // First, find the contact in the existing contacts list
-      const existingContact = contacts.find(c => c.id === contactId);
-      
+      const existingContact = contacts.find((c) => c.id === contactId);
+
       if (existingContact) {
-        console.log(`Dashboard - Found existing contact for refresh: ${existingContact.firstName} ${existingContact.lastName}`);
-        
+        console.log(
+          `Dashboard - Found existing contact for refresh: ${existingContact.firstName} ${existingContact.lastName}`
+        );
+
         // Set the selected contact and contact ID
-        setSelectedContact(existingContact.firstName + " " + existingContact.lastName);
+        setSelectedContact(
+          existingContact.firstName + " " + existingContact.lastName
+        );
         setSelectedContactId(existingContact.id);
-        
+
         // IMPORTANT: Force refresh the contact data by passing true as the second parameter
-        console.log(`Dashboard - Force refreshing contact data for: ${existingContact.id}`);
+        console.log(
+          `Dashboard - Force refreshing contact data for: ${existingContact.id}`
+        );
         fetchContactData(existingContact, true);
-        
+
         // Update URL to reflect the selected contact
         navigate(`/c/${existingContact.id}`);
       } else {
         // If the contact is not in the existing list, fetch it by ID with force refresh
-        console.log(`Dashboard - Contact not found in list, fetching by ID with force refresh: ${contactId}`);
-        
+        console.log(
+          `Dashboard - Contact not found in list, fetching by ID with force refresh: ${contactId}`
+        );
+
         // Set the selected contact and contact ID
         setSelectedContact(contactName);
         setSelectedContactId(contactId);
-        
+
         // Fetch the contact by ID and force refresh the data
         fetchContactById(contactId, contactEmail, contactName)
           .then(() => {
             // After fetchContactById completes, check if we have a contact in the contacts array
-            const fetchedContact = contacts.find(c => c.id === contactId);
-            
+            const fetchedContact = contacts.find((c) => c.id === contactId);
+
             if (fetchedContact) {
-              console.log(`Dashboard - Contact fetched successfully for refresh: ${fetchedContact.firstName} ${fetchedContact.lastName}`);
-              
+              console.log(
+                `Dashboard - Contact fetched successfully for refresh: ${fetchedContact.firstName} ${fetchedContact.lastName}`
+              );
+
               // IMPORTANT: Force refresh the contact data
               fetchContactData(fetchedContact, true);
-              
+
               // Update URL to reflect the selected contact
               navigate(`/c/${fetchedContact.id}`);
             }
           })
-          .catch(error => {
+          .catch((error) => {
             console.error("Error fetching contact by ID for refresh:", error);
           });
       }
     };
-    
+
     // Original handleSelectContact function
     const handleSelectContact = (event: CustomEvent) => {
       const { contactId, contactName, contactEmail } = event.detail;
-      console.log(`Dashboard - Received selectContact event: ${contactName} (${contactId}), Email: ${contactEmail}`);
-      
+      console.log(
+        `Dashboard - Received selectContact event: ${contactName} (${contactId}), Email: ${contactEmail}`
+      );
+
       // Set the selected menu to contacts first
       setSelectedMenu("contacts");
-      
+
       // Keep the contact details panel collapsed by default
       // The user can open it manually from the ContactHeader
       setShowContactDetailsPanel(false);
-      
+
       // First, find the contact in the existing contacts list
-      const existingContact = contacts.find(c => c.id === contactId);
-      
+      const existingContact = contacts.find((c) => c.id === contactId);
+
       if (existingContact) {
-        console.log(`Dashboard - Found existing contact: ${existingContact.firstName} ${existingContact.lastName}`);
-        
+        console.log(
+          `Dashboard - Found existing contact: ${existingContact.firstName} ${existingContact.lastName}`
+        );
+
         // Set the selected contact and contact ID
-        setSelectedContact(existingContact.firstName + " " + existingContact.lastName);
+        setSelectedContact(
+          existingContact.firstName + " " + existingContact.lastName
+        );
         setSelectedContactId(existingContact.id);
-        
+
         // Directly fetch the contact data to ensure it shows in ContactView
         fetchContactData(existingContact);
-        
+
         // Set the search value to the contact's email to ensure it appears in the list
         if (contactEmail) {
           // Just set the search value without triggering a search
@@ -3612,45 +3983,51 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       } else {
         // If the contact is not in the existing list, fetch it by ID
-        console.log(`Dashboard - Contact not found in list, fetching by ID: ${contactId}`);
-        
+        console.log(
+          `Dashboard - Contact not found in list, fetching by ID: ${contactId}`
+        );
+
         // Set the selected contact and contact ID
         setSelectedContact(contactName);
         setSelectedContactId(contactId);
-        
+
         // Fetch the contact by ID
         fetchContactById(contactId)
           .then(() => {
             // After fetchContactById completes, check if we have a contact in the contacts array
-            const fetchedContact = contacts.find(c => c.id === contactId);
-            
+            const fetchedContact = contacts.find((c) => c.id === contactId);
+
             if (fetchedContact) {
-              console.log(`Dashboard - Contact fetched successfully: ${fetchedContact.firstName} ${fetchedContact.lastName}`);
-              
+              console.log(
+                `Dashboard - Contact fetched successfully: ${fetchedContact.firstName} ${fetchedContact.lastName}`
+              );
+
               // Set the search value to the contact's email
               if (contactEmail) {
                 setContactsSearchValue(contactEmail);
               }
-              
+
               // Make sure the contact is in the list by performing a search
               // Clear any existing timeout
               if (searchTimeoutRef.current) {
                 window.clearTimeout(searchTimeoutRef.current);
               }
-              
+
               // Set searching state
               setContactsIsSearching(true);
-              
+
               // Reset page to 1 for new search
               setContactsPage(1);
-              
+
               // Start loading
               setContactsIsLoading(true);
-              
+
               // Fetch contacts with the search query
               const token = localStorage.getItem("authToken");
-              const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactEmail || fetchedContact.email)}&page=1&pageSize=${contactsPageSize}`;
-              
+              const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+                contactEmail || fetchedContact.email
+              )}&page=1&pageSize=${contactsPageSize}`;
+
               fetch(url, {
                 headers: {
                   authToken: token || "",
@@ -3659,17 +4036,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 .then((response) => response.json())
                 .then((data) => {
                   console.log(`Dashboard - Search results:`, data);
-                  
+
                   // Process the search results
                   if (Array.isArray(data)) {
                     // Check if the contact is already in the results
-                    const contactExists = data.some(c => c.id === contactId);
-                    
+                    const contactExists = data.some((c) => c.id === contactId);
+
                     if (!contactExists && fetchedContact) {
                       // Add the contact to the results if it's not already there
                       data.unshift(fetchedContact);
                     }
-                    
+
                     setContacts(data);
                     setContactsHasMore(data.length === contactsPageSize);
                   } else {
@@ -3693,33 +4070,59 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 });
             }
           })
-          .catch(error => {
+          .catch((error) => {
             console.error("Error fetching contact by ID:", error);
             setContactsIsLoading(false);
           });
       }
     };
-    
+
     // Add event listeners for both custom events
-    window.addEventListener('selectContact', handleSelectContact as EventListener);
-    window.addEventListener('refreshContact', handleRefreshContact as EventListener);
-    
+    window.addEventListener(
+      "selectContact",
+      handleSelectContact as EventListener
+    );
+    window.addEventListener(
+      "refreshContact",
+      handleRefreshContact as EventListener
+    );
+
     // Clean up the event listeners when the component unmounts
     return () => {
-      window.removeEventListener('selectContact', handleSelectContact as EventListener);
-      window.removeEventListener('refreshContact', handleRefreshContact as EventListener);
+      window.removeEventListener(
+        "selectContact",
+        handleSelectContact as EventListener
+      );
+      window.removeEventListener(
+        "refreshContact",
+        handleRefreshContact as EventListener
+      );
     };
-  }, [fetchContactById, fetchContactData, contacts, setSelectedContact, setSelectedContactId, setSelectedMenu, navigate, 
-      setShowContactDetailsPanel, setContactsSearchValue, setContactsIsSearching, setContactsPage, 
-      setContactsIsLoading, contactsPageSize, setContacts, setContactsHasMore]);
+  }, [
+    fetchContactById,
+    fetchContactData,
+    contacts,
+    setSelectedContact,
+    setSelectedContactId,
+    setSelectedMenu,
+    navigate,
+    setShowContactDetailsPanel,
+    setContactsSearchValue,
+    setContactsIsSearching,
+    setContactsPage,
+    setContactsIsLoading,
+    contactsPageSize,
+    setContacts,
+    setContactsHasMore,
+  ]);
 
   const handleContactSearchChange = (value: string) => {
     console.log(`[handleContactSearchChange] Called with value: "${value}"`);
-    console.trace('Stack trace for handleContactSearchChange');
-    
+    console.trace("Stack trace for handleContactSearchChange");
+
     // Clear any existing timeout
     if (searchTimeoutRef.current) {
-      console.log('[handleContactSearchChange] Clearing existing timeout');
+      console.log("[handleContactSearchChange] Clearing existing timeout");
       window.clearTimeout(searchTimeoutRef.current);
     }
 
@@ -3751,7 +4154,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Use direct fetch instead of setTimeout to avoid race conditions
       // Only call the search API with the current search value
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(value)}&page=1&pageSize=${contactsPageSize}`;
+      const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+        value
+      )}&page=1&pageSize=${contactsPageSize}`;
 
       console.log(`Dashboard - Searching contacts directly: ${url}`);
 
@@ -3764,41 +4169,45 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           "Content-Type": "application/json",
         },
       })
-      .then(response => {
-        if (!response.ok) {
-          throw new Error(`Error searching contacts: ${response.status}`);
-        }
-        return response.json();
-      })
-      .then(data => {
-        console.log(`Dashboard - Search results received:`, data);
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Error searching contacts: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((data) => {
+          console.log(`Dashboard - Search results received:`, data);
 
-        // Process search API response
-        let contactsArray: Contact[] = [];
-        let hasMoreResults = false;
+          // Process search API response
+          let contactsArray: Contact[] = [];
+          let hasMoreResults = false;
 
-        if (Array.isArray(data)) {
-          contactsArray = data;
-          hasMoreResults = data.length === contactsPageSize;
-        } else if (data.contacts && Array.isArray(data.contacts)) {
-          contactsArray = data.contacts;
-          hasMoreResults = data.hasMore || contactsArray.length === contactsPageSize;
-        } else {
-          console.error('Dashboard - Unexpected search response format:', data);
-        }
+          if (Array.isArray(data)) {
+            contactsArray = data;
+            hasMoreResults = data.length === contactsPageSize;
+          } else if (data.contacts && Array.isArray(data.contacts)) {
+            contactsArray = data.contacts;
+            hasMoreResults =
+              data.hasMore || contactsArray.length === contactsPageSize;
+          } else {
+            console.error(
+              "Dashboard - Unexpected search response format:",
+              data
+            );
+          }
 
-        // Replace contacts completely, don't append
-        setContacts(contactsArray);
-        setContactsHasMore(hasMoreResults);
-      })
-      .catch(error => {
-        console.error('Dashboard - Error searching contacts:', error);
-        setContacts([]);
-        setContactsHasMore(false);
-      })
-      .finally(() => {
-        setContactsIsLoading(false);
-      });
+          // Replace contacts completely, don't append
+          setContacts(contactsArray);
+          setContactsHasMore(hasMoreResults);
+        })
+        .catch((error) => {
+          console.error("Dashboard - Error searching contacts:", error);
+          setContacts([]);
+          setContactsHasMore(false);
+        })
+        .finally(() => {
+          setContactsIsLoading(false);
+        });
     }, 500); // 500ms debounce
   };
 
@@ -3817,7 +4226,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setContactsHasMore(true);
 
     // Then reset search value
-    setContactsSearchValue('');
+    setContactsSearchValue("");
 
     // Use direct fetch instead of setTimeout to avoid race conditions
     // Only call the regular API, not the search API
@@ -3835,31 +4244,34 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         "Content-Type": "application/json",
       },
     })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Error fetching contacts: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(data => {
-      console.log(`Dashboard - Contacts data received after clearing search:`, data);
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Error fetching contacts: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((data) => {
+        console.log(
+          `Dashboard - Contacts data received after clearing search:`,
+          data
+        );
 
-      // Process regular contacts API response
-      const contactsArray = Array.isArray(data) ? data : [];
-      const hasMoreResults = contactsArray.length === contactsPageSize;
+        // Process regular contacts API response
+        const contactsArray = Array.isArray(data) ? data : [];
+        const hasMoreResults = contactsArray.length === contactsPageSize;
 
-      // Replace contacts completely, don't append
-      setContacts(contactsArray);
-      setContactsHasMore(hasMoreResults);
-    })
-    .catch(error => {
-      console.error('Dashboard - Error clearing search:', error);
-      setContacts([]);
-      setContactsHasMore(false);
-    })
-    .finally(() => {
-      setContactsIsLoading(false);
-    });
+        // Replace contacts completely, don't append
+        setContacts(contactsArray);
+        setContactsHasMore(hasMoreResults);
+      })
+      .catch((error) => {
+        console.error("Dashboard - Error clearing search:", error);
+        setContacts([]);
+        setContactsHasMore(false);
+      })
+      .finally(() => {
+        setContactsIsLoading(false);
+      });
   };
 
   // Load more contacts
@@ -3877,7 +4289,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const token = localStorage.getItem("authToken");
     const isSearchActive = contactsIsSearching;
     const url = isSearchActive
-      ? `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactsSearchValue)}&page=${nextPage}&pageSize=${contactsPageSize}`
+      ? `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+          contactsSearchValue
+        )}&page=${nextPage}&pageSize=${contactsPageSize}`
       : `${API_BASE_URL}/D19EDEBA?page=${nextPage}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
 
     console.log(`Dashboard - Loading more contacts: ${url}`);
@@ -3891,49 +4305,55 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         "Content-Type": "application/json",
       },
     })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Error loading more contacts: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(data => {
-      console.log(`Dashboard - Additional contacts data received:`, data);
-
-      // Process API response
-      let contactsArray: Contact[] = [];
-      let hasMoreResults = false;
-
-      if (isSearchActive) {
-        // Search API response format
-        if (Array.isArray(data)) {
-          contactsArray = data;
-          hasMoreResults = data.length === contactsPageSize;
-        } else if (data.contacts && Array.isArray(data.contacts)) {
-          contactsArray = data.contacts;
-          hasMoreResults = data.hasMore || contactsArray.length === contactsPageSize;
-        } else {
-          console.error('Dashboard - Unexpected search response format:', data);
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Error loading more contacts: ${response.status}`);
         }
-      } else {
-        // Regular contacts API response format
-        contactsArray = Array.isArray(data) ? data : [];
-        hasMoreResults = contactsArray.length === contactsPageSize;
-      }
+        return response.json();
+      })
+      .then((data) => {
+        console.log(`Dashboard - Additional contacts data received:`, data);
 
-      console.log(`Dashboard - Processed ${contactsArray.length} additional contacts, hasMore: ${hasMoreResults}`);
+        // Process API response
+        let contactsArray: Contact[] = [];
+        let hasMoreResults = false;
 
-      // Append new contacts to existing ones
-      setContacts(prev => [...prev, ...contactsArray]);
-      setContactsHasMore(hasMoreResults);
-    })
-    .catch(error => {
-      console.error('Dashboard - Error loading more contacts:', error);
-      setContactsHasMore(false);
-    })
-    .finally(() => {
-      setContactsIsLoading(false);
-    });
+        if (isSearchActive) {
+          // Search API response format
+          if (Array.isArray(data)) {
+            contactsArray = data;
+            hasMoreResults = data.length === contactsPageSize;
+          } else if (data.contacts && Array.isArray(data.contacts)) {
+            contactsArray = data.contacts;
+            hasMoreResults =
+              data.hasMore || contactsArray.length === contactsPageSize;
+          } else {
+            console.error(
+              "Dashboard - Unexpected search response format:",
+              data
+            );
+          }
+        } else {
+          // Regular contacts API response format
+          contactsArray = Array.isArray(data) ? data : [];
+          hasMoreResults = contactsArray.length === contactsPageSize;
+        }
+
+        console.log(
+          `Dashboard - Processed ${contactsArray.length} additional contacts, hasMore: ${hasMoreResults}`
+        );
+
+        // Append new contacts to existing ones
+        setContacts((prev) => [...prev, ...contactsArray]);
+        setContactsHasMore(hasMoreResults);
+      })
+      .catch((error) => {
+        console.error("Dashboard - Error loading more contacts:", error);
+        setContactsHasMore(false);
+      })
+      .finally(() => {
+        setContactsIsLoading(false);
+      });
   };
 
   // Handle company search input changes with debounce
@@ -3972,7 +4392,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Use direct fetch instead of setTimeout to avoid race conditions
       // Only call the search API with the current search value
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(value)}&page=1&pageSize=${companiesPageSize}`;
+      const url = `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(
+        value
+      )}&page=1&pageSize=${companiesPageSize}`;
 
       console.log(`Dashboard - Searching companies directly: ${url}`);
 
@@ -3985,14 +4407,96 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           "Content-Type": "application/json",
         },
       })
-      .then(response => {
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Error searching companies: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((data) => {
+          console.log(`Dashboard - Company search results received:`, data);
+
+          // Process search API response
+          let companiesArray: Company[] = [];
+          let hasMoreResults = false;
+
+          if (Array.isArray(data)) {
+            companiesArray = data;
+            hasMoreResults = data.length === companiesPageSize;
+          } else if (data.companies && Array.isArray(data.companies)) {
+            companiesArray = data.companies;
+            hasMoreResults =
+              data.hasMore || companiesArray.length === companiesPageSize;
+          } else {
+            console.error(
+              "Dashboard - Unexpected company search response format:",
+              data
+            );
+            companiesArray = [];
+            hasMoreResults = false;
+          }
+
+          // Replace companies completely, don't append
+          setCompanies(companiesArray);
+          setCompaniesHasMore(hasMoreResults);
+        })
+        .catch((error) => {
+          console.error("Dashboard - Error searching companies:", error);
+          setCompanies([]);
+          setCompaniesHasMore(false);
+        })
+        .finally(() => {
+          setCompaniesIsLoading(false);
+        });
+    }, 500); // 500ms debounce
+  };
+
+  // Handle newly added company - automatically search for it and select it
+  const handleCompanyAdded = (companyName: string) => {
+    console.log(
+      `Dashboard - Company added: ${companyName}, setting search value`
+    );
+
+    // First set the search value to trigger the search
+    setCompaniesSearchValue(companyName);
+    setCompaniesIsSearching(true);
+    setCompaniesPage(1);
+
+    // Clear any existing timeout
+    if (companiesSearchTimeoutRef.current) {
+      window.clearTimeout(companiesSearchTimeoutRef.current);
+    }
+
+    // Use direct fetch to search for the company
+    const token = localStorage.getItem("authToken");
+    const url = `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(
+      companyName
+    )}&page=1&pageSize=${companiesPageSize}`;
+
+    console.log(
+      `Dashboard - Searching companies directly for newly added company: ${url}`
+    );
+
+    setCompaniesIsLoading(true);
+
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+      .then((response) => {
         if (!response.ok) {
           throw new Error(`Error searching companies: ${response.status}`);
         }
         return response.json();
       })
-      .then(data => {
-        console.log(`Dashboard - Company search results received:`, data);
+      .then((data) => {
+        console.log(
+          `Dashboard - Search results received for newly added company:`,
+          data
+        );
 
         // Process search API response
         let companiesArray: Company[] = [];
@@ -4003,134 +4507,78 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           hasMoreResults = data.length === companiesPageSize;
         } else if (data.companies && Array.isArray(data.companies)) {
           companiesArray = data.companies;
-          hasMoreResults = data.hasMore || companiesArray.length === companiesPageSize;
+          hasMoreResults =
+            data.hasMore || companiesArray.length === companiesPageSize;
         } else {
-          console.error('Dashboard - Unexpected company search response format:', data);
-          companiesArray = [];
-          hasMoreResults = false;
+          console.error("Dashboard - Unexpected search response format:", data);
         }
 
-        // Replace companies completely, don't append
+        // Update companies list
         setCompanies(companiesArray);
         setCompaniesHasMore(hasMoreResults);
+
+        // Find the newly added company in the search results
+        const newCompany = companiesArray.find(
+          (company) => company.name.trim() === companyName.trim()
+        );
+
+        if (newCompany) {
+          console.log(
+            `Dashboard - Found newly added company in search results:`,
+            newCompany
+          );
+
+          // Select the company
+          setSelectedCompany(newCompany.name.trim());
+          setSelectedCompanyId(newCompany.id);
+          setSelectedMenu("companies");
+
+          // Fetch and load the company data
+          fetchCompanyData(newCompany.website || "", newCompany.id);
+        } else {
+          console.log(
+            `Dashboard - Newly added company not found in search results`
+          );
+        }
       })
-      .catch(error => {
-        console.error('Dashboard - Error searching companies:', error);
+      .catch((error) => {
+        console.error("Dashboard - Error searching companies:", error);
         setCompanies([]);
         setCompaniesHasMore(false);
       })
       .finally(() => {
         setCompaniesIsLoading(false);
       });
-    }, 500); // 500ms debounce
   };
 
-  // Handle newly added company - automatically search for it and select it
-  const handleCompanyAdded = (companyName: string) => {
-    console.log(`Dashboard - Company added: ${companyName}, setting search value`);
-    
-    // First set the search value to trigger the search
-    setCompaniesSearchValue(companyName);
-    setCompaniesIsSearching(true);
-    setCompaniesPage(1);
-    
-    // Clear any existing timeout
-    if (companiesSearchTimeoutRef.current) {
-      window.clearTimeout(companiesSearchTimeoutRef.current);
-    }
-    
-    // Use direct fetch to search for the company
-    const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(companyName)}&page=1&pageSize=${companiesPageSize}`;
-    
-    console.log(`Dashboard - Searching companies directly for newly added company: ${url}`);
-    
-    setCompaniesIsLoading(true);
-    
-    fetch(url, {
-      method: "GET",
-      headers: {
-        authToken: token || "",
-        "Content-Type": "application/json",
-      },
-    })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Error searching companies: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(data => {
-      console.log(`Dashboard - Search results received for newly added company:`, data);
-      
-      // Process search API response
-      let companiesArray: Company[] = [];
-      let hasMoreResults = false;
-      
-      if (Array.isArray(data)) {
-        companiesArray = data;
-        hasMoreResults = data.length === companiesPageSize;
-      } else if (data.companies && Array.isArray(data.companies)) {
-        companiesArray = data.companies;
-        hasMoreResults = data.hasMore || companiesArray.length === companiesPageSize;
-      } else {
-        console.error('Dashboard - Unexpected search response format:', data);
-      }
-      
-      // Update companies list
-      setCompanies(companiesArray);
-      setCompaniesHasMore(hasMoreResults);
-      
-      // Find the newly added company in the search results
-      const newCompany = companiesArray.find(company => 
-        company.name.trim() === companyName.trim());
-      
-      if (newCompany) {
-        console.log(`Dashboard - Found newly added company in search results:`, newCompany);
-        
-        // Select the company
-        setSelectedCompany(newCompany.name.trim());
-        setSelectedCompanyId(newCompany.id);
-        setSelectedMenu("companies");
-        
-        // Fetch and load the company data
-        fetchCompanyData(newCompany.website || '', newCompany.id);
-      } else {
-        console.log(`Dashboard - Newly added company not found in search results`);
-      }
-    })
-    .catch(error => {
-      console.error('Dashboard - Error searching companies:', error);
-      setCompanies([]);
-      setCompaniesHasMore(false);
-    })
-    .finally(() => {
-      setCompaniesIsLoading(false);
-    });
-  };
-  
   // Handle newly added contact - automatically search for it and select it
   const handleContactAdded = (contactName: string) => {
-    console.log(`Dashboard - Contact added: ${contactName}, setting search value`);
-    
+    console.log(
+      `Dashboard - Contact added: ${contactName}, setting search value`
+    );
+
     // First set the search value to trigger the search
     setContactsSearchValue(contactName);
     setContactsIsSearching(true);
     setContactsPage(1);
-    
+
     // Clear any existing timeout
     if (searchTimeoutRef.current) {
       window.clearTimeout(searchTimeoutRef.current);
     }
-    
+
     // Use direct fetch to search for the contact
     const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(contactName)}&page=1&pageSize=${contactsPageSize}`;
-    
-    console.log(`Dashboard - Searching contacts directly for newly added contact: ${url}`);
-    
+    const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+      contactName
+    )}&page=1&pageSize=${contactsPageSize}`;
+
+    console.log(
+      `Dashboard - Searching contacts directly for newly added contact: ${url}`
+    );
+
     setContactsIsLoading(true);
-    
+
     fetch(url, {
       method: "GET",
       headers: {
@@ -4138,59 +4586,73 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         "Content-Type": "application/json",
       },
     })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Error searching contacts: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(data => {
-      console.log(`Dashboard - Search results received for newly added contact:`, data);
-      
-      // Process search API response
-      let contactsArray: Contact[] = [];
-      let hasMoreResults = false;
-      
-      if (Array.isArray(data)) {
-        contactsArray = data;
-        hasMoreResults = data.length === contactsPageSize;
-      } else if (data.contacts && Array.isArray(data.contacts)) {
-        contactsArray = data.contacts;
-        hasMoreResults = data.hasMore || contactsArray.length === contactsPageSize;
-      } else {
-        console.error('Dashboard - Unexpected search response format:', data);
-      }
-      
-      // Update contacts list
-      setContacts(contactsArray);
-      setContactsHasMore(hasMoreResults);
-      
-      // Find the newly added contact in the search results
-      const newContact = contactsArray.find(contact => 
-        `${contact.firstName} ${contact.lastName}`.trim() === contactName.trim());
-      
-      if (newContact) {
-        console.log(`Dashboard - Found newly added contact in search results:`, newContact);
-        
-        // Select the contact
-        setSelectedContact(`${newContact.firstName} ${newContact.lastName}`.trim());
-        setSelectedContactId(newContact.id);
-        setSelectedMenu("contacts");
-        
-        // Fetch and load the contact data
-        fetchContactData(newContact);
-      } else {
-        console.log(`Dashboard - Newly added contact not found in search results`);
-      }
-    })
-    .catch(error => {
-      console.error('Dashboard - Error searching contacts:', error);
-      setContacts([]);
-      setContactsHasMore(false);
-    })
-    .finally(() => {
-      setContactsIsLoading(false);
-    });
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Error searching contacts: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((data) => {
+        console.log(
+          `Dashboard - Search results received for newly added contact:`,
+          data
+        );
+
+        // Process search API response
+        let contactsArray: Contact[] = [];
+        let hasMoreResults = false;
+
+        if (Array.isArray(data)) {
+          contactsArray = data;
+          hasMoreResults = data.length === contactsPageSize;
+        } else if (data.contacts && Array.isArray(data.contacts)) {
+          contactsArray = data.contacts;
+          hasMoreResults =
+            data.hasMore || contactsArray.length === contactsPageSize;
+        } else {
+          console.error("Dashboard - Unexpected search response format:", data);
+        }
+
+        // Update contacts list
+        setContacts(contactsArray);
+        setContactsHasMore(hasMoreResults);
+
+        // Find the newly added contact in the search results
+        const newContact = contactsArray.find(
+          (contact) =>
+            `${contact.firstName} ${contact.lastName}`.trim() ===
+            contactName.trim()
+        );
+
+        if (newContact) {
+          console.log(
+            `Dashboard - Found newly added contact in search results:`,
+            newContact
+          );
+
+          // Select the contact
+          setSelectedContact(
+            `${newContact.firstName} ${newContact.lastName}`.trim()
+          );
+          setSelectedContactId(newContact.id);
+          setSelectedMenu("contacts");
+
+          // Fetch and load the contact data
+          fetchContactData(newContact);
+        } else {
+          console.log(
+            `Dashboard - Newly added contact not found in search results`
+          );
+        }
+      })
+      .catch((error) => {
+        console.error("Dashboard - Error searching contacts:", error);
+        setContacts([]);
+        setContactsHasMore(false);
+      })
+      .finally(() => {
+        setContactsIsLoading(false);
+      });
   };
 
   // Clear company search
@@ -4206,13 +4668,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setCompaniesHasMore(true);
 
     // Then reset search value
-    setCompaniesSearchValue('');
+    setCompaniesSearchValue("");
 
     // Use direct fetch instead of fetchCompanies
     const token = localStorage.getItem("authToken");
     const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
-    console.log(`Dashboard - Clearing company search, fetching companies: ${url}`);
+    console.log(
+      `Dashboard - Clearing company search, fetching companies: ${url}`
+    );
 
     setCompaniesIsLoading(true);
 
@@ -4223,31 +4687,34 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         "Content-Type": "application/json",
       },
     })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Error fetching companies: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(data => {
-      console.log(`Dashboard - Companies data received after clearing search:`, data);
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Error fetching companies: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((data) => {
+        console.log(
+          `Dashboard - Companies data received after clearing search:`,
+          data
+        );
 
-      // Process regular companies API response
-      const companiesArray = Array.isArray(data) ? data : [];
-      const hasMoreResults = companiesArray.length === companiesPageSize;
+        // Process regular companies API response
+        const companiesArray = Array.isArray(data) ? data : [];
+        const hasMoreResults = companiesArray.length === companiesPageSize;
 
-      // Replace companies completely, don't append
-      setCompanies(companiesArray);
-      setCompaniesHasMore(hasMoreResults);
-    })
-    .catch(error => {
-      console.error('Dashboard - Error clearing company search:', error);
-      setCompanies([]);
-      setCompaniesHasMore(false);
-    })
-    .finally(() => {
-      setCompaniesIsLoading(false);
-    });
+        // Replace companies completely, don't append
+        setCompanies(companiesArray);
+        setCompaniesHasMore(hasMoreResults);
+      })
+      .catch((error) => {
+        console.error("Dashboard - Error clearing company search:", error);
+        setCompanies([]);
+        setCompaniesHasMore(false);
+      })
+      .finally(() => {
+        setCompaniesIsLoading(false);
+      });
   };
 
   // Load more companies
@@ -4265,7 +4732,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const token = localStorage.getItem("authToken");
     const isSearchActive = companiesIsSearching;
     const url = isSearchActive
-      ? `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(companiesSearchValue)}&page=${nextPage}&pageSize=${companiesPageSize}`
+      ? `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(
+          companiesSearchValue
+        )}&page=${nextPage}&pageSize=${companiesPageSize}`
       : `${API_BASE_URL}/9067620A?page=${nextPage}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
     console.log(`Dashboard - Loading more companies: ${url}`);
@@ -4279,49 +4748,55 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         "Content-Type": "application/json",
       },
     })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Error loading more companies: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(data => {
-      console.log(`Dashboard - Additional companies data received:`, data);
-
-      // Process API response
-      let companiesArray: Company[] = [];
-      let hasMoreResults = false;
-
-      if (isSearchActive) {
-        // Search API response format
-        if (Array.isArray(data)) {
-          companiesArray = data;
-          hasMoreResults = data.length === companiesPageSize;
-        } else if (data.companies && Array.isArray(data.companies)) {
-          companiesArray = data.companies;
-          hasMoreResults = data.hasMore || companiesArray.length === companiesPageSize;
-        } else {
-          console.error('Dashboard - Unexpected search response format:', data);
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Error loading more companies: ${response.status}`);
         }
-      } else {
-        // Regular companies API response format
-        companiesArray = Array.isArray(data) ? data : [];
-        hasMoreResults = companiesArray.length === companiesPageSize;
-      }
+        return response.json();
+      })
+      .then((data) => {
+        console.log(`Dashboard - Additional companies data received:`, data);
 
-      console.log(`Dashboard - Processed ${companiesArray.length} additional companies, hasMore: ${hasMoreResults}`);
+        // Process API response
+        let companiesArray: Company[] = [];
+        let hasMoreResults = false;
 
-      // Append new companies to existing ones
-      setCompanies(prev => [...prev, ...companiesArray]);
-      setCompaniesHasMore(hasMoreResults);
-    })
-    .catch(error => {
-      console.error('Dashboard - Error loading more companies:', error);
-      setCompaniesHasMore(false);
-    })
-    .finally(() => {
-      setCompaniesIsLoading(false);
-    });
+        if (isSearchActive) {
+          // Search API response format
+          if (Array.isArray(data)) {
+            companiesArray = data;
+            hasMoreResults = data.length === companiesPageSize;
+          } else if (data.companies && Array.isArray(data.companies)) {
+            companiesArray = data.companies;
+            hasMoreResults =
+              data.hasMore || companiesArray.length === companiesPageSize;
+          } else {
+            console.error(
+              "Dashboard - Unexpected search response format:",
+              data
+            );
+          }
+        } else {
+          // Regular companies API response format
+          companiesArray = Array.isArray(data) ? data : [];
+          hasMoreResults = companiesArray.length === companiesPageSize;
+        }
+
+        console.log(
+          `Dashboard - Processed ${companiesArray.length} additional companies, hasMore: ${hasMoreResults}`
+        );
+
+        // Append new companies to existing ones
+        setCompanies((prev) => [...prev, ...companiesArray]);
+        setCompaniesHasMore(hasMoreResults);
+      })
+      .catch((error) => {
+        console.error("Dashboard - Error loading more companies:", error);
+        setCompaniesHasMore(false);
+      })
+      .finally(() => {
+        setCompaniesIsLoading(false);
+      });
   };
 
   const fetchActions = async () => {
@@ -4370,7 +4845,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         },
       });
       if (!response.ok) {
-        console.error(`Battle Card Templates HTTP error! status: ${response.status}`);
+        console.error(
+          `Battle Card Templates HTTP error! status: ${response.status}`
+        );
         return [];
       }
       const data: BattleCardTemplateModel[] = await response.json();
@@ -4452,7 +4929,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         },
       });
       if (!response.ok) {
-        console.error(`Sample Templates HTTP error! status: ${response.status}`);
+        console.error(
+          `Sample Templates HTTP error! status: ${response.status}`
+        );
         return [];
       }
       const data: SampleTemplateModel[] = await response.json();
@@ -4469,9 +4948,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setManageMeetings([]);
 
       // Clear the session storage flag to force a fresh fetch in MeetingList
-      sessionStorage.removeItem('hasFetchedEventsInSession');
+      sessionStorage.removeItem("hasFetchedEventsInSession");
 
-      console.log('Dashboard - Cleared meetings data to let MeetingList fetch from API');
+      console.log(
+        "Dashboard - Cleared meetings data to let MeetingList fetch from API"
+      );
     } catch (error) {
       console.error("Error in fetchMeetings:", error);
       setManageMeetings([]); // Fallback to empty array
@@ -4653,7 +5134,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           CreatedDate: utcNow,
           ModifiedDate: utcNow,
           IsActive: true,
-          IsTrial: customerData.isTrial
+          IsTrial: customerData.isTrial,
         }),
       });
 
@@ -4834,7 +5315,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-     // const result = await response.json();
+      // const result = await response.json();
       // Fetch updated playbooks list
       const updatedPlaybooks = await fetchPlaybooks();
 
@@ -4909,16 +5390,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const handleDeleteBattleCardTemplate = async (templateId: string) => {
     setLoadingTemplateAction("delete");
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/1F2A6321/${templateId}`,
-        {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            authToken: localStorage.getItem("authToken") || "",
-          },
-        }
-      );
+      const response = await fetch(`${API_BASE_URL}/1F2A6321/${templateId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+      });
 
       if (!response.ok) {
         throw new Error("Failed to delete battle card template");
@@ -4928,13 +5406,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setBattleCardTemplates((prevTemplates) =>
         prevTemplates.filter((template) => template.id !== templateId)
       );
-      
+
       // If the deleted template was selected, clear the selection
       if (selectedBattleCardTemplate?.id === templateId) {
         setSelectedBattleCardTemplate(null);
         setSelectedSecondaryItem(null);
       }
-      
+
       setNotification({
         message: "Battle card template deleted successfully",
         type: "success",
@@ -5106,7 +5584,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const updatedPlaybooks = await fetchPlaybooks();
 
       // Update the selected playbook with the latest data
-      const updatedPlaybook = updatedPlaybooks.find(p => p.id === playbook.id);
+      const updatedPlaybook = updatedPlaybooks.find(
+        (p) => p.id === playbook.id
+      );
       if (updatedPlaybook) {
         setSelectedManagePlaybook(updatedPlaybook);
       }
@@ -5148,18 +5628,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         description: "Click a navigation item to see details.",
       };
 
-return (
-  <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
-    <AppHeader />
-    <div className="flex-1 flex overflow-hidden">
-      <Sidebar
-        menuGroups={menuGroups}
-        setSelectedMenu={setSelectedMenu}
-        selectedMenu={selectedMenu}
-        fetchIntegrations={fetchIntegrations}
-      />
+  return (
+    <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
+      <AppHeader />
+      <div className="flex-1 flex overflow-hidden">
+        <Sidebar
+          menuGroups={menuGroups}
+          setSelectedMenu={setSelectedMenu}
+          selectedMenu={selectedMenu}
+          fetchIntegrations={fetchIntegrations}
+        />
 
-      {selectedMenu === "companies" ? (
+        {selectedMenu === "companies" ? (
           <>
             <CompanyListSimple
               companies={companies}
@@ -5199,10 +5679,7 @@ return (
               orgChartEmbedUrl={orgChartEmbedUrl}
               onIntervalChange={async (interval) => {
                 setCurrentInterval(interval);
-                if (
-                  selectedCompany &&
-                  companyApiResponse?.data?.stock_symbol
-                ) {
+                if (selectedCompany && companyApiResponse?.data?.stock_symbol) {
                   const symbol = companyApiResponse?.data?.stock_symbol;
                   const newData = await fetchStockData(symbol, interval);
                   setStockGraphApiResponse(newData);
@@ -5215,7 +5692,11 @@ return (
         ) : selectedMenu === "deals" ? (
           <div className="flex w-full h-full">
             {/* Always show DealList in a collapsed or expanded state */}
-            <div className={`${isDealListCollapsed ? "w-20" : "w-[300px] min-w-[300px]"}`}>
+            <div
+              className={`${
+                isDealListCollapsed ? "w-20" : "w-[300px] min-w-[300px]"
+              }`}
+            >
               <DealList
                 selectedDeal={selectedDeal ? selectedDeal.id : ""}
                 selectedSecondaryItem={selectedSecondaryItem}
@@ -5237,9 +5718,10 @@ return (
 
             {/* Always render DealTabWrapper which contains TabManager for Chrome-like tabs */}
             <div className="flex-1">
-              <DealTabWrapper 
+              <DealTabWrapper
                 selectedDeal={selectedDeal}
                 fetchCompanyData={fetchCompanyData}
+                fetchContactData={fetchContactData}
                 companyData={{
                   companyApiResponse: companyApiResponse,
                   companyApiResponseB: companyApiResponseB,
@@ -5249,8 +5731,10 @@ return (
                   companyApiResponseF: companyApiResponseF,
                   stockGraphApiResponse: stockGraphApiResponse,
                   tickerNewsResponse: tickerNewsResponse,
-                  companyApiResponseKeyPersonnel: companyApiResponseKeyPersonnel,
-                  companyApiResponsePeopleYouKnow: companyApiResponsePeopleYouKnow,
+                  companyApiResponseKeyPersonnel:
+                    companyApiResponseKeyPersonnel,
+                  companyApiResponsePeopleYouKnow:
+                    companyApiResponsePeopleYouKnow,
                   selectedItemName: selectedItemName,
                   selectedCompanyDomain: selectedCompanyDomain,
                   selectedCompanyId: selectedCompany,
@@ -5268,12 +5752,42 @@ return (
                     }
                   },
                   onToggleDetails: toggleCompanyDetailsPanel,
-                  onAddContact: handleAddContactFromPersonnel
+                  onAddContact: handleAddContactFromPersonnel,
+                }}
+                contactData={{
+                  onToggleDetails: toggleContactDetailsPanel,
+                  selectedItemName: selectedContact,
+                  contactData: contactApiResponse,
+                  contactApiResponseKeyPersonnel:
+                    contactApiResponseKeyPersonnel,
+                  personalityInsightsData: personalityInsightsApiResponse,
+                  linkedInPostsData: linkedInPostsApiResponse,
+                  onAddContact: handleAddContactFromPersonnel,
+                  onRefreshContact: (refreshData) => {
+                    if (selectedContact) {
+                      const contact = contacts.find(
+                        (c) =>
+                          c.firstName + " " + c.lastName === selectedContact
+                      );
+                      if (contact) {
+                        // Set the current contact ID to track which contact we're refreshing
+                        currentContactIdRef.current = contact.id;
+                        console.log(
+                          `Setting current contact ID to: ${contact.id} (onRefreshContact)`
+                        );
+                        fetchContactData(contact, refreshData);
+                      }
+                    }
+                  },
+                  onToggleContactList: toggleContactList,
+                  isContactListCollapsed: isContactListCollapsed,
+                  showContactDetailsPanel: showContactDetailsPanel,
+                  isLoading: loading,
                 }}
               />
             </div>
           </div>
-      ) : selectedMenu === "contacts" ? (
+        ) : selectedMenu === "contacts" ? (
           <>
             <ContactListSimple
               contacts={contacts}
@@ -5295,31 +5809,37 @@ return (
             />
             {selectedContact ? (
               <>
-              <ContactTabularView
-                    onToggleDetails={toggleContactDetailsPanel}
-                    selectedItemName={selectedContact}
-                    contactData={contactApiResponse}
-                    contactApiResponseKeyPersonnel={contactApiResponseKeyPersonnel}
-                    personalityInsightsData={personalityInsightsApiResponse}
-                    linkedInPostsData={linkedInPostsApiResponse}
-                    onAddContact={handleAddContactFromPersonnel}
-                    onRefreshContact={(refreshData) => {
-                      if (selectedContact) {
-                        const contact = contacts.find(c =>
-                          c.firstName + " " + c.lastName === selectedContact);
-                        if (contact) {
-                          // Set the current contact ID to track which contact we're refreshing
-                          currentContactIdRef.current = contact.id;
-                          console.log(`Setting current contact ID to: ${contact.id} (onRefreshContact)`);
-                          fetchContactData(contact, refreshData);
-                        }
+                <ContactTabularView
+                  onToggleDetails={toggleContactDetailsPanel}
+                  selectedItemName={selectedContact}
+                  contactData={contactApiResponse}
+                  contactApiResponseKeyPersonnel={
+                    contactApiResponseKeyPersonnel
+                  }
+                  personalityInsightsData={personalityInsightsApiResponse}
+                  linkedInPostsData={linkedInPostsApiResponse}
+                  onAddContact={handleAddContactFromPersonnel}
+                  onRefreshContact={(refreshData) => {
+                    if (selectedContact) {
+                      const contact = contacts.find(
+                        (c) =>
+                          c.firstName + " " + c.lastName === selectedContact
+                      );
+                      if (contact) {
+                        // Set the current contact ID to track which contact we're refreshing
+                        currentContactIdRef.current = contact.id;
+                        console.log(
+                          `Setting current contact ID to: ${contact.id} (onRefreshContact)`
+                        );
+                        fetchContactData(contact, refreshData);
                       }
-                    }}
-                    onToggleContactList={toggleContactList}
-                    isContactListCollapsed={isContactListCollapsed}
-                    showContactDetailsPanel={showContactDetailsPanel}
-                    isLoading={loading}
-                  />
+                    }
+                  }}
+                  onToggleContactList={toggleContactList}
+                  isContactListCollapsed={isContactListCollapsed}
+                  showContactDetailsPanel={showContactDetailsPanel}
+                  isLoading={loading}
+                />
                 {/* View mode toggle */}
                 {/* <div className="absolute top-2 right-16 z-10 flex space-x-2">
                   <button
@@ -5335,7 +5855,7 @@ return (
                     Tabular View
                   </button>
                 </div> */}
-                
+
                 {/* {contactViewMode === 'card' ? (
                   <ContactView
                     onToggleDetails={toggleContactDetailsPanel}
@@ -5391,13 +5911,15 @@ return (
             ) : (
               <ContactEmptyState />
             )}
-            {showContactDetailsPanel && selectedContact && selectedContactId && (
-              <ContactDetailPanel 
-                key={`contact-detail-${selectedContactId}`} 
-                contactId={selectedContactId} 
-                linkedInUrl={contactApiResponse?.data?.linkedin_url || ''}
-              />
-            )}
+            {showContactDetailsPanel &&
+              selectedContact &&
+              selectedContactId && (
+                <ContactDetailPanel
+                  key={`contact-detail-${selectedContactId}`}
+                  contactId={selectedContactId}
+                  linkedInUrl={contactApiResponse?.data?.linkedin_url || ""}
+                />
+              )}
           </>
         ) : selectedMenu === "roles" ? (
           <>
@@ -5500,7 +6022,12 @@ return (
             />
             {selectedSecondaryItem === "details" && (
               <UserDetailView
-                user={selectedUser ? (users?.find((u) => u.id === selectedUser.id) || selectedUser) : null}
+                user={
+                  selectedUser
+                    ? users?.find((u) => u.id === selectedUser.id) ||
+                      selectedUser
+                    : null
+                }
                 onEdit={() => setSelectedSecondaryItem("edit")}
               />
             )}
@@ -5747,11 +6274,11 @@ return (
               refreshTrigger={soundBitesRefreshCounter}
             />
             <div className="flex-1 overflow-hidden">
-              <SoundBiteDetailView 
-                soundBite={selectedSoundBite} 
+              <SoundBiteDetailView
+                soundBite={selectedSoundBite}
                 onUpdate={() => {
                   // Increment the refresh counter to trigger a refresh in SoundBiteList
-                  setSoundBitesRefreshCounter(prev => prev + 1);
+                  setSoundBitesRefreshCounter((prev) => prev + 1);
                   // Reset selected sound bite
                   setSelectedSoundBite(null);
                 }}
@@ -5777,13 +6304,13 @@ return (
               }}
               handleDeleteClick={(successId) => {
                 // Filter out the deleted success from the list
-                setSuccesses(successes.filter(s => s.id !== successId));
+                setSuccesses(successes.filter((s) => s.id !== successId));
                 // If the deleted success was selected, clear the selection
                 if (selectedSuccess?.id === successId) {
                   setSelectedSuccess(null);
                   setSelectedSecondaryItem(null);
                   // Navigate back to the main success list
-                  navigate('/s');
+                  navigate("/s");
                 }
                 toast({
                   description: "Success story deleted successfully",
@@ -5795,13 +6322,14 @@ return (
                 const newSuccess: SuccessModel = {
                   id: crypto.randomUUID(),
                   name: successData.successName,
-                  description: successData.headings[0]?.questions[0]?.answer || "",
+                  description:
+                    successData.headings[0]?.questions[0]?.answer || "",
                   headings: successData.headings,
                   isActive: true,
                   createdAt: new Date().toISOString(),
                   updatedAt: new Date().toISOString(),
                   companyName: successData.companyName,
-                  IndustryId: successData.industry
+                  IndustryId: successData.industry,
                 };
 
                 // Add the new success to the list
@@ -5832,7 +6360,7 @@ return (
                 onBack={() => {
                   setSelectedSuccess(null);
                   setSelectedSecondaryItem(null);
-                  navigate('/s');
+                  navigate("/s");
                 }}
                 onEdit={(success) => {
                   setSelectedSuccess(success);
@@ -5840,7 +6368,11 @@ return (
                 }}
                 onUpdate={(updatedSuccess) => {
                   // Update the success in the list
-                  setSuccesses(successes.map(s => s.id === updatedSuccess.id ? updatedSuccess : s));
+                  setSuccesses(
+                    successes.map((s) =>
+                      s.id === updatedSuccess.id ? updatedSuccess : s
+                    )
+                  );
                   // Go back to details view
                   setSelectedSecondaryItem("details");
                   toast({
@@ -5863,7 +6395,11 @@ return (
                 }}
                 onUpdate={(updatedSuccess) => {
                   // Update the success in the list
-                  setSuccesses(successes.map(s => s.id === updatedSuccess.id ? updatedSuccess : s));
+                  setSuccesses(
+                    successes.map((s) =>
+                      s.id === updatedSuccess.id ? updatedSuccess : s
+                    )
+                  );
                   // Update the selectedSuccess with the updated data
                   setSelectedSuccess(updatedSuccess);
                   // Go back to details view
@@ -5900,7 +6436,9 @@ return (
                 playbooks={managePlaybooks}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
                 onToggleDetails={toggleDetailsPanel}
-                onToggleMeetingList={() => setIsMeetingListCollapsed(!isMeetingListCollapsed)}
+                onToggleMeetingList={() =>
+                  setIsMeetingListCollapsed(!isMeetingListCollapsed)
+                }
                 isMeetingListCollapsed={isMeetingListCollapsed}
                 isPlaybooksLoading={isPlaybooksLoading}
               />
@@ -5910,7 +6448,7 @@ return (
                   onClose={() => {
                     // Close the details panel
                     setShowDetailsPanel(false);
-                    
+
                     // If the meeting list is collapsed, expand it
                     if (isMeetingListCollapsed) {
                       setIsMeetingListCollapsed(false);
@@ -5929,13 +6467,6 @@ return (
           </>
         )}
       </div>
-      {/* {notification && (
-        <Toast
-          message={notification.message}
-          type={notification.type}
-          onClose={() => setNotification(null)}
-        />
-      )} */}
     </div>
   );
 };
