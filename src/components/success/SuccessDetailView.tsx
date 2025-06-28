@@ -1503,13 +1503,32 @@ export function SuccessDetailView({
               <h3 className="text-lg font-medium">Tags</h3>
             </div>
             <div className="flex flex-wrap gap-2">
-              {success.tags.map(tag => (
+              {Array.from(
+                // Create a map to track unique tags by name and type
+                success.tags.reduce((uniqueTags, tag) => {
+                  // For company tags, use a consistent key to ensure only one is shown
+                  const isCompanyTag = tag.type === 'company' || tag.tagTypeId === 'company';
+                  const key = isCompanyTag 
+                    ? 'company' 
+                    : `${tag.name}-${tag.type || tag.tagTypeId}`;
+                  
+                  if (!uniqueTags.has(key)) {
+                    uniqueTags.set(key, tag);
+                  }
+                  return uniqueTags;
+                }, new Map())
+                .values()
+              ).map(tag => (
                 <div
                   key={tag.id}
                   className="flex items-center gap-1 px-2 py-1 bg-teams-secondary rounded-md"
                 >
                   <span className="text-xs font-medium">{tag.name}</span>
-                  <span className="text-xs text-muted-foreground">({tagTypes.find(t => t.id === tag.type)?.name || tag.type})</span>
+                  {tag.type && (
+                    <span className="text-xs text-muted-foreground">
+                      ({tagTypes.find(t => t.id === tag.type)?.name || tag.type})
+                    </span>
+                  )}
                 </div>
               ))}
             </div>
