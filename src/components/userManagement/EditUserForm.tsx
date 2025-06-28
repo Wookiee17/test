@@ -22,7 +22,7 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
     lastName: user.lastName,
     email: user.email,
     canAccess: user.canAccess,
-    selectedRoles: user.roles.map(role => role.id),
+    selectedRole: user.roles[0]?.id || '', // Store only one role ID
   });
 
   const [roles, setRoles] = useState<RoleResponseModel[]>([]);
@@ -52,16 +52,14 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
       lastName: formData.lastName,
       canAccess: formData.canAccess,
       email: formData.email,
-      roles: formData.selectedRoles.map(roleId => ({ roleId })),
+      roles: formData.selectedRole ? [{ roleId: formData.selectedRole }] : [],
     });
   };
 
   const handleRoleChange = (roleId: string) => {
     setFormData(prev => ({
       ...prev,
-      selectedRoles: prev.selectedRoles.includes(roleId)
-        ? prev.selectedRoles.filter(id => id !== roleId)
-        : [...prev.selectedRoles, roleId],
+      selectedRole: roleId === prev.selectedRole ? '' : roleId // Toggle selected role
     }));
   };
 
@@ -134,10 +132,11 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
                 {roles?.map((role) => (
                   <label key={role.id} className="flex items-center space-x-2 p-1 hover:bg-teams-hover rounded cursor-pointer">
                     <input
-                      type="checkbox"
-                      checked={formData.selectedRoles.includes(role.id!)}
+                      type="radio"
+                      name="role-selection"
+                      checked={formData.selectedRole === role.id}
                       onChange={() => handleRoleChange(role.id!)}
-                      className="rounded border-input focus:ring-ring"
+                      className="rounded-full border-input focus:ring-ring"
                       disabled={isLoading}
                     />
                     <span className="text-sm text-foreground">{role.name}</span>
