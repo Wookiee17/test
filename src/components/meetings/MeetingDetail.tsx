@@ -1411,6 +1411,17 @@ export function MeetingDetail({
       attendee_role: attendee.attendeeRole,
     });
 
+    // Check if attendee has an email before proceeding
+    if (!attendee.attendeeEmail) {
+      // No email available, show error and prevent navigation
+      toast({
+        title: "No email available",
+        description: "This attendee doesn't have an email address associated.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Store the current meeting ID in localStorage for back navigation
     const currentMeetingId = selectedMeeting?.id || meetingId || "";
     if (currentMeetingId) {
@@ -1465,8 +1476,8 @@ export function MeetingDetail({
           );
         }
       }, 300); // Increased delay to ensure proper sequence of operations
-    } else if (attendee.attendeeEmail) {
-      // If no contactId but we have an email, try to find a contact by email
+    } else {
+      // No contactId but we have an email (checked at the start of the function)
       setSelectedSecondaryItem("contacts");
 
       // Set the search directly using the email
@@ -1482,14 +1493,6 @@ export function MeetingDetail({
       toast({
         title: "Searching for contact",
         description: `Searching for contact with email: ${attendee.attendeeEmail}`,
-      });
-    } else {
-      // No contactId and no email
-      toast({
-        title: "No contact information",
-        description:
-          "This attendee doesn't have contact information available.",
-        variant: "destructive",
       });
     }
   };
