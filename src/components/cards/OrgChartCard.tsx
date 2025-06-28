@@ -178,14 +178,19 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
         });
         
         if (!response.ok) {
-          throw new Error('Failed to fetch organization chart');
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || 'Failed to fetch organization chart');
         }
         
         const data = await response.json();
         setPositions(data.data || []);
       } catch (err) {
         console.error('Error fetching org chart:', err);
-        setError(err instanceof Error ? err.message : 'An error occurred');
+        const errorMessage = err instanceof Error ? 
+          (err.message || 'Unable to load organization data. Please try again later.') : 
+          'An unexpected error occurred while fetching organization data.';
+        setError(errorMessage);
+        setPositions([]); // Clear any existing positions on error
       } finally {
         setLoading(false);
       }
@@ -658,19 +663,27 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       </div>
       
       <div className="p-4 text-center">
-        <p className="text-teams-foreground-muted mb-4">
-          Click "View Org Chart" to see the organizational structure
-        </p>
-        {loading && (
+        {loading ? (
           <div className="flex justify-center items-center py-4">
             <SyncLoader color="#4F46E5" size={8} margin={2} />
           </div>
-        )}
-        {error && (
-          <div className="text-red-500 p-4 text-center">
-            {error}
+        ) : error ? (
+          <div className="flex flex-col items-center justify-center p-6 text-center">
+            <Users className="w-12 h-12 text-gray-400 mb-3" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">No Organization Data Available</h3>
+            <p className="text-gray-500 dark:text-gray-400">
+              We couldn't find any organizational data for this company.
+            </p>
           </div>
-        )}
+        ) : positions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-6 text-center">
+            <Users className="w-12 h-12 text-gray-400 mb-3" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">No Organization Data Available</h3>
+            <p className="text-gray-500 dark:text-gray-400">
+              We couldn't find any organizational data for this company.
+            </p>
+          </div>
+        ) : null}
       </div>
       <CardActions cardName="Organization Chart" />
       

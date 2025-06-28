@@ -294,7 +294,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [isCustomersLoading, setIsCustomersLoading] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [companiesPage, setCompaniesPage] = useState(1);
-  const [companiesPageSize] = useState(10);
+  const [companiesPageSize] = useState(30);
   const [companiesHasMore, setCompaniesHasMore] = useState(true);
   const [companiesFilter, setCompaniesFilter] = useState<
     "alphabetical" | "latest"
@@ -304,7 +304,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesIsLoading, setCompaniesIsLoading] = useState(false);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsPage, setContactsPage] = useState(1);
-  const [contactsPageSize] = useState(10);
+  const [contactsPageSize] = useState(30);
   const [contactsHasMore, setContactsHasMore] = useState(true);
   const [contactsIsLoading, setContactsIsLoading] = useState(false);
   const [contactsFilter, setContactsFilter] = useState<
@@ -3143,8 +3143,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const data = await response.json();
 
       // Process API response
-
-      // Handle different response formats
       let companiesArray: Company[] = [];
       let hasMoreResults = false;
 
@@ -3155,11 +3153,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           ? companiesArray.length === companiesPageSize
           : data.hasMore || false;
       } else {
-        // Regular companies API response format - direct array in this API
-        companiesArray = Array.isArray(data) ? data : data.companies || [];
-        hasMoreResults = Array.isArray(data)
-          ? companiesArray.length === companiesPageSize
-          : data.hasMore || false;
+        // Regular companies API response format - handle both array and object with companies array
+        if (Array.isArray(data)) {
+          companiesArray = data;
+          hasMoreResults = data.length === companiesPageSize;
+        } else if (data && Array.isArray(data.companies)) {
+          companiesArray = data.companies;
+          hasMoreResults = data.hasMore === true;
+        } else {
+          console.warn('Unexpected API response format:', data);
+          companiesArray = [];
+          hasMoreResults = false;
+        }
       }
 
       // Update state with received companies
@@ -4788,9 +4793,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             );
           }
         } else {
-          // Regular companies API response format
-          companiesArray = Array.isArray(data) ? data : [];
-          hasMoreResults = companiesArray.length === companiesPageSize;
+          // Regular companies API response format - handle both array and object with companies array
+          if (Array.isArray(data)) {
+            companiesArray = data;
+            hasMoreResults = data.length === companiesPageSize;
+          } else if (data && Array.isArray(data.companies)) {
+            companiesArray = data.companies;
+            hasMoreResults = data.hasMore === true;
+          } else {
+            console.warn('Unexpected API response format in loadMore:', data);
+            companiesArray = [];
+            hasMoreResults = false;
+          }
         }
 
         console.log(
