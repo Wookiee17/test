@@ -103,7 +103,18 @@ export default function DealList({
   }, [onLoadMore, hasMore, isLoading]);
 
   // Filter and sort deals
-  const sortedDeals = [...deals]
+  const filteredAndSortedDeals = [...deals]
+    // Filter by search term if one exists
+    .filter(deal => {
+      if (!searchValue) return true;
+      const searchLower = searchValue.toLowerCase();
+      return (
+        (deal.name && deal.name.toLowerCase().includes(searchLower)) ||
+        (deal.description && deal.description.toLowerCase().includes(searchLower)) ||
+        (deal.id && deal.id.toLowerCase().includes(searchLower))
+      );
+    })
+    // Sort the filtered results
     .sort((a, b) => {
       if (sortBy === 'name') {
         const nameA = `${a.name}`.toLowerCase();
@@ -210,7 +221,7 @@ export default function DealList({
         ref={containerRef}
         className="flex-1 overflow-y-auto"
       >
-        {sortedDeals.map((deal, index) => (
+        {filteredAndSortedDeals.map((deal, index) => (
           <div
             key={`${deal.id}-${index}`}
             onClick={async () => {
@@ -256,7 +267,7 @@ export default function DealList({
             )}
           </div>
         ))}
-        {deals.length === 0 && !isLoading && (
+        {filteredAndSortedDeals.length === 0 && !isLoading && (
           <div className={cn("py-3 text-sm text-muted-foreground", className?.includes('w-20') ? "px-2 text-center" : "px-4")}>
             {className?.includes('w-20') ? "No deals" : (searchValue ? "No deals found matching your search" : "No deals found")}
           </div>
