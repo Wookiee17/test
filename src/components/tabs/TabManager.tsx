@@ -68,25 +68,24 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedDeal, companyData, onDe
     if (selectedDeal && selectedDeal.id) {
       const dealTabId = `deal-${selectedDeal.id}`;
 
-      // Check if tab already exists
-      const existingTabIndex = tabs.findIndex((tab) => tab.id === dealTabId);
+      // Create new tab
+      const newTab: Tab = {
+        id: dealTabId,
+        title: selectedDeal.name || `Deal ${selectedDeal.id}`,
+        type: "deal",
+        data: { dealId: selectedDeal.id },
+        icon: <FileText size={16} />,
+      };
 
-      if (existingTabIndex === -1) {
-        // Create new tab
-        const newTab: Tab = {
-          id: dealTabId,
-          title: selectedDeal.name || `Deal ${selectedDeal.id}`,
-          type: "deal",
-          data: { dealId: selectedDeal.id },
-          icon: <FileText size={16} />,
-        };
-
-        setTabs((prevTabs) => [...prevTabs, newTab]);
-        setActiveTabId(dealTabId);
-      } else {
-        // Activate existing tab
-        setActiveTabId(dealTabId);
-      }
+      // Remove any existing deal tabs and add the new one
+      setTabs(prevTabs => {
+        // Filter out any tabs with type "deal"
+        const filteredTabs = prevTabs.filter(tab => tab.type !== "deal");
+        // Add the new deal tab
+        return [...filteredTabs, newTab];
+      });
+      
+      setActiveTabId(dealTabId);
     }
   }, [selectedDeal]);
 
