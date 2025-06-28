@@ -32,6 +32,23 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
         )}
       </div>
       <div className="space-y-3">
+        {/* Message about adding LinkedIn URL */}
+        {!data.linkedin_url && isEditable && (
+          <div className="bg-teams-secondary border-l-4 border-teams-border-strong p-4 mb-4 rounded-r">
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <svg className="h-5 w-5 text-teams-accent" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h2a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div className="ml-3">
+                <p className="text-sm text-teams-foreground">
+                  Add a LinkedIn URL to view complete contact details.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Primary Email */}
         {data.email && (
           <div className="flex items-center gap-2">
