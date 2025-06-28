@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 // Import components and types
 import {
   ContactApiResponse,
+  ContactData,
   KeyPersonnelResponse,
   PersonalityInsightsApiResponse,
   Personnel,
@@ -30,6 +31,7 @@ import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
+import { API_BASE_URL, EditContact } from "@/lib/utils";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -85,8 +87,7 @@ interface Card {
 }
 
 // Define tab categories
-type TabCategory = 
-  | "prospect intelligence";
+type TabCategory = "prospect intelligence";
 
 interface ContactTabularViewProps {
   onToggleDetails: () => void;
@@ -101,6 +102,8 @@ interface ContactTabularViewProps {
   isContactListCollapsed?: boolean;
   showContactDetailsPanel?: boolean;
   isLoading?: boolean; // External loading state from parent component
+  email?: string; // Email passed from parent component
+  selectedContactId?: string;
 }
 
 export default function ContactTabularView({
@@ -116,11 +119,15 @@ export default function ContactTabularView({
   isContactListCollapsed,
   showContactDetailsPanel,
   isLoading: externalLoading = false,
+  email = "",
+  selectedContactId = "",
 }: ContactTabularViewProps) {
   // State for cards from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabCategory>("prospect intelligence");
+  const [activeTab, setActiveTab] = useState<TabCategory>(
+    "prospect intelligence"
+  );
   const [showEditContactPopup, setShowEditContactPopup] = useState(false);
   const { toast } = useToast();
 
@@ -129,33 +136,38 @@ export default function ContactTabularView({
     // Debug the incoming contact data and loading state
     console.log("ContactTabularView received contactData:", contactData);
     console.log("ContactTabularView external loading state:", externalLoading);
-    
+
     try {
-      const storedCards = localStorage.getItem('askViviCards');
+      const storedCards = localStorage.getItem("askViviCards");
       if (storedCards) {
         const cards: Card[] = JSON.parse(storedCards);
         // Filter cards that belong to Contacts feature
-        const filteredCards = cards.filter(card => 
-          (card.feature && card.feature.name === "Contacts") ||
-          (card.name === "Role Play")
+        const filteredCards = cards.filter(
+          (card) =>
+            (card.feature && card.feature.name === "Contacts") ||
+            card.name === "Role Play"
         );
         setContactCards(filteredCards);
-        console.log('Contact cards loaded:', filteredCards.length);
+        console.log("Contact cards loaded:", filteredCards.length);
       }
-
     } catch (error) {
-      console.error('Error loading or defaulting card configurations:', error);
+      console.error("Error loading or defaulting card configurations:", error);
       // Fallback to an empty array if any error occurs during setup, to prevent crashes
-      setContactCards([]); 
+      setContactCards([]);
     }
-    
+
     // Set loading state based on both external loading prop and contactData status
     // If external loading is true OR contactData is undefined, show loading state
-    setLoading(externalLoading || contactData === undefined);
-    
+    const newLoading = externalLoading || contactData === undefined;
+    setLoading(newLoading);
+
     // Debug loading state
-    console.log(`ContactTabularView loading states: external=${externalLoading}, internal=${loading}, contactData=${contactData === undefined ? 'undefined' : 'defined'}`);
-  }, [contactData, externalLoading]);
+    console.log(
+      `ContactTabularView loading states: external=${externalLoading}, internal=${newLoading}, contactData=${
+        contactData === undefined ? "undefined" : "defined"
+      }`
+    );
+  }, [contactData, externalLoading, setLoading]);
 
   // Handle refresh button click
   const handleRefresh = () => {
@@ -171,34 +183,77 @@ export default function ContactTabularView({
 
   // Functions to handle edit contact popup
   const handleOpenEditContact = () => {
+    console.log("handleOpenEditContact");
+
     setShowEditContactPopup(true);
   };
 
   const handleCloseEditContact = () => {
     setShowEditContactPopup(false);
   };
-  
+
   // Function to handle form submission
-  const handleSubmitContactEdit = (e: React.FormEvent) => {
+  const handleSubmitContactEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     const form = e.target as HTMLFormElement;
-    const firstName = (form.elements.namedItem('firstName') as HTMLInputElement).value;
-    const lastName = (form.elements.namedItem('lastName') as HTMLInputElement).value;
-    const email = (form.elements.namedItem('email') as HTMLInputElement).value;
-    const linkedin = (form.elements.namedItem('linkedin') as HTMLInputElement).value;
-    const designation = (form.elements.namedItem('designation') as HTMLInputElement).value;
-    
-    // Here you would typically save the contact data to the API
-    // For now, we'll just close the popup and refresh the data
-    handleCloseEditContact();
-    
-    // Refresh the contact data
-    if (onRefreshContact) {
+    const firstName = (form.elements.namedItem("firstName") as HTMLInputElement).value;
+    const lastName = (form.elements.namedItem("lastName") as HTMLInputElement).value;
+    const email = (form.elements.namedItem("email") as HTMLInputElement).value;
+    const linkedin = (form.elements.namedItem("linkedin") as HTMLInputElement).value;
+    const designation = (form.elements.namedItem("designation") as HTMLInputElement).value;
+
+    if (!selectedContactId) {
       toast({
-        description: "Refreshing contact data...",
+        title: "Error",
+        description: "No contact selected. Please select a contact to edit.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      // Save the contact data to the API
+      const authToken = localStorage.getItem("authToken") || "";
+      const response = await fetch(`${API_BASE_URL}/${EditContact}/${selectedContactId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "authToken": authToken,
+        },
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          email,
+          linkedin,
+          designation,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update contact: ${response.statusText}`);
+      }
+
+      // Close the edit popup
+      handleCloseEditContact();
+
+      // Show success message
+      toast({
+        title: "Success",
+        description: "Contact updated successfully",
         variant: "default",
       });
-      onRefreshContact(true);
+
+      // Refresh the contact data
+      if (onRefreshContact) {
+        onRefreshContact(true); // Pass true to force refresh from API
+      }
+    } catch (error) {
+      console.error("Error updating contact:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update contact. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -208,7 +263,8 @@ export default function ContactTabularView({
   // Define loading message based on what's being loaded
   const getLoadingMessage = () => {
     // Check if contact data is still loading
-    if (contactData === undefined || contactData === null) return "Loading contact data...";
+    if (contactData === undefined || contactData === null)
+      return "Loading contact data...";
 
     // If contact data is loaded, check which additional data is loading
     const loadingItems = [];
@@ -228,53 +284,50 @@ export default function ContactTabularView({
     const lastItem = loadingItems.pop();
     return `Loading ${loadingItems.join(", ")} and ${lastItem}...`;
   };
-    // Check if there's a Role Play card with empty GUID and feature name Contacts
-    const hasRolePlayCard = contactCards.some(card => 
-      card.name === "Role Play"
-    );
-    console.log('Role Play Card Found:', hasRolePlayCard);
+  // Check if there's a Role Play card with empty GUID and feature name Contacts
+  const hasRolePlayCard = contactCards.some(
+    (card) => card.name === "Role Play"
+  );
+  console.log("Role Play Card Found:", hasRolePlayCard);
 
   // Get personal info cards
   const getPersonalInfoCards = () => {
     console.log("Inside getPersonalInfoCards, contactData:", contactData);
-    console.log("contact basic card check", contactCards.some(card => card.name === "Basic Information"));
+    console.log(
+      "contact basic card check",
+      contactCards.some((card) => card.name === "Basic Information")
+    );
     if (!contactData?.data) {
-      console.log("getPersonalInfoCards returning early because !contactData?.data");
+      console.log(
+        "getPersonalInfoCards returning early because !contactData?.data"
+      );
       return [];
     }
 
     return [
       // Basic info card
-      contactCards.some(card => card.name === "Basic Information") && (
-        <ContactBasicInfoCard
-          key="basic-info"
-          data={contactData.data}
-        />
+      contactCards.some((card) => card.name === "Basic Information") && (
+        <ContactBasicInfoCard key="basic-info" data={contactData.data} />
       ),
-      
+
       // Contact info card
-      contactCards.some(card => card.name === "Contact Information") && (
-        <ContactInfoCard
-          key="contact-info"
-          data={contactData.data}
-        />
+      contactCards.some((card) => card.name === "Contact Information") && (
+        <ContactInfoCard key="contact-info" data={contactData.data} />
       ),
-      
+
       // Locations card
-      contactCards.some(card => card.name === "Locations") && (
-        <ContactLocationsCard
-          key="locations"
-          data={contactData.data}
-        />
+      contactCards.some((card) => card.name === "Locations") && (
+        <ContactLocationsCard key="locations" data={contactData.data} />
       ),
-      
+
       // Interests card
-      personalityInsightsData?.data && contactCards.some(card => card.name === "Interests") && (
-        <ContactInterestsCard
-          key="interests"
-          data={personalityInsightsData.data}
-        />
-      ),
+      personalityInsightsData?.data &&
+        contactCards.some((card) => card.name === "Interests") && (
+          <ContactInterestsCard
+            key="interests"
+            data={personalityInsightsData.data}
+          />
+        ),
     ].filter(Boolean);
   };
 
@@ -284,45 +337,40 @@ export default function ContactTabularView({
 
     return [
       // Work card
-      contactCards.some(card => card.name === "Work Experience") && (
-        <ContactWorkCard
-          key="work"
-          data={contactData.data}
-        />
+      contactCards.some((card) => card.name === "Work Experience") && (
+        <ContactWorkCard key="work" data={contactData.data} />
       ),
-      
+
       // Education card
-      contactCards.some(card => card.name === "Education") && (
-        <ContactEducationCard
-          key="education"
-          data={contactData.data}
-        />
+      contactCards.some((card) => card.name === "Education") && (
+        <ContactEducationCard key="education" data={contactData.data} />
       ),
-      
+
       // Languages card
-      contactCards.some(card => card.name === "Languages") && (
-        <ContactLanguagesCard
-          key="languages"
-          data={contactData.data}
-        />
+      contactCards.some((card) => card.name === "Languages") && (
+        <ContactLanguagesCard key="languages" data={contactData.data} />
       ),
-      
+
       // Key Personnel card
-      keyPersonnelData?.data?.personnel && contactCards.some(card => card.name === "ELT (Executive Leadership Team)") && (
-        <KeyPersonnelCard
-          key="personnel"
-          data={keyPersonnelData.data.personnel}
-          onAddContact={onAddContact}
-        />
-      ),
-      
+      keyPersonnelData?.data?.personnel &&
+        contactCards.some(
+          (card) => card.name === "ELT (Executive Leadership Team)"
+        ) && (
+          <KeyPersonnelCard
+            key="personnel"
+            data={keyPersonnelData.data.personnel}
+            onAddContact={onAddContact}
+          />
+        ),
+
       // Past Meetings card
-      contactData?.data?.email && contactCards.some(card => card.name === "Past Meetings") && (
-        <ContactPastMeetingsCard
-          key="past-meetings"
-          emailId={contactData.data.email}
-        />
-      ),
+      contactData?.data?.email &&
+        contactCards.some((card) => card.name === "Past Meetings") && (
+          <ContactPastMeetingsCard
+            key="past-meetings"
+            emailId={contactData.data.email}
+          />
+        ),
     ].filter(Boolean);
   };
 
@@ -332,15 +380,15 @@ export default function ContactTabularView({
 
     return [
       // Personality traits card
-      contactCards.some(card => card.name === "Personality Traits") && (
+      contactCards.some((card) => card.name === "Personality Traits") && (
         <ContactPersonalityCard
           key="personality"
           data={personalityInsightsData.data}
         />
       ),
-      
+
       // Follow-up actions card
-      contactCards.some(card => card.name === "Follow-up Actions") && (
+      contactCards.some((card) => card.name === "Follow-up Actions") && (
         <ContactFollowUpActionsCard
           key="follow-up-actions"
           data={personalityInsightsData.data}
@@ -355,31 +403,31 @@ export default function ContactTabularView({
 
     return [
       // Communication style card
-      contactCards.some(card => card.name === "Communication Style") && (
+      contactCards.some((card) => card.name === "Communication Style") && (
         <ContactCommunicationCard
           key="communication"
           data={personalityInsightsData.data}
         />
       ),
-      
+
       // What to say card
-      contactCards.some(card => card.name === "What to Say") && (
+      contactCards.some((card) => card.name === "What to Say") && (
         <ContactWhatToSayCard
           key="what-to-say"
           data={personalityInsightsData.data}
         />
       ),
-      
+
       // What not to say card
-      contactCards.some(card => card.name === "What Not to Say") && (
+      contactCards.some((card) => card.name === "What Not to Say") && (
         <ContactWhatNotToSayCard
           key="what-not-to-say"
           data={personalityInsightsData.data}
         />
       ),
-      
+
       // Email personalization card
-      contactCards.some(card => card.name === "Email Personalization") && (
+      contactCards.some((card) => card.name === "Email Personalization") && (
         <EmailPersonalizationCard
           key="email-personalization"
           contactId={contactData?.data?.id}
@@ -392,12 +440,13 @@ export default function ContactTabularView({
   const getSocialMediaCards = () => {
     return [
       // LinkedIn posts card
-      linkedInPostsData && contactCards.some(card => card.name === "Recent LinkedIn Posts") && (
-        <LinkedInPostsCard
-          key="linkedin-posts"
-          posts={Array.isArray(linkedInPostsData) ? linkedInPostsData : []}
-        />
-      ),
+      linkedInPostsData &&
+        contactCards.some((card) => card.name === "Recent LinkedIn Posts") && (
+          <LinkedInPostsCard
+            key="linkedin-posts"
+            posts={Array.isArray(linkedInPostsData) ? linkedInPostsData : []}
+          />
+        ),
     ].filter(Boolean);
   };
 
@@ -426,8 +475,8 @@ export default function ContactTabularView({
 
   // Check if contactData is null and we're not loading
   // Show error only if we're not in loading state
-  console.log("contactDAta: ", contactData );
-  
+  console.log("contactDAta: ", contactData);
+
   // Make sure loading is true when contactData is undefined (initial load)
   useEffect(() => {
     if (contactData === undefined) {
@@ -435,7 +484,6 @@ export default function ContactTabularView({
     }
   }, [contactData]);
 
-  
   // Show loading state when loading is true (regardless of contactData value)
   // Show loading spinner when either external or internal loading state is true
   if (loading || externalLoading) {
@@ -461,17 +509,61 @@ export default function ContactTabularView({
             <h3 className="text-xl font-semibold mb-2 text-teams-foreground">
               Loading Contact
             </h3>
-            <p className="text-sm text-muted-foreground">{getLoadingMessage()}</p>
+            <p className="text-sm text-muted-foreground">
+              {getLoadingMessage()}
+            </p>
           </div>
         </div>
       </div>
     );
   }
-  
+
   // Show the Edit Contact button if contactData is null and not loading
   if (contactData === null && !externalLoading) {
-    console.log("contactCards: " , contactCards);
-    // Loading state is now handled separately above
+    console.log("contactCards: ", contactCards);
+
+    // Create default contact data with all required fields
+    const defaultContactData: ContactData = {
+      id: "",
+      first_name: selectedItemName?.split(" ")[0] || "",
+      last_name: selectedItemName?.split(" ").slice(1).join(" ") || "",
+      display_name: selectedItemName || "No Name",
+      email: email || "",
+      email_ids: [],
+      bio: "",
+      birth_date: "",
+      birth_year: "",
+      gender: "",
+      linkedin_about: "",
+      linkedin_url: "",
+      profile_pic: "",
+      current_work: {
+        company_name: "",
+        position: "No designation available",
+        domain: "",
+        twitter: "",
+        facebook: "",
+        from: "",
+        id: "",
+        is_current: false,
+        linkedin: "",
+        role: "",
+        to: "",
+      },
+      education_list: [],
+      languages: [],
+      place_list: [],
+      work_list: [],
+    };
+
+    // Create the data structure expected by ContactBasicInfoCard
+    const contactBasicInfoData = {
+      data: defaultContactData,
+      status_code: 200,
+      success: true,
+      message: "",
+    };
+
     return (
       <div
         className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
@@ -486,21 +578,142 @@ export default function ContactTabularView({
           isContactListCollapsed={isContactListCollapsed}
           showRolePlayIcon={hasRolePlayCard}
         />
-        {/* Contact edit button when no data */}
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center p-8 flex flex-col items-center">
-            <User2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground max-w-md mb-4">
-              Add the LinkedIn data to fetch the contact details.
-            </p>
-            <button
-              onClick={handleOpenEditContact}
-              className="bg-teams-icon-hover text-white px-4 py-2 rounded-md teams-transition flex items-center justify-center gap-2 text-sm font-medium hover:bg-teams-icon-hover/90 mx-auto"
+
+        <div className="flex-1 p-4 overflow-auto">
+          <div className="max-w-6xl mx-auto">
+            <Masonry
+              breakpointCols={{
+                default: 3,
+                1536: 3,
+                1280: 2,
+                768: 1,
+              }}
+              className="flex -ml-4 w-auto"
+              columnClassName="pl-4 bg-clip-padding"
             >
-              Edit Contact
-            </button>
+              <div className="mb-4">
+                <ContactBasicInfoCard data={contactBasicInfoData} />
+              </div>
+              <div className="mb-4">
+                <ContactInfoCard
+                  data={defaultContactData}
+                  onEdit={!contactData ? handleOpenEditContact : undefined}
+                  isEditable={!contactData}
+                />
+              </div>
+            </Masonry>
           </div>
         </div>
+
+        {/* Edit Contact Popup */}
+        {showEditContactPopup && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-teams p-6 rounded-lg shadow-lg w-full max-w-md">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-semibold">Edit Contact</h2>
+                <button
+                  onClick={handleCloseEditContact}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <form className="space-y-4" onSubmit={handleSubmitContactEdit}>
+                <div className="space-y-2">
+                  <label
+                    htmlFor="firstName"
+                    className="block text-sm font-medium"
+                  >
+                    First Name
+                  </label>
+                  <input
+                    type="text"
+                    id="firstName"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    defaultValue={contactBasicInfoData?.data?.first_name || ""}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="lastName"
+                    className="block text-sm font-medium"
+                  >
+                    Last Name
+                  </label>
+                  <input
+                    type="text"
+                    id="lastName"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    defaultValue={contactBasicInfoData?.data?.last_name || ""}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="email" className="block text-sm font-medium">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    id="email"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    defaultValue={contactBasicInfoData?.data?.email || ""}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="linkedin"
+                    className="block text-sm font-medium"
+                  >
+                    LinkedIn URL <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="linkedin"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    defaultValue={contactBasicInfoData?.data?.linkedin_url || ""}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="designation"
+                    className="block text-sm font-medium"
+                  >
+                    Designation
+                  </label>
+                  <input
+                    type="text"
+                    id="designation"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    defaultValue={
+                      contactBasicInfoData?.data?.current_work?.position || ""
+                    }
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 mt-6">
+                  <button
+                    type="button"
+                    onClick={handleCloseEditContact}
+                    className="px-4 py-2 border border-teams-divider rounded-md hover:bg-teams-hover teams-transition text-sm font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium hover:bg-teams-icon-hover/90"
+                  >
+                    Save
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -519,19 +732,13 @@ export default function ContactTabularView({
         isContactListCollapsed={isContactListCollapsed}
         showRolePlayIcon={hasRolePlayCard}
       />
-      
-      {/* Edit Contact button is now only shown when contactData is null */}
 
       {/* Tabs with styling similar to CompanyTabularView */}
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
-        {[
-          "prospect intelligence",
-        ]
-          .filter(Boolean)
-          .map((tab) => (
-            <button
-              key={tab}
-              className={`
+        {["prospect intelligence"].filter(Boolean).map((tab) => (
+          <button
+            key={tab}
+            className={`
               px-6 py-2 font-medium text-sm relative overflow-hidden
               transition-all duration-300 ease-in-out rounded-t-lg
               ${
@@ -541,37 +748,37 @@ export default function ContactTabularView({
               }
               focus:outline-none focus:ring-0 mx-1 first:ml-0 last:mr-0
             `}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setActiveTab(tab as TabCategory);
-              }}
-            >
-              {/* Tab text with scale animation on active */}
-              <span
-                className={`
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setActiveTab(tab as TabCategory);
+            }}
+          >
+            {/* Tab text with scale animation on active */}
+            <span
+              className={`
                 relative z-10 capitalize block transition-transform duration-200
                 ${activeTab === tab ? "transform scale-105" : ""}
               `}
-              >
-                {tab}
-              </span>
+            >
+              {tab}
+            </span>
 
-              {/* Subtle glow effect for active tab */}
-              {activeTab === tab && (
-                <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
-              )}
+            {/* Subtle glow effect for active tab */}
+            {activeTab === tab && (
+              <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
+            )}
 
-              {/* Ripple effect on click */}
-              <span
-                className={`
+            {/* Ripple effect on click */}
+            <span
+              className={`
                 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
                 w-0 h-0 rounded-full bg-white opacity-20
                 ${activeTab === tab ? "animate-ripple" : ""}
               `}
-              />
-            </button>
-          ))}
+            />
+          </button>
+        ))}
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
@@ -580,17 +787,17 @@ export default function ContactTabularView({
           style={{ opacity: loading ? 0.5 : 1 }}
         >
           <div>
-          <Masonry
-            breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
-            className="flex w-auto -ml-4"
-            columnClassName="pl-4"
-          >
-            {getActiveTabCards()}
-          </Masonry>
-        </div>
+            <Masonry
+              breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
+              className="flex w-auto -ml-4"
+              columnClassName="pl-4"
+            >
+              {getActiveTabCards()}
+            </Masonry>
+          </div>
         </div>
       </div>
-      
+
       {/* Edit Contact Popup */}
       {showEditContactPopup && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -604,20 +811,23 @@ export default function ContactTabularView({
                 <X className="h-5 w-5" />
               </button>
             </div>
-            
+
             <form className="space-y-4" onSubmit={handleSubmitContactEdit}>
               <div className="space-y-2">
-                <label htmlFor="firstName" className="block text-sm font-medium">
+                <label
+                  htmlFor="firstName"
+                  className="block text-sm font-medium"
+                >
                   First Name
                 </label>
                 <input
                   type="text"
                   id="firstName"
                   className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
-                  defaultValue={contactData?.data?.first_name || ''}
+                  defaultValue={contactData?.data?.first_name || ""}
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <label htmlFor="lastName" className="block text-sm font-medium">
                   Last Name
@@ -626,10 +836,10 @@ export default function ContactTabularView({
                   type="text"
                   id="lastName"
                   className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
-                  defaultValue={contactData?.data?.last_name || ''}
+                  defaultValue={contactData?.data?.last_name || ""}
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <label htmlFor="email" className="block text-sm font-medium">
                   Email
@@ -638,10 +848,10 @@ export default function ContactTabularView({
                   type="email"
                   id="email"
                   className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
-                  defaultValue={contactData?.data?.email || ''}
+                  defaultValue={contactData?.data?.email || ""}
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <label htmlFor="linkedin" className="block text-sm font-medium">
                   LinkedIn URL <span className="text-red-500">*</span>
@@ -650,23 +860,26 @@ export default function ContactTabularView({
                   type="text"
                   id="linkedin"
                   className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
-                  defaultValue={contactData?.data?.linkedin_url || ''}
+                  defaultValue={contactData?.data?.linkedin_url || ""}
                   required
                 />
               </div>
-              
+
               <div className="space-y-2">
-                <label htmlFor="designation" className="block text-sm font-medium">
+                <label
+                  htmlFor="designation"
+                  className="block text-sm font-medium"
+                >
                   Designation
                 </label>
                 <input
                   type="text"
                   id="designation"
                   className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
-                  defaultValue={contactData?.data?.current_work?.position || ''}
+                  defaultValue={contactData?.data?.current_work?.position || ""}
                 />
               </div>
-              
+
               <div className="flex justify-end gap-2 mt-6">
                 <button
                   type="button"

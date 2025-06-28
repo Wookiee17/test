@@ -12,7 +12,7 @@ export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps
   const profilePic = contactData.profile_pic;
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Basic Information</h2>
+      {/* <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Basic Information</h2> */}
       <div className="flex gap-6 mb-4">
         <div className="flex-shrink-0">
           {profilePic ? (
@@ -27,7 +27,7 @@ export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps
             </div>
           )}
         </div>
-        <div className="flex-grow space-y-2 min-w-0">
+        <div className="flex-grow space-y-2 pt-2 min-w-0">
           {contactData.display_name && (
             <p className="text-sm">
               {toTitleCase(contactData.display_name)}
