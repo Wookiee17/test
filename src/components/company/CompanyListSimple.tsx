@@ -169,12 +169,45 @@ export default function CompanyListSimple({
     };
   }, [onLoadMore, hasMore, isLoading]);
 
+  const formatWebsiteUrl = (url: string): string => {
+    if (!url) return '';
+    
+    // Remove any leading/trailing whitespace
+    let formattedUrl = url.trim();
+    
+    // If URL doesn't start with http:// or https://, add https://
+    if (!formattedUrl.match(/^https?:\/\//i)) {
+      // If it also doesn't start with www., add it
+      if (!formattedUrl.match(/^www\./i)) {
+        formattedUrl = `https://www.${formattedUrl}`;
+      } else {
+        formattedUrl = `https://${formattedUrl}`;
+      }
+    } else if (formattedUrl.match(/^http:\/\//i)) {
+      // If it's http://, change to https://
+      formattedUrl = formattedUrl.replace(/^http:\/\//i, 'https://');
+      
+      // Ensure www. is present after https://
+      if (!formattedUrl.match(/^https:\/\/www\./i)) {
+        formattedUrl = formattedUrl.replace(/^(https?:\/\/)(.*)$/i, '$1www.$2');
+      }
+    } else if (!formattedUrl.match(/^https:\/\/www\./i)) {
+      // If it's https:// but missing www.
+      formattedUrl = formattedUrl.replace(/^(https?:\/\/)(.*)$/i, '$1www.$2');
+    }
+    
+    return formattedUrl;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setIsSubmitting(true);
 
     try {
+      // Format the website URL before sending to the server
+      const formattedWebsite = newCompany.website ? formatWebsiteUrl(newCompany.website) : '';
+      
       const response = await fetch(`${API_BASE_URL}/${CreateCompany}`, {
         method: 'POST',
         headers: {
@@ -183,7 +216,7 @@ export default function CompanyListSimple({
         },
         body: JSON.stringify({
           Name: newCompany.name,
-          Website: newCompany.website,
+          Website: formattedWebsite,
           OtherDomains: newCompany.otherDomains,
         })
       });
@@ -554,13 +587,14 @@ export default function CompanyListSimple({
                 <div>
                   <label className="block text-sm font-medium mb-1">Website</label>
                   <input
-                    type="url"
+                    type="text"
                     value={newCompany.website}
                     onChange={(e) => setNewCompany({...newCompany, website: e.target.value})}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     required
+                    pattern="^[^\s]+"  // Basic validation to ensure not just whitespace
                     disabled={isSubmitting}
-                    placeholder="https://example.com"
+                    placeholder="example.com or www.example.com"
                   />
                 </div>
                 <div>
@@ -694,7 +728,7 @@ export default function CompanyListSimple({
                 <div>
                   <label className="block text-sm font-medium mb-1">Website</label>
                   <input
-                    type="url"
+                    type="text"
                     value={selectedCompanyForAction.website}
                     onChange={(e) => setSelectedCompanyForAction({
                       ...selectedCompanyForAction,
@@ -702,7 +736,9 @@ export default function CompanyListSimple({
                     })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     required
+                    pattern="^[^\s]+"  // Basic validation to ensure not just whitespace
                     disabled={isSubmitting}
+                    placeholder="example.com or www.example.com"
                   />
                 </div>
                 <div>
