@@ -132,6 +132,82 @@ const DealView = ({
     string | null
   >(null);
   const [showAllPeople, setShowAllPeople] = useState(false);
+  const [isCreatingContact, setIsCreatingContact] = useState(false);
+
+  // Function to handle click on a person in People You Should Know card
+  const handlePersonClick = async (person: KeyPersonnel) => {
+    if (!person.email && !person.linked_in) {
+          toast({
+            title: 'Error',
+            description: 'No email or LinkedIn URL found for this person. Please try again.',
+            variant: 'destructive',
+          });
+      return;
+    }
+
+    try {
+      console.log("person", person);
+      setIsCreatingContact(true);
+      console.log("isCreatingContact", isCreatingContact);
+      
+      // Split name into first and last name
+      const nameParts = person.name.split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || '';
+      console.log("firstName", firstName);
+      console.log("lastName", lastName);
+      
+      // Make API call to create contact
+      const response = await fetch(`${API_BASE_URL}/8D1FD405`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': localStorage.getItem('authToken') || ''
+        },
+        body: JSON.stringify({
+          FirstName: firstName,
+          LastName: lastName,
+          Email: person.email,
+          Linkedin: person.linked_in || '',
+          Designation: person.title || ''
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to create contact: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      // Navigate to contact tab with the returned data
+      onContactClick(
+        data.contactId,
+        data.name || person.name,
+        data.email || person.email,
+        data.linkedin || person.linked_in
+      );
+      
+      // Track event
+      // trackEvent('contact_created_from_people_you_should_know', {
+      //   contactId: data.contactId,
+      //   contactName: data.name || person.name
+      // });
+      
+      toast({
+        title: 'Contact Created',
+        description: `Successfully created contact for ${data.name || person.name}`,
+      });
+    } catch (error) {
+      console.error('Error creating contact:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to create contact. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsCreatingContact(false);
+    }
+  };
 
   // Function to fetch deal details
   const fetchDealDetails = useCallback(async () => {
@@ -985,7 +1061,8 @@ const DealView = ({
                     .map((person, index) => (
                       <div
                         key={person.id || index}
-                        className="flex items-start space-x-3 group hover:bg-muted/50 p-1 rounded-md transition-colors"
+                        className="flex items-start space-x-3 group hover:bg-muted/50 p-1 rounded-md transition-colors cursor-pointer"
+                        onClick={() => handlePersonClick(person)}
                       >
                         {person.profile_pic ? (
                           <img
