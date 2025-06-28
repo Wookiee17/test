@@ -4388,9 +4388,64 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setCompaniesIsSearching(false);
       setCompaniesPage(1);
       setCompaniesHasMore(true);
-
-      // Fetch companies with page 1
-      fetchCompanies(1, true);
+      
+      // Use the /9067620A API endpoint for fetching all companies instead of search API
+      const token = localStorage.getItem("authToken");
+      const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}`;
+      
+      console.log(`Dashboard - Fetching all companies using /9067620A endpoint`);
+      
+      setCompaniesIsLoading(true);
+      
+      fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Error fetching companies: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((data) => {
+          console.log(`Dashboard - All companies results received:`, data);
+          
+          // Process API response
+          let companiesArray: Company[] = [];
+          let hasMoreResults = false;
+          
+          if (Array.isArray(data)) {
+            companiesArray = data;
+            hasMoreResults = data.length === companiesPageSize;
+          } else if (data.companies && Array.isArray(data.companies)) {
+            companiesArray = data.companies;
+            hasMoreResults =
+              data.hasMore || companiesArray.length === companiesPageSize;
+          } else {
+            console.error(
+              "Dashboard - Unexpected company response format:",
+              data
+            );
+            companiesArray = [];
+          }
+          
+          // Update state with results
+          setCompanies(companiesArray);
+          setCompaniesHasMore(hasMoreResults);
+          setCompaniesIsSearching(false);
+          setCompaniesIsLoading(false);
+        })
+        .catch((error) => {
+          console.error("Dashboard - Error fetching all companies:", error);
+          setCompaniesIsSearching(false);
+          setCompaniesIsLoading(false);
+          setCompanies([]);
+          setCompaniesHasMore(false);
+        });
+      
       return;
     }
 
