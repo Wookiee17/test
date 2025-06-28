@@ -642,13 +642,28 @@ const DealView = ({
 
   // Format stage name
   const formatStageName = (stage: string) => {
-    return stage
-      .replace(/([A-Z])/g, " $1")
-      .split(/(?=[A-Z])/)
-      .join(" ")
-      .split(/\s+/)
+    if (!stage) return "";
+    // Handles camelCase, PascalCase, snake_case, and sentences
+    const spaced = stage
+      .replace(/_/g, " ")
+      .replace(/([a-z])([A-Z])/g, "$1 $2");
+
+    return spaced
+      .split(" ")
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(" ");
+  };
+
+  // Helper to get activity badge colors with more subtle tones
+  const getActivityBadgeClass = (type: string) => {
+    switch (type) {
+      case "NOTE":
+        return "bg-blue-100 text-blue-700 hover:bg-blue-200/80 border border-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50";
+      case "TASK":
+        return "bg-amber-100 text-amber-700 hover:bg-amber-200/80 border border-amber-200 dark:bg-amber-900/50 dark:text-amber-300 dark:border-amber-800/50";
+      default: // For EMAIL etc.
+        return "bg-green-100 text-green-700 hover:bg-green-200/80 border border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800/50";
+    }
   };
 
   if (isLoading) {
@@ -1195,26 +1210,18 @@ const DealView = ({
                           className={`bg-muted/30 p-3 rounded-md border-l-4 hover:shadow-sm transition-shadow
                           ${
                             activity.engagement.type === "NOTE"
-                              ? "border-l-blue-500"
+                              ? "border-l-blue-400"
                               : activity.engagement.type === "TASK"
-                              ? "border-l-amber-500"
-                              : "border-l-green-500"
+                              ? "border-l-amber-400"
+                              : "border-l-green-400"
                           }`}
                         >
                           <div className="flex justify-between items-start mb-1">
                             <Badge
-                              variant={
-                                activity.engagement.type === "NOTE"
-                                  ? "outline"
-                                  : "default"
-                              }
-                              className={`${
-                                activity.engagement.type === "NOTE"
-                                  ? "bg-blue-100 text-blue-800 hover:bg-blue-200"
-                                  : activity.engagement.type === "TASK"
-                                  ? "bg-amber-100 text-amber-800 hover:bg-amber-200"
-                                  : "bg-green-100 text-green-800 hover:bg-green-200"
-                              }`}
+                              variant="default"
+                              className={`mb-2 ${getActivityBadgeClass(
+                                activity.engagement.type
+                              )}`}
                             >
                               {activity.engagement.type}
                             </Badge>
@@ -1317,26 +1324,18 @@ const DealView = ({
                         className={`bg-muted/30 p-4 rounded-md border-l-4 shadow-sm
                         ${
                           activity.engagement.type === "NOTE"
-                            ? "border-l-blue-500"
+                            ? "border-l-blue-400"
                             : activity.engagement.type === "TASK"
-                            ? "border-l-amber-500"
-                            : "border-l-green-500"
+                            ? "border-l-amber-400"
+                            : "border-l-green-400"
                         }`}
                       >
                         <div className="flex justify-between items-start mb-2">
                           <Badge
-                            variant={
-                              activity.engagement.type === "NOTE"
-                                ? "outline"
-                                : "default"
-                            }
-                            className={`mb-2 ${
-                              activity.engagement.type === "NOTE"
-                                ? "bg-blue-100 text-blue-800 hover:bg-blue-200"
-                                : activity.engagement.type === "TASK"
-                                ? "bg-amber-100 text-amber-800 hover:bg-amber-200"
-                                : "bg-green-100 text-green-800 hover:bg-green-200"
-                            }`}
+                            variant="default"
+                            className={`mb-2 ${getActivityBadgeClass(
+                              activity.engagement.type
+                            )}`}
                           >
                             {activity.engagement.type}
                           </Badge>
