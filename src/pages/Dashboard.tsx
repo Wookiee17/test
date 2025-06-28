@@ -4150,9 +4150,64 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setContactsIsSearching(false);
       setContactsPage(1);
       setContactsHasMore(true);
-
-      // Fetch contacts with page 1
-      fetchContacts(1, true);
+      
+      // Use the /D19EDEBA API endpoint for fetching all contacts instead of search API
+      const token = localStorage.getItem("authToken");
+      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+      
+      console.log(`Dashboard - Fetching all contacts using /D19EDEBA endpoint`);
+      
+      setContactsIsLoading(true);
+      
+      fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Error fetching contacts: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((data) => {
+          console.log(`Dashboard - All contacts results received:`, data);
+          
+          // Process API response
+          let contactsArray: Contact[] = [];
+          let hasMoreResults = false;
+          
+          if (Array.isArray(data)) {
+            contactsArray = data;
+            hasMoreResults = data.length === contactsPageSize;
+          } else if (data.contacts && Array.isArray(data.contacts)) {
+            contactsArray = data.contacts;
+            hasMoreResults =
+              data.hasMore || contactsArray.length === contactsPageSize;
+          } else {
+            console.error(
+              "Dashboard - Unexpected contact response format:",
+              data
+            );
+            contactsArray = [];
+          }
+          
+          // Update state with results
+          setContacts(contactsArray);
+          setContactsHasMore(hasMoreResults);
+          setContactsIsSearching(false);
+          setContactsIsLoading(false);
+        })
+        .catch((error) => {
+          console.error("Dashboard - Error fetching all contacts:", error);
+          setContactsIsSearching(false);
+          setContactsIsLoading(false);
+          setContacts([]);
+          setContactsHasMore(false);
+        });
+      
       return;
     }
 
