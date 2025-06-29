@@ -946,16 +946,83 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                       }`}
                     >
                       <div className="flex items-start gap-3">
-                        <div className="flex-shrink-0 mt-1">
-                          {question.isQuestionAsked ? (
-                            <div className="w-5 h-5 rounded-full bg-green-500/20 flex items-center justify-center">
-                              <Check className="w-3 h-3 text-green-500" />
-                            </div>
-                          ) : (
-                            <div className="w-5 h-5 flex items-center justify-center text-sm text-muted-foreground">
-                              {index + 1}
-                            </div>
-                          )}
+                        <div className="flex-shrink-0 mt-1 flex items-center">
+                          {/* Question number indicator */}
+                          {/* <div className="w-5 h-5 flex items-center justify-center text-sm text-muted-foreground mr-2">
+                            {index + 1}
+                          </div> */}
+                          
+                          {/* Visible checkbox */}
+                          <input
+                            type="checkbox"
+                            checked={question.isQuestionAsked}
+                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                            onChange={async (e) => {
+                              // Get the callId from ref or localStorage
+                              const callId = callIdRef.current || localStorage.getItem("callId");
+                              
+                              if (!callId) {
+                                console.error("No callId available for updating question status");
+                                return;
+                              }
+                              
+                              // Create a deep copy of the current playbook
+                              const updatedPlaybook = JSON.parse(JSON.stringify(currentPlaybook));
+                              
+                              // Find the heading and question to update
+                              const headingIndex = updatedPlaybook.headings.findIndex(
+                                (h: PlaybookHeadingModel) => h.id === heading.id
+                              );
+                              
+                              if (headingIndex !== -1) {
+                                const questionIndex = updatedPlaybook.headings[headingIndex].questions.findIndex(
+                                  (q: HeadingQuestionModel) => q.id === question.id
+                                );
+                                
+                                if (questionIndex !== -1) {
+                                  // Get the new checked state from the event
+                                  const newIsQuestionAsked = e.target.checked;
+                                  updatedPlaybook.headings[headingIndex].questions[questionIndex].isQuestionAsked = newIsQuestionAsked;
+                                  
+                                  // Update the state immediately for responsive UI
+                                  setCurrentPlaybook(updatedPlaybook);
+                                  
+                                  try {
+                                    // Call the API to update the question status
+                                    const response = await fetch(`${API_BASE_URL}/FAA8EFE6`, {
+                                      method: 'POST',
+                                      headers: {
+                                        'authToken': localStorage.getItem("authToken") || "",
+                                        'Content-Type': 'application/json'
+                                      },
+                                      body: JSON.stringify({
+                                        callId: callId,
+                                        questionId: question.id,
+                                        isQuestionAsked: newIsQuestionAsked
+                                      })
+                                    });
+                                    
+                                    if (!response.ok) {
+                                      console.error(`Failed to update question status: ${response.status} ${response.statusText}`);
+                                      // Revert the UI change if API call fails
+                                      updatedPlaybook.headings[headingIndex].questions[questionIndex].isQuestionAsked = 
+                                        !newIsQuestionAsked;
+                                      setCurrentPlaybook(JSON.parse(JSON.stringify(updatedPlaybook)));
+                                    } else {
+                                      console.log(`Successfully updated question status for ${question.id} to ${newIsQuestionAsked}`);
+                                    }
+                                  } catch (error) {
+                                    console.error("Error updating question status:", error);
+                                    // Revert the UI change if API call fails
+                                    updatedPlaybook.headings[headingIndex].questions[questionIndex].isQuestionAsked = 
+                                      !newIsQuestionAsked;
+                                    setCurrentPlaybook(JSON.parse(JSON.stringify(updatedPlaybook)));
+                                  }
+                                }
+                              }
+                            }}
+                            title="Mark question as asked"
+                          />
                         </div>
                         <div className="flex-1">
                           <p
