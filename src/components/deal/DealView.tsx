@@ -702,19 +702,10 @@ const DealView = ({
   }
 
   return (
-    <div className="flex flex-col w-full h-full">
+    <div className="flex flex-col w-full h-full overflow-hidden">
       <DealHeader title={deal.name} amount={deal.amount} stage={deal.stage} />
-      <div className="p-4 overflow-auto flex-1">
-        <Masonry
-          breakpointCols={{
-            default: 3,
-            1600: 3,
-            1200: 2,
-            700: 1,
-          }}
-          className="flex w-auto -ml-4 masonry-grid"
-          columnClassName="pl-4 masonry-grid_column"
-        >
+      <div className="p-4 overflow-auto flex-1 max-w-full">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* Deal Overview */}
           <Card>
             <CardHeader className="p-2 pb-4">
@@ -1518,20 +1509,9 @@ const DealView = ({
               </div>
             </DialogContent>
           </Dialog>
-        </Masonry>
+        </div>
 
-        <style>{`
-          .masonry-grid {
-            display: flex;
-            width: auto;
-          }
-          .masonry-grid_column {
-            background-clip: padding-box;
-          }
-          .masonry-grid_column > div {
-            margin-bottom: 16px;
-          }
-        `}</style>
+
       </div>
     </div>
   );
