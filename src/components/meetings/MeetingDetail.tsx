@@ -1681,7 +1681,7 @@ export function MeetingDetail({
                       </div>
                       {/* Always render meeting description as HTML with decoded content */}
                       <div
-                        className="text-sm text-muted-foreground mb-4 meeting-description"
+                        className="text-sm text-muted-foreground mb-4 meeting-description overflow-hidden break-words"
                         dangerouslySetInnerHTML={{
                           __html: decodeHtml(meeting.description),
                         }}
@@ -1691,12 +1691,12 @@ export function MeetingDetail({
                         <div className="space-y-2">
                           {extractAgendaItems(meeting.description).length >
                           0 ? (
-                            <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+                            <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground overflow-hidden">
                               {extractAgendaItems(meeting.description).map(
                                 (item, index) => (
                                   <li
                                     key={`agenda-item-${index}`}
-                                    className="leading-relaxed"
+                                    className="leading-relaxed break-words overflow-wrap-anywhere"
                                   >
                                     {makeLinksClickable(item)}
                                   </li>
