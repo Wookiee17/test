@@ -77,13 +77,8 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedDeal, companyData, onDe
         icon: <FileText size={16} />,
       };
 
-      // Remove any existing deal tabs and add the new one
-      setTabs(prevTabs => {
-        // Filter out any tabs with type "deal"
-        const filteredTabs = prevTabs.filter(tab => tab.type !== "deal");
-        // Add the new deal tab
-        return [...filteredTabs, newTab];
-      });
+      // Clear all tabs and add the new deal tab
+      setTabs([newTab]);
       
       setActiveTabId(dealTabId);
     }
