@@ -763,10 +763,20 @@ const DealView = ({
                 <h3 className="text-xs text-muted-foreground mb-1">
                   Description
                 </h3>
-                <p className="text-sm text-teams-foreground">
+                <p className="text-sm text-teams-foreground whitespace-pre-line">
                   {deal.description || "No description provided"}
                 </p>
               </div>
+              {deal.closeddate && (
+                <div>
+                  <h3 className="text-xs text-muted-foreground mb-1">
+                    Closed Date
+                  </h3>
+                  <p className="text-sm text-teams-foreground">
+                    {format(parseISO(deal.closeddate), "MMM d, yyyy")}
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
 
