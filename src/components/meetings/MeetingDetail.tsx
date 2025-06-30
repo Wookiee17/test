@@ -195,7 +195,7 @@ interface Card {
 }
 
 interface MeetingDetailProps {
-  selectedMeeting: ExtendedMeetingModel;
+  selectedMeeting?: ExtendedMeetingModel;
   onToggleDetails: () => void;
   playbooks?: PlaybookModel[];
   setSelectedSecondaryItem: (item: string | null) => void;
@@ -424,10 +424,15 @@ export function MeetingDetail({
   isMeetingListCollapsed,
   isPlaybooksLoading = false,
 }: MeetingDetailProps): JSX.Element {
+  // Log whether we have a selectedMeeting prop or not
+  console.log(`MeetingDetail - selectedMeeting prop: ${selectedMeeting ? 'provided' : 'not provided'}`);
   // State for filtered meeting cards
   const [meetingCards, setMeetingCards] = useState<Card[]>([]);
   const navigate = useNavigate();
   const { meetingId } = useParams();
+  
+  // Log the available meeting ID sources
+  console.log(`MeetingDetail - Available ID sources: selectedMeeting.id=${selectedMeeting?.id || 'undefined'}, meetingId from params=${meetingId || 'undefined'}`);
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
   const [selectedPlaybook, setSelectedPlaybook] =
     useState<PlaybookModel | null>(null);
@@ -1569,6 +1574,9 @@ export function MeetingDetail({
 
   // Use meetingData if selectedMeeting is not available
   const meeting = selectedMeeting || meetingData;
+  
+  // Log the resolved meeting data
+  console.log(`MeetingDetail - Resolved meeting: ${meeting ? `id=${meeting.id}, subject=${meeting.subject}` : 'undefined'}`);
 
   // Show loading state
   if (loading) {
@@ -1592,6 +1600,7 @@ export function MeetingDetail({
 
   // Show error state if no meeting data is available
   if (!meeting) {
+    console.error("Dashboard - No meeting ID found in path or state");
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader

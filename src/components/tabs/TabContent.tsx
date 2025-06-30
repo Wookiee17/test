@@ -126,6 +126,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             isContactListCollapsed={contactData.isContactListCollapsed}
             showContactDetailsPanel={contactData.showContactDetailsPanel}
             isLoading={contactData.isLoading}
+            selectedContactId={contactId}
           />
         </div>
       );
