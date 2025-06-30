@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Masonry from "react-masonry-css";
 import { useParams } from "react-router-dom";
-import { format, parseISO } from "date-fns";
+import { format, parse, parseISO, isValid } from "date-fns";
 import {
   CalendarIcon,
   DollarSign,
@@ -743,8 +743,84 @@ const DealView = ({
                   Start Date
                 </h3>
                 <p className="text-sm text-teams-foreground">
-                  {deal.createddate
-                    ? format(parseISO(deal.createddate), "MMM d, yyyy")
+                  {deal.createdate
+                    ? (() => {
+                        // Log the actual date format for debugging
+                        console.log('createdate format:', deal.createdate);
+                        
+                        try {
+                          // Simple approach: If it's a string with date format, show just the date part
+                          if (typeof deal.createdate === 'string') {
+                            // If it's in DD/MM/YYYY format (with or without time)
+                            if (/\d{2}\/\d{2}\/\d{4}/.test(deal.createdate)) {
+                              // Try to extract just the date part
+                              const dateMatch = deal.createdate.match(/(\d{2}\/\d{2}\/\d{4})/);
+                              if (dateMatch && dateMatch[1]) {
+                                const datePart = dateMatch[1];
+                                try {
+                                  const parsedDate = parse(datePart, 'dd/MM/yyyy', new Date());
+                                  if (!isNaN(parsedDate.getTime())) {
+                                    return format(parsedDate, 'MMM d, yyyy');
+                                  }
+                                } catch (innerError) {
+                                  console.log('Error parsing date part:', innerError);
+                                  // Fall through to next approach
+                                }
+                              }
+                            }
+                            
+                            // Try parsing the full string with time
+                            try {
+                              // Try common formats
+                              const formats = [
+                                'dd/MM/yyyy hh:mm:ss a',
+                                'dd/MM/yyyy',
+                                'MM/dd/yyyy',
+                                'yyyy-MM-dd'
+                              ];
+                              
+                              for (const formatStr of formats) {
+                                try {
+                                  const parsedDate = parse(deal.createdate, formatStr, new Date());
+                                  if (!isNaN(parsedDate.getTime())) {
+                                    return format(parsedDate, 'MMM d, yyyy');
+                                  }
+                                } catch (formatError) {
+                                  // Try next format
+                                }
+                              }
+                            } catch (parseError) {
+                              console.log('Error parsing with formats:', parseError);
+                            }
+                            
+                            // If we can't parse it but it has a date pattern, show the raw date part
+                            if (/\d{1,2}[/-]\d{1,2}[/-]\d{2,4}/.test(deal.createdate)) {
+                              return deal.createdate.split(' ')[0]; // Just return the date part before any space
+                            }
+                            
+                            // Last resort: return the string as is if it's short (likely just a date)
+                            if (deal.createdate.length < 12) {
+                              return deal.createdate;
+                            }
+                          }
+                          
+                          // If it's a timestamp or can be parsed as a date
+                          if (!isNaN(Date.parse(deal.createdate))) {
+                            const date = new Date(deal.createdate);
+                            return format(date, 'MMM d, yyyy');
+                          }
+                          
+                          // If all parsing fails, return a placeholder
+                          return '-';
+                        } catch (e) {
+                          console.error('Error parsing date:', e);
+                          // Show the raw date as fallback if it's not too long
+                          if (typeof deal.createdate === 'string' && deal.createdate.length < 20) {
+                            return deal.createdate;
+                          }
+                          return '-'; // Return placeholder on error
+                        }
+                      })()
                     : "N/A"}
                 </p>
               </div>
@@ -773,7 +849,44 @@ const DealView = ({
                     Closed Date
                   </h3>
                   <p className="text-sm text-teams-foreground">
-                    {format(parseISO(deal.closeddate), "MMM d, yyyy")}
+                    {(() => {
+                      try {
+                        // First check if it's already in the format we want to extract just the date part
+                        if (typeof deal.closeddate === 'string') {
+                          // If it's in ISO format
+                          if (deal.closeddate.includes('T')) {
+                            const parsedDate = parseISO(deal.closeddate);
+                            if (!isNaN(parsedDate.getTime())) {
+                              return format(parsedDate, "MMM d, yyyy");
+                            }
+                          }
+                          
+                          // If it's in DD/MM/YYYY format with or without time
+                          if (/^\d{2}\/\d{2}\/\d{4}/.test(deal.closeddate)) {
+                            // Extract just the date part
+                            const datePart = deal.closeddate.match(/^(\d{2}\/\d{2}\/\d{4})/)?.[1];
+                            if (datePart) {
+                              const parsedDate = parse(datePart, 'dd/MM/yyyy', new Date());
+                              if (!isNaN(parsedDate.getTime())) {
+                                return format(parsedDate, "MMM d, yyyy");
+                              }
+                            }
+                          }
+                        }
+                        
+                        // If all specific format handling fails, try generic ISO parsing
+                        const parsedDate = parseISO(deal.closeddate);
+                        if (!isNaN(parsedDate.getTime())) {
+                          return format(parsedDate, "MMM d, yyyy");
+                        }
+                        
+                        // If all parsing fails, return a placeholder
+                        return '-';
+                      } catch (e) {
+                        console.error('Error parsing closed date:', e);
+                        return '-'; // Return placeholder on error
+                      }
+                    })()} 
                   </p>
                 </div>
               )}

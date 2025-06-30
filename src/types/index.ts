@@ -53,6 +53,7 @@ export interface Deal {
   amount: string;
   stage: string;
   iswon: string;
+  createdate: string;
   pipeline: string;
   closeddate: string;
   ownerid: string;
