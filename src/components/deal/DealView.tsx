@@ -1362,7 +1362,7 @@ const DealView = ({
                                 : "Task")}
                           </h4>
                           <div
-                            className="text-sm text-muted-foreground"
+                            className="text-sm text-muted-foreground overflow-hidden break-words"
                             dangerouslySetInnerHTML={{
                               __html: activity.engagement.bodyPreviewHtml,
                             }}
@@ -1476,7 +1476,7 @@ const DealView = ({
                               : "Task")}
                         </h4>
                         <div
-                          className="text-sm text-muted-foreground"
+                          className="text-sm text-muted-foreground overflow-hidden break-words"
                           dangerouslySetInnerHTML={{
                             __html: activity.engagement.bodyPreviewHtml,
                           }}

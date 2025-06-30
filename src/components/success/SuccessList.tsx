@@ -212,16 +212,6 @@ export function SuccessList({
               value={searchValue}
               onChange={(e) => {
                 setSearchValue(e.target.value);
-                // Track search after a short delay
-                if (e.target.value.length > 2) {
-                  setTimeout(() => {
-                    trackEvent('success_story_search', {
-                      search_term: e.target.value,
-                      results_count: filteredSuccesses.length,
-                      timestamp: new Date().toISOString()
-                    });
-                  }, 500);
-                }
               }}
               className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
             />
