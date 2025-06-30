@@ -2605,7 +2605,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       ).then(async (response) => {
         if (!response.ok) {
-          console.error("Org chart HTTP error!", response);
+       //   console.error("Org chart HTTP error!", response);
           throw new Error(`Org chart HTTP error! status: ${response.status}`);
         }
         const data = await response.json();

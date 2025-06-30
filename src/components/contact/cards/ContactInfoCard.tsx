@@ -52,7 +52,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
         {/* Primary Email */}
         {data.email && (
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-teams-foreground/80">Email:</span>
+            {/* <span className="text-sm font-medium text-teams-foreground/80">Email:</span> */}
             <span className="text-sm text-teams-foreground">{data.email}</span>
           </div>
         )}
