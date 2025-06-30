@@ -32,12 +32,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import DealHeader from "./DealHeader";
 
 interface PeopleYouKnowPerson {
@@ -111,6 +106,8 @@ const DealView = ({
   const [isActivitiesLoading, setIsActivitiesLoading] = useState(true);
   const [activitiesError, setActivitiesError] = useState<string | null>(null);
   const [showAllActivities, setShowAllActivities] = useState(false);
+  const [selectedActivity, setSelectedActivity] = useState<DealActivity | null>(null);
+  const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
 
   // State for People You Should Know
   interface KeyPersonnel {
@@ -666,6 +663,7 @@ const DealView = ({
     }
   };
 
+  // Early return for loading state
   if (isLoading) {
     return (
       <div className="p-4 space-y-4">
@@ -679,6 +677,7 @@ const DealView = ({
     );
   }
 
+  // Early return for error state
   if (error) {
     return (
       <div className="p-4 text-center">
@@ -690,6 +689,7 @@ const DealView = ({
     );
   }
 
+  // Early return for no deal found
   if (!deal) {
     return (
       <div className="p-4 text-center">
@@ -701,19 +701,21 @@ const DealView = ({
     );
   }
 
+  // Main component return
   return (
-    <div className="flex flex-col w-full h-full">
+    <div className="flex flex-col h-full">
       <DealHeader title={deal.name} amount={deal.amount} stage={deal.stage} />
       <div className="p-4 overflow-auto flex-1">
         <Masonry
           breakpointCols={{
             default: 3,
-            1600: 3,
-            1200: 2,
-            700: 1,
+            1800: 3, 
+            1400: 2,
+            1100: 2,
+            900: 1
           }}
-          className="flex w-auto -ml-4 masonry-grid"
-          columnClassName="pl-4 masonry-grid_column"
+          className="masonry-grid"
+          columnClassName="masonry-grid_column"
         >
           {/* Deal Overview */}
           <Card>
@@ -1266,16 +1268,15 @@ const DealView = ({
           </Card>
 
           {/* Deal Activities Timeline */}
-          <Card>
-            <CardHeader className="p-2 pb-4">
-              <h3 className="text-sm font-medium flex items-center">
-                <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal
-                Activities Timeline
+          <Card className="w-full max-w-[400px]">
+            <CardHeader className="p-2 pb-0">
+              <h3 className="text-xs font-medium flex items-center">
+                <BarChart2 className="w-3 h-3 mr-1.5 text-teams-accent" /> Deal Activities
               </h3>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-2 overflow-hidden">
               {isActivitiesLoading ? (
-                <div className="space-y-2">
+                <div className="space-y-2 w-full">
                   <Skeleton className="h-12 w-full" />
                   <Skeleton className="h-12 w-full" />
                   <Skeleton className="h-12 w-full" />
@@ -1287,82 +1288,86 @@ const DealView = ({
                   No activities found for this deal
                 </p>
               ) : (
-                <div className="relative">
+                <div className="relative w-full">
                   {/* Timeline connecting line */}
                   <div className="absolute left-[19px] top-6 bottom-10 w-[2px] bg-teams-border-light z-0"></div>
 
                   {/* Timeline Items */}
-                  <div className="space-y-4">
-                    {/* Show only first 3 activities */}
-                    {activities.slice(0, 3).map((activity, index) => (
-                      <div
-                        key={activity.engagement.id}
-                        className="relative pl-10"
-                      >
+                  <div className="space-y-2 w-full">
+                    {activities.slice(0, 3).map((activity) => (
+                      <div key={activity.engagement.id} className="relative pl-8 w-full">
                         {/* Timeline dot with connecting elements */}
                         <div className="absolute left-0 w-10 flex items-center justify-center z-10">
-                          {/* Connection line from dot */}
                           <div className="absolute w-3 h-[2px] bg-teams-border-light right-0"></div>
-
-                          {/* Main dot */}
                           <div
                             className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center relative
-                            ${
-                              activity.engagement.type === "NOTE"
-                                ? "bg-blue-100"
-                                : activity.engagement.type === "TASK"
-                                ? "bg-amber-100"
-                                : "bg-green-100"
-                            }`}
+                              ${
+                                activity.engagement.type === "NOTE"
+                                  ? "bg-blue-100"
+                                  : activity.engagement.type === "TASK"
+                                  ? "bg-amber-100"
+                                  : "bg-green-100"
+                              }`}
                           >
                             <div
                               className={`w-2 h-2 rounded-full 
-                              ${
-                                activity.engagement.type === "NOTE"
-                                  ? "bg-blue-500"
-                                  : activity.engagement.type === "TASK"
-                                  ? "bg-amber-500"
-                                  : "bg-green-500"
-                              }`}
+                                ${
+                                  activity.engagement.type === "NOTE"
+                                    ? "bg-blue-500"
+                                    : activity.engagement.type === "TASK"
+                                    ? "bg-amber-500"
+                                    : "bg-green-500"
+                                }`}
                             />
                           </div>
                         </div>
 
                         {/* Content */}
                         <div
-                          className={`bg-muted/30 p-3 rounded-md border-l-4 hover:shadow-sm transition-shadow
-                          ${
-                            activity.engagement.type === "NOTE"
-                              ? "border-l-blue-400"
-                              : activity.engagement.type === "TASK"
-                              ? "border-l-amber-400"
-                              : "border-l-green-400"
-                          }`}
+                          onClick={() => setSelectedActivity(activity)}
+                          className={`bg-muted/30 p-1.5 rounded border-l-4 hover:shadow-sm transition-all overflow-hidden w-full cursor-pointer text-xs
+                            ${
+                              activity.engagement.type === "NOTE"
+                                ? "border-l-blue-400"
+                                : activity.engagement.type === "TASK"
+                                ? "border-l-amber-400"
+                                : "border-l-green-400"
+                            }`}
                         >
-                          <div className="flex justify-between items-start mb-1">
+                          <div className="flex items-center justify-between gap-1.5 mb-0.5">
                             <Badge
                               variant="default"
-                              className={`mb-2 ${getActivityBadgeClass(
+                              className={`text-[9px] h-4 px-1.5 ${getActivityBadgeClass(
                                 activity.engagement.type
                               )}`}
                             >
                               {activity.engagement.type}
                             </Badge>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-[9px] text-muted-foreground whitespace-nowrap">
                               {format(
                                 new Date(activity.engagement.timestamp),
-                                "MMM d, yyyy h:mm a"
+                                "MM/dd"
                               )}
                             </span>
                           </div>
-                          <h4 className="text-sm font-medium mb-1">
+                          <h4 className="text-xs font-medium line-clamp-1">
                             {activity.metadata.subject ||
                               (activity.engagement.type === "NOTE"
                                 ? "Note"
                                 : "Task")}
                           </h4>
                           <div
-                            className="text-sm text-muted-foreground overflow-hidden break-words"
+                            className="text-xs text-muted-foreground break-words overflow-hidden"
+                            style={{
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              textOverflow: 'ellipsis',
+                              maxHeight: '2.2em',
+                              lineClamp: 2,
+                              fontSize: '0.7rem',
+                              lineHeight: '1.1'
+                            }}
                             dangerouslySetInnerHTML={{
                               __html: activity.engagement.bodyPreviewHtml,
                             }}
@@ -1372,20 +1377,20 @@ const DealView = ({
                     ))}
                   </div>
 
-                  {/* Show All button if more than 3 activities */}
                   {activities.length > 3 && (
-                    <div className="relative pl-10 mt-4">
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-10 flex items-center justify-center">
-                        <div className="w-5 h-5 rounded-full border-2 border-teams-border bg-muted flex items-center justify-center">
-                          <div className="w-2 h-2 rounded-full bg-teams-accent" />
+                    <div className="relative pl-6 mt-1">
+                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-6 flex items-center justify-center">
+                        <div className="w-3 h-3 rounded-full border border-teams-border bg-muted flex items-center justify-center">
+                          <div className="w-1.5 h-1.5 rounded-full bg-teams-accent" />
                         </div>
                       </div>
                       <Button
-                        variant="outline"
-                        className="w-full"
+                        variant="ghost"
+                        className="w-full text-[10px] h-6 px-1"
+                        size="sm"
                         onClick={() => setShowAllActivities(true)}
                       >
-                        Show All Activities ({activities.length})
+                        View All ({activities.length})
                       </Button>
                     </div>
                   )}
@@ -1524,15 +1529,82 @@ const DealView = ({
           .masonry-grid {
             display: flex;
             width: auto;
+            margin-left: -16px; /* Adjust for column padding */
           }
           .masonry-grid_column {
+            flex: 1;
+            min-width: 0; /* Prevent content from breaking flexbox */
+            padding-left: 16px; /* Gutter size */
             background-clip: padding-box;
           }
           .masonry-grid_column > div {
             margin-bottom: 16px;
           }
+          .deal-activity-card .body-preview {
+            overflow-wrap: break-word;
+            word-break: break-word;
+            min-width: 0;
+          }
         `}</style>
       </div>
+      
+      {/* Activity Details Dialog */}
+      <Dialog open={!!selectedActivity} onOpenChange={(open) => !open && setSelectedActivity(null)}>
+        <DialogContent className="flex flex-col max-w-2xl h-[80vh] max-h-[90vh] p-0 overflow-hidden">
+          {selectedActivity && (
+            <>
+              <DialogHeader className="px-6 pt-6 pb-4 border-b">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <DialogTitle className="text-lg font-semibold text-foreground">
+                      {selectedActivity.metadata.subject || 
+                        (selectedActivity.engagement.type === "NOTE" ? "Note" : "Task")}
+                    </DialogTitle>
+                    <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+                      <Badge variant="outline" className={getActivityBadgeClass(selectedActivity.engagement.type)}>
+                        {selectedActivity.engagement.type}
+                      </Badge>
+                      <span className="text-xs">
+                        {format(
+                          new Date(selectedActivity.engagement.timestamp),
+                          "MMM d, yyyy 'at' h:mm a"
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                  {selectedActivity.metadata.status && (
+                    <Badge variant="outline" className="bg-muted/50">
+                      {selectedActivity.metadata.status}
+                    </Badge>
+                  )}
+                </div>
+              </DialogHeader>
+              
+              <div className="flex-1 overflow-y-auto px-6 py-4">
+                <div 
+                  className="prose prose-sm max-w-none dark:prose-invert prose-p:my-2 prose-p:leading-relaxed
+                    prose-ul:my-1 prose-li:my-0 prose-headings:font-medium prose-a:text-primary
+                    prose-strong:font-medium prose-code:bg-muted/50 prose-code:px-1 prose-code:rounded
+                    break-words"
+                  dangerouslySetInnerHTML={{
+                    __html: selectedActivity.engagement.bodyPreviewHtml || "<p>No content available</p>"
+                  }}
+                />
+              </div>
+              
+              <div className="p-4 border-t flex justify-end space-x-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setSelectedActivity(null)}
+                >
+                  Close
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
