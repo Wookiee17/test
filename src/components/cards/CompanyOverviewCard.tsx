@@ -72,7 +72,9 @@ export default function CompanyOverviewCard({ data }: CompanyOverviewCardProps) 
     return () => window.removeEventListener('resize', checkHeight);
   }, [data]);
 
-  if (!data) return null;
+  // Check if all data fields are empty or null
+  const hasData = Object.values(data).some(value => value != null && value !== '');
+  if (!hasData) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4 text-teams-foreground">
