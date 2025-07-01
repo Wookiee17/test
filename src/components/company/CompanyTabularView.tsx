@@ -108,8 +108,8 @@ type TabCategory =
   | "ask vivi";
 
 // Map tab categories to URL paths
-const tabToUrlMap: Record<Exclude<TabCategory, 'ask vivi'>, string> = {
-  "all": "overview",
+const tabToUrlMap: Record<Exclude<TabCategory, "ask vivi">, string> = {
+  all: "overview",
   "corporate intelligence": "corporateIntelligence",
   "financial intelligence": "financialIntelligence",
   "social intelligence": "socialIntelligence",
@@ -120,15 +120,15 @@ const tabToUrlMap: Record<Exclude<TabCategory, 'ask vivi'>, string> = {
 
 // Map URL paths to tab categories
 const urlToTabMap: Record<string, TabCategory> = {
-  "overview": "all",
+  overview: "all",
   "ask-vivi": "ask vivi",
-  "corporateIntelligence": "corporate intelligence",
-  "financialIntelligence": "financial intelligence",
-  "socialIntelligence": "social intelligence",
-  "industryIntelligence": "industry intelligence",
-  "prospectingIntelligence": "prospecting intelligence",
-  "salesIntelligence": "sales intelligence",
-  "ask vivi": "ask vivi"
+  corporateIntelligence: "corporate intelligence",
+  financialIntelligence: "financial intelligence",
+  socialIntelligence: "social intelligence",
+  industryIntelligence: "industry intelligence",
+  prospectingIntelligence: "prospecting intelligence",
+  salesIntelligence: "sales intelligence",
+  "ask vivi": "ask vivi",
 };
 
 interface CompanyTabularViewProps {
@@ -188,10 +188,10 @@ export default function CompanyTabularView({
 
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory => {
-    const pathSegments = location.pathname.split('/');
+    const pathSegments = location.pathname.split("/");
     const lastSegment = pathSegments[pathSegments.length - 1];
     // Special case for 'ask-vivi' URL segment
-    if (lastSegment === 'ask-vivi') return 'ask vivi';
+    if (lastSegment === "ask-vivi") return "ask vivi";
     return urlToTabMap[lastSegment] || "all";
   }, [location.pathname]);
 
@@ -214,16 +214,18 @@ export default function CompanyTabularView({
 
   // Reset loading state when switching companies or when API responses change
   useEffect(() => {
-    console.log("CompanyTabularView - Checking API responses for loading state");
-    
+    console.log(
+      "CompanyTabularView - Checking API responses for loading state"
+    );
+
     // Check for minimum required data to show content
     // Only require the basic company info to show content, don't block on all APIs
     const hasMinimumRequiredData = companyApiResponse !== null;
-    
-    if (activeTab === 'all') {
+
+    if (activeTab === "all") {
       // For 'All' tab, only require the minimum data to proceed
       // Log which APIs have loaded for debugging
-      console.log('API loading status:', {
+      console.log("API loading status:", {
         companyApiResponse: !!companyApiResponse,
         companyApiResponseB: !!companyApiResponseB,
         companyApiResponseC: !!companyApiResponseC,
@@ -232,22 +234,48 @@ export default function CompanyTabularView({
         companyApiResponseF: !!companyApiResponseF,
         keyPersonnel: !!companyApiResponseKeyPersonnel,
         peopleYouKnow: !!companyApiResponsePeopleYouKnow,
-        stockGraph: !!stockGraphApiResponse
+        stockGraph: !!stockGraphApiResponse,
       });
-      
-      // If we have the minimum required data, stop showing loading state
+
+      // If we have the minimum required data, check if it's for the correct company
       if (hasMinimumRequiredData) {
-        console.log('CompanyTabularView - Minimum required data loaded, showing content');
-        setLoading(false);
+        const companyName = companyApiResponse?.data.company_overview.name || '';
+        const isCorrectCompany = selectedItemName && companyName.toLowerCase().includes(selectedItemName.toLowerCase());
+        
+        console.log("111");
+        console.log("selectedItemName:", selectedItemName);
+        console.log("company name from API:", companyName);
+        console.log("isCorrectCompany:", isCorrectCompany);
+        
+        if (isCorrectCompany) {
+          console.log("CompanyTabularView - Correct company data loaded, showing content");
+          setLoading(false);
+        } else {
+          console.log("CompanyTabularView - Data loaded but not for the selected company, keeping loading state");
+          setLoading(true);
+        }
       } else {
-        console.log('CompanyTabularView - Waiting for minimum required data');
+        console.log("CompanyTabularView - Waiting for minimum required data");
         setLoading(true);
       }
     } else {
       // For other tabs, use a short loading state
       setLoading(true);
       const timer = setTimeout(() => {
-        setLoading(false);
+        if (hasMinimumRequiredData) {
+          const companyName = companyApiResponse?.data.company_overview.name || '';
+          const isCorrectCompany = selectedItemName && companyName.toLowerCase().includes(selectedItemName.toLowerCase());
+          
+          console.log("112");
+          console.log("selectedItemName:", selectedItemName);
+          console.log("company name from API:", companyName);
+          console.log("isCorrectCompany:", isCorrectCompany);
+          
+          if (isCorrectCompany) {
+            console.log("CompanyTabularView - Correct company data loaded for tab, showing content");
+            setLoading(false);
+          }
+        }
       }, 300); // Reduced from 500ms to 300ms for faster response
       return () => clearTimeout(timer);
     }
@@ -261,7 +289,7 @@ export default function CompanyTabularView({
     companyApiResponseF,
     companyApiResponseKeyPersonnel,
     companyApiResponsePeopleYouKnow,
-    stockGraphApiResponse
+    stockGraphApiResponse,
   ]);
 
   // Listen for URL changes and update the active tab accordingly
@@ -287,18 +315,18 @@ export default function CompanyTabularView({
       setCompanyCards([]);
     }
   }, []);
-  
+
   // Function to check if a tab exists in stored cards
   const isTabAvailable = useCallback((tab: string) => {
     const storedCards = localStorage.getItem("askViviCards");
     if (!storedCards) return true; // Default to showing tab if no stored cards
-    
-    const parsedCards = JSON.parse(storedCards);
-    return parsedCards.some(viewType => 
-      viewType.id === "00000000-0000-0000-0000-000000000000" && 
-      viewType.name?.toLowerCase() === tab.toLowerCase()
-    );
 
+    const parsedCards = JSON.parse(storedCards);
+    return parsedCards.some(
+      (viewType) =>
+        viewType.id === "00000000-0000-0000-0000-000000000000" &&
+        viewType.name?.toLowerCase() === tab.toLowerCase()
+    );
   }, []);
 
   // This effect is no longer needed as loading state is now handled in the first effect
@@ -359,7 +387,9 @@ export default function CompanyTabularView({
         ),
 
       companyCards &&
-        companyCards.some((card) => card.name === "ELT (Executive Leadership Team)") &&
+        companyCards.some(
+          (card) => card.name === "ELT (Executive Leadership Team)"
+        ) &&
         keyPersonnelData?.personnel && (
           <KeyPersonnelCard
             key="personnel"
@@ -435,7 +465,10 @@ export default function CompanyTabularView({
         companyCards.some((card) => card.name === "Stock News") &&
         tickerNewsResponse &&
         setAData?.is_public && (
-          <TickerNewsCard key="ticker-news" data={tickerNewsResponse as YahooFinanceNewsData} />
+          <TickerNewsCard
+            key="ticker-news"
+            data={tickerNewsResponse as YahooFinanceNewsData}
+          />
         ),
       companyCards &&
         companyCards.some((card) => card.name === "Earnings Call Insights") &&
@@ -455,7 +488,9 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Stock Performance Overview") &&
+        companyCards.some(
+          (card) => card.name === "Stock Performance Overview"
+        ) &&
         setAData?.is_public &&
         earningsCallData?.stock_performance_overview && (
           <StockPerformanceOverviewCard
@@ -471,7 +506,9 @@ export default function CompanyTabularView({
           <StockInfoCard key="stock-info" data={setDData.stock_info} />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Summary of Annual Reports") &&
+        companyCards.some(
+          (card) => card.name === "Summary of Annual Reports"
+        ) &&
         setEData?.annual_report_summary && (
           <AnnualReportSummaryCard
             key="annual-report"
@@ -488,7 +525,9 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Industry awards and recognition") &&
+        companyCards.some(
+          (card) => card.name === "Industry awards and recognition"
+        ) &&
         setAData?.achievements_recognition && (
           <AchievementsCard
             key="achievements"
@@ -496,7 +535,9 @@ export default function CompanyTabularView({
           />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "CEO Outlook/Strategic plans") &&
+        companyCards.some(
+          (card) => card.name === "CEO Outlook/Strategic plans"
+        ) &&
         setFData &&
         setFData.priority && (
           <StrategicPrioritiesCard
@@ -520,7 +561,9 @@ export default function CompanyTabularView({
           (card) => card.name === "Key Persona Identification"
         ) && <KeyPersonaIdentificationCard key="key-persona" />,
       companyCards &&
-        companyCards.some((card) => card.name === "Recent Organizational Changes") &&
+        companyCards.some(
+          (card) => card.name === "Recent Organizational Changes"
+        ) &&
         setEData?.recent_org_changes && (
           <RecentOrgChangesCard
             key="changes"
@@ -551,9 +594,9 @@ export default function CompanyTabularView({
           <NetworkIntroCard key="network-intro" />
         ),
       companyCards &&
-        companyCards.some((card) => card.name === "Current Org Introductions") && (
-          <OrgIntroCard key="org-intro" />
-        ),
+        companyCards.some(
+          (card) => card.name === "Current Org Introductions"
+        ) && <OrgIntroCard key="org-intro" />,
       companyCards &&
         companyCards.some((card) => card.name === "Investor Introductions") && (
           <InvestorIntroCard key="investor-intro" />
@@ -794,7 +837,7 @@ export default function CompanyTabularView({
           "ask vivi",
         ]
           .filter(Boolean)
-          .filter(tab => isTabAvailable(tab))
+          .filter((tab) => isTabAvailable(tab))
           .map((tab) => (
             <button
               key={tab}
@@ -816,7 +859,8 @@ export default function CompanyTabularView({
                 // Update the URL based on the selected tab
                 if (companyId) {
                   // Special handling for 'ask vivi' tab since it's not in tabToUrlMap
-                  const pathSegment = tab === 'ask vivi' ? 'ask-vivi' : tabToUrlMap[newTab];
+                  const pathSegment =
+                    tab === "ask vivi" ? "ask-vivi" : tabToUrlMap[newTab];
                   navigate(`/a/${companyId}/${pathSegment}`);
                 }
               }}
@@ -854,7 +898,7 @@ export default function CompanyTabularView({
           <div className="max-w-[2000px] mx-auto px-6 py-2 text-center">
             <div className="flex items-center justify-center space-x-2 text-sm text-gray-700 dark:text-gray-300">
               <div className="h-2 w-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-ping" />
-              <span>Loading {selectedItemName || 'company'} data...</span>
+              <span>Loading {selectedItemName || "company"} data...</span>
             </div>
           </div>
         </div>
@@ -870,15 +914,24 @@ export default function CompanyTabularView({
               <div className="flex flex-col items-center gap-4 p-6 bg-teams-bg-secondary/50 rounded-lg">
                 <SyncLoader color="#4F46E5" size={10} margin={4} />
                 <div className="text-center space-y-2">
-                  <p className="text-teams-foreground font-medium text-lg">Loading {selectedItemName || 'Company'} Data</p>
+                  <p className="text-teams-foreground font-medium text-lg">
+                    Loading {selectedItemName || "Company"} Data
+                  </p>
                   <p className="text-teams-foreground/70 text-sm animate-pulse">
-                    {['Gathering insights', 'Analyzing data', 'Preparing information', 'Almost there'][Math.floor((Date.now() / 1000) % 4)]}...
+                    {
+                      [
+                        "Gathering insights",
+                        "Analyzing data",
+                        "Preparing information",
+                        "Almost there",
+                      ][Math.floor((Date.now() / 1000) % 4)]
+                    }
+                    ...
                   </p>
                 </div>
               </div>
             </div>
-          ) : activeTab === "ask vivi"
-             ? (
+          ) : activeTab === "ask vivi" ? (
             <div className="w-full h-[calc(100vh-180px)] flex flex-col">
               <div className="h-full">
                 <AskViviSimple
