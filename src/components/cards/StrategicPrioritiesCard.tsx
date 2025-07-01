@@ -21,12 +21,12 @@ interface StrategicPrioritiesCardProps {
 export default function StrategicPrioritiesCard({
   data,
 }: StrategicPrioritiesCardProps) {
-  if (!data) {
-    return (
-      <Card className="w-full h-[300px] flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </Card>
-    );
+  // Check if there's any strategic priority data to display
+  if (!data || 
+      (data.strategic_priority.length === 0 && 
+       data.growth_areas.length === 0 && 
+       data.financial_goals.length === 0)) {
+    return null;
   }
 
   return (
