@@ -2633,6 +2633,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
           setStockGraphApiResponse(cachedCompany.data.stockGraphData);
           setTickerNewsResponse(cachedCompany.data.tickerNewsData);
+          console.log("11");
           setLoading(false);
           return;
         }
@@ -2972,6 +2973,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } catch (error) {
       console.error("Error fetching company data:", error);
     } finally {
+      console.log("22");
       setLoading(false);
     }
   };
@@ -4826,7 +4828,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         );
 
         // Process regular companies API response
-        const companiesArray = Array.isArray(data) ? data : [];
+        let companiesArray = [];
+        
+        // Handle different response formats
+        if (Array.isArray(data)) {
+          // Direct array response
+          companiesArray = data;
+        } else if (data && typeof data === 'object') {
+          // Check if data has a data property that's an array
+          if (data.data && Array.isArray(data.data)) {
+            companiesArray = data.data;
+          } else if (data.companies && Array.isArray(data.companies)) {
+            companiesArray = data.companies;
+          }
+        }
+        
+        console.log(`Dashboard - Processed ${companiesArray.length} companies after clearing search`);
+        
         const hasMoreResults = companiesArray.length === companiesPageSize;
 
         // Replace companies completely, don't append
