@@ -67,7 +67,8 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
     return () => window.removeEventListener("resize", checkHeight);
   }, [data]);
 
-  if (!data.total_headcount && !data.dept_headcount) return null;
+  // Don't render the card if there's no headcount data or if headcount is 0
+  if ((!data.total_headcount && data.total_headcount !== 0) || data.total_headcount === 0) return null;
 
   return (
     <div className="bg-teams p-4 rounded-lg shadow-md mb-4 border border-teams-border text-teams-foreground">
