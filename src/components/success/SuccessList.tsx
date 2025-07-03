@@ -38,6 +38,9 @@ export interface Tag {
 
 export interface SuccessModel {
   id: string;
+  dealName: string;
+  dealDescription: string;
+  companyId: string;
   name: string;
   isActive: boolean;
   description: string;
@@ -66,12 +69,6 @@ interface SuccessListProps {
   successes?: SuccessModel[];
   className?: string;
   selectedSecondaryItem: string | null;
-  onAddSuccess?: (successData: {
-    successName: string;
-    headings: SuccessHeadingModel[];
-    companyName?: string;
-    industry?: string;
-  }) => void;
   setSelectedSecondaryItem: (item: string | null) => void;
   isLoading?: boolean;
   hasMore?: boolean;
@@ -80,6 +77,9 @@ interface SuccessListProps {
   totalCount?: number;
   currentPage?: number;
   pageSize?: number;
+  // New props for search handling
+  searchValue: string;
+  onSearchChange: (value: string) => void;
 }
 
 export function SuccessList({
@@ -91,7 +91,6 @@ export function SuccessList({
   handleDeleteClick,
   successes = [],
   className,
-  onAddSuccess,
   setSelectedSecondaryItem,
   isLoading = false,
   hasMore = false,
@@ -100,8 +99,15 @@ export function SuccessList({
   totalCount = 0,
   currentPage = 1,
   pageSize = 10,
+  searchValue: controlledSearchValue,
+  onSearchChange,
 }: SuccessListProps) {
-  const [searchValue, setSearchValue] = useState("");
+  // Local state mirrors controlled value for immediate UI feedback
+  const [searchValue, setSearchValue] = useState(controlledSearchValue);
+  // Keep local state in sync when parent updates
+  useEffect(() => {
+    setSearchValue(controlledSearchValue);
+  }, [controlledSearchValue]);
   const { toast } = useToast();
   const containerRef = useRef<HTMLDivElement>(null);
   const loadingRef = useRef<HTMLDivElement>(null);
@@ -109,19 +115,13 @@ export function SuccessList({
   
   // Track success stories page view
   useEffect(() => {
+    console.log("successes.length", successes.length);
     trackEvent('success_stories_page_viewed', {
       success_stories_count: successes.length,
       timestamp: new Date().toISOString()
     });
   }, [successes.length]);
 
-  const filteredSuccesses = successes?.filter((success) =>
-    (success?.name || "").toLowerCase().includes(searchValue.toLowerCase()) ||
-    (success?.companyName || "").toLowerCase().includes(searchValue.toLowerCase()) ||
-    (success?.IndustryId || "").toLowerCase().includes(searchValue.toLowerCase())
-  );
-
-  // Initialize intersection observer for infinite scrolling
   useEffect(() => {
     // Disconnect previous observer if exists
     if (observerRef.current) {
@@ -211,7 +211,9 @@ export function SuccessList({
               placeholder="Search success stories..."
               value={searchValue}
               onChange={(e) => {
-                setSearchValue(e.target.value);
+                const val = e.target.value;
+                setSearchValue(val);
+                onSearchChange(val);
               }}
               className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
             />
@@ -223,10 +225,10 @@ export function SuccessList({
             <div className="flex justify-center items-center h-40">
               <Loader2 className="w-6 h-6 text-primary animate-spin" />
             </div>
-          ) : filteredSuccesses.length > 0 ? (
-            filteredSuccesses.map((success) => (
+          ) : successes.length > 0 ? (
+            successes.map((success, index) => (
               <div
-                key={success?.id}
+                key={`${success?.id}-${index}`}
                 className={cn(
                   "px-4 py-3 cursor-pointer teams-transition border-b border-teams-divider",
                   selectedSuccess?.id === success?.id
@@ -265,9 +267,9 @@ export function SuccessList({
                     {/* Display tags if available */}
                     {success.tags && success.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-1">
-                        {success.tags.slice(0, 3).map(tag => (
+                        {success.tags.slice(0, 3).map((tag, tagIndex) => (
                           <span 
-                            key={tag.id} 
+                            key={`${tag.id}-${tagIndex}`} 
                             className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs"
                             style={{
                               backgroundColor: tag.bColor || '#6264A7',
@@ -332,7 +334,7 @@ export function SuccessList({
           )}
           
           {/* Loading indicator for infinite scroll */}
-          {filteredSuccesses.length > 0 && (
+          {successes.length > 0 && (
             <div className="p-4 border-t border-teams-divider">
               <div className="text-xs text-muted-foreground mb-2">
                 Showing {successes.length} of {totalCount} success stories

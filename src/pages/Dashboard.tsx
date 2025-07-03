@@ -282,6 +282,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [successesPageSize] = useState(20);
   const [successesHasMore, setSuccessesHasMore] = useState(true);
   const [successesTotalCount, setSuccessesTotalCount] = useState(0);
+  const [successesSearchValue, setSuccessesSearchValue] = useState("");
+  const [successesIsSearching, setSuccessesIsSearching] = useState(false);
+  const successesSearchTimeoutRef = useRef<number | null>(null);
   const [roles, setRoles] = useState<RoleResponseModel[]>([]);
   const [features, setFeatures] = useState<Feature[]>([]);
   const [featurePermissions, setFeaturePermissions] = useState<
@@ -1004,8 +1007,127 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const loadMoreSuccesses = () => {
     if (!isSuccessesLoading && successesHasMore) {
-      fetchSuccesses(undefined, successesPage + 1, false);
+      if (successesIsSearching) {
+        // If searching, use the search API with the next page
+        const token = localStorage.getItem("authToken");
+        const url = `${API_BASE_URL}/9A8C431B?searchTerm=${encodeURIComponent(successesSearchValue)}`;
+        
+        console.log(`[loadMoreSuccesses] Loading more search results: ${url}`);
+        setIsSuccessesLoading(true);
+        
+        fetch(url, {
+          method: "GET",
+          headers: {
+            authToken: token || "",
+            "Content-Type": "application/json",
+          },
+        })
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+          })
+          .then((data) => {
+            console.log("[loadMoreSuccesses] Search API response:", data);
+            console.log("[loadMoreSuccesses] Response type:", typeof data);
+            console.log("[loadMoreSuccesses] Is array?", Array.isArray(data));
+           
+            
+            let successesArray: SuccessModel[] = [];
+
+            successesArray = data;
+            
+            // Process the search response
+                     
+            // Append new successes to existing ones
+            setSuccesses((prev) => [...prev, ...successesArray]);
+            setSuccessesPage(successesPage + 1);
+          })
+          .catch((error) => {
+            console.error("Dashboard - Error loading more search results:", error);
+            setSuccessesHasMore(false);
+          })
+          .finally(() => {
+            setIsSuccessesLoading(false);
+          });
+      } else {
+        // If not searching, use the regular fetch function
+        fetchSuccesses(undefined, successesPage + 1, false);
+      }
+      }
+  };
+  
+  const handleSuccessSearchChange = (value: string) => {
+    console.log(`[handleSuccessSearchChange] Called with value: "${value}"`);
+
+    // Clear any existing timeout
+    if (successesSearchTimeoutRef.current) {
+      console.log("[handleSuccessSearchChange] Clearing existing timeout");
+      window.clearTimeout(successesSearchTimeoutRef.current);
     }
+
+    // Update the search value
+    setSuccessesSearchValue(value);
+
+    // If search is cleared, reset to normal fetch mode
+    if (!value.trim()) {
+      // Reset all search-related state
+      setSuccessesIsSearching(false);
+      setSuccessesPage(1);
+      setSuccessesHasMore(true);
+      
+      // Fetch regular successes
+      fetchSuccesses(undefined, 1, true);
+      return;
+    }
+
+    // Set searching flag
+    setSuccessesIsSearching(true);
+    setSuccessesPage(1); // Reset to first page when searching
+    setIsSuccessesLoading(true);
+
+    // Debounce the search API call
+    successesSearchTimeoutRef.current = window.setTimeout(() => {
+      // Use the search API endpoint
+      const token = localStorage.getItem("authToken");
+      const url = `${API_BASE_URL}/9A8C431B?searchTerm=${encodeURIComponent(value)}`;
+      
+      console.log(`[handleSuccessSearchChange] Calling search API: ${url}`);
+      
+      fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((data) => {
+          console.log("[handleSuccessSearchChange] Search API response:", data);
+          console.log("[handleSuccessSearchChange] Response type:", typeof data);
+          console.log("[handleSuccessSearchChange] Is array?", Array.isArray(data));
+          
+          let successesArray: SuccessModel[] = [];
+          
+          successesArray = data;
+
+          // Replace successes completely, don't append
+          setSuccesses(successesArray);
+        })
+        .catch((error) => {
+          console.error("Dashboard - Error searching successes:", error);
+          setSuccesses([]);
+        })
+        .finally(() => {
+          setIsSuccessesLoading(false);
+        });
+    }, 500); // 500ms debounce
   };
 
   const handleRefreshSuccesses = async () => {
@@ -6449,6 +6571,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               selectedMenu={selectedMenu}
               selectedSuccess={selectedSuccess}
               selectedSecondaryItem={selectedSecondaryItem}
+              searchValue={successesSearchValue}
+              onSearchChange={handleSuccessSearchChange}
               handleSuccessClick={(success) => {
                 setSelectedSuccess(success);
                 setSelectedSecondaryItem("details");
@@ -6471,33 +6595,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 }
                 toast({
                   description: "Success story deleted successfully",
-                  variant: "default",
-                });
-              }}
-              onAddSuccess={(successData) => {
-                // Create a new SuccessModel from the input data
-                const newSuccess: SuccessModel = {
-                  id: crypto.randomUUID(),
-                  name: successData.successName,
-                  description:
-                    successData.headings[0]?.questions[0]?.answer || "",
-                  headings: successData.headings,
-                  isActive: true,
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  companyName: successData.companyName,
-                  IndustryId: successData.industry,
-                };
-
-                // Add the new success to the list
-                setSuccesses([...successes, newSuccess]);
-                // Select the new success
-                setSelectedSuccess(newSuccess);
-                setSelectedSecondaryItem("details");
-                // Navigate to the success details route
-                navigate(`/s/${newSuccess.id}`);
-                toast({
-                  description: "Success story added successfully",
                   variant: "default",
                 });
               }}
