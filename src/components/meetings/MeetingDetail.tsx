@@ -3,6 +3,7 @@ import { trackEvent } from "@/utils/analytics";
 import {
   AlertCircle,
   ArrowLeft,
+  Book,
   Building2,
   Calendar,
   CheckCircle2,
@@ -30,6 +31,7 @@ import {
   User,
   Users,
   X,
+  BookOpen,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -83,6 +85,33 @@ interface PastMeetingEvent {
     email: string;
     profileimage: string | null;
   }[];
+}
+
+// Interface for past playbooks
+interface PastPlaybook {
+  eventId: string;
+  playbookId: string;
+  eventDate: string;
+  playbookName: string;
+  eventName: string;
+}
+
+interface PlaybookAnalysisItem {
+  question_id: string;
+  answer_id: string;
+  question: string;
+  answer: string;
+  answer_found: boolean;
+  question_asked: boolean;
+  sentiment: string;
+  playbookName?: string; // added to group answers by playbook
+}
+
+interface PlaybookAnalysisResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: PlaybookAnalysisItem[];
 }
 
 // Meeting Summary interfaces
@@ -453,6 +482,43 @@ export function MeetingDetail({
     selectedMeeting?.companies || []
   );
   const [pastMeetings, setPastMeetings] = useState<PastMeetingEvent[]>([]);
+  // State for past playbooks (keeping the original type for compatibility)
+  const [pastPlaybooks, setPastPlaybooks] = useState<PastPlaybook[]>([]);
+  const [pastPlaybooksLoading, setPastPlaybooksLoading] = useState(false);
+  const [showAllPlaybooks, setShowAllPlaybooks] = useState(false);
+  const [playbookAnalysis, setPlaybookAnalysis] = useState<PlaybookAnalysisItem[] | null>(null);
+  const [editingAnswers, setEditingAnswers] = useState<Record<string, string>>({});
+  const [isSaving, setIsSaving] = useState(false);
+  // Save edited answers back into state (and optionally send to API)
+  const handleSaveEditedAnswers = () => {
+    if (Object.keys(editingAnswers).length === 0) return;
+    setIsSaving(true);
+    try {
+      // Update local playbookAnalysis with edited answers
+      setPlaybookAnalysis((prev) =>
+        prev
+          ? prev.map((qa) =>
+              editingAnswers[qa.question_id] !== undefined
+                ? { ...qa, answer: editingAnswers[qa.question_id] }
+                : qa
+            )
+          : prev
+      );
+      setEditingAnswers({});
+      toast({ title: "Saved", description: "Answers updated successfully" });
+    } catch (err) {
+      console.error(err);
+      toast({ title: "Error", description: "Failed to save answers", variant: "destructive" });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCancelEditing = () => {
+    setEditingAnswers({});
+  };
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [showAnalysisPopup, setShowAnalysisPopup] = useState(false);
   const [showAllPastMeetings, setShowAllPastMeetings] = useState(false);
   const [loading, setLoading] = useState(!selectedMeeting && !!meetingId);
   const [meetingData, setMeetingData] = useState<ExtendedMeetingModel | null>(
@@ -1147,25 +1213,163 @@ export function MeetingDetail({
     fetchMeetingData();
   }, [meetingId, selectedMeeting]);
 
-  // Fetch companies associated with the meeting
-  useEffect(() => {
-    // Update companies when selectedMeeting changes
-    if (selectedMeeting && selectedMeeting.companies) {
-      setCompanies(selectedMeeting.companies);
-
-      // Call the API with domains when companies are available
-      const domains = selectedMeeting.companies
-        .filter((company) => company.domain)
-        .map((company) => company.domain as string);
-
-      if (domains.length > 0) {
-        fetchCompanyData(domains);
+  // Function to fetch playbook analysis
+  // The existing fetchPlaybookAnalysis mutates component state. We need a pure helper
+  const getPlaybookAnalysisForEvent = async (eventId: string): Promise<PlaybookAnalysisItem[]> => {
+    try {
+      const resp = await fetch('https://saleslife-meetings-api.azurewebsites.net/api/v1/735CBBE5', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9`
+        },
+        body: JSON.stringify({
+          call_id: eventId,
+          role: 'salesperson'
+        })
+      });
+      if (!resp.ok) {
+        throw new Error(`Analysis API failed for event ${eventId}: ${resp.status}`);
       }
+      const parsed: PlaybookAnalysisResponse = await resp.json();
+      return parsed.data || [];
+    } catch (err) {
+      console.error(err);
+      return [];
     }
-  }, [selectedMeeting]);
+  };
 
-  // Function to fetch company data using domains
-  const fetchCompanyData = async (domains: string[]) => {
+  // Existing function kept for single-event analysis popup
+  const fetchPlaybookAnalysis = async (eventId: string) => {
+    try {
+      setAnalysisLoading(true);
+      // Clear any previous editing states
+      setEditingAnswers({});
+      setPlaybookAnalysis(null);
+
+      const response = await fetch('https://saleslife-meetings-api.azurewebsites.net/api/v1/735CBBE5', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9`
+        },
+        body: JSON.stringify({
+          call_id: eventId,
+          role: 'salesperson'
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch playbook analysis: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log('Playbook analysis data:', data);
+      setPlaybookAnalysis(data.data || []);
+      setShowAnalysisPopup(true);
+      
+      return data.data;
+    } catch (error) {
+      console.error("Error fetching playbook analysis:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load playbook analysis. Please try again.",
+        variant: "destructive",
+      });
+      return null;
+    } finally {
+      setAnalysisLoading(false);
+    }
+  };
+  
+  // Close the popup and reset states
+  const handleCloseAnalysisPopup = () => {
+    setShowAnalysisPopup(false);
+    setEditingAnswers({});
+    setIsSaving(false);
+  };
+
+  /**
+   * Fetch historical playbook answers for all past events belonging to the given company domains.
+   *
+   * Flow:
+   * 1. Call the `/245A97D9` endpoint to get a list of events (one per past call). `domains` is kept as
+   *    a param only for backward-compatibility with existing callers but is currently not used by
+   *    the endpoint.
+   * 2. For every event returned, call the `/735CBBE5` endpoint _in parallel_ to obtain the
+   *    analysed Q/A pairs for that specific event.
+   * 3. Collate all the Q/A data into a single flat array and push it into the
+   *    `playbookAnalysis` state which the UI components are already bound to.
+   *
+   * The helper `getPlaybookAnalysisForEvent` is kept completely side-effect free – it just
+   * returns the parsed `PlaybookAnalysisItem[]` so we can compose the data easily.
+   */
+  const fetchPastPlaybooks = useCallback(async (domains?: string[]) => {
+    try {
+      setPastPlaybooksLoading(true);
+
+      // Optional: auth token if the endpoint is protected
+      const authToken = localStorage.getItem("authToken");
+
+      // 1. Fetch all past meeting events
+      const eventsResp = await fetch(`${API_BASE_URL}/245A97D9`, {
+        method: "POST",
+        headers: {
+          ...(authToken ? { authToken } : {}),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          Domains: domains,
+        }),
+      });
+
+      if (!eventsResp.ok) {
+        throw new Error(`Failed to fetch past events: ${eventsResp.status}`);
+      }
+
+      const eventsData: PastPlaybook[] = await eventsResp.json();
+      console.log("Past events fetched successfully:", eventsData);
+
+      if (!Array.isArray(eventsData) || eventsData.length === 0) {
+        setPlaybookAnalysis([]);
+        setPastPlaybooks([]);
+        return;
+      }
+
+      // 2. For each event, fetch the analysis in parallel
+      const allAnswers = (
+        await Promise.all(
+          eventsData.map(async (event) => {
+            try {
+              const result = await getPlaybookAnalysisForEvent(event.eventId);
+              // attach playbookName for grouping in UI
+              return result.map((qa) => ({ ...qa, playbookName: event.playbookName }));
+            } catch (err) {
+              console.error(`Failed to fetch analysis for event ${event.eventId}`, err);
+              return [] as PlaybookAnalysisItem[];
+            }
+          })
+        )
+      ).flat();
+
+      // 3. Push into state for UI consumption
+      setPlaybookAnalysis(allAnswers);
+      setPastPlaybooks(eventsData);
+   
+    } catch (error) {
+      console.error("Error fetching past playbooks:", error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch playbook answers",
+        variant: "destructive",
+      });
+    } finally {
+      setPastPlaybooksLoading(false);
+    }
+  }, []);
+  
+  // Function to fetch company data using domains - wrapped in useCallback to prevent recreation on each render
+  const fetchCompanyData = useCallback(async (domains: string[]) => {
     try {
       const response = await fetch(`${API_BASE_URL}/E31A81AF`, {
         method: "POST",
@@ -1189,6 +1393,9 @@ export function MeetingDetail({
       if (Array.isArray(data)) {
         setPastMeetings(data);
       }
+      
+      // Also fetch past playbooks when we have domains
+      fetchPastPlaybooks(domains);
     } catch (error) {
       console.error("Error fetching company data:", error);
       toast({
@@ -1197,7 +1404,24 @@ export function MeetingDetail({
         variant: "destructive",
       });
     }
-  };
+  }, [fetchPastPlaybooks]);
+  
+  // Fetch companies associated with the meeting
+  useEffect(() => {
+    // Update companies when selectedMeeting changes
+    if (selectedMeeting && selectedMeeting.companies) {
+      setCompanies(selectedMeeting.companies);
+
+      // Call the API with domains when companies are available
+      const domains = selectedMeeting.companies
+        .filter((company) => company.domain)
+        .map((company) => company.domain as string);
+
+      if (domains.length > 0) {
+        fetchCompanyData(domains);
+      }
+    }
+  }, [selectedMeeting, fetchCompanyData]);
 
   const handleRecordClick = async () => {
     const newRecordingState = !isRecording;
@@ -1883,6 +2107,101 @@ export function MeetingDetail({
                       </div>
                     </div>
                   )}
+
+                  {/* Playbook Answers Card */}
+                <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <Book className="w-4 h-4 text-teams-icon-DEFAULT" />
+                      <h2 className="text-sm font-semibold">Playbook Answers</h2>
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    {pastPlaybooksLoading ? (
+                      <div className="flex justify-center py-4">
+                        <SyncLoader size={8} color="#6264A7" />
+                      </div>
+                     ) : playbookAnalysis && playbookAnalysis.length > 0 ? (
+                       <div className="space-y-6">
+                         {Object.entries(
+                           playbookAnalysis.reduce<Record<string, PlaybookAnalysisItem[]>>((acc, item) => {
+                             const key = item.playbookName || 'Playbook';
+                             if (!acc[key]) acc[key] = [];
+                             acc[key].push(item);
+                             return acc;
+                           }, {})
+                         ).map(([playbook, items]) => (
+                           <div key={playbook}>
+                             <h3 className="text-sm font-semibold mb-2 flex items-center gap-1">
+                               <Book className="w-4 h-4 text-teams-icon-DEFAULT" /> {playbook}
+                             </h3>
+                             <div className="space-y-3">
+                               {items.map((item) => (
+                                 <div
+                                   key={item.question_id}
+                                   className="p-3 rounded-md border border-input hover:bg-muted transition-colors"
+                                 >
+                                   <div className="flex justify-between items-start mb-1">
+                                     <h4 className="text-sm font-medium flex-1 pr-2">{item.question}</h4>
+                                     <span
+                                       className={`text-xs px-2 py-0.5 rounded-full ${item.answer_found ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}
+                                     >
+                                       {item.answer_found ? 'Found' : 'Not Found'}
+                                     </span>
+                                   </div>
+                                   <textarea
+                                     className="w-full text-xs border rounded-md p-2 focus:ring-2 focus:ring-teams-accent focus:border-transparent"
+                                     value={editingAnswers[item.question_id] !== undefined ? editingAnswers[item.question_id] : (item.answer || '')}
+                                     onChange={(e) =>
+                                       setEditingAnswers((prev) => ({
+                                         ...prev,
+                                         [item.question_id]: e.target.value,
+                                       }))
+                                     }
+                                     placeholder="Enter answer..."
+                                   />
+                                   {item.sentiment && (
+                                     <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                                       <ThumbsUp
+                                         className={`w-3 h-3 ${item.sentiment === 'positive'
+                                           ? 'text-green-500'
+                                           : item.sentiment === 'negative'
+                                           ? 'text-red-500'
+                                           : 'text-gray-500'}`}
+                                       />
+                                       {item.sentiment.charAt(0).toUpperCase() + item.sentiment.slice(1)}
+                                     </div>
+                                   )}
+                                 </div>
+                               ))}
+                             </div>
+                           </div>
+                         ))}
+                       {/* Action buttons when edits exist */}
+                       {Object.keys(editingAnswers).length > 0 && (
+                         <div className="flex justify-end gap-2 pt-2">
+                           <Button
+                             size="sm"
+                             variant="outline"
+                             onClick={handleCancelEditing}
+                             disabled={isSaving}
+                           >
+                             Cancel
+                           </Button>
+                           <Button size="sm" onClick={handleSaveEditedAnswers} disabled={isSaving}>
+                             {isSaving ? "Saving..." : "Save"}
+                           </Button>
+                         </div>
+                       )}
+                       </div>
+                    ) : (
+                      <div className="text-sm text-muted-foreground text-center py-4">
+                        <Book className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" />
+                        <p>No playbook answers available for this meeting</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="space-y-4">
@@ -2161,6 +2480,132 @@ export function MeetingDetail({
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <SoundBitesCard companies={companies} />
                   )}
+                
+                
+
+                {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
+
+                {/* Playbook Analysis Popup */}
+                <Dialog open={showAnalysisPopup} onOpenChange={(open) => {
+                  if (!open) handleCloseAnalysisPopup();
+                  else setShowAnalysisPopup(open);
+                }}>
+                  <DialogContent className="sm:max-w-3xl max-h-[80vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle className="flex items-center gap-2">
+                        <BookOpen className="w-5 h-5" />
+                        Playbook Analysis
+                      </DialogTitle>
+                    </DialogHeader>
+                    {analysisLoading ? (
+                      <div className="flex justify-center py-8">
+                        <SyncLoader size={10} color="#6264A7" />
+                      </div>
+                    ) : playbookAnalysis && playbookAnalysis.length > 0 ? (
+                      <div className="space-y-4">
+                        {playbookAnalysis.map((item, index) => (
+                          <div key={item.question_id} className="p-4 border rounded-lg">
+                            <div className="flex items-start gap-3">
+                              <div className="flex-shrink-0 w-2 h-2 mt-2 rounded-full bg-teams-accent"></div>
+                              <div className="flex-1">
+                                <h3 className="font-medium text-teams-foreground">{item.question}</h3>
+                                <div className="mt-1">
+                                  <textarea
+                                    className="w-full p-2 text-sm border rounded-md min-h-[80px] focus:ring-2 focus:ring-teams-accent focus:border-transparent"
+                                    value={editingAnswers[item.question_id] !== undefined ? editingAnswers[item.question_id] : (item.answer || '')}
+                                    onChange={(e) => setEditingAnswers(prev => ({
+                                      ...prev,
+                                      [item.question_id]: e.target.value
+                                    }))}
+                                    placeholder="Enter your answer here..."
+                                  />
+                                  <div className="flex justify-end mt-2 space-x-2">
+                                    <button
+                                      onClick={() => {
+                                        // Reset to original answer
+                                        setEditingAnswers(prev => {
+                                          const newState = {...prev};
+                                          delete newState[item.question_id];
+                                          return newState;
+                                        });
+                                      }}
+                                      className="px-3 py-1 text-xs text-gray-600 bg-gray-100 rounded hover:bg-gray-200"
+                                      disabled={editingAnswers[item.question_id] === undefined}
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      onClick={async () => {
+                                        try {
+                                          setIsSaving(true);
+                                          const updatedAnswer = editingAnswers[item.question_id] || '';
+                                          // Here you would typically make an API call to save the answer
+                                          // For now, we'll just update the local state
+                                          setPlaybookAnalysis(prev => 
+                                            prev?.map(q => 
+                                              q.question_id === item.question_id 
+                                                ? { ...q, answer: updatedAnswer, answer_found: !!updatedAnswer }
+                                                : q
+                                            ) || null
+                                          );
+                                          
+                                          // Clear the editing state
+                                          setEditingAnswers(prev => {
+                                            const newState = {...prev};
+                                            delete newState[item.question_id];
+                                            return newState;
+                                          });
+                                          
+                                          toast({
+                                            title: "Answer saved",
+                                            description: "Your changes have been saved.",
+                                          });
+                                        } catch (error) {
+                                          console.error("Error saving answer:", error);
+                                          toast({
+                                            title: "Error",
+                                            description: "Failed to save answer. Please try again.",
+                                            variant: "destructive",
+                                          });
+                                        } finally {
+                                          setIsSaving(false);
+                                        }
+                                      }}
+                                      className="px-3 py-1 text-xs text-white bg-teams-accent rounded hover:bg-teams-accent/90 disabled:opacity-50"
+                                      disabled={editingAnswers[item.question_id] === undefined || isSaving}
+                                    >
+                                      {isSaving ? "Saving..." : "Save"}
+                                    </button>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+                                  <span className={`px-2 py-0.5 rounded-full ${
+                                    item.sentiment === 'positive' 
+                                      ? 'bg-green-100 text-green-800' 
+                                      : item.sentiment === 'negative' 
+                                        ? 'bg-red-100 text-red-800' 
+                                        : 'bg-gray-100 text-gray-800'
+                                  }`}>
+                                    {item.sentiment || 'neutral'}
+                                  </span>
+                                  {item.answer_found && (
+                                    <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
+                                      Answer found
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <p>No analysis data available</p>
+                      </div>
+                    )}
+                  </DialogContent>
+                </Dialog>
 
                 {/* Notes Card */}
                 {/* <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
@@ -2950,6 +3395,8 @@ export function MeetingDetail({
 
                 <CardActions cardName="Sound Bites" />
               </div>
+              
+              {/* Past Playbooks Card moved to main MeetingDetail cards section */}
             </div>
           </DialogContent>
         </Dialog>

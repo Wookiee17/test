@@ -718,7 +718,13 @@ export default function CompanyTabularView({
     return [
       companyCards &&
         companyCards.some((card) => card.name === "Industry insights") &&
-        setCData?.market_analysis && (
+        setCData?.market_analysis &&
+        (setCData.market_analysis.target_market !== "" ||
+         setCData.market_analysis.industry_reports_research !== "" ||
+         setCData.market_analysis.citations.length > 0 ||
+         setCData.market_analysis.market_challenges !== "" || 
+        setCData.market_analysis.market_opportunities !== "" || 
+        setCData.market_analysis.market_share_analysis !== "") && (
           <MarketAnalysisCard key="market" data={setCData.market_analysis} />
         ),
       companyCards &&
