@@ -155,6 +155,7 @@ import DealView from "@/components/deal/DealView";
 // DealTabWrapper imported below
 import DealTabWrapper from "@/components/deal/DealTabWrapper";
 import ContactListSimple from "@/components/contact/ContactListSimple";
+import CompanyTabWrapper from "@/components/company/CompanyTabWrapper";
 
 // Define the HubSpot success entry interface
 interface TagType {
@@ -227,6 +228,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   );
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  const [selectedCompanyObject, setSelectedCompanyObject] = useState<Company | null>(null);
   const [selectedCompanyDomain, setSelectedCompanyDomain] = useState<
     string | null
   >(null);
@@ -521,6 +523,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const company = companies.find((c) => c.id === id);
         if (company) {
           setSelectedCompany(company.name);
+          setSelectedCompanyObject(company);
           setSelectedCompanyDomain(
             company.website?.split("www.")[1].split("/")[0]
           );
@@ -1615,7 +1618,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
 
       // const responseData = await response.json();
-
       // Refresh contacts list
       await fetchContacts(1, true);
 
@@ -2045,6 +2047,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
           // Set company information
           setSelectedCompany(company.name || "Unknown Company");
+          setSelectedCompanyObject(company);
           console.log("company name", company.name);
 
           // Handle website domain extraction safely
@@ -4779,6 +4782,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
           // Select the company
           setSelectedCompany(newCompany.name.trim());
+          setSelectedCompanyObject(newCompany);
           setSelectedCompanyId(newCompany.id);
           setSelectedMenu("companies");
 
@@ -5933,7 +5937,76 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               isSearching={companiesIsSearching}
               onCompanyAdded={handleCompanyAdded}
             />
-            <CompanyTabularView
+            <div className="flex-1">
+              <CompanyTabWrapper
+                selectedCompany={selectedCompanyObject}
+                companyData={{
+                  companyApiResponse: companyApiResponse,
+                  companyApiResponseB: companyApiResponseB,
+                  companyApiResponseC: companyApiResponseC,
+                  companyApiResponseD: companyApiResponseD,
+                  companyApiResponseE: companyApiResponseE,
+                  companyApiResponseF: companyApiResponseF,
+                  stockGraphApiResponse: stockGraphApiResponse,
+                  tickerNewsResponse: tickerNewsResponse,
+                  companyApiResponseKeyPersonnel:
+                    companyApiResponseKeyPersonnel,
+                  companyApiResponsePeopleYouKnow:
+                    companyApiResponsePeopleYouKnow,
+                  selectedItemName: selectedItemName,
+                  selectedCompanyDomain: selectedCompanyDomain,
+                  selectedCompanyId: selectedCompany,
+                  currentInterval: currentInterval,
+                  onIntervalChange: async (interval) => {
+                    setCurrentInterval(interval);
+                    if (
+                      selectedCompany &&
+                      companyApiResponse?.data?.stock_symbol
+                    ) {
+                      const symbol = companyApiResponse?.data?.stock_symbol;
+                      const newData = await fetchStockData(symbol, interval);
+                      setStockGraphApiResponse(newData);
+                      await saveData(newData);
+                    }
+                  },
+                  onToggleDetails: toggleCompanyDetailsPanel,
+                  onAddContact: handleAddContactFromPersonnel,
+                }}
+                fetchCompanyData={fetchCompanyData}
+                fetchContactData={fetchContactData}
+                contactData={{
+                  onToggleDetails: toggleContactDetailsPanel,
+                  selectedItemName: selectedContact,
+                  contactData: contactApiResponse,
+                  contactApiResponseKeyPersonnel:
+                    contactApiResponseKeyPersonnel,
+                  personalityInsightsData: personalityInsightsApiResponse,
+                  linkedInPostsData: linkedInPostsApiResponse,
+                  onAddContact: handleAddContactFromPersonnel,
+                  onRefreshContact: (refreshData) => {
+                    if (selectedContact) {
+                      const contact = contacts.find(
+                        (c) =>
+                          c.firstName + " " + c.lastName === selectedContact
+                      );
+                      if (contact) {
+                        // Set the current contact ID to track which contact we're refreshing
+                        currentContactIdRef.current = contact.id;
+                        console.log(
+                          `Setting current contact ID to: ${contact.id} (onRefreshContact)`
+                        );
+                        fetchContactData(contact, refreshData);
+                      }
+                    }
+                  },
+                  onToggleContactList: toggleContactList,
+                  isContactListCollapsed: isContactListCollapsed,
+                  showContactDetailsPanel: showContactDetailsPanel,
+                  isLoading: loading,
+                }}
+              />
+            </div>
+            {/* <CompanyTabularView
               onToggleDetails={toggleCompanyDetailsPanel}
               companyApiResponse={companyApiResponse}
               companyApiResponseB={companyApiResponseB}
@@ -5961,7 +6034,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   await saveData(newData);
                 }
               }}
-            />
+            /> */}
             {showCompanyDetailsPanel && <CompanyDetailsPanel />}
           </>
         ) : selectedMenu === "deals" ? (

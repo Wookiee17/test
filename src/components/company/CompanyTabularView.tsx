@@ -54,7 +54,12 @@ import StrategicPrioritiesCard from "../cards/StrategicPrioritiesCard";
 import MediaUpdateCard from "../cards/MediaUpdateCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
-import KeyPersonnelCard from "../cards/KeyPersonnelCard";
+// Don't import KeyPersonnelCard, as we're implementing a custom version inline
+import { User, UserPlus2, MoreHorizontal, Users2, Loader2, Building2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/hooks/use-toast";
+// import CardActions from "../cards/CardActions"; // Remove if not available
 import KeyPersonaIdentificationCard from "../cards/KeyPersonaIdentificationCard";
 import EarningCallTranscriptsCard from "../cards/EarningCallTranscriptsCard";
 import IntellectualPropertyCard from "../cards/IntellectualPropertyCard";
@@ -62,7 +67,6 @@ import DigitalPresenceCard from "../cards/DigitalPresenceCard";
 import { WorkPolicyCard } from "../cards/WorkPolicyCard";
 import { MAndACard } from "../cards/MAndACard";
 import { RevenueSourcesCard } from "../cards/RevenueSourcesCard";
-import { Loader2, Building2 } from "lucide-react";
 import { AskViviSimple } from "../askVivi/AskViviSimple";
 import { YahooFinanceStockData, YahooFinanceNewsData } from "@/utils/indexedDB";
 import ProductsCard from "../cards/ProductsCard";
@@ -74,6 +78,18 @@ import WhyDoAnythingCard from "../cards/WhyDoAnythingCard";
 import WhyNowCard from "../cards/WhyNowCard";
 import WhyUsCard from "../cards/WhyUsCard";
 import OrgChartCard from "../cards/OrgChartCard";
+
+// Define Personnel interface before using it
+interface Personnel {
+  id: string | number;
+  name: string;
+  title?: string;
+  profile_pic?: string;
+  email?: string;
+  linked_in?: string;
+  is_contact?: boolean;
+}
+
 import {
   CompanyApiResponse,
   CompanyApiResponseSetB,
@@ -83,7 +99,6 @@ import {
   CompanyApiResponseSetF,
   KeyPersonnelResponse,
   PeopleYouKnowResponse,
-  Personnel,
 } from "@/types";
 import PastChampionsCard from "../cards/PastChampionsCard";
 import HeatMapCard from "../cards/HeatMapCard";
@@ -93,6 +108,7 @@ import InvestorIntroCard from "../cards/InvestorIntroCard";
 import OrgIntroCard from "../cards/OrgIntroCard";
 import PastMeetingsCard from "../cards/PastMeetingsCard";
 import { SyncLoader } from "react-spinners";
+import { API_BASE_URL } from "@/lib/utils";
 
 type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 
@@ -150,6 +166,7 @@ interface CompanyTabularViewProps {
   companyApiResponseKeyPersonnel: KeyPersonnelResponse | null;
   companyApiResponsePeopleYouKnow: PeopleYouKnowResponse | null;
   onAddContact: (person: Personnel) => Promise<void>;
+  onPersonClick?: (person: Personnel) => void;
   earningsCallData?: {
     earnings_call_summary: string[];
     financial_data_analysis: string[];
@@ -159,7 +176,131 @@ interface CompanyTabularViewProps {
   earnings_call_summary?: string[];
   financial_data_analysis?: string[];
   stock_performance_overview?: string[];
+  onContactClick2?: (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => void;
+  onContactClick?: (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => void;
 }
+
+// Custom implementation of KeyPersonnelCard that directly handles tab navigation
+interface CustomKeyPersonnelCardProps {
+  data: Personnel[];
+  onAddContact?: (person: Personnel) => Promise<void>;
+  onPersonClick?: (person: Personnel) => void;
+  onContactClick2?: (
+    contactId: string,
+    contactName: string,
+    contactEmail?: string,
+    linkedinUrl?: string
+  ) => void;
+}
+
+const CustomKeyPersonnelCard = ({ data, onAddContact, onPersonClick }: CustomKeyPersonnelCardProps) => {
+  const [addedContacts, setAddedContacts] = useState<Set<string | number>>(() => {
+    try {
+      const storedData = localStorage.getItem('personnel') || '[]';
+      const personnel = JSON.parse(storedData);
+      return new Set(
+        personnel
+          .filter((p) => p.is_contact)
+          .map((p) => String(p.id)) // Ensure consistent string IDs for the Set
+      );
+    } catch (error) {
+      console.error('Failed to read from localStorage:', error);
+      return new Set();
+    }
+  });
+  const [showAllDialog, setShowAllDialog] = useState(false);
+
+  if (!data || data.length === 0) return null;
+
+  const visiblePersonnel = data.slice(0, 3);
+  const hasMore = data.length > 3;
+
+  const PersonnelItem = ({ person }: { person: Personnel }) => {
+    // Create a state to track if this specific person is being added
+    const [isAdding, setIsAdding] = useState(false);
+
+    return (
+      <div
+        className="group p-2 rounded-md hover:bg-teams-hover transition-colors cursor-pointer"
+        onClick={() => onPersonClick && onPersonClick(person)}
+      >
+        <div className="flex items-start justify-between">
+          <div className="flex items-start flex-1 min-w-0">
+            <div className="relative w-10 h-10 flex-shrink-0">
+              {person.profile_pic ? (
+                <>
+                  <img
+                    src={person.profile_pic}
+                    alt={person.name}
+                    className="rounded-full object-cover w-full h-full bg-teams-hover"
+                    onError={(e) => {
+                      // If image fails to load, replace with fallback
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                    }}
+                  />
+                  <div className="hidden absolute inset-0 rounded-full bg-teams-hover flex items-center justify-center">
+                    <User className="w-6 h-6 text-teams-foreground/70" />
+                  </div>
+                </>
+              ) : (
+                <div className="absolute inset-0 rounded-full bg-teams-hover flex items-center justify-center">
+                  <User className="w-6 h-6 text-teams-foreground/70" />
+                </div>
+              )}
+            </div>
+            <div className="ml-3 min-w-0 flex-1">
+              <h3 className="text-sm font-medium text-teams-foreground break-words">
+                {person?.name}
+              </h3>
+              <p className="text-xs text-muted-foreground truncate">
+                {person?.title}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md mb-3">
+        <h2 className="text-lg font-semibold mb-2 flex items-center text-teams-foreground">
+          <Users2 className="w-4 h-4 mr-2 text-teams-accent" />
+          ELT (Executive Leadership Team)
+        </h2>
+        <div className="flex flex-col space-y-2">
+          {visiblePersonnel.map((person) => (
+            <PersonnelItem key={person.id} person={person} />
+          ))}
+          {hasMore && (
+            <div className="flex justify-end mt-2">
+               <Button variant="ghost" size="sm" onClick={() => setShowAllDialog(true)}
+                className="text-teams-link hover:text-teams-link-hover">
+                <MoreHorizontal className="w-4 h-4 mr-1" />
+                Show All ({data.length})
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <Dialog open={showAllDialog} onOpenChange={setShowAllDialog}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Executive Leadership Team</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col space-y-2 mt-4">
+            {data.map((person) => (
+              <PersonnelItem key={person.id} person={person} />
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+};
 
 export default function CompanyTabularView({
   onToggleDetails,
@@ -181,6 +322,7 @@ export default function CompanyTabularView({
   onIntervalChange,
   orgChartEmbedUrl,
   earningsCallData,
+  onContactClick2,
 }: CompanyTabularViewProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -200,6 +342,7 @@ export default function CompanyTabularView({
   const [showOrgChart, setShowOrgChart] = useState(false);
   const [previousCompany, setPreviousCompany] = useState<string | null>(null);
   const [companyCards, setCompanyCards] = useState<Card[]>([]);
+    const [isCreatingContact, setIsCreatingContact] = useState(false);
 
   // Prepare data
   const setAData = companyApiResponse?.data;
@@ -211,6 +354,87 @@ export default function CompanyTabularView({
   const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
   const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
   const stockGraphData = stockGraphApiResponse;
+
+
+  const handlePersonClick = async (person: Personnel) => {
+  console.log("person", person);
+    if (!person.email && !person.linked_in) {
+          toast({
+            title: 'Error',
+            description: 'No email or LinkedIn URL found for this person. Please try again.',
+            variant: 'destructive',
+          });
+      return;
+    }
+
+    try {
+      console.log("person", person);
+      setIsCreatingContact(true);
+      
+      // Split name into first and last name
+      const nameParts = person.name.split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || '';
+      
+      // Make API call to create contact
+      const response = await fetch(`${API_BASE_URL}/8D1FD405`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authToken': localStorage.getItem('authToken') || ''
+        },
+        body: JSON.stringify({
+          FirstName: firstName,
+          LastName: lastName,
+          Email: person.email,
+          Linkedin: person.linked_in || '',
+          Designation: person.title || ''
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to create contact: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      // Make sure we have a valid contactId before navigating
+      if (!data.contactId) {
+        throw new Error('Contact created but no contactId returned');
+      }
+      
+      // Navigate to contact tab with the returned data
+      if (onContactClick2) {
+        onContactClick2(
+          data.contactId,
+          data.name || person.name,
+          data.email || person.email,
+          data.linkedin || person.linked_in
+        );
+      } else {
+        console.error('onContactClick2 handler is not defined');
+        toast({
+          title: 'Error',
+          description: 'Unable to open contact details. Please try again.',
+          variant: 'destructive',
+        });
+      }
+      
+      toast({
+        title: 'Contact Created',
+        description: `Successfully created contact for ${data.name || person.name}`,
+      });
+    } catch (error) {
+      console.error('Error creating contact:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to create contact. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsCreatingContact(false);
+    }
+  };
 
   // Reset loading state when switching companies or when API responses change
   useEffect(() => {
@@ -391,10 +615,11 @@ export default function CompanyTabularView({
           (card) => card.name === "ELT (Executive Leadership Team)"
         ) &&
         keyPersonnelData?.personnel && (
-          <KeyPersonnelCard
+          <CustomKeyPersonnelCard
             key="personnel"
             data={keyPersonnelData.personnel}
-            onAddContact={onAddContact}
+            onAddContact={handlePersonClick}
+            onPersonClick={handlePersonClick}
           />
         ),
 

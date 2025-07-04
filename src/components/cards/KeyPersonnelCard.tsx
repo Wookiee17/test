@@ -146,7 +146,9 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
 
         // Use navigate instead of direct location change to keep React Router state
         // This will trigger the Dashboard component to update
-        window.location.href = `/c?search=${encodeURIComponent(searchParam)}`;
+
+        
+       //  window.location.href = `/c?search=${encodeURIComponent(searchParam)}`;
       } else {
         // If not a contact, ask user if they want to add as contact first
         if (window.confirm(`${person.name} is not in your contacts. Would you like to add them first?`)) {
