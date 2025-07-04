@@ -96,7 +96,7 @@ const TabsContainer: React.FC<TabsContainerProps> = ({
           </span>
           
           {/* Close button - Hide for deal type tabs */}
-          {tab.type !== 'deal' && (
+          {tab.type !== 'deal'  && (
             <button
               className={`ml-1.5 p-0.5 rounded-full absolute right-1.5
                 ${activeTabId === tab.id 
