@@ -99,6 +99,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onIntervalChange={companyData.onIntervalChange}
             onToggleDetails={companyData.onToggleDetails}
             onAddContact={companyData.onAddContact}
+            onContactClick2={onContactClick}
           />
         </div>
       );
@@ -108,6 +109,8 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       
       // Use the activeContactId for this specific tab instead of the global selectedContactId
       const contactId = activeContactId || tab.data?.contactId?.toString() || activeContactId;
+
+      console.log("from tab content contact id: " + contactId);
       
       if (!contactId) return <div className="p-4">Error: Contact ID is missing</div>;
       

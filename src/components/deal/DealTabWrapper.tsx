@@ -67,6 +67,7 @@ const DealTabWrapper: React.FC<DealTabWrapperProps> = ({
   return (
     <div className="h-full pl-5">
       <TabManager
+        selectedCompany={null}
         selectedDeal={selectedDeal}
         companyData={companyData}
         fetchCompanyData={fetchCompanyData}

@@ -4,7 +4,7 @@ import { Building2, FileText } from "lucide-react";
 import TabsContainer, { Tab } from "./TabsContainer";
 import TabContent from "./TabContent";
 import DealList from "../deal/DealList";
-import { Deal, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, PersonalityInsightsResponse, LinkedInPostsResponse, ContactApiResponse, Contact, PersonalityInsightsApiResponse } from '@/types';
+import { Deal, Company, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, PersonalityInsightsResponse, LinkedInPostsResponse, ContactApiResponse, Contact, PersonalityInsightsApiResponse } from '@/types';
 import { YahooFinanceNewsData, YahooFinanceStockData } from '@/utils/indexedDB';
 import { LinkedInPost } from "@/types/linkedin";
 
@@ -47,9 +47,11 @@ interface ContactDataType {
 }
 
 interface TabManagerProps {
+  selectedCompany: Company | null;
   selectedDeal: Deal | null;
   companyData: CompanyDataType | null;
   onDealClick?: (dealId: string) => void;
+  onContactClick?: (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => void;
   fetchCompanyData?: (website: string, company_id: string) => Promise<void>;
   fetchContactData?: (contactData: Contact, refreshData: boolean) => Promise<void>;
   contactData?: ContactDataType | null;
@@ -58,7 +60,7 @@ interface TabManagerProps {
 /**
  * TabManager component that manages the Chrome-like tab system
  */
-const TabManager: React.FC<TabManagerProps> = ({ selectedDeal, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData }) => {
+const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData }) => {
   const navigate = useNavigate();
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -82,7 +84,24 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedDeal, companyData, onDe
       
       setActiveTabId(dealTabId);
     }
-  }, [selectedDeal]);
+    if (selectedCompany && selectedCompany.id) {
+      const companyTabId = `company-${selectedCompany.id}`;
+
+      // Create new tab
+      const newTab: Tab = {
+        id: companyTabId,
+        title: selectedCompany.name || `Company ${selectedCompany.id}`,
+        type: "company",
+        data: { companyId: selectedCompany.id, companyName: selectedCompany.name, companyWebsite: selectedCompany.website },
+        icon: <Building2 size={16} />,
+      };
+
+      // Clear all tabs and add the new company tab
+      setTabs([newTab]);
+      
+      setActiveTabId(companyTabId);
+    }
+  }, [selectedDeal, selectedCompany]);
 
   // Handle tab click (switching between tabs)
   const handleTabClick = (tabId: string) => {
@@ -96,6 +115,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedDeal, companyData, onDe
     if (tab.type === "deal") {
       navigate(`/d/${tab.data.dealId}`);
     }
+    if (tab.type === "company") {
+      navigate(`/a/${tab.data.companyId}`);
+    }
     // We no longer navigate for company tabs, content will load in the tab
   };
 
@@ -108,7 +130,12 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedDeal, companyData, onDe
       // Choose a new active tab
       if (tabs.length === 1) {
         setActiveTabId(null);
-        navigate("/d");
+        if(tab.type === "deal"){
+          navigate("/d");
+        }
+        if(tab.type === "company"){
+          navigate("/a");
+        }
         return;
       }
 
@@ -119,6 +146,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedDeal, companyData, onDe
 
       if (newActiveTab.type === "deal") {
         navigate(`/d/${newActiveTab.data.dealId}`);
+      }
+      if (newActiveTab.type === "company") {
+        navigate(`/a/${newActiveTab.data.companyId}`);
       }
       // We no longer navigate for company tabs, content will load in the tab
     }
@@ -191,6 +221,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedDeal, companyData, onDe
         data: { contactId, contactName, contactEmail, linkedinUrl },
         icon: <Building2 size={16} />,
       };
+      console.log("from tab manager contact tab: " + newTab.type);
 
       setTabs((prevTabs) => [...prevTabs, newTab]);
       setActiveTabId(contactTabId);
@@ -304,7 +335,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedDeal, companyData, onDe
         <div className="flex flex-col items-center justify-center h-full p-6 bg-teams-bg text-teams-foreground-muted">
           <div className="text-6xl mb-4">📑</div>
           <h3 className="text-xl font-medium mb-2">No tabs open</h3>
-          <p>Select a deal from the list to get started</p>
+          <p>Select a item from the list to get started</p>
         </div>
       )}
     </div>
