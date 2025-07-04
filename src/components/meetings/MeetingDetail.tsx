@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { trackEvent } from "@/utils/analytics";
-import {
-  AlertCircle,
-  ArrowLeft,
+import { AlertCircle, ArrowLeft, X, Save,
   Book,
   Building2,
   Calendar,
@@ -30,7 +28,6 @@ import {
   ThumbsUp,
   User,
   Users,
-  X,
   BookOpen,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -490,11 +487,57 @@ export function MeetingDetail({
   const [editingAnswers, setEditingAnswers] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   // Save edited answers back into state (and optionally send to API)
-  const handleSaveEditedAnswers = () => {
+  const handleSaveEditedAnswers = async () => {
+    // Nothing to save
     if (Object.keys(editingAnswers).length === 0) return;
+
+    // Retrieve auth token once – abort if missing
+    const authToken = localStorage.getItem("authToken");
+    if (!authToken) {
+      toast({
+        title: "Auth error",
+        description: "Auth token not found – please login again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSaving(true);
+
     try {
-      // Update local playbookAnalysis with edited answers
+      // 1. Send all edited answers to API in parallel
+      const savePromises = Object.entries(editingAnswers).map(([questionId, newAnswer]) => {
+        // Find the corresponding answer_id from the existing analysis list
+        const matchingQa = playbookAnalysis?.find((qa) => qa.question_id === questionId);
+        const answerId = matchingQa?.answer_id;
+
+        if (!answerId) {
+          console.warn(`No answer_id found for question_id ${questionId}`);
+          return Promise.resolve(null);
+        }
+
+        // Construct URL ➜ API_BASE_URL/900304BE?answerId={answerId}&answer={answer}
+        const url = `${API_BASE_URL}/900304BE?answerId=${encodeURIComponent(
+          answerId
+        )}&answer=${encodeURIComponent(newAnswer)}`;
+
+        return fetch(url, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+            Accept: "application/json",
+          },
+        }).then((res) => {
+          if (!res.ok) {
+            throw new Error(`Failed to save answer ${answerId}: ${res.status}`);
+          }
+          return res.json().catch(() => null); // Ignore JSON parse errors if any
+        });
+      });
+
+      await Promise.all(savePromises);
+
+      // 2. Update local playbookAnalysis with edited answers
       setPlaybookAnalysis((prev) =>
         prev
           ? prev.map((qa) =>
@@ -504,11 +547,17 @@ export function MeetingDetail({
             )
           : prev
       );
+
+      // 3. Clear local editing state & notify user
       setEditingAnswers({});
       toast({ title: "Saved", description: "Answers updated successfully" });
     } catch (err) {
       console.error(err);
-      toast({ title: "Error", description: "Failed to save answers", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Failed to save answers. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -556,7 +605,7 @@ export function MeetingDetail({
       }
 
       const summaryResponse = await fetch(
-        `https://saleslife-meetings-api.azurewebsites.net/api/v1/41CD5091?callID=${meetingId}`,
+        `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`,
         {
           method: "POST",
           headers: {
@@ -814,7 +863,7 @@ export function MeetingDetail({
           console.log("Using meeting ID for API call:", meetingIdForApi);
 
           const summaryResponse = await fetch(
-            `https://saleslife-meetings-api.azurewebsites.net/api/v1/41CD5091?callID=${meetingIdForApi}`,
+            `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingIdForApi}`,
             {
               method: "POST",
               headers: {
@@ -1091,7 +1140,7 @@ export function MeetingDetail({
             // Always use the hardcoded callID from the example for testing
             const callID = "84c5ab99-0920-4a44-8bc5-29f9ca492c83";
             const summaryResponse = await fetch(
-              `https://saleslife-meetings-api.azurewebsites.net/api/v1/41CD5091?callID=${meetingIdForApi}`,
+              `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingIdForApi}`,
               {
                 method: "POST",
                 headers: {
@@ -1217,7 +1266,7 @@ export function MeetingDetail({
   // The existing fetchPlaybookAnalysis mutates component state. We need a pure helper
   const getPlaybookAnalysisForEvent = async (eventId: string): Promise<PlaybookAnalysisItem[]> => {
     try {
-      const resp = await fetch('https://saleslife-meetings-api.azurewebsites.net/api/v1/735CBBE5', {
+      const resp = await fetch('https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/735CBBE5', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1247,7 +1296,7 @@ export function MeetingDetail({
       setEditingAnswers({});
       setPlaybookAnalysis(null);
 
-      const response = await fetch('https://saleslife-meetings-api.azurewebsites.net/api/v1/735CBBE5', {
+      const response = await fetch('https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/735CBBE5', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -2509,9 +2558,9 @@ export function MeetingDetail({
                               <div className="flex-shrink-0 w-2 h-2 mt-2 rounded-full bg-teams-accent"></div>
                               <div className="flex-1">
                                 <h3 className="font-medium text-teams-foreground">{item.question}</h3>
-                                <div className="mt-1">
+                                <div className="relative mt-1">
                                   <textarea
-                                    className="w-full p-2 text-sm border rounded-md min-h-[80px] focus:ring-2 focus:ring-teams-accent focus:border-transparent"
+                                    className="w-full p-2 pr-16 text-sm border rounded-md min-h-[80px] focus:ring-2 focus:ring-teams-accent focus:border-transparent"
                                     value={editingAnswers[item.question_id] !== undefined ? editingAnswers[item.question_id] : (item.answer || '')}
                                     onChange={(e) => setEditingAnswers(prev => ({
                                       ...prev,
@@ -2519,7 +2568,7 @@ export function MeetingDetail({
                                     }))}
                                     placeholder="Enter your answer here..."
                                   />
-                                  <div className="flex justify-end mt-2 space-x-2">
+                                  <div className="absolute right-2 bottom-2 flex gap-2 z-20">
                                     <button
                                       onClick={() => {
                                         // Reset to original answer
@@ -2529,10 +2578,11 @@ export function MeetingDetail({
                                           return newState;
                                         });
                                       }}
-                                      className="px-3 py-1 text-xs text-gray-600 bg-gray-100 rounded hover:bg-gray-200"
+                                      className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors bg-white border border-gray-200 shadow-sm z-10"
                                       disabled={editingAnswers[item.question_id] === undefined}
+                                      title="Cancel"
                                     >
-                                      Cancel
+                                      <X className="w-4 h-4" />
                                     </button>
                                     <button
                                       onClick={async () => {
@@ -2571,10 +2621,15 @@ export function MeetingDetail({
                                           setIsSaving(false);
                                         }
                                       }}
-                                      className="px-3 py-1 text-xs text-white bg-teams-accent rounded hover:bg-teams-accent/90 disabled:opacity-50"
+                                      className="p-1.5 text-teams-accent hover:bg-teams-accent/10 rounded-full transition-colors disabled:opacity-50 bg-white border border-teams-accent/20 shadow-sm z-10"
                                       disabled={editingAnswers[item.question_id] === undefined || isSaving}
+                                      title="Save"
                                     >
-                                      {isSaving ? "Saving..." : "Save"}
+                                      {isSaving ? (
+                                        <div className="w-4 h-4 border-2 border-teams-accent border-t-transparent rounded-full animate-spin"></div>
+                                      ) : (
+                                        <Save className="w-4 h-4" />
+                                      )}
                                     </button>
                                   </div>
                                 </div>

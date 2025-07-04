@@ -192,7 +192,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
         return;
       }
       
-      const summaryResponse = await fetch(`https://saleslife-meetings-api.azurewebsites.net/api/v1/41CD5091?callID=${meetingId}`, {
+      const summaryResponse = await fetch(`https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',

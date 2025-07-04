@@ -125,7 +125,7 @@ export function AskViviContact({
       try {
         const user_id = localStorage.getItem("userId");
         const response = await fetch(
-          `https://saleslife-company-data.azurewebsites.net/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${
+          `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${
             contactId || "unknown"
           }`,
           {
@@ -180,7 +180,7 @@ export function AskViviContact({
         const user_id = localStorage.getItem("userId");
         // Then create a new session if needed
         const response = await fetch(
-          `https://saleslife-company-data.azurewebsites.net/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${
+          `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${
             contactId || "unknown"
           }`,
           {
@@ -347,7 +347,7 @@ export function AskViviContact({
 
       // Make the main API call with the session ID
       const apiUrl =
-        "https://saleslife-company-data.azurewebsites.net/api/v1/3DCF6AFA?x-client=saleslife";
+        "https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/3DCF6AFA?x-client=saleslife";
 
       // Prepare the request body with the session ID
       const requestBody = {
@@ -476,7 +476,7 @@ export function AskViviContact({
       }
 
       const response = await fetch(
-        `https://saleslife-company-data.azurewebsites.net/api/v1/A7B9C3D5?x-client=saleslife&user_id=${
+        `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/A7B9C3D5?x-client=saleslife&user_id=${
           userId || "unknown"
         }&company_id=${contactId || "unknown"}`,
         {

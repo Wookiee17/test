@@ -718,19 +718,19 @@ const ContactDetailPanel = ({ contactId, linkedInUrl }: ContactDetailPanelProps)
       
       // Add detailed logging to track the API call
       console.log('%c API CALL DETAILS ', 'background: #0066ff; color: white; font-weight: bold;');
-      console.log('URL:', 'https://saleslife-roleplay-api.azurewebsites.net/chat');
+      console.log('URL:', 'https://saleslife-roleplay-api-811039469089.europe-north1.run.app/chat');
       console.log('Auth Token:', authToken);
       console.log('Session ID being used:', currentSessionId);
       console.log('Message being sent:', message);
       console.log('Complete Payload:', JSON.stringify(payload, null, 2));
-      console.log('Full curl equivalent:', `curl -X 'POST' 'https://saleslife-roleplay-api.azurewebsites.net/chat' -H 'accept: application/json' -H 'authToken: ${authToken}' -H 'Content-Type: application/json' -d '${JSON.stringify(payload)}'`);
+      console.log('Full curl equivalent:', `curl -X 'POST' 'https://saleslife-roleplay-api-811039469089.europe-north1.run.app/chat' -H 'accept: application/json' -H 'authToken: ${authToken}' -H 'Content-Type: application/json' -d '${JSON.stringify(payload)}'`);
       
       
       // Make API call to chat endpoint
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000); // 15-second timeout
       
-      const response = await fetch('https://saleslife-roleplay-api.azurewebsites.net/chat', {
+      const response = await fetch('https://saleslife-roleplay-api-811039469089.europe-north1.run.app/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
