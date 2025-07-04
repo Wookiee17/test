@@ -46,7 +46,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
       setError(null);
       try {
         const response = await fetch(
-          'https://saleslife-emails-data.azurewebsites.net/api/v2/34D8F791?page=1&limit=100&x-client=client',
+          'https://saleslife-emails-data-811039469089.europe-north1.run.app/api/v2/34D8F791?page=1&limit=100&x-client=client',
           {
             headers: {
               'accept': 'application/json',
@@ -84,7 +84,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
       setError(null);
       try {
         const response = await fetch(
-          `https://saleslife-emails-data.azurewebsites.net/api/v2/F13B8E5C/${selectedEmailType}?x-client=client`,
+          `https://saleslife-emails-data-811039469089.europe-north1.run.app/api/v2/F13B8E5C/${selectedEmailType}?x-client=client`,
           {
             headers: {
               'accept': 'application/json',
@@ -127,7 +127,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
       setError(null);
       try {
         const response = await fetch(
-          `https://saleslife-person-data.azurewebsites.net/api/v2/EC39D9DD`,
+          `https://saleslife-person-data-811039469089.europe-north1.run.app/api/v2/EC39D9DD`,
           {
             method: 'POST',
             headers: {

@@ -5,10 +5,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 export const API_BASE_URL = 'https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net';
-export const GoLang_API_BASE_URL = 'https://saleslife-company-data.azurewebsites.net/api/v1';
-export const Person_enrichment_GoLang_API_BASE_URL = 'https://saleslife-person-data.azurewebsites.net/api/v2';
+export const GoLang_API_BASE_URL = 'https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1';
+export const Person_enrichment_GoLang_API_BASE_URL = 'https://saleslife-person-data-811039469089.europe-north1.run.app/api/v2';
 export const GoLang_API_BASE_URL2 = 'https://cfddb2e8.1pageplus.com';
-export const GoLang_API_BASE_URL3 = 'https://saleslife-neo4j-data.azurewebsites.net/api/v2';
+export const GoLang_API_BASE_URL3 = 'https://saleslife-neo4j-api-811039469089.europe-north1.run.app/api/v2';
 export const GoLang_API_BASE_URL4 = 'https://saleslife-roleplay-api.azurewebsites.net';
 
 export const GetMenuItems = '9777BE8E';

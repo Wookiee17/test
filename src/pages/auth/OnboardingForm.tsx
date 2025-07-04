@@ -93,7 +93,7 @@ export function OnboardingForm() {
         const token = localStorage.getItem("authToken");
         if (!token) return;
         
-        const response = await fetch('https://saleslife-company-data.azurewebsites.net/api/v1/F31FA7D5?x-client=saleslife', {
+        const response = await fetch('https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/F31FA7D5?x-client=saleslife', {
           method: 'GET',
           headers: {
             'accept': 'application/json',

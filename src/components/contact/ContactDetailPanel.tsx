@@ -1041,14 +1041,14 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
         "%c API CALL DETAILS ",
         "background: #0066ff; color: white; font-weight: bold;"
       );
-      console.log("URL:", "https://saleslife-roleplay-api.azurewebsites.net/chat");
+      console.log("URL:", "https://saleslife-roleplay-api-811039469089.europe-north1.run.app/chat");
       console.log("Auth Token:", authToken);
       console.log("Session ID being used:", currentSessionId);
       console.log("Message being sent:", message);
       console.log("Complete Payload:", JSON.stringify(payload, null, 2));
       console.log(
         "Full curl equivalent:",
-        `curl -X 'POST' 'https://saleslife-roleplay-api.azurewebsites.net/chat' -H 'accept: application/json' -H 'authToken: ${authToken}' -H 'Content-Type: application/json' -d '${JSON.stringify(
+        `curl -X 'POST' 'https://saleslife-roleplay-api-811039469089.europe-north1.run.app/chat' -H 'accept: application/json' -H 'authToken: ${authToken}' -H 'Content-Type: application/json' -d '${JSON.stringify(
           payload
         )}'`
       );
@@ -1064,7 +1064,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
       }, 20000); // 20-second timeout (increased from 15s)
 
       try {
-        const response = await fetch("https://saleslife-roleplay-api.azurewebsites.net/chat", {
+        const response = await fetch("https://saleslife-roleplay-api-811039469089.europe-north1.run.app/chat", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -2069,7 +2069,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 
       // Log the curl equivalent for debugging
       console.log(`Equivalent curl command:\ncurl -X 'POST' \
-  'https://saleslife-roleplay-api.azurewebsites.net/recording/${sessionId}/upload' \
+  'https://saleslife-roleplay-api-811039469089.europe-north1.run.app/recording/${sessionId}/upload' \
   -H 'accept: application/json' \
   -H 'authToken: ${authToken}' \
   -H 'Content-Type: multipart/form-data' \
@@ -2078,7 +2078,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
       // Upload the recording
       console.log("Sending audio upload request...");
       const response = await fetch(
-        `https://saleslife-roleplay-api.azurewebsites.net/recording/${sessionId}/upload`,
+        `https://saleslife-roleplay-api-811039469089.europe-north1.run.app/recording/${sessionId}/upload`,
         {
           method: "POST",
           headers: {
@@ -2670,7 +2670,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 
         // Call the analysis API
         const response = await fetch(
-          `https://saleslife-roleplay-api.azurewebsites.net/analyze/${session.id}`,
+          `https://saleslife-roleplay-api-811039469089.europe-north1.run.app/analyze/${session.id}`,
           {
             method: "POST",
             headers: {
