@@ -1318,7 +1318,7 @@ export function SuccessStoriesCard({
               )}
 
               {/* Documents Section */}
-              <div className="mt-6 border-t pt-4">
+              {/* <div className="mt-6 border-t pt-4">
                 <div className="flex items-center gap-2 mb-3">
                   <FileText className="h-5 w-5 text-muted-foreground" />
                   <h3 className="text-sm font-medium">Documents</h3>
@@ -1367,7 +1367,7 @@ export function SuccessStoriesCard({
                     No documents available
                   </p>
                 )}
-              </div>
+              </div> */}
             </div>
           )}
         </DialogContent>
