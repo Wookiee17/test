@@ -813,29 +813,36 @@ export function MeetingDetail({
   useEffect(() => {
     let pollingInterval: NodeJS.Timeout | null = null;
 
+    // Only set up polling if we're recording and have a selected playbook
     if (isRecording && selectedPlaybook) {
       console.log(
-        "Setting up polling for playbook data due to WebSocket issues"
+        `Setting up polling for playbook data (playbook: ${selectedPlaybook.id})`
       );
 
       // Initial fetch
-      fetchPlaybookData(selectedPlaybook.id);
+      const initialFetch = async () => {
+        console.log("Initial fetch of playbook data...");
+        await fetchPlaybookData(selectedPlaybook.id);
+      };
+      initialFetch();
 
-      // Set up polling every 10 seconds
-      pollingInterval = setInterval(() => {
-        console.log("Polling for playbook data...");
+      // Set up polling every 30 seconds (reduced from 10s)
+      const intervalId = setInterval(() => {
+        console.log("Polling for updated playbook data...");
         fetchPlaybookData(selectedPlaybook.id);
-      }, 10000);
-    }
+      }, 30000); // Increased interval to 30 seconds
 
-    // Clean up the interval when recording stops or component unmounts
-    return () => {
-      if (pollingInterval) {
+      // Store the interval ID in the ref
+      pollingInterval = intervalId;
+
+      // Clean up the interval when recording stops or component unmounts
+      return () => {
         console.log("Cleaning up playbook data polling interval");
-        clearInterval(pollingInterval);
-      }
-    };
-  }, [isRecording, selectedPlaybook, fetchPlaybookData]);
+        clearInterval(intervalId);
+        pollingInterval = undefined;
+      };
+    }
+  }, [isRecording, selectedPlaybook?.id]); // Only depend on the ID, not the entire selectedPlaybook object
 
   // Fetch meeting summary when meeting data changes
 
