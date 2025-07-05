@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no" />
     <title>Saleslife</title>
     <meta name="description" content="Saleslife - Your Sales Success Partner" />
     <meta name="author" content="Saleslife" />
@@ -22,6 +22,28 @@
     <div id="root"></div>
     <!-- IMPORTANT: DO NOT REMOVE THIS SCRIPT TAG OR THIS VERY COMMENT! -->
     <script src="https://cdn.gpteng.co/gptengineer.js" type="module"></script>
+    <script>
+      // Prevent zooming via keyboard shortcuts (Ctrl/Cmd +/-, Ctrl/Cmd + 0, Ctrl/Cmd + Mouse Wheel)
+      document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '-' || e.key === '0' || e.key === '=')) {
+          e.preventDefault();
+          return false;
+        }
+      }, false);
+
+      // Reset zoom level
+      function resetZoom() {
+        document.body.style.zoom = '100%';
+        document.documentElement.style.zoom = '100%';
+      }
+
+      // Reset zoom on load and when zoom might change
+      window.addEventListener('load', resetZoom);
+      window.addEventListener('resize', resetZoom);
+      
+      // Also reset zoom periodically in case other scripts try to change it
+      setInterval(resetZoom, 1000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
