@@ -108,9 +108,8 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   isRecording,
 }) => {
   const [width, setWidth] = useState(MIN_WIDTH);
-  const [currentPlaybook, setCurrentPlaybook] = useState<PlaybookModel | null>(
-    playbook
-  );
+  const [currentPlaybook, setCurrentPlaybook] = useState<PlaybookModel | null>(playbook);
+  const [playbooks, setPlaybooks] = useState<PlaybookModel[]>(playbook ? [playbook] : []);
   const [battleCards, setBattleCards] = useState<BattleCardData[]>([]);
   const [isBattleCardExpanded, setIsBattleCardExpanded] = useState(false);
   const [expandedBattleCards, setExpandedBattleCards] = useState<Record<string, boolean>>({});
@@ -354,59 +353,59 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
             message.call_id === callIdRef.current
           ) {
             // Ensure question_asked is a boolean value
-            let questionAskedValue = false;
-            if (typeof message.question_asked === 'boolean') {
-              questionAskedValue = message.question_asked;
-            } else if (typeof message.question_asked === 'string') {
-              questionAskedValue = message.question_asked.toLowerCase() === 'true';
-            }
+            // let questionAskedValue = false;
+            // if (typeof message.question_asked === 'boolean') {
+            //   questionAskedValue = message.question_asked;
+            // } else if (typeof message.question_asked === 'string') {
+            //   questionAskedValue = message.question_asked.toLowerCase() === 'true';
+            // }
             
-            console.log(`Question asked update for question ID: ${message.question_id}, status: ${questionAskedValue}`);
+            // console.log(`Question asked update for question ID: ${message.question_id}, status: ${questionAskedValue}`);
             
-            // Update the playbook with the question asked status based on the question_asked value
-            setCurrentPlaybook((prevPlaybook) => {
-              if (!prevPlaybook) {
-                console.log("No current playbook to update");
-                return null;
-              }
+            // // Update the playbook with the question asked status based on the question_asked value
+            // setCurrentPlaybook((prevPlaybook) => {
+            //   if (!prevPlaybook) {
+            //     console.log("No current playbook to update");
+            //     return null;
+            //   }
               
-              // Create a deep copy of the playbook
-              const updatedPlaybook = { ...prevPlaybook };
-              let questionFound = false;
+            //   // Create a deep copy of the playbook
+            //   const updatedPlaybook = { ...prevPlaybook };
+            //   let questionFound = false;
               
-              // Update all headings and questions
-              if (updatedPlaybook.headings) {
-                updatedPlaybook.headings = updatedPlaybook.headings.map(heading => {
-                  if (!heading.questions) return heading;
+            //   // Update all headings and questions
+            //   if (updatedPlaybook.headings) {
+            //     updatedPlaybook.headings = updatedPlaybook.headings.map(heading => {
+            //       if (!heading.questions) return heading;
                   
-                  // Update the specific question that matches the question_id
-                  const updatedQuestions = heading.questions.map(question => {
-                    if (question.id === message.question_id) {
-                      questionFound = true;
+            //       // Update the specific question that matches the question_id
+            //       const updatedQuestions = heading.questions.map(question => {
+            //         if (question.id === message.question_id) {
+            //           questionFound = true;
                       
-                      // Only update if the question is not already marked as asked (true)
-                      // or if the new value is true (marking it as asked)
-                      if (!question.isQuestionAsked || questionAskedValue === true) {
-                        console.log(`Updating question: ${question.question} to isQuestionAsked: ${questionAskedValue}`);
-                        return { ...question, isQuestionAsked: questionAskedValue };
-                      } else {
-                        console.log(`Question: ${question.question} is already marked as asked, not changing to ${questionAskedValue}`);
-                        return question;
-                      }
-                    }
-                    return question;
-                  });
+            //           // Only update if the question is not already marked as asked (true)
+            //           // or if the new value is true (marking it as asked)
+            //           if (!question.isQuestionAsked || questionAskedValue === true) {
+            //             console.log(`Updating question: ${question.question} to isQuestionAsked: ${questionAskedValue}`);
+            //             return { ...question, isQuestionAsked: questionAskedValue };
+            //           } else {
+            //             console.log(`Question: ${question.question} is already marked as asked, not changing to ${questionAskedValue}`);
+            //             return question;
+            //           }
+            //         }
+            //         return question;
+            //       });
                   
-                  return { ...heading, questions: updatedQuestions };
-                });
-              }
+            //       return { ...heading, questions: updatedQuestions };
+            //     });
+            //   }
               
-              if (!questionFound) {
-                console.log(`Question ID ${message.question_id} not found in playbook`);
-              }
+            //   if (!questionFound) {
+            //     console.log(`Question ID ${message.question_id} not found in playbook`);
+            //   }
               
-              return updatedPlaybook;
-            });
+            //   return updatedPlaybook;
+            // });
           } else if (message.type === "battlecard" && 
                     message.call_id === callIdRef.current && 
                     message.battlecard_ids && 
@@ -651,14 +650,16 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       );
 
       // Sort questions within each heading by showSequence
-      playbook.headings.forEach((heading: PlaybookHeadingModel) => {
-        if (heading.questions) {
-          heading.questions.sort(
-            (a: HeadingQuestionModel, b: HeadingQuestionModel) =>
-              (a.showSequence || 0) - (b.showSequence || 0)
-          );
+      playbook.headings.forEach(
+        (heading: PlaybookHeadingModel) => {
+          if (heading.questions) {
+            heading.questions.sort(
+              (a: HeadingQuestionModel, b: HeadingQuestionModel) =>
+                (a.showSequence || 0) - (b.showSequence || 0)
+            );
+          }
         }
-      });
+      );
     } 
 
     // Process the playbook to ensure isQuestionAsked is properly set for all questions
@@ -982,9 +983,16 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                                 if (questionIndex !== -1) {
                                   // Get the new checked state from the event
                                   const newIsQuestionAsked = e.target.checked;
-                                  updatedPlaybook.headings[headingIndex].questions[questionIndex].isQuestionAsked = newIsQuestionAsked;
                                   
-                                  // Update the state immediately for responsive UI
+                                  // If unchecking, update the state immediately and don't make API call
+                                  if (!newIsQuestionAsked) {
+                                    updatedPlaybook.headings[headingIndex].questions[questionIndex].isQuestionAsked = false;
+                                    setCurrentPlaybook(updatedPlaybook);
+                                    return;
+                                  }
+                                  
+                                  // For checking, proceed with API call
+                                  updatedPlaybook.headings[headingIndex].questions[questionIndex].isQuestionAsked = true;
                                   setCurrentPlaybook(updatedPlaybook);
                                   
                                   try {
@@ -998,24 +1006,43 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                                       body: JSON.stringify({
                                         callId: callId,
                                         questionId: question.id,
-                                        isQuestionAsked: newIsQuestionAsked
+                                        isQuestionAsked: true
                                       })
                                     });
                                     
                                     if (!response.ok) {
                                       console.error(`Failed to update question status: ${response.status} ${response.statusText}`);
                                       // Revert the UI change if API call fails
-                                      updatedPlaybook.headings[headingIndex].questions[questionIndex].isQuestionAsked = 
-                                        !newIsQuestionAsked;
+                                      updatedPlaybook.headings[headingIndex].questions[questionIndex].isQuestionAsked = false;
                                       setCurrentPlaybook(JSON.parse(JSON.stringify(updatedPlaybook)));
                                     } else {
-                                      console.log(`Successfully updated question status for ${question.id} to ${newIsQuestionAsked}`);
+                                      console.log(`Successfully updated question status for ${question.id}`);
+                                      // Update the playbook in the playbooks list
+                                      setPlaybooks(prevPlaybooks => {
+                                        return prevPlaybooks.map(pb => {
+                                          if (pb.id === updatedPlaybook.id) {
+                                            const updatedPb = JSON.parse(JSON.stringify(updatedPlaybook));
+                                            // Update the specific question in the playbook
+                                            const headingIdx = updatedPb.headings.findIndex((h: PlaybookHeadingModel) => h.id === heading.id);
+                                            if (headingIdx >= 0) {
+                                              const qIdx = updatedPb.headings[headingIdx].questions.findIndex((q: HeadingQuestionModel) => q.id === question.id);
+                                              if (qIdx >= 0) {
+                                                updatedPb.headings[headingIdx].questions[qIdx].isQuestionAsked = true;
+                                              }
+                                            }
+                                            return updatedPb;
+                                          }
+                                          return pb;
+                                        });
+                                      });
+                                      
+                                      // Keep the checkbox checked in the current playbook
+                                      // No need to auto-uncheck after successful API call
                                     }
                                   } catch (error) {
                                     console.error("Error updating question status:", error);
                                     // Revert the UI change if API call fails
-                                    updatedPlaybook.headings[headingIndex].questions[questionIndex].isQuestionAsked = 
-                                      !newIsQuestionAsked;
+                                    updatedPlaybook.headings[headingIndex].questions[questionIndex].isQuestionAsked = false;
                                     setCurrentPlaybook(JSON.parse(JSON.stringify(updatedPlaybook)));
                                   }
                                 }
