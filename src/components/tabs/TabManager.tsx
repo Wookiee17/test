@@ -118,7 +118,39 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     if (tab.type === "company") {
       navigate(`/a/${tab.data.companyId}`);
     }
-    // We no longer navigate for company tabs, content will load in the tab
+    // Handle contact tab refresh when switching to it
+    if (tab.type === "contact" && fetchContactData) {
+      // Get the contact data from the tab with proper typing
+      const { contactId, contactName, contactEmail, linkedinUrl } = tab.data as { 
+        contactId: string;
+        contactName: string;
+        contactEmail?: string;
+        linkedinUrl?: string;
+      };
+      
+      console.log(`Refreshing contact data for ${contactName} (ID: ${contactId})`);
+      
+      // Create a Contact object with the available data
+      const contactObject: Contact = {
+        id: contactId,
+        firstName: contactName.split(' ')[0] || '',
+        lastName: contactName.split(' ').slice(1).join(' ') || '',
+        displayName: contactName || '',
+        email: contactEmail || '',
+        designation: '',
+        linkedin: linkedinUrl || '',
+        isActive: true,
+        userId: '',
+        orgId: '',
+        createdDate: new Date().toISOString(),
+        modifiedDate: new Date().toISOString()
+      };
+      
+      // Fetch contact data with refresh=true to force a refresh
+      fetchContactData(contactObject, true).catch(error => {
+        console.error(`Error refreshing contact data:`, error);
+      });
+    }
   };
 
   // Handle closing a tab
