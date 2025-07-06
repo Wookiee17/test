@@ -338,6 +338,7 @@ export default function CompanyTabularView({
   orgChartEmbedUrl,
   earningsCallData,
   onContactClick2,
+  onContactClick,
 }: CompanyTabularViewProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -412,14 +413,23 @@ export default function CompanyTabularView({
       }
 
       const data = await response.json();
-
+      
       // Make sure we have a valid contactId before navigating
       if (!data.contactId) {
         throw new Error("Contact created but no contactId returned");
       }
 
       // Navigate to contact tab with the returned data
-      if (onContactClick2) {
+      if (onContactClick) {
+        // Use onContactClick which is expected by TabManager to handle tabs properly
+        onContactClick(
+          data.contactId,
+          data.name || person.name,
+          data.email || person.email,
+          data.linkedin || person.linked_in
+        );
+      } else if (onContactClick2) {
+        // Fallback to onContactClick2 if onContactClick is not available
         onContactClick2(
           data.contactId,
           data.name || person.name,
@@ -427,7 +437,7 @@ export default function CompanyTabularView({
           data.linkedin || person.linked_in
         );
       } else {
-        console.error("onContactClick2 handler is not defined");
+        console.error("Neither onContactClick nor onContactClick2 handlers are defined");
         toast({
           title: "Error",
           description: "Unable to open contact details. Please try again.",
@@ -437,9 +447,7 @@ export default function CompanyTabularView({
 
       toast({
         title: "Contact Created",
-        description: `Successfully created contact for ${
-          data.name || person.name
-        }`,
+        description: `Successfully created contact for ${data.name || person.name}`,
       });
     } catch (error) {
       console.error("Error creating contact:", error);
