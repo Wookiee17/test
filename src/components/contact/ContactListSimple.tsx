@@ -267,7 +267,7 @@ export default function ContactListSimple({
   };
 
   return (
-    <div className={cn("h-full bg-teams border-r border-teams-divider flex flex-col transition-all duration-300 ease-in-out", className?.includes('w-20') ? "w-20" : "w-80", className)}>
+    <div className={cn("w-100 h-full bg-teams border-r border-teams-divider flex flex-col transition-all duration-300 ease-in-out", className?.includes('w-20') ? "w-20" : "w-80", className)}>
       <div className="p-4 flex justify-between items-center">
         {!className?.includes('w-20') && <h2 className="text-xl font-semibold">Contacts</h2>}
         <div className="flex gap-2">
