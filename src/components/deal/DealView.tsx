@@ -1210,7 +1210,7 @@ const DealView = ({
                   <XCircle className="w-4 h-4 mr-2 text-destructive" />
                   Unable to load people data. Please try again later.
                 </div>
-              ) : peopleYouShouldKnow.length > 0 ? (
+              ) : peopleYouShouldKnow.filter(person => person.email && person.linked_in).length > 0 ? (
                 <div className="space-y-3">
                   {peopleYouShouldKnow
                     .filter(person => person.email && person.linked_in) // Only show people with both email and LinkedIn
@@ -1271,9 +1271,11 @@ const DealView = ({
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  No key personnel found for this company
-                </p>
+                <div className="flex flex-col items-center justify-center p-6 text-center">
+                  {/* <User className="w-10 h-10 text-muted-foreground/50 mb-2" /> */}
+                  <p className="text-sm font-medium text-muted-foreground mb-1">No people to show</p>
+                  <p className="text-xs text-muted-foreground/70">We couldn't find any people for this deal</p>
+                </div>
               )}
             </CardContent>
           </Card>

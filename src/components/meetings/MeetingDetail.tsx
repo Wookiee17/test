@@ -359,7 +359,7 @@ const PastMeetingCard = ({
   onClick?: () => void;
 }) => {
   // Format the date - handle different date formats
-  const formatMeetingDate = (dateString: string) => {
+  const formatMeetingDate = (dateString: string): { formattedDate: string; formattedTime: string } => {
     try {
       // Try to parse the date string
       const meetingDate = new Date(dateString);
@@ -1609,6 +1609,59 @@ export function MeetingDetail({
           const id = selectedMeeting?.id || meetingId;
           if (id) {
             localStorage.setItem(`recording_${id}`, "false");
+            
+            // Show toast notification that meeting summary will be generated
+            toast({
+              title: "Meeting Summary",
+              description: "Your meeting summary will be generated shortly.",
+              duration: 5000,
+            });
+            
+            // Set loading state for summary
+            setSummaryLoading(true);
+            
+            try {
+              // Call the Meeting summary API after stopping recording
+              const summaryResponse = await fetch(
+                `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${id}`,
+                {
+                  method: "POST",
+                  headers: {
+                    accept: "application/json",
+                    Authorization: "Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9",
+                    "Content-Type": "application/json",
+                  },
+                }
+              );
+
+              if (!summaryResponse.ok) {
+                throw new Error("Failed to fetch meeting summary");
+              }
+
+              const summaryData = await summaryResponse.json();
+              
+              if (summaryData.success) {
+                // Update the meeting data with summary information
+                if (summaryData.data) {
+                  console.log("Meeting summary data loaded:", summaryData.data);
+                  // Update the cards with the summary data
+                  setMeetingSummaryData(summaryData.data);
+                }
+              } else {
+                console.error("Meeting summary API error:", summaryData.message);
+                throw new Error(summaryData.message || "Failed to generate meeting summary");
+              }
+            } catch (error) {
+              console.error("Error fetching meeting summary:", error);
+              toast({
+                title: "Error",
+                description: "Failed to generate meeting summary. Please try again later.",
+                variant: "destructive",
+                duration: 5000,
+              });
+            } finally {
+              setSummaryLoading(false);
+            }
           }
         } catch (e) {
           console.error("Error stopping recording:", e);
@@ -1619,6 +1672,7 @@ export function MeetingDetail({
 
   // Handle playbook selection
   const handlePlaybookSelect = async (playbook: PlaybookModel) => {
+    // ...
     // Track playbook selection
     trackEvent("meeting_playbook_selected", {
       meeting_id: selectedMeeting?.id || meetingId || "",
