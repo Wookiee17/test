@@ -2188,9 +2188,9 @@ export function MeetingDetail({
                            }, {})
                          ).map(([playbook, items]) => (
                            <div key={playbook}>
-                             <h3 className="text-sm font-semibold mb-2 flex items-center gap-1">
+                             {/* <h3 className="text-sm font-semibold mb-2 flex items-center gap-1">
                                <Book className="w-4 h-4 text-teams-icon-DEFAULT" /> {playbook}
-                             </h3>
+                             </h3> */}
                              <div className="space-y-3">
                                {items.map((item) => (
                                  <div
