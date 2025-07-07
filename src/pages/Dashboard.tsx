@@ -87,7 +87,6 @@ import {
   RoleFeatureModel, // Import RoleFeatureModel
 } from "@/types";
 import CompanyListSimple from "@/components/company/CompanyListSimple";
-import CompanyView from "@/components/company/CompanyView";
 import CompanyDetailsPanel from "@/components/company/CompanyDetailsPanel";
 import ContactDetailPanel from "@/components/contact/ContactDetailPanel";
 import GroupList from "@/components/groups/GroupList";
@@ -122,7 +121,6 @@ import CustomerList from "@/components/customer/CustomerList";
 import CustomerDetailView from "@/components/customer/CustomerDetailView";
 import CustomerView from "@/components/customer/CustomerView";
 import CustomerEmptyState from "@/components/customer/CustomerEmptyState";
-import ContactView from "@/components/contact/ContactView";
 import ContactTabularView from "@/components/contact/ContactTabularView";
 import ContactEmptyState from "@/components/contact/ContactEmptyState";
 import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
@@ -1341,6 +1339,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Function to fetch deals with pagination support
   const fetchDeals = useCallback(
     async (pageNum: number = 1, isInitialLoad: boolean = true) => {
+
+      // Prevent multiple simultaneous calls
+    if (dealsIsLoading) {
+      console.log('Deals already loading, skipping duplicate call');
+      return;
+    }
+
       try {
         setDealsIsLoading(true);
 
@@ -1414,7 +1419,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setDealsIsSearching(false);
       }
     },
-    [dealsSearchValue, toast]
+    [dealsSearchValue, toast, dealsIsLoading]
   );
 
   // Function to load more deals (pagination)
