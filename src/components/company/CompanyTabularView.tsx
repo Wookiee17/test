@@ -224,8 +224,13 @@ const CustomKeyPersonnelCard = ({
 
   if (!data || data.length === 0) return null;
 
-  const visiblePersonnel = data.slice(0, 3);
-  const hasMore = data.length > 3;
+  // Filter out personnel without email or LinkedIn
+  const filteredPersonnel = data.filter(person => person.email || person.linked_in);
+  
+  if (filteredPersonnel.length === 0) return null;
+
+  const visiblePersonnel = filteredPersonnel.slice(0, 3);
+  const hasMore = filteredPersonnel.length > 3;
 
   const PersonnelItem = ({ person }: { person: Personnel }) => {
     return (
@@ -307,7 +312,7 @@ const CustomKeyPersonnelCard = ({
             <DialogTitle>Executive Leadership Team</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col space-y-2 mt-4">
-            {data.map((person) => (
+            {filteredPersonnel.map((person) => (
               <PersonnelItem key={person.id} person={person} />
             ))}
           </div>
