@@ -477,9 +477,16 @@ export function MeetingDetail({
     return storedRecordingState === "true";
   });
   // Loading state is controlled by the parent component
-  const [companies, setCompanies] = useState<CompanyModel[]>(
-    selectedMeeting?.companies || []
-  );
+  const [companies, setCompanies] = useState<CompanyModel[]>(selectedMeeting?.companies || []);
+
+  // Update companies state when selectedMeeting changes
+  useEffect(() => {
+    if (selectedMeeting?.companies) {
+      setCompanies(selectedMeeting.companies);
+      console.log("Companies updated from selectedMeeting:", selectedMeeting.companies);
+    }
+  }, [selectedMeeting]);
+
   const [pastMeetings, setPastMeetings] = useState<PastMeetingEvent[]>([]);
   // State for past playbooks (keeping the original type for compatibility)
   const [pastPlaybooks, setPastPlaybooks] = useState<PastPlaybook[]>([]);
@@ -766,12 +773,11 @@ export function MeetingDetail({
         (card) => card.feature && card.feature.name === "Meetings"
       );
       setMeetingCards(filteredCards);
-      console.log("Filtered Meeting cards:", filteredCards);
+      console.log("Meeting cards refreshed from localStorage", filteredCards);
     } else {
-      // If no cards are found in localStorage, initialize with empty array
       setMeetingCards([]);
     }
-  }, []);
+  }, [selectedMeeting, meetingId]);
 
   // Store the current meeting ID in localStorage for MeetingPlaybookView to use
   useEffect(() => {
