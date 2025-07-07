@@ -66,7 +66,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
         return <div className="p-4">Error: Deal ID is missing</div>;
       }
       return (
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-auto w-full">
           <DealView dealId={dealId} onCompanyClick={onCompanyClick} onContactClick={onContactClick} />
         </div>
       );
@@ -80,7 +80,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       if (!companyId) return <div className="p-4">Error: Company ID is missing</div>;
       
       return (
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-auto w-full">
           <CompanyTabularView
             companyApiResponse={companyData.companyApiResponse}
             companyApiResponseB={companyData.companyApiResponseB}
@@ -115,7 +115,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       if (!contactId) return <div className="p-4">Error: Contact ID is missing</div>;
       
       return (
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-auto w-full">
           <ContactTabularView
             contactData={contactData.contactData}
             contactApiResponseKeyPersonnel={contactData.contactApiResponseKeyPersonnel}

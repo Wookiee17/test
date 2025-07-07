@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/tracking";
+import { getFromLocalStorage, saveToLocalStorage } from "@/lib/storage";
 import { Deal } from "@/types";
 import {
   Card,
@@ -179,7 +180,7 @@ const DealView = ({
       // Navigate to contact tab with the returned data
       onContactClick(
         data.contactId,
-        data.name || person.name,
+        person.name,
         data.email || person.email,
         data.linkedin || person.linked_in
       );
@@ -190,10 +191,10 @@ const DealView = ({
       //   contactName: data.name || person.name
       // });
       
-      toast({
-        title: 'Contact Created',
-        description: `Successfully created contact for ${data.name || person.name}`,
-      });
+      // toast({
+      //   title: 'Contact Created',
+      //   description: `Successfully created contact for ${data.name || person.name}`,
+      // });
     } catch (error) {
       console.error('Error creating contact:', error);
       toast({
@@ -313,19 +314,32 @@ const DealView = ({
     setIsPeopleYouKnowLoading(true);
     setPeopleError(null);
 
+    // Get domains from companies
+    const domains = deal.Companies.map(
+      (company) => company.CompanyDomain
+    ).filter(Boolean);
+    if (domains.length === 0) {
+      setPeopleYouKnow([]);
+      return;
+    }
+
+    // Generate a unique cache key based on domains
+    const cacheKey = `people_you_know_${domains.sort().join('_')}`;
+    
+    // Try to get data from local storage first
+    const cachedData = getFromLocalStorage<PeopleYouKnowPerson[]>(cacheKey);
+    if (cachedData) {
+      console.log('Using cached people you know data');
+      setPeopleYouKnow(cachedData);
+      setIsPeopleYouKnowLoading(false);
+      return;
+    }
+
+    // If not in cache, fetch from API
     try {
       const authToken = localStorage.getItem("authToken");
       if (!authToken) {
         throw new Error("No authentication token found");
-      }
-
-      // Get domains from companies
-      const domains = deal.Companies.map(
-        (company) => company.CompanyDomain
-      ).filter(Boolean);
-      if (domains.length === 0) {
-        setPeopleYouKnow([]);
-        return;
       }
 
       const response = await fetch(
@@ -378,6 +392,8 @@ const DealView = ({
           )
         : [];
 
+      // Save to local storage for future use
+      saveToLocalStorage(cacheKey, people);
       setPeopleYouKnow(people);
     } catch (err) {
       console.error("Error fetching people you know:", err);
@@ -394,14 +410,26 @@ const DealView = ({
     setIsPeopleYouShouldKnowLoading(true);
     setPeopleYouShouldKnowError(null);
 
-    // Filter out empty domains
-    const validDomains = domains.filter(
-      (domain) => domain && domain.trim() !== ""
-    );
+    // Filter out empty domains and sort for consistent cache key
+    const validDomains = domains
+      .filter(domain => domain && domain.trim() !== "")
+      .sort();
 
     if (validDomains.length === 0) {
       console.warn("No valid domains provided to fetchPeopleYouShouldKnow");
       setPeopleYouShouldKnow([]);
+      setIsPeopleYouShouldKnowLoading(false);
+      return;
+    }
+
+    // Generate a unique cache key based on domains
+    const cacheKey = `people_you_should_know_${validDomains.join('_')}`;
+    
+    // Try to get data from local storage first
+    const cachedData = getFromLocalStorage<KeyPersonnel[]>(cacheKey);
+    if (cachedData) {
+      console.log('Using cached people you should know data');
+      setPeopleYouShouldKnow(cachedData);
       setIsPeopleYouShouldKnowLoading(false);
       return;
     }
@@ -436,6 +464,8 @@ const DealView = ({
       const data = await response.json();
       if (data && data.data && Array.isArray(data.data)) {
         console.log(`Found ${data.data.length} people you should know`);
+        // Save to local storage for future use
+        saveToLocalStorage(cacheKey, data.data);
         setPeopleYouShouldKnow(data.data);
       } else {
         console.log("No people you should know data found in response");
@@ -579,9 +609,6 @@ const DealView = ({
         data.data.personnel &&
         Array.isArray(data.data.personnel)
       ) {
-        console.log(
-          `Successfully loaded ${data.data.personnel.length} people you should know`
-        );
         setPeopleYouShouldKnow(data.data.personnel);
       } else {
         console.log("No people data found in response");
@@ -1214,10 +1241,6 @@ const DealView = ({
                           <div className="w-8 h-8 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
                             {person.name
                               ? person.name
-                                  .split(" ")
-                                  .map((n) => n.charAt(0).toUpperCase())
-                                  .join("")
-                                  .slice(0, 2)
                               : "U"}
                           </div>
                         )}

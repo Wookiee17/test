@@ -1208,14 +1208,14 @@ export default function CompanyTabularView({
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden max-w-full w-full min-w-0">
       <CompanyHeader
         title={selectedItemName}
         onToggleDetails={onToggleDetails}
       />
 
       {/* Tabs with styling similar to the screenshot */}
-      <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
+      <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-transparent">
         {[
           "all",
           "corporate intelligence",
@@ -1232,14 +1232,14 @@ export default function CompanyTabularView({
             <button
               key={tab}
               className={`
-              px-6 py-2 font-medium text-sm relative overflow-hidden
+              px-4 py-2 font-medium text-sm relative overflow-hidden whitespace-nowrap
               transition-all duration-300 ease-in-out rounded-t-lg
               ${
                 activeTab === tab
                   ? "text-white bg-black/80 font-semibold"
                   : "text-teams-foreground hover:text-white hover:bg-black/50"
               }
-              focus:outline-none focus:ring-0 mx-1 first:ml-0 last:mr-0
+              focus:outline-none focus:ring-0 mx-1 first:ml-0 last:mr-0 flex-shrink-0
             `}
               onClick={(e) => {
                 e.preventDefault();
@@ -1294,7 +1294,7 @@ export default function CompanyTabularView({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto overflow-x-auto p-4 w-full max-w-full min-w-0">
         <div
           className="transition-opacity duration-300 ease-in-out"
           style={{ opacity: loading ? 0.5 : 1 }}
@@ -1332,32 +1332,61 @@ export default function CompanyTabularView({
               </div>
             </div>
           ) : (
-            <Masonry
-              breakpointCols={{
-                default: 3,
-                1600: 3,
-                1200: 2,
-                700: 1,
-              }}
-              className="flex w-auto -ml-4 masonry-grid"
-              columnClassName="pl-4 masonry-grid_column"
-            >
-              {getActiveTabCards()}
-            </Masonry>
-          )}
-        </div>
+            <div className="flex-1 overflow-auto w-full">
+              <Masonry
+                breakpointCols={{
+                  default: 3,
+                  1800: 3,
+                  1400: 2,
+                  1100: 2,
+                  800: 1,
+                  650: 1,
+                  500: 1,
+                }}
+                className="flex w-full max-w-full masonry-grid overflow-hidden"
+                columnClassName="pl-4 masonry-grid_column"
+              >
+                {getActiveTabCards()}
+              </Masonry>
+            </div>
+          )}      
       </div>
 
       <style>{`
         .masonry-grid {
           display: flex;
-          width: auto;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
+          margin-left: auto;
+          margin-right: auto;
         }
         .masonry-grid_column {
           background-clip: padding-box;
+          max-width: 100%;
+          width: 100% !important;
+          box-sizing: border-box;
+          padding-right: 16px;
         }
         .masonry-grid_column > div {
           margin-bottom: 16px;
+          max-width: 100%;
+          width: auto;
+          box-sizing: border-box;
+        }
+        .scrollbar-thin::-webkit-scrollbar {
+          height: 6px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+          background-color: rgba(156, 163, 175, 0.5);
+          border-radius: 3px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(156, 163, 175, 0.8);
         }
       `}</style>
 
@@ -1367,6 +1396,7 @@ export default function CompanyTabularView({
           onClose={() => setShowOrgChart(false)}
         />
       )}
+    </div>
     </div>
   );
 }
