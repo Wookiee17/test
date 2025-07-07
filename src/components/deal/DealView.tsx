@@ -1213,6 +1213,7 @@ const DealView = ({
               ) : peopleYouShouldKnow.length > 0 ? (
                 <div className="space-y-3">
                   {peopleYouShouldKnow
+                    .filter(person => person.email && person.linked_in) // Only show people with both email and LinkedIn
                     .slice(0, showAllPeople ? peopleYouShouldKnow.length : 5)
                     .map((person, index) => (
                       <div
@@ -1256,7 +1257,7 @@ const DealView = ({
                         )}
                       </div>
                     ))}
-                  {peopleYouShouldKnow.length > 5 && (
+                  {peopleYouShouldKnow.filter(person => person.email && person.linked_in).length > 5 && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -1265,7 +1266,7 @@ const DealView = ({
                     >
                       {showAllPeople
                         ? "Show less"
-                        : `View ${peopleYouShouldKnow.length - 5} more people`}
+                        : `View ${peopleYouShouldKnow.filter(person => person.email && person.linked_in).length - 5} more people`}
                     </Button>
                   )}
                 </div>
