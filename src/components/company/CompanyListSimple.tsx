@@ -357,7 +357,7 @@ export default function CompanyListSimple({
   };
 
   return (
-    <div className={cn("w-80 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
+    <div className={cn("w-100 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
       <div className="p-4 flex justify-between items-center">
         <h2 className="text-xl font-semibold">Companies</h2>
         <div className="flex gap-2">

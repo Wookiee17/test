@@ -139,6 +139,7 @@ interface NextSteps {
 interface Stakeholder {
   name: string;
   role: string;
+  organization?: string;
 }
 
 interface ActionItem {
@@ -183,6 +184,7 @@ interface MeetingSummaryData {
   overview: string;
   unanswered_questions: string[];
   competitor_talks?: CompetitorTalk[];
+  stakeholder_analysis?: string;
 }
 
 interface MeetingSummaryResponse {
@@ -2188,9 +2190,9 @@ export function MeetingDetail({
                            }, {})
                          ).map(([playbook, items]) => (
                            <div key={playbook}>
-                             {/* <h3 className="text-sm font-semibold mb-2 flex items-center gap-1">
+                             <h3 className="text-sm font-semibold mb-2 flex items-center gap-1">
                                <Book className="w-4 h-4 text-teams-icon-DEFAULT" /> {playbook}
-                             </h3> */}
+                             </h3>
                              <div className="space-y-3">
                                {items.map((item) => (
                                  <div
@@ -2252,11 +2254,356 @@ export function MeetingDetail({
                        </div>
                     ) : (
                       <div className="text-sm text-muted-foreground text-center py-4">
-                        <Book className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" />
+                        {/* <Book className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" /> */}
                         <p>No playbook answers available for this meeting</p>
                       </div>
                     )}
                   </div>
+                </div>
+
+                 {/* Meeting Summary Card */}
+                 <div className="bg-card rounded-lg p-6 border border-input mt-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-sm font-semibold">Meeting Summary</h2>
+                    {pastMeetingSummaryLoading && (
+                      <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
+                    )}
+                  </div>
+
+                  {pastMeetingSummaryLoading ? (
+                    <div className="flex justify-center items-center py-8">
+                      <Loader2 className="w-8 h-8 animate-spin text-teams-icon-DEFAULT" />
+                      <span className="ml-3 text-sm text-muted-foreground">
+                        Loading meeting summary...
+                      </span>
+                    </div>
+                  ) : pastMeetingSummaryData ? (
+                    <div className="space-y-4">
+                      {/* Meeting Overview */}
+                      {pastMeetingSummaryData.overview && (
+                        <div className="mb-6">
+                          <div className="flex items-center gap-2 mb-2">
+                            <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
+                            <h3 className="text-sm font-medium">
+                              Meeting Overview
+                            </h3>
+                          </div>
+                          <div className="pl-6 bg-muted/50 p-3 rounded-md">
+                            <p className="text-sm text-muted-foreground">
+                              {pastMeetingSummaryData.overview}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Meeting Purpose */}
+                      <div className="mb-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Target className="w-4 h-4 text-teams-icon-DEFAULT" />
+                          <h3 className="text-sm font-medium">Meeting Purpose</h3>
+                        </div>
+                        <div className="pl-6 space-y-2">
+                          {pastMeetingSummaryData.meeting_purpose?.type && (
+                            <div className="mb-2">
+                              <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
+                                {pastMeetingSummaryData.meeting_purpose.type}
+                              </span>
+                            </div>
+                          )}
+                          <p className="text-sm text-muted-foreground">
+                            {pastMeetingSummaryData.meeting_purpose?.objective ||
+                              `Discussion related to ${selectedMeeting?.subject || 'the meeting'}`}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Key Takeaways */}
+                      {pastMeetingSummaryData.key_takeaways?.length > 0 && (
+                        <div className="mb-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <CheckCircle2 className="w-4 h-4 text-teams-icon-DEFAULT" />
+                            <h3 className="text-sm font-medium">Key Takeaways</h3>
+                          </div>
+                          <ul className="pl-6 space-y-1">
+                            {pastMeetingSummaryData.key_takeaways.map(
+                              (takeaway, index) => (
+                                <li
+                                  key={`takeaway-${index}`}
+                                  className="text-sm text-muted-foreground flex items-start gap-2"
+                                >
+                                  <span className="text-teams-icon-DEFAULT">•</span>
+                                  <span>{takeaway}</span>
+                                </li>
+                              )
+                            )}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Topics Discussed */}
+                      {pastMeetingSummaryData.topics_discussed?.length > 0 && (
+                        <div className="mb-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
+                            <h3 className="text-sm font-medium">
+                              Topics Discussed
+                            </h3>
+                          </div>
+                          <ul className="pl-6 space-y-1">
+                            {pastMeetingSummaryData.topics_discussed.map(
+                              (topic, index) => (
+                                <li
+                                  key={`topic-${index}`}
+                                  className="text-sm text-muted-foreground flex items-start gap-2"
+                                >
+                                  <span className="text-teams-icon-DEFAULT">•</span>
+                                  <span>{topic}</span>
+                                </li>
+                              )
+                            )}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Pain Points & Outcomes */}
+                      {pastMeetingSummaryData.pain_points_and_outcomes && (
+                        <div className="mb-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <AlertCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
+                            <h3 className="text-sm font-medium">
+                              Pain Points & Outcomes
+                            </h3>
+                          </div>
+                          <div className="pl-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <h4 className="text-xs font-medium text-muted-foreground mb-2">
+                                Pain Points
+                              </h4>
+                              <ul className="space-y-1">
+                                {pastMeetingSummaryData.pain_points_and_outcomes.pain_points?.length > 0 ? (
+                                  pastMeetingSummaryData.pain_points_and_outcomes.pain_points.map(
+                                    (point, index) => (
+                                      <li
+                                        key={`pain-${index}`}
+                                        className="text-sm text-muted-foreground flex items-start gap-2"
+                                      >
+                                        <span className="text-amber-500">•</span>
+                                        <span>{point}</span>
+                                      </li>
+                                    )
+                                  )
+                                ) : (
+                                  <li className="text-sm text-muted-foreground">
+                                    No pain points identified
+                                  </li>
+                                )}
+                              </ul>
+                            </div>
+                            <div>
+                              <h4 className="text-xs font-medium text-muted-foreground mb-2">
+                                Desired Outcomes
+                              </h4>
+                              <ul className="space-y-1">
+                                {pastMeetingSummaryData.pain_points_and_outcomes.desired_outcomes?.length > 0 ? (
+                                  pastMeetingSummaryData.pain_points_and_outcomes.desired_outcomes.map(
+                                    (outcome, index) => (
+                                      <li
+                                        key={`outcome-${index}`}
+                                        className="text-sm text-muted-foreground flex items-start gap-2"
+                                      >
+                                        <span className="text-green-500">•</span>
+                                        <span>{outcome}</span>
+                                      </li>
+                                    )
+                                  )
+                                ) : (
+                                  <li className="text-sm text-muted-foreground">
+                                    No outcomes specified
+                                  </li>
+                                )}
+                              </ul>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Timeline & Urgency */}
+                      {pastMeetingSummaryData.timeline_and_urgency && (
+                        <div className="mb-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Clock3 className="w-4 h-4 text-teams-icon-DEFAULT" />
+                            <h3 className="text-sm font-medium">
+                              Timeline & Urgency
+                            </h3>
+                          </div>
+                          <div className="pl-6 space-y-4">
+                            {pastMeetingSummaryData.timeline_and_urgency.timeline && (
+                              <div>
+                                <h4 className="text-xs font-medium text-muted-foreground mb-1">
+                                  Timeline
+                                </h4>
+                                <p className="text-sm text-muted-foreground">
+                                  {pastMeetingSummaryData.timeline_and_urgency.timeline}
+                                </p>
+                              </div>
+                            )}
+                            {pastMeetingSummaryData.timeline_and_urgency.urgency && (
+                              <div>
+                                <h4 className="text-xs font-medium text-muted-foreground mb-1">
+                                  Urgency
+                                </h4>
+                                <p className="text-sm text-muted-foreground">
+                                  {pastMeetingSummaryData.timeline_and_urgency.urgency}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Sentiment Analysis */}
+                      {pastMeetingSummaryData.sentiment_analysis && (
+                        <div className="mb-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
+                            <h3 className="text-sm font-medium">
+                              Sentiment Analysis
+                            </h3>
+                          </div>
+                          <div className="pl-6 space-y-4">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-medium">Overall Sentiment:</span>
+                              <span className={`px-2 py-0.5 rounded-full text-xs ${
+                                pastMeetingSummaryData.sentiment_analysis.sentiment === 'positive'
+                                  ? 'bg-green-100 text-green-800'
+                                  : pastMeetingSummaryData.sentiment_analysis.sentiment === 'negative'
+                                    ? 'bg-red-100 text-red-800'
+                                    : 'bg-gray-100 text-gray-800'
+                              }`}>
+                                {pastMeetingSummaryData.sentiment_analysis.sentiment || 'neutral'}
+                              </span>
+                            </div>
+                            
+                            {pastMeetingSummaryData.sentiment_analysis.emotion_level && (
+                              <div>
+                                <h4 className="text-xs font-medium text-muted-foreground mb-1">
+                                  Emotion Level
+                                </h4>
+                                <p className="text-sm text-muted-foreground">
+                                  {pastMeetingSummaryData.sentiment_analysis.emotion_level}
+                                </p>
+                              </div>
+                            )}
+                            
+                            {pastMeetingSummaryData.sentiment_analysis.details && (
+                              <div>
+                                <h4 className="text-xs font-medium text-muted-foreground mb-1">
+                                  Details
+                                </h4>
+                                <p className="text-sm text-muted-foreground">
+                                  {pastMeetingSummaryData.sentiment_analysis.details}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Stakeholders */}
+                      {pastMeetingSummaryData.stakeholders?.length > 0 && (
+                        <div className="mb-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Users className="w-4 h-4 text-teams-icon-DEFAULT" />
+                            <h3 className="text-sm font-medium">Stakeholders</h3>
+                          </div>
+                          <div className="pl-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {pastMeetingSummaryData.stakeholders.map((stakeholder, index) => (
+                                <div 
+                                  key={`stakeholder-${index}`}
+                                  className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 transition-colors"
+                                >
+                                  <div 
+                                    className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-medium`}
+                                    style={{ 
+                                      backgroundColor: getAvatarColor(stakeholder.name || '') 
+                                    }}
+                                  >
+                                    {getInitials(stakeholder.name || '')}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-medium truncate">
+                                      {stakeholder.name || 'Unnamed Participant'}
+                                    </p>
+                                    {stakeholder.role && (
+                                      <p className="text-xs text-muted-foreground truncate">
+                                        {stakeholder.role}
+                                      </p>
+                                    )}
+                                    {stakeholder.organization && (
+                                      <p className="text-xs text-muted-foreground truncate">
+                                        {stakeholder.organization}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            
+                            {pastMeetingSummaryData.stakeholder_analysis && (
+                              <div className="mt-4 p-3 bg-muted/30 rounded-md">
+                                <h4 className="text-xs font-medium text-muted-foreground mb-1">
+                                  Stakeholder Analysis
+                                </h4>
+                                <p className="text-sm text-muted-foreground">
+                                  {pastMeetingSummaryData.stakeholder_analysis}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Next Steps */}
+                      {pastMeetingSummaryData.next_steps && Object.keys(pastMeetingSummaryData.next_steps).length > 0 && (
+                        <div className="mb-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
+                            <h3 className="text-sm font-medium">Next Steps</h3>
+                          </div>
+                          <div className="pl-6">
+                            <ul className="space-y-2">
+                              {Object.entries(pastMeetingSummaryData.next_steps).map(([key, value], index) => (
+                                <li key={`next-step-${index}`} className="flex items-start gap-2">
+                                  <CheckSquare className="w-4 h-4 text-teams-icon-DEFAULT mt-0.5 flex-shrink-0" />
+                                  <div>
+                                    <p className="text-sm text-muted-foreground">
+                                      {value}
+                                    </p>
+                                    {key && key !== 'undefined' && (
+                                      <span className="text-xs text-muted-foreground/70">
+                                        {key}
+                                      </span>
+                                    )}
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center py-8 text-center">
+                      {/* <FileText className="w-10 h-10 text-muted-foreground/50 mb-3" /> */}
+                      <h3 className="text-sm font-medium text-muted-foreground">
+                        No meeting summary available
+                      </h3>
+                      <p className="text-xs text-muted-foreground/70 mt-1 max-w-md">
+                        The meeting summary will appear here once it's been generated.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 

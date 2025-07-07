@@ -552,7 +552,7 @@ export function MeetingList({
       <div
         key={meeting.id}
         className={cn(
-          "px-4 py-3 cursor-pointer hover:bg-teams-hover teams-transition border-b border-teams-divider group",
+          "w-100 px-4 py-3 cursor-pointer hover:bg-teams-hover teams-transition border-b border-teams-divider group",
           selectedMeeting?.id === meeting.id && "bg-teams-hover",
           isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && "opacity-70"
         )}

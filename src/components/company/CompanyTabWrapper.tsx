@@ -72,7 +72,7 @@ const CompanyTabWrapper: React.FC<CompanyTabWrapperProps> = ({
   };
 
   return (
-    <div className="h-full w-full overflow-hidden pl-5">
+    <div className="h-full w-full overflow-hidden pl-0">
       <TabManager
         selectedDeal={null}
         selectedCompany={selectedCompany}
