@@ -102,8 +102,11 @@ export default function DealList({
     };
   }, [onLoadMore, hasMore, isLoading]);
 
-  // Filter and sort deals
-  const filteredAndSortedDeals = [...deals]
+  // Filter and sort deals, ensuring uniqueness by deal ID
+  const filteredAndSortedDeals = Array.from(
+    // Create a Map to ensure unique deals by ID
+    new Map(deals.map(deal => [deal.id, deal])).values()
+  )
     // Filter by search term if one exists
     .filter(deal => {
       if (!searchValue) return true;
@@ -123,11 +126,20 @@ export default function DealList({
           ? nameA.localeCompare(nameB)
           : nameB.localeCompare(nameA);
       } else {
-        return sortOrder === 'asc'
-          ? new Date(a.createddate).getTime() - new Date(b.createddate).getTime()
-          : new Date(b.createddate).getTime() - new Date(a.createddate).getTime();
+        const dateA = a.createddate ? new Date(a.createddate).getTime() : 0;
+        const dateB = b.createddate ? new Date(b.createddate).getTime() : 0;
+        return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
       }
     });
+    
+  // Debug logging
+  if (deals.length > 0 && filteredAndSortedDeals.length !== new Set(deals.map(d => d.id)).size) {
+    console.log('Duplicate deals detected and removed:', {
+      originalCount: deals.length,
+      uniqueCount: filteredAndSortedDeals.length,
+      uniqueIds: new Set(deals.map(d => d.id)).size
+    });
+  }
 
   const toggleSortOrder = () => {
     setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
