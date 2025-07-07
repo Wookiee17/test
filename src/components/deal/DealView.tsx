@@ -1130,13 +1130,7 @@ const DealView = ({
                         }
                       >
                         <div className="w-10 h-10 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
-                          {contact.contactName
-                            ? contact.contactName
-                                .split(" ")
-                                .map((n) => n.charAt(0).toUpperCase())
-                                .join("")
-                                .slice(0, 2)
-                            : "U"}
+                          <User className="w-5 h-5" />
                         </div>
                         <div className="flex-1">
                           <p className="text-sm font-medium">
@@ -1166,12 +1160,7 @@ const DealView = ({
                         }
                       >
                         <div className="w-10 h-10 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
-                          {contact.ContactName
-                            ? contact.ContactName.split(" ")
-                                .map((n) => n.charAt(0).toUpperCase())
-                                .join("")
-                                .slice(0, 2)
-                            : "U"}
+                          <User className="w-5 h-5" />
                         </div>
                         <div className="flex-1">
                           <p className="text-sm font-medium">
@@ -1239,9 +1228,7 @@ const DealView = ({
                           />
                         ) : (
                           <div className="w-8 h-8 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
-                            {person.name
-                              ? person.name
-                              : "U"}
+                            <User className="w-4 h-4" />
                           </div>
                         )}
                         <div className="flex-1">
