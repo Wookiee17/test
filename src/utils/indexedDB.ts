@@ -139,6 +139,7 @@ export const saveContactPersonnel = async (id: string, data: KeyPersonnelRespons
 
 export const getContactPersonnel = async (id: string): Promise<DBKeyPersonnel | null> => {
   try {
+    console.log("checking contact from local storage");
     const db = await getDB();
     
     return new Promise((resolve, reject) => {
@@ -151,6 +152,7 @@ export const getContactPersonnel = async (id: string): Promise<DBKeyPersonnel | 
           reject(request.error);
         };
         request.onsuccess = () => resolve(request.result || null);
+        console.log("contact personnel found in local storage");
       } catch (error) {
         reject(error);
       }

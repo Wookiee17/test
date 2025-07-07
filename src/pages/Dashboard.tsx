@@ -2341,8 +2341,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         currentContactIdRef.current = contactId;
         console.log(`Setting current contact ID to: ${contactId}`);
 
+        // Always show loading when fetching contact data
         setLoading(true);
-
+        
         let cachedContactPersonnel = null;
         let cachedContact = null;
 
@@ -2365,18 +2366,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           throw error;
         }
 
-        // Only update state if this is still the current contact
+        // Store cached data but don't update UI yet - wait for background API calls
         if (currentContactIdRef.current === contactId) {
-          if (cachedContactPersonnel && !refreshData) {
-            setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
-          }
-          if (cachedContact && !refreshData) {
-            setContactApiResponse(cachedContact.data.contactData);
-            setPersonalityInsightsApiResponse(
-              cachedContact.data.personalityData
-            );
-            setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
-          }
+          console.log("contact personnel found in local storage");
+          // We'll use this cached data only if API calls fail
+          // Not updating the UI state yet - will do after background API calls complete
         } else {
           console.log(
             `Skipping cache update - current contact changed from ${contactId} to ${currentContactIdRef.current}`
@@ -2679,7 +2673,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
               // If we have cached data, restore it
               if (cachedContact) {
-                setContactApiResponse(cachedContact.data);
+                setContactApiResponse(cachedContact.data.contactData);
+                setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
+                setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
               }
               if (cachedContactPersonnel) {
                 setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
@@ -5915,7 +5911,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   return (
     <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
       <AppHeader />
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden max-w-full">
         <Sidebar
           menuGroups={menuGroups}
           setSelectedMenu={setSelectedMenu}
@@ -5924,25 +5920,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         />
 
         {selectedMenu === "companies" ? (
-          <>
-            <CompanyListSimple
-              companies={companies}
-              selectedMenu={selectedMenu}
-              selectedCompany={selectedCompany}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleGroupClick={handleMenuItemClick}
-              refreshCompanies={fetchCompanies}
-              setSelectedSecondaryItem={setSelectedSecondaryItem}
-              searchValue={companiesSearchValue}
-              onSearchChange={handleCompanySearchChange}
-              onClearSearch={clearCompanySearch}
-              isLoading={companiesIsLoading}
-              hasMore={companiesHasMore}
-              onLoadMore={loadMoreCompanies}
-              isSearching={companiesIsSearching}
-              onCompanyAdded={handleCompanyAdded}
-            />
-            <div className="flex-1">
+          <div className="flex w-full h-full overflow-x-auto">
+            {/* CompanyListSimple with fixed width - always visible */}
+            <div className="w-[300px] min-w-[300px] flex-shrink-0 sticky left-0 bg-teams z-10 h-full overflow-y-auto shadow-md">
+              <CompanyListSimple
+                companies={companies}
+                selectedMenu={selectedMenu}
+                selectedCompany={selectedCompany}
+                selectedSecondaryItem={selectedSecondaryItem}
+                handleGroupClick={handleMenuItemClick}
+                refreshCompanies={fetchCompanies}
+                setSelectedSecondaryItem={setSelectedSecondaryItem}
+                searchValue={companiesSearchValue}
+                onSearchChange={handleCompanySearchChange}
+                onClearSearch={clearCompanySearch}
+                isLoading={companiesIsLoading}
+                hasMore={companiesHasMore}
+                onLoadMore={loadMoreCompanies}
+                isSearching={companiesIsSearching}
+                onCompanyAdded={handleCompanyAdded}
+              />
+            </div>
+            {/* CompanyTabWrapper with overflow handling */}
+            <div className="flex-1 min-w-0 overflow-hidden">
               <CompanyTabWrapper
                 selectedCompany={selectedCompanyObject}
                 companyData={{
@@ -6041,7 +6041,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               }}
             /> */}
             {showCompanyDetailsPanel && <CompanyDetailsPanel />}
-          </>
+          </div>
         ) : selectedMenu === "deals" ? (
           <div className="flex w-full h-full">
             {/* Always show DealList in a collapsed or expanded state */}
