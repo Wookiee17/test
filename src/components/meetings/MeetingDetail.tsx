@@ -1168,6 +1168,9 @@ export function MeetingDetail({
             if (summaryResponse.ok) {
               const summaryData = await summaryResponse.json();
               console.log("Meeting Summary API response:", summaryData);
+
+              setMeetingSummaryData(summaryData.data);
+
             }
           } catch (summaryError) {
             console.error("Error fetching meeting summary:", summaryError);
@@ -2319,22 +2322,22 @@ export function MeetingDetail({
                  <div className="bg-card rounded-lg p-6 border border-input mt-4">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-sm font-semibold">Meeting Summary</h2>
-                    {pastMeetingSummaryLoading && (
+                    {summaryLoading && (
                       <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
                     )}
                   </div>
 
-                  {pastMeetingSummaryLoading ? (
+                  {summaryLoading ? (
                     <div className="flex justify-center items-center py-8">
                       <Loader2 className="w-8 h-8 animate-spin text-teams-icon-DEFAULT" />
                       <span className="ml-3 text-sm text-muted-foreground">
                         Loading meeting summary...
                       </span>
                     </div>
-                  ) : pastMeetingSummaryData ? (
+                  ) : meetingSummaryData ? (
                     <div className="space-y-4">
                       {/* Meeting Overview */}
-                      {pastMeetingSummaryData.overview && (
+                      {meetingSummaryData.overview && (
                         <div className="mb-6">
                           <div className="flex items-center gap-2 mb-2">
                             <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2344,7 +2347,7 @@ export function MeetingDetail({
                           </div>
                           <div className="pl-6 bg-muted/50 p-3 rounded-md">
                             <p className="text-sm text-muted-foreground">
-                              {pastMeetingSummaryData.overview}
+                              {meetingSummaryData.overview}
                             </p>
                           </div>
                         </div>
@@ -2357,29 +2360,29 @@ export function MeetingDetail({
                           <h3 className="text-sm font-medium">Meeting Purpose</h3>
                         </div>
                         <div className="pl-6 space-y-2">
-                          {pastMeetingSummaryData.meeting_purpose?.type && (
+                          {meetingSummaryData.meeting_purpose?.type && (
                             <div className="mb-2">
                               <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
-                                {pastMeetingSummaryData.meeting_purpose.type}
+                                {meetingSummaryData.meeting_purpose.type}
                               </span>
                             </div>
                           )}
                           <p className="text-sm text-muted-foreground">
-                            {pastMeetingSummaryData.meeting_purpose?.objective ||
+                            {meetingSummaryData.meeting_purpose?.objective ||
                               `Discussion related to ${selectedMeeting?.subject || 'the meeting'}`}
                           </p>
                         </div>
                       </div>
 
                       {/* Key Takeaways */}
-                      {pastMeetingSummaryData.key_takeaways?.length > 0 && (
+                      {meetingSummaryData.key_takeaways?.length > 0 && (
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <CheckCircle2 className="w-4 h-4 text-teams-icon-DEFAULT" />
                             <h3 className="text-sm font-medium">Key Takeaways</h3>
                           </div>
                           <ul className="pl-6 space-y-1">
-                            {pastMeetingSummaryData.key_takeaways.map(
+                            {meetingSummaryData.key_takeaways.map(
                               (takeaway, index) => (
                                 <li
                                   key={`takeaway-${index}`}
@@ -2395,7 +2398,7 @@ export function MeetingDetail({
                       )}
 
                       {/* Topics Discussed */}
-                      {pastMeetingSummaryData.topics_discussed?.length > 0 && (
+                      {meetingSummaryData.topics_discussed?.length > 0 && (
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2404,7 +2407,7 @@ export function MeetingDetail({
                             </h3>
                           </div>
                           <ul className="pl-6 space-y-1">
-                            {pastMeetingSummaryData.topics_discussed.map(
+                            {meetingSummaryData.topics_discussed.map(
                               (topic, index) => (
                                 <li
                                   key={`topic-${index}`}
@@ -2420,7 +2423,7 @@ export function MeetingDetail({
                       )}
 
                       {/* Pain Points & Outcomes */}
-                      {pastMeetingSummaryData.pain_points_and_outcomes && (
+                      {meetingSummaryData.pain_points_and_outcomes && (
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <AlertCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2434,8 +2437,8 @@ export function MeetingDetail({
                                 Pain Points
                               </h4>
                               <ul className="space-y-1">
-                                {pastMeetingSummaryData.pain_points_and_outcomes.pain_points?.length > 0 ? (
-                                  pastMeetingSummaryData.pain_points_and_outcomes.pain_points.map(
+                                {meetingSummaryData.pain_points_and_outcomes.pain_points?.length > 0 ? (
+                                  meetingSummaryData.pain_points_and_outcomes.pain_points.map(
                                     (point, index) => (
                                       <li
                                         key={`pain-${index}`}
@@ -2458,8 +2461,8 @@ export function MeetingDetail({
                                 Desired Outcomes
                               </h4>
                               <ul className="space-y-1">
-                                {pastMeetingSummaryData.pain_points_and_outcomes.desired_outcomes?.length > 0 ? (
-                                  pastMeetingSummaryData.pain_points_and_outcomes.desired_outcomes.map(
+                                {meetingSummaryData.pain_points_and_outcomes.desired_outcomes?.length > 0 ? (
+                                  meetingSummaryData.pain_points_and_outcomes.desired_outcomes.map(
                                     (outcome, index) => (
                                       <li
                                         key={`outcome-${index}`}
@@ -2482,7 +2485,7 @@ export function MeetingDetail({
                       )}
 
                       {/* Timeline & Urgency */}
-                      {pastMeetingSummaryData.timeline_and_urgency && (
+                      {meetingSummaryData.timeline_and_urgency && (
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <Clock3 className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2491,23 +2494,23 @@ export function MeetingDetail({
                             </h3>
                           </div>
                           <div className="pl-6 space-y-4">
-                            {pastMeetingSummaryData.timeline_and_urgency.timeline && (
+                            {meetingSummaryData.timeline_and_urgency.timeline && (
                               <div>
                                 <h4 className="text-xs font-medium text-muted-foreground mb-1">
                                   Timeline
                                 </h4>
                                 <p className="text-sm text-muted-foreground">
-                                  {pastMeetingSummaryData.timeline_and_urgency.timeline}
+                                  {meetingSummaryData.timeline_and_urgency.timeline}
                                 </p>
                               </div>
                             )}
-                            {pastMeetingSummaryData.timeline_and_urgency.urgency && (
+                            {meetingSummaryData.timeline_and_urgency.urgency && (
                               <div>
                                 <h4 className="text-xs font-medium text-muted-foreground mb-1">
                                   Urgency
                                 </h4>
                                 <p className="text-sm text-muted-foreground">
-                                  {pastMeetingSummaryData.timeline_and_urgency.urgency}
+                                  {meetingSummaryData.timeline_and_urgency.urgency}
                                 </p>
                               </div>
                             )}
@@ -2516,7 +2519,7 @@ export function MeetingDetail({
                       )}
 
                       {/* Sentiment Analysis */}
-                      {pastMeetingSummaryData.sentiment_analysis && (
+                      {meetingSummaryData.sentiment_analysis && (
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2528,34 +2531,34 @@ export function MeetingDetail({
                             <div className="flex items-center gap-2">
                               <span className="text-sm font-medium">Overall Sentiment:</span>
                               <span className={`px-2 py-0.5 rounded-full text-xs ${
-                                pastMeetingSummaryData.sentiment_analysis.sentiment === 'positive'
+                                meetingSummaryData.sentiment_analysis.sentiment === 'positive'
                                   ? 'bg-green-100 text-green-800'
-                                  : pastMeetingSummaryData.sentiment_analysis.sentiment === 'negative'
+                                  : meetingSummaryData.sentiment_analysis.sentiment === 'negative'
                                     ? 'bg-red-100 text-red-800'
                                     : 'bg-gray-100 text-gray-800'
                               }`}>
-                                {pastMeetingSummaryData.sentiment_analysis.sentiment || 'neutral'}
+                                {meetingSummaryData.sentiment_analysis.sentiment || 'neutral'}
                               </span>
                             </div>
                             
-                            {pastMeetingSummaryData.sentiment_analysis.emotion_level && (
+                            {meetingSummaryData.sentiment_analysis.emotion_level && (
                               <div>
                                 <h4 className="text-xs font-medium text-muted-foreground mb-1">
                                   Emotion Level
                                 </h4>
                                 <p className="text-sm text-muted-foreground">
-                                  {pastMeetingSummaryData.sentiment_analysis.emotion_level}
+                                  {meetingSummaryData.sentiment_analysis.emotion_level}
                                 </p>
                               </div>
                             )}
                             
-                            {pastMeetingSummaryData.sentiment_analysis.details && (
+                            {meetingSummaryData.sentiment_analysis.details && (
                               <div>
                                 <h4 className="text-xs font-medium text-muted-foreground mb-1">
                                   Details
                                 </h4>
                                 <p className="text-sm text-muted-foreground">
-                                  {pastMeetingSummaryData.sentiment_analysis.details}
+                                  {meetingSummaryData.sentiment_analysis.details}
                                 </p>
                               </div>
                             )}
@@ -2564,7 +2567,7 @@ export function MeetingDetail({
                       )}
 
                       {/* Stakeholders */}
-                      {pastMeetingSummaryData.stakeholders?.length > 0 && (
+                      {meetingSummaryData.stakeholders?.length > 0 && (
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <Users className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2572,7 +2575,7 @@ export function MeetingDetail({
                           </div>
                           <div className="pl-6">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              {pastMeetingSummaryData.stakeholders.map((stakeholder, index) => (
+                              {meetingSummaryData.stakeholders.map((stakeholder, index) => (
                                 <div 
                                   key={`stakeholder-${index}`}
                                   className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 transition-colors"
@@ -2604,13 +2607,13 @@ export function MeetingDetail({
                               ))}
                             </div>
                             
-                            {pastMeetingSummaryData.stakeholder_analysis && (
+                            {meetingSummaryData.stakeholder_analysis && (
                               <div className="mt-4 p-3 bg-muted/30 rounded-md">
                                 <h4 className="text-xs font-medium text-muted-foreground mb-1">
                                   Stakeholder Analysis
                                 </h4>
                                 <p className="text-sm text-muted-foreground">
-                                  {pastMeetingSummaryData.stakeholder_analysis}
+                                  {meetingSummaryData.stakeholder_analysis}
                                 </p>
                               </div>
                             )}
@@ -2619,7 +2622,7 @@ export function MeetingDetail({
                       )}
 
                       {/* Next Steps */}
-                      {pastMeetingSummaryData.next_steps && Object.keys(pastMeetingSummaryData.next_steps).length > 0 && (
+                      {meetingSummaryData.next_steps && Object.keys(meetingSummaryData.next_steps).length > 0 && (
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2627,7 +2630,7 @@ export function MeetingDetail({
                           </div>
                           <div className="pl-6">
                             <ul className="space-y-2">
-                              {Object.entries(pastMeetingSummaryData.next_steps).map(([key, value], index) => (
+                              {Object.entries(meetingSummaryData.next_steps).map(([key, value], index) => (
                                 <li key={`next-step-${index}`} className="flex items-start gap-2">
                                   <CheckSquare className="w-4 h-4 text-teams-icon-DEFAULT mt-0.5 flex-shrink-0" />
                                   <div>
@@ -3260,10 +3263,10 @@ export function MeetingDetail({
                       Loading meeting summary...
                     </span>
                   </div>
-                ) : pastMeetingSummaryData ? (
+                ) : meetingSummaryData ? (
                   <div className="space-y-4">
                     {/* Meeting Overview */}
-                    {pastMeetingSummaryData.overview && (
+                    {meetingSummaryData.overview && (
                       <div className="mb-6">
                         <div className="flex items-center gap-2 mb-2">
                           <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -3273,7 +3276,7 @@ export function MeetingDetail({
                         </div>
                         <div className="pl-6 bg-muted/50 p-3 rounded-md">
                           <p className="text-sm text-muted-foreground">
-                            {pastMeetingSummaryData.overview}
+                            {meetingSummaryData.overview}
                           </p>
                         </div>
                       </div>
@@ -3286,15 +3289,15 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Meeting Purpose</h3>
                       </div>
                       <div className="pl-6 space-y-2">
-                        {pastMeetingSummaryData.meeting_purpose?.type && (
+                        {meetingSummaryData.meeting_purpose?.type && (
                           <div className="mb-2">
                             <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
-                              {pastMeetingSummaryData.meeting_purpose.type}
+                              {meetingSummaryData.meeting_purpose.type}
                             </span>
                           </div>
                         )}
                         <p className="text-sm text-muted-foreground">
-                          {pastMeetingSummaryData.meeting_purpose?.objective ||
+                          {meetingSummaryData.meeting_purpose?.objective ||
                             `Discussion related to ${selectedPastMeeting.subject}`}
                         </p>
                       </div>
@@ -3307,8 +3310,8 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Key Takeaways</h3>
                       </div>
                       <ul className="pl-6 space-y-1">
-                        {pastMeetingSummaryData.key_takeaways?.length > 0 ? (
-                          pastMeetingSummaryData.key_takeaways.map(
+                        {meetingSummaryData.key_takeaways?.length > 0 ? (
+                          meetingSummaryData.key_takeaways.map(
                             (takeaway, index) => (
                               <li
                                 key={`takeaway-${index}`}
@@ -3338,8 +3341,8 @@ export function MeetingDetail({
                         </h3>
                       </div>
                       <ul className="pl-6 space-y-1">
-                        {pastMeetingSummaryData.topics_discussed?.length > 0 ? (
-                          pastMeetingSummaryData.topics_discussed.map(
+                        {meetingSummaryData.topics_discussed?.length > 0 ? (
+                          meetingSummaryData.topics_discussed.map(
                             (topic, index) => (
                               <li
                                 key={`topic-${index}`}
@@ -3374,9 +3377,9 @@ export function MeetingDetail({
                             Pain Points
                           </h4>
                           <ul className="space-y-1">
-                            {pastMeetingSummaryData.pain_points_and_outcomes
+                            {meetingSummaryData.pain_points_and_outcomes
                               ?.pain_points?.length > 0 ? (
-                              pastMeetingSummaryData.pain_points_and_outcomes.pain_points.map(
+                              meetingSummaryData.pain_points_and_outcomes.pain_points.map(
                                 (point, index) => (
                                   <li
                                     key={`pain-${index}`}
@@ -3399,9 +3402,9 @@ export function MeetingDetail({
                             Desired Outcomes
                           </h4>
                           <ul className="space-y-1">
-                            {pastMeetingSummaryData.pain_points_and_outcomes
+                            {meetingSummaryData.pain_points_and_outcomes
                               ?.desired_outcomes?.length > 0 ? (
-                              pastMeetingSummaryData.pain_points_and_outcomes.desired_outcomes.map(
+                              meetingSummaryData.pain_points_and_outcomes.desired_outcomes.map(
                                 (outcome, index) => (
                                   <li
                                     key={`outcome-${index}`}
@@ -3435,11 +3438,11 @@ export function MeetingDetail({
                           <h4 className="text-xs font-medium text-muted-foreground mb-2">
                             Timeline
                           </h4>
-                          {pastMeetingSummaryData.timeline_and_urgency
+                          {meetingSummaryData.timeline_and_urgency
                             ?.timeline ? (
                             <p className="text-sm text-muted-foreground">
                               {
-                                pastMeetingSummaryData.timeline_and_urgency
+                                meetingSummaryData.timeline_and_urgency
                                   .timeline
                               }
                             </p>
@@ -3453,11 +3456,11 @@ export function MeetingDetail({
                           <h4 className="text-xs font-medium text-muted-foreground mb-2">
                             Urgency
                           </h4>
-                          {pastMeetingSummaryData.timeline_and_urgency
+                          {meetingSummaryData.timeline_and_urgency
                             ?.urgency ? (
                             <p className="text-sm text-muted-foreground">
                               {
-                                pastMeetingSummaryData.timeline_and_urgency
+                                meetingSummaryData.timeline_and_urgency
                                   .urgency
                               }
                             </p>
@@ -3471,7 +3474,7 @@ export function MeetingDetail({
                     </div>
 
                     {/* Sentiment Analysis */}
-                    {pastMeetingSummaryData.sentiment_analysis && (
+                    {meetingSummaryData.sentiment_analysis && (
                       <div className="mb-4">
                         <div className="flex items-center gap-2 mb-2">
                           <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -3483,38 +3486,38 @@ export function MeetingDetail({
                           <div className="flex items-center gap-2 mb-3">
                             <span
                               className={`text-xs px-2 py-0.5 rounded-full ${
-                                pastMeetingSummaryData.sentiment_analysis
+                                meetingSummaryData.sentiment_analysis
                                   .sentiment === "positive"
                                   ? "bg-green-100 text-green-700"
-                                  : pastMeetingSummaryData.sentiment_analysis
+                                  : meetingSummaryData.sentiment_analysis
                                       .sentiment === "negative"
                                   ? "bg-red-100 text-red-700"
                                   : "bg-amber-100 text-amber-700"
                               }`}
                             >
                               {
-                                pastMeetingSummaryData.sentiment_analysis
+                                meetingSummaryData.sentiment_analysis
                                   .sentiment
                               }
                             </span>
                             <span className="text-xs text-muted-foreground">
                               Emotion Level:{" "}
-                              {pastMeetingSummaryData.sentiment_analysis
+                              {meetingSummaryData.sentiment_analysis
                                 .emotion_level || "0"}
                               %
                             </span>
                           </div>
 
                           {/* Emotion Level Progress Bar */}
-                          {pastMeetingSummaryData.sentiment_analysis
+                          {meetingSummaryData.sentiment_analysis
                             .emotion_level && (
                             <div className="w-full bg-muted rounded-full h-2 mb-3">
                               <div
                                 className={`h-2 rounded-full ${
-                                  pastMeetingSummaryData.sentiment_analysis
+                                  meetingSummaryData.sentiment_analysis
                                     .sentiment === "positive"
                                     ? "bg-green-500"
-                                    : pastMeetingSummaryData.sentiment_analysis
+                                    : meetingSummaryData.sentiment_analysis
                                         .sentiment === "negative"
                                     ? "bg-red-500"
                                     : "bg-amber-500"
@@ -3522,7 +3525,7 @@ export function MeetingDetail({
                                 style={{
                                   width: `${Math.min(
                                     parseInt(
-                                      pastMeetingSummaryData.sentiment_analysis
+                                      meetingSummaryData.sentiment_analysis
                                         .emotion_level
                                     ) || 0,
                                     100
@@ -3532,11 +3535,11 @@ export function MeetingDetail({
                             </div>
                           )}
 
-                          {pastMeetingSummaryData.sentiment_analysis
+                          {meetingSummaryData.sentiment_analysis
                             .details && (
                             <p className="text-sm text-muted-foreground">
                               {
-                                pastMeetingSummaryData.sentiment_analysis
+                                meetingSummaryData.sentiment_analysis
                                   .details
                               }
                             </p>
@@ -3552,9 +3555,9 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Stakeholders</h3>
                       </div>
                       <div className="pl-6">
-                        {pastMeetingSummaryData?.stakeholders?.length > 0 ? (
+                        {meetingSummaryData?.stakeholders?.length > 0 ? (
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {pastMeetingSummaryData.stakeholders.map(
+                            {meetingSummaryData.stakeholders.map(
                               (stakeholder, index) => (
                                 <div
                                   key={`stakeholder-${index}`}
@@ -3593,10 +3596,10 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Next Steps</h3>
                       </div>
                       <div className="pl-6 space-y-2">
-                        {pastMeetingSummaryData.next_steps &&
-                        Object.keys(pastMeetingSummaryData.next_steps).length >
+                        {meetingSummaryData.next_steps &&
+                        Object.keys(meetingSummaryData.next_steps).length >
                           0 ? (
-                          Object.entries(pastMeetingSummaryData.next_steps).map(
+                          Object.entries(meetingSummaryData.next_steps).map(
                             ([key, value], index) => (
                               <div
                                 key={`next-step-${index}`}
@@ -3624,9 +3627,9 @@ export function MeetingDetail({
                         <h3 className="text-sm font-medium">Action Items</h3>
                       </div>
                       <div className="pl-6">
-                        {pastMeetingSummaryData?.action_item?.length > 0 ? (
+                        {meetingSummaryData?.action_item?.length > 0 ? (
                           <div className="space-y-3">
-                            {pastMeetingSummaryData.action_item.map(
+                            {meetingSummaryData.action_item.map(
                               (item, index) => (
                                 <div
                                   key={`action-${index}`}
@@ -3653,14 +3656,14 @@ export function MeetingDetail({
                     </div>
 
                     {/* Small Talk */}
-                    {pastMeetingSummaryData?.small_talk?.length > 0 && (
+                    {meetingSummaryData?.small_talk?.length > 0 && (
                       <div className="mb-4">
                         <div className="flex items-center gap-2 mb-2">
                           <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
                           <h3 className="text-sm font-medium">Small Talk</h3>
                         </div>
                         <div className="pl-6 space-y-3">
-                          {pastMeetingSummaryData.small_talk.map(
+                          {meetingSummaryData.small_talk.map(
                             (talk, index) => (
                               <div
                                 key={`small-talk-${index}`}
@@ -3712,7 +3715,7 @@ export function MeetingDetail({
                     )}
 
                     {/* Competitor Talks */}
-                    {pastMeetingSummaryData?.competitor_talks?.length > 0 && (
+                    {meetingSummaryData?.competitor_talks?.length > 0 && (
                       <div className="mb-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Building2 className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -3721,7 +3724,7 @@ export function MeetingDetail({
                           </h3>
                         </div>
                         <div className="pl-6 space-y-3">
-                          {pastMeetingSummaryData.competitor_talks.map(
+                          {meetingSummaryData.competitor_talks.map(
                             (competitor, index) => (
                               <div
                                 key={`competitor-${index}`}
@@ -3748,7 +3751,7 @@ export function MeetingDetail({
                     )}
 
                     {/* Unanswered Questions */}
-                    {pastMeetingSummaryData.unanswered_questions?.length >
+                    {meetingSummaryData.unanswered_questions?.length >
                       0 && (
                       <div className="mb-4">
                         <div className="flex items-center gap-2 mb-2">
@@ -3758,7 +3761,7 @@ export function MeetingDetail({
                           </h3>
                         </div>
                         <ul className="pl-6 space-y-1">
-                          {pastMeetingSummaryData.unanswered_questions.map(
+                          {meetingSummaryData.unanswered_questions.map(
                             (question, index) => (
                               <li
                                 key={`question-${index}`}
