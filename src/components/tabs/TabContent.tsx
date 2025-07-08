@@ -100,6 +100,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onToggleDetails={companyData.onToggleDetails}
             onAddContact={companyData.onAddContact}
             onContactClick2={onContactClick}
+            onPersonClick={onContactClick}
           />
         </div>
       );

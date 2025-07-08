@@ -568,7 +568,7 @@ export function MeetingList({
           <div className="flex-1 min-w-0">
             <div className="flex justify-between items-start">
               <div className="flex-1">
-                <h3 className="text-sm font-medium truncate group-hover:text-primary transition-colors duration-200">
+                <h3 className="text-sm font-medium truncate duration-200">
                   {meeting.subject}
                   {isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && (
                     <span className="inline-block ml-2 animate-pulse">
@@ -591,9 +591,6 @@ export function MeetingList({
                     {meeting.attendees.length} attendee{meeting.attendees.length !== 1 ? 's' : ''}
                   </p>
                 </div>
-              </div>
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                <FileEdit className="w-3.5 h-3.5 text-primary ml-2 mt-1" />
               </div>
             </div>
           </div>
