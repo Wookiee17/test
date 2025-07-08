@@ -97,7 +97,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       };
 
       // Clear all tabs and add the new company tab
-      setTabs([newTab]);
+    //  setTabs([newTab]);
       
       setActiveTabId(companyTabId);
     }
@@ -147,7 +147,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       };
       
       // Fetch contact data with refresh=true to force a refresh
-      fetchContactData(contactObject, true).catch(error => {
+      fetchContactData(contactObject, false).catch(error => {
         console.error(`Error refreshing contact data:`, error);
       });
     }

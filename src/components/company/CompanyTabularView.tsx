@@ -178,7 +178,12 @@ interface CompanyTabularViewProps {
   companyApiResponseKeyPersonnel: KeyPersonnelResponse | null;
   companyApiResponsePeopleYouKnow: PeopleYouKnowResponse | null;
   onAddContact: (person: Personnel) => Promise<void>;
-  onPersonClick?: (person: Personnel) => void;
+  onPersonClick?: (
+    contactId: string,
+    contactName: string,
+    contactEmail?: string,
+    linkedinUrl?: string
+  ) => void;
   earningsCallData?: {
     earnings_call_summary: string[];
     financial_data_analysis: string[];
@@ -205,8 +210,18 @@ interface CompanyTabularViewProps {
 // Custom implementation of KeyPersonnelCard that directly handles tab navigation
 interface CustomKeyPersonnelCardProps {
   data: Personnel[];
-  onAddContact?: (person: Personnel) => Promise<void>;
-  onPersonClick?: (person: Personnel) => void;
+  onAddContact?: (
+    contactId: string,
+    contactName: string,
+    contactEmail?: string,
+    linkedinUrl?: string
+  ) => void;
+  onPersonClick?: (
+    contactId: string,
+    contactName: string,
+    contactEmail?: string,
+    linkedinUrl?: string
+  ) => void;
   onContactClick2?: (
     contactId: string,
     contactName: string,
@@ -236,7 +251,7 @@ const CustomKeyPersonnelCard = ({
     return (
       <div
         className="group p-2 rounded-md hover:bg-teams-hover transition-colors cursor-pointer"
-        onClick={() => onPersonClick && onPersonClick(person)}
+        onClick={() => onPersonClick && onPersonClick(person.id.toString(), person.name, person.email, person.linked_in)}
       >
         <div className="flex items-start justify-between">
           <div className="flex items-start flex-1 min-w-0">
@@ -376,9 +391,8 @@ export default function CompanyTabularView({
   const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
   const stockGraphData = stockGraphApiResponse;
 
-  const handlePersonClick = async (person: Personnel) => {
-    console.log("person", person);
-    if (!person.email && !person.linked_in) {
+  const handlePersonClick = async (personId: string, personName: string, personEmail?: string, personLinkedinUrl?: string) => {
+    if (!personEmail && !personLinkedinUrl) {
       toast({
         title: "Error",
         description:
@@ -389,11 +403,10 @@ export default function CompanyTabularView({
     }
 
     try {
-      console.log("person", person);
       setIsCreatingContact(true);
 
       // Split name into first and last name
-      const nameParts = person.name.split(" ");
+      const nameParts = personName.split(" ");
       const firstName = nameParts[0] || "";
       const lastName = nameParts.slice(1).join(" ") || "";
 
@@ -407,9 +420,9 @@ export default function CompanyTabularView({
         body: JSON.stringify({
           FirstName: firstName,
           LastName: lastName,
-          Email: person.email,
-          Linkedin: person.linked_in || "",
-          Designation: person.title || "",
+          Email: personEmail,
+          Linkedin: personLinkedinUrl || "",
+          Designation: "",
         }),
       });
 
@@ -429,17 +442,17 @@ export default function CompanyTabularView({
         // Use onContactClick which is expected by TabManager to handle tabs properly
         onContactClick(
           data.contactId,
-          data.name || person.name,
-          data.email || person.email,
-          data.linkedin || person.linked_in
+          data.name || personName,
+          data.email || personEmail,
+          data.linkedin || personLinkedinUrl
         );
       } else if (onContactClick2) {
         // Fallback to onContactClick2 if onContactClick is not available
         onContactClick2(
           data.contactId,
-          data.name || person.name,
-          data.email || person.email,
-          data.linkedin || person.linked_in
+          data.name || personName,
+          data.email || personEmail,
+          data.linkedin || personLinkedinUrl
         );
       } else {
         console.error("Neither onContactClick nor onContactClick2 handlers are defined");
@@ -452,7 +465,7 @@ export default function CompanyTabularView({
 
       toast({
         title: "Contact Created",
-        description: `Successfully created contact for ${data.name || person.name}`,
+        description: `Successfully created contact for ${data.name || personName}`,
       });
     } catch (error) {
       console.error("Error creating contact:", error);
@@ -468,9 +481,6 @@ export default function CompanyTabularView({
 
   // Reset loading state when switching companies or when API responses change
   useEffect(() => {
-    console.log(
-      "CompanyTabularView - Checking API responses for loading state"
-    );
 
     // Check for minimum required data to show content
     // Only require the basic company info to show content, don't block on all APIs
@@ -479,17 +489,6 @@ export default function CompanyTabularView({
     if (activeTab === "all") {
       // For 'All' tab, only require the minimum data to proceed
       // Log which APIs have loaded for debugging
-      console.log("API loading status:", {
-        companyApiResponse: !!companyApiResponse,
-        companyApiResponseB: !!companyApiResponseB,
-        companyApiResponseC: !!companyApiResponseC,
-        companyApiResponseD: !!companyApiResponseD,
-        companyApiResponseE: !!companyApiResponseE,
-        companyApiResponseF: !!companyApiResponseF,
-        keyPersonnel: !!companyApiResponseKeyPersonnel,
-        peopleYouKnow: !!companyApiResponsePeopleYouKnow,
-        stockGraph: !!stockGraphApiResponse,
-      });
 
       // If we have the minimum required data, check if it's for the correct company
       if (hasMinimumRequiredData) {
@@ -499,24 +498,13 @@ export default function CompanyTabularView({
           selectedItemName &&
           companyName.toLowerCase().includes(selectedItemName.toLowerCase());
 
-        console.log("111");
-        console.log("selectedItemName:", selectedItemName);
-        console.log("company name from API:", companyName);
-        console.log("isCorrectCompany:", isCorrectCompany);
 
         if (isCorrectCompany) {
-          console.log(
-            "CompanyTabularView - Correct company data loaded, showing content"
-          );
           setLoading(false);
         } else {
-          console.log(
-            "CompanyTabularView - Data loaded but not for the selected company, keeping loading state"
-          );
           setLoading(true);
         }
       } else {
-        console.log("CompanyTabularView - Waiting for minimum required data");
         setLoading(true);
       }
     } else {
@@ -530,15 +518,7 @@ export default function CompanyTabularView({
             selectedItemName &&
             companyName.toLowerCase().includes(selectedItemName.toLowerCase());
 
-          console.log("112");
-          console.log("selectedItemName:", selectedItemName);
-          console.log("company name from API:", companyName);
-          console.log("isCorrectCompany:", isCorrectCompany);
-
           if (isCorrectCompany) {
-            console.log(
-              "CompanyTabularView - Correct company data loaded for tab, showing content"
-            );
             setLoading(false);
           }
         }
@@ -575,7 +555,6 @@ export default function CompanyTabularView({
         (card) => card.feature && card.feature.name === "Companies"
       );
       setCompanyCards(filteredCards);
-      console.log("Filtered Company cards:", filteredCards);
     } else {
       // If no cards are found in localStorage, initialize with empty array
       setCompanyCards([]);
@@ -720,7 +699,6 @@ export default function CompanyTabularView({
   };
 
   const getFinancialIntelligenceCards = () => {
-    console.log("Earnings call data in CompanyTabularView:", earningsCallData);
     return [
       companyCards &&
         companyCards.some((card) => card.name === "Stock Price") &&
@@ -825,7 +803,12 @@ export default function CompanyTabularView({
   interface CustomPeopleYouKnowCardProps {
     data: Personnel[];
     onAddContact?: (person: Personnel) => Promise<void>;
-    onPersonClick?: (person: Personnel) => void;
+    onPersonClick?: (
+      contactId: string,
+      contactName: string,
+      contactEmail?: string,
+      linkedinUrl?: string
+    ) => void;
     onContactClick2?: (
       contactId: string,
       contactName: string,
@@ -851,7 +834,7 @@ export default function CompanyTabularView({
       return (
         <div
           className="group p-2 rounded-md hover:bg-teams-hover transition-colors cursor-pointer"
-          onClick={() => onPersonClick && onPersonClick(person)}
+          onClick={() => onPersonClick && onPersonClick(person.id.toString(), person.name, person.email, person.linked_in)}
         >
           <div className="flex items-start justify-between">
             <div className="flex items-start flex-1 min-w-0">
@@ -1161,17 +1144,13 @@ export default function CompanyTabularView({
 
   // Get cards based on active tab
   const getActiveTabCards = () => {
-    console.log("Active tab:", activeTab);
     let cards;
     switch (activeTab) {
       case "corporate intelligence":
         cards = getCorporateIntelligenceCards();
-        console.log("Corporate intelligence cards:", cards.length);
         return cards;
       case "financial intelligence":
         cards = getFinancialIntelligenceCards();
-        console.log("Financial intelligence cards:", cards.length);
-        console.log("Financial intelligence cards content:", cards);
         return cards;
       case "industry intelligence":
         return getIndustryLandscapeCards();
