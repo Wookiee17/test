@@ -42,6 +42,8 @@ export const PostHogProvider = ({ children }: PostHogProviderProps) => {
     // Check if we should disable PostHog in development
     const isDevelopment = import.meta.env.DEV;
     const disableInDev = import.meta.env.VITE_DISABLE_POSTHOG === 'true' || localStorage.getItem('disablePostHog') === 'true';
+    console.log('isDevelopment', isDevelopment);
+    console.log('disableInDev', disableInDev);
     
     // Skip PostHog initialization if in development and disabled
     if (isDevelopment && disableInDev) {

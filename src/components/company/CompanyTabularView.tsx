@@ -1218,13 +1218,13 @@ export default function CompanyTabularView({
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-transparent">
         {[
           "all",
+          "ask vivi",
           "corporate intelligence",
           "financial intelligence",
           "social intelligence",
           "industry intelligence",
           "prospecting intelligence",
           "sales intelligence",
-          "ask vivi",
         ]
           .filter(Boolean)
           .filter((tab) => isTabAvailable(tab))
