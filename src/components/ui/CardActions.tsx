@@ -145,7 +145,7 @@ const CardActions: React.FC<CardActionsProps> = ({
   return (
     <div className={`flex mt-2 items-center space-x-2 ${className}`}>
       {/* Like */}
-      <Button
+      {/* <Button
         variant="ghost"
         size="icon"
         className={`w-7 h-7 ${likeAnim ? "animate-rainbow" : ""} ${liked ? "text-teams-accent" : ""}`}
@@ -153,10 +153,10 @@ const CardActions: React.FC<CardActionsProps> = ({
         aria-label="Like"
       >
         <ThumbsUp className="w-2 h-2" fill={liked ? "currentColor" : "none"} />
-      </Button>
+      </Button> */}
 
       {/* Dislike */}
-      <Dialog open={dislikeDialogOpen} onOpenChange={setDislikeDialogOpen}>
+      {/* <Dialog open={dislikeDialogOpen} onOpenChange={setDislikeDialogOpen}>
         <DialogTrigger asChild>
           <Button
             variant="ghost"
@@ -187,7 +187,7 @@ const CardActions: React.FC<CardActionsProps> = ({
             </button>
           </div>
         </DialogContent>
-      </Dialog>
+      </Dialog> */}
 
       {/* Edit */}
       {showEdit && (
