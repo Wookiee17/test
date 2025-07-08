@@ -65,7 +65,7 @@ const DealTabWrapper: React.FC<DealTabWrapperProps> = ({
   };
 
   return (
-    <div className="h-full pl-5">
+    <div className="h-full w-full overflow-hidden pl-0">
       <TabManager
         selectedCompany={null}
         selectedDeal={selectedDeal}

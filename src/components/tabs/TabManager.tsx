@@ -97,7 +97,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       };
 
       // Clear all tabs and add the new company tab
-    //  setTabs([newTab]);
+      setTabs([newTab]);
       
       setActiveTabId(companyTabId);
     }
