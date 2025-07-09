@@ -1278,13 +1278,13 @@ export default function CompanyTabularView({
               )}
 
               {/* Ripple effect on click */}
-              <span
+              {/* <span
                 className={`
                 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
                 w-0 h-0 rounded-full bg-white opacity-20
                 ${activeTab === tab ? "animate-ripple" : ""}
               `}
-              />
+              /> */}
             </button>
           ))}
       </div>
