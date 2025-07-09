@@ -590,6 +590,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Set the menu to meetings
         setSelectedMenu("meetings");
+        
+        // Ensure MeetingList is expanded by default when loading meeting routes
+        setIsMeetingListCollapsed(false);
 
         // Get the ID from either the old or new route structure
         let id = isNewMeetingRoute ? path.split("/")[2] : meetingId;
@@ -780,6 +783,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (manageMeetings.length === 0) {
         fetchMeetings();
       }
+      // Ensure MeetingList is expanded by default when meetings menu is selected
+      setIsMeetingListCollapsed(false);
     } else if (selectedMenu === "roles") {
       fetchRoles();
       fetchFeaturesAndPermissions();
@@ -1198,15 +1203,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // If we're in the meetings menu, handle the MeetingList collapse/expand
     if (selectedMenu === "meetings") {
-      // If we're opening the details panel, collapse the meeting list
-      // If we're closing the details panel, expand the meeting list
-      if (newDetailsState && !isMeetingListCollapsed) {
-        // Opening panel and list is expanded - collapse it
-        setIsMeetingListCollapsed(true);
-      } else if (!newDetailsState && isMeetingListCollapsed) {
+      // Keep the meeting list expanded regardless of details panel state
+      // Only expand the list if it's currently collapsed and we're closing the panel
+      if (!newDetailsState && isMeetingListCollapsed) {
         // Closing panel and list is collapsed - expand it
         setIsMeetingListCollapsed(false);
       }
+      // Remove the auto-collapse behavior when opening the panel
     }
 
     if (playbook) {

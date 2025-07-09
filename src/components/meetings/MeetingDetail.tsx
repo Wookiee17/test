@@ -2002,9 +2002,9 @@ export function MeetingDetail({
     );
   }
 
-  // Show error state if no meeting data is available
-  if (!meeting) {
-    console.error("Dashboard - No meeting ID found in path or state");
+  // Show message when no meeting ID is present in the route or no meeting data is available
+  if (!meetingId || !meeting) {
+    console.log(`Dashboard - No meeting ID in route: ${!meetingId}, No meeting data: ${!meeting}`);
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
