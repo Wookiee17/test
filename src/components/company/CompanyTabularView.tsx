@@ -1222,7 +1222,7 @@ export default function CompanyTabularView({
       />
 
       {/* Tabs with styling similar to the screenshot */}
-      <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-transparent">
+      <div className="flex px-4 pt-2 bg-teams-background overflow-hidden border-b border-teams-divider overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-transparent ">
         {[
           "ask vivi",
           "corporate intelligence",
