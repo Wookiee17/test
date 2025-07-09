@@ -442,7 +442,7 @@ export default function CompanyTabularView({
         // Use onContactClick which is expected by TabManager to handle tabs properly
         onContactClick(
           data.contactId,
-          data.name || personName,
+          personName,
           data.email || personEmail,
           data.linkedin || personLinkedinUrl
         );
@@ -450,7 +450,7 @@ export default function CompanyTabularView({
         // Fallback to onContactClick2 if onContactClick is not available
         onContactClick2(
           data.contactId,
-          data.name || personName,
+          personName,
           data.email || personEmail,
           data.linkedin || personLinkedinUrl
         );
