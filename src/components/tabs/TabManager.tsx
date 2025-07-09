@@ -66,8 +66,14 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
 
   // Effect to create a tab when a deal is selected
+  // Use refs to track previous selections to avoid infinite loops
+  const prevDealIdRef = React.useRef<string | null>(null);
+  const prevCompanyIdRef = React.useRef<string | null>(null);
+
   useEffect(() => {
-    if (selectedDeal && selectedDeal.id) {
+    // Handle deal selection
+    if (selectedDeal && selectedDeal.id && prevDealIdRef.current !== selectedDeal.id) {
+      prevDealIdRef.current = selectedDeal.id;
       const dealTabId = `deal-${selectedDeal.id}`;
 
       // Create new tab
@@ -84,7 +90,10 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       
       setActiveTabId(dealTabId);
     }
-    if (selectedCompany && selectedCompany.id) {
+
+    // Handle company selection
+    if (selectedCompany && selectedCompany.id && prevCompanyIdRef.current !== selectedCompany.id) {
+      prevCompanyIdRef.current = selectedCompany.id;
       const companyTabId = `company-${selectedCompany.id}`;
 
       // Create new tab
@@ -96,8 +105,18 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         icon: <Building2 size={16} />,
       };
 
-      // Clear all tabs and add the new company tab
-      setTabs([newTab]);
+      // Find if this company tab already exists
+      const existingTab = tabs.find(tab => tab.id === companyTabId);
+      
+      if (!existingTab) {
+        // Add new company tab to existing tabs
+        setTabs(prevTabs => [...prevTabs, newTab]);
+      } else {
+        // Update existing company tab while preserving other tabs
+        setTabs(prevTabs => 
+          prevTabs.map(tab => tab.id === companyTabId ? newTab : tab)
+        );
+      }
       
       setActiveTabId(companyTabId);
     }
