@@ -3247,15 +3247,10 @@ export function MeetingDetail({
           onOpenChange={(open) => !open && setSelectedPastMeeting(null)}
         >
           <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader className="flex flex-row items-center justify-between">
+            <DialogHeader>
               <DialogTitle className="text-xl font-semibold">
                 {selectedPastMeeting.subject}
               </DialogTitle>
-              <DialogClose asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <X className="h-4 w-4" />
-                </Button>
-              </DialogClose>
             </DialogHeader>
 
             <div className="grid grid-cols-1 gap-6 mt-4">
