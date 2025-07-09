@@ -1196,7 +1196,6 @@ export default function CompanyTabularView({
       {/* Tabs with styling similar to the screenshot */}
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-transparent">
         {[
-          "all",
           "ask vivi",
           "corporate intelligence",
           "financial intelligence",
@@ -1211,14 +1210,14 @@ export default function CompanyTabularView({
             <button
               key={tab}
               className={`
-              px-4 py-2 font-medium text-sm relative overflow-hidden whitespace-nowrap
-              transition-all duration-300 ease-in-out rounded-t-lg
+              px-3 py-2 font-medium text-sm relative overflow-visible
+              transition-all duration-300 ease-in-out rounded-t-lg min-w-0
               ${
                 activeTab === tab
                   ? "text-white bg-black/80 font-semibold"
                   : "text-teams-foreground hover:text-white hover:bg-black/50"
               }
-              focus:outline-none focus:ring-0 mx-1 first:ml-0 last:mr-0 flex-shrink-0
+              focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
             `}
               onClick={(e) => {
                 e.preventDefault();
@@ -1237,8 +1236,9 @@ export default function CompanyTabularView({
               {/* Tab text with scale animation on active */}
               <span
                 className={`
-                relative z-10 capitalize block transition-transform duration-200
+                relative z-10 capitalize transition-transform duration-200 break-words text-center
                 ${activeTab === tab ? "transform scale-105" : ""}
+                line-clamp-2
               `}
               >
                 {tab}
