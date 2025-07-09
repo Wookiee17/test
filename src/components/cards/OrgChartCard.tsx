@@ -643,23 +643,25 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
           <Users className="w-5 h-5 text-teams-primary" />
           Organization Chart
         </h2>
-        <button 
-          onClick={() => setShowPopup(true)}
-          className="text-teams-link hover:text-teams-link-hover flex items-center gap-1 text-sm"
-          disabled={navigatingToContact}
-        >
-          {navigatingToContact ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin mr-1" />
-              <span>Navigating...</span>
-            </>
-          ) : (
-            <>
-              <span>View Org Chart</span>
-              <ExternalLink className="w-4 h-4" />
-            </>
-          )}
-        </button>
+        {!loading && (!error && positions.length > 0) && (
+          <button 
+            onClick={() => setShowPopup(true)}
+            className="text-teams-link hover:text-teams-link-hover flex items-center gap-1 text-sm"
+            disabled={navigatingToContact}
+          >
+            {navigatingToContact ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                <span>Navigating...</span>
+              </>
+            ) : (
+              <>
+                <span>View Org Chart</span>
+                <ExternalLink className="w-4 h-4" />
+              </>
+            )}
+          </button>
+        )}
       </div>
       
       <div className="p-4 text-center">

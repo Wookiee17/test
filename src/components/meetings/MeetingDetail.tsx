@@ -2834,7 +2834,7 @@ export function MeetingDetail({
                           </div>
                         )}
                       </div>
-                      {selectedPlaybook && (
+                      {/* {selectedPlaybook && (
                         <div className="mt-4 space-y-4">
                           <button
                             onClick={handleRecordClick}
@@ -2850,7 +2850,7 @@ export function MeetingDetail({
                             </span>
                           </button>
                         </div>
-                      )}
+                      )} */}
                     </div>
                   )}
 
