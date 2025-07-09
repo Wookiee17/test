@@ -134,9 +134,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     if (tab.type === "deal") {
       navigate(`/d/${tab.data.dealId}`);
     }
-    if (tab.type === "company") {
-      navigate(`/a/${tab.data.companyId}`);
-    }
+    // if (tab.type === "company") {
+    //   navigate(`/a/${tab.data.companyId}`);
+    // }
     // Handle contact tab refresh when switching to it
     if (tab.type === "contact" && fetchContactData) {
       // Get the contact data from the tab with proper typing
