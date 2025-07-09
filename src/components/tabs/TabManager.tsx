@@ -110,7 +110,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       
       if (!existingTab) {
         // Add new company tab to existing tabs
-        setTabs(prevTabs => [...prevTabs, newTab]);
+       // setTabs(prevTabs => [...prevTabs, newTab]);
+       setTabs([newTab]);
+
       } else {
         // Update existing company tab while preserving other tabs
         setTabs(prevTabs => 
