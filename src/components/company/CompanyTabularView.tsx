@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 
 // Card interfaces for the API response
@@ -375,6 +375,8 @@ export default function CompanyTabularView({
 
   const [activeTab, setActiveTab] = useState<TabCategory>(getTabFromUrl());
   const [loading, setLoading] = useState(false);
+  const [isLongLoading, setIsLongLoading] = useState(false);
+  const loadingTimeoutRef = useRef<NodeJS.Timeout>();
   const [showOrgChart, setShowOrgChart] = useState(false);
   const [previousCompany, setPreviousCompany] = useState<string | null>(null);
   const [companyCards, setCompanyCards] = useState<Card[]>([]);
@@ -481,61 +483,68 @@ export default function CompanyTabularView({
 
   // Reset loading state when switching companies or when API responses change
   useEffect(() => {
+    // Reset long loading state when starting a new load
+    setIsLongLoading(false);
+    
+    // Clear any existing timeout
+    if (loadingTimeoutRef.current) {
+      clearTimeout(loadingTimeoutRef.current);
+    }
 
-    // Check for minimum required data to show content
-    // Only require the basic company info to show content, don't block on all APIs
-    const hasMinimumRequiredData = companyApiResponse !== null;
+    // Check if we have the minimum required data for the current tab
+    const hasMinimumRequiredData = (() => {
+      if (activeTab === 'all') {
+        return companyApiResponse || companyApiResponseB || companyApiResponseC;
+      }
+      if (activeTab === 'corporate intelligence') {
+        return companyApiResponseD || companyApiResponseE;
+      }
+      return true; // For other tabs, we'll show content immediately
+    })();
 
-    if (activeTab === "all") {
-      // For 'All' tab, only require the minimum data to proceed
-      // Log which APIs have loaded for debugging
+    if (selectedCompanyId) {
+      const companyName = companyApiResponse?.data.company_overview.name || "";
+      const isCorrectCompany = 
+        selectedItemName && 
+        companyName.toLowerCase().includes(selectedItemName.toLowerCase());
 
-      // If we have the minimum required data, check if it's for the correct company
-      if (hasMinimumRequiredData) {
-        const companyName =
-          companyApiResponse?.data.company_overview.name || "";
-        const isCorrectCompany =
-          selectedItemName &&
-          companyName.toLowerCase().includes(selectedItemName.toLowerCase());
-
-
-        if (isCorrectCompany) {
-          setLoading(false);
-        } else {
-          setLoading(true);
-        }
+      if (hasMinimumRequiredData && isCorrectCompany) {
+        setLoading(false);
       } else {
         setLoading(true);
+        
+        // Set a timeout to show the long loading message after 30 seconds
+        loadingTimeoutRef.current = setTimeout(() => {
+          setIsLongLoading(true);
+        }, 30000);
       }
     } else {
-      // For other tabs, use a short loading state
+      // Short loading state for other cases
       setLoading(true);
       const timer = setTimeout(() => {
         if (hasMinimumRequiredData) {
-          const companyName =
-            companyApiResponse?.data.company_overview.name || "";
-          const isCorrectCompany =
-            selectedItemName &&
-            companyName.toLowerCase().includes(selectedItemName.toLowerCase());
-
-          if (isCorrectCompany) {
-            setLoading(false);
-          }
+          setLoading(false);
         }
-      }, 300); // Reduced from 500ms to 300ms for faster response
+      }, 300);
       return () => clearTimeout(timer);
     }
+
+    // Clean up the timeout when the component unmounts or when loading completes
+    return () => {
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+      }
+    };
   }, [
     activeTab,
-    companyApiResponse,
-    companyApiResponseB,
-    companyApiResponseC,
-    companyApiResponseD,
-    companyApiResponseE,
-    companyApiResponseF,
-    companyApiResponseKeyPersonnel,
-    companyApiResponsePeopleYouKnow,
-    stockGraphApiResponse,
+    selectedCompanyId, 
+    selectedItemName,
+    companyApiResponse, 
+    companyApiResponseB, 
+    companyApiResponseC, 
+    companyApiResponseD, 
+    companyApiResponseE, 
+    companyApiResponseF
   ]);
 
   // Listen for URL changes and update the active tab accordingly
@@ -1286,7 +1295,11 @@ export default function CompanyTabularView({
           <div className="max-w-[2000px] mx-auto px-6 py-2 text-center">
             <div className="flex items-center justify-center space-x-2 text-sm text-gray-700 dark:text-gray-300">
               <div className="h-2 w-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-ping" />
-              <span>Loading {selectedItemName || "company"} data...</span>
+              <span>
+                {isLongLoading 
+                  ? `This may take up to a few minutes` 
+                  : `Loading ${selectedItemName || "company"} data...`}
+              </span>
             </div>
           </div>
         </div>
