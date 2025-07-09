@@ -1059,26 +1059,45 @@ export default function CompanyTabularView({
     ].filter(Boolean);
   };
 
+  // Check which sales intelligence cards are enabled based on backend configuration
   const getSalesIntelligenceCards = () => {
-    return [
-      companyCards &&
-        companyCards.some((card) => card.name === "Why Do Anything?") && (
-          <WhyDoAnythingCard key="why-do-anything" />
-        ),
-      companyCards && companyCards.some((card) => card.name === "Why Now?") && (
-        <WhyNowCard key="why-now" />
-      ),
-      companyCards && companyCards.some((card) => card.name === "Why Us?") && (
-        <WhyUsCard key="why-us" />
-      ),
-      companyCards &&
-        companyCards.some((card) => card.name === "Past Meetings") && (
-          <PastMeetingsCard
-            key="past-meetings"
-            domain={selectedCompanyDomain}
-          />
-        ),
-    ].filter(Boolean);
+    const whyDoAnything = companyCards && companyCards.some((card) => card.name === "Why Do Anything?") && (
+      <WhyDoAnythingCard key="why-do-anything" />
+    );
+    
+    const whyNow = companyCards && companyCards.some((card) => card.name === "Why Now?") && (
+      <WhyNowCard key="why-now" />
+    );
+    
+    const whyUs = companyCards && companyCards.some((card) => card.name === "Why Us?") && (
+      <WhyUsCard key="why-us" />
+    );
+    
+    const pastMeetings = companyCards && companyCards.some((card) => card.name === "Past Meetings") && (
+      <PastMeetingsCard
+        key="past-meetings"
+        domain={selectedCompanyDomain}
+      />
+    );
+    
+    // Count how many cards are enabled
+    const enabledCards = [whyDoAnything, whyNow, whyUs, pastMeetings].filter(Boolean);
+    
+    // If only the Past Meetings card is available, create a custom layout
+    if (enabledCards.length === 1 && pastMeetings) {
+      return [
+        <div 
+          key="past-meetings-custom-layout" 
+          className="w-full" 
+          style={{ maxWidth: "500px" }}
+        >
+          {pastMeetings}
+        </div>
+      ];
+    }
+    
+    // Otherwise return all enabled cards to be displayed in the Masonry grid
+    return enabledCards;
   };
 
   const getIndustryLandscapeCards = () => {
@@ -1313,15 +1332,27 @@ export default function CompanyTabularView({
           ) : (
             <div className="flex-1 overflow-auto w-full">
               <Masonry
-                breakpointCols={{
-                  default: 3,
-                  1800: 3,
-                  1400: 2,
-                  1100: 2,
-                  800: 1,
-                  650: 1,
-                  500: 1,
-                }}
+                breakpointCols={
+                  // Use specific breakpoints for sales intelligence tab when it only has PastMeetingsCard
+                  activeTab === "sales intelligence" && 
+                  getSalesIntelligenceCards().length === 1 && 
+                  getSalesIntelligenceCards()[0]?.props?.className?.includes("card-container") ? 
+                  {
+                    default: 1, // Force single column for Past Meetings card
+                    1100: 1,
+                    800: 1,
+                    500: 1,
+                  } : 
+                  {
+                    default: 3,
+                    1800: 3,
+                    1400: 2,
+                    1100: 2,
+                    800: 1,
+                    650: 1,
+                    500: 1,
+                  }
+                }
                 className="flex w-full max-w-full masonry-grid overflow-hidden"
                 columnClassName="pl-4 masonry-grid_column"
               >
@@ -1353,6 +1384,26 @@ export default function CompanyTabularView({
           max-width: 100%;
           width: auto;
           box-sizing: border-box;
+        }
+        .card-container {
+          width: 100%;
+          max-width: 100%;
+        }
+        /* Media queries to match the Masonry breakpoints */
+        @media screen and (min-width: 1400px) {
+          .card-container {
+            max-width: 33.333%;
+          }
+        }
+        @media screen and (max-width: 1399px) and (min-width: 800px) {
+          .card-container {
+            max-width: 50%;
+          }
+        }
+        @media screen and (max-width: 799px) {
+          .card-container {
+            max-width: 100%;
+          }
         }
         .scrollbar-thin::-webkit-scrollbar {
           height: 6px;
