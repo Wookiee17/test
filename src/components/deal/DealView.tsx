@@ -854,7 +854,7 @@ const DealView = ({
                 </p>
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">Status</h3>
+                <h3 className="text-xs text-muted-foreground mb-1">Stage</h3>
                 <Badge className={getStageColor(deal.stage)}>
                   {formatStageName(deal.stage)}
                 </Badge>
@@ -875,7 +875,7 @@ const DealView = ({
               {deal.closeddate && (
                 <div>
                   <h3 className="text-xs text-muted-foreground mb-1">
-                    Closed Date
+                    Estimated Close Date
                   </h3>
                   <p className="text-sm text-teams-foreground">
                     {(() => {
