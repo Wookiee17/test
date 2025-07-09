@@ -891,7 +891,7 @@ export function SuccessStoriesCard({
       {/* Section 1: Keywords in the call */}
       <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
         <h3 className="text-sm font-medium text-teams-foreground mb-3">
-          Keywords in the call
+        Associated Tags
         </h3>
 
         <div className="flex flex-wrap gap-2">
