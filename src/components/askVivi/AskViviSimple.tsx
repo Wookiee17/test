@@ -957,7 +957,7 @@ export function AskViviSimple({
                 ))}
               </div>
             </div>
-            <div className="max-w-3xl mx-auto">
+            <div className="max-w-3xl mx-auto mb-5">
               {/* Input form */}
               <form onSubmit={handleSubmit} className="relative">
                 <textarea
@@ -983,7 +983,7 @@ export function AskViviSimple({
                 <button
                   type="submit"
                   disabled={isLoading || !question.trim()}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-teams-card disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />

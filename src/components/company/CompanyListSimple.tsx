@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies, SearchCompanies } from "@/lib/utils";
@@ -553,8 +554,8 @@ export default function CompanyListSimple({
       </div>
 
       {/* Add Company Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      {showAddModal && createPortal(
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
           <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Add New Company</h3>
@@ -629,12 +630,13 @@ export default function CompanyListSimple({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+          document.body
       )}
 
       {/* Edit Modal */}
-      {showEditModal && selectedCompanyForAction && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      {showEditModal && selectedCompanyForAction && createPortal(
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
           <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Edit Company</h3>
@@ -779,12 +781,13 @@ export default function CompanyListSimple({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+          document.body
       )}
 
       {/* Delete Confirmation Modal */}
-      {showDeleteConfirm && selectedCompanyForAction && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      {showDeleteConfirm && selectedCompanyForAction && createPortal(
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
           <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Delete Company</h3>
@@ -876,7 +879,8 @@ export default function CompanyListSimple({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
