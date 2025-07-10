@@ -2803,7 +2803,7 @@ export function MeetingDetail({
                           )}
                         </button>
                         {isPlaybookDropdownOpen && (
-                          <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-input rounded-lg overflow-hidden z-10">
+                          <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-input rounded-lg overflow-hidden z-10 shadow-lg">
                             {isPlaybooksLoading ? (
                               <div className="p-4 flex justify-center items-center">
                                 <Loader2 className="w-5 h-5 animate-spin text-teams-icon-DEFAULT" />
@@ -2816,20 +2816,55 @@ export function MeetingDetail({
                                 No playbooks available
                               </div>
                             ) : (
-                              playbooks.map((playbook) => (
-                                <button
-                                  key={playbook.id}
-                                  className="w-full text-left p-3 hover:bg-muted transition-colors"
-                                  onClick={() => {
-                                    handlePlaybookSelect(playbook);
-                                    setIsPlaybookDropdownOpen(false);
+                              <div className="relative">
+                                <div className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-card to-transparent z-10 pointer-events-none" />
+                                <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-card to-transparent z-10 pointer-events-none" />
+                                <div 
+                                  id="playbook-dropdown"
+                                  className="max-h-80 overflow-y-auto py-6 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
+                                  onScroll={(e) => {
+                                    const target = e.target as HTMLElement;
+                                    const scrollTop = target.scrollTop;
+                                    const scrollHeight = target.scrollHeight - target.clientHeight;
+                                    const scrollIndicatorTop = document.getElementById('scroll-indicator-top');
+                                    const scrollIndicatorBottom = document.getElementById('scroll-indicator-bottom');
+                                    
+                                    if (scrollIndicatorTop) {
+                                      scrollIndicatorTop.style.opacity = scrollTop > 10 ? '1' : '0';
+                                    }
+                                    if (scrollIndicatorBottom) {
+                                      scrollIndicatorBottom.style.opacity = scrollTop < scrollHeight - 10 ? '1' : '0';
+                                    }
                                   }}
                                 >
-                                  <p className="font-medium mb-1">
-                                    {playbook.name}
-                                  </p>
-                                </button>
-                              ))
+                                  {playbooks.map((playbook) => (
+                                    <button
+                                      key={playbook.id}
+                                      className="w-full text-left p-3 hover:bg-muted transition-colors"
+                                      onClick={() => {
+                                        handlePlaybookSelect(playbook);
+                                        setIsPlaybookDropdownOpen(false);
+                                      }}
+                                    >
+                                      <p className="font-medium mb-1">
+                                        {playbook.name}
+                                      </p>
+                                    </button>
+                                  ))}
+                                </div>
+                                <div 
+                                  id="scroll-indicator-top"
+                                  className="absolute top-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
+                                >
+                                  <ChevronUp className="w-4 h-4 text-muted-foreground" />
+                                </div>
+                                <div 
+                                  id="scroll-indicator-bottom"
+                                  className="absolute bottom-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
+                                >
+                                  <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                                </div>
+                              </div>
                             )}
                           </div>
                         )}
