@@ -340,13 +340,13 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       const lastName = nameParts.slice(1).join(' ') || '';
       
       // Generate a company email if not available
-      let email = '';
-      if (domain) {
-        // Create a basic email format: firstname.lastname@domain
-        const formattedFirstName = firstName.toLowerCase().replace(/[^a-z0-9]/g, '');
-        const formattedLastName = lastName.toLowerCase().replace(/[^a-z0-9]/g, '');
-        email = `${formattedFirstName}.${formattedLastName}@${domain}`;
-      }
+      const email = '';
+      // if (domain) {
+      //   // Create a basic email format: firstname.lastname@domain
+      //   const formattedFirstName = firstName.toLowerCase().replace(/[^a-z0-9]/g, '');
+      //   const formattedLastName = lastName.toLowerCase().replace(/[^a-z0-9]/g, '');
+      //   email = `${formattedFirstName}.${formattedLastName}@${domain}`;
+      // }
       
       // Prepare contact payload for initial contact creation/identification
       const contactPayload = {
