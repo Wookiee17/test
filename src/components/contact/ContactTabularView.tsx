@@ -3,6 +3,7 @@ import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
 import { X, User2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { getContact } from "@/utils/indexedDB";
 
 // Import components and types
 import {
@@ -479,10 +480,55 @@ export default function ContactTabularView({
 
   // Make sure loading is true when contactData is undefined (initial load)
   useEffect(() => {
-    if (contactData === undefined) {
-      setLoading(true);
-    }
-  }, [contactData]);
+    const fetchContactData = async () => {
+      // If contactData is already provided, use it
+      if (contactData !== undefined) {
+        setLoading(false);
+        return;
+      }
+      
+      // Check if we have a contact ID to fetch data for
+      if (!selectedContactId) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        
+        // Try to get contact data from IndexedDB
+        const cachedContact = await getContact(selectedContactId);
+        
+        if (cachedContact && cachedContact.data) {
+          console.log('Using contact data from local storage:', cachedContact.data);
+          
+          // If we have onRefreshContact callback, use it to update the parent component with cached data
+          if (onRefreshContact) {
+            // Pass false to indicate we're not forcing a refresh from API
+            onRefreshContact(false);
+          }
+          
+          setLoading(false);
+        } else {
+          console.log('No cached contact data found, will fetch from API');
+          // If no cached data, let the parent component fetch from API
+          if (onRefreshContact) {
+            // Pass true to indicate we need to fetch from API
+            onRefreshContact(true);
+          }
+        }
+      } catch (error) {
+        console.error('Error checking local storage for contact data:', error);
+        // If error occurs while checking cache, fetch from API
+        if (onRefreshContact) {
+          onRefreshContact(true);
+        }
+        setLoading(false);
+      }
+    };
+    
+    fetchContactData();
+  }, [contactData, selectedContactId, onRefreshContact]);
 
   // Show loading state when loading is true (regardless of contactData value)
   // Show loading spinner when either external or internal loading state is true
