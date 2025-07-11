@@ -65,15 +65,15 @@ const TabsContainer: React.FC<TabsContainerProps> = ({
             flex items-center pl-4 pr-6 py-1.5 mr-4 relative
             transition-all duration-200 ease-in-out transform
             ${activeTabId === tab.id 
-              ? "text-white bg-black/80 font-semibold"
-                  : "text-teams-foreground hover:text-white hover:bg-black/50"}
+              ? "text-white bg-teams-selected font-semibold"
+                  : "text-teams-foreground hover:text-white hover:bg-teams-hover"}
             ${index === 0 ? 'ml-0' : '-ml-2'}
             ${activeTabId === tab.id ? 'z-10' : 'z-0'}
             cursor-pointer select-none
             border border-l-0 border-r-0
             rounded-r-lg
             ${index > 0 ? 'border-l border-teams-divider' : ''}
-            ${activeTabId === tab.id ? 'hover:bg-black/60' : 'hover:bg-teams-bg-hover'}
+            ${activeTabId === tab.id ? 'hover:bg-teams-selected/90' : 'hover:bg-teams-hover'}
           `}
           onClick={() => onTabClick(tab.id)}
           draggable
@@ -88,10 +88,14 @@ const TabsContainer: React.FC<TabsContainerProps> = ({
           )}
 
           {/* Tab icon */}
-          {tab.icon && <span className="mr-2">{tab.icon}</span>}
+          {tab.icon && (
+            <span className={`mr-2 ${activeTabId === tab.id ? 'dark:text-white text-black' : 'text-teams-foreground'}`}>
+              {tab.icon}
+            </span>
+          )}
           
           {/* Tab title */}
-          <span className={`truncate max-w-[120px] text-sm font-medium ${activeTabId === tab.id ? 'text-white' : (tab.type === 'deal' ? 'text-teams-primary font-semibold' : 'text-teams-foreground')}`}>
+          <span className={`truncate max-w-[120px] text-sm font-medium ${activeTabId === tab.id ? 'dark:text-white text-black' : (tab.type === 'deal' ? 'text-teams-primary font-semibold' : 'text-teams-foreground dark:hover:text-white hover:text-teams-foreground')}`}>
             {tab.title}
           </span>
           
@@ -100,7 +104,7 @@ const TabsContainer: React.FC<TabsContainerProps> = ({
             <button
               className={`ml-1.5 p-0.5 rounded-full absolute right-1.5
                 ${activeTabId === tab.id 
-                  ? 'text-white hover:bg-white/20 hover:text-white' 
+                  ? 'dark:text-white text-black hover:bg-black/10 dark:hover:bg-white/20' 
                   : 'text-teams-foreground-muted hover:bg-teams-bg-hover hover:text-teams-foreground'}
                 transition-colors duration-200`}
               onClick={(e) => {
