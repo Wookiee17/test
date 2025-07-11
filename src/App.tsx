@@ -158,6 +158,11 @@ const App = () => {
                   <Dashboard initialMenu="soundbites" />
                 </AuthWrapper>
               } />
+              <Route path="/integrations" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="integrations" />
+                </AuthWrapper>
+              } />
 
               <Route path="*" element={<NotFound />} />
             </Routes>

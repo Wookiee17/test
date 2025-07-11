@@ -8,6 +8,7 @@ type IntegrationListProps = {
   selectedProviderType: string | null;
   onInstall?: (provider: Provider) => void;
   onEdit?: (provider: Provider) => void;
+  onApiKeyInstall?: (provider: Provider) => void;
 };
 
 export default function IntegrationList({
@@ -16,6 +17,7 @@ export default function IntegrationList({
   selectedProviderType,
   onInstall,
   onEdit,
+  onApiKeyInstall,
 }: IntegrationListProps) {
   const filterProviders = (providers: Provider[]) =>
     selectedProviderType && selectedProviderType !== "All integrations"
@@ -55,6 +57,7 @@ export default function IntegrationList({
                       provider={provider}
                       isInstalled={true}
                       onInstall={onInstall}
+                      onApiKeyInstall={onApiKeyInstall}
                     />
                   ))}
               </div>
@@ -94,6 +97,7 @@ export default function IntegrationList({
                     provider={provider}
                     isInstalled={false}
                     onInstall={onInstall}
+                    onApiKeyInstall={onApiKeyInstall}
                   />
                 ))}
             </div>
