@@ -785,14 +785,14 @@ export default function ContactTabularView({
           <button
             key={tab}
             className={`
-              px-6 py-2 font-medium text-sm relative overflow-hidden
-              transition-all duration-300 ease-in-out rounded-t-lg
+              px-3 py-2 font-medium text-sm relative overflow-visible
+              transition-all duration-300 ease-in-out rounded-t-lg min-w-0
               ${
                 activeTab === tab
-                  ? "text-white bg-black/80 font-semibold"
-                  : "text-teams-foreground hover:text-white hover:bg-black/50"
+                  ? "dark:text-white text-black bg-teams-selected font-semibold"
+                  : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
               }
-              focus:outline-none focus:ring-0 mx-1 first:ml-0 last:mr-0
+              focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
             `}
             onClick={(e) => {
               e.preventDefault();
