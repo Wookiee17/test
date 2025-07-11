@@ -465,10 +465,10 @@ export default function CompanyTabularView({
         });
       }
 
-      toast({
-        title: "Contact Created",
-        description: `Successfully created contact for ${data.name || personName}`,
-      });
+      // toast({
+      //   title: "Contact Created",
+      //   description: `Successfully created contact for ${data.name || personName}`,
+      // });
     } catch (error) {
       console.error("Error creating contact:", error);
       toast({
