@@ -3,6 +3,7 @@ import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
 import { X, User2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { getContact } from "@/utils/indexedDB";
 
 // Import components and types
 import {
@@ -479,10 +480,55 @@ export default function ContactTabularView({
 
   // Make sure loading is true when contactData is undefined (initial load)
   useEffect(() => {
-    if (contactData === undefined) {
-      setLoading(true);
-    }
-  }, [contactData]);
+    const fetchContactData = async () => {
+      // If contactData is already provided, use it
+      if (contactData !== undefined) {
+        setLoading(false);
+        return;
+      }
+      
+      // Check if we have a contact ID to fetch data for
+      if (!selectedContactId) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        
+        // Try to get contact data from IndexedDB
+        const cachedContact = await getContact(selectedContactId);
+        
+        if (cachedContact && cachedContact.data) {
+          console.log('Using contact data from local storage:', cachedContact.data);
+          
+          // If we have onRefreshContact callback, use it to update the parent component with cached data
+          if (onRefreshContact) {
+            // Pass false to indicate we're not forcing a refresh from API
+            onRefreshContact(false);
+          }
+          
+          setLoading(false);
+        } else {
+          console.log('No cached contact data found, will fetch from API');
+          // If no cached data, let the parent component fetch from API
+          if (onRefreshContact) {
+            // Pass true to indicate we need to fetch from API
+            onRefreshContact(true);
+          }
+        }
+      } catch (error) {
+        console.error('Error checking local storage for contact data:', error);
+        // If error occurs while checking cache, fetch from API
+        if (onRefreshContact) {
+          onRefreshContact(true);
+        }
+        setLoading(false);
+      }
+    };
+    
+    fetchContactData();
+  }, [contactData, selectedContactId, onRefreshContact]);
 
   // Show loading state when loading is true (regardless of contactData value)
   // Show loading spinner when either external or internal loading state is true
@@ -739,14 +785,14 @@ export default function ContactTabularView({
           <button
             key={tab}
             className={`
-              px-6 py-2 font-medium text-sm relative overflow-hidden
-              transition-all duration-300 ease-in-out rounded-t-lg
+              px-3 py-2 font-medium text-sm relative overflow-visible
+              transition-all duration-300 ease-in-out rounded-t-lg min-w-0
               ${
                 activeTab === tab
-                  ? "text-white bg-black/80 font-semibold"
-                  : "text-teams-foreground hover:text-white hover:bg-black/50"
+                  ? "dark:text-white text-black bg-teams-selected font-semibold"
+                  : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
               }
-              focus:outline-none focus:ring-0 mx-1 first:ml-0 last:mr-0
+              focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
             `}
             onClick={(e) => {
               e.preventDefault();

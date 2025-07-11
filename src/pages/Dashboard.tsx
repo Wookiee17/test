@@ -2388,6 +2388,35 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               getContactPersonnel(contactId),
               getContact(contactId),
             ]);
+            
+            // If we have cached data, use it and skip API calls
+            if (cachedContact && cachedContact.data) {
+              console.log('Using cached contact data from IndexedDB, skipping API calls');
+              console.log('Cached contact data:', cachedContact.data);
+              
+              if (currentContactIdRef.current === contactId) {
+                // The full contact data object needs to be set, not just the inner data
+                if (cachedContact.data.contactData) {
+                  console.log('Setting contact API response from cache:', cachedContact.data.contactData);
+                  setContactApiResponse({
+                    status_code: 200,
+                    success: true,
+                    message: 'Data loaded from cache',
+                    data: cachedContact.data.contactData
+                  });
+                }
+                
+                setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
+                setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts || []);
+                
+                if (cachedContactPersonnel) {
+                  setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
+                }
+                
+                setLoading(false);
+                return; // Exit early to skip API calls
+              }
+            }
           }
         } catch (error) {
           console.error(
