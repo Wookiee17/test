@@ -173,6 +173,8 @@ export default function Sidebar({
                           navigate("/d");
                         } else if (menuName === "soundbites") {
                           navigate("/sb");
+                        } else if (menuName === "integrations") {
+                          navigate("/integrations");
                         }
                       }}
                     />

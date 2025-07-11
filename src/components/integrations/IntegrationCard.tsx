@@ -8,6 +8,7 @@ interface IntegrationCardProps {
   onInstall?: (provider: Provider) => void;
   onEdit?: (provider: Provider) => void;
   className?: string;
+  onApiKeyInstall?: (provider: Provider) => void;
 }
 
 export default function IntegrationCard({
@@ -16,6 +17,7 @@ export default function IntegrationCard({
   onInstall,
   onEdit,
   className,
+  onApiKeyInstall,
 }: IntegrationCardProps) {
   const getPillColor = (providerTypeName: string) => {
     const colors: Record<string, string> = {
@@ -90,7 +92,16 @@ export default function IntegrationCard({
         </span>
 
         <button
-          onClick={() => onInstall?.(provider)}
+          onClick={() => {
+            if (!isInstalled) {
+              // Check if authType is 4 (API Key) and we have a handler for it
+              if (provider.authType === 4 && onApiKeyInstall) {
+                onApiKeyInstall(provider);
+              } else {
+                onInstall?.(provider);
+              }
+            }
+          }}
           disabled={isInstalled}
           className={cn(
             "px-4 py-2 rounded-md text-sm font-medium teams-transition shrink-0",

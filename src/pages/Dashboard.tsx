@@ -123,8 +123,9 @@ import CustomerView from "@/components/customer/CustomerView";
 import CustomerEmptyState from "@/components/customer/CustomerEmptyState";
 import ContactTabularView from "@/components/contact/ContactTabularView";
 import ContactEmptyState from "@/components/contact/ContactEmptyState";
-import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
+import IntegrationHeader from "@/components/integrations/IntegrationHeader";
 import IntegrationList from "@/components/integrations/IntegrationList";
+import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
 import ApiToken from "@/components/integrations/ApiToken";
 import { Provider, LinkedInPostsResponse } from "@/types";
 // DealTabWrapper imported below
@@ -754,6 +755,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("roles");
     } else if (path.startsWith("/vivi")) {
       setSelectedMenu("vivi");
+    } else if (path.startsWith("/integrations")) {
+      setSelectedMenu("integrations");
     }
   }, [location.pathname]);
 
@@ -1717,13 +1720,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const handleEditIntegration = async (provider: Provider) => {
+  const handleApiKeyInstall = (provider: Provider) => {
     setSelectedProvider(provider);
-    setSelectedSecondaryItem("details");
-    setEditMode(true);
+    setSelectedSecondaryItem("apiToken");
+    setEditMode(false);
   };
+  
+  // const handleBackToIntegrations = () => {
+  //   setSelectedSecondaryItem("details");
+  //   setSelectedProvider(null);
+  // };
 
-  const handleApiTokenSubmit = async (apiKey: string, providerId: string) => {
+  const handleApiKeySubmit = async (apiKey: string, providerId: string) => {
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/3D1F9913`, {
@@ -1770,8 +1778,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       } else {
         // If no URL is returned, it means the API key was accepted directly
-        // Refresh the integrations list
-        fetchIntegrations();
+        // Refresh the integrations list first
+        await fetchIntegrations();
+        
+        // Show success toast
+        toast({
+          title: 'Success',
+          description: 'API key saved successfully',
+          variant: 'default',
+        });
+        
+        // Navigate back to integrations list
+        setSelectedSecondaryItem('details');
+        setSelectedProvider(null);
       }
     } catch (error) {
       console.error("Error initiating OAuth flow:", error);
@@ -1807,10 +1826,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const handleBackToIntegrations = () => {
+  const handleBackToIntegrations = async () => {
+    // Reset UI state first for immediate feedback
     setSelectedProvider(null);
     setSelectedSecondaryItem("details");
     setEditMode(false);
+    
+    // Refresh integrations in the background
+    try {
+      await fetchIntegrations();
+    } catch (error) {
+      console.error("Error refreshing integrations:", error);
+      // Still continue with navigation even if refresh fails
+    }
   };
 
   const handleBattleCardTemplateClick = (
@@ -6361,9 +6389,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     installedIntegrations={installedIntegrations}
                     selectedProviderType={selectedProviderType}
                     onInstall={handleInstallIntegration}
-                    onEdit={handleEditIntegration}
+                    onApiKeyInstall={handleApiKeyInstall}
+                    onEdit={handleInstallIntegration}
                   />
                 )}
+              </div>
+            )}
+            {selectedSecondaryItem === "apiToken" && selectedProvider && (
+              <div className="flex-1 overflow-hidden">
+                <ApiToken
+                  provider={selectedProvider}
+                  onBack={handleBackToIntegrations}
+                  onSubmit={handleApiKeySubmit}
+                  isEditing={editMode}
+                />
               </div>
             )}
           </>

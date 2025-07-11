@@ -1,5 +1,7 @@
 import { Provider } from "@/types";
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
 import IntegrationHeader from "./IntegrationHeader";
 
 interface ApiTokenProps {
@@ -11,10 +13,36 @@ interface ApiTokenProps {
 
 export default function ApiToken({ provider, onBack, onSubmit, isEditing = false }: ApiTokenProps) {
   const [apiKey, setApiKey] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(apiKey, provider.id);
+    if (!apiKey.trim()) return;
+    
+    setIsLoading(true);
+    try {
+      await onSubmit(apiKey, provider.id);
+      
+      toast({
+        title: 'Success',
+        description: 'API key saved successfully',
+        variant: 'default',
+      });
+      
+      // Small delay to show the toast before navigating back
+      setTimeout(() => {
+        onBack();
+      }, 500);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to save API key. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -31,6 +59,7 @@ export default function ApiToken({ provider, onBack, onSubmit, isEditing = false
               type="text"
               id="apiKey"
               value={apiKey}
+              disabled={isLoading} 
               onChange={(e) => setApiKey(e.target.value)}
               placeholder="Enter your API key"
               className="w-full h-10 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
@@ -48,9 +77,17 @@ export default function ApiToken({ provider, onBack, onSubmit, isEditing = false
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-sm font-medium text-white bg-teams-icon-hover hover:bg-teams-icon-hover/90 rounded-md teams-transition"
+              className="px-4 py-2 text-sm font-medium text-white bg-teams-icon-hover hover:bg-teams-icon-hover/90 rounded-md teams-transition flex items-center justify-center min-w-[120px]"
+              disabled={isLoading}
             >
-              Save API Key
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                'Save API Key'
+              )}
             </button>
           </div>
         </form>
