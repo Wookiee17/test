@@ -151,11 +151,43 @@ export function AskVivi() {
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   
-  // Track component mount
+  // Track component mount and make silent API calls
   useEffect(() => {
     trackEvent('ask_vivi_opened', {
       timestamp: new Date().toISOString()
     });
+
+    // Silent API calls to /47D7D715 and /F4012DB6
+    const makeSilentApiCalls = async () => {
+      try {
+        // Get authToken from localStorage
+        const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
+        
+        // Call /47D7D715 endpoint silently
+        fetch(`${API_BASE_URL}/47D7D715`, {
+          method: 'GET',
+          headers: {
+            'authToken': authToken,
+            'Content-Type': 'application/json'
+          }
+        }).catch(err => console.error('Silent API call to /47D7D715 failed:', err));
+        
+        // Call /F4012DB6 endpoint silently
+        fetch(`${API_BASE_URL}/F4012DB6`, {
+          method: 'GET',
+          headers: {
+            'authToken': authToken,
+            'Content-Type': 'application/json'
+          }
+        }).catch(err => console.error('Silent API call to /F4012DB6 failed:', err));
+      } catch (err) {
+        // Silently log errors without affecting UI
+        console.error('Error in silent API calls:', err);
+      }
+    };
+    
+    // Execute the silent API calls
+    makeSilentApiCalls();
   }, []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
