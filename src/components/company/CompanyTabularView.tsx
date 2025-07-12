@@ -1339,6 +1339,7 @@ export default function CompanyTabularView({
                   companyName={selectedItemName || undefined}
                   companyDomain={selectedCompanyDomain || undefined}
                   companyId={selectedCompanyId || undefined}
+                  onContactClick2={handlePersonClick}
                 />
               </div>
             </div>
