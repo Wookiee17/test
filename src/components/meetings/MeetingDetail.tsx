@@ -1935,6 +1935,7 @@ export function MeetingDetail({
       detail: {
         id: company.id,
         name: company.name,
+        website: company.domain || "", // Include domain for proper data fetching
       },
     });
     window.dispatchEvent(selectCompanyEvent);
