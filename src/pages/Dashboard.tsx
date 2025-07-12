@@ -3744,6 +3744,82 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Set the selected company name (for display in header)
           setSelectedCompany(event.detail.name);
           setSelectedSecondaryItem(event.detail.id);
+          
+          // Create a Company object from the event data
+          const companyObj: Company = {
+            id: event.detail.id,
+            name: event.detail.name,
+            website: event.detail.website || "",
+            // Add other required fields with default values
+            domain: event.detail.website || "",
+            isActive: true,
+            userId: "",
+            createdDate: "",
+            modifiedDate: "",
+            linkedin: "",
+            facebook: "",
+            x: "",
+            hq: "",
+            addresses: "",
+            locations: "",
+            otherDomains: "",
+            // Add API response properties required by the Company type
+            success: true,
+            status_code: 200,
+            message: "",
+            data: {
+              id: event.detail.id,
+              company_overview: {
+                name: event.detail.name,
+                industry_type: null,
+                founding_year: null,
+                mission: null,
+                vision: null,
+                tagline: null,
+                summary: null
+              },
+              history_future_outlook: {
+                history: null,
+                timelines: [],
+                future_milestones: null,
+                strategic_planning: null
+              },
+              branding_operations: {
+                logo: null,
+                contact_details: null,
+                tags: null,
+                domain: event.detail.website || null,
+                headquarters: null,
+                other_locations: null,
+                corporate_hierarchy: null
+              },
+              funding_events: [],
+              workforce_overview: {
+                total_headcount: null,
+                dept_headcount: null
+              },
+              achievements_recognition: [],
+              financial_overview: {
+                stock_ticker_symbol: null,
+                listed_market_exchange: null,
+                annual_revenue_displayed: null,
+                annual_revenue_numeric: null,
+                total_funding_received: null,
+                last_funding_round_date: null,
+                latest_funding_stage: null
+              }
+            }
+          };
+          
+          // Set the selected company object
+          console.log(`Dashboard - Setting selectedCompanyObject:`, companyObj);
+          setSelectedCompanyObject(companyObj);
+          
+          // If website is provided, fetch company data
+          if (event.detail.website) {
+            console.log(`Dashboard - Fetching company data for website: ${event.detail.website}`);
+            fetchCompanyData(event.detail.website, event.detail.id);
+          }
 
           // Update URL to reflect the selected company
           navigate(`/a/${event.detail.id}`);
