@@ -235,12 +235,14 @@ interface AskViviSimpleProps {
   companyName?: string;
   companyDomain?: string;
   companyId?: string;
+  onContactClick2?: (personId: string, personName: string, personEmail?: string, personLinkedinUrl?: string) => void;
 }
 
 export function AskViviSimple({
   companyName,
   companyDomain,
   companyId,
+  onContactClick2,
 }: AskViviSimpleProps) {
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -301,8 +303,10 @@ export function AskViviSimple({
             linkedin: person.linked_in
           }
         });
-        document.dispatchEvent(selectContactEvent);
-        navigate(`/c/${contactId}?search=${encodeURIComponent(selectContactEvent.detail.email)}`);
+        // document.dispatchEvent(selectContactEvent);
+        // navigate(`/c/${contactId}?search=${encodeURIComponent(selectContactEvent.detail.email)}`);
+        console.log("Contact created:", contactId, contactName, person.email, person.linked_in);
+        onContactClick2(contactId, contactName, person.email, person.linked_in);
       }
 
     } catch (error) {
