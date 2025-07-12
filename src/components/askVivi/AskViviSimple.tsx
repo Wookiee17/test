@@ -814,11 +814,11 @@ export function AskViviSimple({
         {/* Middle section - Scrollable chat area */}
         <div className="flex-1 flex flex-col bg-teams overflow-hidden">
           <div
-            className="flex-1 overflow-y-auto p-6 space-y-6 scroll-smooth"
+            className="flex-1 overflow-y-auto p-3 space-y-6 scroll-smooth"
             ref={chatContainerRef}
             style={{ scrollBehavior: "smooth" }}
           >
-            <div className="max-w-3xl mx-auto p-4">
+            <div className="w-full max-w-7xl mx-auto px-2">
               {messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-teams-foreground-muted py-16">
                   <h2 className="text-2xl font-semibold mb-4 text-teams-foreground">
@@ -835,12 +835,20 @@ export function AskViviSimple({
                     <div
                       key={message.id}
                       className={cn(
-                        "flex gap-4 items-start w-full",
-                        message.isUser ? "flex-row-reverse" : "flex-row"
+                        "flex w-full",
+                        message.isUser ? "justify-end" : "justify-start"
                       )}
                     >
-                      <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider">
-                        <div className="flex items-start">
+                      <div 
+                        className={cn(
+                          "max-w-[80%] rounded-xl overflow-hidden shadow-sm border border-teams-divider",
+                          message.isUser ? "ml-auto" : "mr-auto"
+                        )}
+                      >
+                        <div className={cn(
+                          "flex items-start",
+                          message.isUser ? "flex-row-reverse" : "flex-row"
+                        )}>
                           <div
                             className={cn(
                               "w-10 h-10 flex items-center justify-center flex-shrink-0",
@@ -861,7 +869,7 @@ export function AskViviSimple({
                           </div>
                           <div
                             className={cn(
-                              "p-4 flex-1 max-w-[80%]",
+                              "p-4 flex-1",
                               message.isUser
                                 ? "bg-teams-primary text-white"
                                 : "bg-teams-card text-teams-foreground"
@@ -912,8 +920,8 @@ export function AskViviSimple({
                     </div>
                   ))}
                   {isLoading && (
-                    <div className="flex gap-4 items-start w-full">
-                      <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider">
+                    <div className="flex w-full justify-start">
+                      <div className="max-w-[80%] rounded-xl overflow-hidden shadow-sm border border-teams-divider">
                         <div className="flex items-start">
                           <div className="w-10 h-10 bg-teams-card flex items-center justify-center flex-shrink-0">
                             <img
@@ -922,7 +930,7 @@ export function AskViviSimple({
                               className="w-8 h-8 object-contain"
                             />
                           </div>
-                          <div className="flex-1 p-4 bg-teams-card max-w-[80%]">
+                          <div className="flex-1 p-4 bg-teams-card">
                             <Loader2 className="w-6 h-6 animate-spin text-teams-foreground" />
                           </div>
                         </div>
@@ -941,8 +949,8 @@ export function AskViviSimple({
         className="bg-teams border-t border-teams-divider shadow-lg px-4 py-3"
         style={{ position: "sticky", bottom: 0, left: 0, right: 0, zIndex: 10 }}
       >
-        <div className="max-w-7xl mx-auto">
-          <div className="max-w-7xl mx-auto">
+        <div className="w-full max-w-5xl mx-auto">
+          <div className="w-full">
             {/* Sample prompts */}
             <div className="mb-4">
               <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
