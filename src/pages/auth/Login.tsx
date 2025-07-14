@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -49,6 +49,15 @@ export function Login() {
       navigate("/dashboard");
     }
   }, [navigate]);
+
+  const emailInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    // Focus the email input when the component mounts
+    if (emailInputRef.current) {
+      emailInputRef.current.focus();
+    }
+  }, []);
 
   const form = useForm<EmailFormData>({
     resolver: zodResolver(emailSchema),
@@ -312,6 +321,7 @@ export function Login() {
                   <FormItem>
                     <FormControl>
                       <Input
+                        ref={emailInputRef}
                         placeholder="name@example.com"
                         type="email"
                         autoCapitalize="none"
@@ -319,6 +329,7 @@ export function Login() {
                         autoCorrect="off"
                         disabled={isLoading}
                         className="auth-input"
+                        autoFocus
                         {...field}
                       />
                     </FormControl>

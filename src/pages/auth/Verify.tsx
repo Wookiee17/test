@@ -14,6 +14,23 @@ export function Verify() {
   const [isLoading, setIsLoading] = useState(false);
   const [otp, setOtp] = useState("");
   
+  // Handle OTP change and auto-verify when 6 digits are entered
+  const handleOtpChange = (value: string) => {
+    console.log("value: " + value);
+    console.log("Value length: " + value.length);
+    console.log("otp length: " + otp.length);
+    console.log("isLoading: " + isLoading);
+    
+    // Set the OTP state
+    setOtp(value);
+    
+    // Check if this is a complete 6-digit OTP
+    if (value.length === 6 && !isLoading) {
+      // Call handleVerify directly
+      handleVerify(value);
+    }
+  };
+  
   // Track verification page view
   useEffect(() => {
     trackEvent({
@@ -36,8 +53,12 @@ export function Verify() {
     }
   }, [email, navigate]);
 
-  const handleVerify = async () => {
-    if (otp.length !== 6) return;
+  const handleVerify = async (otpValue: string) => {
+    // We need to get the current OTP value from state
+    // This is safe because React batches state updates with event handlers
+    console.log("handleVerify otp length: " + otpValue.length);
+    console.log("otp: " + otpValue);
+    if (otpValue.length !== 6) return;
 
     setIsLoading(true);
     
@@ -53,7 +74,7 @@ export function Verify() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ Email: email, Otp: otp })
+        body: JSON.stringify({ Email: email, Otp: otpValue })
       });
 
       if (!response.ok) {
@@ -223,17 +244,27 @@ export function Verify() {
         <div className="flex flex-col space-y-4">
           <OTPInput
             value={otp}
-            onChange={setOtp}
+            onChange={handleOtpChange}
             maxLength={6}
             disabled={isLoading}
           />
 
           <Button
             className="auth-button w-full"
-            onClick={handleVerify}
+            onClick={() => handleVerify(otp)}
             disabled={otp.length !== 6 || isLoading}
           >
-            Verify
+            {isLoading ? (
+              <>
+                <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Verifying...
+              </>
+            ) : (
+              'Verify'
+            )}
           </Button>
         </div>
 
