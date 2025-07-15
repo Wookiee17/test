@@ -49,15 +49,22 @@ interface MeetingPlaybookViewProps {
 const MIN_WIDTH = 384;
 const MAX_WIDTH_PERCENTAGE = 50;
 // Primary WebSocket URL
-const WS_URL = "wss://saleslife-meetings-api.azurewebsites.net/ws";
+const WS_URL = "wss://saleslife-meetings-data-811039469089.europe-north1.run.app/ws";
 // Fallback URL in case the primary one fails - using a different URL
-const FALLBACK_WS_URL = "wss://saleslife-meetings-api.azurewebsites.net/ws";
+const FALLBACK_WS_URL = "wss://saleslife-meetings-data-811039469089.europe-north1.run.app/ws";
 // Maximum number of reconnection attempts
 const MAX_RECONNECT_ATTEMPTS = 5;
 // Connection timeout in milliseconds
 const CONNECTION_TIMEOUT = 8000;
 // Ping interval in milliseconds
 const PING_INTERVAL = 20000;
+// Debounce delay for WebSocket setup (ms)
+const WS_SETUP_DEBOUNCE = 1000;
+
+// Extended WebSocket interface with callId tracking
+interface ExtendedWebSocket extends WebSocket {
+  callIdUsed?: string;
+}
 
 const formatTableContent = (content: string): string => {
   if (!content.includes("|")) return content;
@@ -121,7 +128,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
   const startWidthRef = useRef(0);
-  const wsRef = useRef<WebSocket | null>(null);
+  const wsRef = useRef<ExtendedWebSocket | null>(null);
   const prevIsRecordingRef = useRef<boolean | null>(null);
   const pingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const callIdRef = useRef<string | null>(null);
@@ -259,55 +266,95 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   }, [isRecording]);
 
   // Function to establish WebSocket connection - simplified based on working example
+  // Debounced setup function to prevent rapid reconnections
   const setupWebSocket = useCallback(() => {
+    // Always get the latest callId from localStorage
+    const currentCallId = localStorage.getItem("callId");
+    const currentPlaybookId = currentPlaybook?.id;
+    
+    // Update our ref with the latest callId
+    callIdRef.current = currentCallId;
+    
+    console.log("Setting up WebSocket with latest callId:", currentCallId);
+    
     // Clear any existing reconnection timeout
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
       reconnectTimeoutRef.current = null;
     }
-
-    // Get the latest callId from localStorage
-    callIdRef.current = localStorage.getItem("callId");
     
-    if (!callIdRef.current || !currentPlaybook?.id) {
-      console.log("Cannot setup WebSocket: missing callId or playbook ID");
-      console.log("Current callId:", callIdRef.current);
-      console.log("Current playbook ID:", currentPlaybook?.id);
-      setWsError("Missing call ID or playbook ID");
+    // If we already have an active connection with the same callId, don't reconnect
+    if (wsRef.current && 
+        wsRef.current.readyState === WebSocket.OPEN && 
+        currentCallId && 
+        wsRef.current.callIdUsed === currentCallId) { // Use stored callId on the WebSocket object
+      console.log("WebSocket already connected with current callId, skipping reconnection");
       return;
     }
 
-    // Reset error state
-    setWsError(null);
-    setWsConnected(false);
-
-    // Close any existing connection
-    if (wsRef.current) {
-      console.log("Closing existing WebSocket connection");
-      try {
-        wsRef.current.close();
-      } catch (err) {
-        console.error("Error closing existing WebSocket:", err);
+    // Debounce the actual WebSocket setup to prevent rapid reconnections
+    reconnectTimeoutRef.current = setTimeout(() => {
+      // Always get the latest callId from localStorage again (it might have changed during the debounce)
+      const latestCallId = localStorage.getItem("callId");
+      callIdRef.current = latestCallId;
+      
+      // Verify callId and playbook ID are valid
+      if (!callIdRef.current || !currentPlaybookId) {
+        console.log("WebSocket setup canceled: callId or playbook ID invalid");
+        console.log("Latest callId:", callIdRef.current);
+        console.log("Current playbook ID:", currentPlaybook?.id);
+        setWsError("Missing call ID or playbook ID");
+        return;
       }
-      wsRef.current = null;
-    }
 
-    // Clear any existing ping interval
-    if (pingIntervalRef.current) {
-      clearInterval(pingIntervalRef.current);
-      pingIntervalRef.current = null;
-    }
+      // Reset error state
+      setWsError(null);
+      setWsConnected(false);
+
+      // Close any existing connection
+      if (wsRef.current) {
+        console.log("Closing existing WebSocket connection");
+        try {
+          wsRef.current.close();
+        } catch (err) {
+          console.error("Error closing existing WebSocket:", err);
+        }
+        wsRef.current = null;
+      }
+
+      // Clear any existing ping interval
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
+      }
 
     console.log(`Setting up WebSocket connection to: ${WS_URL}`);
     console.log("Using callId for WebSocket:", callIdRef.current);
     
     try {
       // Create new WebSocket connection - simplified approach from working example
-      const ws = new WebSocket(WS_URL);
+      console.log(`Creating new WebSocket connection to: ${WS_URL}`);
+      console.log("Using callId for WebSocket:", callIdRef.current);
+      
+      const ws = new WebSocket(WS_URL) as ExtendedWebSocket;
+      // Store the callId on the WebSocket instance for reference
+      ws.callIdUsed = callIdRef.current;
       wsRef.current = ws;
+      
+      // Reset reconnect attempts since we're creating a new connection
+      reconnectAttemptsRef.current = 0;
 
       ws.onopen = () => {
-        console.log("WebSocket connected, subscribing to call_id:", callIdRef.current);
+        // Always get the latest callId from localStorage when subscribing
+        const latestCallId = localStorage.getItem("callId");
+        callIdRef.current = latestCallId;
+        ws.callIdUsed = latestCallId; // Update the stored callId
+        
+        console.log(
+          `WebSocket CONNECTED | callId: ${callIdRef.current} | ` +
+          `readyState: ${ws.readyState} | ` +
+          `timestamp: ${new Date().toISOString()}`
+        );
         setWsConnected(true);
         setWsError(null);
         
@@ -320,19 +367,35 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
           console.log("Sending WebSocket subscription:", subscribeMessage);
           ws.send(subscribeMessage);
           
-          // Set up a ping every 30 seconds to keep the connection alive
+          // Set up a ping every PING_INTERVAL ms to keep the connection alive
+          if (pingIntervalRef.current) {
+            clearInterval(pingIntervalRef.current);
+          }
+          
           pingIntervalRef.current = setInterval(() => {
-            if (ws.readyState === WebSocket.OPEN) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
               try {
-                console.log("Sending ping to keep WebSocket alive");
+                console.log(
+                `Sending PING | callId: ${callIdRef.current} | WebSocket callId: ${ws.callIdUsed} | ` +
+                `readyState: ${ws.readyState} | timestamp: ${new Date().toISOString()}`
+              );
                 ws.send(JSON.stringify({ action: "ping" }));
               } catch (pingError) {
                 console.error("Error sending ping:", pingError);
-                clearInterval(pingIntervalRef.current!);
+                if (pingIntervalRef.current) {
+                  clearInterval(pingIntervalRef.current);
+                  pingIntervalRef.current = null;
+                }
+              }
+            } else if (ws && ws.readyState !== WebSocket.CONNECTING) {
+              // If the connection is closed or closing and not in connecting state
+              console.log("WebSocket not open during ping, clearing interval");
+              if (pingIntervalRef.current) {
+                clearInterval(pingIntervalRef.current);
                 pingIntervalRef.current = null;
               }
             }
-          }, 30000);
+          }, PING_INTERVAL);
         } catch (openError) {
           console.error("Error in onopen handler:", openError);
           setWsError("Error subscribing to updates");
@@ -343,7 +406,19 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
         try {
           console.log("Raw WebSocket message received:", event.data);
           const message = JSON.parse(event.data);
-          console.log("WebSocket notification received (parsed):", message);
+          console.log(
+            `WebSocket message received | Connection: ${wsConnected ? 'CONNECTED' : 'DISCONNECTED'} | ` +
+            `Current callId: ${callIdRef.current} | WebSocket callId: ${ws.callIdUsed} | ` +
+            `Message:`, message
+          );
+          
+          // Log if the message callId doesn't match our current callId
+          if (message.call_id && message.call_id !== callIdRef.current) {
+            console.warn(
+              `WebSocket message callId mismatch | Message callId: ${message.call_id} | ` +
+              `Current callId: ${callIdRef.current}`
+            );
+          }
           
           // Handle question_asked updates based on the specified format:
           // {"call_id":"f64f182c-9ba0-4137-99ed-f56ef8f31d1d","question_id":"979e817d-9271-4381-8fef-a2be176901e1","question_asked":false,"type":"question_asked"}
@@ -441,7 +516,10 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
               addWsSoundbite(soundbite);
             });
           } else if (message.type === "pong") {
-            console.log("Received pong from server");
+            console.log(
+              `Received PONG response | callId: ${callIdRef.current} | WebSocket callId: ${ws.callIdUsed} | ` +
+              `timestamp: ${new Date().toISOString()}`
+            );
           } else {
             console.log("Message does not match expected format or conditions:", message);
           }
@@ -452,47 +530,55 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       };
 
       ws.onclose = (event) => {
-        console.log(`WebSocket disconnected with code: ${event.code}, reason: ${event.reason || 'No reason provided'}`);
-        setWsConnected(false);
+      console.log(
+        `WebSocket CLOSED | code: ${event.code} | reason: ${event.reason} | ` +
+        `callId: ${callIdRef.current} | WebSocket callId: ${ws.callIdUsed} | ` +
+        `timestamp: ${new Date().toISOString()}`
+      );
+      setWsConnected(false);
+      
+      // Only attempt to reconnect if we're still recording
+      if (isRecording) {
+        console.log("Recording is still active, attempting to reconnect...");
         
-        // Clear any existing ping interval
-        if (pingIntervalRef.current) {
-          clearInterval(pingIntervalRef.current);
-          pingIntervalRef.current = null;
-        }
+        // Implement reconnection with exponential backoff
+        const attempts = reconnectAttemptsRef.current || 0;
         
-        // Attempt to reconnect if recording is still active
-        if (isRecording) {
-          console.log("Recording is still active, attempting to reconnect...");
-          reconnectAttemptsRef.current += 1;
+        if (attempts < MAX_RECONNECT_ATTEMPTS) {
+          const timeout = Math.min(1000 * Math.pow(2, attempts), 30000);
+          console.log(`Reconnecting in ${timeout}ms (attempt ${attempts + 1} of ${MAX_RECONNECT_ATTEMPTS})`);
           
-          if (reconnectAttemptsRef.current <= MAX_RECONNECT_ATTEMPTS) {
-            const delay = Math.min(1000 * Math.pow(1.5, reconnectAttemptsRef.current), 10000);
-            console.log(`Reconnecting in ${delay}ms (attempt ${reconnectAttemptsRef.current}/${MAX_RECONNECT_ATTEMPTS})`);
-            
-            reconnectTimeoutRef.current = setTimeout(() => {
-              if (setupWebSocketRef.current) {
-                setupWebSocketRef.current();
-              }
-            }, delay);
-          } else {
-            console.log(`Exceeded maximum reconnection attempts (${MAX_RECONNECT_ATTEMPTS})`);
-            setWsError(`Failed to reconnect after ${MAX_RECONNECT_ATTEMPTS} attempts`);
-          }
+          reconnectTimeoutRef.current = setTimeout(() => {
+            // Clear the callId reference to force getting the latest on reconnect
+            callIdRef.current = null;
+            reconnectAttemptsRef.current = attempts + 1;
+            setupWebSocketRef.current?.();
+          }, timeout);
+        } else {
+          console.log("Maximum reconnection attempts reached, giving up");
+          setWsError("Connection lost. Maximum reconnection attempts reached.");
         }
-      };
+      } else {
+        console.log("Recording stopped, not attempting to reconnect");
+      }
+    };
 
-      ws.onerror = (error) => {
-        console.error("WebSocket error:", error);
-        setWsConnected(false);
-        setWsError("Connection error occurred");
-      };
+    ws.onerror = (error) => {
+      console.error(
+        `WebSocket ERROR | callId: ${callIdRef.current} | WebSocket callId: ${ws.callIdUsed} | ` +
+        `timestamp: ${new Date().toISOString()}`, 
+        error
+      );
+      setWsConnected(false);
+      setWsError("Connection error occurred");
+    };
     } catch (error) {
       console.error("Error setting up WebSocket:", error);
       setWsConnected(false);
       setWsError("Failed to create WebSocket connection");
     }
-  }, [currentPlaybook, isRecording, fetchBattleCardsByIds, addWsTag, addWsSoundbite]);
+    }, WS_SETUP_DEBOUNCE); // Debounce delay
+  }, [currentPlaybook, isRecording, fetchBattleCardsByIds, addWsTag, addWsSoundbite, wsConnected]);
 
   // Store the setupWebSocket function in a ref to avoid circular dependencies
   useEffect(() => {
@@ -724,13 +810,23 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
     prevIsRecordingRef.current = isRecording;
   }, [isRecording, currentPlaybook, refreshPlaybookData]);
 
+  // Effect to handle WebSocket connection based on recording state
   useEffect(() => {
-    callIdRef.current = localStorage.getItem("callId");
-    console.log("Recording state changed:", isRecording, "Call ID:", callIdRef.current);
+    // Only proceed if recording state has actually changed
+    if (isRecording === prevIsRecordingRef.current) {
+      return;
+    }
+    
+    console.log("Recording state changed:", isRecording, "Previous:", prevIsRecordingRef.current);
     
     // Start WebSocket when recording starts, close it when recording stops
     if (isRecording) {
       console.log("Recording is active, setting up WebSocket");
+      // Always get the latest callId from localStorage
+      const latestCallId = localStorage.getItem("callId");
+      callIdRef.current = latestCallId;
+      console.log("Latest Call ID for WebSocket:", callIdRef.current);
+      
       if (setupWebSocketRef.current) {
         setupWebSocketRef.current();
       }
@@ -749,18 +845,21 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
     
     // Cleanup function
     return () => {
-      console.log("Component unmounting or dependencies changing, cleaning up WebSocket");
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
-      }
-      
-      if (pingIntervalRef.current) {
-        clearInterval(pingIntervalRef.current);
-        pingIntervalRef.current = null;
+      // Only clean up if component is unmounting, not on every dependency change
+      if (!isRecording) {
+        console.log("Component unmounting or recording stopped, cleaning up WebSocket");
+        if (wsRef.current) {
+          wsRef.current.close();
+          wsRef.current = null;
+        }
+        
+        if (pingIntervalRef.current) {
+          clearInterval(pingIntervalRef.current);
+          pingIntervalRef.current = null;
+        }
       }
     };
-  }, [isRecording, currentPlaybook?.id]);
+  }, [isRecording]); // Only depend on isRecording, not on playbook ID
 
   useEffect(() => {
     // Initial fetch for battle card and playbook
