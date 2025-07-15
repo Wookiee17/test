@@ -129,8 +129,11 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   const startXRef = useRef(0);
   const startWidthRef = useRef(0);
   const wsRef = useRef<ExtendedWebSocket | null>(null);
+  const activeWebSocketsRef = useRef<ExtendedWebSocket[]>([]);
   const prevIsRecordingRef = useRef<boolean | null>(null);
   const pingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  // Track all ping intervals with their associated WebSocket to ensure proper cleanup
+  const pingIntervalsRef = useRef<Map<ExtendedWebSocket, NodeJS.Timeout>>(new Map());
   const callIdRef = useRef<string | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -283,13 +286,48 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       reconnectTimeoutRef.current = null;
     }
     
-    // If we already have an active connection with the same callId, don't reconnect
-    if (wsRef.current && 
-        wsRef.current.readyState === WebSocket.OPEN && 
+    // Close all existing WebSocket connections except for the one with matching callId
+    const activeWs = activeWebSocketsRef.current;
+    if (activeWs.length > 0) {
+      console.log(`Checking ${activeWs.length} active WebSocket connections`);
+      
+      // Find if we already have a connection with the current callId
+      const matchingWs = activeWs.find(ws => 
+        ws.readyState === WebSocket.OPEN && 
         currentCallId && 
-        wsRef.current.callIdUsed === currentCallId) { // Use stored callId on the WebSocket object
-      console.log("WebSocket already connected with current callId, skipping reconnection");
-      return;
+        ws.callIdUsed === currentCallId
+      );
+      
+      if (matchingWs) {
+        console.log("WebSocket already connected with current callId, skipping reconnection");
+        wsRef.current = matchingWs; // Ensure current ref points to the matching connection
+        return;
+      }
+      
+      // Close all existing connections as they're for old callIds
+      console.log(`Closing ${activeWs.length} old WebSocket connections`);
+      activeWs.forEach(ws => {
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+          console.log(`Closing old WebSocket with callId: ${ws.callIdUsed}`);
+          
+          // Clear ping interval for this WebSocket
+          const pingInterval = pingIntervalsRef.current.get(ws);
+          if (pingInterval) {
+            console.log(`Clearing ping interval for WebSocket with callId: ${ws.callIdUsed}`);
+            clearInterval(pingInterval);
+            pingIntervalsRef.current.delete(ws);
+          }
+          
+          try {
+            ws.close();
+          } catch (err) {
+            console.error("Error closing old WebSocket:", err);
+          }
+        }
+      });
+      
+      // Clear the active WebSockets array
+      activeWebSocketsRef.current = [];
     }
 
     // Debounce the actual WebSocket setup to prevent rapid reconnections
@@ -341,6 +379,9 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       ws.callIdUsed = callIdRef.current;
       wsRef.current = ws;
       
+      // Add to active WebSockets array for tracking
+      activeWebSocketsRef.current.push(ws);
+      
       // Reset reconnect attempts since we're creating a new connection
       reconnectAttemptsRef.current = 0;
 
@@ -372,7 +413,8 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
             clearInterval(pingIntervalRef.current);
           }
           
-          pingIntervalRef.current = setInterval(() => {
+          // Setup ping interval to keep connection alive
+          const pingInterval = setInterval(() => {
             if (ws && ws.readyState === WebSocket.OPEN) {
               try {
                 console.log(
@@ -382,20 +424,19 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                 ws.send(JSON.stringify({ action: "ping" }));
               } catch (pingError) {
                 console.error("Error sending ping:", pingError);
-                if (pingIntervalRef.current) {
-                  clearInterval(pingIntervalRef.current);
-                  pingIntervalRef.current = null;
-                }
+                clearInterval(pingInterval);
+                pingIntervalsRef.current.delete(ws);
               }
-            } else if (ws && ws.readyState !== WebSocket.CONNECTING) {
-              // If the connection is closed or closing and not in connecting state
-              console.log("WebSocket not open during ping, clearing interval");
-              if (pingIntervalRef.current) {
-                clearInterval(pingIntervalRef.current);
-                pingIntervalRef.current = null;
-              }
+            } else {
+              console.log("WebSocket not open, clearing ping interval");
+              clearInterval(pingInterval);
+              pingIntervalsRef.current.delete(ws);
             }
           }, PING_INTERVAL);
+          
+          // Store the ping interval with its associated WebSocket
+          pingIntervalsRef.current.set(ws, pingInterval);
+          pingIntervalRef.current = pingInterval; // Keep for backward compatibility
         } catch (openError) {
           console.error("Error in onopen handler:", openError);
           setWsError("Error subscribing to updates");
@@ -536,6 +577,19 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
         `timestamp: ${new Date().toISOString()}`
       );
       setWsConnected(false);
+      
+      // Remove this WebSocket from the active connections array
+      activeWebSocketsRef.current = activeWebSocketsRef.current.filter(socket => socket !== ws);
+      
+      // Clear ping interval for this WebSocket
+      const pingInterval = pingIntervalsRef.current.get(ws);
+      if (pingInterval) {
+        console.log(`Clearing ping interval for closed WebSocket with callId: ${ws.callIdUsed}`);
+        clearInterval(pingInterval);
+        pingIntervalsRef.current.delete(ws);
+      }
+      
+      console.log(`Removed closed WebSocket from active connections. Remaining: ${activeWebSocketsRef.current.length}`);
       
       // Only attempt to reconnect if we're still recording
       if (isRecording) {
@@ -817,6 +871,32 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       return;
     }
     
+    // If recording is stopped, close all active WebSocket connections
+    if (!isRecording && prevIsRecordingRef.current) {
+      const activeWs = activeWebSocketsRef.current;
+      if (activeWs.length > 0) {
+        console.log(`Closing all ${activeWs.length} WebSocket connections due to recording stop`);
+        activeWs.forEach(ws => {
+          if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+            // Clear ping interval for this WebSocket
+            const pingInterval = pingIntervalsRef.current.get(ws);
+            if (pingInterval) {
+              console.log(`Clearing ping interval for WebSocket with callId: ${ws.callIdUsed} on recording stop`);
+              clearInterval(pingInterval);
+              pingIntervalsRef.current.delete(ws);
+            }
+            
+            try {
+              ws.close();
+            } catch (err) {
+              console.error("Error closing WebSocket on recording stop:", err);
+            }
+          }
+        });
+        activeWebSocketsRef.current = [];
+      }
+    }
+    
     console.log("Recording state changed:", isRecording, "Previous:", prevIsRecordingRef.current);
     
     // Start WebSocket when recording starts, close it when recording stops
@@ -843,20 +923,51 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       }
     }
     
+    // Capture the current refs for use in cleanup function
+    const pingIntervalsMap = pingIntervalsRef.current;
+    
     // Cleanup function
     return () => {
       // Only clean up if component is unmounting, not on every dependency change
       if (!isRecording) {
         console.log("Component unmounting or recording stopped, cleaning up WebSocket");
-        if (wsRef.current) {
-          wsRef.current.close();
-          wsRef.current = null;
+        
+        // Close all active WebSocket connections
+        const activeWs = activeWebSocketsRef.current;
+        if (activeWs.length > 0) {
+          console.log(`Cleaning up all ${activeWs.length} WebSocket connections on unmount`);
+          activeWs.forEach(ws => {
+            if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+              // Clear ping interval for this WebSocket
+              const pingInterval = pingIntervalsMap.get(ws);
+              if (pingInterval) {
+                console.log(`Clearing ping interval for WebSocket with callId: ${ws.callIdUsed} on unmount`);
+                clearInterval(pingInterval);
+                pingIntervalsMap.delete(ws);
+              }
+              
+              try {
+                ws.close();
+              } catch (err) {
+                console.error("Error closing WebSocket on unmount:", err);
+              }
+            }
+          });
+          activeWebSocketsRef.current = [];
         }
         
-        if (pingIntervalRef.current) {
-          clearInterval(pingIntervalRef.current);
-          pingIntervalRef.current = null;
+        wsRef.current = null;
+        
+        // Clear all ping intervals
+        if (pingIntervalsMap.size > 0) {
+          console.log(`Clearing all ${pingIntervalsMap.size} ping intervals`);
+          pingIntervalsMap.forEach((interval) => {
+            clearInterval(interval);
+          });
+          pingIntervalsMap.clear();
         }
+        
+        pingIntervalRef.current = null;
       }
     };
   }, [isRecording]); // Only depend on isRecording, not on playbook ID
