@@ -185,7 +185,13 @@ export default function ContactTabularView({
   // Functions to handle edit contact popup
   const handleOpenEditContact = () => {
     console.log("handleOpenEditContact");
-
+    
+    // Reset all form fields to empty values
+    const form = document.getElementById('edit-contact-form') as HTMLFormElement;
+    if (form) {
+      form.reset();
+    }
+    
     setShowEditContactPopup(true);
   };
 
@@ -377,6 +383,7 @@ export default function ContactTabularView({
 
   // Get personality insights cards
   const getPersonalityInsightsCards = () => {
+    // If personality insights data is not available at all, return empty array
     if (!personalityInsightsData?.data) return [];
 
     return [
@@ -437,6 +444,77 @@ export default function ContactTabularView({
     ].filter(Boolean);
   };
 
+  // Get all cards
+  const getAllCards = () => {
+    // Check if we need to show a skeleton card for personality insights
+    const showPersonalitySkeleton = !personalityInsightsData?.data && contactData?.data;
+    
+    // Create card arrays
+    const personalInfoCards = getPersonalInfoCards();
+    const professionalInfoCards = getProfessionalInfoCards();
+    const personalityCards = getPersonalityInsightsCards();
+    const communicationCards = getCommunicationCards();
+    const socialMediaCards = getSocialMediaCards();
+    
+    // Final cards array - we'll construct this carefully to control column placement
+    const allCards = [];
+    
+    // Force column distribution by adding placeholder cards
+    // The Masonry layout fills columns from top to bottom, not left to right
+    
+    // Add cards that should appear in the first column
+    if (personalInfoCards.length > 0) {
+      allCards.push(...personalInfoCards);
+      
+      // Add a placeholder card to ensure the skeleton card appears in the second column
+      if (showPersonalitySkeleton) {
+        allCards.push(
+          <div 
+            key="placeholder-1"
+            className="h-0 w-0"
+            style={{ order: personalInfoCards.length + 1 }}
+          />
+        );
+      }
+    }
+    
+    // Add cards that should appear in the second column
+    if (professionalInfoCards.length > 0) {
+      allCards.push(...professionalInfoCards);
+      
+      // If we have a skeleton card, place it in the second column
+      if (showPersonalitySkeleton) {
+        allCards.push(
+          <div 
+            key="personality-loading"
+            className="bg-teams-hover rounded-lg shadow-sm p-4 border border-teams-divider flex flex-col animate-pulse"
+            style={{ order: professionalInfoCards.length + 50 }} // Use CSS order to help control placement
+          >
+            <div className="flex items-center mb-4">
+              <div className="h-6 w-6 bg-teams-skeleton rounded-md mr-2"></div>
+              <div className="h-5 w-1/3 bg-teams-skeleton rounded"></div>
+            </div>
+            <div className="text-sm text-teams-foreground mb-4">
+              Personality data is loading, that may take few mins
+            </div>
+            <div className="space-y-2">
+              <div className="h-4 w-full bg-teams-skeleton rounded"></div>
+              <div className="h-4 w-3/4 bg-teams-skeleton rounded"></div>
+              <div className="h-4 w-5/6 bg-teams-skeleton rounded"></div>
+            </div>
+          </div>
+        );
+      }
+    }
+    
+    // Add remaining cards
+    if (personalityCards.length > 0) allCards.push(...personalityCards);
+    if (communicationCards.length > 0) allCards.push(...communicationCards);
+    if (socialMediaCards.length > 0) allCards.push(...socialMediaCards);
+    
+    return allCards;
+  };
+  
   // Get social media cards
   const getSocialMediaCards = () => {
     return [
@@ -451,20 +529,10 @@ export default function ContactTabularView({
     ].filter(Boolean);
   };
 
-  // Get all cards
-  const getAllCards = () => {
-    return [
-      ...getPersonalInfoCards(),
-      ...getProfessionalInfoCards(),
-      ...getPersonalityInsightsCards(),
-      ...getCommunicationCards(),
-      ...getSocialMediaCards(),
-    ];
-  };
-
   // Get cards based on active tab
   const getActiveTabCards = () => {
     switch (activeTab) {
+      // ... (rest of the code remains the same)
       case "prospect intelligence":
         return getAllCards();
       // case "ask-vivi":

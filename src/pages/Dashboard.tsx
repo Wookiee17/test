@@ -2531,7 +2531,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 "Setting contactApiResponse in Dashboard:",
                 contactResponse
               );
+              // Update contact data immediately without waiting for personality insights
               setContactApiResponse(contactResponse);
+              
+              // Set loading to false to allow UI to render with available contact data
+              // This will allow ContactTabularView to show contact data while personality data loads
+              setLoading(false);
+              
+              // Clear any previous errors
+              setError("");
+              setNotification(null);
             } else {
               console.log(
                 `Skipping contact data update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
