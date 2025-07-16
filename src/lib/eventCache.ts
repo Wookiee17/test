@@ -2,7 +2,7 @@
 // This ensures we only fetch online data once every 2 hours
 
 const CACHE_KEY = 'lastEventsFetchTime';
-const TWO_HOURS_MS = 2 * 60 * 60 * 1000; // 2 hours in milliseconds
+const TWO_HOURS_MS = 12 * 60 * 60 * 1000; // 2 hours in milliseconds
 
 /**
  * Determines if we should fetch events online based on the last fetch time
