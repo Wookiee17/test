@@ -305,8 +305,8 @@ export function AskViviSimple({
         });
         // document.dispatchEvent(selectContactEvent);
         // navigate(`/c/${contactId}?search=${encodeURIComponent(selectContactEvent.detail.email)}`);
-        console.log("Contact created:", contactId, contactName, person.email, person.linked_in);
-        onContactClick2(contactId, contactName, person.email, person.linked_in);
+        console.log("Contact created:", contactId, person.name, person.email, person.linked_in);
+        onContactClick2(contactId, person.name, person.email, person.linked_in);
       }
 
     } catch (error) {
