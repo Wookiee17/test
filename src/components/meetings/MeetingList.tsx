@@ -272,7 +272,7 @@ export function MeetingList({
       // Use the utility function to get the API URL with appropriate fetchOnline parameter
       // If forceOnline is true, directly construct the URL with fetchOnline=true
       const apiUrl = forceOnline 
-        ? `${API_BASE_URL}/CD2B5156?fetchOnline=false`
+        ? `${API_BASE_URL}/CD2B5156?fetchOnline=${forceOnline}`
         : getEventsApiUrl(API_BASE_URL);
       
       // Make the API call
