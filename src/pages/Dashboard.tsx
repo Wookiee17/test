@@ -5604,13 +5604,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
 
       await fetchUsers(); // Refresh user list
-      setNotification({
-        message: "User created successfully",
-        type: "success",
+      toast({
+        description: `User "${userData.firstName} ${userData.lastName}" has been created successfully`,
+        variant: "default",
       });
     } catch (error) {
       console.error("Error creating user:", error);
-      setNotification({ message: "Failed to create user", type: "error" });
+      toast({
+        description: "Failed to create user",
+        variant: "destructive",
+      });
     } finally {
       setLoadingUsers(false);
       setLoadingRoleAction(null);
