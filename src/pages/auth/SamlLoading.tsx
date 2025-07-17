@@ -22,7 +22,7 @@ export function SamlLoading() {
     });
 
     // Redirect to SAML IdP
-    window.location.href = 'https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/A283417E';
+    window.location.href = 'https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/SAML/saml/login';
   }, []);
 
   return (
