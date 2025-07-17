@@ -355,9 +355,9 @@ export function Login() {
         <div className="flex flex-col space-y-6">
           <div className="flex flex-col space-y-2 text-center">
             <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-            <p className="text-sm text-muted-foreground">
+            {/* <p className="text-sm text-muted-foreground">
               Enter your email to receive a verification code
-            </p>
+            </p> */}
           </div>
 
           <Form {...form}>
