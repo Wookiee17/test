@@ -2781,7 +2781,7 @@ export function MeetingDetail({
                   ) && (
                     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <h2 className="text-sm font-semibold mb-4">
-                        Meeting Playbook
+                        Playbook
                       </h2>
                       <div className="relative">
                         <button
