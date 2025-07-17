@@ -660,9 +660,9 @@ export function MeetingDetail({
       );
 
       if (!summaryResponse.ok) {
-        throw new Error(
-          `Failed to fetch meeting summary: ${summaryResponse.status}`
-        );
+        // throw new Error(
+        //   `Failed to fetch meeting summary: ${summaryResponse.status}`
+        // );
       }
 
       const summaryData: MeetingSummaryResponse = await summaryResponse.json();
@@ -990,10 +990,10 @@ export function MeetingDetail({
               // });
             }
           } else {
-            console.error(
-              "Failed to fetch meeting summary:",
-              summaryResponse.statusText
-            );
+            // console.error(
+            //   "Failed to fetch meeting summary:",
+            //   summaryResponse.statusText
+            // );
             // toast({
             //   title: "Error generating summary",
             //   description: "Failed to fetch meeting summary. Please try again.",
@@ -1692,9 +1692,9 @@ export function MeetingDetail({
                 }
               );
 
-              if (!summaryResponse.ok) {
-                throw new Error("Failed to fetch meeting summary");
-              }
+              // if (!summaryResponse.ok) {
+              //   throw new Error("Failed to fetch meeting summary");
+              // }
 
               const summaryData = await summaryResponse.json();
 

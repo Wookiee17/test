@@ -203,9 +203,9 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
       
       console.log('Meeting Summary API response status:', summaryResponse.status);
       
-      if (!summaryResponse.ok) {
-        throw new Error(`Failed to fetch meeting summary: ${summaryResponse.status}`);
-      }
+      // if (!summaryResponse.ok) {
+      //   throw new Error(`Failed to fetch meeting summary: ${summaryResponse.status}`);
+      // }
       
       const summaryData: MeetingSummaryResponse = await summaryResponse.json();
       console.log('Meeting Summary API response data:', summaryData);
@@ -236,11 +236,11 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
       }
     } catch (error) {
       console.error('Error fetching meeting summary:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to fetch meeting summary',
-        variant: 'destructive'
-      });
+      // toast({
+      //   title: 'Error',
+      //   description: 'Failed to fetch meeting summary',
+      //   variant: 'destructive'
+      // });
     } finally {
       setSummaryLoading(false);
     }
