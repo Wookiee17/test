@@ -189,6 +189,22 @@ export function AskVivi() {
             'Content-Type': 'application/json'
           }
         }).catch(err => console.error('Silent API call to /F1AAFC2C failed:', err));
+
+        // Call /health endpoint silently
+        fetch(`https://saleslife-person-data-811039469089.europe-north1.run.app/health`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }).catch(err => console.error('Silent API call to /health failed:', err));
+
+        // Call /health endpoint silently
+        fetch(`https://saleslife-company-data-811039469089.europe-north1.run.app/health`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }).catch(err => console.error('Silent API call to /health failed:', err));
       } catch (err) {
         // Silently log errors without affecting UI
         console.error('Error in silent API calls:', err);
