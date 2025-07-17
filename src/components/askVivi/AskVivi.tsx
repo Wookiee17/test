@@ -180,6 +180,15 @@ export function AskVivi() {
             'Content-Type': 'application/json'
           }
         }).catch(err => console.error('Silent API call to /F4012DB6 failed:', err));
+
+         // Call /F1AAFC2C endpoint silently
+         fetch(`${API_BASE_URL}/F1AAFC2C`, {
+          method: 'GET',
+          headers: {
+            'authToken': authToken,
+            'Content-Type': 'application/json'
+          }
+        }).catch(err => console.error('Silent API call to /F1AAFC2C failed:', err));
       } catch (err) {
         // Silently log errors without affecting UI
         console.error('Error in silent API calls:', err);
