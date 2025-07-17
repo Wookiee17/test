@@ -458,7 +458,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
           {/* CEO/Head */}
           <div className="flex justify-center mb-16">
             <div 
-              className={`border ${matchesRoleFilter(ceo) ? 'border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)] bg-teams-card' : 'border-teams-divider opacity-50 bg-teams-card/80'} rounded-lg p-4 w-80 transition-all duration-300 cursor-pointer hover:bg-teams-primary/10`}
+              className={`border-2 ${matchesRoleFilter(ceo) ? 'border-teams-primary shadow-[0_0_15px_rgba(79,70,229,0.3)] bg-teams-card' : 'border-teams-divider/50 opacity-50 bg-teams-card/80'} rounded-lg p-5 w-auto min-w-[300px] transition-all duration-300 cursor-pointer hover:bg-teams-primary/10 hover:shadow-md`}
               onClick={() => navigateToContact(ceo)}
             >
               <div className="flex items-center">
@@ -509,7 +509,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                   
                   {/* Department box with toggle */}
                   <div 
-                    className={`${isHighlighted ? 'bg-teams-primary/30 border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)]' : 'bg-teams-primary/10 border-teams-primary/30 border opacity-50'} rounded-lg py-4 px-6 w-full text-center mb-16 transition-all duration-300 cursor-pointer`}
+                    className={`${isHighlighted ? 'bg-teams-primary/30 border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)]' : 'bg-teams-primary/10 border-teams-primary/30 border-2 opacity-50'} rounded-lg py-5 px-6 w-auto min-w-[280px] text-center mb-16 transition-all duration-300 cursor-pointer hover:shadow-md`}
                     onClick={() => toggleDepartment(dept.id)}
                   >
                     <div className="flex items-center justify-center gap-2">
@@ -523,7 +523,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                   
                   {/* Team members - display in a flex layout with proper spacing */}
                   {!isCollapsed && directReports.length > 0 && (
-                    <div className="grid grid-cols-2 gap-x-8 gap-y-12 w-full">
+                    <div className="grid grid-cols-2 gap-x-12 gap-y-16 w-full px-4">
                       {directReports.map(member => {
                         // Get this member's direct reports
                         const memberReports = managerMap.get(member.id) || [];
@@ -537,14 +537,14 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                             
                             {/* Member vCard with combined avatar and info */}
                             <div 
-                              className={`flex items-center w-full p-3 rounded-md border ${isHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'} cursor-pointer hover:bg-teams-primary/10 transition-colors`}
+                              className={`flex items-center w-auto min-w-[280px] p-4 rounded-md border ${isHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'} cursor-pointer hover:bg-teams-primary/10 transition-colors`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 navigateToContact(member);
                               }}
                             >
                               {/* Avatar/Initials section */}
-                              <div className={`min-w-[48px] w-12 h-12 rounded-md ${isHighlighted ? 'bg-teams-primary/30' : 'bg-teams-primary/10'} flex items-center justify-center mr-3 transition-all duration-300 border ${isHighlighted ? 'border-teams-primary' : 'border-teams-primary/30'}`}>
+                              <div className={`flex-shrink-0 w-16 h-16 rounded-md ${isHighlighted ? 'bg-teams-primary/30' : 'bg-teams-primary/10'} flex items-center justify-center mr-4 transition-all duration-300 border-2 ${isHighlighted ? 'border-teams-primary' : 'border-teams-primary/30'}`}>
                                 <span className={`text-lg font-semibold ${isHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`}>
                                   {member.fullName.split(' ').map(name => name[0]).join('')}
                                 </span>
@@ -560,7 +560,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                                     </span>
                                   )}
                                 </div>
-                                <p className={`text-xs line-clamp-2 ${isHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{member.title}</p>
+                                <p className={`text-sm line-clamp-2 mt-1 ${isHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{member.title}</p>
                                 <div className="flex items-center gap-2 mt-1">
                                   <a 
                                     href={member.linkedInUrl} 
