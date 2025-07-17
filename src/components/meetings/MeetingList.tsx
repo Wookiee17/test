@@ -467,8 +467,8 @@ export function MeetingList({
       }
       
     } catch (error) {
-      console.error("Error fetching meeting details:", error);
-      setError("Failed to fetch meeting details");
+      // console.error("Error fetching meeting details:", error);
+      // setError("Failed to fetch meeting details");
       
       // Keep using the original meeting data if the API call fails
       if (originalMeeting && originalMeeting.id) {
