@@ -374,7 +374,7 @@ export function AskViviSimple({
           "bef101cd-4eeb-4418-ae6f-660a51f6407d";
 
         // First, fetch existing sessions
-       // await fetchSessions(authToken);
+        await fetchSessions(authToken);
         const user_id = localStorage.getItem("userId");
         // Then create a new session if needed
         const response = await fetch(
