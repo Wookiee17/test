@@ -81,51 +81,93 @@ export function Login() {
     });
     
     try {
-      const response = await fetch(`${API_BASE_URL}/DF083EE3`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ Email: data.email }),
-      });
-
-      if (!response.ok) {
-        if (response.status === 400) {
-          toast({
-            variant: "destructive",
-            title: "Error",
-            description: "Your account is locked. Please contact your admin",
-          });
-          return;
-        }
-        
-        const errorData = await response.json().catch(() => ({}));
-        const errorMessage =
-          errorData.message ||
-          errorData.error ||
-          errorData.error_description ||
-          (typeof errorData === "string" ? errorData : "Failed to send OTP");
-
-        toast({
-          variant: "destructive",
-          title: "Authentication Error",
-          description: errorMessage,
-        });
-        throw new Error(errorMessage);
+      // First call the new API to determine authentication type
+      const authTypeResponse = await fetch(`${API_BASE_URL}/24018B49?email=${encodeURIComponent(data.email)}`);
+      if (!authTypeResponse.ok) {
+        throw new Error("Failed to determine authentication type");
       }
-      // Track successful email verification request
-      posthog.capture("email_verification_sent", {
-        email_domain: data.email.split('@')[1]
-      });
       
-      // Track successful email verification request
-      trackEvent({
-        page: 'Auth',
-        element: 'EmailLogin',
-        pageAction: 'VerificationSent'
-      });
+      const authType = await authTypeResponse.text();
       
-      navigate("/auth/verify", { state: { email: data.email } });
+      switch (authType.toLowerCase()) {
+        case 'default': {
+          // Continue with existing OTP flow
+          const response = await fetch(`${API_BASE_URL}/DF083EE3`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ Email: data.email }),
+          });
+
+          if (!response.ok) {
+            if (response.status === 400) {
+              toast({
+                variant: "destructive",
+                title: "Error",
+                description: "Your account is locked. Please contact your admin",
+              });
+              return;
+            }
+            
+            const errorData = await response.json().catch(() => ({}));
+            const errorMessage =
+              errorData.message ||
+              errorData.error ||
+              errorData.error_description ||
+              (typeof errorData === "string" ? errorData : "Failed to send OTP");
+
+            toast({
+              variant: "destructive",
+              title: "Authentication Error",
+              description: errorMessage,
+            });
+            throw new Error(errorMessage);
+          }
+          // Track successful email verification request
+          posthog.capture("email_verification_sent", {
+            email_domain: data.email.split('@')[1]
+          });
+          
+          // Track successful email verification request
+          trackEvent({
+            page: 'Auth',
+            element: 'EmailLogin',
+            pageAction: 'VerificationSent'
+          });
+          
+          navigate("/auth/verify", { state: { email: data.email } });
+          break;
+        }
+
+        case 'saml': {
+          // Navigate to SAML loading page
+          navigate("/auth/saml-loading", { 
+            state: { 
+              email: data.email,
+              isOnboardingDone: false,
+              isEnrichmentDone: false
+            }
+          });
+          break;
+        }
+
+        case 'oauth': {
+          // Navigate to OAuth loading page
+          navigate("/auth/oauth-loading", { 
+            state: { 
+              email: data.email,
+              isOnboardingDone: false,
+              isEnrichmentDone: false
+            }
+          });
+          break;
+        }
+
+        default: {
+          throw new Error(`Unknown authentication type: ${authType}`);
+        }
+      }
     } catch (error) {
       console.error("Login error:", error);
       
@@ -140,6 +182,12 @@ export function Login() {
       posthog.capture("email_login_error", {
         error_message: error instanceof Error ? error.message : "Unknown error",
         email_domain: data.email.split('@')[1]
+      });
+
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: error instanceof Error ? error.message : "An error occurred. Please try again.",
       });
     } finally {
       setIsLoading(false);
@@ -351,14 +399,14 @@ export function Login() {
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t border-teams-divider" />
             </div>
-            <div className="relative flex justify-center text-xs">
+            {/* <div className="relative flex justify-center text-xs">
               <span className="px-2 text-muted-foreground">
                 Or continue with
               </span>
-            </div>
+            </div> */}
           </div>
 
-          <div className="flex flex-col items-center space-y-4">
+          {/* <div className="flex flex-col items-center space-y-4">
             <GoogleLogin
               onSuccess={handleGoogleLogin}
               onError={() => {
@@ -405,7 +453,7 @@ export function Login() {
             >
               Sign in with Google SAML
             </Button>
-          </div>
+          </div> */}
         </div>
       </AuthLayout>
     </GoogleOAuthProvider>

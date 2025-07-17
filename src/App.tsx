@@ -19,6 +19,8 @@ import { WelcomePage } from "./pages/auth/WelcomePage";
 import { SamlCallback } from "./pages/auth/SamlCallback";
 import { GoogleSamlCallback } from "./pages/auth/GoogleSamlCallback";
 import GoogleSamlHandler from "./pages/auth/GoogleSamlHandler";
+import { SamlLoading } from "./pages/auth/SamlLoading";
+import { OAuthLoading } from "./pages/auth/OAuthLoading";
 import { MeetingDetail } from "./components/meetings/MeetingDetail";
 import Dashboard from "./pages/Dashboard";
 import "@/styles/globals.css";
@@ -69,6 +71,8 @@ const App = () => {
               <Route path="/auth/welcome" element={<WelcomePage />} />
               <Route path="/auth/callback" element={<SamlCallback />} />
               <Route path="/auth/google-callback" element={<GoogleSamlHandler />} />
+              <Route path="/auth/saml-loading" element={<SamlLoading />} />
+              <Route path="/auth/oauth-loading" element={<OAuthLoading />} />
 
               {/* Original dashboard routes */}
               <Route path="/dashboard" element={

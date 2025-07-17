@@ -24,11 +24,21 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <div className="mt-6 text-center text-sm text-muted-foreground">
           <p>
             By continuing, you agree to our{" "}
-            <a href="https://saleslife.ai/terms-of-use" className="underline underline-offset-4 hover:text-foreground">
+            <a 
+              href="https://saleslife.ai/terms-of-use" 
+              className="underline underline-offset-4 hover:text-foreground"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Terms of Service
             </a>{" "}
             and{" "}
-            <a href="https://saleslife.ai/privacy-policy" className="underline underline-offset-4 hover:text-foreground">
+            <a 
+              href="https://saleslife.ai/privacy-policy" 
+              className="underline underline-offset-4 hover:text-foreground"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Privacy Policy
             </a>
           </p>
