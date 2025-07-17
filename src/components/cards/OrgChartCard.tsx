@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Users, ExternalLink, ZoomIn, ZoomOut, RotateCw, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { X, Users, ExternalLink, ZoomIn, ZoomOut, RotateCw, ChevronDown, ChevronRight, ChevronUp, Loader2 } from 'lucide-react';
 import { SyncLoader } from 'react-spinners';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
@@ -28,7 +28,9 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
   const [showPopup, setShowPopup] = useState(false);
   const [scale, setScale] = useState(1);
   const chartContainerRef = useRef<HTMLDivElement>(null);
+  // Initialize with empty set to ensure all departments are expanded by default
   const [collapsedDepartments, setCollapsedDepartments] = useState<Set<string>>(new Set());
+  // Initialize with empty set to ensure all managers are expanded by default
   const [collapsedManagers, setCollapsedManagers] = useState<Set<string>>(new Set());
   const [roleFilters, setRoleFilters] = useState<Map<string, boolean>>(new Map());
   const [showFilters, setShowFilters] = useState(false);
@@ -199,28 +201,11 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
     fetchOrgChart();
   }, [domain]);
   
-  // Initialize all departments and managers as collapsed by default
+  // Initialize all departments and managers as expanded by default
   useEffect(() => {
     if (positions.length > 0) {
-      // Find all department and manager IDs
-      const deptIds = new Set<string>();
-      const managerIds = new Set<string>();
-      
-      positions.forEach(pos => {
-        // Add all departments
-        if (positions.some(p => p.managerId === pos.id)) {
-          deptIds.add(pos.id);
-        }
-        
-        // Add all managers (anyone with reports)
-        if (positions.some(p => p.managerId === pos.id)) {
-          managerIds.add(pos.id);
-        }
-      });
-      
-      // Set all as collapsed by default
-      setCollapsedDepartments(deptIds);
-      setCollapsedManagers(managerIds);
+      setCollapsedDepartments(new Set());
+      setCollapsedManagers(new Set());
     }
   }, [positions]);
 
@@ -473,18 +458,31 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
           {/* CEO/Head */}
           <div className="flex justify-center mb-16">
             <div 
-            className={`border ${matchesRoleFilter(ceo) ? 'border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)] bg-teams-card' : 'border-teams-divider opacity-50 bg-teams-card/80'} rounded-lg p-6 w-64 text-center transition-all duration-300 cursor-pointer hover:bg-teams-primary/10`}
-            onClick={() => navigateToContact(ceo)}
-          >
-              <div className="flex justify-center mb-4">
-                <div className={`w-24 h-24 rounded-full ${matchesRoleFilter(ceo) ? 'bg-teams-primary/30 shadow-[0_0_10px_rgba(79,70,229,0.4)]' : 'bg-teams-primary/10'} flex items-center justify-center overflow-hidden border-2 ${matchesRoleFilter(ceo) ? 'border-teams-primary' : 'border-teams-primary/30'}`}>
-                  <span className="text-3xl font-semibold text-teams-primary">
+              className={`border ${matchesRoleFilter(ceo) ? 'border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)] bg-teams-card' : 'border-teams-divider opacity-50 bg-teams-card/80'} rounded-lg p-4 w-80 transition-all duration-300 cursor-pointer hover:bg-teams-primary/10`}
+              onClick={() => navigateToContact(ceo)}
+            >
+              <div className="flex items-center">
+                <div className={`min-w-[64px] w-16 h-16 rounded-md ${matchesRoleFilter(ceo) ? 'bg-teams-primary/30 shadow-[0_0_10px_rgba(79,70,229,0.4)]' : 'bg-teams-primary/10'} flex items-center justify-center overflow-hidden border-2 mr-4 ${matchesRoleFilter(ceo) ? 'border-teams-primary' : 'border-teams-primary/30'}`}>
+                  <span className="text-2xl font-semibold text-teams-primary">
                     {ceo.fullName.split(' ').map(name => name[0]).join('')}
                   </span>
                 </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-1">
+                    <p className={`font-medium ${matchesRoleFilter(ceo) ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{ceo.fullName}</p>
+                    <span className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-xs font-medium ${matchesRoleFilter(ceo) ? 'bg-teams-primary/20 text-teams-primary' : 'bg-teams-primary/10 text-teams-primary/70'}`}>
+                      CEO
+                    </span>
+                  </div>
+                  <p className={`text-sm ${matchesRoleFilter(ceo) ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{ceo.title}</p>
+                  <div className="flex items-center gap-1 mt-1">
+                    <span className={`text-xs ${matchesRoleFilter(ceo) ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'} flex items-center gap-0.5`}>
+                      <span>View organization</span>
+                      <ChevronDown className="w-3 h-3" />
+                    </span>
+                  </div>
+                </div>
               </div>
-              <p className={`font-medium mb-1 ${matchesRoleFilter(ceo) ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{ceo.fullName}</p>
-              <p className={`text-sm ${matchesRoleFilter(ceo) ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{ceo.title}</p>
             </div>
           </div>
           
@@ -537,43 +535,75 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                             {/* Vertical line to member */}
                             <div className={`h-6 w-[3px] ${isHighlighted ? 'bg-teams-primary shadow-[0_0_5px_rgba(79,70,229,0.5)]' : 'bg-black/40 dark:bg-white/40'} -mt-6 mb-2`}></div>
                             
-                            {/* Member circle with shadow */}
+                            {/* Member vCard with combined avatar and info */}
                             <div 
-                              className={`w-20 h-20 rounded-full ${isHighlighted ? 'bg-teams-primary/30 shadow-[0_0_10px_rgba(79,70,229,0.4)]' : 'bg-teams-primary/10 opacity-50'} flex flex-col items-center justify-center mb-2 transition-all duration-300 border ${isHighlighted ? 'border-teams-primary border-2' : 'border-teams-primary/30 border'} ${memberReports.length > 0 ? 'cursor-pointer' : ''}`}
-                              onClick={memberReports.length > 0 ? () => toggleManager(member.id) : undefined}
+                              className={`flex items-center w-full p-3 rounded-md border ${isHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'} cursor-pointer hover:bg-teams-primary/10 transition-colors`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigateToContact(member);
+                              }}
                             >
-                              <span className={`text-xl font-semibold ${isHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`}>
-                                {member.fullName.split(' ').map(name => name[0]).join('')}
-                              </span>
-                              {memberReports.length > 0 && (
-                                <span className="text-xs mt-1">
-                                  {isMemberCollapsed ? 
-                                    <ChevronRight className={`w-3 h-3 ${isHighlighted ? 'text-teams-primary/70' : 'text-teams-primary/50'}`} /> : 
-                                    <ChevronDown className={`w-3 h-3 ${isHighlighted ? 'text-teams-primary/70' : 'text-teams-primary/50'}`} />
-                                  }
+                              {/* Avatar/Initials section */}
+                              <div className={`min-w-[48px] w-12 h-12 rounded-md ${isHighlighted ? 'bg-teams-primary/30' : 'bg-teams-primary/10'} flex items-center justify-center mr-3 transition-all duration-300 border ${isHighlighted ? 'border-teams-primary' : 'border-teams-primary/30'}`}>
+                                <span className={`text-lg font-semibold ${isHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`}>
+                                  {member.fullName.split(' ').map(name => name[0]).join('')}
                                 </span>
+                              </div>
+                              
+                              {/* Info section */}
+                              <div className="flex-1 overflow-hidden">
+                                <div className="flex items-center gap-1">
+                                  <p className={`text-sm font-medium truncate ${isHighlighted ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{member.fullName}</p>
+                                  {memberReports.length > 0 && (
+                                    <span className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${isHighlighted ? 'bg-teams-primary/20 text-teams-primary' : 'bg-teams-primary/10 text-teams-primary/70'}`}>
+                                      {memberReports.length} {memberReports.length === 1 ? 'report' : 'reports'}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className={`text-xs line-clamp-2 ${isHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{member.title}</p>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <a 
+                                    href={member.linkedInUrl} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className={`text-xs hover:underline inline-block ${isHighlighted ? 'text-teams-link hover:text-teams-link-hover' : 'text-teams-link/70 hover:text-teams-link-hover/70'}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    LinkedIn
+                                  </a>
+                                  {memberReports.length > 0 && (
+                                    <span className={`text-xs ${isHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'} flex items-center gap-0.5`}>
+                                      <span>{isMemberCollapsed ? 'Click to expand' : 'Click to collapse'}</span>
+                                      {isMemberCollapsed ? 
+                                        <ChevronDown className="w-3 h-3" /> : 
+                                        <ChevronUp className="w-3 h-3" />
+                                      }
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              
+                              {/* Toggle indicator for managers with reports */}
+                              {memberReports.length > 0 && (
+                                <div 
+                                  className="ml-2 p-1 hover:bg-teams-primary/20 rounded-full flex flex-col items-center"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleManager(member.id);
+                                  }}
+                                >
+                                  {isMemberCollapsed ? 
+                                    <>
+                                      <ChevronRight className={`w-4 h-4 ${isHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`} />
+                                      <span className={`text-[10px] font-medium ${isHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`}>{memberReports.length}</span>
+                                    </> : 
+                                    <>
+                                      <ChevronDown className={`w-4 h-4 ${isHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`} />
+                                      <span className={`text-[10px] font-medium ${isHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`}>Hide</span>
+                                    </>
+                                  }
+                                </div>
                               )}
-                            </div>
-                            
-                            {/* Member info with shadow */}
-                            <div 
-              className={`text-center max-w-full p-2 rounded-md border ${isHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'} cursor-pointer hover:bg-teams-primary/10 transition-colors`}
-              onClick={(e) => {
-                e.stopPropagation();
-                navigateToContact(member);
-              }}
-            >
-                              <p className={`text-sm font-medium ${isHighlighted ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{member.fullName}</p>
-                              <p className={`text-xs mt-1 line-clamp-2 ${isHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{member.title}</p>
-                              <a 
-                                href={member.linkedInUrl} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className={`text-xs hover:underline mt-1 inline-block ${isHighlighted ? 'text-teams-link hover:text-teams-link-hover' : 'text-teams-link/70 hover:text-teams-link-hover/70'}`}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                LinkedIn
-                              </a>
                             </div>
                             
                             {/* If this member has direct reports, add another level */}
@@ -591,32 +621,35 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                                   const reportHighlighted = matchesRoleFilter(report);
                                   return (
                                   <div key={report.id} className="flex flex-col items-center">
-                                    {/* Report circle with shadow */}
-                                    <div className={`w-16 h-16 rounded-full ${reportHighlighted ? 'bg-teams-primary/30 shadow-[0_0_10px_rgba(79,70,229,0.4)]' : 'bg-teams-primary/10 opacity-50'} flex items-center justify-center mb-2 transition-all duration-300 border ${reportHighlighted ? 'border-teams-primary border-2' : 'border-teams-primary/30 border'}`}>
-                                      <span className={`text-lg font-semibold ${reportHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`}>
-                                        {report.fullName.split(' ').map(name => name[0]).join('')}
-                                      </span>
-                                    </div>
-                                    
-                                    {/* Report info with shadow */}
+                                    {/* Report vCard with combined avatar and info */}
                                     <div 
-                                      className={`text-center max-w-full p-2 rounded-md border ${reportHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'} cursor-pointer hover:bg-teams-primary/10 transition-colors`}
+                                      className={`flex items-center w-full p-2 rounded-md border ${reportHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'} cursor-pointer hover:bg-teams-primary/10 transition-colors`}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         navigateToContact(report);
                                       }}
                                     >
-                                      <p className={`text-xs font-medium ${reportHighlighted ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{report.fullName}</p>
-                                      <p className={`text-xs mt-1 line-clamp-2 ${reportHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{report.title}</p>
-                                      <a 
-                                        href={report.linkedInUrl} 
-                                        target="_blank" 
-                                        rel="noopener noreferrer"
-                                        className={`text-xs hover:underline mt-1 inline-block ${reportHighlighted ? 'text-teams-link hover:text-teams-link-hover' : 'text-teams-link/70 hover:text-teams-link-hover/70'}`}
-                                        onClick={(e) => e.stopPropagation()}
-                                      >
-                                        LinkedIn
-                                      </a>
+                                      {/* Avatar/Initials section */}
+                                      <div className={`min-w-[40px] w-10 h-10 rounded-md ${reportHighlighted ? 'bg-teams-primary/30' : 'bg-teams-primary/10'} flex items-center justify-center mr-2 transition-all duration-300 border ${reportHighlighted ? 'border-teams-primary' : 'border-teams-primary/30'}`}>
+                                        <span className={`text-sm font-semibold ${reportHighlighted ? 'text-teams-primary' : 'text-teams-primary/70'}`}>
+                                          {report.fullName.split(' ').map(name => name[0]).join('')}
+                                        </span>
+                                      </div>
+                                      
+                                      {/* Info section */}
+                                      <div className="flex-1 overflow-hidden">
+                                        <p className={`text-xs font-medium truncate ${reportHighlighted ? 'text-teams-foreground' : 'text-teams-foreground/70'}`}>{report.fullName}</p>
+                                        <p className={`text-xs line-clamp-2 ${reportHighlighted ? 'text-teams-foreground-muted' : 'text-teams-foreground-muted/70'}`}>{report.title}</p>
+                                        <a 
+                                          href={report.linkedInUrl} 
+                                          target="_blank" 
+                                          rel="noopener noreferrer"
+                                          className={`text-xs hover:underline inline-block ${reportHighlighted ? 'text-teams-link hover:text-teams-link-hover' : 'text-teams-link/70 hover:text-teams-link-hover/70'}`}
+                                          onClick={(e) => e.stopPropagation()}
+                                        >
+                                          LinkedIn
+                                        </a>
+                                      </div>
                                     </div>
                                   </div>
                                 )})}
