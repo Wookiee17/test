@@ -458,7 +458,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
           {/* CEO/Head */}
           <div className="flex justify-center mb-16">
             <div 
-              className={`border-2 ${matchesRoleFilter(ceo) ? 'border-teams-primary shadow-[0_0_15px_rgba(79,70,229,0.3)] bg-teams-card' : 'border-teams-divider/50 opacity-50 bg-teams-card/80'} rounded-lg p-5 w-auto min-w-[300px] transition-all duration-300 cursor-pointer hover:bg-teams-primary/10 hover:shadow-md`}
+              className={`border-2 ${matchesRoleFilter(ceo) ? 'border-teams-primary shadow-[0_0_15px_rgba(79,70,229,0.3)] bg-teams-card' : 'border-teams-divider/50 opacity-50 bg-teams-card/80'} rounded-lg p-5 w-[400px] transition-all duration-300 cursor-pointer hover:bg-teams-primary/10 hover:shadow-md`}
               onClick={() => navigateToContact(ceo)}
             >
               <div className="flex items-center">
@@ -509,7 +509,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                   
                   {/* Department box with toggle */}
                   <div 
-                    className={`${isHighlighted ? 'bg-teams-primary/30 border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)]' : 'bg-teams-primary/10 border-teams-primary/30 border-2 opacity-50'} rounded-lg py-5 px-6 w-auto min-w-[280px] text-center mb-16 transition-all duration-300 cursor-pointer hover:shadow-md`}
+                    className={`${isHighlighted ? 'bg-teams-primary/30 border-teams-primary border-2 shadow-[0_0_15px_rgba(79,70,229,0.3)]' : 'bg-teams-primary/10 border-teams-primary/30 border-2 opacity-50'} rounded-lg py-5 px-6 w-[400px] text-center mb-16 transition-all duration-300 cursor-pointer hover:shadow-md`}
                     onClick={() => toggleDepartment(dept.id)}
                   >
                     <div className="flex items-center justify-center gap-2">
@@ -537,7 +537,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                             
                             {/* Member vCard with combined avatar and info */}
                             <div 
-                              className={`flex items-center w-auto min-w-[280px] p-4 rounded-md border ${isHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'} cursor-pointer hover:bg-teams-primary/10 transition-colors`}
+                              className={`flex items-center w-[400px] p-4 rounded-md border ${isHighlighted ? 'bg-teams-card border-teams-primary border-2 shadow-[0_0_10px_rgba(79,70,229,0.3)]' : 'bg-teams-card/80 border-teams-divider opacity-50'} cursor-pointer hover:bg-teams-primary/10 transition-colors`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 navigateToContact(member);
