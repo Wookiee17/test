@@ -390,6 +390,7 @@ export type CustomerUserModel = {
   lastAccessTime: string;
   role: string;
   isWelcomeEmailSent?: boolean;
+  isOnboardingEmailSent?: boolean;
 };
 
 export type RoleResponseModel = {
