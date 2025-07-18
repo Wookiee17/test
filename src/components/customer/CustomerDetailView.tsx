@@ -69,6 +69,7 @@ export default function CustomerDetailView({
   className,
 }: CustomerDetailViewProps) {
   const [sendingEmailTo, setSendingEmailTo] = useState<string | null>(null);
+  const [sendingOnboardingEmailTo, setSendingOnboardingEmailTo] = useState<string | null>(null);
   const [showPermissionsPopup, setShowPermissionsPopup] = useState<boolean>(false);
   const [showAnalyticsModal, setShowAnalyticsModal] = useState<boolean>(false);
   const [customerFeatures, setCustomerFeatures] = useState<CustomerFeature[]>([]);
@@ -483,6 +484,53 @@ export default function CustomerDetailView({
     }
   };
 
+  const handleSendOnboardingEmail = async (userId: string, userEmail: string) => {
+    setSendingOnboardingEmailTo(userId);
+    try {
+      const token = localStorage.getItem("authToken") || "";
+      const user = customer.customerUserList.find(u => u.userId === userId);
+      const firstName = user?.name?.split(' ')[0] || '';
+      
+      const response = await fetch(
+        `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/9DE331BD?userEmail=${encodeURIComponent(userEmail)}&firstName=${encodeURIComponent(firstName)}&x-client=saleslife`,
+        {
+          method: "GET",
+          headers: {
+            "accept": "application/json",
+            "authToken": token
+          }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to send onboarding email: ${response.statusText}`);
+      }
+
+      // Update the local state to show the email has been sent
+      const updatedUsers = customer.customerUserList.map(user => 
+        user.userId === userId ? { ...user, isOnboardingEmailSent: true } : user
+      );
+      
+      customer.customerUserList = updatedUsers;
+      
+      toast({
+        title: "Onboarding email sent",
+        description: `Onboarding email has been sent to ${userEmail}`,
+        duration: 3000,
+      });
+    } catch (error) {
+      console.error("Error sending onboarding email:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to send onboarding email. Please try again.",
+        duration: 3000,
+      });
+    } finally {
+      setSendingOnboardingEmailTo(null);
+    }
+  };
+
   return (
     <div
       className={cn(
@@ -537,8 +585,8 @@ export default function CustomerDetailView({
           </button>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="max-w-5xl mx-auto space-y-8 p-6 pb-20">
+      <div className="flex-1 overflow-y-auto min-h-0 w-full">
+        <div className="w-full space-y-8 p-0">
           <div className="bg-teams-secondary rounded-lg p-6 space-y-6">
             <div className="space-y-4">
               <div>
@@ -597,13 +645,14 @@ export default function CustomerDetailView({
               <div className="bg-teams rounded-lg overflow-hidden w-full">
                 <table className="w-full table-fixed">
                   <colgroup>
-                    <col style={{ width: "15%" }} />
-                    <col style={{ width: "20%" }} />
-                    <col style={{ width: "10%" }} />
                     <col style={{ width: "12%" }} />
+                    <col style={{ width: "18%" }} />
+                    <col style={{ width: "10%" }} />
+                    <col style={{ width: "10%" }} />
                     <col style={{ width: "15%" }} />
-                    <col style={{ width: "13%" }} />
                     <col style={{ width: "15%" }} />
+                    <col style={{ width: "10%" }} />
+                    <col style={{ width: "10%" }} />
                   </colgroup>
                   <thead>
                     <tr className="border-b border-teams-border">
@@ -623,10 +672,13 @@ export default function CustomerDetailView({
                         Last Access
                       </th>
                       <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
+                        Actions
+                      </th>
+                      <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
                         Welcome Email
                       </th>
                       <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
-                        Actions
+                        Onboarding Email
                       </th>
                     </tr>
                   </thead>
@@ -673,7 +725,7 @@ export default function CustomerDetailView({
                             <button
                               onClick={() => handleSendWelcomeEmail(user.userId, user.email)}
                               disabled={sendingEmailTo === user.userId}
-                              className="inline-flex items-center px-2 py-1 rounded-md text-xs bg-teams-icon-hover text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="inline-flex items-center px-2 py-1 rounded-md text-xs bg-teams-icon-hover text-white disabled:opacity-50 disabled:cursor-not-allowed mr-2"
                             >
                               {sendingEmailTo === user.userId ? (
                                 <>
@@ -683,17 +735,36 @@ export default function CustomerDetailView({
                               ) : (
                                 <>
                                   <Mail className="w-3 h-3 mr-1" />
-                                  Send Welcome Email
+                                  Welcome Email
                                 </>
                               )}
                             </button>
                           )}
                           {user.isWelcomeEmailSent && (
-                            <span className="inline-flex items-center text-green-600 text-xs">
+                            <span className="inline-flex items-center text-green-600 text-xs mr-2">
                               <Check className="w-3 h-3 mr-1" />
-                              Email Sent
+                              Welcome Sent
                             </span>
                           )}
+                        </td>
+                        <td className="py-2 px-4 text-sm">
+                            <button
+                              onClick={() => handleSendOnboardingEmail(user.userId, user.email)}
+                              disabled={sendingOnboardingEmailTo === user.userId}
+                              className="inline-flex items-center px-2 py-1 rounded-md text-xs bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {sendingOnboardingEmailTo === user.userId ? (
+                                <>
+                                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                                  Sending...
+                                </>
+                              ) : (
+                                <>
+                                  <Mail className="w-3 h-3 mr-1" />
+                                  Send Onboarding Email
+                                </>
+                              )}
+                            </button>
                         </td>
                       </tr>
                     ))}

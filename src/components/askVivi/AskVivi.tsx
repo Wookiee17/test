@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Settings, Image, Loader2, Send, Calendar, Users, Clock } from "lucide-react";
 import { API_BASE_URL, cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
-import { getEventsApiUrl } from "@/lib/eventCache";
+import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
 import { useNavigate } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
 import { MeetingModel } from "@/types";
@@ -148,8 +148,10 @@ export function AskVivi() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [displayEvents, setDisplayEvents] = useState<Event[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
+  const [isFetchingOnline, setIsFetchingOnline] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
+  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   
   // Track component mount and make silent API calls
   useEffect(() => {
@@ -228,6 +230,44 @@ export function AskVivi() {
     }
   }, []);
 
+  // Loading messages to cycle through
+  const loadingMessages = [
+    'Fetching calendar events...',
+    'Checking Google Calendar...',
+    'Looking up your schedule...',
+    'Almost there, just a moment...',
+    'This may take up to a minute...'
+  ] as const;
+  
+  // Skeleton loader for calendar cards in three columns
+  const SkeletonLoader = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="p-4 border rounded-lg dark:border-gray-700 h-full">
+          <div className="flex justify-between items-start">
+            <div className="w-3/4 h-6 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+            <div className="w-16 h-5 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+          </div>
+          <div className="mt-2 h-4 w-1/2 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+          <div className="mt-3 flex items-center space-x-2">
+            <div className="h-3 w-3 bg-gray-200 dark:bg-gray-700 rounded-full animate-pulse"></div>
+            <div className="h-3 w-20 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  // Update loading message every 3 seconds when fetching online
+  useEffect(() => {
+    if (isFetchingOnline) {
+      const interval = setInterval(() => {
+        setLoadingMessageIndex(prev => (prev + 1) % loadingMessages.length);
+      }, 3000);
+      return () => clearInterval(interval);
+    }
+  }, [isFetchingOnline, loadingMessages.length]);
+
   // Function to fetch events from the API
   const fetchEvents = useCallback(async () => {
     setIsLoadingEvents(true);
@@ -241,6 +281,10 @@ export function AskVivi() {
       // Get authToken from localStorage
       const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
 
+      // Check if we'll be fetching online
+      const willFetchOnline = shouldFetchEventsOnline();
+      setIsFetchingOnline(willFetchOnline);
+      
       // Use the utility function to get the API URL with appropriate fetchOnline parameter
       const apiUrl = getEventsApiUrl(API_BASE_URL);
       
@@ -272,6 +316,7 @@ export function AskVivi() {
       setEventsError(err instanceof Error ? err.message : 'Failed to fetch events');
     } finally {
       setIsLoadingEvents(false);
+      setIsFetchingOnline(false);
     }
   }, []);
   
@@ -576,8 +621,19 @@ export function AskVivi() {
           <div className="mb-4">
             <h3 className="text-lg font-semibold mb-3">Upcoming Meetings</h3>
             {isLoadingEvents ? (
-              <div className="flex justify-center items-center h-24">
-                <Loader2 className="w-6 h-6 animate-spin text-foreground" />
+              <div className="w-full">
+                <div className="flex items-center space-x-2 mb-4">
+                  <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
+                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                    {loadingMessages[loadingMessageIndex]}
+                  </p>
+                </div>
+                <SkeletonLoader />
+                {isFetchingOnline && (
+                  <p className="mt-3 text-xs text-gray-500 dark:text-gray-400 text-center">
+                    This may take up to a minute while we sync with your calendar...
+                  </p>
+                )}
               </div>
             ) : eventsError ? (
               <div className="p-3 text-sm text-red-500 bg-red-50 rounded-lg">
