@@ -298,6 +298,10 @@ export function AskVivi() {
       });
 
       if (!response.ok) {
+        if (response.status === 400) {
+          // For 400 errors, return empty events array instead of throwing
+          return [];
+        }
         throw new Error(`API error: ${response.status}`);
       }
 
@@ -519,7 +523,10 @@ export function AskVivi() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to get response");
+        if (response.status === 400) {
+          throw new Error("Unexpected error occurred. Please contact administrator.");
+        }
+        throw new Error(`API request failed with status ${response.status}`);
       }
 
       const data = await response.json();
@@ -545,7 +552,9 @@ export function AskVivi() {
       // Add error message to the chat
       const errorMessage: Message = {
         id: Date.now().toString(),
-        text: "Sorry, there was an error processing your request. Please try again.",
+        text: error.message === "Unexpected error occurred. Please contact administrator." 
+          ? error.message 
+          : "Sorry, there was an error processing your request. Please try again.",
         isUser: false,
         timestamp: new Date(),
       };

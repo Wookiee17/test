@@ -285,6 +285,9 @@ export function MeetingList({
       });
 
       if (!response.ok) {
+        if (response.status === 400) {
+          throw new Error("Unexpected error occurred. Please contact administrator.");
+        }
         throw new Error(`API error: ${response.status}`);
       }
 
@@ -313,8 +316,15 @@ export function MeetingList({
       console.error('Error fetching events:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch meetings');
 
-      // If API fails, use provided meetings as fallback
-      if (meetings.length > 0) {
+      // If API fails with 400 error, show the error message
+      if (err instanceof Error && err.message === "Unexpected error occurred. Please contact administrator.") {
+        toast({
+          title: "Error",
+          description: err.message,
+          variant: "destructive",
+        });
+      } else if (meetings.length > 0) {
+        // For other errors, use provided meetings as fallback if available
         setLocalMeetings(meetings);
       }
     } finally {
