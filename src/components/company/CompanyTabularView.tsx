@@ -374,13 +374,47 @@ export default function CompanyTabularView({
   }, [location.pathname]);
 
   const [activeTab, setActiveTab] = useState<TabCategory>(getTabFromUrl());
-  const [loading, setLoading] = useState(false);
+  // Track loading state for each API set individually
+  const [apiLoadingState, setApiLoadingState] = useState({
+    setA: true, // Initialize all to loading
+    setB: true,
+    setC: true,
+    setD: true,
+    setE: true,
+    setF: true,
+    keyPersonnel: true,
+    peopleYouKnow: true,
+    stockGraph: true
+  });
+  
   const [isLongLoading, setIsLongLoading] = useState(false);
   const loadingTimeoutRef = useRef<NodeJS.Timeout>();
   const [showOrgChart, setShowOrgChart] = useState(false);
   const [previousCompany, setPreviousCompany] = useState<string | null>(null);
   const [companyCards, setCompanyCards] = useState<Card[]>([]);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
+  const [initialLoadAttempted, setInitialLoadAttempted] = useState(false);
+  
+  // Calculate overall loading state and progress
+  const isLoading = Object.values(apiLoadingState).some(state => state);
+  const totalApis = Object.keys(apiLoadingState).length;
+  const loadedApis = totalApis - Object.values(apiLoadingState).filter(state => state).length;
+  const loadingProgress = totalApis > 0 ? Math.round((loadedApis / totalApis) * 100) : 0;
+  
+  // Generate a general loading message based on progress
+  const getLoadingMessage = () => {
+    const loadingCount = Object.values(apiLoadingState).filter(Boolean).length;
+    const total = Object.keys(apiLoadingState).length;
+    const progress = Math.round(((total - loadingCount) / total) * 100);
+    
+    if (loadingCount === 0) return "Finalizing data...";
+    if (progress < 30) return "Gathering company information...";
+    if (progress < 60) return "Compiling detailed insights...";
+    if (progress < 90) return "Almost there, finalizing details...";
+    return "Completing your request...";
+  };
+  
+  const loadingMessage = getLoadingMessage();
 
   // Prepare data
   const setAData = companyApiResponse?.data;
@@ -481,8 +515,11 @@ export default function CompanyTabularView({
     }
   };
 
-  // Reset loading state when switching companies or when API responses change
+  // Update loading states based on API responses
   useEffect(() => {
+    // Mark that we've attempted to load data at least once
+    setInitialLoadAttempted(true);
+    
     // Reset long loading state when starting a new load
     setIsLongLoading(false);
     
@@ -491,69 +528,56 @@ export default function CompanyTabularView({
       clearTimeout(loadingTimeoutRef.current);
     }
 
-    // Check if we have the minimum required data for the current tab
-    const hasMinimumRequiredData = (() => {
-      if (activeTab === 'all') {
-        return companyApiResponse || companyApiResponseB || companyApiResponseC;
-      }
-      if (activeTab === 'corporate intelligence') {
-        return companyApiResponseD || companyApiResponseE;
-      }
-      return true; // For other tabs, we'll show content immediately
-    })();
+    // Only mark API as not loading when we have a definite non-null response
+    // This keeps the loading state active until we receive actual data
+    setApiLoadingState({
+      setA: companyApiResponse === undefined || companyApiResponse === null,
+      setB: companyApiResponseB === undefined || companyApiResponseB === null,
+      setC: companyApiResponseC === undefined || companyApiResponseC === null,
+      setD: companyApiResponseD === undefined || companyApiResponseD === null,
+      setE: companyApiResponseE === undefined || companyApiResponseE === null,
+      setF: companyApiResponseF === undefined || companyApiResponseF === null,
+      keyPersonnel: companyApiResponseKeyPersonnel === undefined || companyApiResponseKeyPersonnel === null,
+      peopleYouKnow: companyApiResponsePeopleYouKnow === undefined || companyApiResponsePeopleYouKnow === null,
+      stockGraph: stockGraphApiResponse === undefined || stockGraphApiResponse === null
+    });
 
-    if (selectedCompanyId) {
-      const companyName = companyApiResponse?.data.company_overview.name || "";
-      const isCorrectCompany = 
-        selectedItemName && 
-        companyName.toLowerCase().includes(selectedItemName.toLowerCase());
-
-      if (hasMinimumRequiredData && isCorrectCompany) {
-        setLoading(false);
-      } else {
-        setLoading(true);
-        
-        // Set a timeout to show the long loading message after 30 seconds
-        loadingTimeoutRef.current = setTimeout(() => {
-          setIsLongLoading(true);
-        }, 30000);
+    // Set a timeout to show the long loading message after 30 seconds if still loading
+    if (initialLoadAttempted && Object.values(apiLoadingState).some(state => state)) {
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
       }
-    } else {
-      // Short loading state for other cases
-      setLoading(true);
-      const timer = setTimeout(() => {
-        if (hasMinimumRequiredData) {
-          setLoading(false);
-        }
-      }, 300);
-      return () => clearTimeout(timer);
+      loadingTimeoutRef.current = setTimeout(() => {
+        setIsLongLoading(true);
+        // Force a re-render to update the loading message
+        setApiLoadingState({...apiLoadingState});
+      }, 30000);
     }
 
-    // Clean up the timeout when the component unmounts or when loading completes
+    // Clean up the timeout when the component unmounts
     return () => {
       if (loadingTimeoutRef.current) {
         clearTimeout(loadingTimeoutRef.current);
       }
     };
   }, [
-    activeTab,
-    selectedCompanyId, 
-    selectedItemName,
-    companyApiResponse, 
-    companyApiResponseB, 
-    companyApiResponseC, 
-    companyApiResponseD, 
-    companyApiResponseE, 
-    companyApiResponseF
+    companyApiResponse,
+    companyApiResponseB,
+    companyApiResponseC,
+    companyApiResponseD,
+    companyApiResponseE,
+    companyApiResponseF,
+    companyApiResponseKeyPersonnel,
+    companyApiResponsePeopleYouKnow,
+    stockGraphApiResponse,
+    apiLoadingState, // Add missing dependency
+    initialLoadAttempted // Add missing dependency
   ]);
 
   // Listen for URL changes and update the active tab accordingly
   useEffect(() => {
-    const tabFromUrl = getTabFromUrl();
-    if (activeTab !== tabFromUrl) {
-      setActiveTab(tabFromUrl);
-    }
-  }, [location.pathname, getTabFromUrl]);
+    setActiveTab(getTabFromUrl());
+  }, [location.pathname, getTabFromUrl, activeTab]);
 
   // Load cards from localStorage and filter for Companies feature
   useEffect(() => {
@@ -1289,18 +1313,16 @@ export default function CompanyTabularView({
           ))}
       </div>
 
-      {/* Loading Banner */}
-      {loading && (
+      {/* Simple Loading Banner */}
+      {isLoading && (
         <div className="w-full bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
           <div className="max-w-[2000px] mx-auto px-6 py-2 text-center">
-            <div className="flex items-center justify-center space-x-2 text-sm text-gray-700 dark:text-gray-300">
-              <div className="h-2 w-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-ping" />
-              <span>
-                {isLongLoading 
-                  ? `This may take up to a few minutes` 
-                  : `Loading ${selectedItemName || "company"} data...`}
-              </span>
-            </div>
+              <div className="flex items-center justify-center space-x-2 text-sm text-gray-700 dark:text-gray-300">
+                <div className="h-2 w-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-ping" />
+                <span>
+                  {loadingMessage} {isLongLoading && "This may take up to a few minutes."}
+                </span>
+              </div>
           </div>
         </div>
       )}
@@ -1308,9 +1330,9 @@ export default function CompanyTabularView({
       <div className="flex-1 overflow-y-auto overflow-x-auto p-4 w-full max-w-full min-w-0">
         <div
           className="transition-opacity duration-300 ease-in-out"
-          style={{ opacity: loading ? 0.5 : 1 }}
+          style={{ opacity: isLoading ? 0.7 : 1, pointerEvents: isLoading ? 'none' : 'auto' }}
         >
-          {loading ? (
+          {isLoading && loadedApis === 0 ? (
             <div className="h-full flex items-center justify-center min-h-[300px]">
               <div className="flex flex-col items-center gap-4 p-6 bg-teams-bg-secondary/50 rounded-lg">
                 <SyncLoader color="#4F46E5" size={10} margin={4} />
@@ -1345,6 +1367,21 @@ export default function CompanyTabularView({
             </div>
           ) : (
             <div className="flex-1 overflow-auto w-full">
+              {/* Show loading overlay if data is still loading but we have some cards */}
+              {isLoading && (
+                <div className="fixed top-0 left-0 right-0 z-10 pointer-events-none">
+                  <div className="w-full bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                    <div className="max-w-[2000px] mx-auto px-6 py-2 text-center">
+                      <div className="flex items-center justify-center space-x-2 text-sm text-gray-700 dark:text-gray-300">
+                        <div className="h-2 w-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-ping" />
+                        <span>
+                          {loadingMessage} {isLongLoading && "This may take up to a few minutes."}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
               <Masonry
                 breakpointCols={
                   // Use specific breakpoints for sales intelligence tab when it only has PastMeetingsCard
