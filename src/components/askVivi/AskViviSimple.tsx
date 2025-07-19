@@ -224,6 +224,23 @@ interface ChatSession {
   modified_date: string;
 }
 
+interface ChatHistoryMessage {
+  role: "user" | "assistant";
+  content: string;
+  timestamp: string;
+}
+
+interface ChatHistoryResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    messages: ChatHistoryMessage[];
+    created_at: string;
+    updated_at: string;
+  };
+}
+
 interface ChatSessionsResponse {
   success: boolean;
   status_code: number;
@@ -317,7 +334,130 @@ export function AskViviSimple({
     }
   }, [navigate]);
 
-  // Fetch sessions and create a new session when component mounts or when company changes
+  // Fetch chat history function at component level
+  const fetchChatHistory = useCallback(async (sessionId: string) => {
+    try {
+      console.log("Fetching chat history for session ID:", sessionId);
+      const authToken = localStorage.getItem("authToken") || "bef101cd-4eeb-4418-ae6f-660a51f6407d";
+      
+      const response = await fetch(
+        `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/AB4C96F0?x-client=saleslife&session_id=${sessionId}`,
+        {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch chat history: ${response.status}`);
+      }
+
+      const data: ChatHistoryResponse = await response.json();
+      console.log("Chat history API response:", data);
+      
+      // First check if data.data exists and has messages
+      if (data.data && Array.isArray(data.data.messages) && data.data.messages.length > 0) {
+        console.log("Found messages in data.data.messages", data.data.messages.length);
+        
+        // Convert the API response format to our Message format
+        const messages: Message[] = data.data.messages.map((msg) => {
+          const message = {
+            id: Date.now() + Math.random().toString(),
+            text: msg.content,
+            isUser: msg.role === "user",
+            timestamp: new Date(msg.timestamp),
+          };
+          return message;
+        });
+        
+        console.log("Converted messages for UI:", messages);
+        return messages;
+      } else {
+        console.warn("No chat history found in data.data.messages");
+        return [];
+      }
+    } catch (error) {
+      console.error("Error fetching chat history:", error);
+      return [];
+    }
+  }, []);
+
+  // Create chat session function at component level
+  const createChatSession = useCallback(async () => {
+      try {
+        const authToken =
+          localStorage.getItem("authToken") ||
+          "bef101cd-4eeb-4418-ae6f-660a51f6407d";
+
+        // First, fetch existing sessions
+      //   await fetchSessions(authToken);
+        const user_id = localStorage.getItem("userId");
+        // Then create a new session if needed
+        const response = await fetch(
+          `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/1C1E4A46?x-client=saleslife&user_id=${user_id}&company_id=${companyId}`,
+          {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken: authToken,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to create chat session");
+        }
+
+        const sessionData = await response.json();
+        const newSessionId = sessionData.data;
+        setSessionId(newSessionId);
+        console.log("New chat session created:", newSessionId);
+        
+        // Immediately fetch chat history for the new session
+        const chatHistory = await fetchChatHistory(newSessionId);
+        console.log("Fetched chat history for new session:", chatHistory);
+
+        // Add the new session to conversations if it doesn't exist
+        setConversations((prev) => {
+          if (!prev.some((c) => c.id === newSessionId)) {
+            return [
+              {
+                id: newSessionId,
+                title: chatHistory.length > 0
+                  ? chatHistory[0].text.substring(0, 30) + (chatHistory[0].text.length > 30 ? "..." : "")
+                  : `New chat - ${new Date().toLocaleTimeString()}`,
+                messages: chatHistory, // Use the fetched chat history
+                timestamp: new Date(),
+              },
+              ...prev,
+            ];
+          }
+          return prev;
+        });
+        
+        // Switch to the new session if it has chat history
+        if (chatHistory.length > 0) {
+          setActiveConversationId(newSessionId);
+        }
+      } catch (error) {
+        console.error("Error in chat session setup:", error);
+        // Fallback to a generated session ID if API call fails
+        const fallbackId = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
+          .replace(/[xy]/g, function (c) {
+            const r = (Math.random() * 16) | 0,
+              v = c === "x" ? r : (r & 0x3) | 0x8;
+            return v.toString(16);
+          })
+          .toUpperCase();
+        setSessionId(fallbackId);
+      }
+  }, [companyId, fetchChatHistory]);
+
+  // Fetch sessions function
   useEffect(() => {
     const fetchSessions = async (authToken: string) => {
       try {
@@ -367,68 +507,8 @@ export function AskViviSimple({
       }
     };
 
-    const createChatSession = async () => {
-      try {
-        const authToken =
-          localStorage.getItem("authToken") ||
-          "bef101cd-4eeb-4418-ae6f-660a51f6407d";
-
-        // First, fetch existing sessions
-        await fetchSessions(authToken);
-        const user_id = localStorage.getItem("userId");
-        // Then create a new session if needed
-        const response = await fetch(
-          `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${companyId}`,
-          {
-            method: "POST",
-            headers: {
-              accept: "application/json",
-              authToken: authToken,
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to create chat session");
-        }
-
-        const sessionData = await response.json();
-        const newSessionId = sessionData.data;
-        setSessionId(newSessionId);
-        console.log("New chat session created:", newSessionId);
-
-        // Add the new session to conversations if it doesn't exist
-        setConversations((prev) => {
-          if (!prev.some((c) => c.id === newSessionId)) {
-            return [
-              {
-                id: newSessionId,
-                title: `New chat - ${new Date().toLocaleTimeString()}`,
-                messages: [],
-                timestamp: new Date(),
-              },
-              ...prev,
-            ];
-          }
-          return prev;
-        });
-      } catch (error) {
-        console.error("Error in chat session setup:", error);
-        // Fallback to a generated session ID if API call fails
-        const fallbackId = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
-          .replace(/[xy]/g, function (c) {
-            const r = (Math.random() * 16) | 0,
-              v = c === "x" ? r : (r & 0x3) | 0x8;
-            return v.toString(16);
-          })
-          .toUpperCase();
-        setSessionId(fallbackId);
-      }
-    };
-
     createChatSession();
-  }, [companyId, companyDomain]);
+  }, [companyId, companyDomain, createChatSession]);
 
   // Get active conversation messages
   const activeConversation =
@@ -436,11 +516,14 @@ export function AskViviSimple({
     conversations[0];
   const messages = activeConversation.messages;
 
-  // Track component mount
+  // Track component mount and initialize chat session
   useEffect(() => {
     trackEvent("ask_vivi_simple_opened", {
       timestamp: new Date().toISOString(),
     });
+    
+    // Create chat session on component mount to load existing chat history
+    createChatSession();
   }, []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -572,8 +655,9 @@ export function AskViviSimple({
       "bef101cd-4eeb-4418-ae6f-660a51f6407d";
 
     try {
-      // Use the existing session ID or generate a fallback if not available
-      const currentSessionId = sessionId || Date.now().toString();
+      // Use the active conversation ID as the session ID
+      // This ensures messages are associated with the correct conversation
+      const currentSessionId = activeConversationId !== "default" ? activeConversationId : sessionId || Date.now().toString();
 
       // Make the main API call with the session ID
       const apiUrl =
@@ -717,16 +801,14 @@ export function AskViviSimple({
         return null;
       }
 
+      // Using the new API endpoint for creating chat sessions
       const response = await fetch(
-        `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/A7B9C3D5?x-client=saleslife&user_id=${
-          userId || "unknown"
-        }&company_id=${companyId || companyDomain || "unknown"}`,
+        `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/1C1E4A46?x-client=saleslife&user_id=${userId}&company_id=${companyId || companyDomain || "unknown"}`,
         {
-          method: "POST",
+          method: "GET", // Changed from POST to GET based on the curl example
           headers: {
             accept: "application/json",
             authToken: authToken,
-            "Content-Type": "application/json",
           },
         }
       );
@@ -736,8 +818,13 @@ export function AskViviSimple({
       }
 
       const data = await response.json();
-      const newSessionId =
-        data.data || data.session_id || Date.now().toString();
+      
+      // The new API returns session_id in the data field
+      if (!data.success || !data.data) {
+        throw new Error("Failed to get valid session ID from API");
+      }
+      
+      const newSessionId = data.data; // This is the session_id from the new API response
       setSessionId(newSessionId);
       console.log("New chat session started:", newSessionId);
       return newSessionId;
@@ -749,13 +836,25 @@ export function AskViviSimple({
     }
   };
 
+
+
   const handleNewChat = async () => {
     const newSessionId = await startNewChatSession();
-
+    
+    if (!newSessionId) {
+      console.error("Failed to create a new session");
+      return;
+    }
+    
+    // Fetch chat history for the new session
+    const chatHistory = await fetchChatHistory(newSessionId);
+    
     const newConversation: Conversation = {
-      id: newSessionId || Date.now().toString(),
-      title: `New chat - ${new Date().toLocaleTimeString()}`,
-      messages: [],
+      id: newSessionId,
+      title: chatHistory.length > 0 
+        ? chatHistory[0].text.substring(0, 30) + (chatHistory[0].text.length > 30 ? "..." : "")
+        : `New chat - ${new Date().toLocaleTimeString()}`,
+      messages: chatHistory,
       timestamp: new Date(),
     };
 
@@ -763,8 +862,33 @@ export function AskViviSimple({
     setActiveConversationId(newConversation.id);
   };
 
-  const handleSelectConversation = (id: string) => {
+  const handleSelectConversation = async (id: string) => {
     setActiveConversationId(id);
+  
+    try {
+      // Always fetch fresh chat history for this conversation
+      const chatHistory = await fetchChatHistory(id);
+      
+      if (chatHistory.length > 0) {
+        // Directly update the conversation with fetched history
+        setConversations(prev => prev.map(conv => {
+          if (conv.id === id) {
+            // Create a completely new conversation object
+            const updatedConv = {
+              ...conv,
+              messages: chatHistory,
+              title: conv.title.startsWith('New chat') && chatHistory.length > 0 
+                ? chatHistory[0].text.substring(0, 30) + (chatHistory[0].text.length > 30 ? '...' : '')
+                : conv.title
+            };
+            return updatedConv;
+          }
+          return conv;
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching chat history for conversation:", error);
+    }
   };
 
   const handleDeleteConversation = (id: string, e: React.MouseEvent) => {
