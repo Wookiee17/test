@@ -359,7 +359,8 @@ export default function CompanyTabularView({
   earningsCallData,
   onContactClick2,
   onContactClick,
-}: CompanyTabularViewProps) {
+  isNewCompanyLoading = false,
+}: CompanyTabularViewProps & { isNewCompanyLoading?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { companyId } = useParams<{ companyId?: string }>();
@@ -382,9 +383,6 @@ export default function CompanyTabularView({
     setD: true,
     setE: true,
     setF: true,
-    keyPersonnel: true,
-    peopleYouKnow: true,
-    stockGraph: true
   });
   
   const [isLongLoading, setIsLongLoading] = useState(false);
@@ -397,10 +395,15 @@ export default function CompanyTabularView({
   const [initialLoadAttempted, setInitialLoadAttempted] = useState(false);
   
   // Calculate overall loading state and progress
-  const isLoading = Object.values(apiLoadingState).some(state => state);
+  const isLoading = isNewCompanyLoading || Object.values(apiLoadingState).some(state => state);
   const totalApis = Object.keys(apiLoadingState).length;
   const loadedApis = totalApis - Object.values(apiLoadingState).filter(state => state).length;
   const loadingProgress = totalApis > 0 ? Math.round((loadedApis / totalApis) * 100) : 0;
+  
+  // Debug logging for loading states
+  console.log('isNewCompanyLoading:', isNewCompanyLoading);
+  console.log('apiLoadingState:', apiLoadingState);
+  console.log('isLoading:', isLoading);
   
   // Generate a general loading message based on progress
   const getLoadingMessage = () => {
@@ -517,31 +520,6 @@ export default function CompanyTabularView({
   };
 
   // Update loading states based on API responses
-  // Effect to check for company data in IndexedDB
-  useEffect(() => {
-    const checkIndexedDBData = async () => {
-      if (selectedCompanyDomain) {
-        try {
-          // Try to get company data from IndexedDB
-          const companyData = await getCompany(selectedCompanyDomain);
-          
-          // If we have data in IndexedDB, set the flag
-          if (companyData && companyData.data) {
-            setIndexedDBData(true);
-          } else {
-            setIndexedDBData(false);
-          }
-        } catch (error) {
-          console.error("Error checking IndexedDB for company data:", error);
-          setIndexedDBData(false);
-        }
-      }
-    };
-    
-    checkIndexedDBData();
-  }, [selectedCompanyDomain]);
-
-  // Manage loading state when API responses or IndexedDB data change
   useEffect(() => {
     // Mark that we've attempted to load data at least once
     setInitialLoadAttempted(true);
@@ -554,89 +532,46 @@ export default function CompanyTabularView({
       clearTimeout(loadingTimeoutRef.current);
     }
 
-    // Check if we're waiting for API responses
-    // We're waiting if any API response is undefined (not yet received)
-    const isWaitingForApiResponses = (
-      companyApiResponse === undefined || 
-      companyApiResponseB === undefined || 
-      companyApiResponseC === undefined || 
-      companyApiResponseD === undefined || 
-      companyApiResponseE === undefined || 
-      companyApiResponseF === undefined || 
-      companyApiResponseKeyPersonnel === undefined || 
-      companyApiResponsePeopleYouKnow === undefined || 
-      stockGraphApiResponse === undefined
-    );
-    
-    // Check if we have received all API responses (even if some are null)
-    // This means the API calls have completed, regardless of whether they returned data
-    const allApisResponded = (
-      companyApiResponse !== undefined && 
-      companyApiResponseB !== undefined && 
-      companyApiResponseC !== undefined && 
-      companyApiResponseD !== undefined && 
-      companyApiResponseE !== undefined && 
-      companyApiResponseF !== undefined && 
-      companyApiResponseKeyPersonnel !== undefined && 
-      companyApiResponsePeopleYouKnow !== undefined && 
-      stockGraphApiResponse !== undefined
-    );
-    
-    // Calculate new loading state
-    let newLoadingState;
-    
-    // Three scenarios:
-    // 1. We have IndexedDB data - don't show loading
-    // 2. All APIs have responded (even with null) - don't show loading
-    // 3. We're waiting for API responses - show loading based on which APIs we're waiting for
-    
-    if (indexedDBData || allApisResponded) {
-      // Either we have IndexedDB data OR all APIs have responded
-      // Don't show any loading indicators
-      newLoadingState = {
-        setA: false,
-        setB: false,
-        setC: false,
-        setD: false,
-        setE: false,
-        setF: false,
-        keyPersonnel: false,
-        peopleYouKnow: false,
-        stockGraph: false
-      };
-      
-      // Also clear any loading timeout
-      if (loadingTimeoutRef.current) {
-        clearTimeout(loadingTimeoutRef.current);
-        loadingTimeoutRef.current = undefined;
-      }
-    } else {
-      // We're still waiting for some API responses
-      // Show loading indicators only for APIs we're still waiting for
-      newLoadingState = {
-        setA: companyApiResponse === undefined,
-        setB: companyApiResponseB === undefined,
-        setC: companyApiResponseC === undefined,
-        setD: companyApiResponseD === undefined,
-        setE: companyApiResponseE === undefined,
-        setF: companyApiResponseF === undefined,
-        keyPersonnel: companyApiResponseKeyPersonnel === undefined,
-        peopleYouKnow: companyApiResponsePeopleYouKnow === undefined,
-        stockGraph: stockGraphApiResponse === undefined
-      };
-      
-      // Set a timeout to show the long loading message after 30 seconds if still loading
-      if (initialLoadAttempted && Object.values(newLoadingState).some(state => state)) {
-        loadingTimeoutRef.current = setTimeout(() => {
-          setIsLongLoading(true);
-        }, 30000);
-      }
+    // Always show loading state for new company creation regardless of IndexedDB
+    if (isNewCompanyLoading) {
+      setApiLoadingState({
+        setA: true,
+        setB: true,
+        setC: true,
+        setD: true,
+        setE: true,
+        setF: true,
+      });
+      return;
     }
-    
-    // Update the loading state
-    setApiLoadingState(newLoadingState);
 
-    // Clean up the timeout when the component unmounts
+    // Set loading states based on API responses
+    setApiLoadingState({
+      setA: companyApiResponse === undefined || companyApiResponse === null,
+      setB: companyApiResponseB === undefined || companyApiResponseB === null,
+      setC: companyApiResponseC === undefined || companyApiResponseC === null,
+      setD: companyApiResponseD === undefined || companyApiResponseD === null,
+      setE: companyApiResponseE === undefined || companyApiResponseE === null,
+      setF: companyApiResponseF === undefined || companyApiResponseF === null,
+    });
+
+    // Set a timeout to show the long loading message after 5 seconds if still loading
+    const isLoading = Object.values({
+      setA: companyApiResponse === undefined || companyApiResponse === null,
+      setB: companyApiResponseB === undefined || companyApiResponseB === null,
+      setC: companyApiResponseC === undefined || companyApiResponseC === null,
+      setD: companyApiResponseD === undefined || companyApiResponseD === null,
+      setE: companyApiResponseE === undefined || companyApiResponseE === null,
+      setF: companyApiResponseF === undefined || companyApiResponseF === null,
+    }).some(state => state);
+
+    if (isLoading) {
+      loadingTimeoutRef.current = setTimeout(() => {
+        setIsLongLoading(true);
+      }, 5000);
+    }
+
+    // Clean up the timeout when the component unmounts or dependencies change
     return () => {
       if (loadingTimeoutRef.current) {
         clearTimeout(loadingTimeoutRef.current);
@@ -649,17 +584,13 @@ export default function CompanyTabularView({
     companyApiResponseD,
     companyApiResponseE,
     companyApiResponseF,
-    companyApiResponseKeyPersonnel,
-    companyApiResponsePeopleYouKnow,
-    stockGraphApiResponse,
-    initialLoadAttempted,
-    indexedDBData
+    isNewCompanyLoading
   ]);
 
   // Listen for URL changes and update the active tab accordingly
   useEffect(() => {
     setActiveTab(getTabFromUrl());
-  }, [location.pathname, getTabFromUrl]);
+  }, [location.pathname, getTabFromUrl, activeTab]);
 
   // Load cards from localStorage and filter for Companies feature
   useEffect(() => {
@@ -1395,19 +1326,33 @@ export default function CompanyTabularView({
           ))}
       </div>
 
-      {/* Simple Loading Banner */}
-      {isLoading && (
-        <div className="w-full bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-          <div className="max-w-[2000px] mx-auto px-6 py-2 text-center">
-              <div className="flex items-center justify-center space-x-2 text-sm text-gray-700 dark:text-gray-300">
-                <div className="h-2 w-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-ping" />
-                <span>
-                  {loadingMessage} {isLongLoading && "This may take up to a few minutes."}
-                </span>
+      {/* Enhanced Loading Banner - Always show when isNewCompanyLoading is true */}
+      {isNewCompanyLoading || isLoading ? (
+        <div className="w-full bg-blue-50 dark:bg-blue-900/30 border-b border-blue-200 dark:border-blue-800 shadow-sm mb-4">
+          <div className="max-w-full px-6 py-3">
+            <div className="flex items-center justify-center space-x-3">
+              <div className="flex-shrink-0">
+                <div className="h-5 w-5 text-blue-500 dark:text-blue-400" role="status">
+                  <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                </div>
               </div>
+              <div className="text-center">
+                <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                  {isNewCompanyLoading ? 'Setting up your new company...' : loadingMessage}
+                </p>
+                {(isLongLoading || isNewCompanyLoading) && (
+                  <p className="text-xs text-blue-700/80 dark:text-blue-300/80 mt-1">
+                    This may take up to a few minutes. Please wait...
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
         </div>
-      )}
+      ) : null}
 
       <div className="flex-1 overflow-y-auto overflow-x-auto p-4 w-full max-w-full min-w-0">
         <div
