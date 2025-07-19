@@ -2782,10 +2782,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   );
 
   const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false) => {
+    console.log('fetchCompanyData called with isNewCompany:', isNewCompany);
+    const controller = new AbortController();
+    const signal = controller.signal;
+    
+    // Set loading states
     setLoading(true);
     if (isNewCompany) {
+      console.log('Setting isNewCompanyLoading to true');
       setIsNewCompanyLoading(true);
     }
+    
+    // Cleanup function to handle component unmount
+    const cleanup = () => {
+      controller.abort();
+      setLoading(false);
+      if (isNewCompany) {
+        console.log('Cleaning up: Setting isNewCompanyLoading to false');
+        setIsNewCompanyLoading(false);
+      }
+    };
+    
+    // Handle component unmount
+    window.addEventListener('beforeunload', cleanup);
 
     try {
       // Fetch fresh data
@@ -2833,9 +2852,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
           setStockGraphApiResponse(cachedCompany.data.stockGraphData);
           setTickerNewsResponse(cachedCompany.data.tickerNewsData);
-          console.log("11");
+          console.log("Using cached company data");
           setLoading(false);
           if (isNewCompany) {
+            console.log('Setting isNewCompanyLoading to false (cached data)');
             setIsNewCompanyLoading(false);
           }
           return;
@@ -3175,9 +3195,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       await saveData(stockGraphData);
     } catch (error) {
       console.error("Error fetching company data:", error);
+      // Only log if it's not an abort error
+      if (error.name !== 'AbortError') {
+        console.error("Error details:", error);
+      }
     } finally {
+      // Clean up event listener
+      window.removeEventListener('beforeunload', cleanup);
+      
+      // Reset loading states
       setLoading(false);
       if (isNewCompany) {
+        console.log('API calls completed: Setting isNewCompanyLoading to false');
         setIsNewCompanyLoading(false);
       }
     }

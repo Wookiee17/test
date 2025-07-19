@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 
 // Card interfaces for the API response
@@ -361,6 +361,10 @@ export default function CompanyTabularView({
   onContactClick,
   isNewCompanyLoading = false,
 }: CompanyTabularViewProps & { isNewCompanyLoading?: boolean }) {
+  useEffect(() => {
+    console.log('CompanyTabularView - isNewCompanyLoading:', isNewCompanyLoading);
+  }, [isNewCompanyLoading]);
+
   const navigate = useNavigate();
   const location = useLocation();
   const { companyId } = useParams<{ companyId?: string }>();
@@ -394,8 +398,76 @@ export default function CompanyTabularView({
   const [isCreatingContact, setIsCreatingContact] = useState(false);
   const [initialLoadAttempted, setInitialLoadAttempted] = useState(false);
   
+  // Track if we've received any API responses
+  const hasAnyApiResponse = useMemo(() => {
+    return [
+      companyApiResponse,
+      companyApiResponseB,
+      companyApiResponseC,
+      companyApiResponseD,
+      companyApiResponseE,
+      companyApiResponseF
+    ].some(response => response !== undefined && response !== null);
+  }, [
+    companyApiResponse,
+    companyApiResponseB,
+    companyApiResponseC,
+    companyApiResponseD,
+    companyApiResponseE,
+    companyApiResponseF
+  ]);
+  
+  // Track if all API calls have completed
+  const allApisLoaded = useMemo(() => {
+    return [
+      companyApiResponse,
+      companyApiResponseB,
+      companyApiResponseC,
+      companyApiResponseD,
+      companyApiResponseE,
+      companyApiResponseF
+    ].every(response => response !== undefined && response !== null);
+  }, [
+    companyApiResponse,
+    companyApiResponseB,
+    companyApiResponseC,
+    companyApiResponseD,
+    companyApiResponseE,
+    companyApiResponseF
+  ]);
+
   // Calculate overall loading state and progress
-  const isLoading = isNewCompanyLoading || Object.values(apiLoadingState).some(state => state);
+  const isLoading = useMemo(() => {
+    // Debug logs to help track loading state
+    console.log('Calculating loading state:', {
+      isNewCompanyLoading,
+      hasAnyApiResponse,
+      apiLoadingState,
+      allApisLoaded,
+      anyApiLoading: Object.values(apiLoadingState).some(state => state)
+    });
+
+    // If it's a new company, we want to show loading until all APIs are done
+    if (isNewCompanyLoading) {
+      console.log('Showing loading banner: New company is loading');
+      return true;
+    }
+    
+    // If we have no API responses yet, we're still loading
+    if (!hasAnyApiResponse) {
+      console.log('Showing loading banner: No API responses received yet');
+      return true;
+    }
+    
+    // Show loading if any API is still loading
+    const anyApiLoading = Object.values(apiLoadingState).some(state => state);
+    if (anyApiLoading) {
+      console.log('Showing loading banner: Some APIs are still loading');
+    }
+    
+    return anyApiLoading;
+  }, [isNewCompanyLoading, apiLoadingState, hasAnyApiResponse, allApisLoaded]);
+  
   const totalApis = Object.keys(apiLoadingState).length;
   const loadedApis = totalApis - Object.values(apiLoadingState).filter(state => state).length;
   const loadingProgress = totalApis > 0 ? Math.round((loadedApis / totalApis) * 100) : 0;
@@ -404,6 +476,7 @@ export default function CompanyTabularView({
   console.log('isNewCompanyLoading:', isNewCompanyLoading);
   console.log('apiLoadingState:', apiLoadingState);
   console.log('isLoading:', isLoading);
+  console.log('hasAnyApiResponse:', hasAnyApiResponse);
   
   // Generate a general loading message based on progress
   const getLoadingMessage = () => {
@@ -519,6 +592,17 @@ export default function CompanyTabularView({
     }
   };
 
+  // Track previous values to detect changes
+  const prevPropsRef = useRef({
+    companyApiResponse,
+    companyApiResponseB,
+    companyApiResponseC,
+    companyApiResponseD,
+    companyApiResponseE,
+    companyApiResponseF,
+    isNewCompanyLoading
+  });
+
   // Update loading states based on API responses
   useEffect(() => {
     // Mark that we've attempted to load data at least once
@@ -532,43 +616,62 @@ export default function CompanyTabularView({
       clearTimeout(loadingTimeoutRef.current);
     }
 
-    // Always show loading state for new company creation regardless of IndexedDB
-    if (isNewCompanyLoading) {
-      setApiLoadingState({
-        setA: true,
-        setB: true,
-        setC: true,
-        setD: true,
-        setE: true,
-        setF: true,
-      });
-      return;
-    }
-
     // Set loading states based on API responses
-    setApiLoadingState({
+    const newLoadingState = {
       setA: companyApiResponse === undefined || companyApiResponse === null,
       setB: companyApiResponseB === undefined || companyApiResponseB === null,
       setC: companyApiResponseC === undefined || companyApiResponseC === null,
       setD: companyApiResponseD === undefined || companyApiResponseD === null,
       setE: companyApiResponseE === undefined || companyApiResponseE === null,
       setF: companyApiResponseF === undefined || companyApiResponseF === null,
+    };
+
+    // Log changes in API responses
+    const changedApis = [];
+    if (prevPropsRef.current.companyApiResponse !== companyApiResponse) changedApis.push('A');
+    if (prevPropsRef.current.companyApiResponseB !== companyApiResponseB) changedApis.push('B');
+    if (prevPropsRef.current.companyApiResponseC !== companyApiResponseC) changedApis.push('C');
+    if (prevPropsRef.current.companyApiResponseD !== companyApiResponseD) changedApis.push('D');
+    if (prevPropsRef.current.companyApiResponseE !== companyApiResponseE) changedApis.push('E');
+    if (prevPropsRef.current.companyApiResponseF !== companyApiResponseF) changedApis.push('F');
+    
+    if (changedApis.length > 0) {
+      console.log(`API responses changed for sets: ${changedApis.join(', ')}`);
+    }
+    
+    // Update previous props ref
+    prevPropsRef.current = {
+      companyApiResponse,
+      companyApiResponseB,
+      companyApiResponseC,
+      companyApiResponseD,
+      companyApiResponseE,
+      companyApiResponseF,
+      isNewCompanyLoading
+    };
+
+    // Only update state if it's different to prevent unnecessary re-renders
+    setApiLoadingState(prevState => {
+      const hasChanged = Object.keys(prevState).some(
+        key => prevState[key as keyof typeof prevState] !== newLoadingState[key as keyof typeof newLoadingState]
+      );
+      
+      if (hasChanged) {
+        console.log('Updating API loading state:', newLoadingState);
+        return newLoadingState;
+      }
+      return prevState;
     });
 
-    // Set a timeout to show the long loading message after 5 seconds if still loading
-    const isLoading = Object.values({
-      setA: companyApiResponse === undefined || companyApiResponse === null,
-      setB: companyApiResponseB === undefined || companyApiResponseB === null,
-      setC: companyApiResponseC === undefined || companyApiResponseC === null,
-      setD: companyApiResponseD === undefined || companyApiResponseD === null,
-      setE: companyApiResponseE === undefined || companyApiResponseE === null,
-      setF: companyApiResponseF === undefined || companyApiResponseF === null,
-    }).some(state => state);
-
+    // Set a timeout to show the long loading message after 3 seconds if still loading
+    const isLoading = Object.values(newLoadingState).some(state => state);
+    
     if (isLoading) {
+      console.log('Setting loading timeout - APIs still loading:', newLoadingState);
       loadingTimeoutRef.current = setTimeout(() => {
+        console.log('Long loading detected, showing long loading message');
         setIsLongLoading(true);
-      }, 5000);
+      }, 3000);
     }
 
     // Clean up the timeout when the component unmounts or dependencies change
@@ -1326,8 +1429,8 @@ export default function CompanyTabularView({
           ))}
       </div>
 
-      {/* Enhanced Loading Banner - Always show when isNewCompanyLoading is true */}
-      {isNewCompanyLoading || isLoading ? (
+      {/* Enhanced Loading Banner - Show when loading or when it's a new company */}
+      {(isNewCompanyLoading || isLoading) && (
         <div className="w-full bg-blue-50 dark:bg-blue-900/30 border-b border-blue-200 dark:border-blue-800 shadow-sm mb-4">
           <div className="max-w-full px-6 py-3">
             <div className="flex items-center justify-center space-x-3">
@@ -1352,7 +1455,7 @@ export default function CompanyTabularView({
             </div>
           </div>
         </div>
-      ) : null}
+      )}
 
       <div className="flex-1 overflow-y-auto overflow-x-auto p-4 w-full max-w-full min-w-0">
         <div
