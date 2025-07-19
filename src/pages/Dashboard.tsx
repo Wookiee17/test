@@ -248,6 +248,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedContactId, setSelectedContactId] = useState<string | null>(
     null
   );
+  // Track loading state for new company creation
+  const [isNewCompanyLoading, setIsNewCompanyLoading] = useState(false);
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [actions, setActions] = useState<Action[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
@@ -2779,8 +2781,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     []
   );
 
-  const fetchCompanyData = async (website: string, company_id: string) => {
+  const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false) => {
     setLoading(true);
+    if (isNewCompany) {
+      setIsNewCompanyLoading(true);
+    }
 
     try {
       // Fetch fresh data
@@ -2830,6 +2835,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setTickerNewsResponse(cachedCompany.data.tickerNewsData);
           console.log("11");
           setLoading(false);
+          if (isNewCompany) {
+            setIsNewCompanyLoading(false);
+          }
           return;
         }
       }
@@ -3168,8 +3176,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } catch (error) {
       console.error("Error fetching company data:", error);
     } finally {
-      console.log("22");
       setLoading(false);
+      if (isNewCompany) {
+        setIsNewCompanyLoading(false);
+      }
     }
   };
 
@@ -4851,6 +4861,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Handle newly added company - automatically search for it and select it
   const handleCompanyAdded = (companyName: string) => {
+    setIsNewCompanyLoading(true);
     console.log(
       `Dashboard - Company added: ${companyName}, setting search value`
     );
@@ -4933,7 +4944,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedMenu("companies");
 
           // Fetch and load the company data
-          fetchCompanyData(newCompany.website || "", newCompany.id);
+          fetchCompanyData(newCompany.website || "", newCompany.id, true);
         } else {
           console.log(
             `Dashboard - Newly added company not found in search results`

@@ -29,6 +29,7 @@ interface CompanyDataType {
   onIntervalChange: (interval: Interval) => void;
   onToggleDetails: () => void;
   onAddContact: (contact: Personnel) => Promise<void>;
+  isNewCompanyLoading?: boolean;
 }
 
 interface ContactDataType {

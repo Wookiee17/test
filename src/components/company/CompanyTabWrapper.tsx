@@ -27,6 +27,7 @@ interface CompanyTabWrapperProps {
     onIntervalChange: (interval: Interval) => void;
     onToggleDetails: () => void;
     onAddContact: (contact: Personnel) => Promise<void>;
+    isNewCompanyLoading?: boolean;
   };
   fetchCompanyData?: (website: string, company_id: string) => Promise<void>;
   fetchContactData?: (contactData: Contact, refreshData: boolean) => Promise<void>;
@@ -76,7 +77,10 @@ const CompanyTabWrapper: React.FC<CompanyTabWrapperProps> = ({
       <TabManager
         selectedDeal={null}
         selectedCompany={selectedCompany}
-        companyData={companyData}
+        companyData={{
+          ...companyData,
+          isNewCompanyLoading: companyData?.isNewCompanyLoading || false
+        }}
         fetchCompanyData={fetchCompanyData}
         fetchContactData={fetchContactData}
         contactData={contactData}
