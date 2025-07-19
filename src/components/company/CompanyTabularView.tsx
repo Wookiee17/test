@@ -541,6 +541,7 @@ export default function CompanyTabularView({
     checkIndexedDBData();
   }, [selectedCompanyDomain]);
 
+  // Manage loading state when API responses or IndexedDB data change
   useEffect(() => {
     // Mark that we've attempted to load data at least once
     setInitialLoadAttempted(true);
@@ -554,6 +555,7 @@ export default function CompanyTabularView({
     }
 
     // Check if we're waiting for API responses
+    // We're waiting if any API response is undefined (not yet received)
     const isWaitingForApiResponses = (
       companyApiResponse === undefined || 
       companyApiResponseB === undefined || 
@@ -566,12 +568,32 @@ export default function CompanyTabularView({
       stockGraphApiResponse === undefined
     );
     
-    // If we have IndexedDB data AND we're not waiting for API responses, don't show loading
-    // Otherwise, use the normal API loading logic
-    if (indexedDBData && !isWaitingForApiResponses) {
-      // We have IndexedDB data and we're not waiting for API responses
-      // So don't show any loading indicators
-      setApiLoadingState({
+    // Check if we have received all API responses (even if some are null)
+    // This means the API calls have completed, regardless of whether they returned data
+    const allApisResponded = (
+      companyApiResponse !== undefined && 
+      companyApiResponseB !== undefined && 
+      companyApiResponseC !== undefined && 
+      companyApiResponseD !== undefined && 
+      companyApiResponseE !== undefined && 
+      companyApiResponseF !== undefined && 
+      companyApiResponseKeyPersonnel !== undefined && 
+      companyApiResponsePeopleYouKnow !== undefined && 
+      stockGraphApiResponse !== undefined
+    );
+    
+    // Calculate new loading state
+    let newLoadingState;
+    
+    // Three scenarios:
+    // 1. We have IndexedDB data - don't show loading
+    // 2. All APIs have responded (even with null) - don't show loading
+    // 3. We're waiting for API responses - show loading based on which APIs we're waiting for
+    
+    if (indexedDBData || allApisResponded) {
+      // Either we have IndexedDB data OR all APIs have responded
+      // Don't show any loading indicators
+      newLoadingState = {
         setA: false,
         setB: false,
         setC: false,
@@ -581,34 +603,38 @@ export default function CompanyTabularView({
         keyPersonnel: false,
         peopleYouKnow: false,
         stockGraph: false
-      });
-    } else {
-      // Either we don't have IndexedDB data OR we're waiting for API responses
-      // Use normal API loading logic
-      setApiLoadingState({
-        setA: companyApiResponse === undefined || companyApiResponse === null,
-        setB: companyApiResponseB === undefined || companyApiResponseB === null,
-        setC: companyApiResponseC === undefined || companyApiResponseC === null,
-        setD: companyApiResponseD === undefined || companyApiResponseD === null,
-        setE: companyApiResponseE === undefined || companyApiResponseE === null,
-        setF: companyApiResponseF === undefined || companyApiResponseF === null,
-        keyPersonnel: companyApiResponseKeyPersonnel === undefined || companyApiResponseKeyPersonnel === null,
-        peopleYouKnow: companyApiResponsePeopleYouKnow === undefined || companyApiResponsePeopleYouKnow === null,
-        stockGraph: stockGraphApiResponse === undefined || stockGraphApiResponse === null
-      });
-    }
-
-    // Set a timeout to show the long loading message after 30 seconds if still loading
-    if (initialLoadAttempted && Object.values(apiLoadingState).some(state => state)) {
+      };
+      
+      // Also clear any loading timeout
       if (loadingTimeoutRef.current) {
         clearTimeout(loadingTimeoutRef.current);
+        loadingTimeoutRef.current = undefined;
       }
-      loadingTimeoutRef.current = setTimeout(() => {
-        setIsLongLoading(true);
-        // Force a re-render to update the loading message
-        setApiLoadingState({...apiLoadingState});
-      }, 30000);
+    } else {
+      // We're still waiting for some API responses
+      // Show loading indicators only for APIs we're still waiting for
+      newLoadingState = {
+        setA: companyApiResponse === undefined,
+        setB: companyApiResponseB === undefined,
+        setC: companyApiResponseC === undefined,
+        setD: companyApiResponseD === undefined,
+        setE: companyApiResponseE === undefined,
+        setF: companyApiResponseF === undefined,
+        keyPersonnel: companyApiResponseKeyPersonnel === undefined,
+        peopleYouKnow: companyApiResponsePeopleYouKnow === undefined,
+        stockGraph: stockGraphApiResponse === undefined
+      };
+      
+      // Set a timeout to show the long loading message after 30 seconds if still loading
+      if (initialLoadAttempted && Object.values(newLoadingState).some(state => state)) {
+        loadingTimeoutRef.current = setTimeout(() => {
+          setIsLongLoading(true);
+        }, 30000);
+      }
     }
+    
+    // Update the loading state
+    setApiLoadingState(newLoadingState);
 
     // Clean up the timeout when the component unmounts
     return () => {
@@ -626,16 +652,14 @@ export default function CompanyTabularView({
     companyApiResponseKeyPersonnel,
     companyApiResponsePeopleYouKnow,
     stockGraphApiResponse,
-    companyCards, 
-    apiLoadingState, 
-    initialLoadAttempted, 
+    initialLoadAttempted,
     indexedDBData
   ]);
 
   // Listen for URL changes and update the active tab accordingly
   useEffect(() => {
     setActiveTab(getTabFromUrl());
-  }, [location.pathname, getTabFromUrl, activeTab]);
+  }, [location.pathname, getTabFromUrl]);
 
   // Load cards from localStorage and filter for Companies feature
   useEffect(() => {
