@@ -3,7 +3,7 @@ import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
 import { X, User2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { getContact } from "@/utils/indexedDB";
+import { getContact, saveContact } from "@/utils/indexedDB";
 
 // Import components and types
 import {
@@ -218,6 +218,14 @@ export default function ContactTabularView({
       return;
     }
 
+    // Show loading state
+    const loadingToast = toast({
+      title: "Updating contact...",
+      description: "Please wait while we update the contact information.",
+      variant: "default",
+      duration: 3000,
+    });
+
     try {
       // Save the contact data to the API
       const authToken = localStorage.getItem("authToken") || "";
@@ -236,12 +244,59 @@ export default function ContactTabularView({
         }),
       });
 
+      // Check if the response is OK (status 200-299)
       if (!response.ok) {
-        throw new Error(`Failed to update contact: ${response.statusText}`);
+        const errorText = await response.text();
+        console.error("API Error Response:", errorText);
+        throw new Error(`Failed to update contact: ${response.status} ${response.statusText}`);
       }
 
       // Close the edit popup
       handleCloseEditContact();
+
+      // Try to parse the response as JSON, but don't fail if it's empty or not JSON
+      let updatedContactData = null;
+      const responseText = await response.text();
+      
+      if (responseText) {
+        try {
+          updatedContactData = JSON.parse(responseText);
+        } catch (parseError) {
+          console.warn("Response is not valid JSON, continuing with empty data");
+        }
+      }
+      
+      try {
+        // Get the existing contact data from IndexedDB
+        const existingContact = await getContact(selectedContactId);
+        
+        if (existingContact) {
+          // Update the contact data with the new values
+          const updatedData = {
+            ...existingContact.data,
+            contactData: {
+              ...existingContact.data.contactData,
+              data: {
+                ...existingContact.data.contactData.data,
+                first_name: firstName,
+                last_name: lastName,
+                email: email,
+                linkedin_url: linkedin,
+                current_work: {
+                  ...(existingContact.data.contactData.data.current_work || {}),
+                  title: designation
+                }
+              }
+            }
+          };
+          
+          // Save the updated contact data to IndexedDB
+          await saveContact(selectedContactId, updatedData);
+        }
+      } catch (dbError) {
+        console.error("Error updating contact in IndexedDB:", dbError);
+        // Continue even if IndexedDB update fails, as we've already updated the API
+      }
 
       // Show success message
       toast({
@@ -258,9 +313,12 @@ export default function ContactTabularView({
       console.error("Error updating contact:", error);
       toast({
         title: "Error",
-        description: "Failed to update contact. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to update contact. Please try again.",
         variant: "destructive",
       });
+    } finally {
+      // Dismiss the loading toast if it's still visible
+     // toast.dismiss(loadingToast);
     }
   };
 
