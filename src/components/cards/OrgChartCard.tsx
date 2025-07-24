@@ -492,7 +492,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
           </div>
           
           {/* Horizontal line */}
-          <div className="relative border-t-[3px] border-teams-primary/60 mb-6 mx-auto w-[80%] shadow-[0_0_5px_rgba(79,70,229,0.3)]"></div>
+          <div className="relative border-t-[3px] border-teams-primary/60 mb-6 mx-auto w-[99%] shadow-[0_0_5px_rgba(79,70,229,0.3)]"></div>
           
           {/* SVP/VP Level */}
           <div className="flex justify-around mb-16">
