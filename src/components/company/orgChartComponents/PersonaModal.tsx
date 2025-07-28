@@ -1,0 +1,123 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Target, Users } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Person, PersonaType } from './types';
+import { PERSONA_TYPES, getPersonaDescription, getPersonaColor } from './utils';
+
+interface PersonaModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  person: Person | null;
+  onIdentify: (person: Person, persona: PersonaType) => void;
+}
+
+const PERSONA_ICONS = {
+  'Target Buyer': Target,
+  'User Persona': Users
+};
+
+export function PersonaModal({ isOpen, onClose, person, onIdentify }: PersonaModalProps) {
+  const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
+  const [notes, setNotes] = useState('');
+
+  const handleIdentify = () => {
+    if (person && selectedPersona) {
+      onIdentify(person, selectedPersona);
+      setSelectedPersona(null);
+      setNotes('');
+    }
+  };
+
+  if (!person) return null;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl bg-card">
+        <DialogHeader>
+          <DialogTitle className="text-foreground">Identify Persona</DialogTitle>
+        </DialogHeader>
+        
+        <div className="space-y-6">
+          <div className="flex items-center space-x-3 p-4 bg-muted/50 rounded-lg">
+            <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold">
+              {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">{person.fullName}</h3>
+              <p className="text-muted-foreground">{person.title}</p>
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-base font-medium text-foreground">Select Persona Type</Label>
+            <div className="space-y-3 mt-3">
+              {PERSONA_TYPES.map((type) => {
+                const Icon = PERSONA_ICONS[type];
+                return (
+                  <div
+                    key={type}
+                    className={`p-4 border rounded-lg cursor-pointer transition-all duration-200 hover:shadow-md bg-card border-border hover:border-primary/50 ${
+                      selectedPersona === type 
+                        ? 'border-primary bg-primary/10 shadow-md' 
+                        : ''
+                    }`}
+                    onClick={() => setSelectedPersona(type)}
+                  >
+                    <div className="flex items-start space-x-3">
+                      <input
+                        type="radio"
+                        checked={selectedPersona === type}
+                        onChange={() => setSelectedPersona(type)}
+                        className="mt-1"
+                      />
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Icon className="w-5 h-5" />
+                          <Badge className={getPersonaColor(type)} variant="secondary">
+                            {type}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{getPersonaDescription(type)}</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="persona-notes" className="text-foreground">Notes (Optional)</Label>
+            <Textarea
+              id="persona-notes"
+              placeholder="Add any additional notes about this persona identification..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="mt-2 bg-input border-border text-foreground"
+              rows={3}
+            />
+          </div>
+
+          <div className="flex justify-end space-x-3">
+            <Button variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleIdentify}
+              disabled={!selectedPersona}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              Identify Persona
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

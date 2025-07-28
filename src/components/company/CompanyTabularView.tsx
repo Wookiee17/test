@@ -55,21 +55,10 @@ import MediaUpdateCard from "../cards/MediaUpdateCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 // Don't import KeyPersonnelCard, as we're implementing a custom version inline
-import {
-  User,
-  UserPlus2,
-  MoreHorizontal,
-  Users2,
-  Loader2,
-  Building2,
-} from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Building2, Users2, MoreHorizontal, User, Network } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { OrgChart } from "./orgChartComponents/OrgChart";
 import { toast } from "@/hooks/use-toast";
 // import CardActions from "../cards/CardActions"; // Remove if not available
 import KeyPersonaIdentificationCard from "../cards/KeyPersonaIdentificationCard";
@@ -133,6 +122,7 @@ type TabCategory =
   | "industry intelligence"
   | "prospecting intelligence"
   | "sales intelligence"
+  | "org chart"
   | "ask vivi";
 
 // Map tab categories to URL paths
@@ -144,6 +134,7 @@ const tabToUrlMap: Record<Exclude<TabCategory, "ask vivi">, string> = {
   "industry intelligence": "industryIntelligence",
   "prospecting intelligence": "prospectingIntelligence",
   "sales intelligence": "salesIntelligence",
+  "org chart": "orgChart",
 };
 
 // Map URL paths to tab categories
@@ -156,6 +147,7 @@ const urlToTabMap: Record<string, TabCategory> = {
   industryIntelligence: "industry intelligence",
   prospectingIntelligence: "prospecting intelligence",
   salesIntelligence: "sales intelligence",
+  orgChart: "org chart",
   "ask vivi": "ask vivi",
 };
 
@@ -1328,6 +1320,21 @@ export default function CompanyTabularView({
         return getSocialCards();
       case "sales intelligence":
         return getSalesIntelligenceCards();
+      case "org chart":
+        return [
+          <div key="org-chart" className="w-full h-full bg-teams shadow">
+            {/* <div className="flex items-center mb-4">
+              <Network className="w-6 h-6 mr-2 text-teams-accent" />
+              <h2 className="text-xl font-semibold">Organization Chart</h2>
+            </div> */}
+            <div className="h-[calc(100%-50px)] min-h-[600px] overflow-hidden">
+              <OrgChart 
+                domain={selectedCompanyDomain}// Pass your organization data here
+                className="h-full w-full"
+              />
+            </div>
+          </div>
+        ];
       case "ask vivi":
         // This tab is handled separately in the render method
         return [];
@@ -1371,6 +1378,7 @@ export default function CompanyTabularView({
           "industry intelligence",
           "prospecting intelligence",
           "sales intelligence",
+          "org chart",
         ]
           .filter(Boolean)
           .filter((tab) => isTabAvailable(tab))
@@ -1497,21 +1505,26 @@ export default function CompanyTabularView({
             </div>
           ) : (
             <div className="flex-1 overflow-auto w-full">
-              {/* Show loading overlay if data is still loading but we have some cards */}
-              {isLoading && (
-                <div className="fixed top-0 left-0 right-0 z-10 pointer-events-none">
-                  <div className="w-full bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                    <div className="max-w-[2000px] mx-auto px-6 py-2 text-center">
-                      <div className="flex items-center justify-center space-x-2 text-sm text-gray-700 dark:text-gray-300">
-                        <div className="h-2 w-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-ping" />
-                        <span>
-                          {loadingMessage} {isLongLoading && "This may take up to a few minutes."}
-                        </span>
-                      </div>
+            {/* Show loading overlay if data is still loading but we have some cards */}
+            {isLoading && (
+              <div className="fixed top-0 left-0 right-0 z-10 pointer-events-none">
+                <div className="w-full bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                  <div className="max-w-[2000px] mx-auto px-6 py-2 text-center">
+                    <div className="flex items-center justify-center space-x-2 text-sm text-gray-700 dark:text-gray-300">
+                      <div className="h-2 w-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-ping" />
+                      <span>
+                        {loadingMessage} {isLongLoading && "This may take up to a few minutes."}
+                      </span>
                     </div>
                   </div>
                 </div>
-              )}
+              </div>
+            )}
+            {activeTab === "org chart" ? (
+              <div className="w-full h-full bg-teams p-4">
+                {getActiveTabCards()}
+              </div>
+            ) : (
               <Masonry
                 breakpointCols={
                   // Use specific breakpoints for sales intelligence tab when it only has PastMeetingsCard
@@ -1539,7 +1552,8 @@ export default function CompanyTabularView({
               >
                 {getActiveTabCards()}
               </Masonry>
-            </div>
+            )}
+          </div>
           )}      
       </div>
 
