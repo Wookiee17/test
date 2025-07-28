@@ -2363,6 +2363,24 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     initializeDB();
   }, []);
 
+  // Function to update a contact in the contacts list
+  const updateContactInList = useCallback((updatedContact: Contact) => {
+    console.log("updatedContact: ", updatedContact);
+    setLoading(true);
+   fetchContactData(updatedContact,true);
+    // setContacts(prevContacts => {
+    //   return prevContacts.map(contact => {
+    //     if (contact.id === updatedContact.id) {
+    //       console.log("contact: ", contact);
+    //       return { ...contact, ...updatedContact };
+    //     }
+    //     console.log("updatedContact: ", updatedContact);
+    //     console.log("contact: ", contact);
+    //     return contact;
+    //   });
+    // });
+  }, []);
+
   const fetchContactData = useCallback(
     async (contactData: Contact, refreshData: boolean = false) => {
       try {
@@ -6360,20 +6378,37 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   personalityInsightsData={personalityInsightsApiResponse}
                   linkedInPostsData={linkedInPostsApiResponse}
                   onAddContact={handleAddContactFromPersonnel}
+                  onUpdateContactInList={updateContactInList}
                   onRefreshContact={(refreshData) => {
                     if (selectedContact) {
+                      // Get the most recent contact data from the contacts list
                       const contact = contacts.find(
                         (c) =>
                           c.firstName + " " + c.lastName === selectedContact
                       );
-                      if (contact) {
-                        // Set the current contact ID to track which contact we're refreshing
-                        currentContactIdRef.current = contact.id;
-                        console.log(
-                          `Setting current contact ID to: ${contact.id} (onRefreshContact)`
-                        );
-                        fetchContactData(contact, refreshData);
-                      }
+                      // if (contact) {
+                      //   // Set the current contact ID to track which contact we're refreshing
+                      //   currentContactIdRef.current = contact.id;
+                      //   console.log(
+                      //     `Setting current contact ID to: ${contact.id} (onRefreshContact)`
+                      //   );
+                      //   // Set loading state immediately for better UX
+                      //   setLoading(true);
+                      //   fetchContactData(contact, refreshData);
+                      // } else {
+                      //   console.warn(`Contact not found in contacts list: ${selectedContact}`);
+                      //   // If contact not found, try to refresh the contacts list first
+                      //   fetchContacts().then(() => {
+                      //     const updatedContact = contacts.find(
+                      //       (c) => c.firstName + " " + c.lastName === selectedContact
+                      //     );
+                      //     if (updatedContact) {
+                      //       currentContactIdRef.current = updatedContact.id;
+                      //       setLoading(true);
+                      //       fetchContactData(updatedContact, refreshData);
+                      //     }
+                      //   });
+                      // }
                     }
                   }}
                   onToggleContactList={toggleContactList}
