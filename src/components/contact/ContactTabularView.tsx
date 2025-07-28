@@ -7,6 +7,7 @@ import { getContact, saveContact } from "@/utils/indexedDB";
 
 // Import components and types
 import {
+  Contact,
   ContactApiResponse,
   ContactData,
   KeyPersonnelResponse,
@@ -99,6 +100,7 @@ interface ContactTabularViewProps {
   linkedInPostsData?: LinkedInPost[];
   onAddContact?: (person: Personnel) => Promise<void>;
   onRefreshContact?: (refreshData: boolean) => void;
+  onUpdateContactInList?: (updatedContact: Partial<Contact>) => void; // Callback to update contact in the contacts list
   onToggleContactList?: () => void;
   isContactListCollapsed?: boolean;
   showContactDetailsPanel?: boolean;
@@ -116,6 +118,7 @@ export default function ContactTabularView({
   contactApiResponseKeyPersonnel,
   onAddContact,
   onRefreshContact,
+  onUpdateContactInList,
   onToggleContactList,
   isContactListCollapsed,
   showContactDetailsPanel,
@@ -296,6 +299,19 @@ export default function ContactTabularView({
       } catch (dbError) {
         console.error("Error updating contact in IndexedDB:", dbError);
         // Continue even if IndexedDB update fails, as we've already updated the API
+      }
+
+      // Update the contacts list in the parent component with the new data
+      if (onUpdateContactInList && selectedContactId) {
+        const updatedContactData = {
+          id: selectedContactId,
+          firstName: firstName,
+          lastName: lastName,
+          email: email,
+          linkedin: linkedin,
+          designation: designation,
+        };
+        onUpdateContactInList(updatedContactData);
       }
 
       // Show success message
