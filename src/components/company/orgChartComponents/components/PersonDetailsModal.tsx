@@ -1,0 +1,127 @@
+'use client';
+
+import React from 'react';
+import { GraduationCap } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Person, BuyerRole, PersonaType } from '../types';
+
+interface PersonDetailsModalProps {
+  person: Person | null;
+  isOpen: boolean;
+  onClose: () => void;
+  onAssignRole: () => void;
+  onIdentifyPersona: () => void;
+  onManageAlumni: () => void;
+  getPersonRole: (id: string) => BuyerRole | undefined;
+  getPersonPersona: (id: string) => PersonaType | undefined;
+}
+
+export function PersonDetailsModal({
+  person,
+  isOpen,
+  onClose,
+  onAssignRole,
+  onIdentifyPersona,
+  onManageAlumni,
+  getPersonRole,
+  getPersonPersona
+}: PersonDetailsModalProps) {
+  if (!person) return null;
+
+  const role = getPersonRole(person.id);
+  const persona = getPersonPersona(person.id);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Person Details</DialogTitle>
+        </DialogHeader>
+        
+        <div className="space-y-6">
+          <div className="flex items-start space-x-4">
+            <div className="w-16 h-16 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold text-lg">
+              {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <h3 className="text-xl font-semibold text-foreground">{person.fullName}</h3>
+                {person.isAlumni && (
+                  <Badge variant="secondary" className="bg-orange-100 text-orange-800 border-orange-200">
+                    Alumni
+                  </Badge>
+                )}
+              </div>
+              <p className="text-muted-foreground">{person.title}</p>
+              {person.linkedInUrl && (
+                <a
+                  href={person.linkedInUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:text-primary/80 text-sm"
+                >
+                  View LinkedIn Profile
+                </a>
+              )}
+              {person.addedDate && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Added: {new Date(person.addedDate).toLocaleDateString()}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label className="text-sm font-medium text-foreground">Current Buyer Role</Label>
+              <div className="mt-1">
+                {role ? (
+                  <Badge variant="secondary">{role}</Badge>
+                ) : (
+                  <span className="text-muted-foreground">Not assigned</span>
+                )}
+              </div>
+            </div>
+            <div>
+              <Label className="text-sm font-medium text-foreground">Persona Type</Label>
+              <div className="mt-1">
+                {persona ? (
+                  <Badge variant="outline">{persona}</Badge>
+                ) : (
+                  <span className="text-muted-foreground">Not identified</span>
+                )}
+              </div>
+            </div>
+          </div> */}
+
+          {/* <div className="flex space-x-2">
+            <Button
+              onClick={onAssignRole}
+              className="flex-1 teams-button"
+            >
+              Assign Buyer Role
+            </Button>
+            <Button
+              variant="outline"
+              onClick={onIdentifyPersona}
+              className="flex-1"
+            >
+              Identify Persona
+            </Button>
+            <Button
+              variant="outline"
+              onClick={onManageAlumni}
+              className="flex items-center gap-2"
+            >
+              <GraduationCap className="w-4 h-4" />
+              {person.isAlumni ? 'Alumni Status' : 'Mark Alumni'}
+            </Button>
+          </div> */}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

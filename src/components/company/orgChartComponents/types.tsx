@@ -1,0 +1,67 @@
+export interface Person {
+    id: string;
+    positionId: number;
+    fullName: string;
+    title: string;
+    linkedInUrl?: string;
+    managerId?: string;
+    nodeType: string;
+    isAlumni?: boolean;
+    addedDate?: string;
+    alumniDate?: string;
+  }
+  
+  // export interface HierarchyNode extends Person {
+  //   children: HierarchyNode[];
+  //   level: number;
+  // }
+
+  export interface OrgChartPosition {
+    id: string;
+    positionId: number;
+    fullName: string;
+    title: string;
+    linkedInUrl?: string;
+    managerId?: string;
+    nodeType: string;
+    children: OrgChartPosition[];
+    level: number;
+    isAlumni?: boolean;
+    addedDate?: string;
+    alumniDate?: string;
+  }
+  
+  export type BuyerRole = 
+    | 'Decision Maker'
+    | 'Influencer'
+    | 'Champion'
+    | 'Detractor'
+    | 'Gatekeeper'
+    | 'User'
+    | 'Economic Buyer'
+    | 'Technical Buyer'
+    | 'Coach'
+    | 'Blocker'
+    | 'Sponsor'
+    | 'Procurement'
+    | 'Evaluator'
+    | 'End User'
+    | 'Initiator'
+    | 'Approver'
+    | 'Recommender';
+  
+  export type PersonaType = 'Target Buyer' | 'User Persona';
+  
+  export type ViewMode = 'grid' | 'hierarchy' | 'visual';
+  
+  export interface PersonAssignment {
+    role?: BuyerRole;
+    persona?: PersonaType;
+  }
+  
+  export interface NewPersonData {
+    fullName: string;
+    title: string;
+    linkedInUrl?: string;
+    managerId?: string;
+  }
