@@ -12,8 +12,8 @@ interface ViewModeSelectorProps {
 }
 
 const VIEW_MODES = [
-  { mode: 'grid' as ViewMode, label: 'Grid View', icon: Users },
-  { mode: 'hierarchy' as ViewMode, label: 'Tree View', icon: Target },
+  // { mode: 'grid' as ViewMode, label: 'Grid View', icon: Users },
+  // { mode: 'hierarchy' as ViewMode, label: 'Tree View', icon: Target },
   { mode: 'visual' as ViewMode, label: 'Org Chart', icon: Network }
 ];
 

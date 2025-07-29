@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, User } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -113,18 +113,31 @@ export function PersonCard({
         </div>
 
         <div className="mt-3 flex items-center justify-between">
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              // onClick={(e) => {
+              //   e.stopPropagation();
+              //   window.open(`/company/contacts?contactId=${person.id}`, '_blank');
+              // }}
+              className={`p-1 h-auto ${!isMatching ? 'opacity-50' : ''}`}
+              title="Open in new tab"
+            >
+              <User className="w-4 h-4 text-muted-foreground hover:text-primary" />
+            </Button>
             {person.linkedInUrl && (
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  window.open(person.linkedInUrl, '_blank');
-                }}
+                // onClick={(e) => {
+                //   e.stopPropagation();
+                //   window.open(person.linkedInUrl, '_blank');
+                // }}
                 className={`p-1 h-auto ${!isMatching ? 'opacity-50' : ''}`}
+                title="Open LinkedIn profile"
               >
-                <ExternalLink className="w-4 h-4" />
+                <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary" />
               </Button>
             )}
           </div>

@@ -10,7 +10,11 @@ import React, {
 import * as LucideIcons from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BuyerRole, OrgChartPosition, PersonaType } from "./types";
+import { BuyerRole, PersonaType, OrgChartPosition } from "./types";
+import { ContactResponse } from "./OrgChart";
+import { toast } from "@/hooks/use-toast";
+import { API_BASE_URL } from "@/lib/utils";
+import { ExternalLink, ArrowLeft, ArrowRight, HelpCircle, ChevronDown, ChevronUp, ZoomIn, ZoomOut, RefreshCw, MinimizeIcon, MaximizeIcon } from "lucide-react";
 
 interface VisualOrgChartProps {
   data: OrgChartPosition[];
@@ -21,6 +25,13 @@ interface VisualOrgChartProps {
   highlightPersona?: PersonaType | null;
   isPersonMatching?: (person: OrgChartPosition) => boolean;
   startCollapsed?: boolean; // Control if chart starts fully collapsed
+  handleCreateContact: (personId: string, personName: string, personLinkedinUrl?: string) => Promise<ContactResponse | null>;
+  onContactClick?: (
+    contactId: string,
+    contactName: string,
+    contactEmail?: string,
+    linkedinUrl?: string
+  ) => void;
 }
 
 interface NodePosition {
@@ -47,6 +58,7 @@ interface OrgNodeProps {
   isPersonMatching?: (person: OrgChartPosition) => boolean;
   hasMatchingDescendants: boolean;
   isFiltered: boolean;
+  handleCreateContact: (personId: string, personName: string, personLinkedinUrl?: string) => Promise<void>;
 }
 
 interface MiniMapProps {
@@ -334,6 +346,7 @@ function OrgNode({
   isPersonMatching,
   hasMatchingDescendants,
   isFiltered,
+  handleCreateContact,
 }: OrgNodeProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const role = getPersonRole(node.id);
@@ -468,8 +481,24 @@ function OrgNode({
         {/* Name and Title */}
         <div className="text-center">
           <div className="flex items-center justify-center gap-1 mb-1">
-            <h3 className="font-semibold text-sm leading-tight text-foreground">
+            <h3 className="font-semibold text-sm leading-tight text-foreground flex items-center gap-1">
               {node.fullName}
+              {node.linkedInUrl && (
+                <a 
+                  href={node.linkedInUrl} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.preventDefault(); // Prevent the default link behavior
+                    e.stopPropagation();
+                    // Create contact when clicking on external link
+                    handleCreateContact(node.id, node.fullName, node.linkedInUrl);
+                  }}
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <LucideIcons.ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </h3>
             {/* {isAlumni && (
               <Badge variant="secondary" className="text-xs ml-1">
@@ -519,7 +548,59 @@ export function VisualOrgChart({
   highlightPersona,
   isPersonMatching,
   startCollapsed = false,
+  handleCreateContact: propHandleCreateContact,
+  onContactClick,
 }: VisualOrgChartProps) {
+  // State for tracking contact creation is now moved to parent component
+  
+  // ContactResponse is imported from OrgChart.tsx
+  
+  // Helper function to extract contact ID from the API response
+  const getContactId = (contactData: ContactResponse): string | undefined => {
+    // Try to get ID from the top level
+    if (contactData.id) return contactData.id;
+    if (contactData.contactId) return contactData.contactId;
+    if (contactData._id) return contactData._id;
+    if (contactData.contactId_str) return contactData.contactId_str;
+    
+    // Try to get ID from the nested data object if it exists
+    if (contactData.data) {
+      if (contactData.data.id) return contactData.data.id;
+      if (contactData.data.contactId) return contactData.data.contactId;
+      if (contactData.data._id) return contactData.data._id;
+    }
+    
+    return undefined;
+  };
+  
+  // Wrapper function that calls the prop function and then calls onContactClick
+  const handleCreateContact = async (personId: string, personName: string, personLinkedinUrl?: string): Promise<void> => {
+    try {
+      const contactData = await propHandleCreateContact(personId, personName, personLinkedinUrl);
+      
+      // After successful contact creation, call onContactClick to open the contact in a new tab
+      if (contactData && onContactClick) {
+        console.log('Contact created successfully, opening tab with data:', contactData);
+        
+        // Extract the contact ID from the response
+        const contactId = getContactId(contactData);
+        
+        if (contactId) {
+          // Call onContactClick with the contact data to open the tab
+          onContactClick(
+            contactId, // Contact ID from the API response
+            personName, // Use the person's name
+            undefined, // No email available in OrgChart positions
+            personLinkedinUrl // LinkedIn URL if available
+          );
+        } else {
+          console.error('Contact created but no ID found in response:', contactData);
+        }
+      }
+    } catch (error) {
+      console.error('Error creating contact:', error);
+    }
+  };
   // Debug: Log the incoming data
   useEffect(() => {
     console.log('VisualOrgChart data:', data);
@@ -702,7 +783,7 @@ export function VisualOrgChart({
 
     data.forEach(processNode);
     setExpandedNodes(shouldExpand);
-  }, [data, isFiltered, isPersonMatching, hasMatchingDescendants, startCollapsed]);
+  }, [data, isFiltered, isPersonMatching, hasMatchingDescendants]);
 
   const handlePositionUpdate = useCallback(
     (id: string, position: NodePosition) => {
@@ -1123,6 +1204,7 @@ export function VisualOrgChart({
               isPersonMatching={isPersonMatching}
               hasMatchingDescendants={hasMatchingDescendants(node)}
               isFiltered={isFiltered}
+              handleCreateContact={handleCreateContact}
             />
           ))}
         </div>

@@ -23,6 +23,26 @@ import {
   PersonDetailsModal
 } from './components';
 import { BuyerRole, PersonaType, OrgChartPosition } from './types';
+import { toast } from "@/hooks/use-toast";
+import { API_BASE_URL } from "@/lib/utils";
+
+// Define interface for contact data returned from API
+export interface ContactResponse {
+  id?: string;
+  contactId?: string;
+  _id?: string;
+  contactId_str?: string; // Some APIs return string IDs with this format
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  linkedInUrl?: string;
+  data?: {
+    id?: string;
+    _id?: string;
+    contactId?: string;
+  };
+  [key: string]: unknown; // Allow for additional properties
+}
 
 // Helper function
 const getSearchSummary = (term: string, count: number) => {
@@ -32,9 +52,15 @@ const getSearchSummary = (term: string, count: number) => {
 interface OrgChartProps {
   domain: string;
   className?: string;
+  onContactClick?: (
+    contactId: string,
+    contactName: string,
+    contactEmail?: string,
+    linkedinUrl?: string
+  ) => void;
 }
 
-export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
+export function OrgChart({ domain = '', className = '', onContactClick }: OrgChartProps) {
     // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +74,7 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
   const [showPersonaModal, setShowPersonaModal] = useState(false);
   const [showAddPersonModal, setShowAddPersonModal] = useState(false);
   const [showAlumniModal, setShowAlumniModal] = useState(false);
+  const [isCreatingContact, setIsCreatingContact] = useState(false);
   
   // Initialize hooks at the top level
   const { searchAndSortPeople } = useSearch();
@@ -216,24 +243,55 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
     assignments
   } = useOrgChart(orgData);
   
-  // Ensure we have hierarchical data to display
+  // Build hierarchical data structure for the tree view
+  const buildHierarchy = useCallback((items: OrgChartPosition[]) => {
+    // Create a map of all items by ID
+    const itemMap = new Map<string, OrgChartPosition>();
+    items.forEach(item => {
+      itemMap.set(item.id, { ...item, children: [] });
+    });
+
+    // Build the hierarchy
+    const rootNodes: OrgChartPosition[] = [];
+    
+    itemMap.forEach(item => {
+      if (item.managerId && itemMap.has(item.managerId)) {
+        const parent = itemMap.get(item.managerId);
+        if (parent) {
+          if (!parent.children) {
+            parent.children = [];
+          }
+          parent.children.push(item);
+        }
+      } else {
+        // This is a root node
+        rootNodes.push(item);
+      }
+    });
+
+    return rootNodes.length > 0 ? rootNodes : Array.from(itemMap.values());
+  }, []);
+
+  // Get the appropriate data for the current view mode
   const displayData = useMemo(() => {
-    if (viewMode === 'visual') {
-      // First check if we have rootNodes from our own hierarchy building
-      if (rootNodes && rootNodes.length > 0) {
-        console.log('Using directly built hierarchy with root nodes:', rootNodes.length);
-        return rootNodes;
+    if (viewMode === 'hierarchy' || viewMode === 'visual') {
+      // For both hierarchy and visual views, use the filtered data and build the hierarchy
+      const dataToUse = filteredPeople.length > 0 ? filteredPeople : allPeople;
+      const hierarchy = buildHierarchy(dataToUse);
+      
+      if (viewMode === 'visual') {
+        console.log('Visual view hierarchy data:', hierarchy);
       }
       
-      // Fallback to filtered hierarchy from useOrgChart
-      const hasActiveFilters = searchTerm || selectedRole || selectedPersona;
-      console.log('Using hierarchy data:', hasActiveFilters ? 'filtered' : 'complete', 
-        hasActiveFilters ? filteredHierarchyData : hierarchyData);
-      
-      return hasActiveFilters ? filteredHierarchyData : hierarchyData;
+      return hierarchy;
     }
     return [];
-  }, [viewMode, searchTerm, selectedRole, selectedPersona, filteredHierarchyData, hierarchyData, rootNodes]);
+  }, [
+    viewMode, 
+    filteredPeople, 
+    allPeople,
+    buildHierarchy
+  ]);
 
 
 
@@ -251,13 +309,77 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
     setSelectedPerson(person);
   }, []);
-
+  
   const handleRoleAssign = useCallback((person: OrgChartPosition, role: BuyerRole) => {
     assignRole(person.id, role);
     setShowRoleModal(false);
     setSelectedPerson(null);
   }, [assignRole]);
+  
+  // Function to create a contact when clicking on external link
+  const handleCreateContact = useCallback(async (personId: string, personName: string, personLinkedinUrl?: string): Promise<ContactResponse | null> => {
+    if (!personLinkedinUrl) {
+      toast({
+        title: "Error",
+        description:
+          "No LinkedIn URL found for this person. Please try again.",
+        variant: "destructive",
+      });
+      return null;
+    }
 
+    try {
+      setIsCreatingContact(true);
+
+      // Split name into first and last name
+      const nameParts = personName.split(" ");
+      const firstName = nameParts[0] || "";
+      const lastName = nameParts.slice(1).join(" ") || "";
+
+      // Make API call to create contact
+      const response = await fetch(`${API_BASE_URL}/8D1FD405`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          email: "", // No email available in OrgChartPosition type
+          linkedInUrl: personLinkedinUrl || "",
+        }),
+      });
+
+      if (response.ok) {
+        // Parse the JSON response to get contact data
+        const contactData = await response.json() as ContactResponse;
+        
+        toast({
+          title: "Success",
+          description: "Contact created successfully.",
+        });
+        
+        // Log the contact data for debugging
+        console.log("Contact created with data:", contactData);
+        
+        // Return the contact data to be used by onContactClick
+        return contactData;
+      } else {
+        throw new Error("Failed to create contact");
+      }
+    } catch (error) {
+      console.error("Error creating contact:", error);
+      toast({
+        title: "Error",
+        description: "Failed to create contact. Please try again later.",
+        variant: "destructive",
+      });
+      return null;
+    } finally {
+      setIsCreatingContact(false);
+    }
+  }, []);
   const handlePersonaIdentify = useCallback((person: OrgChartPosition, persona: PersonaType) => {
     identifyPersona(person.id, persona);
     setShowPersonaModal(false);
@@ -310,23 +432,20 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
   return (
     <div className={`w-full space-y-6 bg-teams shadow-md mb-3`}>
       {/* Header */}
-      <div className="flex flex-col space-y-4">
+     {/* <div className="flex flex-col space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            {/* <h1 className="text-3xl font-bold text-foreground">Organization Chart</h1> */}
-            {/* <p className="text-muted-foreground mt-1 text-body">
+            <h1 className="text-3xl font-bold text-foreground">Organization Chart</h1>
+            <p className="text-muted-foreground mt-1 text-body">
               Explore the organizational hierarchy and assign buyer roles & personas
-            </p> */}
+            </p>
           </div>
           <div className="flex items-center space-x-4">
             <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
             <ViewModeSelector viewMode={viewMode} onViewModeChange={setViewMode} />
           </div>
         </div>
-
-        {/* Stats */}
-        {/* <StatsCards stats={stats} /> */}
-      </div>
+      </div>  */}
 
       {/* Search and Filters */}
       <div className="flex flex-col md:flex-row gap-4 p-4 bg-muted/50 rounded-lg border">
@@ -337,7 +456,7 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
           className="flex-1"
         />
-        
+        <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
         {/* <FilterControls
           selectedRole={selectedRole}
           selectedPersona={selectedPersona}
@@ -384,6 +503,8 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
                 highlightRole={selectedRole}
                 highlightPersona={selectedPersona}
                 isPersonMatching={isPersonMatching}
+                handleCreateContact={handleCreateContact}
+                onContactClick={onContactClick}
                 startCollapsed={false} // Start with all nodes collapsed by default
               />
             </div>
@@ -398,7 +519,7 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
               </div>
             </div>
             <HierarchyTree
-              data={filteredHierarchyData}
+              data={displayData}
               onPersonClick={handlePersonClick}
               getPersonRole={getPersonRole}
               getPersonPersona={getPersonPersona}
