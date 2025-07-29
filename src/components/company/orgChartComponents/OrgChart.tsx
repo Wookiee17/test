@@ -28,20 +28,10 @@ import { API_BASE_URL } from "@/lib/utils";
 
 // Define interface for contact data returned from API
 export interface ContactResponse {
-  id?: string;
   contactId?: string;
-  _id?: string;
-  contactId_str?: string; // Some APIs return string IDs with this format
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  linkedInUrl?: string;
-  data?: {
-    id?: string;
-    _id?: string;
-    contactId?: string;
-  };
-  [key: string]: unknown; // Allow for additional properties
+  name: string;
+  email: string;
+  linkedin: string;
 }
 
 // Helper function
@@ -357,7 +347,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
         
         toast({
           title: "Success",
-          description: "Contact created successfully.",
+          description: "Navigating to contact details.",
         });
         
         // Log the contact data for debugging

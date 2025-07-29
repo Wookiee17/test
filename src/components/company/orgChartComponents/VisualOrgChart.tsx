@@ -558,18 +558,7 @@ export function VisualOrgChart({
   // Helper function to extract contact ID from the API response
   const getContactId = (contactData: ContactResponse): string | undefined => {
     // Try to get ID from the top level
-    if (contactData.id) return contactData.id;
     if (contactData.contactId) return contactData.contactId;
-    if (contactData._id) return contactData._id;
-    if (contactData.contactId_str) return contactData.contactId_str;
-    
-    // Try to get ID from the nested data object if it exists
-    if (contactData.data) {
-      if (contactData.data.id) return contactData.data.id;
-      if (contactData.data.contactId) return contactData.data.contactId;
-      if (contactData.data._id) return contactData.data._id;
-    }
-    
     return undefined;
   };
   
@@ -577,13 +566,14 @@ export function VisualOrgChart({
   const handleCreateContact = async (personId: string, personName: string, personLinkedinUrl?: string): Promise<void> => {
     try {
       const contactData = await propHandleCreateContact(personId, personName, personLinkedinUrl);
+      console.log("contact data returned", contactData);
       
       // After successful contact creation, call onContactClick to open the contact in a new tab
-      if (contactData && onContactClick) {
-        console.log('Contact created successfully, opening tab with data:', contactData);
+      if (contactData) {
         
         // Extract the contact ID from the response
         const contactId = getContactId(contactData);
+        console.log("contact id", contactId);
         
         if (contactId) {
           // Call onContactClick with the contact data to open the tab

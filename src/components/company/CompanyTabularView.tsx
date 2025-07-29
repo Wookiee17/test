@@ -1331,7 +1331,7 @@ export default function CompanyTabularView({
               <OrgChart 
                 domain={selectedCompanyDomain}// Pass your organization data here
                 className="h-full w-full"
-                onContactClick={onContactClick}
+                onContactClick={onContactClick2}
               />
             </div>
           </div>
