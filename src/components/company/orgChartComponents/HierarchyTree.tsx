@@ -1,32 +1,32 @@
 'use client';
 
 import React from 'react';
-import { ChevronDown, ChevronRight, Filter } from 'lucide-react';
+import { ChevronDown, ChevronRight, Filter, User, ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { HierarchyNode, BuyerRole, PersonaType } from './types';
+import { BuyerRole, OrgChartPosition, PersonaType } from './types';
 
 interface HierarchyTreeProps {
-  data: HierarchyNode[];
-  onPersonClick: (person: HierarchyNode) => void;
+  data: OrgChartPosition[];
+  onPersonClick: (person: OrgChartPosition) => void;
   getPersonRole: (id: string) => BuyerRole | undefined;
   getPersonPersona: (id: string) => PersonaType | undefined;
   highlightRole?: BuyerRole | null;
   highlightPersona?: PersonaType | null;
-  isPersonMatching?: (person: HierarchyNode) => boolean;
+  isPersonMatching?: (person: OrgChartPosition) => boolean;
   searchTerm?: string;
 }
 
 interface TreeNodeProps {
-  node: HierarchyNode;
-  onPersonClick: (person: HierarchyNode) => void;
+  node: OrgChartPosition;
+  onPersonClick: (person: OrgChartPosition) => void;
   getPersonRole: (id: string) => BuyerRole | undefined;
   getPersonPersona: (id: string) => PersonaType | undefined;
   highlightRole?: BuyerRole | null;
   highlightPersona?: PersonaType | null;
   isExpanded?: boolean;
   onToggle?: () => void;
-  isPersonMatching?: (person: HierarchyNode) => boolean;
+  isPersonMatching?: (person: OrgChartPosition) => boolean;
   searchTerm?: string;
   isDirectMatch: boolean;
   hasActiveFilters: boolean;
@@ -41,10 +41,10 @@ function TreeNode({
   highlightPersona,
   isExpanded = true,
   onToggle,
-  isPersonMatching,
+  isPersonMatching = () => true,
   searchTerm,
-  isDirectMatch,
-  hasActiveFilters
+  isDirectMatch = false,
+  hasActiveFilters = false
 }: TreeNodeProps) {
   const [expanded, setExpanded] = React.useState(isExpanded);
   const role = getPersonRole(node.id);
@@ -54,11 +54,19 @@ function TreeNode({
     (highlightRole && role === highlightRole) ||
     (highlightPersona && persona === highlightPersona);
 
-  const isAlumni = node.isAlumni;
+  const isAlumni = node.isAlumni || false;
+  const hasChildren = node.children && node.children.length > 0;
+  const children = hasChildren ? node.children : [];
 
-  const handleToggle = () => {
+  const handleToggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
     setExpanded(!expanded);
     onToggle?.();
+  };
+
+  const handlePersonClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onPersonClick(node);
   };
 
   // Determine visual styling based on filtering
@@ -78,6 +86,9 @@ function TreeNode({
   };
 
   const nodeFiltering = getNodeStyling();
+  
+  // Use the already defined children array
+  const nodeChildren = hasChildren ? node.children : [];
 
   return (
     <div className="relative">
@@ -87,16 +98,13 @@ function TreeNode({
         } ${
           isAlumni ? 'opacity-60' : ''
         } ${nodeFiltering}`}
-        onClick={() => onPersonClick(node)}
+        onClick={handlePersonClick}
       >
-        {node.children.length > 0 && (
+        {hasChildren && (
           <Button
             variant="ghost"
             size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleToggle();
-            }}
+            onClick={(e: React.MouseEvent) => handleToggle(e)}
             className="p-1 h-auto"
           >
             {expanded ? (
@@ -114,7 +122,7 @@ function TreeNode({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="font-semibold truncate text-foreground">
-              {highlightSearchTerms(node.fullName, searchTerm)}
+              {highlightSearchTerms(node.fullName || 'Unknown', searchTerm)}
             </h3>
             {isAlumni && (
               <Badge variant="secondary" className="bg-orange-100 text-orange-800 border-orange-200 text-xs">
@@ -123,7 +131,7 @@ function TreeNode({
             )}
           </div>
           <p className="text-sm truncate text-body text-muted-foreground">
-            {highlightSearchTerms(node.title, searchTerm)}
+            {highlightSearchTerms(node.title || '', searchTerm)}
           </p>
           <div className="flex items-center space-x-2 mt-1">
             {role && (
@@ -137,12 +145,41 @@ function TreeNode({
               </Badge>
             )}
           </div>
+          
+          <div className="flex items-center space-x-1 mt-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              // onClick={(e) => {
+              //   e.stopPropagation();
+              //   window.open(`/company/contacts?contactId=${node.id}`, '_blank');
+              // }}
+              className={`p-1 h-auto ${!isDirectMatch ? 'opacity-50' : ''}`}
+              title="Open in new tab"
+            >
+              <User className="w-4 h-4 text-muted-foreground hover:text-primary" />
+            </Button>
+            {node.linkedInUrl && (
+              <Button
+                variant="ghost"
+                size="sm"
+                // onClick={(e) => {
+                //   e.stopPropagation();
+                //   window.open(node.linkedInUrl, '_blank');
+                // }}
+                className={`p-1 h-auto ${!isDirectMatch ? 'opacity-50' : ''}`}
+                title="Open LinkedIn profile"
+              >
+                <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary" />
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
-      {expanded && node.children.length > 0 && (
+      {expanded && hasChildren && nodeChildren.length > 0 && (
         <div className="ml-8 mt-2 space-y-2 border-l-2 border-border pl-4">
-          {node.children.map((child) => {
+          {nodeChildren.map((child) => {
             const childMatches = isPersonMatching ? isPersonMatching(child) : false;
             
             return (
@@ -202,12 +239,45 @@ export function HierarchyTree({
   getPersonPersona, 
   highlightRole, 
   highlightPersona,
-  isPersonMatching,
+  isPersonMatching = () => true,
   searchTerm
 }: HierarchyTreeProps) {
   const hasActiveFilters = !!(highlightRole || highlightPersona || searchTerm);
 
-  if (data.length === 0) {
+  // Ensure data is an array and has items
+  const displayData = React.useMemo(() => Array.isArray(data) ? data : [], [data]);
+
+  // Build a map of managerId to direct reports
+  const managerMap = React.useMemo(() => {
+    const map = new Map<string, OrgChartPosition[]>();
+    displayData.forEach(person => {
+      if (person.managerId) {
+        if (!map.has(person.managerId)) {
+          map.set(person.managerId, []);
+        }
+        map.get(person.managerId)?.push(person);
+      }
+    });
+    return map;
+  }, [displayData]);
+
+  // Find root nodes (nodes with no manager or manager not in the data)
+  const rootNodes = React.useMemo(() => {
+    return displayData.filter(node => {
+      // If no managerId, it's a root node
+      if (!node.managerId) return true;
+      
+      // If managerId exists but manager is not in the data, it's a root node
+      return !displayData.some(p => p.id === node.managerId);
+    });
+  }, [displayData]);
+
+  // If no root nodes found, use the first node as root
+  const nodesToRender = React.useMemo(() => {
+    return rootNodes.length > 0 ? rootNodes : displayData.slice(0, 1);
+  }, [rootNodes, displayData]);
+
+  if (displayData.length === 0) {
     return (
       <div className="text-center py-8 text-muted-foreground">
         <Filter className="w-12 h-12 mx-auto mb-4 opacity-50" />
@@ -216,9 +286,11 @@ export function HierarchyTree({
     );
   }
 
+
+
   return (
     <div className="space-y-4">
-      {data.map((node) => {
+      {nodesToRender.map((node) => {
         const nodeMatches = isPersonMatching ? isPersonMatching(node) : false;
         
         return (
