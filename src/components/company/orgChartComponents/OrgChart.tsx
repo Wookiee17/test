@@ -446,7 +446,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
           className="flex-1"
         />
-        <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
+        {/* <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} /> */}
         {/* <FilterControls
           selectedRole={selectedRole}
           selectedPersona={selectedPersona}

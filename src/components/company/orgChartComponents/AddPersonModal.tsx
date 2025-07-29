@@ -7,16 +7,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UserPlus, Building2 } from 'lucide-react';
-import { Person, NewPersonData } from './types';
+import { Person, NewPersonData, OrgChartPosition } from './types';
+
+type PersonLike = Person | OrgChartPosition;
 
 interface AddPersonModalProps {
   isOpen: boolean;
   onClose: () => void;
-  people: Person[];
+  people: PersonLike[];
   onAddPerson: (personData: NewPersonData) => void;
 }
 
 export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPersonModalProps) {
+  console.log("people", people);
+  
   const [formData, setFormData] = useState<NewPersonData>({
     fullName: '',
     title: '',
@@ -26,18 +30,28 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Get potential managers (non-alumni people)
+  // Get all people from the org chart for the reports to dropdown
   const potentialManagers = useMemo(() => {
-    const activeManagers = people
-      .filter(person => !person.isAlumni)
-      .sort((a, b) => a.fullName.localeCompare(b.fullName));
+    // Create a flat list of all people, handling both Person and OrgChartPosition types
+    const allPeople = [...people].map(person => ({
+      id: person.id,
+      fullName: person.fullName,
+      title: person.title,
+      managerId: person.managerId,
+      isAlumni: person.isAlumni,
+      // Add any other common fields you need
+    }));
+    
+    // Sort alphabetically by name
+    allPeople.sort((a, b) => a.fullName.localeCompare(b.fullName));
+    console.log("all people", allPeople);
     
     // Find the top-most person (CEO/President level)
-    const topLevel = activeManagers.find(person => !person.managerId);
+    const topLevel = allPeople.find(person => !person.managerId);
     
     return {
       topLevel,
-      all: activeManagers
+      all: allPeople
     };
   }, [people]);
 
