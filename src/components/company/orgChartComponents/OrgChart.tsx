@@ -39,6 +39,7 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
   const [error, setError] = useState<string | null>(null);
   const [orgData, setOrgData] = useState<OrgChartPosition[]>([]);
+  const [rootNodes, setRootNodes] = useState<OrgChartPosition[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedRole, setSelectedRole] = useState<BuyerRole | null>(null);
   const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
@@ -149,9 +150,40 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
             alumniDate: item.alumniDate
           }));
           
-          // Pass the flat transformed data to useOrgChart - it will build hierarchy itself
+          // Build hierarchical structure directly here
           console.log('Transformed data:', transformedData.length, 'items');
-          setOrgData(transformedData);
+          
+          // Create a map for quick lookups
+          const personMap = new Map<string, OrgChartPosition>();
+          transformedData.forEach(person => {
+            personMap.set(person.id, { ...person, children: [], level: 0 });
+          });
+          
+          // Build parent-child relationships
+          const rootNodes: OrgChartPosition[] = [];
+          transformedData.forEach(person => {
+            const node = personMap.get(person.id);
+            if (!node) return;
+            
+            if (person.managerId && person.managerId !== '') {
+              const manager = personMap.get(person.managerId);
+              if (manager) {
+                manager.children.push(node);
+                node.level = (manager.level || 0) + 1;
+              } else {
+                // If manager not found but specified, add to root
+                rootNodes.push(node);
+              }
+            } else {
+              // No manager specified - this is a CEO/root node
+              rootNodes.push(node);
+            }
+          });
+          
+          console.log(`Built hierarchy with ${rootNodes.length} root nodes`);
+          setOrgData(Array.from(personMap.values()));
+          // Also store root nodes for direct hierarchy access
+          setRootNodes(rootNodes);
         } catch (err) {
           console.error('Error fetching org chart data:', err);
           setError('Failed to load organization chart. Please try again later.');
@@ -183,6 +215,25 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
     getPersonPersona,
     assignments
   } = useOrgChart(orgData);
+  
+  // Ensure we have hierarchical data to display
+  const displayData = useMemo(() => {
+    if (viewMode === 'visual') {
+      // First check if we have rootNodes from our own hierarchy building
+      if (rootNodes && rootNodes.length > 0) {
+        console.log('Using directly built hierarchy with root nodes:', rootNodes.length);
+        return rootNodes;
+      }
+      
+      // Fallback to filtered hierarchy from useOrgChart
+      const hasActiveFilters = searchTerm || selectedRole || selectedPersona;
+      console.log('Using hierarchy data:', hasActiveFilters ? 'filtered' : 'complete', 
+        hasActiveFilters ? filteredHierarchyData : hierarchyData);
+      
+      return hasActiveFilters ? filteredHierarchyData : hierarchyData;
+    }
+    return [];
+  }, [viewMode, searchTerm, selectedRole, selectedPersona, filteredHierarchyData, hierarchyData, rootNodes]);
 
 
 
@@ -326,13 +377,14 @@ export function OrgChart({ domain = '', className = '' }: OrgChartProps) {
             </div>
             <div className="border rounded-lg bg-card">
               <VisualOrgChart
-                data={hierarchyData}
+                data={displayData}
                 onPersonClick={handlePersonClick}
-                getPersonRole={getPersonRole}
-                getPersonPersona={getPersonPersona}
+                getPersonRole={(id: string) => (assignments[id]?.role)}
+                getPersonPersona={(id: string) => (assignments[id]?.persona)}
                 highlightRole={selectedRole}
                 highlightPersona={selectedPersona}
                 isPersonMatching={isPersonMatching}
+                startCollapsed={false} // Start with all nodes collapsed by default
               />
             </div>
           </div>

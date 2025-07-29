@@ -20,6 +20,7 @@ interface VisualOrgChartProps {
   highlightRole?: BuyerRole | null;
   highlightPersona?: PersonaType | null;
   isPersonMatching?: (person: OrgChartPosition) => boolean;
+  startCollapsed?: boolean; // Control if chart starts fully collapsed
 }
 
 interface NodePosition {
@@ -517,6 +518,7 @@ export function VisualOrgChart({
   highlightRole,
   highlightPersona,
   isPersonMatching,
+  startCollapsed = false,
 }: VisualOrgChartProps) {
   // Debug: Log the incoming data
   useEffect(() => {
@@ -543,6 +545,7 @@ export function VisualOrgChart({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  // Initialize with empty set if startCollapsed is true, otherwise will be populated in useEffect
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
   const [nodePositions, setNodePositions] = useState<Map<string, NodePosition>>(
     new Map()
@@ -584,25 +587,25 @@ export function VisualOrgChart({
 
   // Auto-expand/collapse logic based on filtering
   useEffect(() => {
-    console.log('VisualOrgChart useEffect - isFiltered:', isFiltered, 'data:', data);
+    console.log('VisualOrgChart useEffect - isFiltered:', isFiltered, 'data:', data, 'startCollapsed:', startCollapsed);
     
     if (!isFiltered) {
-      // No filters active, expand root nodes only
-      // Since data is already the root nodes array from buildHierarchy
+      // No filters active
       if (!data || !Array.isArray(data) || data.length === 0) {
         console.warn('No valid data to build root nodes');
         setExpandedNodes(new Set());
         return;
       }
       
-      const rootNodeIds = data.map((node) => node.id).filter(Boolean);
-      console.log("Root node IDs to expand:", rootNodeIds, "Data:", data);
-      
-      if (rootNodeIds.length > 0) {
-        setExpandedNodes(new Set(rootNodeIds));
-      } else {
-        console.warn('No valid root node IDs found');
+      if (startCollapsed) {
+        // Start with everything collapsed - no nodes expanded by default
+        console.log("Starting with all nodes collapsed as requested");
         setExpandedNodes(new Set());
+      } else {
+        // Default behavior - only expand root nodes
+        const rootNodeIds = data.map((node) => node.id).filter(Boolean);
+        console.log("Expanding only root nodes:", rootNodeIds);
+        setExpandedNodes(new Set(rootNodeIds));
       }
       return;
     }
@@ -627,7 +630,7 @@ export function VisualOrgChart({
 
     data.forEach(processNode);
     setExpandedNodes(shouldExpand);
-  }, [data, isFiltered, isPersonMatching, hasMatchingDescendants]);
+  }, [data, isFiltered, isPersonMatching, hasMatchingDescendants, startCollapsed]);
 
   const handleZoomIn = useCallback(() => {
     setZoom((prev) => Math.min(prev * 1.2, 3));
@@ -699,7 +702,7 @@ export function VisualOrgChart({
 
     data.forEach(processNode);
     setExpandedNodes(shouldExpand);
-  }, [data, isFiltered, isPersonMatching, hasMatchingDescendants]);
+  }, [data, isFiltered, isPersonMatching, hasMatchingDescendants, startCollapsed]);
 
   const handlePositionUpdate = useCallback(
     (id: string, position: NodePosition) => {

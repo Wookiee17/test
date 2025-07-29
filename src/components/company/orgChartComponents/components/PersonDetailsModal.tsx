@@ -74,7 +74,7 @@ export function PersonDetailsModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {/* <div className="grid grid-cols-2 gap-4">
             <div>
               <Label className="text-sm font-medium text-foreground">Current Buyer Role</Label>
               <div className="mt-1">
@@ -95,9 +95,9 @@ export function PersonDetailsModal({
                 )}
               </div>
             </div>
-          </div>
+          </div> */}
 
-          <div className="flex space-x-2">
+          {/* <div className="flex space-x-2">
             <Button
               onClick={onAssignRole}
               className="flex-1 teams-button"
@@ -119,7 +119,7 @@ export function PersonDetailsModal({
               <GraduationCap className="w-4 h-4" />
               {person.isAlumni ? 'Alumni Status' : 'Mark Alumni'}
             </Button>
-          </div>
+          </div> */}
         </div>
       </DialogContent>
     </Dialog>
