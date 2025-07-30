@@ -1,5 +1,5 @@
 import { GetCustomerModel, Feature, FeaturePermission, FeatureWithPermission } from "@/types";
-import { cn } from "@/lib/utils";
+import { cn, GoLang_Company_Url } from "@/lib/utils";
 import { format } from "date-fns";
 import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard, BarChart, Send, Info } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -492,7 +492,7 @@ export default function CustomerDetailView({
       const firstName = user?.name?.split(' ')[0] || '';
       
       const response = await fetch(
-        `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/9DE331BD?userEmail=${encodeURIComponent(userEmail)}&firstName=${encodeURIComponent(firstName)}&x-client=saleslife`,
+        `${GoLang_Company_Url}/api/v1/9DE331BD?userEmail=${encodeURIComponent(userEmail)}&firstName=${encodeURIComponent(firstName)}&x-client=saleslife`,
         {
           method: "GET",
           headers: {

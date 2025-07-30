@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import CardActions from "@/components/ui/CardActions";
+import { GoLang_Person_Url } from "@/lib/utils";
 
 interface EmailType {
   id: string;
@@ -127,7 +128,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
       setError(null);
       try {
         const response = await fetch(
-          `https://saleslife-person-data-811039469089.europe-north1.run.app/api/v2/EC39D9DD`,
+          `${GoLang_Person_Url}/api/v2/EC39D9DD`,
           {
             method: 'POST',
             headers: {
