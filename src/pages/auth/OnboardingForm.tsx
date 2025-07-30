@@ -132,7 +132,7 @@ export function OnboardingForm() {
         const token = localStorage.getItem("authToken");
         if (!token) return;
         
-        const response = await fetch('https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/C6BBCE4B', {
+        const response = await fetch(`${API_BASE_URL}/C6BBCE4B`, {
           method: 'GET',
           headers: {
             'accept': 'application/json',

@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '@/lib/utils';
 import { v4 as uuidv4 } from 'uuid';
 
 interface TrackEvent {
@@ -35,7 +36,7 @@ export const trackEvent = async (event: TrackEvent) => {
     };
     console.log(payload);
 
-    const response = await fetch('https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/Track', {
+    const response = await fetch(`${API_BASE_URL}/api/Track`, {
       method: 'POST',
       headers: {
         'accept': 'text/plain',

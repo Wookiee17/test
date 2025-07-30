@@ -118,7 +118,7 @@ export default function CustomerDetailView({
       setIsSendingEmail(true);
       setEmailError('');
       
-      const response = await fetch('https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/Track/send-metrics-email', {
+      const response = await fetch(API_BASE_URL + '/api/Track/send-metrics-email', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -183,7 +183,7 @@ export default function CustomerDetailView({
       const token = localStorage.getItem("authToken");
       
       // Fetch features
-      const featuresResponse = await fetch(`https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/77039187?customerId=${customer.id}`, {
+      const featuresResponse = await fetch(`${API_BASE_URL}/77039187?customerId=${customer.id}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -199,7 +199,7 @@ export default function CustomerDetailView({
       setCustomerFeatures(Array.isArray(featuresData) ? featuresData : []);
       
       // Fetch view types
-      const viewTypesResponse = await fetch(`https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/436CB6AE?customerId=${customer.id}`, {
+      const viewTypesResponse = await fetch(`${API_BASE_URL}/436CB6AE?customerId=${customer.id}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -248,7 +248,7 @@ export default function CustomerDetailView({
       const token = localStorage.getItem("authToken");
       
       // Fetch features for card creation
-      const featuresResponse = await fetch(`https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/77039187?customerId=${customer.id}`, {
+      const featuresResponse = await fetch(`${API_BASE_URL}/77039187?customerId=${customer.id}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -318,7 +318,7 @@ export default function CustomerDetailView({
       const token = localStorage.getItem("authToken");
       
       // Send the card data to the API
-      const response = await fetch('https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/A9A4076E', {
+      const response = await fetch(`${API_BASE_URL}/A9A4076E`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -390,7 +390,7 @@ export default function CustomerDetailView({
       }));
       
       // Send the data to the API
-      const response = await fetch('https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/DE5BC846', {
+      const response = await fetch(`${API_BASE_URL}/DE5BC846`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
