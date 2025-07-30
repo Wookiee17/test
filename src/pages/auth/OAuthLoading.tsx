@@ -199,7 +199,7 @@ export function OAuthLoading() {
     });
     
     // Redirect to the SAML IdP
-    window.location.href = "https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/SAML/saml/login";
+    window.location.href = `${API_BASE_URL}/api/SAML/saml/login`;
   };
 
   return (

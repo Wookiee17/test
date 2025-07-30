@@ -4,33 +4,67 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
-export const API_BASE_URL = 'https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net';
-export const GoLang_API_BASE_URL = 'https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1';
-export const Person_enrichment_GoLang_API_BASE_URL = 'https://saleslife-person-data-811039469089.europe-north1.run.app/api/v2';
-export const GoLang_API_BASE_URL2 = 'https://cfddb2e8.1pageplus.com';
-export const GoLang_API_BASE_URL3 = 'https://saleslife-neo4j-api-811039469089.europe-north1.run.app/api/v2';
-export const GoLang_API_BASE_URL4 = 'https://saleslife-roleplay-api.azurewebsites.net';
+import { config } from '@/config/env';
 
-export const GetMenuItems = '9777BE8E';
-export const GetUsers = '9C3189E6';
-export const GetRoles = 'F20F055F';
-export const GetFeatures = 'FB580045';
-export const GetPermissions = '615517ED';
-export const CreatePermissions = '8FEAF403';
-export const GetIntegrations = '1866654F';
-export const GetInstalledIntegrations = '5E6440D4';
-export const RequestOTP = 'DF083EE3';
-export const VerifyOTP = 'D7A434C8';
-export const GetFeatureAndPermissions = '680DE206';
-export const CreateCompany = '43523E35';
-export const EditCompany = 'D084B87D';
-export const DeleteCompany = 'B16D1E38';
-export const CreateContact = '29E47320';
-export const EditContact = '1DD34893';
-export const DeleteContact = '374EAE39';
-export const GetContacts = 'F19EDEBA';
-export const GetCompanies = 'F06762A0';
-export const SearchCompanies = 'CC70ADA0';
+// Export API base URLs from environment config
+export const {
+  API_BASE_URL,
+  GoLang_API_BASE_URL,
+  Person_enrichment_GoLang_API_BASE_URL,
+  GoLang_API_BASE_URL2,
+  GoLang_API_BASE_URL3,
+  GoLang_API_BASE_URL4,
+  GetMenuItems,
+  GetUsers,
+  GetRoles,
+  GetFeatures,
+  GetPermissions,
+  CreatePermissions,
+  GetIntegrations,
+  GetInstalledIntegrations,
+  RequestOTP,
+  VerifyOTP,
+  GetFeatureAndPermissions,
+  CreateCompany,
+  EditCompany,
+  DeleteCompany,
+  CreateContact,
+  EditContact,
+  DeleteContact,
+  GetContacts,
+  GetCompanies,
+  SearchCompanies,
+} = {
+  // API Base URLs
+  API_BASE_URL: config.apis.main,
+  GoLang_API_BASE_URL: config.apis.golang,
+  Person_enrichment_GoLang_API_BASE_URL: config.apis.personEnrichment,
+  GoLang_API_BASE_URL2: config.apis.googleAI,
+  GoLang_API_BASE_URL3: config.apis.neo4j,
+  GoLang_API_BASE_URL4: config.apis.roleplay,
+  
+  // API Endpoints
+  GetMenuItems: config.api.endpoints.menuItems,
+  GetUsers: config.api.endpoints.users,
+  GetRoles: config.api.endpoints.roles,
+  GetFeatures: config.api.endpoints.features,
+  GetPermissions: config.api.endpoints.permissions.get,
+  CreatePermissions: config.api.endpoints.permissions.create,
+  GetIntegrations: config.api.endpoints.integrations.list,
+  GetInstalledIntegrations: config.api.endpoints.integrations.installed,
+  RequestOTP: config.api.endpoints.auth.requestOtp,
+  VerifyOTP: config.api.endpoints.auth.verifyOtp,
+  GetFeatureAndPermissions: config.api.endpoints.featureAndPermissions,
+  CreateCompany: config.api.endpoints.companies.create,
+  EditCompany: config.api.endpoints.companies.edit,
+  DeleteCompany: config.api.endpoints.companies.delete,
+  CreateContact: config.api.endpoints.contacts.create,
+  EditContact: config.api.endpoints.contacts.edit,
+  DeleteContact: config.api.endpoints.contacts.delete,
+  GetContacts: config.api.endpoints.contacts.list,
+  GetCompanies: config.api.endpoints.companies.list,
+  SearchCompanies: config.api.endpoints.companies.search,
+} as const;
 export const SearchContacts = '0DD9175F';
 
 /**

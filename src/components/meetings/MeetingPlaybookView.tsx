@@ -156,7 +156,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       console.log(`Fetching battle cards for IDs: ${battleCardIds.join(', ')}`);
       
       const response = await fetch(
-        `https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/785C48E1`,
+        `${API_BASE_URL}/785C48E1`,
         {
           method: "POST",
           headers: {
@@ -194,7 +194,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
 
     try {
       const response = await fetch(
-        `https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/92A1D4D8/${callId}`,
+        `${API_BASE_URL}/92A1D4D8/${callId}`,
         {
           method: "GET",
           headers: {
