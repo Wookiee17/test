@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { trackEvent } from '@/utils/tracking';
 import posthog from 'posthog-js';
+import { API_BASE_URL } from '@/lib/utils';
 
 export function SamlLoading() {
   const navigate = useNavigate();
