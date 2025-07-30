@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Settings, Image, Loader2, Send, Calendar, Users, Clock } from "lucide-react";
-import { API_BASE_URL, cn } from "@/lib/utils";
+import { API_BASE_URL, cn, GoLang_Company_Url, GoLang_Person_Url } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
 import { useNavigate } from "react-router-dom";
@@ -193,7 +193,7 @@ export function AskVivi() {
         }).catch(err => console.error('Silent API call to /F1AAFC2C failed:', err));
 
         // Call /health endpoint silently
-        fetch(`https://saleslife-person-data-811039469089.europe-north1.run.app/health`, {
+        fetch(`${GoLang_Person_Url}/health`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json'
@@ -201,7 +201,7 @@ export function AskVivi() {
         }).catch(err => console.error('Silent API call to /health failed:', err));
 
         // Call /health endpoint silently
-        fetch(`https://saleslife-company-data-811039469089.europe-north1.run.app/health`, {
+        fetch(`${GoLang_Company_Url}/health`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json'

@@ -33,6 +33,7 @@ import {
   GetMenuItems,
   GoLang_API_BASE_URL,
   GoLang_API_BASE_URL3,
+  GoLang_Company_Url,
   Person_enrichment_GoLang_API_BASE_URL,
 } from "@/lib/utils";
 
@@ -3119,7 +3120,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Fetch earnings call data if we have a ticker symbol
       if (tickerSymbol) {
         fetch(
-          `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/58D6D3B7?ticker=${tickerSymbol}&x-client=saleslife`,
+          `${GoLang_Company_Url}/58D6D3B7?ticker=${tickerSymbol}&x-client=saleslife`,
           {
             method: "GET",
             headers: {

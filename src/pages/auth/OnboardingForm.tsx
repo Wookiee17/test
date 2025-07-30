@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL, GoLang_Company_Url } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { Check, ChevronsUpDown, X } from "lucide-react";
@@ -93,7 +93,7 @@ export function OnboardingForm() {
         const token = localStorage.getItem("authToken");
         if (!token) return;
         
-        const response = await fetch('https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/F31FA7D5?x-client=saleslife', {
+        const response = await fetch(`${GoLang_Company_Url}/api/v1/F31FA7D5?x-client=saleslife`, {
           method: 'GET',
           headers: {
             'accept': 'application/json',

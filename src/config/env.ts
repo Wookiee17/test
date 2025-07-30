@@ -4,6 +4,8 @@ interface EnvConfig {
   
   // API Base URLs
   VITE_API_BASE_URL: string;
+  VITE_COMPANY_API_BASE_URL: string;
+  VITE_PERSON_API_BASE_URL: string;
   VITE_GOLANG_API_BASE_URL: string;
   VITE_PERSON_ENRICHMENT_API_BASE_URL: string;
   VITE_GOOGLE_AI_API_BASE_URL: string;
@@ -43,6 +45,8 @@ const env = (import.meta.env as unknown) as EnvConfig;
 const requiredEnvVars: (keyof EnvConfig)[] = [
   'VITE_APP_ENV',
   'VITE_API_BASE_URL',
+  'VITE_COMPANY_API_BASE_URL',
+  'VITE_PERSON_API_BASE_URL',
   'VITE_GOLANG_API_BASE_URL',
   'VITE_PERSON_ENRICHMENT_API_BASE_URL',
   'VITE_GOOGLE_AI_API_BASE_URL',
@@ -78,6 +82,7 @@ export const config = {
   // API Configuration
   api: {
     baseUrl: env.VITE_API_BASE_URL,
+    companyUrl: env.VITE_COMPANY_API_BASE_URL,
     endpoints: {
       menuItems: env.VITE_API_ENDPOINT_GET_MENU_ITEMS,
       users: env.VITE_API_ENDPOINT_GET_USERS,
@@ -115,6 +120,8 @@ export const config = {
   // API Base URLs
   apis: {
     main: env.VITE_API_BASE_URL,
+    company: env.VITE_COMPANY_API_BASE_URL,
+    person: env.VITE_PERSON_API_BASE_URL,
     golang: env.VITE_GOLANG_API_BASE_URL,
     personEnrichment: env.VITE_PERSON_ENRICHMENT_API_BASE_URL,
     googleAI: env.VITE_GOOGLE_AI_API_BASE_URL,
