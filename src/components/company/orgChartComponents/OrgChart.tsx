@@ -24,7 +24,7 @@ import {
 } from './components';
 import { BuyerRole, PersonaType, OrgChartPosition } from './types';
 import { toast } from "@/hooks/use-toast";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, GoLang_Stock_Url } from "@/lib/utils";
 
 // Define interface for contact data returned from API
 export interface ContactResponse {
@@ -118,7 +118,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
           setError(null);
                     
           const response = await fetch(
-            `https://saleslife-stock-data-811039469089.europe-north1.run.app/api/v2/orgchart/v2?domain=${domain}`,
+            `${GoLang_Stock_Url}/api/v2/orgchart/v2?domain=${domain}`,
             {
               method: 'GET',
               headers: {
