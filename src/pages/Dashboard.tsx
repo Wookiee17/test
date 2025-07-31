@@ -33,6 +33,8 @@ import {
   GetMenuItems,
   GoLang_API_BASE_URL,
   GoLang_API_BASE_URL3,
+  GoLang_Company_Url,
+  GoLang_Stock_Url,
   Person_enrichment_GoLang_API_BASE_URL,
 } from "@/lib/utils";
 
@@ -337,7 +339,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const fetchStockData = async (symbol: string, interval: string) => {
     const response = await fetch(
-      `https://saleslife-stock-data-811039469089.europe-north1.run.app/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+      `${GoLang_Stock_Url}/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
       {
         method: "GET",
         headers: {
@@ -490,6 +492,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Check URL path to determine if we're using the new routing structure
       const path = location.pathname;
       const isNewCompanyRoute = path.startsWith("/a/");
+      const isMainCompanyRoute = path === "/a";
       const isNewContactRoute = path.startsWith("/c/");
       const isNewMeetingRoute = path.startsWith("/m/");
       const isSuccessRoute = path.startsWith("/s/") || path === "/s";
@@ -515,7 +518,30 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       }
 
-      if (companyId || isNewCompanyRoute) {
+      if (isMainCompanyRoute) {
+        console.log("isMainCompanyRoute", isMainCompanyRoute);
+        // Set the menu to companies but clear any selected company
+        setSelectedMenu("companies");
+        // Clear selected company data to show "No tabs open"
+        setSelectedCompany(null);
+        setSelectedCompanyObject(null);
+        setSelectedCompanyDomain(null);
+        setSelectedCompanyId(null);
+        setSelectedSecondaryItem(null);
+        setCompanyApiResponse(null);
+        setCompanyApiResponseB(null);
+        setCompanyApiResponseC(null);
+        setCompanyApiResponseD(null);
+        setCompanyApiResponseE(null);
+        setCompanyApiResponseF(null);
+        setCompanyApiResponseKeyPersonnel(null);
+        setCompanyApiResponsePeopleYouKnow(null);
+        setStockGraphApiResponse(null);
+        setTickerNewsResponse(null);
+        // Fetch companies to populate the list
+        fetchCompanies();
+        console.log("Cleared company data for main companies route");
+      } else if (companyId || isNewCompanyRoute) {
         // Set the menu to companies
         setSelectedMenu("companies");
         // Fetch companies and find the one with matching ID
@@ -2832,7 +2858,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Fetch org chart data
       const orgChartPromise = fetch(
-        `https://saleslife-stock-data-811039469089.europe-north1.run.app/api/v2/orgchart?domain=${domain}`,
+        `${GoLang_Stock_Url}/api/v2/orgchart?domain=${domain}`,
         {
           method: "GET",
           headers: {
@@ -3072,7 +3098,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       const fetchStockData = async (symbol: string, interval: string) => {
         const response = await fetch(
-          `https://saleslife-stock-data-811039469089.europe-north1.run.app/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+          `${GoLang_Stock_Url}/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
           {
             method: "GET",
             headers: {
@@ -3119,7 +3145,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Fetch earnings call data if we have a ticker symbol
       if (tickerSymbol) {
         fetch(
-          `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/58D6D3B7?ticker=${tickerSymbol}&x-client=saleslife`,
+          `${GoLang_Company_Url}/58D6D3B7?ticker=${tickerSymbol}&x-client=saleslife`,
           {
             method: "GET",
             headers: {
@@ -3161,7 +3187,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Fetch ticker news data
         try {
           const newsResponse = await fetch(
-            `https://saleslife-stock-data-811039469089.europe-north1.run.app/api/v2/news?symbol=${tickerSymbol}`,
+            `${GoLang_Stock_Url}/api/v2/news?symbol=${tickerSymbol}`,
             {
               method: "GET",
               headers: {

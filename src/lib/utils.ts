@@ -14,6 +14,9 @@ export const {
   GoLang_API_BASE_URL2,
   GoLang_API_BASE_URL3,
   GoLang_API_BASE_URL4,
+  GoLang_Company_Url,
+  GoLang_Person_Url,
+  GoLang_Stock_Url,
   GetMenuItems,
   GetUsers,
   GetRoles,
@@ -42,7 +45,9 @@ export const {
   GoLang_API_BASE_URL2: config.apis.googleAI,
   GoLang_API_BASE_URL3: config.apis.neo4j,
   GoLang_API_BASE_URL4: config.apis.roleplay,
-  
+  GoLang_Company_Url: config.apis.company,
+  GoLang_Person_Url: config.apis.person,
+  GoLang_Stock_Url: config.apis.stock,
   // API Endpoints
   GetMenuItems: config.api.endpoints.menuItems,
   GetUsers: config.api.endpoints.users,

@@ -3,7 +3,7 @@ import { X, Users, ExternalLink, ZoomIn, ZoomOut, RotateCw, ChevronDown, Chevron
 import { SyncLoader } from 'react-spinners';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
-import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
+import { API_BASE_URL, GoLang_Person_Url, GoLang_Stock_Url, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
 import CardActions from "../ui/CardActions";
 
 interface OrgChartPosition {
@@ -173,7 +173,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       const baseDomain = domain.replace(/^(https?:\/\/)?(www\.)?/i, '');
       
       try {
-        const response = await fetch(`https://saleslife-stock-data-811039469089.europe-north1.run.app/api/v2/orgchart/v2?domain=${baseDomain}`, {
+        const response = await fetch(`${GoLang_Stock_Url}/api/v2/orgchart/v2?domain=${baseDomain}`, {
           headers: {
             authToken: localStorage.getItem('authToken') || ''
           }

@@ -11,7 +11,7 @@ import {
   Mail,
   Linkedin,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, GoLang_Company_Url } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
 import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
@@ -341,7 +341,7 @@ export function AskViviSimple({
       const authToken = localStorage.getItem("authToken") || "bef101cd-4eeb-4418-ae6f-660a51f6407d";
       
       const response = await fetch(
-        `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/AB4C96F0?x-client=saleslife&session_id=${sessionId}`,
+        `${GoLang_Company_Url}/api/v1/AB4C96F0?x-client=saleslife&session_id=${sessionId}`,
         {
           method: "GET",
           headers: {
@@ -397,7 +397,7 @@ export function AskViviSimple({
         const user_id = localStorage.getItem("userId");
         // Then create a new session if needed
         const response = await fetch(
-          `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/1C1E4A46?x-client=saleslife&user_id=${user_id}&company_id=${companyId}`,
+          `${GoLang_Company_Url}/api/v1/1C1E4A46?x-client=saleslife&user_id=${user_id}&company_id=${companyId}`,
           {
             method: "GET",
             headers: {
@@ -463,7 +463,7 @@ export function AskViviSimple({
       try {
         const user_id = localStorage.getItem("userId");
         const response = await fetch(
-          `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${
+          `${GoLang_Company_Url}/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${
             companyId || companyDomain || "unknown"
           }`,
           {
@@ -661,7 +661,7 @@ export function AskViviSimple({
 
       // Make the main API call with the session ID
       const apiUrl =
-        "https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/3DCF6AFA?x-client=saleslife";
+        `${GoLang_Company_Url}/api/v1/3DCF6AFA?x-client=saleslife`;
 
       // Prepare the request body with the session ID
       const requestBody = {
@@ -803,7 +803,7 @@ export function AskViviSimple({
 
       // Using the new API endpoint for creating chat sessions
       const response = await fetch(
-        `https://saleslife-company-data-811039469089.europe-north1.run.app/api/v1/1C1E4A46?x-client=saleslife&user_id=${userId}&company_id=${companyId || companyDomain || "unknown"}`,
+        `${GoLang_Company_Url}/api/v1/1C1E4A46?x-client=saleslife&user_id=${userId}&company_id=${companyId || companyDomain || "unknown"}`,
         {
           method: "GET", // Changed from POST to GET based on the curl example
           headers: {

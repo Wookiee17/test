@@ -286,6 +286,22 @@ export default function ContactListSimple({
                     element: 'AddContactButton',
                     pageAction: 'Click'
                   });
+                  // Reset form before showing the modal
+                  setNewContact({
+                    id: generateUUID(),
+                    firstName: "",
+                    lastName: "",
+                    displayName: "",
+                    email: "",
+                    designation: "",
+                    linkedin: "",
+                    isActive: true,
+                    userId: "",
+                    createdDate: new Date().toISOString(),
+                    modifiedDate: new Date().toISOString(),
+                    orgId: "",
+                  });
+                  setError(null);
                   setShowAddModal(true);
                 }}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
