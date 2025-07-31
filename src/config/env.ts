@@ -6,6 +6,7 @@ interface EnvConfig {
   VITE_API_BASE_URL: string;
   VITE_COMPANY_API_BASE_URL: string;
   VITE_PERSON_API_BASE_URL: string;
+  VITE_STOCK_DATA_API_BASE_URL: string;
   VITE_GOLANG_API_BASE_URL: string;
   VITE_PERSON_ENRICHMENT_API_BASE_URL: string;
   VITE_GOOGLE_AI_API_BASE_URL: string;
@@ -47,6 +48,7 @@ const requiredEnvVars: (keyof EnvConfig)[] = [
   'VITE_API_BASE_URL',
   'VITE_COMPANY_API_BASE_URL',
   'VITE_PERSON_API_BASE_URL',
+  'VITE_STOCK_DATA_API_BASE_URL',
   'VITE_GOLANG_API_BASE_URL',
   'VITE_PERSON_ENRICHMENT_API_BASE_URL',
   'VITE_GOOGLE_AI_API_BASE_URL',
@@ -122,6 +124,7 @@ export const config = {
     main: env.VITE_API_BASE_URL,
     company: env.VITE_COMPANY_API_BASE_URL,
     person: env.VITE_PERSON_API_BASE_URL,
+    stock: env.VITE_STOCK_DATA_API_BASE_URL,
     golang: env.VITE_GOLANG_API_BASE_URL,
     personEnrichment: env.VITE_PERSON_ENRICHMENT_API_BASE_URL,
     googleAI: env.VITE_GOOGLE_AI_API_BASE_URL,
