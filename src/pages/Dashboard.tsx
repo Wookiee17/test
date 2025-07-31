@@ -34,6 +34,7 @@ import {
   GoLang_API_BASE_URL,
   GoLang_API_BASE_URL3,
   GoLang_Company_Url,
+  GoLang_Stock_Url,
   Person_enrichment_GoLang_API_BASE_URL,
 } from "@/lib/utils";
 
@@ -338,7 +339,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const fetchStockData = async (symbol: string, interval: string) => {
     const response = await fetch(
-      `https://saleslife-stock-data-811039469089.europe-north1.run.app/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+      `${GoLang_Stock_Url}/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
       {
         method: "GET",
         headers: {
@@ -2833,7 +2834,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Fetch org chart data
       const orgChartPromise = fetch(
-        `https://saleslife-stock-data-811039469089.europe-north1.run.app/api/v2/orgchart?domain=${domain}`,
+        `${GoLang_Stock_Url}/api/v2/orgchart?domain=${domain}`,
         {
           method: "GET",
           headers: {
@@ -3073,7 +3074,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       const fetchStockData = async (symbol: string, interval: string) => {
         const response = await fetch(
-          `https://saleslife-stock-data-811039469089.europe-north1.run.app/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+          `${GoLang_Stock_Url}/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
           {
             method: "GET",
             headers: {
@@ -3162,7 +3163,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Fetch ticker news data
         try {
           const newsResponse = await fetch(
-            `https://saleslife-stock-data-811039469089.europe-north1.run.app/api/v2/news?symbol=${tickerSymbol}`,
+            `${GoLang_Stock_Url}/api/v2/news?symbol=${tickerSymbol}`,
             {
               method: "GET",
               headers: {
