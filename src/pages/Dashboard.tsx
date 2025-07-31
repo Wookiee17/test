@@ -492,6 +492,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Check URL path to determine if we're using the new routing structure
       const path = location.pathname;
       const isNewCompanyRoute = path.startsWith("/a/");
+      const isMainCompanyRoute = path === "/a";
       const isNewContactRoute = path.startsWith("/c/");
       const isNewMeetingRoute = path.startsWith("/m/");
       const isSuccessRoute = path.startsWith("/s/") || path === "/s";
@@ -517,7 +518,30 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       }
 
-      if (companyId || isNewCompanyRoute) {
+      if (isMainCompanyRoute) {
+        console.log("isMainCompanyRoute", isMainCompanyRoute);
+        // Set the menu to companies but clear any selected company
+        setSelectedMenu("companies");
+        // Clear selected company data to show "No tabs open"
+        setSelectedCompany(null);
+        setSelectedCompanyObject(null);
+        setSelectedCompanyDomain(null);
+        setSelectedCompanyId(null);
+        setSelectedSecondaryItem(null);
+        setCompanyApiResponse(null);
+        setCompanyApiResponseB(null);
+        setCompanyApiResponseC(null);
+        setCompanyApiResponseD(null);
+        setCompanyApiResponseE(null);
+        setCompanyApiResponseF(null);
+        setCompanyApiResponseKeyPersonnel(null);
+        setCompanyApiResponsePeopleYouKnow(null);
+        setStockGraphApiResponse(null);
+        setTickerNewsResponse(null);
+        // Fetch companies to populate the list
+        fetchCompanies();
+        console.log("Cleared company data for main companies route");
+      } else if (companyId || isNewCompanyRoute) {
         // Set the menu to companies
         setSelectedMenu("companies");
         // Fetch companies and find the one with matching ID
