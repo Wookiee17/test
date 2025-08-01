@@ -495,7 +495,6 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
                 isPersonMatching={isPersonMatching}
                 handleCreateContact={handleCreateContact}
                 onContactClick={onContactClick}
-                startCollapsed={false} // Start with all nodes collapsed by default
               />
             </div>
           </div>
