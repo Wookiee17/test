@@ -30,6 +30,7 @@ interface CompanyDataType {
   onToggleDetails: () => void;
   onAddContact: (contact: Personnel) => Promise<void>;
   isNewCompanyLoading?: boolean;
+  onNewCompanyLoadingComplete?: () => void;
 }
 
 interface ContactDataType {

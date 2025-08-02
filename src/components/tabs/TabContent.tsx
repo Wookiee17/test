@@ -30,6 +30,7 @@ interface TabContentProps {
     onToggleDetails: () => void;
     onAddContact: (contact: Personnel) => Promise<void>;
     isNewCompanyLoading?: boolean;
+    onNewCompanyLoadingComplete?: () => void;
   };
   dealData?: {
     deal: Deal | null;
@@ -103,6 +104,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onContactClick2={onContactClick}
             onPersonClick={onContactClick}
             isNewCompanyLoading={companyData.isNewCompanyLoading || false}
+            onNewCompanyLoadingComplete={companyData.onNewCompanyLoadingComplete}
           />
         </div>
       );

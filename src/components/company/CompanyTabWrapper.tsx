@@ -28,6 +28,7 @@ interface CompanyTabWrapperProps {
     onToggleDetails: () => void;
     onAddContact: (contact: Personnel) => Promise<void>;
     isNewCompanyLoading?: boolean;
+    onNewCompanyLoadingComplete?: () => void;
   };
   fetchCompanyData?: (website: string, company_id: string) => Promise<void>;
   fetchContactData?: (contactData: Contact, refreshData: boolean) => Promise<void>;
@@ -79,7 +80,8 @@ const CompanyTabWrapper: React.FC<CompanyTabWrapperProps> = ({
         selectedCompany={selectedCompany}
         companyData={{
           ...companyData,
-          isNewCompanyLoading: companyData?.isNewCompanyLoading || false
+          isNewCompanyLoading: companyData?.isNewCompanyLoading || false,
+          onNewCompanyLoadingComplete: companyData?.onNewCompanyLoadingComplete
         }}
         fetchCompanyData={fetchCompanyData}
         fetchContactData={fetchContactData}
