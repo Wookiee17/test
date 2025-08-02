@@ -1,11 +1,11 @@
-const DB_NAME = 'saleslife';
+const DB_NAME = "saleslife";
 const DB_VERSION = 3; // Increment version to trigger upgrade
-const CONTACT_STORE = 'contacts';
-const COMPANY_STORE = 'companies';
-const KEY_PERSONNEL_STORE = 'key_personnel';
+const CONTACT_STORE = "contacts";
+const COMPANY_STORE = "companies";
+const KEY_PERSONNEL_STORE = "key_personnel";
 
-import { 
-  ContactApiResponse, 
+import {
+  ContactApiResponse,
   PersonalityInsightsApiResponse,
   CompanyApiResponse,
   CompanyApiResponseSetB,
@@ -15,9 +15,9 @@ import {
   CompanyApiResponseSetF,
   KeyPersonnelResponse,
   PeopleYouKnowResponse,
-  LinkedInPostsResponse
-} from '@/types';
-import { LinkedInPost } from '@/types/linkedin';
+  LinkedInPostsResponse,
+} from "@/types";
+import { LinkedInPost } from "@/types/linkedin";
 
 interface ContactCache {
   contactData: ContactApiResponse;
@@ -31,49 +31,49 @@ export interface YahooFinanceStockData {
   message: string;
   status_code: number;
   data: {
-  meta: {
-    processedTime: string;
-    currency: string;
-    symbol: string;
-    exchangeName: string;
-    fullExchangeName: string;
-    instrumentType: string;
-    firstTradeDate: number;
-    regularMarketTime: number;
-    hasPrePostMarketData: boolean;
-    gmtoffset: number;
-    timezone: string;
-    exchangeTimezoneName: string;
-    regularMarketPrice: number;
-    fiftyTwoWeekHigh: number;
-    fiftyTwoWeekLow: number;
-    regularMarketDayHigh: number;
-    regularMarketDayLow: number;
-    regularMarketVolume: number;
-    longName: string;
-    shortName: string;
-    chartPreviousClose: number;
-    previousClose: number;
-    scale: number;
-    priceHint: number;
-    dataGranularity: string;
-    range: string;
-    version: string;
-    status: number;
-    copywrite: string;
-  };
-  body: {
-    [timestamp: string]: {
-      date: string;
-      date_utc: number;
-      open: number;
-      high: number;
-      low: number;
-      close: number;
-      volume: number;
+    meta: {
+      processedTime: string;
+      currency: string;
+      symbol: string;
+      exchangeName: string;
+      fullExchangeName: string;
+      instrumentType: string;
+      firstTradeDate: number;
+      regularMarketTime: number;
+      hasPrePostMarketData: boolean;
+      gmtoffset: number;
+      timezone: string;
+      exchangeTimezoneName: string;
+      regularMarketPrice: number;
+      fiftyTwoWeekHigh: number;
+      fiftyTwoWeekLow: number;
+      regularMarketDayHigh: number;
+      regularMarketDayLow: number;
+      regularMarketVolume: number;
+      longName: string;
+      shortName: string;
+      chartPreviousClose: number;
+      previousClose: number;
+      scale: number;
+      priceHint: number;
+      dataGranularity: string;
+      range: string;
+      version: string;
+      status: number;
+      copywrite: string;
+    };
+    body: {
+      [timestamp: string]: {
+        date: string;
+        date_utc: number;
+        open: number;
+        high: number;
+        low: number;
+        close: number;
+        volume: number;
+      };
     };
   };
-}
 }
 
 interface YahooFinanceNewsItem {
@@ -85,14 +85,19 @@ interface YahooFinanceNewsItem {
 }
 
 export interface YahooFinanceNewsData {
-  meta: {
-    ticker: string | null;
-    processedTime: string;
-    version: string;
-    status: number;
-    copywrite: string;
+  success: boolean;
+  message: string;
+  status_code: number;
+  data: {
+    meta: {
+      ticker: string | null;
+      processedTime: string;
+      version: string;
+      status: number;
+      copywrite: string;
+    };
+    body: YahooFinanceNewsItem[];
   };
-  body: YahooFinanceNewsItem[];
 }
 
 interface CompanyCache {
@@ -126,15 +131,18 @@ interface DBKeyPersonnel {
   timestamp: number;
 }
 
-export const saveContactPersonnel = async (id: string, data: KeyPersonnelResponse): Promise<void> => {
+export const saveContactPersonnel = async (
+  id: string,
+  data: KeyPersonnelResponse
+): Promise<void> => {
   const db = await getDB();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction([KEY_PERSONNEL_STORE], 'readwrite');
+    const transaction = db.transaction([KEY_PERSONNEL_STORE], "readwrite");
     const store = transaction.objectStore(KEY_PERSONNEL_STORE);
     const request = store.put({
       id,
       data,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
 
     request.onerror = () => reject(request.error);
@@ -142,14 +150,16 @@ export const saveContactPersonnel = async (id: string, data: KeyPersonnelRespons
   });
 };
 
-export const getContactPersonnel = async (id: string): Promise<DBKeyPersonnel | null> => {
+export const getContactPersonnel = async (
+  id: string
+): Promise<DBKeyPersonnel | null> => {
   try {
     console.log("checking contact from local storage");
     const db = await getDB();
-    
+
     return new Promise((resolve, reject) => {
       try {
-        const transaction = db.transaction([KEY_PERSONNEL_STORE], 'readonly');
+        const transaction = db.transaction([KEY_PERSONNEL_STORE], "readonly");
         const store = transaction.objectStore(KEY_PERSONNEL_STORE);
         const request = store.get(id);
 
@@ -163,7 +173,7 @@ export const getContactPersonnel = async (id: string): Promise<DBKeyPersonnel | 
       }
     });
   } catch (error) {
-    console.error('Error in getContactPersonnel:', error);
+    console.error("Error in getContactPersonnel:", error);
     throw error;
   }
 };
@@ -173,7 +183,7 @@ export const initDB = (): Promise<void> => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
     request.onerror = () => {
-      console.error('Error initializing IndexedDB:', request.error);
+      console.error("Error initializing IndexedDB:", request.error);
       reject(request.error);
     };
 
@@ -185,16 +195,18 @@ export const initDB = (): Promise<void> => {
     request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
       const db = (event.target as IDBOpenDBRequest).result;
       if (!db.objectStoreNames.contains(CONTACT_STORE)) {
-        const store = db.createObjectStore(CONTACT_STORE, { keyPath: 'id' });
-        store.createIndex('timestamp', 'timestamp');
+        const store = db.createObjectStore(CONTACT_STORE, { keyPath: "id" });
+        store.createIndex("timestamp", "timestamp");
       }
       if (!db.objectStoreNames.contains(COMPANY_STORE)) {
-        const store = db.createObjectStore(COMPANY_STORE, { keyPath: 'id' });
-        store.createIndex('timestamp', 'timestamp');
+        const store = db.createObjectStore(COMPANY_STORE, { keyPath: "id" });
+        store.createIndex("timestamp", "timestamp");
       }
       if (!db.objectStoreNames.contains(KEY_PERSONNEL_STORE)) {
-        const store = db.createObjectStore(KEY_PERSONNEL_STORE, { keyPath: 'id' });
-        store.createIndex('timestamp', 'timestamp');
+        const store = db.createObjectStore(KEY_PERSONNEL_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
       }
     };
   });
@@ -203,9 +215,9 @@ export const initDB = (): Promise<void> => {
 export const getDB = (): Promise<IDBDatabase> => {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
-    
+
     request.onerror = () => {
-      console.error('Error getting IndexedDB:', request.error);
+      console.error("Error getting IndexedDB:", request.error);
       reject(request.error);
     };
 
@@ -213,36 +225,41 @@ export const getDB = (): Promise<IDBDatabase> => {
       const db = request.result;
       resolve(db);
     };
-    
+
     request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
       const db = (event.target as IDBOpenDBRequest).result;
-      
+
       // Create stores if they don't exist
       if (!db.objectStoreNames.contains(CONTACT_STORE)) {
-        const store = db.createObjectStore(CONTACT_STORE, { keyPath: 'id' });
-        store.createIndex('timestamp', 'timestamp');
+        const store = db.createObjectStore(CONTACT_STORE, { keyPath: "id" });
+        store.createIndex("timestamp", "timestamp");
       }
       if (!db.objectStoreNames.contains(COMPANY_STORE)) {
-        const store = db.createObjectStore(COMPANY_STORE, { keyPath: 'id' });
-        store.createIndex('timestamp', 'timestamp');
+        const store = db.createObjectStore(COMPANY_STORE, { keyPath: "id" });
+        store.createIndex("timestamp", "timestamp");
       }
       if (!db.objectStoreNames.contains(KEY_PERSONNEL_STORE)) {
-        const store = db.createObjectStore(KEY_PERSONNEL_STORE, { keyPath: 'id' });
-        store.createIndex('timestamp', 'timestamp');
+        const store = db.createObjectStore(KEY_PERSONNEL_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
       }
     };
   });
 };
 
-export const saveContact = async (id: string, data: ContactCache): Promise<void> => {
+export const saveContact = async (
+  id: string,
+  data: ContactCache
+): Promise<void> => {
   const db = await getDB();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction([CONTACT_STORE], 'readwrite');
+    const transaction = db.transaction([CONTACT_STORE], "readwrite");
     const store = transaction.objectStore(CONTACT_STORE);
     const request = store.put({
       id,
       data,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
 
     request.onerror = () => reject(request.error);
@@ -253,7 +270,7 @@ export const saveContact = async (id: string, data: ContactCache): Promise<void>
 export const getContact = async (id: string): Promise<DBContact | null> => {
   const db = await getDB();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction([CONTACT_STORE], 'readonly');
+    const transaction = db.transaction([CONTACT_STORE], "readonly");
     const store = transaction.objectStore(CONTACT_STORE);
     const request = store.get(id);
 
@@ -262,15 +279,18 @@ export const getContact = async (id: string): Promise<DBContact | null> => {
   });
 };
 
-export const saveCompany = async (id: string, data: CompanyCache): Promise<void> => {
+export const saveCompany = async (
+  id: string,
+  data: CompanyCache
+): Promise<void> => {
   const db = await getDB();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction([COMPANY_STORE], 'readwrite');
+    const transaction = db.transaction([COMPANY_STORE], "readwrite");
     const store = transaction.objectStore(COMPANY_STORE);
     const request = store.put({
       id,
       data,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
 
     request.onerror = () => reject(request.error);
@@ -281,7 +301,7 @@ export const saveCompany = async (id: string, data: CompanyCache): Promise<void>
 export const getCompany = async (id: string): Promise<DBCompany | null> => {
   const db = await getDB();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction([COMPANY_STORE], 'readonly');
+    const transaction = db.transaction([COMPANY_STORE], "readonly");
     const store = transaction.objectStore(COMPANY_STORE);
     const request = store.get(id);
 
@@ -293,7 +313,10 @@ export const getCompany = async (id: string): Promise<DBCompany | null> => {
 export const clearDB = async (): Promise<void> => {
   const db = await getDB();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction([CONTACT_STORE, COMPANY_STORE], 'readwrite');
+    const transaction = db.transaction(
+      [CONTACT_STORE, COMPANY_STORE],
+      "readwrite"
+    );
     const contactStore = transaction.objectStore(CONTACT_STORE);
     const companyStore = transaction.objectStore(COMPANY_STORE);
 

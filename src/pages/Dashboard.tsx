@@ -3188,7 +3188,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Fetch ticker news data
         try {
           const newsResponse = await fetch(
-            `${GoLang_Stock_Url}/api/v2/news?symbol=${tickerSymbol}`,
+            `${GoLang_Company_Url}/api/v1/49A2EEF1?symbol=${tickerSymbol}&x-client=saleslife`,
             {
               method: "GET",
               headers: {
