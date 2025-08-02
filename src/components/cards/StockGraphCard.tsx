@@ -17,7 +17,7 @@ interface StockGraphCardProps {
 }
 
 export default function StockGraphCard({ stockData }: StockGraphCardProps) {
-  if (!stockData?.body || Object.keys(stockData.body).length === 0) {
+  if (!stockData?.data?.body || Object.keys(stockData.data.body).length === 0) {
     return null;
   }
 
@@ -45,10 +45,10 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
   };
 
   // Convert timestamp data to chart format
-  const timestamps = Object.keys(stockData.body).map(Number).sort((a, b) => a - b);
+  const timestamps = Object.keys(stockData.data.body).map(Number).sort((a, b) => a - b);
   const chartData = timestamps.map(timestamp => ({
     date: formatDate(timestamp),
-    close: Number(stockData.body[timestamp].close.toFixed(2)), // Round to 2 decimal places
+    close: Number(stockData.data.body[timestamp].close.toFixed(2)), // Round to 2 decimal places
     timestamp // Keep original timestamp for tooltip
   }));
 

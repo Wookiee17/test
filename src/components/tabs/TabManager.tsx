@@ -30,6 +30,7 @@ interface CompanyDataType {
   onToggleDetails: () => void;
   onAddContact: (contact: Personnel) => Promise<void>;
   isNewCompanyLoading?: boolean;
+  onNewCompanyLoadingComplete?: () => void;
 }
 
 interface ContactDataType {
@@ -346,6 +347,10 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
                   // Transform stock graph data to match YahooFinanceStockData
                   stockGraphApiResponse: companyData.stockGraphApiResponse
                     ? {
+                      success: true,
+                      status_code: 200,
+                      message: "Success",
+                      data: {
                         meta: {
                           processedTime: new Date().toISOString(),
                           currency: "USD",
@@ -378,7 +383,8 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
                           status: 200,
                           copywrite: "Yahoo Finance",
                         },
-                        body: companyData.stockGraphApiResponse.body || {}
+                        body: companyData.stockGraphApiResponse.data.body || {}
+                      }
                       } as const
                     : null,
                   // Transform ticker news data to match YahooFinanceNewsData
