@@ -345,7 +345,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const fetchStockData = async (symbol: string, interval: string) => {
     const response = await fetch(
-      `${GoLang_Stock_Url}/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+      `${GoLang_Company_Url}/api/v1/A8452548?symbol=${symbol}&interval=${interval}&diffandsplits=false&x-client=saleslife`,
       {
         method: "GET",
         headers: {
@@ -3099,7 +3099,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       const fetchStockData = async (symbol: string, interval: string) => {
         const response = await fetch(
-          `${GoLang_Stock_Url}/api/v2/history?symbol=${symbol}&interval=${interval}&diffandsplits=false`,
+          `${GoLang_Company_Url}/api/v1/A8452548?symbol=${symbol}&interval=${interval}&diffandsplits=false&x-client=saleslife`,
           {
             method: "GET",
             headers: {
@@ -3188,7 +3188,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Fetch ticker news data
         try {
           const newsResponse = await fetch(
-            `${GoLang_Stock_Url}/api/v2/news?symbol=${tickerSymbol}`,
+            `${GoLang_Company_Url}/api/v1/49A2EEF1?symbol=${tickerSymbol}&x-client=saleslife`,
             {
               method: "GET",
               headers: {

@@ -22,7 +22,7 @@ const TickerNewsContent = ({
   data: YahooFinanceNewsData;
   truncate?: boolean;
 }) => {
-  const sortedNews = [...data.body].sort(
+  const sortedNews = [...data.data.body].sort(
     (a, b) => new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime()
   );
 
@@ -76,7 +76,7 @@ export const TickerNewsCard = ({ data }: TickerNewsCardProps) => {
     return () => window.removeEventListener("resize", checkHeight);
   }, [data]);
 
-  if (!data?.body) return null;
+  if (!data?.data?.body) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
