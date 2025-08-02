@@ -27,6 +27,10 @@ interface ContactCache {
 }
 
 export interface YahooFinanceStockData {
+  success: boolean;
+  message: string;
+  status_code: number;
+  data: {
   meta: {
     processedTime: string;
     currency: string;
@@ -69,6 +73,7 @@ export interface YahooFinanceStockData {
       volume: number;
     };
   };
+}
 }
 
 interface YahooFinanceNewsItem {
