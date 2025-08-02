@@ -18,6 +18,7 @@ export interface Person {
 
   export interface OrgChartPosition {
     id: string;
+    externalId: string;
     positionId: number;
     fullName: string;
     title: string;
@@ -25,7 +26,9 @@ export interface Person {
     managerId?: string;
     nodeType: string;
     children: OrgChartPosition[];
+    isApproved: boolean;
     level: number;
+    isInserted: boolean;
     isAlumni?: boolean;
     addedDate?: string;
     alumniDate?: string;

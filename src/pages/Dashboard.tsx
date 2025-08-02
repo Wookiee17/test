@@ -2861,7 +2861,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Fetch org chart data
       const orgChartPromise = fetch(
-        `${GoLang_Stock_Url}/api/v2/orgchart?domain=${domain}`,
+        `${GoLang_Company_Url}/api/v1/739D87F5?domain=${domain}&x-client=saleslife`,
         {
           method: "GET",
           headers: {
