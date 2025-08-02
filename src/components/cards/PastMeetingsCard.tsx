@@ -64,7 +64,7 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
           apiUrl,
           {
             headers: {
-              authtoken: "1a7e17b3-967c-47ab-81c0-a1f10a847370",
+              authtoken: localStorage.getItem("authToken") || "",
               "content-type": "application/json",
             },
           }
