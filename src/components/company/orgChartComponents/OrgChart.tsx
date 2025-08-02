@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { PersonCard } from './PersonCard';
+import { ExternalLink, GraduationCap, Users } from 'lucide-react';
 import { HierarchyTree } from './HierarchyTree';
 import { VisualOrgChart } from './VisualOrgChart';
 import { PersonaModal } from './PersonaModal';
@@ -203,7 +204,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
           setRootNodes(rootNodes);
         } catch (err) {
           console.error('Error fetching org chart data:', err);
-          setError('Failed to load organization chart. Please try again later.');
+          setError('No organization data available');
         } finally {
           setIsLoading(false);
         }
@@ -413,8 +414,12 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
 
   if (error) {
     return (
-      <div className="p-4 text-center text-red-500">
-        <p>{error}</p>
+      <div className="flex flex-col items-center justify-center p-6 text-center">
+        <Users className="w-12 h-12 text-gray-400 mb-3" />
+        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">No Organization Data Available</h3>
+        <p className="text-gray-500 dark:text-gray-400">
+          We couldn't find any organizational data for this company.
+        </p>
       </div>
     );
   }
