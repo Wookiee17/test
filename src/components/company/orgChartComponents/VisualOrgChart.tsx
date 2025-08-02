@@ -1060,7 +1060,7 @@ export function VisualOrgChart({
   // Get container dimensions for mini-map
   const [containerDimensions, setContainerDimensions] = useState({
     width: 800,
-    height: 600,
+    height: window.innerHeight * 0.7, // Default to 70% of viewport height
   });
   
 
@@ -1078,7 +1078,10 @@ export function VisualOrgChart({
   }, []);
 
   return (
-    <div className="relative w-full h-[600px] bg-background border border-border rounded-lg overflow-hidden">
+    <div 
+      ref={containerRef}
+      className="relative w-full h-[70vh] min-h-[50px] max-h-[95vh] bg-background border border-border rounded-lg overflow-hidden"
+    >
       {/* Zoom Controls */}
       <div className="absolute top-4 right-4 z-30 flex flex-col gap-2 bg-card rounded-lg shadow-sm border border-border p-2">
         <Button
