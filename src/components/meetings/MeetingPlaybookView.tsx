@@ -160,7 +160,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
         {
           method: "POST",
           headers: {
-            authToken: "7390d335-c6ac-4bba-8ee6-f3a56dec6fb4",
+            authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -198,7 +198,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
         {
           method: "GET",
           headers: {
-            authToken: "7390d335-c6ac-4bba-8ee6-f3a56dec6fb4",
+            authToken: localStorage.getItem("authToken") || "",
             "Content-Type": "application/json",
           },
         }
