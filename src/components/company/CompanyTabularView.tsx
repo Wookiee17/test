@@ -197,6 +197,7 @@ interface CompanyTabularViewProps {
     contactEmail?: string,
     linkedinUrl?: string
   ) => void;
+  onNewCompanyLoadingComplete?: () => void;
 }
 
 // Custom implementation of KeyPersonnelCard that directly handles tab navigation
@@ -351,6 +352,7 @@ export default function CompanyTabularView({
   earningsCallData,
   onContactClick2,
   onContactClick,
+  onNewCompanyLoadingComplete,
   isNewCompanyLoading = false,
 }: CompanyTabularViewProps & { isNewCompanyLoading?: boolean }) {
   useEffect(() => {
@@ -409,16 +411,97 @@ export default function CompanyTabularView({
     companyApiResponseF
   ]);
   
-  // Track if all API calls have completed
+  // Track if all API calls have completed with actual data
   const allApisLoaded = useMemo(() => {
-    return [
+    const responses = [
       companyApiResponse,
       companyApiResponseB,
       companyApiResponseC,
       companyApiResponseD,
       companyApiResponseE,
       companyApiResponseF
-    ].every(response => response !== undefined && response !== null);
+    ];
+    
+    const hasValidData = (response: unknown) => {
+      if (!response || typeof response !== 'object') return false;
+      
+      const responseObj = response as Record<string, unknown>;
+      
+      // Check if response has data property with actual content
+      if (responseObj.data) {
+        if (Array.isArray(responseObj.data)) {
+          return responseObj.data.length > 0;
+        }
+        if (typeof responseObj.data === 'object' && responseObj.data !== null) {
+          return Object.keys(responseObj.data).length > 0;
+        }
+      }
+      
+      // For responses without data property, just check if they exist and aren't empty
+      return Object.keys(responseObj).length > 0;
+    };
+    
+    // Check if all responses exist and have data
+    const allLoaded = responses.every(hasValidData);
+    
+    console.log('allApisLoaded calculation:', {
+      companyApiResponse: !!companyApiResponse?.data,
+      companyApiResponseB: !!companyApiResponseB?.data,
+      companyApiResponseC: !!companyApiResponseC?.data,
+      companyApiResponseD: !!companyApiResponseD?.data,
+      companyApiResponseE: !!companyApiResponseE?.data,
+      companyApiResponseF: !!companyApiResponseF?.data,
+      allLoaded
+    });
+    
+    return allLoaded;
+  }, [
+    companyApiResponse,
+    companyApiResponseB,
+    companyApiResponseC,
+    companyApiResponseD,
+    companyApiResponseE,
+    companyApiResponseF
+  ]);
+
+  // Update loading states when API responses are received
+  useEffect(() => {
+    console.log('Updating API loading states with responses:', {
+      companyApiResponse: !!companyApiResponse?.data,
+      companyApiResponseB: !!companyApiResponseB?.data,
+      companyApiResponseC: !!companyApiResponseC?.data,
+      companyApiResponseD: !!companyApiResponseD?.data,
+      companyApiResponseE: !!companyApiResponseE?.data,
+      companyApiResponseF: !!companyApiResponseF?.data
+    });
+
+    const hasValidData = (response: unknown) => {
+      if (!response || typeof response !== 'object') return false;
+      
+      const responseObj = response as Record<string, unknown>;
+      
+      // Check if response has data property with actual content
+      if (responseObj.data) {
+        if (Array.isArray(responseObj.data)) {
+          return responseObj.data.length > 0;
+        }
+        if (typeof responseObj.data === 'object' && responseObj.data !== null) {
+          return Object.keys(responseObj.data).length > 0;
+        }
+      }
+      
+      // For responses without data property, just check if they exist and aren't empty
+      return Object.keys(responseObj).length > 0;
+    };
+
+    setApiLoadingState(prev => ({
+      setA: !hasValidData(companyApiResponse),
+      setB: !hasValidData(companyApiResponseB),
+      setC: !hasValidData(companyApiResponseC),
+      setD: !hasValidData(companyApiResponseD),
+      setE: !hasValidData(companyApiResponseE),
+      setF: !hasValidData(companyApiResponseF),
+    }));
   }, [
     companyApiResponse,
     companyApiResponseB,
@@ -440,8 +523,8 @@ export default function CompanyTabularView({
     });
 
     // If it's a new company, we want to show loading until all APIs are done
-    if (isNewCompanyLoading) {
-      console.log('Showing loading banner: New company is loading');
+    if (isNewCompanyLoading && !allApisLoaded) {
+      console.log('Showing loading banner: New company is loading, waiting for all APIs');
       return true;
     }
     
@@ -469,6 +552,14 @@ export default function CompanyTabularView({
   console.log('apiLoadingState:', apiLoadingState);
   console.log('isLoading:', isLoading);
   console.log('hasAnyApiResponse:', hasAnyApiResponse);
+  
+  // Effect to call completion callback when new company loading is done
+  useEffect(() => {
+    if (isNewCompanyLoading && allApisLoaded && onNewCompanyLoadingComplete) {
+      console.log('All APIs loaded for new company, calling completion callback');
+      onNewCompanyLoadingComplete();
+    }
+  }, [isNewCompanyLoading, allApisLoaded, onNewCompanyLoadingComplete]);
   
   // Generate a general loading message based on progress
   const getLoadingMessage = () => {

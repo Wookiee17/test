@@ -252,6 +252,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   );
   // Track loading state for new company creation
   const [isNewCompanyLoading, setIsNewCompanyLoading] = useState(false);
+  
+  // Callback to reset new company loading state when all APIs are loaded
+  const handleNewCompanyLoadingComplete = useCallback(() => {
+    console.log('Dashboard - New company loading complete, resetting state');
+    setIsNewCompanyLoading(false);
+  }, []);
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [actions, setActions] = useState<Action[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
@@ -2841,10 +2847,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const cleanup = () => {
       controller.abort();
       setLoading(false);
-      if (isNewCompany) {
-        console.log('Cleaning up: Setting isNewCompanyLoading to false');
-        setIsNewCompanyLoading(false);
-      }
+      // Don't reset isNewCompanyLoading here - let CompanyTabularView handle it
     };
     
     // Handle component unmount
@@ -2898,10 +2901,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setTickerNewsResponse(cachedCompany.data.tickerNewsData);
           console.log("Using cached company data");
           setLoading(false);
-          if (isNewCompany) {
-            console.log('Setting isNewCompanyLoading to false (cached data)');
-            setIsNewCompanyLoading(false);
-          }
+          // Don't reset isNewCompanyLoading here - let CompanyTabularView handle it
+          // when it verifies all data is loaded
           return;
         }
       }
@@ -3249,10 +3250,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       
       // Reset loading states
       setLoading(false);
-      if (isNewCompany) {
-        console.log('API calls completed: Setting isNewCompanyLoading to false');
-        setIsNewCompanyLoading(false);
-      }
+      // Note: isNewCompanyLoading will be reset by CompanyTabularView when all APIs are loaded
     }
   };
 
@@ -4934,9 +4932,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Handle newly added company - automatically search for it and select it
   const handleCompanyAdded = (companyName: string) => {
+    // Reset all API response states
+    setCompanyApiResponse(null);
+    setCompanyApiResponseB(null);
+    setCompanyApiResponseC(null);
+    setCompanyApiResponseD(null);
+    setCompanyApiResponseE(null);
+    setCompanyApiResponseF(null);
+    setCompanyApiResponseKeyPersonnel(null);
+    setCompanyApiResponsePeopleYouKnow(null);
+    setStockGraphApiResponse(null);
+    setTickerNewsResponse(null);
+    
+    // Set loading state
     setIsNewCompanyLoading(true);
     console.log(
-      `Dashboard - Company added: ${companyName}, setting search value`
+      `Dashboard - Company added: ${companyName}, reset states and setting search value`
     );
 
     // First set the search value to trigger the search
@@ -6208,6 +6219,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   },
                   onToggleDetails: toggleCompanyDetailsPanel,
                   onAddContact: handleAddContactFromPersonnel,
+                  isNewCompanyLoading: isNewCompanyLoading,
+                  onNewCompanyLoadingComplete: handleNewCompanyLoadingComplete,
                 }}
                 fetchCompanyData={fetchCompanyData}
                 fetchContactData={fetchContactData}
