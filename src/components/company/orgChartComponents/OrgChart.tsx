@@ -24,7 +24,7 @@ import {
 } from './components';
 import { BuyerRole, PersonaType, OrgChartPosition } from './types';
 import { toast } from "@/hooks/use-toast";
-import { API_BASE_URL, GoLang_Stock_Url } from "@/lib/utils";
+import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url } from "@/lib/utils";
 
 // Define interface for contact data returned from API
 export interface ContactResponse {
@@ -118,7 +118,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
           setError(null);
                     
           const response = await fetch(
-            `${GoLang_Stock_Url}/api/v2/orgchart/v2?domain=${domain}`,
+            `${GoLang_Company_Url}/api/v1/739D87F5?domain=${domain}&x-client=saleslife`,
             {
               method: 'GET',
               headers: {
@@ -137,7 +137,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
           console.log('API Response:', result);
           
           // Transform the flat API response into hierarchical structure
-          const flatData = result.data || result;
+          const flatData = result.data.data || result;
           console.log('Flat data extracted:', flatData.length, 'items');
           
           // Convert flat data to OrgChartPosition format with children arrays
