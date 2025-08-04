@@ -124,6 +124,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           setIsLoading(true);
           setError(null);
                     
+          console.log('Fetching org chart data for domain:', domain);
           const response = await fetch(
             `${GoLang_Company_Url}/api/v1/739D87F5?domain=${domain}&x-client=saleslife`,
             {
@@ -131,20 +132,36 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               headers: {
                 'Content-Type': 'application/json',
                 authToken: localStorage.getItem('authToken') || '',
-                // Add any required authentication headers here
               },
             }
           );
           
           if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorText = await response.text();
+            console.error('API Error Response:', {
+              status: response.status,
+              statusText: response.statusText,
+              error: errorText
+            });
+            throw new Error(`Failed to load organization chart: ${response.status} ${response.statusText}`);
           }
           
-          const result = await response.json();
-          console.log('API Response:', result);
+          let result;
+          try {
+            result = await response.json();
+            console.log('API Response:', result);
+          } catch (jsonError) {
+            console.error('Failed to parse JSON response:', jsonError);
+            throw new Error('Invalid response format from server');
+          }
           
-          // Transform the flat API response into hierarchical structure
-          const flatData = result.data.data || result;
+          // Safely extract data from response
+          const flatData = result?.data?.data || result?.data || Array.isArray(result) ? result : [];
+          
+          if (!Array.isArray(flatData)) {
+            console.error('Unexpected data format:', flatData);
+            throw new Error('Invalid data format received from server');
+          }
           console.log('Flat data extracted:', flatData.length, 'items');
           
           // Convert flat data to OrgChartPosition format with children arrays
@@ -155,9 +172,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             title: string;
             linkedInUrl?: string;
             managerId?: string;
+            externalId?: string;
+            isApproved?: boolean;
+            isInserted?: boolean;
             nodeType: string;
             isAlumni?: boolean;
             addedDate?: string;
+            children: OrgChartPosition[];
+            level: number;
             alumniDate?: string;
           }) => ({
             id: item.id,
@@ -166,11 +188,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             title: item.title,
             linkedInUrl: item.linkedInUrl,
             managerId: item.managerId || '',
+            externalId: item.externalId || '',
+            isApproved: item.isApproved || false,
+            isInserted: item.isInserted || false,
             nodeType: item.nodeType,
-            children: [], // Will be populated by buildHierarchy
-            level: 0, // Will be set by buildHierarchy
             isAlumni: item.isAlumni || false,
             addedDate: item.addedDate,
+            children: [],
+            level: 0,
             alumniDate: item.alumniDate
           }));
           
