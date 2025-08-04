@@ -614,6 +614,7 @@ export function VisualOrgChart({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [isCentered, setIsCentered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   // Initialize with empty set if startCollapsed is true, otherwise will be populated in useEffect
@@ -652,79 +653,47 @@ export function VisualOrgChart({
 
   // Auto-focus on top-level hierarchy on initial load
   useEffect(() => {
-    if (isInitialLoad && data && data.length > 0) {
-      // Use a small timeout to ensure the DOM is fully rendered
-      const timer = setTimeout(() => {
-        // Only proceed if we're still in the initial load state
-        if (!isInitialLoad) return;
-        
-        // Calculate the center of the top-level nodes
+    if (data && data.length > 0 && containerRef.current && !isCentered) {
+      const centerView = () => {
         const rootNodes = data.filter(node => node.level === 0);
         if (rootNodes.length === 0 || !containerRef.current) return;
         
-        // Get the container dimensions
-        const containerRect = containerRef.current.getBoundingClientRect();
-        const containerWidth = containerRect.width;
-        const containerHeight = containerRect.height;
+        const container = containerRef.current;
+        const containerRect = container.getBoundingClientRect();
+        const containerCenterX = containerRect.width / 2;
+        const containerCenterY = containerRect.height / 2;
         
-        // Calculate the bounding box of all root nodes
-        let minX = Infinity;
-        let maxX = -Infinity;
-        let minY = Infinity;
-        let maxY = -Infinity;
-        let hasValidNodes = false;
+        // Reset zoom to 100%
+        setZoom(1);
         
-        // Calculate the total width and height of all root nodes
-        rootNodes.forEach(node => {
-          const nodeElement = document.getElementById(`node-${node.id}`);
-          if (nodeElement) {
-            const rect = nodeElement.getBoundingClientRect();
-            const nodeX = (rect.left - containerRect.left) / zoom;
-            const nodeY = (rect.top - containerRect.top) / zoom;
-            const nodeWidth = rect.width / zoom;
-            const nodeHeight = rect.height / zoom;
-            
-            minX = Math.min(minX, nodeX);
-            maxX = Math.max(maxX, nodeX + nodeWidth);
-            minY = Math.min(minY, nodeY);
-            maxY = Math.max(maxY, nodeY + nodeHeight);
-            hasValidNodes = true;
-          }
-        });
+        // Calculate the center of the root nodes
+        const rootNode = rootNodes[0]; // Get the first root node (CEO)
+        const nodeElement = document.getElementById(`node-${rootNode.id}`);
         
-        if (hasValidNodes) {
-          // Calculate the center of the root nodes
-          const centerX = (minX + maxX) / 2;
-          const centerY = (minY + maxY) / 2;
+        if (nodeElement) {
+          const nodeRect = nodeElement.getBoundingClientRect();
+          const nodeCenterX = (nodeRect.left + nodeRect.width / 2) - containerRect.left;
+          const nodeCenterY = (nodeRect.top + nodeRect.height / 2) - containerRect.top;
           
-          // Calculate the pan needed to center the root nodes
-          const newPanX = (containerWidth / 2) / zoom - centerX;
-          const newPanY = (containerHeight / 2) / zoom - centerY;
+          // Calculate the pan needed to center the root node
+          const newPanX = (containerCenterX - nodeCenterX) / 1; // Divide by zoom (1.0)
+          const newPanY = (containerCenterY - nodeCenterY) / 1; // Divide by zoom (1.0)
           
-          // Apply the pan with a smooth transition
+          // Apply the pan
           setPan({ x: newPanX, y: newPanY });
-          
-          // Set a small zoom to fit all root nodes if needed
-          const nodesWidth = maxX - minX;
-          const nodesHeight = maxY - minY;
-          const padding = 20; // pixels of padding
-          
-          const scaleX = (containerWidth - padding * 2) / (nodesWidth * zoom);
-          const scaleY = (containerHeight - padding * 2) / (nodesHeight * zoom);
-          const newZoom = Math.min(1, scaleX, scaleY);
-          
-          if (newZoom < zoom) {
-            setZoom(newZoom);
-          }
+          setIsCentered(true);
         }
-        
-        // Set initial load to false after focusing
-        setIsInitialLoad(false);
-      }, 300); // Slightly longer delay to ensure all nodes are rendered
+      };
       
-      return () => clearTimeout(timer);
+      // Use requestAnimationFrame to ensure the DOM is ready
+      const animationFrame = requestAnimationFrame(() => {
+        // Small delay to ensure all nodes are rendered
+        setTimeout(centerView, 50);
+      });
+      
+      return () => cancelAnimationFrame(animationFrame);
     }
-  }, [data, isInitialLoad, zoom]);
+  }, [data, isCentered]);
 
   // Auto-expand/collapse logic based on filtering
   // useEffect(() => {
@@ -888,46 +857,82 @@ export function VisualOrgChart({
     (
       nodes: OrgChartPosition[],
       startX = 0,
-      startY = 0
+      startY = 0,
+      level = 0
     ): {
       nodes: Array<{ node: OrgChartPosition; x: number; y: number }>;
       width: number;
     } => {
       const nodeWidth = 220;
       const nodeHeight = 180;
-      const horizontalGap = 50;
-      const verticalGap = 100;
-
-      let currentX = startX;
-      const result: Array<{ node: OrgChartPosition; x: number; y: number }> = [];
-
-      for (const node of nodes) {
-        const nodeX = currentX;
-        const nodeY = startY;
-
-        result.push({ node, x: nodeX, y: nodeY });
-
-        // Calculate children layout if expanded
-        if (expandedNodes.has(node.id) && node.children.length > 0) {
-          const childrenLayout = calculateLayout(
-            node.children,
-            nodeX -
-              ((node.children.length - 1) * (nodeWidth + horizontalGap)) / 2,
-            nodeY + nodeHeight + verticalGap
-          );
-          result.push(...childrenLayout.nodes);
-          currentX = Math.max(
-            currentX + nodeWidth + horizontalGap,
-            nodeX + childrenLayout.width
-          );
-        } else {
-          currentX += nodeWidth + horizontalGap;
+      const horizontalGap = 100; // Significantly increased from 60 to 100
+      const verticalGap = 120; // Increased from 100 to 120
+      
+      // Calculate subtree widths first
+      const calculateSubtreeWidth = (node: OrgChartPosition): number => {
+        if (!expandedNodes.has(node.id) || node.children.length === 0) {
+          return nodeWidth;
         }
-      }
-
+        
+        // Calculate combined width of children
+        const childrenWidths = node.children.map(calculateSubtreeWidth);
+        const totalChildrenWidth = childrenWidths.reduce((sum, width) => sum + width, 0)
+          + (node.children.length - 1) * horizontalGap;
+        
+        // Return max of node width or children width
+        return Math.max(nodeWidth, totalChildrenWidth);
+      };
+      
+      // Calculate node positions with proper spacing
+      const positionNodes = (nodes: OrgChartPosition[], x: number, y: number): {
+        positions: Array<{ node: OrgChartPosition; x: number; y: number }>;
+        width: number;
+      } => {
+        if (nodes.length === 0) {
+          return { positions: [], width: 0 };
+        }
+        
+        const positions: Array<{ node: OrgChartPosition; x: number; y: number }> = [];
+        let currentX = x;
+        let totalWidth = 0;
+        
+        for (const node of nodes) {
+          // Get this node's subtree width
+          const subtreeWidth = calculateSubtreeWidth(node);
+          
+          // Add this node at the current position
+          const nodeX = currentX + (subtreeWidth - nodeWidth) / 2;
+          const nodeY = y;
+          positions.push({ node, x: nodeX, y: nodeY });
+          
+          // Process children if expanded
+          if (expandedNodes.has(node.id) && node.children.length > 0) {
+            // Calculate children positions
+            const childY = y + nodeHeight + verticalGap;
+            const childrenPositions = positionNodes(node.children, currentX, childY);
+            
+            // Add children positions
+            positions.push(...childrenPositions.positions);
+          }
+          
+          // Move to next position
+          currentX += subtreeWidth + horizontalGap;
+          totalWidth += subtreeWidth;
+          
+          // Add gap between nodes (but not after the last one)
+          if (nodes.indexOf(node) < nodes.length - 1) {
+            totalWidth += horizontalGap;
+          }
+        }
+        
+        return { positions, width: totalWidth };
+      };
+      
+      const result = positionNodes(nodes, startX, startY);
+      
       return {
-        nodes: result,
-        width: currentX - startX,
+        nodes: result.positions,
+        width: result.width
       };
     },
     [expandedNodes]
