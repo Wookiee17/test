@@ -4145,6 +4145,27 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [selectedMenu]);
 
+  // Reset contact view when contacts menu is selected
+  useEffect(() => {
+    if (selectedMenu === 'contacts') {
+      // Reset contact-related states
+      setSelectedContact(null);
+      setSelectedContactEmail(null);
+      setSelectedContactId(null);
+      setContactApiResponse(null);
+      setPersonalityInsightsApiResponse(null);
+      setLinkedInPostsApiResponse(null);
+      // Clear any selected contact ID reference
+      currentContactIdRef.current = null;
+      // Clear any search parameters
+      setContactsSearchValue('');
+      // Reset to the first page of contacts
+      setContactsPage(1);
+      // Fetch fresh contacts list
+      fetchContacts(1, true);
+    }
+  }, [selectedMenu]);
+
   // Track dashboard view and set up event listeners
   useEffect(() => {
     // Track dashboard view with PostHog and Clarity
