@@ -2985,11 +2985,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
           console.error(`Set C HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        setCompanyApiResponseC(data);
-        return data;
+          return null;
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('Set C response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponseC(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing Set C JSON:', error);
+          return null;
+        }
       });
 
       // Fetch Set D
@@ -3009,11 +3024,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
           console.error(`Set D HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        setCompanyApiResponseD(data);
-        return data;
+          return null;
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('Set D response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponseD(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing Set D JSON:', error);
+          return null;
+        }
       });
 
       // Fetch Key personnel from org
@@ -3031,11 +3061,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
           console.error(`Key Personnel HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        setCompanyApiResponseKeyPersonnel(data);
-        return data;
+          return null;
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('Key Personnel response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponseKeyPersonnel(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing Key Personnel JSON:', error);
+          return null;
+        }
       });
 
       // Fetch People you know api
@@ -3053,13 +3098,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
-          console.error(
-            `People You Know HTTP error! status: ${response.status}`
-          );
-        const data = await response.json();
-        setCompanyApiResponsePeopleYouKnow(data);
-        return data;
+        if (!response.ok) {
+          console.error(`People You Know HTTP error! status: ${response.status}`);
+          return null;
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('People You Know response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponsePeopleYouKnow(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing People You Know JSON:', error);
+          return null;
+        }
       });
 
       // Fetch Set E
@@ -3079,11 +3137,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
           console.error(`Set E HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        setCompanyApiResponseE(data);
-        return data;
+          return null; // Return null instead of trying to parse invalid JSON
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('Set E response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponseE(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing Set E JSON:', error);
+          return null;
+        }
       });
 
       // Fetch Set F
@@ -3103,11 +3176,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
           console.error(`Set F HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        setCompanyApiResponseF(data);
-        return data;
+          return null; // Return null instead of trying to parse invalid JSON
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('Set F response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponseF(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing Set F JSON:', error);
+          return null;
+        }
       });
 
       const fetchStockData = async (symbol: string, interval: string) => {
