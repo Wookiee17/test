@@ -1158,7 +1158,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           
           let successesArray: SuccessModel[] = [];
           
-          successesArray = data;
+          // Map the API response to the SuccessModel format
+          successesArray = data.map((item: SuccessModel & { successTags?: Array<{ id: string; tag: string }> }) => ({
+            ...item,
+            name: item.dealName || item.name, // Ensure name is set from dealName if available
+            // Map successTags to tags if needed
+            tags: item.successTags?.map((tag: SuccessTag) => ({
+              id: tag.id,
+              name: tag.tag,
+              type: tag.tagType?.name || 'Unknown',
+              tagTypeId: tag.tagTypeId,
+              fColor: tag.tagType?.fColor,
+              bColor: tag.tagType?.bColor
+            })) || []
+          }));
 
           // Replace successes completely, don't append
           setSuccesses(successesArray);
