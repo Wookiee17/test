@@ -36,21 +36,21 @@ export function PersonDetailsModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl bg-card">
         <DialogHeader>
-          <DialogTitle>Person Details</DialogTitle>
+          <DialogTitle className="text-foreground font-semibold">Person Details</DialogTitle>
         </DialogHeader>
         
         <div className="space-y-6">
           <div className="flex items-start space-x-4">
-            <div className="w-16 h-16 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold text-lg">
+            <div className="w-16 h-16 bg-teams-icon-hover rounded-full flex items-center justify-center text-foreground font-semibold text-lg border border-border shadow-sm">
               {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-xl font-semibold text-foreground">{person.fullName}</h3>
                 {person.isAlumni && (
-                  <Badge variant="secondary" className="bg-orange-100 text-orange-800 border-orange-200">
+                  <Badge variant="secondary" className="bg-card text-foreground border-border">
                     Alumni
                   </Badge>
                 )}

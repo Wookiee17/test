@@ -43,6 +43,7 @@ const getSearchSummary = (term: string, count: number) => {
 interface OrgChartProps {
   domain: string;
   className?: string;
+  isFullScreen?: boolean;
   onContactClick?: (
     contactId: string,
     contactName: string,
@@ -51,7 +52,7 @@ interface OrgChartProps {
   ) => void;
 }
 
-export function OrgChart({ domain = '', className = '', onContactClick }: OrgChartProps) {
+export function OrgChart({ domain = '', className = '', isFullScreen = false, onContactClick }: OrgChartProps) {
     // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
   const [error, setError] = useState<string | null>(null);
@@ -425,7 +426,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
   }
 
   return (
-    <div className={`w-full space-y-6 bg-teams shadow-md mb-3`}>
+    <div className="w-full bg-teams shadow-md">
       {/* Header */}
      {/* <div className="flex flex-col space-y-4">
         <div className="flex items-center justify-between">
@@ -443,7 +444,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
       </div>  */}
 
       {/* Search and Filters */}
-      <div className="flex flex-col md:flex-row gap-4 p-4 bg-muted/50 rounded-lg border">
+      <div className="flex flex-col md:flex-row gap-2">
         <SearchBar
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
@@ -466,11 +467,19 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
 
       {/* Search Results Summary */}
       {searchSummary && (
-        <SearchResultsSummary
-          searchTerm={searchTerm}
-          resultCount={filteredPeople.length}
-          totalCount={currentData?.length || 0}
-        />
+        <div className="mt-1 mb-1">
+          <SearchResultsSummary
+            searchTerm={searchTerm}
+            resultCount={filteredPeople.length}
+            totalCount={currentData?.length || 0}
+          />
+          <button 
+            onClick={clearSearch}
+            className="text-xs text-blue-600 hover:text-blue-800 ml-2 mt-1 underline"
+          >
+            Clear search
+          </button>
+        </div>
       )}
 
       {/* Active Filters Indicator */}
@@ -480,16 +489,16 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
       />
 
       {/* Content */}
-      <div className="min-h-[600px]">
+      <div className={`mt-2 flex flex-col ${isFullScreen ? 'h-[calc(100vh-100px)]' : 'min-h-[300px]'}`}>
         {viewMode === 'visual' ? (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="space-y-1 flex flex-col flex-grow h-full">
+            {/* <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-foreground ">Visual Organization Chart</h2>
               <div className="text-sm text-muted-foreground">
                 {filteredPeople.length} of {orgData.length} people {activeFilters ? 'match filters' : 'shown'}
               </div>
-            </div>
-            <div className="border rounded-lg bg-card">
+            </div> */}
+            <div className="bg-card h-full flex-1">
               <VisualOrgChart
                 data={displayData}
                 onPersonClick={handlePersonClick}
@@ -500,11 +509,12 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
                 isPersonMatching={isPersonMatching}
                 handleCreateContact={handleCreateContact}
                 onContactClick={onContactClick}
+                isFullScreen={isFullScreen}
               />
             </div>
           </div>
         ) : viewMode === 'hierarchy' ? (
-          <div className="space-y-4">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-foreground">Organizational Hierarchy</h2>
               <div className="text-sm text-muted-foreground">
