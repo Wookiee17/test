@@ -489,7 +489,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       />
 
       {/* Content */}
-      <div className={`mt-2 flex flex-col ${isFullScreen ? 'h-[calc(100vh-100px)]' : 'min-h-[300px]'}`}>
+      <div className={`mt-2 flex flex-col ${isFullScreen ? 'h-[calc(100vh-100px)]' : 'min-h-[50px]'}`}>
         {viewMode === 'visual' ? (
           <div className="space-y-1 flex flex-col flex-grow h-full">
             {/* <div className="flex items-center justify-between">
