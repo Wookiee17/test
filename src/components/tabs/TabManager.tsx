@@ -383,7 +383,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
                           status: 200,
                           copywrite: "Yahoo Finance",
                         },
-                        body: companyData.stockGraphApiResponse.data.body || {}
+                        body: companyData.stockGraphApiResponse?.data?.body || {}
                       }
                       } as const
                     : null,
