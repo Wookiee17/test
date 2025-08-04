@@ -98,9 +98,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     if (selectedCompany && selectedCompany.id && prevCompanyIdRef.current !== selectedCompany.id) {
       prevCompanyIdRef.current = selectedCompany.id;
       
-      // Check if we're on the main companies route (/a)
+      // Check if we're on the main companies route (/a) or contacts route (/c)
       // If we are, don't create a tab
-      if (window.location.pathname === '/a') {
+      if (window.location.pathname === '/a' || window.location.pathname === '/c') {
         // Clear all tabs to show "No tabs open"
         setTabs([]);
         setActiveTabId(null);
