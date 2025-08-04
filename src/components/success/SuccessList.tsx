@@ -255,7 +255,7 @@ export function SuccessList({
                   >
                     <div className="flex justify-between items-center">
                       <h3 className="text-sm font-medium truncate">
-                        {success?.name}
+                        {success?.dealName || success?.name}
                       </h3>
                     </div>
                     {success.companyName && (
