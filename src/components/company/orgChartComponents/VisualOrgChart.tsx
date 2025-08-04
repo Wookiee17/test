@@ -1084,7 +1084,7 @@ export function VisualOrgChart({
       className={`relative w-full bg-background border border-border rounded-lg ${
         isFullScreen 
           ? 'h-[calc(100vh-100px)]' 
-          : 'h-[70vh] min-h-[50px] max-h-[95vh]'
+          : 'h-[calc(100vh-270px)] min-h-[300px] max-h-[95vh]'
       }`}
     >
       {/* Zoom Controls */}
