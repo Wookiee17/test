@@ -73,15 +73,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const { hasActiveFilters, applyFilters } = useFilters();
   
   // Filter and search logic - memoized to prevent unnecessary recalculations
-  const filteredPeople = useMemo(() => {
+  // Apply filters first, then search and sort (following the pattern in the working implementation)
+  const filteredByFilters = useMemo(() => {
     if (!orgData.length) return [];
-    
-    let result = [...orgData]; // Create a copy to avoid mutating the original array
-    
-    // Apply search if there's a search term
-    if (searchTerm) {
-      result = searchAndSortPeople(result, searchTerm);
-    }
     
     // Create filter options
     const filterOptions = {
@@ -91,10 +85,16 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     };
     
     // Apply filters with proper type casting
-    const filtered = applyFilters(result, filterOptions, {});
-    
-    return hasActiveFilters ? filtered : result;
-  }, [orgData, searchTerm, searchAndSortPeople, applyFilters, selectedRole, selectedPersona, hasActiveFilters]);
+    return applyFilters(orgData, filterOptions, {});
+  }, [orgData, applyFilters, selectedRole, selectedPersona]);
+  
+  // After filtering, apply search to the filtered results
+  const filteredPeople = useMemo(() => {
+    if (searchTerm) {
+      return searchAndSortPeople(filteredByFilters, searchTerm);
+    }
+    return filteredByFilters;
+  }, [filteredByFilters, searchTerm, searchAndSortPeople]);
   
   // Memoized values - after all state declarations
   const activeFilters = useMemo(
@@ -106,9 +106,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     [searchTerm, selectedRole, selectedPersona, hasActiveFilters]
   );
   
+  // Properly format the search summary to match the working implementation
   const searchSummary = useMemo(
-    () => getSearchSummary(searchTerm, filteredPeople.length),
-    [searchTerm, filteredPeople.length]
+    () => searchTerm ? {
+      searchTerm,
+      resultCount: filteredPeople.length,
+      totalCount: orgData.length
+    } : null,
+    [searchTerm, filteredPeople.length, orgData.length]
   );
 
   useEffect(() => {
@@ -237,6 +242,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   
   // Build hierarchical data structure for the tree view
   const buildHierarchy = useCallback((items: OrgChartPosition[]) => {
+    console.log('buildHierarchy called with items:', items.length);
+    if (items.length === 0) {
+      console.log('No items to build hierarchy from');
+      return [];
+    }
+    
     // Create a map of all items by ID
     const itemMap = new Map<string, OrgChartPosition>();
     items.forEach(item => {
@@ -261,18 +272,24 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       }
     });
 
-    return rootNodes.length > 0 ? rootNodes : Array.from(itemMap.values());
+    console.log('Built hierarchy with root nodes:', rootNodes.length);
+    const result = rootNodes.length > 0 ? rootNodes : Array.from(itemMap.values());
+    console.log('Returning hierarchy result:', result.length);
+    return result;
   }, []);
 
   // Get the appropriate data for the current view mode
   const displayData = useMemo(() => {
     if (viewMode === 'hierarchy' || viewMode === 'visual') {
-      // For both hierarchy and visual views, use the filtered data and build the hierarchy
-      const dataToUse = filteredPeople.length > 0 ? filteredPeople : allPeople;
-      const hierarchy = buildHierarchy(dataToUse);
+      // Always use orgData to build the complete hierarchy
+      // The filtering/highlighting is handled by isPersonMatching function
+      const hierarchy = buildHierarchy(orgData);
       
       if (viewMode === 'visual') {
         console.log('Visual view hierarchy data:', hierarchy);
+        console.log('Filtered people count:', filteredPeople.length);
+        console.log('Org data count:', orgData.length);
+        console.log('Sample org data:', orgData.slice(0, 2));
       }
       
       return hierarchy;
@@ -280,23 +297,24 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     return [];
   }, [
     viewMode, 
-    filteredPeople, 
-    allPeople,
-    buildHierarchy
+    orgData,
+    buildHierarchy,
+    filteredPeople.length // Add this to trigger re-render when search changes
   ]);
 
 
 
-  // Apply filters first, then search and sort
-  // Use allPeople instead of currentData for filtering
-  const filteredByFilters = useMemo(() => {
-    return applyFilters(allPeople, { selectedRole, selectedPersona, showAlumni }, assignments);
-  }, [allPeople, selectedRole, selectedPersona, showAlumni, assignments, applyFilters]);
+  // This duplicate filteredByFilters implementation was causing issues
+  // The one above that processes orgData is now the primary implementation
 
   // Check if person matches current search/filters
   const isPersonMatching = useCallback((person: OrgChartPosition): boolean => {
-    return filteredPeople.some(p => p.id === person.id);
-  }, [filteredPeople]);
+    const matches = filteredPeople.some(p => p.id === person.id);
+    if (searchTerm && matches) {
+      console.log('Person matches search:', person.fullName, person.id);
+    }
+    return matches;
+  }, [filteredPeople, searchTerm]);
 
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
     setSelectedPerson(person);
@@ -469,9 +487,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       {searchSummary && (
         <div className="mt-1 mb-1">
           <SearchResultsSummary
-            searchTerm={searchTerm}
-            resultCount={filteredPeople.length}
-            totalCount={currentData?.length || 0}
+            searchTerm={searchSummary.searchTerm}
+            resultCount={searchSummary.resultCount}
+            totalCount={searchSummary.totalCount}
           />
           <button 
             onClick={clearSearch}

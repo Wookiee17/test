@@ -401,26 +401,26 @@ function OrgNode({
 
   // Calculate visual styling based on filtering state
   const getNodeStyling = () => {
-    if (isMatching && !isFiltered) {
+    if (!isFiltered) {
       // No filters active, normal display
       return "";
     }
-
-    if (isMatching && isFiltered) {
-      // This node matches the filter
+    
+    if (isMatching) {
+      // This node matches the filter - highlight it
       return "ring-2 ring-primary/50 shadow-lg";
     }
-
+    
     if (shouldHighlightPath) {
       // This node is on the path to matching descendants
       return "border-primary/30 bg-primary/5";
     }
-
+    
     if (shouldDim) {
-      // This node and its descendants don't match
+      // This node and its descendants don't match - dim it
       return "opacity-20 grayscale";
     }
-
+    
     return "";
   };
 
@@ -625,12 +625,8 @@ export function VisualOrgChart({
   const [showMiniMap, setShowMiniMap] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Check if there are any filters active
-  const isFiltered = !!(
-    highlightRole ||
-    highlightPersona ||
-    (isPersonMatching && data.some((node) => !isPersonMatching(node)))
-  );
+  // Check if there are any filters active - ensure this is always a boolean
+  const isFiltered = !!(highlightRole || highlightPersona || (isPersonMatching && data.some(node => !isPersonMatching(node))));
 
   // Helper function to check if a node has matching descendants
   const hasMatchingDescendants = useCallback(
@@ -696,73 +692,30 @@ export function VisualOrgChart({
   }, [data, isCentered]);
 
   // Auto-expand/collapse logic based on filtering
-  // useEffect(() => {
-    
-  //   if (!isFiltered) {
-  //     // No filters active
-  //     if (!data || !Array.isArray(data) || data.length === 0) {
-  //       console.warn('No valid data to build root nodes');
-  //       setExpandedNodes(new Set());
-  //       return;
-  //     }
-      
-  //     if (startCollapsed) {
-  //       // Start with everything collapsed - no nodes expanded by default
-  //       console.log("Starting with all nodes collapsed as requested");
-  //       setExpandedNodes(new Set());
-  //     } else {
-  //       // Default behavior - only expand root nodes
-  //       const rootNodeIds = data.map((node) => node.id).filter(Boolean);
-  //       console.log("Expanding only root nodes:", rootNodeIds);
-  //       setExpandedNodes(new Set(rootNodeIds));
-  //     }
-  //     return;
-  //   }
-
-  //   // When filtering is active, auto-expand nodes that have matching descendants
-  //   const shouldExpand = new Set<string>();
-
-  //   const processNode = (node: OrgChartPosition) => {
-  //     const nodeMatches = isPersonMatching ? isPersonMatching(node) : false;
-  //     const hasMatchingChildren = hasMatchingDescendants(node);
-
-  //     // Expand if this node matches or has matching descendants
-  //     if (nodeMatches || hasMatchingChildren) {
-  //       shouldExpand.add(node.id);
-  //     }
-
-  //     // Process children
-  //     if (node.children) {
-  //       node.children.forEach(processNode);
-  //     }
-  //   };
-
-  //   data.forEach(processNode);
-  //   setExpandedNodes(shouldExpand);
-  // }, [data, isFiltered, isPersonMatching, hasMatchingDescendants, startCollapsed]);
-
   useEffect(() => {
     if (!isFiltered) {
       // No filters active, expand root nodes only
-      const rootNodeIds = data.map((node) => node.id);
+      const rootNodeIds = data.map(node => node.id);
       setExpandedNodes(new Set(rootNodeIds));
       return;
     }
 
     // When filtering is active, auto-expand nodes that have matching descendants
     const shouldExpand = new Set<string>();
-
+    
     const processNode = (node: OrgChartPosition) => {
       const nodeMatches = isPersonMatching ? isPersonMatching(node) : false;
       const hasMatchingChildren = hasMatchingDescendants(node);
-
+      
       // Expand if this node matches or has matching descendants
       if (nodeMatches || hasMatchingChildren) {
         shouldExpand.add(node.id);
       }
-
+      
       // Process children
-      node.children.forEach(processNode);
+      if (node.children) {
+        node.children.forEach(processNode);
+      }
     };
 
     data.forEach(processNode);
