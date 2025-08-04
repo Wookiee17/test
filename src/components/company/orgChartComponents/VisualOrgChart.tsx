@@ -24,7 +24,6 @@ interface VisualOrgChartProps {
   highlightRole?: BuyerRole | null;
   highlightPersona?: PersonaType | null;
   isPersonMatching?: (person: OrgChartPosition) => boolean;
-  //startCollapsed?: boolean; // Control if chart starts fully collapsed
   handleCreateContact: (personId: string, personName: string, personLinkedinUrl?: string) => Promise<ContactResponse | null>;
   onContactClick?: (
     contactId: string,
@@ -32,6 +31,7 @@ interface VisualOrgChartProps {
     contactEmail?: string,
     linkedinUrl?: string
   ) => void;
+  isFullScreen?: boolean;
 }
 
 interface NodePosition {
@@ -461,14 +461,14 @@ function OrgNode({
 
         {/* Filter indicator for path nodes */}
         {shouldHighlightPath && (
-          <div className="absolute -top-2 -right-2 w-5 h-5 bg-primary/20 border border-primary/40 rounded-full flex items-center justify-center">
-            <LucideIcons.Filter className="w-3 h-3 text-primary" />
+          <div className="absolute -top-2 -right-2 w-5 h-5 bg-card border border-border rounded-full flex items-center justify-center shadow-sm">
+            <LucideIcons.Filter className="w-3 h-3 text-foreground" />
           </div>
         )}
 
          {/* Avatar */}
          <div className="flex justify-center mb-3">
-          <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold text-sm">
+          <div className="w-12 h-12 bg-card rounded-full flex items-center justify-center bg-teams-icon-hover text-foreground font-semibold text-sm border border-border shadow-sm">
             {node.fullName
               .split(" ")
               .map((n) => n[0])
@@ -529,7 +529,7 @@ function OrgNode({
 
         {/* Children count indicator */}
         {hasChildren && (
-          <div className="absolute -top-2 -right-2 w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-semibold">
+          <div className="absolute -top-2 -right-2 w-6 h-6 bg-primary bg-teams-icon-hover rounded-full flex items-center justify-center text-xs font-semibold">
             {node.children.length}
           </div>
         )}
@@ -548,6 +548,7 @@ export function VisualOrgChart({
   isPersonMatching,
   handleCreateContact: propHandleCreateContact,
   onContactClick,
+  isFullScreen = false,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
   
@@ -1078,9 +1079,13 @@ export function VisualOrgChart({
   }, []);
 
   return (
-    <div 
+    <div
       ref={containerRef}
-      className="relative w-full h-[70vh] min-h-[50px] max-h-[95vh] bg-background border border-border rounded-lg overflow-hidden"
+      className={`relative w-full bg-background border border-border rounded-lg ${
+        isFullScreen 
+          ? 'h-[calc(100vh-100px)]' 
+          : 'h-[70vh] min-h-[50px] max-h-[95vh]'
+      }`}
     >
       {/* Zoom Controls */}
       <div className="absolute top-4 right-4 z-30 flex flex-col gap-2 bg-card rounded-lg shadow-sm border border-border p-2">
@@ -1147,12 +1152,12 @@ export function VisualOrgChart({
       </div>
 
       {/* Zoom Level Indicator */}
-      <div className="absolute top-4 left-4 z-30 bg-card rounded-lg shadow-sm border border-border px-3 py-2">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <LucideIcons.Move className="w-4 h-4" />
+      <div className="absolute top-2 left-2 z-30 bg-card rounded-md shadow-sm border border-border px-2 py-1">
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <LucideIcons.Move className="w-3 h-3" />
           <span>{Math.round(zoom * 100)}%</span>
           {isFiltered && (
-            <Badge variant="secondary" className="ml-2 text-xs">
+            <Badge variant="secondary" className="ml-1 text-xxs">
               Filtered
             </Badge>
           )}
@@ -1197,7 +1202,7 @@ export function VisualOrgChart({
       {/* Chart Container */}
       <div
         ref={containerRef}
-        className="w-full h-full overflow-hidden cursor-grab active:cursor-grabbing"
+        className="w-full overflow-auto cursor-grab active:cursor-grabbing relative"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -1205,15 +1210,24 @@ export function VisualOrgChart({
         onWheel={handleWheel}
         style={{
           cursor: isDragging ? "grabbing" : "grab",
+          height: isFullScreen ? 'calc(100% - 2px)' : '600px',
+          minHeight: isFullScreen ? 'calc(100% - 2px)' : '600px',
+          flex: '1 1 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '1rem',
         }}
       >
         <div
-          className="relative min-w-max min-h-max"
+          className="relative min-w-max min-h-max mx-auto"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            transformOrigin: "0 0",
-            width: contentBounds.maxX - contentBounds.minX,
-            height: contentBounds.maxY - contentBounds.minY,
+            transformOrigin: "center",
+            width: 'fit-content',
+            minWidth: '100%',
+            padding: '1rem 1.5rem 1.5rem',
+            transition: 'transform 0.1s ease-out',
+            margin: '0.5rem 0'
           }}
         >
           {/* SVG for connection lines */}

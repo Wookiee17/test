@@ -55,7 +55,7 @@ import MediaUpdateCard from "../cards/MediaUpdateCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 // Don't import KeyPersonnelCard, as we're implementing a custom version inline
-import { Building2, Users2, MoreHorizontal, User, Network } from "lucide-react";
+import { Building2, Users2, MoreHorizontal, User, Calendar, Network, ChevronDown, ChevronRight, X, Minimize, Maximize } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OrgChart } from "./orgChartComponents/OrgChart";
@@ -386,6 +386,7 @@ export default function CompanyTabularView({
   const [isLongLoading, setIsLongLoading] = useState(false);
   const loadingTimeoutRef = useRef<NodeJS.Timeout>();
   const [showOrgChart, setShowOrgChart] = useState(false);
+  const [isOrgChartFullScreen, setIsOrgChartFullScreen] = useState(false);
   const [previousCompany, setPreviousCompany] = useState<string | null>(null);
   const [companyCards, setCompanyCards] = useState<Card[]>([]);
   const [indexedDBData, setIndexedDBData] = useState<boolean>(false);
@@ -1394,6 +1395,10 @@ export default function CompanyTabularView({
   };
 
   // Get cards based on active tab
+  const toggleOrgChartFullScreen = () => {
+    setIsOrgChartFullScreen(!isOrgChartFullScreen);
+  };
+
   const getActiveTabCards = () => {
     let cards;
     switch (activeTab) {
@@ -1413,17 +1418,27 @@ export default function CompanyTabularView({
         return getSalesIntelligenceCards();
       case "org chart":
         return [
-          <div key="org-chart" className="w-full h-full bg-teams shadow">
-            {/* <div className="flex items-center mb-4">
-              <Network className="w-6 h-6 mr-2 text-teams-accent" />
-              <h2 className="text-xl font-semibold">Organization Chart</h2>
-            </div> */}
-            <div className="h-[calc(100%-50px)] min-h-[600px] overflow-hidden">
-              <OrgChart 
-                domain={selectedCompanyDomain}// Pass your organization data here
-                className="h-full w-full"
-                onContactClick={onContactClick2}
-              />
+          <div key="org-chart" className={`${isOrgChartFullScreen ? 'fixed inset-0 z-50 bg-teams p-4 flex flex-col' : 'w-full h-full bg-teams shadow'}`}>
+            <div className="relative">
+              <button 
+                onClick={toggleOrgChartFullScreen}
+                className="absolute top-2 right-2 z-10 bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
+                title={isOrgChartFullScreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+              >
+                {isOrgChartFullScreen ? (
+                  <Minimize className="w-5 h-5" />
+                ) : (
+                  <Maximize className="w-5 h-5" />
+                )}
+              </button>
+              <div className={`${isOrgChartFullScreen ? 'h-[calc(100vh)] flex flex-col flex-grow' : 'h-full'} overflow-hidden p-0`}>
+                <OrgChart 
+                  domain={selectedCompanyDomain}// Pass your organization data here
+                  className={`${isOrgChartFullScreen ? 'h-full flex-grow' : 'h-full'} w-full`}
+                  onContactClick={onContactClick2}
+                  isFullScreen={isOrgChartFullScreen}
+                />
+              </div>
             </div>
           </div>
         ];
@@ -1613,7 +1628,7 @@ export default function CompanyTabularView({
               </div>
             )}
             {activeTab === "org chart" ? (
-              <div className="w-full h-full bg-teams p-4">
+              <div className="w-full h-full bg-teams">
                 {getActiveTabCards()}
               </div>
             ) : (

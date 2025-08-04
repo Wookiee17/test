@@ -36,6 +36,41 @@ const getUpdatedRoleColor = (role?: BuyerRole) => {
   return colors[role] || '';
 };
 
+// Generate consistent and visually appealing avatar colors
+const getAvatarBackgroundColor = (name: string) => {
+  if (!name) return 'bg-primary/10';
+  
+  // Generate a consistent hash from the name
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  
+  // Use a curated set of colors that work well in both light/dark themes
+  const colors = [
+    'bg-blue-100 dark:bg-blue-900/80',
+    'bg-purple-100 dark:bg-purple-900/80',
+    'bg-pink-100 dark:bg-pink-900/80',
+    'bg-rose-100 dark:bg-rose-900/80',
+    'bg-orange-100 dark:bg-orange-900/80',
+    'bg-amber-100 dark:bg-amber-900/80',
+    'bg-yellow-100 dark:bg-yellow-900/80',
+    'bg-lime-100 dark:bg-lime-900/80',
+    'bg-green-100 dark:bg-green-900/80',
+    'bg-emerald-100 dark:bg-emerald-900/80',
+    'bg-teal-100 dark:bg-teal-900/80',
+    'bg-cyan-100 dark:bg-cyan-900/80',
+    'bg-sky-100 dark:bg-sky-900/80',
+    'bg-indigo-100 dark:bg-indigo-900/80',
+    'bg-violet-100 dark:bg-violet-900/80',
+    'bg-fuchsia-100 dark:bg-fuchsia-900/80'
+  ];
+  
+  // Select a color based on the hash
+  const colorIndex = Math.abs(hash) % colors.length;
+  return colors[colorIndex];
+};
+
 interface PersonCardProps {
   person: OrgChartPosition;
   role?: BuyerRole;
@@ -67,10 +102,15 @@ export function PersonCard({
     >
       <CardContent className="p-4">
         <div className="flex items-start space-x-3">
-          <div className={`w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold text-sm flex-shrink-0 shadow-sm ${
-            !isMatching ? 'opacity-60' : ''
-          }`}>
-            {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
+          <div 
+            className={`w-12 h-12 rounded-full flex items-center justify-center  font-semibold text-sm flex-shrink-0 shadow-sm transition-all duration-200 ${
+              !isMatching ? 'opacity-60' : 'hover:shadow-md hover:scale-105'
+            } ${getAvatarBackgroundColor(person.fullName)}`}
+            style={{
+              color: 'hsl(0, 0%, 20%)',
+            }}
+          >
+            {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
