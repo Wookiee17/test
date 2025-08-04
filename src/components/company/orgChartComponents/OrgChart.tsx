@@ -156,48 +156,56 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           }
           
           // Safely extract data from response
-          const flatData = result?.data?.data || result?.data || Array.isArray(result) ? result : [];
+          const responseData = result?.data?.data || result?.data || [];
+          const flatData = Array.isArray(responseData) ? responseData : [];
           
-          if (!Array.isArray(flatData)) {
-            console.error('Unexpected data format:', flatData);
-            throw new Error('Invalid data format received from server');
+          if (!flatData.length) {
+            console.error('No data received or invalid data format:', responseData);
+            throw new Error('No organization data available');
           }
-          console.log('Flat data extracted:', flatData.length, 'items');
           
-          // Convert flat data to OrgChartPosition format with children arrays
-          const transformedData: OrgChartPosition[] = flatData.map((item: {
-            id: string;
-            positionId: number;
-            fullName: string;
-            title: string;
+          console.log('Processing org chart data:', flatData.length, 'items');
+          
+          // Define interface for API response items
+          interface OrgChartApiResponseItem {
+            id?: string;
+            positionId?: number;
+            fullName?: string;
+            title?: string;
             linkedInUrl?: string;
             managerId?: string;
             externalId?: string;
             isApproved?: boolean;
-            isInserted?: boolean;
-            nodeType: string;
+            nodeType?: string;
             isAlumni?: boolean;
+            isInserted?: boolean;
             addedDate?: string;
-            children: OrgChartPosition[];
-            level: number;
             alumniDate?: string;
-          }) => ({
-            id: item.id,
-            positionId: item.positionId,
-            fullName: item.fullName,
-            title: item.title,
-            linkedInUrl: item.linkedInUrl,
-            managerId: item.managerId || '',
-            externalId: item.externalId || '',
-            isApproved: item.isApproved || false,
-            isInserted: item.isInserted || false,
-            nodeType: item.nodeType,
-            isAlumni: item.isAlumni || false,
-            addedDate: item.addedDate,
-            children: [],
-            level: 0,
-            alumniDate: item.alumniDate
-          }));
+          }
+
+          // Convert flat data to OrgChartPosition format with children arrays
+          const transformedData: OrgChartPosition[] = flatData.map((item: OrgChartApiResponseItem) => {
+            // Ensure required fields have default values
+            const position: OrgChartPosition = {
+              id: item.id || '',
+              positionId: item.positionId || 0,
+              fullName: item.fullName || 'Unknown',
+              title: item.title || '',
+              linkedInUrl: item.linkedInUrl || '',
+              managerId: item.managerId || '',
+              externalId: item.externalId || '',
+              isApproved: Boolean(item.isApproved),
+              isInserted: Boolean(item.isInserted),
+              nodeType: item.nodeType || 'position',
+              isAlumni: Boolean(item.isAlumni),
+              addedDate: item.addedDate || '',
+              children: [],
+              level: 0,
+              alumniDate: item.alumniDate || ''
+            };
+            
+            return position;
+          });
           
           // Build hierarchical structure directly here
           console.log('Transformed data:', transformedData.length, 'items');
