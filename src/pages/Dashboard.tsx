@@ -6502,7 +6502,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   onToggleContactList: toggleContactList,
                   isContactListCollapsed: isContactListCollapsed,
                   showContactDetailsPanel: showContactDetailsPanel,
-                  isLoading: loading,
+                  isLoading: loading
                 }}
               />
             </div>
@@ -6526,6 +6526,31 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               isSearching={contactsIsSearching}
               className={isContactListCollapsed ? "w-20" : ""}
               onContactAdded={handleContactAdded}
+              onContactUpdated={async (updatedContact) => {
+                // If the updated contact is currently selected, refresh the ContactTabularView
+                const contactName = `${updatedContact.firstName} ${updatedContact.lastName}`;
+                if (selectedContact === contactName) {
+                  console.log(`Refreshing ContactTabularView for updated contact: ${contactName}`);
+                  
+                  // Set loading state immediately
+                  setLoading(true);
+                  currentContactIdRef.current = updatedContact.id;
+                  
+                  try {
+                    // Refresh the contacts list in the background (don't wait for it)
+                    fetchContacts(1, true).catch(error => {
+                      console.error('Error refreshing contacts list:', error);
+                    });
+                    
+                    // Directly fetch the updated contact data from API with force refresh
+                    // Use the updated contact object with fresh data (including LinkedIn, etc.)
+                    await fetchContactData(updatedContact, true); // Force refresh with refreshData=true
+                  } catch (error) {
+                    console.error('Error refreshing contact data after update:', error);
+                    setLoading(false);
+                  }
+                }
+              }}
             />
             {selectedContact ? (
               <>
@@ -6547,29 +6572,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         (c) =>
                           c.firstName + " " + c.lastName === selectedContact
                       );
-                      // if (contact) {
-                      //   // Set the current contact ID to track which contact we're refreshing
-                      //   currentContactIdRef.current = contact.id;
-                      //   console.log(
-                      //     `Setting current contact ID to: ${contact.id} (onRefreshContact)`
-                      //   );
-                      //   // Set loading state immediately for better UX
-                      //   setLoading(true);
-                      //   fetchContactData(contact, refreshData);
-                      // } else {
-                      //   console.warn(`Contact not found in contacts list: ${selectedContact}`);
-                      //   // If contact not found, try to refresh the contacts list first
-                      //   fetchContacts().then(() => {
-                      //     const updatedContact = contacts.find(
-                      //       (c) => c.firstName + " " + c.lastName === selectedContact
-                      //     );
-                      //     if (updatedContact) {
-                      //       currentContactIdRef.current = updatedContact.id;
-                      //       setLoading(true);
-                      //       fetchContactData(updatedContact, refreshData);
-                      //     }
-                      //   });
-                      // }
+                      if (contact) {
+                        // Set the current contact ID to track which contact we're refreshing
+                        currentContactIdRef.current = contact.id;
+                        console.log(
+                          `Setting current contact ID to: ${contact.id} (onRefreshContact)`
+                        );
+                        // Set loading state immediately for better UX
+                        setLoading(true);
+                        fetchContactData(contact, refreshData);
+                      } else {
+                        console.warn(`Contact not found in contacts list: ${selectedContact}`);
+                        // If contact not found, try to refresh the contacts list first
+                        fetchContacts().then(() => {
+                          const updatedContact = contacts.find(
+                            (c) => c.firstName + " " + c.lastName === selectedContact
+                          );
+                          if (updatedContact) {
+                            currentContactIdRef.current = updatedContact.id;
+                            setLoading(true);
+                            fetchContactData(updatedContact, refreshData);
+                          }
+                        });
+                      }
                     }
                   }}
                   onToggleContactList={toggleContactList}
