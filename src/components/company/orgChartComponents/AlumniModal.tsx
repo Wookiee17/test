@@ -14,22 +14,31 @@ interface AlumniModalProps {
   onClose: () => void;
   person: Person | null;
   onMarkAlumni: (person: Person, notes?: string) => void;
-  onUnmarkAlumni: (person: Person) => void;
+  onUnmarkAlumni: (person: Person, notes?: string) => void;
 }
 
 export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlumni }: AlumniModalProps) {
   const [notes, setNotes] = useState('');
 
   const handleMarkAlumni = () => {
+    if (!notes.trim()) {
+      // Early return if notes are empty
+      return;
+    }
     if (person) {
       onMarkAlumni(person, notes);
       setNotes('');
     }
   };
 
+
   const handleUnmarkAlumni = () => {
+    if (!notes.trim()) {
+      // Early return if notes are empty
+      return;
+    }
     if (person) {
-      onUnmarkAlumni(person);
+      onUnmarkAlumni(person, notes);
     }
   };
 
@@ -88,7 +97,7 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
 
               <div>
                 <Label htmlFor="alumni-notes" className="text-foreground">
-                  Notes (Optional)
+                  Notes
                 </Label>
                 <Textarea
                   id="alumni-notes"
@@ -107,6 +116,7 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
                 <Button 
                   onClick={handleMarkAlumni}
                   className="bg-orange-600 text-white hover:bg-orange-700"
+                  disabled={!notes.trim()}
                 >
                   Mark as Alumni
                 </Button>
@@ -125,13 +135,28 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
                 </div>
               </div>
 
+              <div>
+                <Label htmlFor="alumni-notes" className="text-foreground">
+                  Notes
+                </Label>
+                <Textarea
+                  id="alumni-notes"
+                  placeholder="Add any notes about this person's departure (e.g., last working day, new role, etc.)"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="mt-2 bg-input border-border text-foreground"
+                  rows={3}
+                />
+              </div>
+
               <div className="flex justify-end space-x-3">
                 <Button variant="outline" onClick={handleClose}>
                   Close
                 </Button>
                 <Button 
                   onClick={handleUnmarkAlumni}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
+                  disabled={!notes.trim()}
                 >
                   Restore to Active
                 </Button>

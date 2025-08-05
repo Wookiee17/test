@@ -72,6 +72,27 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const { searchAndSortPeople } = useSearch();
   const { hasActiveFilters, applyFilters } = useFilters();
   
+  // Get all the data and state from useOrgChart
+  const {
+    data: currentData,
+    viewMode,
+    setViewMode,
+    showAlumni,
+    setShowAlumni,
+    hierarchyData,
+    filteredHierarchyData,
+    data: allPeople, // This is the flat list of all people
+    addPerson,
+    markAsAlumni,
+    unmarkAsAlumni,
+    assignRole,
+    identifyPersona,
+    clearFilters,
+    getPersonRole,
+    getPersonPersona,
+    assignments
+  } = useOrgChart(orgData);
+  
   // Filter and search logic - memoized to prevent unnecessary recalculations
   // Apply filters first, then search and sort (following the pattern in the working implementation)
   const filteredByFilters = useMemo(() => {
@@ -238,6 +259,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           });
           
           console.log(`Built hierarchy with ${rootNodes.length} root nodes`);
+          console.log('personMap: ', personMap.values());
           setOrgData(Array.from(personMap.values()));
           // Also store root nodes for direct hierarchy access
           setRootNodes(rootNodes);
@@ -252,26 +274,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       fetchOrgChartData();
     }
   }, [domain]);
-  // Get all the data and state from useOrgChart
-  const {
-    data: currentData,
-    viewMode,
-    setViewMode,
-    showAlumni,
-    setShowAlumni,
-    hierarchyData,
-    filteredHierarchyData,
-    data: allPeople, // This is the flat list of all people
-    addPerson,
-    markAsAlumni,
-    unmarkAsAlumni,
-    assignRole,
-    identifyPersona,
-    clearFilters,
-    getPersonRole,
-    getPersonPersona,
-    assignments
-  } = useOrgChart(orgData);
   
   // Build hierarchical data structure for the tree view
   const buildHierarchy = useCallback((items: OrgChartPosition[]) => {
@@ -430,16 +432,16 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   }, [identifyPersona]);
 
   const handleMarkAlumni = useCallback((person: OrgChartPosition, notes?: string) => {
-    markAsAlumni(person, notes);
+    markAsAlumni(person,domain, notes);
     setShowAlumniModal(false);
     setSelectedPerson(null);
-  }, [markAsAlumni]);
+  }, [markAsAlumni,domain]);
 
-  const handleUnmarkAlumni = useCallback((person: OrgChartPosition) => {
-    unmarkAsAlumni(person);
+  const handleUnmarkAlumni = useCallback((person: OrgChartPosition, notes?: string) => {
+    unmarkAsAlumni(person,domain, notes);
     setShowAlumniModal(false);
     setSelectedPerson(null);
-  }, [unmarkAsAlumni]);
+  }, [unmarkAsAlumni,domain]);
 
   const clearSearch = useCallback(() => {
     setSearchTerm('');
