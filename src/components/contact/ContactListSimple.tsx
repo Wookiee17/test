@@ -45,6 +45,7 @@ type SecondaryNavProps = {
   className?: string;
   onContactAdded?: (contactName: string) => void;
   onContactUpdated?: (updatedContact: Contact) => void;
+  onContactDeleted?: (contactId: string) => void; // New prop to notify parent of deleted contact
 };
 
 export default function ContactListSimple({
@@ -65,7 +66,8 @@ export default function ContactListSimple({
   isSearching,
   className,
   onContactAdded,
-  onContactUpdated
+  onContactUpdated,
+  onContactDeleted
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -850,6 +852,11 @@ export default function ContactListSimple({
                       description: `Contact "${selectedContactForAction.firstName} ${selectedContactForAction.lastName}" deleted successfully`,
                       variant: "default",
                     });
+
+                    // Notify parent component about the deletion
+                    if (onContactDeleted) {
+                      onContactDeleted(selectedContactForAction.id);
+                    }
 
                     setShowDeleteConfirm(false);
                     setSelectedContactForAction(null);
