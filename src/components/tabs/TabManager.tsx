@@ -93,6 +93,15 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       setActiveTabId(dealTabId);
     }
 
+    // Handle company deletion - clear tabs when selectedCompany becomes null
+    if (!selectedCompany && prevCompanyIdRef.current !== null) {
+      console.log('TabManager - Company deleted or cleared, clearing all tabs');
+      prevCompanyIdRef.current = null;
+      setTabs([]);
+      setActiveTabId(null);
+      return;
+    }
+
     // Handle company selection - but only if we're not on the main companies route (/a)
     // When on main companies route, we want to show "No tabs open"
     if (selectedCompany && selectedCompany.id && prevCompanyIdRef.current !== selectedCompany.id) {
