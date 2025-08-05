@@ -499,11 +499,11 @@ function OrgNode({
                 </a>
               )}
             </h3>
-            {/* {isAlumni && (
+            {isAlumni && (
               <Badge variant="secondary" className="text-xs ml-1">
                 Alum
               </Badge>
-            )} */}
+            )}
           </div>
           <p className="text-xs mb-3 leading-tight text-body text-muted-foreground">
             {node.title}
