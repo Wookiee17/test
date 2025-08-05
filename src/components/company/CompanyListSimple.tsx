@@ -46,6 +46,7 @@ type SecondaryNavProps = {
   onLoadMore: () => void;
   isSearching: boolean;
   onCompanyAdded?: (companyName: string) => void; // New prop to notify parent of added company
+  onCompanyDeleted?: (companyId: string) => void; // New prop to notify parent of deleted company
 };
 
 export default function CompanyListSimple({
@@ -65,7 +66,8 @@ export default function CompanyListSimple({
   hasMore,
   onLoadMore,
   isSearching,
-  onCompanyAdded
+  onCompanyAdded,
+  onCompanyDeleted
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -855,6 +857,11 @@ export default function CompanyListSimple({
                       description: `Company "${selectedCompanyForAction.name}" deleted successfully`,
                       variant: "default",
                     });
+
+                    // Notify parent component about the deletion
+                    if (onCompanyDeleted) {
+                      onCompanyDeleted(selectedCompanyForAction.id);
+                    }
 
                     setShowDeleteConfirm(false);
                     setSelectedCompanyForAction(null);
