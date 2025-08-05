@@ -5167,6 +5167,39 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
   };
 
+  // Handle company deletion - clear tabs and reset state
+  const handleCompanyDeleted = (deletedCompanyId: string) => {
+    console.log(`Dashboard - Company deleted: ${deletedCompanyId}, clearing tabs and resetting state`);
+    
+    // Check if the deleted company is currently selected
+    if (selectedCompanyObject && selectedCompanyObject.id === deletedCompanyId) {
+      // Clear selected company state
+      setSelectedCompany('');
+      setSelectedCompanyObject(null);
+      setSelectedCompanyId(null);
+      
+      // Reset all API response states
+      setCompanyApiResponse(null);
+      setCompanyApiResponseB(null);
+      setCompanyApiResponseC(null);
+      setCompanyApiResponseD(null);
+      setCompanyApiResponseE(null);
+      setCompanyApiResponseF(null);
+      setCompanyApiResponseKeyPersonnel(null);
+      setCompanyApiResponsePeopleYouKnow(null);
+      setStockGraphApiResponse(null);
+      setTickerNewsResponse(null);
+      
+      // Clear loading states
+      setIsNewCompanyLoading(false);
+      
+      console.log('Dashboard - Cleared selected company state after deletion');
+    }
+    
+    // The TabManager will automatically clear tabs when selectedCompanyObject becomes null
+    // This mimics the behavior when route matches '/a'
+  };
+
   // Handle newly added contact - automatically search for it and select it
   const handleContactAdded = (contactName: string) => {
     console.log(
@@ -6304,6 +6337,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 onLoadMore={loadMoreCompanies}
                 isSearching={companiesIsSearching}
                 onCompanyAdded={handleCompanyAdded}
+                onCompanyDeleted={handleCompanyDeleted}
               />
             </div>
             {/* CompanyTabWrapper with overflow handling */}
