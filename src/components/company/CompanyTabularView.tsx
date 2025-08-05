@@ -1646,16 +1646,13 @@ export default function CompanyTabularView({
                   } : 
                   {
                     default: 3,
-                    1800: 3,
-                    1400: 2,
-                    1100: 2,
+                    1600: 3,
+                    1300: 2,
                     800: 1,
-                    650: 1,
-                    500: 1,
                   }
                 }
                 className="flex w-full max-w-full masonry-grid overflow-hidden"
-                columnClassName="pl-4 masonry-grid_column"
+                columnClassName="masonry-grid_column"
               >
                 {getActiveTabCards()}
               </Masonry>
@@ -1673,38 +1670,54 @@ export default function CompanyTabularView({
           box-sizing: border-box;
           margin-left: auto;
           margin-right: auto;
+          gap: 0;
         }
         .masonry-grid_column {
           background-clip: padding-box;
           max-width: 100%;
           width: 100% !important;
           box-sizing: border-box;
-          padding-right: 16px;
+          padding-left: 8px;
+          padding-right: 8px;
+        }
+        .masonry-grid_column:first-child {
+          padding-left: 0;
+        }
+        .masonry-grid_column:last-child {
+          padding-right: 0;
         }
         .masonry-grid_column > div {
-          margin-bottom: 16px;
+          margin-bottom: 12px;
           max-width: 100%;
-          width: auto;
+          width: 100%;
           box-sizing: border-box;
         }
         .card-container {
           width: 100%;
           max-width: 100%;
+          box-sizing: border-box;
         }
-        /* Media queries to match the Masonry breakpoints */
-        @media screen and (min-width: 1400px) {
-          .card-container {
-            max-width: 33.333%;
+        /* Ensure equal card widths at all breakpoints */
+        @media screen and (min-width: 1600px) {
+          .masonry-grid_column {
+            width: calc(33.333% - 5.33px) !important;
           }
         }
-        @media screen and (max-width: 1399px) and (min-width: 800px) {
-          .card-container {
-            max-width: 50%;
+        @media screen and (max-width: 1599px) and (min-width: 1000px) {
+          .masonry-grid_column {
+            width: calc(50% - 8px) !important;
           }
         }
-        @media screen and (max-width: 799px) {
-          .card-container {
-            max-width: 100%;
+        @media screen and (max-width: 999px) and (min-width: 768px) {
+          .masonry-grid_column {
+            width: calc(50% - 8px) !important;
+          }
+        }
+        @media screen and (max-width: 767px) {
+          .masonry-grid_column {
+            width: 100% !important;
+            padding-left: 0;
+            padding-right: 0;
           }
         }
         .scrollbar-thin::-webkit-scrollbar {
