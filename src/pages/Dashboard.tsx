@@ -5305,6 +5305,33 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
   };
 
+  // Handle contact deletion - clear tabs and reset state
+  const handleContactDeleted = (deletedContactId: string) => {
+    console.log(`Dashboard - Contact deleted: ${deletedContactId}, clearing tabs and resetting state`);
+    
+    // Check if the deleted contact is currently selected
+    if (selectedContactId === deletedContactId) {
+      // Clear selected contact state
+      setSelectedContact('');
+      setSelectedContactId(null);
+      setSelectedContactEmail('');
+      
+      // Reset all contact API response states
+      setContactApiResponse(null);
+      setContactApiResponseKeyPersonnel(null);
+      setPersonalityInsightsApiResponse(null);
+      setLinkedInPostsApiResponse(null);
+      
+      // Clear loading states
+      setLoading(false);
+      
+      console.log('Dashboard - Cleared selected contact state after deletion');
+    }
+    
+    // The TabManager will automatically clear tabs when selectedContact becomes empty
+    // This mimics the behavior when route matches '/c'
+  };
+
   // Clear company search
   const clearCompanySearch = () => {
     // Clear any existing timeout
@@ -6585,6 +6612,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   }
                 }
               }}
+              onContactDeleted={handleContactDeleted}
             />
             {selectedContact ? (
               <>
