@@ -44,6 +44,7 @@ type SecondaryNavProps = {
   isSearching: boolean;
   className?: string;
   onContactAdded?: (contactName: string) => void;
+  onContactUpdated?: (updatedContact: Contact) => void;
 };
 
 export default function ContactListSimple({
@@ -63,7 +64,8 @@ export default function ContactListSimple({
   onLoadMore,
   isSearching,
   className,
-  onContactAdded
+  onContactAdded,
+  onContactUpdated
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -655,6 +657,21 @@ export default function ContactListSimple({
                 });
 
                 if (refreshContacts) await refreshContacts(1, true);
+                
+                // Trigger ContactTabularView refresh if contact is currently selected
+                if (onContactUpdated) {
+                  // Create updated contact object with fresh data
+                  const updatedContact: Contact = {
+                    ...selectedContactForAction,
+                    firstName: selectedContactForAction.firstName,
+                    lastName: selectedContactForAction.lastName,
+                    email: selectedContactForAction.email,
+                    linkedin: selectedContactForAction.linkedin,
+                    designation: selectedContactForAction.designation,
+                    modifiedDate: new Date().toISOString(),
+                  };
+                  onContactUpdated(updatedContact);
+                }
               } catch (err) {
                 setError(err instanceof Error ? err.message : 'An error occurred');
                 // Show error toast
