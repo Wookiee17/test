@@ -566,7 +566,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           );
           setSelectedCompanyId(company.id);
           setSelectedSecondaryItem(company.website);
-          fetchCompanyData(company.website, company.id);
+          fetchCompanyData(company.website, company.id, isNewCompanyRoute, true);
           console.log("company website", company.website);
         }
       } else if (contactId || isNewContactRoute) {
@@ -1158,7 +1158,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           
           let successesArray: SuccessModel[] = [];
           
-          successesArray = data;
+          // Map the API response to the SuccessModel format
+          successesArray = data.map((item: SuccessModel & { successTags?: Array<{ id: string; tag: string }> }) => ({
+            ...item,
+            name: item.dealName || item.name, // Ensure name is set from dealName if available
+            // Map successTags to tags if needed
+            tags: item.successTags?.map((tag: SuccessTag) => ({
+              id: tag.id,
+              name: tag.tag,
+              type: tag.tagType?.name || 'Unknown',
+              tagTypeId: tag.tagTypeId,
+              fColor: tag.tagType?.fColor,
+              bColor: tag.tagType?.bColor
+            })) || []
+          }));
 
           // Replace successes completely, don't append
           setSuccesses(successesArray);
@@ -2142,9 +2155,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.log("company domain", domain);
           setSelectedCompanyId(companyId);
 
-          // Fetch company data if website is available
+          // Fetch company data if website is available - force refresh for selected companies
           if (website) {
-            await fetchCompanyData(website, companyId);
+            await fetchCompanyData(website, companyId, false, true);
             console.log("company website", website);
           }
         }
@@ -2831,8 +2844,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     []
   );
 
-  const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false) => {
-    console.log('fetchCompanyData called with isNewCompany:', isNewCompany);
+  const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false, forceRefresh = false) => {
+    console.log('fetchCompanyData called with isNewCompany:', isNewCompany, 'forceRefresh:', forceRefresh);
     const controller = new AbortController();
     const signal = controller.signal;
     
@@ -2880,32 +2893,37 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         return data;
       });
 
-      // Check IndexedDB first
-      const cachedCompany = await getCompany(website);
-      if (cachedCompany) {
-        const now = Date.now();
-        const cacheAge = now - cachedCompany.timestamp;
-        const oneHour = 60 * 60 * 1000;
-        // If cache is less than 1 hour old, use it
-        if (cacheAge < oneHour) {
-          setCompanyApiResponse(cachedCompany.data.companyData);
-          setCompanyApiResponseB(cachedCompany.data.companyDataB);
-          setCompanyApiResponseC(cachedCompany.data.companyDataC);
-          setCompanyApiResponseD(cachedCompany.data.companyDataD);
-          setCompanyApiResponseE(cachedCompany.data.companyDataE);
-          setCompanyApiResponseF(cachedCompany.data.companyDataF);
-          setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
-          setCompanyApiResponsePeopleYouKnow(cachedCompany.data.peopleYouKnow);
+      // Only use cache if not forcing refresh and not a new company
+      if (!forceRefresh && !isNewCompany) {
+        // Check IndexedDB first
+        const cachedCompany = await getCompany(website);
+        if (cachedCompany) {
+          const now = Date.now();
+          const cacheAge = now - cachedCompany.timestamp;
+          const oneHour = 60 * 60 * 1000;
+          // If cache is less than 1 hour old and has all required data, use it
+          if (cacheAge < oneHour && cachedCompany.data.companyData && cachedCompany.data.companyDataB) {
+            setCompanyApiResponse(cachedCompany.data.companyData);
+            setCompanyApiResponseB(cachedCompany.data.companyDataB);
+            setCompanyApiResponseC(cachedCompany.data.companyDataC);
+            setCompanyApiResponseD(cachedCompany.data.companyDataD);
+            setCompanyApiResponseE(cachedCompany.data.companyDataE);
+            setCompanyApiResponseF(cachedCompany.data.companyDataF);
+            setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
+            setCompanyApiResponsePeopleYouKnow(cachedCompany.data.peopleYouKnow);
 
-          setStockGraphApiResponse(cachedCompany.data.stockGraphData);
-          setTickerNewsResponse(cachedCompany.data.tickerNewsData);
-          console.log("Using cached company data");
-          setLoading(false);
-          // Don't reset isNewCompanyLoading here - let CompanyTabularView handle it
-          // when it verifies all data is loaded
-          return;
+            setStockGraphApiResponse(cachedCompany.data.stockGraphData);
+            setTickerNewsResponse(cachedCompany.data.tickerNewsData);
+            console.log("Using cached company data");
+            setLoading(false);
+            // Don't reset isNewCompanyLoading here - let CompanyTabularView handle it
+            // when it verifies all data is loaded
+            return;
+          }
         }
       }
+      
+      console.log("Fetching fresh company data from APIs");
 
       // Fetch Set A
       const setAPromise = fetch(
@@ -2972,11 +2990,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
           console.error(`Set C HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        setCompanyApiResponseC(data);
-        return data;
+          return null;
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('Set C response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponseC(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing Set C JSON:', error);
+          return null;
+        }
       });
 
       // Fetch Set D
@@ -2996,11 +3029,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
           console.error(`Set D HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        setCompanyApiResponseD(data);
-        return data;
+          return null;
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('Set D response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponseD(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing Set D JSON:', error);
+          return null;
+        }
       });
 
       // Fetch Key personnel from org
@@ -3018,11 +3066,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
           console.error(`Key Personnel HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        setCompanyApiResponseKeyPersonnel(data);
-        return data;
+          return null;
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('Key Personnel response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponseKeyPersonnel(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing Key Personnel JSON:', error);
+          return null;
+        }
       });
 
       // Fetch People you know api
@@ -3040,13 +3103,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
-          console.error(
-            `People You Know HTTP error! status: ${response.status}`
-          );
-        const data = await response.json();
-        setCompanyApiResponsePeopleYouKnow(data);
-        return data;
+        if (!response.ok) {
+          console.error(`People You Know HTTP error! status: ${response.status}`);
+          return null;
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('People You Know response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponsePeopleYouKnow(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing People You Know JSON:', error);
+          return null;
+        }
       });
 
       // Fetch Set E
@@ -3066,11 +3142,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
           console.error(`Set E HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        setCompanyApiResponseE(data);
-        return data;
+          return null; // Return null instead of trying to parse invalid JSON
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('Set E response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponseE(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing Set E JSON:', error);
+          return null;
+        }
       });
 
       // Fetch Set F
@@ -3090,11 +3181,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
           console.error(`Set F HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        setCompanyApiResponseF(data);
-        return data;
+          return null; // Return null instead of trying to parse invalid JSON
+        }
+        
+        // Check if response has content before parsing
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('Set F response was empty');
+          return null;
+        }
+        
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponseF(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing Set F JSON:', error);
+          return null;
+        }
       });
 
       const fetchStockData = async (symbol: string, interval: string) => {
@@ -4145,6 +4251,27 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [selectedMenu]);
 
+  // Reset contact view when contacts menu is selected
+  useEffect(() => {
+    if (selectedMenu === 'contacts') {
+      // Reset contact-related states
+      setSelectedContact(null);
+      setSelectedContactEmail(null);
+      setSelectedContactId(null);
+      setContactApiResponse(null);
+      setPersonalityInsightsApiResponse(null);
+      setLinkedInPostsApiResponse(null);
+      // Clear any selected contact ID reference
+      currentContactIdRef.current = null;
+      // Clear any search parameters
+      setContactsSearchValue('');
+      // Reset to the first page of contacts
+      setContactsPage(1);
+      // Fetch fresh contacts list
+      fetchContacts(1, true);
+    }
+  }, [selectedMenu]);
+
   // Track dashboard view and set up event listeners
   useEffect(() => {
     // Track dashboard view with PostHog and Clarity
@@ -5045,6 +5172,39 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
   };
 
+  // Handle company deletion - clear tabs and reset state
+  const handleCompanyDeleted = (deletedCompanyId: string) => {
+    console.log(`Dashboard - Company deleted: ${deletedCompanyId}, clearing tabs and resetting state`);
+    
+    // Check if the deleted company is currently selected
+    if (selectedCompanyObject && selectedCompanyObject.id === deletedCompanyId) {
+      // Clear selected company state
+      setSelectedCompany('');
+      setSelectedCompanyObject(null);
+      setSelectedCompanyId(null);
+      
+      // Reset all API response states
+      setCompanyApiResponse(null);
+      setCompanyApiResponseB(null);
+      setCompanyApiResponseC(null);
+      setCompanyApiResponseD(null);
+      setCompanyApiResponseE(null);
+      setCompanyApiResponseF(null);
+      setCompanyApiResponseKeyPersonnel(null);
+      setCompanyApiResponsePeopleYouKnow(null);
+      setStockGraphApiResponse(null);
+      setTickerNewsResponse(null);
+      
+      // Clear loading states
+      setIsNewCompanyLoading(false);
+      
+      console.log('Dashboard - Cleared selected company state after deletion');
+    }
+    
+    // The TabManager will automatically clear tabs when selectedCompanyObject becomes null
+    // This mimics the behavior when route matches '/a'
+  };
+
   // Handle newly added contact - automatically search for it and select it
   const handleContactAdded = (contactName: string) => {
     console.log(
@@ -5148,6 +5308,33 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       .finally(() => {
         setContactsIsLoading(false);
       });
+  };
+
+  // Handle contact deletion - clear tabs and reset state
+  const handleContactDeleted = (deletedContactId: string) => {
+    console.log(`Dashboard - Contact deleted: ${deletedContactId}, clearing tabs and resetting state`);
+    
+    // Check if the deleted contact is currently selected
+    if (selectedContactId === deletedContactId) {
+      // Clear selected contact state
+      setSelectedContact('');
+      setSelectedContactId(null);
+      setSelectedContactEmail('');
+      
+      // Reset all contact API response states
+      setContactApiResponse(null);
+      setContactApiResponseKeyPersonnel(null);
+      setPersonalityInsightsApiResponse(null);
+      setLinkedInPostsApiResponse(null);
+      
+      // Clear loading states
+      setLoading(false);
+      
+      console.log('Dashboard - Cleared selected contact state after deletion');
+    }
+    
+    // The TabManager will automatically clear tabs when selectedContact becomes empty
+    // This mimics the behavior when route matches '/c'
   };
 
   // Clear company search
@@ -6182,6 +6369,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 onLoadMore={loadMoreCompanies}
                 isSearching={companiesIsSearching}
                 onCompanyAdded={handleCompanyAdded}
+                onCompanyDeleted={handleCompanyDeleted}
               />
             </div>
             {/* CompanyTabWrapper with overflow handling */}
@@ -6380,7 +6568,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   onToggleContactList: toggleContactList,
                   isContactListCollapsed: isContactListCollapsed,
                   showContactDetailsPanel: showContactDetailsPanel,
-                  isLoading: loading,
+                  isLoading: loading
                 }}
               />
             </div>
@@ -6404,6 +6592,32 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               isSearching={contactsIsSearching}
               className={isContactListCollapsed ? "w-20" : ""}
               onContactAdded={handleContactAdded}
+              onContactUpdated={async (updatedContact) => {
+                // If the updated contact is currently selected, refresh the ContactTabularView
+                const contactName = `${updatedContact.firstName} ${updatedContact.lastName}`;
+                if (selectedContact === contactName) {
+                  console.log(`Refreshing ContactTabularView for updated contact: ${contactName}`);
+                  
+                  // Set loading state immediately
+                  setLoading(true);
+                  currentContactIdRef.current = updatedContact.id;
+                  
+                  try {
+                    // Refresh the contacts list in the background (don't wait for it)
+                    fetchContacts(1, true).catch(error => {
+                      console.error('Error refreshing contacts list:', error);
+                    });
+                    
+                    // Directly fetch the updated contact data from API with force refresh
+                    // Use the updated contact object with fresh data (including LinkedIn, etc.)
+                    await fetchContactData(updatedContact, true); // Force refresh with refreshData=true
+                  } catch (error) {
+                    console.error('Error refreshing contact data after update:', error);
+                    setLoading(false);
+                  }
+                }
+              }}
+              onContactDeleted={handleContactDeleted}
             />
             {selectedContact ? (
               <>
@@ -6425,29 +6639,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         (c) =>
                           c.firstName + " " + c.lastName === selectedContact
                       );
-                      // if (contact) {
-                      //   // Set the current contact ID to track which contact we're refreshing
-                      //   currentContactIdRef.current = contact.id;
-                      //   console.log(
-                      //     `Setting current contact ID to: ${contact.id} (onRefreshContact)`
-                      //   );
-                      //   // Set loading state immediately for better UX
-                      //   setLoading(true);
-                      //   fetchContactData(contact, refreshData);
-                      // } else {
-                      //   console.warn(`Contact not found in contacts list: ${selectedContact}`);
-                      //   // If contact not found, try to refresh the contacts list first
-                      //   fetchContacts().then(() => {
-                      //     const updatedContact = contacts.find(
-                      //       (c) => c.firstName + " " + c.lastName === selectedContact
-                      //     );
-                      //     if (updatedContact) {
-                      //       currentContactIdRef.current = updatedContact.id;
-                      //       setLoading(true);
-                      //       fetchContactData(updatedContact, refreshData);
-                      //     }
-                      //   });
-                      // }
+                      if (contact) {
+                        // Set the current contact ID to track which contact we're refreshing
+                        currentContactIdRef.current = contact.id;
+                        console.log(
+                          `Setting current contact ID to: ${contact.id} (onRefreshContact)`
+                        );
+                        // Set loading state immediately for better UX
+                        setLoading(true);
+                        fetchContactData(contact, refreshData);
+                      } else {
+                        console.warn(`Contact not found in contacts list: ${selectedContact}`);
+                        // If contact not found, try to refresh the contacts list first
+                        fetchContacts().then(() => {
+                          const updatedContact = contacts.find(
+                            (c) => c.firstName + " " + c.lastName === selectedContact
+                          );
+                          if (updatedContact) {
+                            currentContactIdRef.current = updatedContact.id;
+                            setLoading(true);
+                            fetchContactData(updatedContact, refreshData);
+                          }
+                        });
+                      }
                     }
                   }}
                   onToggleContactList={toggleContactList}

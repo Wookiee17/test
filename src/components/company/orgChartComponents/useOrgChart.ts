@@ -3,6 +3,8 @@
 import { useState, useMemo, useCallback } from 'react';
 import { Person, OrgChartPosition, BuyerRole, PersonaType, ViewMode, PersonAssignment, NewPersonData } from './types';
 import { buildHierarchy, buildFilteredHierarchy } from './utils';
+import { GoLang_Company_Url } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 
 export function useOrgChart(initialData: OrgChartPosition[]) {
   const [data, setData] = useState<OrgChartPosition[]>(initialData);
@@ -73,32 +75,151 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
     setData(prev => [...prev, newPerson]);
   }, [data]);
 
+  // Helper function to get x-client value based on environment
+  const getClientEnvironment = () => {
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    
+    if (hostname.includes('localhost') || hostname.includes('dev.')) {
+      return 'saleslife-dev';
+    } else if (hostname.includes('staging.')) {
+      return 'saleslife-staging';
+    }
+    return 'saleslife'; // production
+  };
+
+  // Helper function to clean domain by removing http://, https://, and www.
+  const cleanDomain = (domain: string): string => {
+    if (!domain) return '';
+    // Remove http:// or https://
+    let cleaned = domain.replace(/^https?:\/\//i, '');
+    // Remove www. if present
+    cleaned = cleaned.replace(/^www\./i, '');
+    // Remove any trailing slashes
+    return cleaned.replace(/\/+$/, '');
+  };
+
+  // Make API call to update alumni status
+  const updateAlumniStatus = async (personId: string, domain: string, isAlumni: boolean, notes?: string) => {
+    try {
+      const clientEnv = getClientEnvironment();
+      const cleanedDomain = cleanDomain(domain);
+      const response = await fetch(`${GoLang_Company_Url}/api/v1/42E0D05B?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`, {
+        method: 'PATCH',
+        headers: {
+          'accept': 'application/json',
+          'Content-Type': 'application/json',
+          'authToken': localStorage.getItem('authToken') || ''
+        },
+        body: JSON.stringify({
+          id: personId,
+          isAlumni,
+          notes: notes || ''
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update alumni status');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error updating alumni status:', error);
+      throw error;
+    }
+  };
+
   // Mark person as alumni
-  const markAsAlumni = useCallback((person: Person, notes?: string) => {
-    setData(prev => prev.map(p => 
-      p.id === person.id 
-        ? { 
-            ...p, 
-            isAlumni: true, 
-            alumniDate: new Date().toISOString(),
-            alumniNotes: notes 
-          }
-        : p
-    ));
+  const markAsAlumni = useCallback(async (person: Person,domain: string, notes?: string) => {
+    try {
+      // First call the API
+      await updateAlumniStatus(person.id, domain, true, notes);
+      
+      // Then update local state
+      setData(prevData => {
+        // Use initialData as fallback if prevData is empty
+        const currentData = prevData.length > 0 ? prevData : initialData;
+        console.log('Current data length:', currentData.length);
+        console.log('Looking for person ID:', person.id);
+        
+        const newData = currentData.map(p => 
+          p.id === person.id 
+            ? { 
+                ...p, 
+                isAlumni: true,
+                alumniDate: new Date().toISOString()
+              }
+            : p
+        );
+        
+        const updatedPerson = newData.find(p => p.id === person.id);
+        console.log('After mark update:', updatedPerson);
+        
+        if (!updatedPerson) {
+          console.error('Person not found in data after update:', person.id);
+        }
+        
+        return newData;
+      });
+
+      // Force show alumni
+      setShowAlumni(true);
+      
+      toast({
+        title: 'Success',
+        description: 'Person marked as alumni',
+        variant: 'default',
+      });
+    } catch (error) {
+      // Optionally show error to user
+      console.error('Failed to mark as alumni:', error);
+      throw error;
+    }
   }, []);
 
   // Unmark person as alumni
-  const unmarkAsAlumni = useCallback((person: OrgChartPosition) => {
-    setData(prev => prev.map(p => 
-      p.id === person.id 
-        ? { 
-            ...p, 
-            isAlumni: false, 
-            alumniDate: undefined,
-            alumniNotes: undefined 
-          }
-        : p
-    ));
+  const unmarkAsAlumni = useCallback(async (person: Person,domain: string, notes?: string) => {
+    try {
+      // First call the API
+      await updateAlumniStatus(person.id, domain, false, notes);
+      
+      // Then update local state
+      setData(prevData => {
+        // Use initialData as fallback if prevData is empty
+        const currentData = prevData.length > 0 ? prevData : initialData;
+        console.log('Current data length:', currentData.length);
+        console.log('Looking for person ID:', person.id);
+        
+        const newData = currentData.map(p => 
+          p.id === person.id 
+            ? { 
+                ...p, 
+                isAlumni: false,
+                alumniDate: undefined
+              }
+            : p
+        );
+        
+        const updatedPerson = newData.find(p => p.id === person.id);
+        console.log('After unmark update:', updatedPerson);
+        
+        if (!updatedPerson) {
+          console.error('Person not found in data after update:', person.id);
+        }
+        
+        return newData;
+      });
+      
+      toast({
+        title: 'Success',
+        description: 'Person unmarked as alumni',
+        variant: 'default',
+      });
+      
+    } catch (error) {
+      // Optionally show error to user
+      console.error('Failed to unmark as alumni:', error);
+      throw error;
+    }
   }, []);
 
   // Assignment functions

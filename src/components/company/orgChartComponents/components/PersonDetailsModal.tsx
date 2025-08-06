@@ -36,21 +36,21 @@ export function PersonDetailsModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl bg-card">
         <DialogHeader>
-          <DialogTitle>Person Details</DialogTitle>
+          <DialogTitle className="text-foreground font-semibold">Person Details</DialogTitle>
         </DialogHeader>
         
         <div className="space-y-6">
           <div className="flex items-start space-x-4">
-            <div className="w-16 h-16 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold text-lg">
+            <div className="w-16 h-16 bg-teams-icon-hover rounded-full flex items-center justify-center text-foreground font-semibold text-lg border border-border shadow-sm">
               {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-xl font-semibold text-foreground">{person.fullName}</h3>
                 {person.isAlumni && (
-                  <Badge variant="secondary" className="bg-orange-100 text-orange-800 border-orange-200">
+                  <Badge variant="secondary" className="bg-card text-foreground border-border">
                     Alumni
                   </Badge>
                 )}
@@ -74,7 +74,7 @@ export function PersonDetailsModal({
             </div>
           </div>
 
-          {/* <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <Label className="text-sm font-medium text-foreground">Current Buyer Role</Label>
               <div className="mt-1">
@@ -95,10 +95,10 @@ export function PersonDetailsModal({
                 )}
               </div>
             </div>
-          </div> */}
+          </div>
 
-          {/* <div className="flex space-x-2">
-            <Button
+          <div className="flex space-x-2">
+            {/* <Button
               onClick={onAssignRole}
               className="flex-1 teams-button"
             >
@@ -110,16 +110,16 @@ export function PersonDetailsModal({
               className="flex-1"
             >
               Identify Persona
-            </Button>
+            </Button> */}
             <Button
               variant="outline"
               onClick={onManageAlumni}
-              className="flex items-center gap-2"
+              className="flex1 items-center gap-2"
             >
               <GraduationCap className="w-4 h-4" />
               {person.isAlumni ? 'Alumni Status' : 'Mark Alumni'}
             </Button>
-          </div> */}
+          </div>
         </div>
       </DialogContent>
     </Dialog>

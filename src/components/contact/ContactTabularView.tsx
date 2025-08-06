@@ -569,7 +569,7 @@ export default function ContactTabularView({
               <div className="h-5 w-1/3 bg-teams-skeleton rounded"></div>
             </div>
             <div className="text-sm text-teams-foreground mb-4">
-              Personality data is loading, that may take a few more minutes
+              Personality data is loading, this may take a few more minutes
             </div>
             <div className="space-y-2">
               <div className="h-4 w-full bg-teams-skeleton rounded"></div>

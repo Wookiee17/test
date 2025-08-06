@@ -43,6 +43,7 @@ const getSearchSummary = (term: string, count: number) => {
 interface OrgChartProps {
   domain: string;
   className?: string;
+  isFullScreen?: boolean;
   onContactClick?: (
     contactId: string,
     contactName: string,
@@ -51,7 +52,7 @@ interface OrgChartProps {
   ) => void;
 }
 
-export function OrgChart({ domain = '', className = '', onContactClick }: OrgChartProps) {
+export function OrgChart({ domain = '', className = '', isFullScreen = false, onContactClick }: OrgChartProps) {
     // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
   const [error, setError] = useState<string | null>(null);
@@ -71,16 +72,31 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
   const { searchAndSortPeople } = useSearch();
   const { hasActiveFilters, applyFilters } = useFilters();
   
+  // Get all the data and state from useOrgChart
+  const {
+    data: currentData,
+    viewMode,
+    setViewMode,
+    showAlumni,
+    setShowAlumni,
+    hierarchyData,
+    filteredHierarchyData,
+    data: allPeople, // This is the flat list of all people
+    addPerson,
+    markAsAlumni,
+    unmarkAsAlumni,
+    assignRole,
+    identifyPersona,
+    clearFilters,
+    getPersonRole,
+    getPersonPersona,
+    assignments
+  } = useOrgChart(orgData);
+  
   // Filter and search logic - memoized to prevent unnecessary recalculations
-  const filteredPeople = useMemo(() => {
+  // Apply filters first, then search and sort (following the pattern in the working implementation)
+  const filteredByFilters = useMemo(() => {
     if (!orgData.length) return [];
-    
-    let result = [...orgData]; // Create a copy to avoid mutating the original array
-    
-    // Apply search if there's a search term
-    if (searchTerm) {
-      result = searchAndSortPeople(result, searchTerm);
-    }
     
     // Create filter options
     const filterOptions = {
@@ -90,10 +106,16 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
     };
     
     // Apply filters with proper type casting
-    const filtered = applyFilters(result, filterOptions, {});
-    
-    return hasActiveFilters ? filtered : result;
-  }, [orgData, searchTerm, searchAndSortPeople, applyFilters, selectedRole, selectedPersona, hasActiveFilters]);
+    return applyFilters(orgData, filterOptions, {});
+  }, [orgData, applyFilters, selectedRole, selectedPersona]);
+  
+  // After filtering, apply search to the filtered results
+  const filteredPeople = useMemo(() => {
+    if (searchTerm) {
+      return searchAndSortPeople(filteredByFilters, searchTerm);
+    }
+    return filteredByFilters;
+  }, [filteredByFilters, searchTerm, searchAndSortPeople]);
   
   // Memoized values - after all state declarations
   const activeFilters = useMemo(
@@ -105,9 +127,14 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
     [searchTerm, selectedRole, selectedPersona, hasActiveFilters]
   );
   
+  // Properly format the search summary to match the working implementation
   const searchSummary = useMemo(
-    () => getSearchSummary(searchTerm, filteredPeople.length),
-    [searchTerm, filteredPeople.length]
+    () => searchTerm ? {
+      searchTerm,
+      resultCount: filteredPeople.length,
+      totalCount: orgData.length
+    } : null,
+    [searchTerm, filteredPeople.length, orgData.length]
   );
 
   useEffect(() => {
@@ -118,6 +145,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
           setIsLoading(true);
           setError(null);
                     
+          console.log('Fetching org chart data for domain:', domain);
           const response = await fetch(
             `${GoLang_Company_Url}/api/v1/739D87F5?domain=${domain}&x-client=saleslife`,
             {
@@ -125,48 +153,80 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
               headers: {
                 'Content-Type': 'application/json',
                 authToken: localStorage.getItem('authToken') || '',
-                // Add any required authentication headers here
               },
             }
           );
           
           if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorText = await response.text();
+            console.error('API Error Response:', {
+              status: response.status,
+              statusText: response.statusText,
+              error: errorText
+            });
+            throw new Error(`Failed to load organization chart: ${response.status} ${response.statusText}`);
           }
           
-          const result = await response.json();
-          console.log('API Response:', result);
+          let result;
+          try {
+            result = await response.json();
+            console.log('API Response:', result);
+          } catch (jsonError) {
+            console.error('Failed to parse JSON response:', jsonError);
+            throw new Error('Invalid response format from server');
+          }
           
-          // Transform the flat API response into hierarchical structure
-          const flatData = result.data.data || result;
-          console.log('Flat data extracted:', flatData.length, 'items');
+          // Safely extract data from response
+          const responseData = result?.data?.data || result?.data || [];
+          const flatData = Array.isArray(responseData) ? responseData : [];
           
-          // Convert flat data to OrgChartPosition format with children arrays
-          const transformedData: OrgChartPosition[] = flatData.map((item: {
-            id: string;
-            positionId: number;
-            fullName: string;
-            title: string;
+          if (!flatData.length) {
+            console.error('No data received or invalid data format:', responseData);
+            throw new Error('No organization data available');
+          }
+          
+          console.log('Processing org chart data:', flatData.length, 'items');
+          
+          // Define interface for API response items
+          interface OrgChartApiResponseItem {
+            id?: string;
+            positionId?: number;
+            fullName?: string;
+            title?: string;
             linkedInUrl?: string;
             managerId?: string;
-            nodeType: string;
+            externalId?: string;
+            isApproved?: boolean;
+            nodeType?: string;
             isAlumni?: boolean;
+            isInserted?: boolean;
             addedDate?: string;
             alumniDate?: string;
-          }) => ({
-            id: item.id,
-            positionId: item.positionId,
-            fullName: item.fullName,
-            title: item.title,
-            linkedInUrl: item.linkedInUrl,
-            managerId: item.managerId || '',
-            nodeType: item.nodeType,
-            children: [], // Will be populated by buildHierarchy
-            level: 0, // Will be set by buildHierarchy
-            isAlumni: item.isAlumni || false,
-            addedDate: item.addedDate,
-            alumniDate: item.alumniDate
-          }));
+          }
+
+          // Convert flat data to OrgChartPosition format with children arrays
+          const transformedData: OrgChartPosition[] = flatData.map((item: OrgChartApiResponseItem) => {
+            // Ensure required fields have default values
+            const position: OrgChartPosition = {
+              id: item.id || '',
+              positionId: item.positionId || 0,
+              fullName: item.fullName || 'Unknown',
+              title: item.title || '',
+              linkedInUrl: item.linkedInUrl || '',
+              managerId: item.managerId || '',
+              externalId: item.externalId || '',
+              isApproved: Boolean(item.isApproved),
+              isInserted: Boolean(item.isInserted),
+              nodeType: item.nodeType || 'position',
+              isAlumni: Boolean(item.isAlumni),
+              addedDate: item.addedDate || '',
+              children: [],
+              level: 0,
+              alumniDate: item.alumniDate || ''
+            };
+            
+            return position;
+          });
           
           // Build hierarchical structure directly here
           console.log('Transformed data:', transformedData.length, 'items');
@@ -199,6 +259,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
           });
           
           console.log(`Built hierarchy with ${rootNodes.length} root nodes`);
+          console.log('personMap: ', personMap.values());
           setOrgData(Array.from(personMap.values()));
           // Also store root nodes for direct hierarchy access
           setRootNodes(rootNodes);
@@ -213,29 +274,15 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
       fetchOrgChartData();
     }
   }, [domain]);
-  // Get all the data and state from useOrgChart
-  const {
-    data: currentData,
-    viewMode,
-    setViewMode,
-    showAlumni,
-    setShowAlumni,
-    hierarchyData,
-    filteredHierarchyData,
-    data: allPeople, // This is the flat list of all people
-    addPerson,
-    markAsAlumni,
-    unmarkAsAlumni,
-    assignRole,
-    identifyPersona,
-    clearFilters,
-    getPersonRole,
-    getPersonPersona,
-    assignments
-  } = useOrgChart(orgData);
   
   // Build hierarchical data structure for the tree view
   const buildHierarchy = useCallback((items: OrgChartPosition[]) => {
+    console.log('buildHierarchy called with items:', items.length);
+    if (items.length === 0) {
+      console.log('No items to build hierarchy from');
+      return [];
+    }
+    
     // Create a map of all items by ID
     const itemMap = new Map<string, OrgChartPosition>();
     items.forEach(item => {
@@ -260,18 +307,24 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
       }
     });
 
-    return rootNodes.length > 0 ? rootNodes : Array.from(itemMap.values());
+    console.log('Built hierarchy with root nodes:', rootNodes.length);
+    const result = rootNodes.length > 0 ? rootNodes : Array.from(itemMap.values());
+    console.log('Returning hierarchy result:', result.length);
+    return result;
   }, []);
 
   // Get the appropriate data for the current view mode
   const displayData = useMemo(() => {
     if (viewMode === 'hierarchy' || viewMode === 'visual') {
-      // For both hierarchy and visual views, use the filtered data and build the hierarchy
-      const dataToUse = filteredPeople.length > 0 ? filteredPeople : allPeople;
-      const hierarchy = buildHierarchy(dataToUse);
+      // Always use orgData to build the complete hierarchy
+      // The filtering/highlighting is handled by isPersonMatching function
+      const hierarchy = buildHierarchy(orgData);
       
       if (viewMode === 'visual') {
         console.log('Visual view hierarchy data:', hierarchy);
+        console.log('Filtered people count:', filteredPeople.length);
+        console.log('Org data count:', orgData.length);
+        console.log('Sample org data:', orgData.slice(0, 2));
       }
       
       return hierarchy;
@@ -279,23 +332,24 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
     return [];
   }, [
     viewMode, 
-    filteredPeople, 
-    allPeople,
-    buildHierarchy
+    orgData,
+    buildHierarchy,
+    filteredPeople.length // Add this to trigger re-render when search changes
   ]);
 
 
 
-  // Apply filters first, then search and sort
-  // Use allPeople instead of currentData for filtering
-  const filteredByFilters = useMemo(() => {
-    return applyFilters(allPeople, { selectedRole, selectedPersona, showAlumni }, assignments);
-  }, [allPeople, selectedRole, selectedPersona, showAlumni, assignments, applyFilters]);
+  // This duplicate filteredByFilters implementation was causing issues
+  // The one above that processes orgData is now the primary implementation
 
   // Check if person matches current search/filters
   const isPersonMatching = useCallback((person: OrgChartPosition): boolean => {
-    return filteredPeople.some(p => p.id === person.id);
-  }, [filteredPeople]);
+    const matches = filteredPeople.some(p => p.id === person.id);
+    if (searchTerm && matches) {
+      console.log('Person matches search:', person.fullName, person.id);
+    }
+    return matches;
+  }, [filteredPeople, searchTerm]);
 
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
     setSelectedPerson(person);
@@ -378,16 +432,16 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
   }, [identifyPersona]);
 
   const handleMarkAlumni = useCallback((person: OrgChartPosition, notes?: string) => {
-    markAsAlumni(person, notes);
+    markAsAlumni(person,domain, notes);
     setShowAlumniModal(false);
     setSelectedPerson(null);
-  }, [markAsAlumni]);
+  }, [markAsAlumni,domain]);
 
-  const handleUnmarkAlumni = useCallback((person: OrgChartPosition) => {
-    unmarkAsAlumni(person);
+  const handleUnmarkAlumni = useCallback((person: OrgChartPosition, notes?: string) => {
+    unmarkAsAlumni(person,domain, notes);
     setShowAlumniModal(false);
     setSelectedPerson(null);
-  }, [unmarkAsAlumni]);
+  }, [unmarkAsAlumni,domain]);
 
   const clearSearch = useCallback(() => {
     setSearchTerm('');
@@ -425,7 +479,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
   }
 
   return (
-    <div className={`w-full space-y-6 bg-teams shadow-md mb-3`}>
+    <div className="w-full bg-teams shadow-md">
       {/* Header */}
      {/* <div className="flex flex-col space-y-4">
         <div className="flex items-center justify-between">
@@ -443,7 +497,7 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
       </div>  */}
 
       {/* Search and Filters */}
-      <div className="flex flex-col md:flex-row gap-4 p-4 bg-muted/50 rounded-lg border">
+      <div className="flex flex-col md:flex-row gap-2">
         <SearchBar
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
@@ -466,11 +520,19 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
 
       {/* Search Results Summary */}
       {searchSummary && (
-        <SearchResultsSummary
-          searchTerm={searchTerm}
-          resultCount={filteredPeople.length}
-          totalCount={currentData?.length || 0}
-        />
+        <div className="mt-1 mb-1">
+          <SearchResultsSummary
+            searchTerm={searchSummary.searchTerm}
+            resultCount={searchSummary.resultCount}
+            totalCount={searchSummary.totalCount}
+          />
+          <button 
+            onClick={clearSearch}
+            className="text-xs text-blue-600 hover:text-blue-800 ml-2 mt-1 underline"
+          >
+            Clear search
+          </button>
+        </div>
       )}
 
       {/* Active Filters Indicator */}
@@ -480,16 +542,16 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
       />
 
       {/* Content */}
-      <div className="min-h-[600px]">
+      <div className={`mt-2 flex flex-col ${isFullScreen ? 'h-[calc(100vh-100px)]' : 'min-h-[50px]'}`}>
         {viewMode === 'visual' ? (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="space-y-1 flex flex-col flex-grow h-full">
+            {/* <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-foreground ">Visual Organization Chart</h2>
               <div className="text-sm text-muted-foreground">
                 {filteredPeople.length} of {orgData.length} people {activeFilters ? 'match filters' : 'shown'}
               </div>
-            </div>
-            <div className="border rounded-lg bg-card">
+            </div> */}
+            <div className="bg-card h-full flex-1">
               <VisualOrgChart
                 data={displayData}
                 onPersonClick={handlePersonClick}
@@ -500,11 +562,12 @@ export function OrgChart({ domain = '', className = '', onContactClick }: OrgCha
                 isPersonMatching={isPersonMatching}
                 handleCreateContact={handleCreateContact}
                 onContactClick={onContactClick}
+                isFullScreen={isFullScreen}
               />
             </div>
           </div>
         ) : viewMode === 'hierarchy' ? (
-          <div className="space-y-4">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-foreground">Organizational Hierarchy</h2>
               <div className="text-sm text-muted-foreground">

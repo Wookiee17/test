@@ -93,14 +93,23 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       setActiveTabId(dealTabId);
     }
 
+    // Handle company deletion - clear tabs when selectedCompany becomes null
+    if (!selectedCompany && prevCompanyIdRef.current !== null) {
+      console.log('TabManager - Company deleted or cleared, clearing all tabs');
+      prevCompanyIdRef.current = null;
+      setTabs([]);
+      setActiveTabId(null);
+      return;
+    }
+
     // Handle company selection - but only if we're not on the main companies route (/a)
     // When on main companies route, we want to show "No tabs open"
     if (selectedCompany && selectedCompany.id && prevCompanyIdRef.current !== selectedCompany.id) {
       prevCompanyIdRef.current = selectedCompany.id;
       
-      // Check if we're on the main companies route (/a)
+      // Check if we're on the main companies route (/a) or contacts route (/c)
       // If we are, don't create a tab
-      if (window.location.pathname === '/a') {
+      if (window.location.pathname === '/a' || window.location.pathname === '/c') {
         // Clear all tabs to show "No tabs open"
         setTabs([]);
         setActiveTabId(null);
@@ -383,7 +392,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
                           status: 200,
                           copywrite: "Yahoo Finance",
                         },
-                        body: companyData.stockGraphApiResponse.data.body || {}
+                        body: companyData.stockGraphApiResponse?.data?.body || {}
                       }
                       } as const
                     : null,

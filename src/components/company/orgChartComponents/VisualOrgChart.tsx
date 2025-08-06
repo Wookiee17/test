@@ -24,7 +24,6 @@ interface VisualOrgChartProps {
   highlightRole?: BuyerRole | null;
   highlightPersona?: PersonaType | null;
   isPersonMatching?: (person: OrgChartPosition) => boolean;
-  //startCollapsed?: boolean; // Control if chart starts fully collapsed
   handleCreateContact: (personId: string, personName: string, personLinkedinUrl?: string) => Promise<ContactResponse | null>;
   onContactClick?: (
     contactId: string,
@@ -32,6 +31,7 @@ interface VisualOrgChartProps {
     contactEmail?: string,
     linkedinUrl?: string
   ) => void;
+  isFullScreen?: boolean;
 }
 
 interface NodePosition {
@@ -401,26 +401,26 @@ function OrgNode({
 
   // Calculate visual styling based on filtering state
   const getNodeStyling = () => {
-    if (isMatching && !isFiltered) {
+    if (!isFiltered) {
       // No filters active, normal display
       return "";
     }
-
-    if (isMatching && isFiltered) {
-      // This node matches the filter
+    
+    if (isMatching) {
+      // This node matches the filter - highlight it
       return "ring-2 ring-primary/50 shadow-lg";
     }
-
+    
     if (shouldHighlightPath) {
       // This node is on the path to matching descendants
       return "border-primary/30 bg-primary/5";
     }
-
+    
     if (shouldDim) {
-      // This node and its descendants don't match
+      // This node and its descendants don't match - dim it
       return "opacity-20 grayscale";
     }
-
+    
     return "";
   };
 
@@ -461,14 +461,14 @@ function OrgNode({
 
         {/* Filter indicator for path nodes */}
         {shouldHighlightPath && (
-          <div className="absolute -top-2 -right-2 w-5 h-5 bg-primary/20 border border-primary/40 rounded-full flex items-center justify-center">
-            <LucideIcons.Filter className="w-3 h-3 text-primary" />
+          <div className="absolute -top-2 -right-2 w-5 h-5 bg-card border border-border rounded-full flex items-center justify-center shadow-sm">
+            <LucideIcons.Filter className="w-3 h-3 text-foreground" />
           </div>
         )}
 
          {/* Avatar */}
          <div className="flex justify-center mb-3">
-          <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold text-sm">
+          <div className="w-12 h-12 bg-card rounded-full flex items-center justify-center bg-teams-icon-hover text-foreground font-semibold text-sm border border-border shadow-sm">
             {node.fullName
               .split(" ")
               .map((n) => n[0])
@@ -499,11 +499,11 @@ function OrgNode({
                 </a>
               )}
             </h3>
-            {/* {isAlumni && (
+            {isAlumni && (
               <Badge variant="secondary" className="text-xs ml-1">
                 Alum
               </Badge>
-            )} */}
+            )}
           </div>
           <p className="text-xs mb-3 leading-tight text-body text-muted-foreground">
             {node.title}
@@ -529,7 +529,7 @@ function OrgNode({
 
         {/* Children count indicator */}
         {hasChildren && (
-          <div className="absolute -top-2 -right-2 w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-semibold">
+          <div className="absolute -top-2 -right-2 w-6 h-6 bg-primary bg-teams-icon-hover rounded-full flex items-center justify-center text-xs font-semibold">
             {node.children.length}
           </div>
         )}
@@ -548,6 +548,7 @@ export function VisualOrgChart({
   isPersonMatching,
   handleCreateContact: propHandleCreateContact,
   onContactClick,
+  isFullScreen = false,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
   
@@ -613,6 +614,7 @@ export function VisualOrgChart({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [isCentered, setIsCentered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   // Initialize with empty set if startCollapsed is true, otherwise will be populated in useEffect
@@ -623,12 +625,8 @@ export function VisualOrgChart({
   const [showMiniMap, setShowMiniMap] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Check if there are any filters active
-  const isFiltered = !!(
-    highlightRole ||
-    highlightPersona ||
-    (isPersonMatching && data.some((node) => !isPersonMatching(node)))
-  );
+  // Check if there are any filters active - ensure this is always a boolean
+  const isFiltered = !!(highlightRole || highlightPersona || (isPersonMatching && data.some(node => !isPersonMatching(node))));
 
   // Helper function to check if a node has matching descendants
   const hasMatchingDescendants = useCallback(
@@ -651,148 +649,73 @@ export function VisualOrgChart({
 
   // Auto-focus on top-level hierarchy on initial load
   useEffect(() => {
-    if (isInitialLoad && data && data.length > 0) {
-      // Use a small timeout to ensure the DOM is fully rendered
-      const timer = setTimeout(() => {
-        // Only proceed if we're still in the initial load state
-        if (!isInitialLoad) return;
-        
-        // Calculate the center of the top-level nodes
+    if (data && data.length > 0 && containerRef.current && !isCentered) {
+      const centerView = () => {
         const rootNodes = data.filter(node => node.level === 0);
         if (rootNodes.length === 0 || !containerRef.current) return;
         
-        // Get the container dimensions
-        const containerRect = containerRef.current.getBoundingClientRect();
-        const containerWidth = containerRect.width;
-        const containerHeight = containerRect.height;
+        const container = containerRef.current;
+        const containerRect = container.getBoundingClientRect();
+        const containerCenterX = containerRect.width / 2;
+        const containerCenterY = containerRect.height / 2;
         
-        // Calculate the bounding box of all root nodes
-        let minX = Infinity;
-        let maxX = -Infinity;
-        let minY = Infinity;
-        let maxY = -Infinity;
-        let hasValidNodes = false;
+        // Reset zoom to 100%
+        setZoom(1);
         
-        // Calculate the total width and height of all root nodes
-        rootNodes.forEach(node => {
-          const nodeElement = document.getElementById(`node-${node.id}`);
-          if (nodeElement) {
-            const rect = nodeElement.getBoundingClientRect();
-            const nodeX = (rect.left - containerRect.left) / zoom;
-            const nodeY = (rect.top - containerRect.top) / zoom;
-            const nodeWidth = rect.width / zoom;
-            const nodeHeight = rect.height / zoom;
-            
-            minX = Math.min(minX, nodeX);
-            maxX = Math.max(maxX, nodeX + nodeWidth);
-            minY = Math.min(minY, nodeY);
-            maxY = Math.max(maxY, nodeY + nodeHeight);
-            hasValidNodes = true;
-          }
-        });
+        // Calculate the center of the root nodes
+        const rootNode = rootNodes[0]; // Get the first root node (CEO)
+        const nodeElement = document.getElementById(`node-${rootNode.id}`);
         
-        if (hasValidNodes) {
-          // Calculate the center of the root nodes
-          const centerX = (minX + maxX) / 2;
-          const centerY = (minY + maxY) / 2;
+        if (nodeElement) {
+          const nodeRect = nodeElement.getBoundingClientRect();
+          const nodeCenterX = (nodeRect.left + nodeRect.width / 2) - containerRect.left;
+          const nodeCenterY = (nodeRect.top + nodeRect.height / 2) - containerRect.top;
           
-          // Calculate the pan needed to center the root nodes
-          const newPanX = (containerWidth / 2) / zoom - centerX;
-          const newPanY = (containerHeight / 2) / zoom - centerY;
+          // Calculate the pan needed to center the root node
+          const newPanX = (containerCenterX - nodeCenterX) / 1; // Divide by zoom (1.0)
+          const newPanY = (containerCenterY - nodeCenterY) / 1; // Divide by zoom (1.0)
           
-          // Apply the pan with a smooth transition
+          // Apply the pan
           setPan({ x: newPanX, y: newPanY });
-          
-          // Set a small zoom to fit all root nodes if needed
-          const nodesWidth = maxX - minX;
-          const nodesHeight = maxY - minY;
-          const padding = 20; // pixels of padding
-          
-          const scaleX = (containerWidth - padding * 2) / (nodesWidth * zoom);
-          const scaleY = (containerHeight - padding * 2) / (nodesHeight * zoom);
-          const newZoom = Math.min(1, scaleX, scaleY);
-          
-          if (newZoom < zoom) {
-            setZoom(newZoom);
-          }
+          setIsCentered(true);
         }
-        
-        // Set initial load to false after focusing
-        setIsInitialLoad(false);
-      }, 300); // Slightly longer delay to ensure all nodes are rendered
+      };
       
-      return () => clearTimeout(timer);
+      // Use requestAnimationFrame to ensure the DOM is ready
+      const animationFrame = requestAnimationFrame(() => {
+        // Small delay to ensure all nodes are rendered
+        setTimeout(centerView, 50);
+      });
+      
+      return () => cancelAnimationFrame(animationFrame);
     }
-  }, [data, isInitialLoad, zoom]);
+  }, [data, isCentered]);
 
   // Auto-expand/collapse logic based on filtering
-  // useEffect(() => {
-    
-  //   if (!isFiltered) {
-  //     // No filters active
-  //     if (!data || !Array.isArray(data) || data.length === 0) {
-  //       console.warn('No valid data to build root nodes');
-  //       setExpandedNodes(new Set());
-  //       return;
-  //     }
-      
-  //     if (startCollapsed) {
-  //       // Start with everything collapsed - no nodes expanded by default
-  //       console.log("Starting with all nodes collapsed as requested");
-  //       setExpandedNodes(new Set());
-  //     } else {
-  //       // Default behavior - only expand root nodes
-  //       const rootNodeIds = data.map((node) => node.id).filter(Boolean);
-  //       console.log("Expanding only root nodes:", rootNodeIds);
-  //       setExpandedNodes(new Set(rootNodeIds));
-  //     }
-  //     return;
-  //   }
-
-  //   // When filtering is active, auto-expand nodes that have matching descendants
-  //   const shouldExpand = new Set<string>();
-
-  //   const processNode = (node: OrgChartPosition) => {
-  //     const nodeMatches = isPersonMatching ? isPersonMatching(node) : false;
-  //     const hasMatchingChildren = hasMatchingDescendants(node);
-
-  //     // Expand if this node matches or has matching descendants
-  //     if (nodeMatches || hasMatchingChildren) {
-  //       shouldExpand.add(node.id);
-  //     }
-
-  //     // Process children
-  //     if (node.children) {
-  //       node.children.forEach(processNode);
-  //     }
-  //   };
-
-  //   data.forEach(processNode);
-  //   setExpandedNodes(shouldExpand);
-  // }, [data, isFiltered, isPersonMatching, hasMatchingDescendants, startCollapsed]);
-
   useEffect(() => {
     if (!isFiltered) {
       // No filters active, expand root nodes only
-      const rootNodeIds = data.map((node) => node.id);
+      const rootNodeIds = data.map(node => node.id);
       setExpandedNodes(new Set(rootNodeIds));
       return;
     }
 
     // When filtering is active, auto-expand nodes that have matching descendants
     const shouldExpand = new Set<string>();
-
+    
     const processNode = (node: OrgChartPosition) => {
       const nodeMatches = isPersonMatching ? isPersonMatching(node) : false;
       const hasMatchingChildren = hasMatchingDescendants(node);
-
+      
       // Expand if this node matches or has matching descendants
       if (nodeMatches || hasMatchingChildren) {
         shouldExpand.add(node.id);
       }
-
+      
       // Process children
-      node.children.forEach(processNode);
+      if (node.children) {
+        node.children.forEach(processNode);
+      }
     };
 
     data.forEach(processNode);
@@ -887,46 +810,82 @@ export function VisualOrgChart({
     (
       nodes: OrgChartPosition[],
       startX = 0,
-      startY = 0
+      startY = 0,
+      level = 0
     ): {
       nodes: Array<{ node: OrgChartPosition; x: number; y: number }>;
       width: number;
     } => {
       const nodeWidth = 220;
       const nodeHeight = 180;
-      const horizontalGap = 50;
-      const verticalGap = 100;
-
-      let currentX = startX;
-      const result: Array<{ node: OrgChartPosition; x: number; y: number }> = [];
-
-      for (const node of nodes) {
-        const nodeX = currentX;
-        const nodeY = startY;
-
-        result.push({ node, x: nodeX, y: nodeY });
-
-        // Calculate children layout if expanded
-        if (expandedNodes.has(node.id) && node.children.length > 0) {
-          const childrenLayout = calculateLayout(
-            node.children,
-            nodeX -
-              ((node.children.length - 1) * (nodeWidth + horizontalGap)) / 2,
-            nodeY + nodeHeight + verticalGap
-          );
-          result.push(...childrenLayout.nodes);
-          currentX = Math.max(
-            currentX + nodeWidth + horizontalGap,
-            nodeX + childrenLayout.width
-          );
-        } else {
-          currentX += nodeWidth + horizontalGap;
+      const horizontalGap = 100; // Significantly increased from 60 to 100
+      const verticalGap = 120; // Increased from 100 to 120
+      
+      // Calculate subtree widths first
+      const calculateSubtreeWidth = (node: OrgChartPosition): number => {
+        if (!expandedNodes.has(node.id) || node.children.length === 0) {
+          return nodeWidth;
         }
-      }
-
+        
+        // Calculate combined width of children
+        const childrenWidths = node.children.map(calculateSubtreeWidth);
+        const totalChildrenWidth = childrenWidths.reduce((sum, width) => sum + width, 0)
+          + (node.children.length - 1) * horizontalGap;
+        
+        // Return max of node width or children width
+        return Math.max(nodeWidth, totalChildrenWidth);
+      };
+      
+      // Calculate node positions with proper spacing
+      const positionNodes = (nodes: OrgChartPosition[], x: number, y: number): {
+        positions: Array<{ node: OrgChartPosition; x: number; y: number }>;
+        width: number;
+      } => {
+        if (nodes.length === 0) {
+          return { positions: [], width: 0 };
+        }
+        
+        const positions: Array<{ node: OrgChartPosition; x: number; y: number }> = [];
+        let currentX = x;
+        let totalWidth = 0;
+        
+        for (const node of nodes) {
+          // Get this node's subtree width
+          const subtreeWidth = calculateSubtreeWidth(node);
+          
+          // Add this node at the current position
+          const nodeX = currentX + (subtreeWidth - nodeWidth) / 2;
+          const nodeY = y;
+          positions.push({ node, x: nodeX, y: nodeY });
+          
+          // Process children if expanded
+          if (expandedNodes.has(node.id) && node.children.length > 0) {
+            // Calculate children positions
+            const childY = y + nodeHeight + verticalGap;
+            const childrenPositions = positionNodes(node.children, currentX, childY);
+            
+            // Add children positions
+            positions.push(...childrenPositions.positions);
+          }
+          
+          // Move to next position
+          currentX += subtreeWidth + horizontalGap;
+          totalWidth += subtreeWidth;
+          
+          // Add gap between nodes (but not after the last one)
+          if (nodes.indexOf(node) < nodes.length - 1) {
+            totalWidth += horizontalGap;
+          }
+        }
+        
+        return { positions, width: totalWidth };
+      };
+      
+      const result = positionNodes(nodes, startX, startY);
+      
       return {
-        nodes: result,
-        width: currentX - startX,
+        nodes: result.positions,
+        width: result.width
       };
     },
     [expandedNodes]
@@ -1078,9 +1037,13 @@ export function VisualOrgChart({
   }, []);
 
   return (
-    <div 
+    <div
       ref={containerRef}
-      className="relative w-full h-[70vh] min-h-[50px] max-h-[95vh] bg-background border border-border rounded-lg overflow-hidden"
+      className={`relative w-full bg-background border border-border rounded-lg ${
+        isFullScreen 
+          ? 'h-[calc(100vh-100px)]' 
+          : 'h-[calc(100vh-270px)] min-h-[300px] max-h-[95vh]'
+      }`}
     >
       {/* Zoom Controls */}
       <div className="absolute top-4 right-4 z-30 flex flex-col gap-2 bg-card rounded-lg shadow-sm border border-border p-2">
@@ -1147,12 +1110,12 @@ export function VisualOrgChart({
       </div>
 
       {/* Zoom Level Indicator */}
-      <div className="absolute top-4 left-4 z-30 bg-card rounded-lg shadow-sm border border-border px-3 py-2">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <LucideIcons.Move className="w-4 h-4" />
+      <div className="absolute top-2 left-2 z-30 bg-card rounded-md shadow-sm border border-border px-2 py-1">
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <LucideIcons.Move className="w-3 h-3" />
           <span>{Math.round(zoom * 100)}%</span>
           {isFiltered && (
-            <Badge variant="secondary" className="ml-2 text-xs">
+            <Badge variant="secondary" className="ml-1 text-xxs">
               Filtered
             </Badge>
           )}
@@ -1197,7 +1160,7 @@ export function VisualOrgChart({
       {/* Chart Container */}
       <div
         ref={containerRef}
-        className="w-full h-full overflow-hidden cursor-grab active:cursor-grabbing"
+        className="w-full overflow-auto cursor-grab active:cursor-grabbing relative"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -1205,15 +1168,24 @@ export function VisualOrgChart({
         onWheel={handleWheel}
         style={{
           cursor: isDragging ? "grabbing" : "grab",
+          height: isFullScreen ? 'calc(100% - 2px)' : '600px',
+          minHeight: isFullScreen ? 'calc(100% - 2px)' : '600px',
+          flex: '1 1 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '1rem',
         }}
       >
         <div
-          className="relative min-w-max min-h-max"
+          className="relative min-w-max min-h-max mx-auto"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            transformOrigin: "0 0",
-            width: contentBounds.maxX - contentBounds.minX,
-            height: contentBounds.maxY - contentBounds.minY,
+            transformOrigin: "center",
+            width: 'fit-content',
+            minWidth: '100%',
+            padding: '1rem 1.5rem 1.5rem',
+            transition: 'transform 0.1s ease-out',
+            margin: '0.5rem 0'
           }}
         >
           {/* SVG for connection lines */}
