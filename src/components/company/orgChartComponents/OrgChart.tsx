@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { PersonCard } from './PersonCard';
-import { ExternalLink, GraduationCap, Users } from 'lucide-react';
+import { ExternalLink, GraduationCap, Users, Minimize, Maximize } from 'lucide-react';
 import { HierarchyTree } from './HierarchyTree';
 import { VisualOrgChart } from './VisualOrgChart';
 import { PersonaModal } from './PersonaModal';
@@ -50,9 +50,10 @@ interface OrgChartProps {
     contactEmail?: string,
     linkedinUrl?: string
   ) => void;
+  onToggleFullScreen?: () => void;
 }
 
-export function OrgChart({ domain = '', className = '', isFullScreen = false, onContactClick }: OrgChartProps) {
+export function OrgChart({ domain = '', className = '', isFullScreen = false, onContactClick, onToggleFullScreen }: OrgChartProps) {
     // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
   const [error, setError] = useState<string | null>(null);
@@ -497,7 +498,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       </div>  */}
 
       {/* Search and Filters */}
-      <div className="flex flex-col md:flex-row gap-2">
+      <div className="flex flex-col md:flex-row gap-2 relative">
         <SearchBar
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
@@ -505,7 +506,22 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
           className="flex-1"
         />
-        {/* <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} /> */}
+        <div className="flex items-center gap-2">
+          <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
+          {onToggleFullScreen && (
+            <button 
+              onClick={onToggleFullScreen}
+              className="bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
+              title={isFullScreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+            >
+              {isFullScreen ? (
+                <Minimize className="w-5 h-5" />
+              ) : (
+                <Maximize className="w-5 h-5" />
+              )}
+            </button>
+          )}
+        </div>
         {/* <FilterControls
           selectedRole={selectedRole}
           selectedPersona={selectedPersona}
@@ -629,7 +645,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       <AddPersonModal
         isOpen={showAddPersonModal}
         onClose={() => setShowAddPersonModal(false)}
-        people={currentData}
+        people={orgData}
         onAddPerson={addPerson}
       />
 
