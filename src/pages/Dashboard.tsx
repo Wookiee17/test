@@ -566,7 +566,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           );
           setSelectedCompanyId(company.id);
           setSelectedSecondaryItem(company.website);
-          fetchCompanyData(company.website, company.id);
+          fetchCompanyData(company.website, company.id, isNewCompanyRoute, true);
           console.log("company website", company.website);
         }
       } else if (contactId || isNewContactRoute) {
@@ -2155,9 +2155,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.log("company domain", domain);
           setSelectedCompanyId(companyId);
 
-          // Fetch company data if website is available
+          // Fetch company data if website is available - force refresh for selected companies
           if (website) {
-            await fetchCompanyData(website, companyId);
+            await fetchCompanyData(website, companyId, false, true);
             console.log("company website", website);
           }
         }
@@ -2844,8 +2844,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     []
   );
 
-  const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false) => {
-    console.log('fetchCompanyData called with isNewCompany:', isNewCompany);
+  const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false, forceRefresh = false) => {
+    console.log('fetchCompanyData called with isNewCompany:', isNewCompany, 'forceRefresh:', forceRefresh);
     const controller = new AbortController();
     const signal = controller.signal;
     
@@ -2893,32 +2893,37 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         return data;
       });
 
-      // Check IndexedDB first
-      const cachedCompany = await getCompany(website);
-      if (cachedCompany) {
-        const now = Date.now();
-        const cacheAge = now - cachedCompany.timestamp;
-        const oneHour = 60 * 60 * 1000;
-        // If cache is less than 1 hour old, use it
-        if (cacheAge < oneHour) {
-          setCompanyApiResponse(cachedCompany.data.companyData);
-          setCompanyApiResponseB(cachedCompany.data.companyDataB);
-          setCompanyApiResponseC(cachedCompany.data.companyDataC);
-          setCompanyApiResponseD(cachedCompany.data.companyDataD);
-          setCompanyApiResponseE(cachedCompany.data.companyDataE);
-          setCompanyApiResponseF(cachedCompany.data.companyDataF);
-          setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
-          setCompanyApiResponsePeopleYouKnow(cachedCompany.data.peopleYouKnow);
+      // Only use cache if not forcing refresh and not a new company
+      if (!forceRefresh && !isNewCompany) {
+        // Check IndexedDB first
+        const cachedCompany = await getCompany(website);
+        if (cachedCompany) {
+          const now = Date.now();
+          const cacheAge = now - cachedCompany.timestamp;
+          const oneHour = 60 * 60 * 1000;
+          // If cache is less than 1 hour old and has all required data, use it
+          if (cacheAge < oneHour && cachedCompany.data.companyData && cachedCompany.data.companyDataB) {
+            setCompanyApiResponse(cachedCompany.data.companyData);
+            setCompanyApiResponseB(cachedCompany.data.companyDataB);
+            setCompanyApiResponseC(cachedCompany.data.companyDataC);
+            setCompanyApiResponseD(cachedCompany.data.companyDataD);
+            setCompanyApiResponseE(cachedCompany.data.companyDataE);
+            setCompanyApiResponseF(cachedCompany.data.companyDataF);
+            setCompanyApiResponseKeyPersonnel(cachedCompany.data.keyPersonnel);
+            setCompanyApiResponsePeopleYouKnow(cachedCompany.data.peopleYouKnow);
 
-          setStockGraphApiResponse(cachedCompany.data.stockGraphData);
-          setTickerNewsResponse(cachedCompany.data.tickerNewsData);
-          console.log("Using cached company data");
-          setLoading(false);
-          // Don't reset isNewCompanyLoading here - let CompanyTabularView handle it
-          // when it verifies all data is loaded
-          return;
+            setStockGraphApiResponse(cachedCompany.data.stockGraphData);
+            setTickerNewsResponse(cachedCompany.data.tickerNewsData);
+            console.log("Using cached company data");
+            setLoading(false);
+            // Don't reset isNewCompanyLoading here - let CompanyTabularView handle it
+            // when it verifies all data is loaded
+            return;
+          }
         }
       }
+      
+      console.log("Fetching fresh company data from APIs");
 
       // Fetch Set A
       const setAPromise = fetch(
