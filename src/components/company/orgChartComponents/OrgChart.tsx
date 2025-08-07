@@ -489,8 +489,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       
       if (response.ok) {
         const data = await response.json();
-        if (data && Array.isArray(data)) {
-          const newOrgData = data.map((item: OrgChartApiResponseItem) => ({
+        console.log("refreshdata: " + data.data.data);
+        if (data.data.data && Array.isArray(data.data.data)) {
+          console.log("data is array");
+          const newOrgData = data.data.data.map((item: OrgChartApiResponseItem) => ({
             id: item.id || '',
             positionId: item.positionId || 0,
             fullName: item.fullName || 'Unknown',
@@ -507,7 +509,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             level: 0,
             alumniDate: item.alumniDate || ''
           }));
-          
+          console.log("new org data: " + newOrgData);
           // Update all state variables to ensure data consistency and force UI refresh
           setOrgData(newOrgData);
           setHookData(newOrgData); // Directly update the hook's internal state
@@ -570,8 +572,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       
       if (response.ok) {
         const data = await response.json();
-        if (data && Array.isArray(data)) {
-          const newOrgData = data.map((item: OrgChartApiResponseItem) => ({
+        console.log("refreshdata: " + data.data.data);
+        if (data.data.data && Array.isArray(data.data.data)) {
+          console.log("data is array");
+          const newOrgData = data.data.data.map((item: OrgChartApiResponseItem) => ({
             id: item.id || '',
             positionId: item.positionId || 0,
             fullName: item.fullName || 'Unknown',
