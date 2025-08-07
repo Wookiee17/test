@@ -18,6 +18,7 @@ import { OnboardingForm } from "./pages/auth/OnboardingForm";
 import { WelcomePage } from "./pages/auth/WelcomePage";
 import { SamlCallback } from "./pages/auth/SamlCallback";
 import { GoogleSamlCallback } from "./pages/auth/GoogleSamlCallback";
+import VersionInfo from "./components/common/VersionInfo";
 import GoogleSamlHandler from "./pages/auth/GoogleSamlHandler";
 import { SamlLoading } from "./pages/auth/SamlLoading";
 import { OAuthLoading } from "./pages/auth/OAuthLoading";
@@ -174,6 +175,7 @@ const App = () => {
               </SoundbitesProvider>
             </TagsProvider>
           </TooltipProvider>
+          <VersionInfo />
         </ThemeProvider>
         </ClarityProvider>
       </PostHogProvider>
