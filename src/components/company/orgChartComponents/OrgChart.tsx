@@ -63,11 +63,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const [selectedRole, setSelectedRole] = useState<BuyerRole | null>(null);
   const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
   const [selectedPerson, setSelectedPerson] = useState<OrgChartPosition | null>(null);
+  const [isCreatingContact, setIsCreatingContact] = useState(false);
+  const [isAlumniLoading, setIsAlumniLoading] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0); // Simple counter for forcing component refreshes
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [showPersonaModal, setShowPersonaModal] = useState(false);
   const [showAddPersonModal, setShowAddPersonModal] = useState(false);
   const [showAlumniModal, setShowAlumniModal] = useState(false);
-  const [isCreatingContact, setIsCreatingContact] = useState(false);
+  const [forceRefreshCounter, setForceRefreshCounter] = useState(0);  // Add a counter for forcing hook refresh
   
   // Initialize hooks at the top level
   const { searchAndSortPeople } = useSearch();
@@ -91,8 +94,15 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     clearFilters,
     getPersonRole,
     getPersonPersona,
-    assignments
+    assignments,
+    setData: setHookData
   } = useOrgChart(orgData);
+  
+  // Update hook's internal data whenever orgData changes
+  useEffect(() => {
+    // This will ensure the hook's internal state is updated when orgData changes
+    setHookData(orgData);
+  }, [orgData, setHookData, forceRefreshCounter]);
   
   // Filter and search logic - memoized to prevent unnecessary recalculations
   // Apply filters first, then search and sort (following the pattern in the working implementation)
@@ -316,6 +326,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
 
   // Get the appropriate data for the current view mode
   const displayData = useMemo(() => {
+    // Log that we're rebuilding display data (for debugging)
+    console.log('Rebuilding display data, force counter:', forceRefreshCounter);
+    
     if (viewMode === 'hierarchy' || viewMode === 'visual') {
       // Always use orgData to build the complete hierarchy
       // The filtering/highlighting is handled by isPersonMatching function
@@ -335,7 +348,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     viewMode, 
     orgData,
     buildHierarchy,
-    filteredPeople.length // Add this to trigger re-render when search changes
+    filteredPeople.length, // Add this to trigger re-render when search changes
+    forceRefreshCounter // Add this to force recalculation when we need to refresh
   ]);
 
 
@@ -432,17 +446,184 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     setSelectedPerson(null);
   }, [identifyPersona]);
 
-  const handleMarkAlumni = useCallback((person: OrgChartPosition, notes?: string) => {
-    markAsAlumni(person,domain, notes);
-    setShowAlumniModal(false);
-    setSelectedPerson(null);
-  }, [markAsAlumni,domain]);
+  // Define API response item type to avoid using 'any'
+  interface OrgChartApiResponseItem {
+    id?: string;
+    positionId?: number;
+    fullName?: string;
+    title?: string;
+    linkedInUrl?: string;
+    managerId?: string;
+    externalId?: string;
+    isApproved?: boolean;
+    isInserted?: boolean;
+    nodeType?: string;
+    isAlumni?: boolean;
+    addedDate?: string;
+    alumniDate?: string;
+  }
 
-  const handleUnmarkAlumni = useCallback((person: OrgChartPosition, notes?: string) => {
-    unmarkAsAlumni(person,domain, notes);
-    setShowAlumniModal(false);
-    setSelectedPerson(null);
-  }, [unmarkAsAlumni,domain]);
+  const handleMarkAlumni = useCallback(async (person: OrgChartPosition, notes?: string) => {
+    try {
+      setIsAlumniLoading(true);
+      await markAsAlumni(person, domain, notes);
+      
+      // Refresh org chart data
+      setIsLoading(true);
+      const clientEnv = typeof window !== 'undefined' ? 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('dev.') ? 'saleslife-dev' : 
+         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+      
+      // Call the API to refresh org chart data
+      const response = await fetch(
+        `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+        {
+          headers: {
+            'accept': 'application/json',
+            'authToken': localStorage.getItem('authToken') || ''
+          }
+        }
+      );
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data && Array.isArray(data)) {
+          const newOrgData = data.map((item: OrgChartApiResponseItem) => ({
+            id: item.id || '',
+            positionId: item.positionId || 0,
+            fullName: item.fullName || 'Unknown',
+            title: item.title || '',
+            linkedInUrl: item.linkedInUrl || '',
+            managerId: item.managerId || '',
+            externalId: item.externalId || '',
+            isApproved: Boolean(item.isApproved),
+            isInserted: Boolean(item.isInserted),
+            nodeType: item.nodeType || 'position',
+            isAlumni: Boolean(item.isAlumni),
+            addedDate: item.addedDate || '',
+            children: [],
+            level: 0,
+            alumniDate: item.alumniDate || ''
+          }));
+          
+          // Update all state variables to ensure data consistency and force UI refresh
+          setOrgData(newOrgData);
+          setHookData(newOrgData); // Directly update the hook's internal state
+          
+          // Force the UI to refresh by updating counters
+          setForceRefreshCounter(prev => prev + 1);
+          
+          // Use a microtask to ensure the refresh happens after state updates
+          setTimeout(() => {
+            setRefreshKey(prev => prev + 1);
+            console.log('Forcing refresh with new key:', refreshKey + 1);
+          }, 0);
+        }
+      }
+      
+      // Close modal and clear selection
+      setShowAlumniModal(false);
+      setSelectedPerson(null);
+      
+      toast({
+        title: "Success",
+        description: "Successfully marked as alumni",
+      });
+    } catch (error) {
+      console.error('Error marking as alumni:', error);
+      toast({
+        title: "Error",
+        description: "Failed to mark as alumni. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAlumniLoading(false);
+      setIsLoading(false);
+    }
+  }, [markAsAlumni, domain, setOrgData, setHookData, setForceRefreshCounter, refreshKey, setIsLoading]);
+
+  const handleUnmarkAlumni = useCallback(async (person: OrgChartPosition, notes?: string) => {
+    try {
+      setIsAlumniLoading(true);
+      await unmarkAsAlumni(person, domain, notes);
+      
+      // Refresh org chart data
+      setIsLoading(true);
+      const clientEnv = typeof window !== 'undefined' ? 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('dev.') ? 'saleslife-dev' : 
+         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+      
+      // Call the API to refresh org chart data
+      const response = await fetch(
+        `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+        {
+          headers: {
+            'accept': 'application/json',
+            'authToken': localStorage.getItem('authToken') || ''
+          }
+        }
+      );
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data && Array.isArray(data)) {
+          const newOrgData = data.map((item: OrgChartApiResponseItem) => ({
+            id: item.id || '',
+            positionId: item.positionId || 0,
+            fullName: item.fullName || 'Unknown',
+            title: item.title || '',
+            linkedInUrl: item.linkedInUrl || '',
+            managerId: item.managerId || '',
+            externalId: item.externalId || '',
+            isApproved: Boolean(item.isApproved),
+            isInserted: Boolean(item.isInserted),
+            nodeType: item.nodeType || 'position',
+            isAlumni: Boolean(item.isAlumni),
+            addedDate: item.addedDate || '',
+            children: [],
+            level: 0,
+            alumniDate: item.alumniDate || ''
+          }));
+          
+          // Update all state variables to ensure data consistency and force UI refresh
+          setOrgData(newOrgData);
+          setHookData(newOrgData); // Directly update the hook's internal state
+          
+          // Force the UI to refresh by updating counters
+          setForceRefreshCounter(prev => prev + 1);
+          
+          // Use a microtask to ensure the refresh happens after state updates
+          setTimeout(() => {
+            setRefreshKey(prev => prev + 1);
+            console.log('Forcing refresh with new key:', refreshKey + 1);
+          }, 0);
+        }
+      }
+      
+      // Close modal and clear selection
+      setShowAlumniModal(false);
+      setSelectedPerson(null);
+      
+      toast({
+        title: "Success",
+        description: "Successfully unmarked as alumni",
+      });
+    } catch (error) {
+      console.error('Error unmarking as alumni:', error);
+      toast({
+        title: "Error",
+        description: "Failed to unmark as alumni. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAlumniLoading(false);
+      setIsLoading(false);
+    }
+  }, [unmarkAsAlumni, domain, setOrgData, setHookData, setForceRefreshCounter, refreshKey, setIsLoading]);
 
   const clearSearch = useCallback(() => {
     setSearchTerm('');
@@ -569,6 +750,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             </div> */}
             <div className="bg-card h-full flex-1">
               <VisualOrgChart
+                key={`org-chart-${refreshKey}`} /* Add key prop to force complete re-render */
                 data={displayData}
                 onPersonClick={handlePersonClick}
                 getPersonRole={(id: string) => (assignments[id]?.role)}
@@ -658,6 +840,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         person={selectedPerson}
         onMarkAlumni={handleMarkAlumni}
         onUnmarkAlumni={handleUnmarkAlumni}
+        isLoading={isAlumniLoading}
       />
 
       <RoleAssignmentModal

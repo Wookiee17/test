@@ -329,7 +329,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
             </Button>
             <Button 
               onClick={handleSubmit}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              className="bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
               disabled={isSubmitting}
             >
               {isSubmitting ? (

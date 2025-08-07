@@ -1,13 +1,21 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Person, OrgChartPosition, BuyerRole, PersonaType, ViewMode, PersonAssignment, NewPersonData } from './types';
 import { buildHierarchy, buildFilteredHierarchy } from './utils';
 import { GoLang_Company_Url } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 
 export function useOrgChart(initialData: OrgChartPosition[]) {
+  // Define state first, then effects
   const [data, setData] = useState<OrgChartPosition[]>(initialData);
+  
+  // Update internal data when initialData changes
+  useEffect(() => {
+    if (initialData && initialData.length > 0) {
+      setData(initialData);
+    }
+  }, [initialData]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRole, setSelectedRole] = useState<BuyerRole | null>(null);
   const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
@@ -314,6 +322,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
 
   return {
     data,
+    setData, 
     searchTerm,
     setSearchTerm,
     selectedRole,
