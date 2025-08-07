@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Target, Users } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Target, Users, Users2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Person, PersonaType } from './types';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Person, PersonaType, OrgChartPosition } from './types';
 import { PERSONA_TYPES, getPersonaDescription, getPersonaColor } from './utils';
 
 interface PersonaModalProps {
@@ -45,7 +47,7 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify }: PersonaMod
         
         <div className="space-y-6">
           <div className="flex items-center space-x-3 p-4 bg-muted/50 rounded-lg">
-            <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold">
+            <div className="w-12 h-12 bg-gradient-to-br from-bg-teams-icon-hover to-bg-teams-icon-hover/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold">
               {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
             </div>
             <div>
@@ -64,7 +66,7 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify }: PersonaMod
                     key={type}
                     className={`p-4 border rounded-lg cursor-pointer transition-all duration-200 hover:shadow-md bg-card border-border hover:border-primary/50 ${
                       selectedPersona === type 
-                        ? 'border-primary bg-primary/10 shadow-md' 
+                        ? 'border-primary bg-teams-icon-hover/10 shadow-md' 
                         : ''
                     }`}
                     onClick={() => setSelectedPersona(type)}
@@ -111,7 +113,7 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify }: PersonaMod
             <Button 
               onClick={handleIdentify}
               disabled={!selectedPersona}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              className="bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
             >
               Identify Persona
             </Button>

@@ -99,7 +99,7 @@ export function RoleAssignmentModal({ isOpen, onClose, person, onAssign }: RoleA
             <Button 
               onClick={handleAssign}
               disabled={!selectedRole}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              className="bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
             >
               Assign Role
             </Button>
