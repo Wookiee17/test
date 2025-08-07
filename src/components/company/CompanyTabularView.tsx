@@ -1420,23 +1420,14 @@ export default function CompanyTabularView({
         return [
           <div key="org-chart" className={`${isOrgChartFullScreen ? 'fixed inset-0 z-50 bg-teams p-4 flex flex-col' : 'w-full h-full bg-teams shadow'}`}>
             <div className="relative">
-              <button 
-                onClick={toggleOrgChartFullScreen}
-                className="absolute top-2 right-2 z-10 bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
-                title={isOrgChartFullScreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-              >
-                {isOrgChartFullScreen ? (
-                  <Minimize className="w-5 h-5" />
-                ) : (
-                  <Maximize className="w-5 h-5" />
-                )}
-              </button>
+              {/* Fullscreen button moved to OrgChart component */}
               <div className={`${isOrgChartFullScreen ? 'h-[calc(100vh)] flex flex-col flex-grow' : 'h-full'} overflow-hidden p-0`}>
                 <OrgChart 
                   domain={selectedCompanyDomain}// Pass your organization data here
                   className={`${isOrgChartFullScreen ? 'h-full flex-grow' : 'h-full'} w-full`}
                   onContactClick={onContactClick2}
                   isFullScreen={isOrgChartFullScreen}
+                  onToggleFullScreen={toggleOrgChartFullScreen}
                 />
               </div>
             </div>

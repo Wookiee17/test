@@ -426,6 +426,10 @@ function OrgNode({
 
   const nodeOpacity = node.isAlumni ? "opacity-60" : "";
   const nodeFiltering = getNodeStyling();
+  
+  // Style for unapproved but inserted nodes (dimmed and dotted border)
+  const isUnapprovedButInserted = node.isApproved === false && node.isInserted === true;
+  const unapprovedStyle = isUnapprovedButInserted ? "opacity-50 border-dashed" : "";
 
   return (
     <div 
@@ -436,7 +440,7 @@ function OrgNode({
     >
       {/* Person Box */}
       <div
-        className={`relative bg-card border-2 rounded-lg p-4 w-[220px] cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-105 z-10 border-border hover:border-primary/50 ${nodeOpacity} ${nodeFiltering} ${
+        className={`relative bg-card border-2 rounded-lg p-4 w-[220px] cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-105 z-10 border-border hover:border-primary/50 ${nodeOpacity} ${nodeFiltering} ${unapprovedStyle} ${
           isHighlighted ? "border-primary shadow-lg ring-2 ring-primary/20" : ""
         }`}
         onClick={() => onPersonClick(node)}
@@ -479,29 +483,35 @@ function OrgNode({
 
         {/* Name and Title */}
         <div className="text-center">
-          <div className="flex items-center justify-center gap-1 mb-1">
-            <h3 className="font-semibold text-sm leading-tight text-foreground flex items-center gap-1">
-              {node.fullName}
-              {node.linkedInUrl && (
-                <a 
-                  href={node.linkedInUrl} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  onClick={(e) => {
-                    e.preventDefault(); // Prevent the default link behavior
-                    e.stopPropagation();
-                    // Create contact when clicking on external link
-                    handleCreateContact(node.id, node.fullName, node.linkedInUrl);
-                  }}
-                  className="text-muted-foreground hover:text-primary transition-colors"
-                >
-                  <LucideIcons.ExternalLink className="w-3 h-3" />
-                </a>
+          <div className="flex flex-col items-center mb-1">
+            <div className="flex items-center gap-1">
+              <h3 className="font-semibold text-sm leading-tight text-foreground flex items-center gap-1">
+                {node.fullName}
+                {node.linkedInUrl && (
+                  <a 
+                    href={node.linkedInUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleCreateContact(node.id, node.fullName, node.linkedInUrl);
+                    }}
+                    className="text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    <LucideIcons.ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </h3>
+              {isAlumni && (
+                <Badge variant="secondary" className="text-xs">
+                  Alum
+                </Badge>
               )}
-            </h3>
-            {isAlumni && (
-              <Badge variant="secondary" className="text-xs ml-1">
-                Alum
+            </div>
+            {isUnapprovedButInserted && (
+              <Badge variant="outline" className="text-xs mt-1 bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200">
+                Pending Approval
               </Badge>
             )}
           </div>

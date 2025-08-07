@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { GraduationCap, AlertTriangle } from 'lucide-react';
+import { GraduationCap, AlertTriangle, Loader2 } from 'lucide-react';
 import { Person } from './types';
 
 interface AlumniModalProps {
@@ -15,9 +15,10 @@ interface AlumniModalProps {
   person: Person | null;
   onMarkAlumni: (person: Person, notes?: string) => void;
   onUnmarkAlumni: (person: Person, notes?: string) => void;
+  isLoading?: boolean;
 }
 
-export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlumni }: AlumniModalProps) {
+export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlumni, isLoading = false }: AlumniModalProps) {
   const [notes, setNotes] = useState('');
 
   const handleMarkAlumni = () => {
@@ -110,15 +111,26 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
               </div>
 
               <div className="flex justify-end space-x-3">
-                <Button variant="outline" onClick={handleClose}>
+                <Button 
+                  variant="outline" 
+                  onClick={handleClose}
+                  disabled={isLoading}
+                >
                   Cancel
                 </Button>
                 <Button 
                   onClick={handleMarkAlumni}
                   className="bg-orange-600 text-white hover:bg-orange-700"
-                  disabled={!notes.trim()}
+                  disabled={!notes.trim() || isLoading}
                 >
-                  Mark as Alumni
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    "Mark as Alumni"
+                  )}
                 </Button>
               </div>
             </>
@@ -150,15 +162,26 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
               </div>
 
               <div className="flex justify-end space-x-3">
-                <Button variant="outline" onClick={handleClose}>
+                <Button 
+                  variant="outline" 
+                  onClick={handleClose}
+                  disabled={isLoading}
+                >
                   Close
                 </Button>
                 <Button 
                   onClick={handleUnmarkAlumni}
                   className="bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
-                  disabled={!notes.trim()}
+                  disabled={!notes.trim() || isLoading}
                 >
-                  Restore to Active
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    "Restore to Active"
+                  )}
                 </Button>
               </div>
             </>

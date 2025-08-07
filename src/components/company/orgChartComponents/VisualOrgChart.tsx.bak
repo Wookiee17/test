@@ -1,0 +1,1258 @@
+"use client";
+
+import React, {
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+  useMemo,
+} from "react";
+import * as LucideIcons from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { BuyerRole, PersonaType, OrgChartPosition } from "./types";
+import { ContactResponse } from "./OrgChart";
+import { toast } from "@/hooks/use-toast";
+import { API_BASE_URL } from "@/lib/utils";
+import { ExternalLink, ArrowLeft, ArrowRight, HelpCircle, ChevronDown, ChevronUp, ZoomIn, ZoomOut, RefreshCw, MinimizeIcon, MaximizeIcon } from "lucide-react";
+
+interface VisualOrgChartProps {
+  data: OrgChartPosition[];
+  onPersonClick: (person: OrgChartPosition) => void;
+  getPersonRole: (id: string) => BuyerRole | undefined;
+  getPersonPersona: (id: string) => PersonaType | undefined;
+  highlightRole?: BuyerRole | null;
+  highlightPersona?: PersonaType | null;
+  isPersonMatching?: (person: OrgChartPosition) => boolean;
+  handleCreateContact: (personId: string, personName: string, personLinkedinUrl?: string) => Promise<ContactResponse | null>;
+  onContactClick?: (
+    contactId: string,
+    contactName: string,
+    contactEmail?: string,
+    linkedinUrl?: string
+  ) => void;
+  isFullScreen?: boolean;
+}
+
+interface NodePosition {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+interface OrgNodeProps {
+  node: OrgChartPosition;
+  onPersonClick: (person: OrgChartPosition) => void;
+  getPersonRole: (id: string) => BuyerRole | undefined;
+  getPersonPersona: (id: string) => PersonaType | undefined;
+  highlightRole?: BuyerRole | null;
+  highlightPersona?: PersonaType | null;
+  level: number;
+  expandedNodes: Set<string>;
+  onToggleExpand: (nodeId: string) => void;
+  onPositionUpdate: (id: string, position: NodePosition) => void;
+  x: number;
+  y: number;
+  isPersonMatching?: (person: OrgChartPosition) => boolean;
+  hasMatchingDescendants: boolean;
+  isFiltered: boolean;
+  handleCreateContact: (personId: string, personName: string, personLinkedinUrl?: string) => Promise<void>;
+}
+
+interface MiniMapProps {
+  containerWidth: number;
+  containerHeight: number;
+  contentBounds: { minX: number; minY: number; maxX: number; maxY: number };
+  viewportX: number;
+  viewportY: number;
+  viewportWidth: number;
+  viewportHeight: number;
+  zoom: number;
+  onPanTo: (x: number, y: number) => void;
+  nodePositions: Map<string, NodePosition>;
+  connections: Array<{ from: NodePosition; to: NodePosition }>;
+  isVisible: boolean;
+  onToggleVisibility: () => void;
+}
+
+function MiniMap({
+  containerWidth,
+  containerHeight,
+  contentBounds,
+  viewportX,
+  viewportY,
+  viewportWidth,
+  viewportHeight,
+  zoom,
+  onPanTo,
+  nodePositions,
+  connections,
+  isVisible,
+  onToggleVisibility,
+}: MiniMapProps) {
+  const miniMapRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  // Calculate mini-map dimensions and scale
+  const miniMapWidth = 240;
+  const miniMapHeight = 180;
+
+  // Calculate actual content dimensions based on node positions
+  const contentWidth = contentBounds.maxX - contentBounds.minX + 100; // Add padding
+  const contentHeight = contentBounds.maxY - contentBounds.minY + 100; // Add padding
+
+  // Scale to fit the entire content area in the mini map
+  const scaleX = miniMapWidth / contentWidth;
+  const scaleY = miniMapHeight / contentHeight;
+  const scale = Math.min(scaleX, scaleY);
+
+  // Calculate viewport rectangle in mini-map coordinates
+  const viewportRect = {
+    x: (-viewportX / zoom - contentBounds.minX) * scale,
+    y: (-viewportY / zoom - contentBounds.minY) * scale,
+    width: (viewportWidth / zoom) * scale,
+    height: (viewportHeight / zoom) * scale,
+  };
+
+  const handleMiniMapInteraction = useCallback(
+    (e: React.MouseEvent) => {
+      if (!miniMapRef.current) return;
+
+      const rect = miniMapRef.current.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      // Convert mini-map coordinates to content coordinates
+      const contentX = clickX / scale + contentBounds.minX;
+      const contentY = clickY / scale + contentBounds.minY;
+
+      // Center the viewport on the clicked position
+      const newPanX = -(contentX - viewportWidth / (2 * zoom)) * zoom;
+      const newPanY = -(contentY - viewportHeight / (2 * zoom)) * zoom;
+
+      onPanTo(newPanX, newPanY);
+    },
+    [scale, zoom, viewportWidth, viewportHeight, onPanTo, contentBounds]
+  );
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    setIsDragging(true);
+    handleMiniMapInteraction(e);
+  }, [handleMiniMapInteraction]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (isDragging) {
+      handleMiniMapInteraction(e);
+    }
+  }, [isDragging, handleMiniMapInteraction]);
+
+  const handleMouseUp = useCallback(() => {
+    setIsDragging(false);
+  }, []);
+
+  if (!isVisible) {
+    return (
+      <div className="absolute bottom-4 right-4 z-30">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onToggleVisibility}
+          className="w-10 h-10 p-0 bg-card shadow-lg"
+          title="Show Mini Map"
+        >
+          <LucideIcons.Map className="w-4 h-4" />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="absolute bottom-4 right-4 z-30 bg-card rounded-lg shadow-lg border p-3">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-medium text-foreground">
+          Navigation Map
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onToggleVisibility}
+          className="w-5 h-5 p-0"
+          title="Hide Mini Map"
+        >
+          ×
+        </Button>
+      </div>
+
+      <div
+        ref={miniMapRef}
+        className="relative bg-muted/20 border rounded cursor-pointer select-none overflow-hidden"
+        style={{
+          width: miniMapWidth,
+          height: miniMapHeight,
+        }}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+      >
+        {/* Background grid */}
+        <div className="absolute inset-0 opacity-10">
+          <svg width="100%" height="100%">
+            <defs>
+              <pattern
+                id="minimap-grid"
+                width="20"
+                height="20"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M 20 0 L 0 0 0 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="0.5"
+                />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#minimap-grid)" />
+          </svg>
+        </div>
+
+        {/* Render connection lines first (behind nodes) */}
+        <svg
+          className="absolute inset-0 pointer-events-none"
+          width="100%"
+          height="100%"
+          style={{ overflow: "visible" }}
+        >
+          {connections.map(({ from, to }, index) => {
+            const fromX =
+              (from.x + from.width / 2 - contentBounds.minX) * scale;
+            const fromY = (from.y + from.height - contentBounds.minY) * scale;
+            const toX = (to.x + to.width / 2 - contentBounds.minX) * scale;
+            const toY = (to.y - contentBounds.minY) * scale;
+
+            const midY = fromY + (toY - fromY) / 2;
+
+            return (
+              <g key={index}>
+                <line
+                  x1={fromX}
+                  y1={fromY}
+                  x2={fromX}
+                  y2={midY}
+                  stroke="hsl(var(--border))"
+                  strokeWidth="1"
+                  opacity="0.4"
+                />
+                <line
+                  x1={fromX}
+                  y1={midY}
+                  x2={toX}
+                  y2={midY}
+                  stroke="hsl(var(--border))"
+                  strokeWidth="1"
+                  opacity="0.4"
+                />
+                <line
+                  x1={toX}
+                  y1={midY}
+                  x2={toX}
+                  y2={toY}
+                  stroke="hsl(var(--border))"
+                  strokeWidth="1"
+                  opacity="0.4"
+                />
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* Render nodes as small rectangles */}
+        {Array.from(nodePositions.values()).map((node) => {
+          const nodeX = (node.x - contentBounds.minX) * scale;
+          const nodeY = (node.y - contentBounds.minY) * scale;
+          const nodeWidth = Math.max(2, node.width * scale);
+          const nodeHeight = Math.max(2, node.height * scale);
+
+          return (
+            <div
+              key={node.id}
+              className="absolute bg-primary/70 rounded-sm border border-primary/30"
+              style={{
+                left: nodeX,
+                top: nodeY,
+                width: nodeWidth,
+                height: nodeHeight,
+              }}
+            />
+          );
+        })}
+
+        {/* Viewport indicator - draggable window */}
+        <div
+          className="absolute border-2 border-blue-500 bg-blue-500/20 pointer-events-none rounded-sm"
+          style={{
+            left: Math.max(
+              0,
+              Math.min(
+                miniMapWidth - Math.max(10, viewportRect.width),
+                viewportRect.x
+              )
+            ),
+            top: Math.max(
+              0,
+              Math.min(
+                miniMapHeight - Math.max(10, viewportRect.height),
+                viewportRect.y
+              )
+            ),
+            width: Math.min(miniMapWidth, Math.max(10, viewportRect.width)),
+            height: Math.min(miniMapHeight, Math.max(10, viewportRect.height)),
+          }}
+        >
+          {/* Viewport center indicator */}
+          <div className="absolute top-1/2 left-1/2 w-1 h-1 bg-blue-500 rounded-full transform -translate-x-1/2 -translate-y-1/2" />
+        </div>
+      </div>
+
+      <div className="text-xs text-muted-foreground mt-2 text-center">
+        Drag viewport to navigate • {Math.round(zoom * 100)}% zoom
+      </div>
+    </div>
+  );
+}
+
+function OrgNode({
+  node,
+  onPersonClick,
+  getPersonRole,
+  getPersonPersona,
+  highlightRole,
+  highlightPersona,
+  level,
+  expandedNodes,
+  onToggleExpand,
+  onPositionUpdate,
+  x,
+  y,
+  isPersonMatching,
+  hasMatchingDescendants,
+  isFiltered,
+  handleCreateContact,
+}: OrgNodeProps) {
+  const nodeRef = useRef<HTMLDivElement>(null);
+  const role = getPersonRole(node.id);
+  const persona = getPersonPersona(node.id);
+  const isExpanded = expandedNodes.has(node.id);
+  const hasChildren = node.children && node.children.length > 0;
+
+  const isHighlighted =
+    (highlightRole && role === highlightRole) ||
+    (highlightPersona && persona === highlightPersona);
+
+  const isMatching = isPersonMatching ? isPersonMatching(node) : true;
+  const isAlumni = node.isAlumni;
+
+  // Determine visual state based on filtering
+  const shouldDim = isFiltered && !isMatching && !hasMatchingDescendants;
+  const shouldHighlightPath =
+    isFiltered && hasMatchingDescendants && !isMatching;
+
+  // Update position when component mounts or moves
+  useEffect(() => {
+    onPositionUpdate(node.id, {
+      id: node.id,
+      x: x,
+      y: y,
+      width: 220, // Fixed width for consistency
+      height: 180, // Fixed height for consistency
+    });
+  }, [node.id, x, y, onPositionUpdate]);
+
+  const getRoleColor = (role?: BuyerRole) => {
+    if (!role) return "";
+
+    // Using empty strings to rely on the default Badge styling
+    // which is already theme-aware
+    const colors: Record<BuyerRole, string> = {
+      "Decision Maker": "",
+      "Economic Buyer": "",
+      Influencer: "",
+      Champion: "",
+      Coach: "",
+      Sponsor: "",
+      "Technical Buyer": "",
+      Evaluator: "",
+      Gatekeeper: "",
+      Procurement: "",
+      Detractor: "",
+      Blocker: "",
+      User: "",
+      "End User": "",
+      Initiator: "",
+      Approver: "",
+      Recommender: "",
+    };
+
+    return colors[role] || "";
+  };
+
+  // Calculate visual styling based on filtering state
+  const getNodeStyling = () => {
+    if (!isFiltered) {
+      // No filters active, normal display
+      return "";
+    }
+    
+    if (isMatching) {
+      // This node matches the filter - highlight it
+      return "ring-2 ring-primary/50 shadow-lg";
+    }
+    
+    if (shouldHighlightPath) {
+      // This node is on the path to matching descendants
+      return "border-primary/30 bg-primary/5";
+    }
+    
+    if (shouldDim) {
+      // This node and its descendants don't match - dim it
+      return "opacity-20 grayscale";
+    }
+    
+    return "";
+  };
+
+  // Handle node appearance based on approval status
+  const isPendingApproval = node.isInserted === true && node.isApproved === false;
+  
+  const nodeOpacity = node.isAlumni ? "opacity-60" : "";
+  const nodeFiltering = getNodeStyling();
+
+  return (
+    <div 
+      ref={nodeRef} 
+      className="absolute" 
+      style={{ left: x, top: y }}
+      id={`node-${node.id}`}
+    >
+      {/* Person Box */}
+      <div
+        className={`relative bg-card border-2 rounded-lg p-4 w-[220px] cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-105 z-10 ${isPendingApproval ? 'border-dashed opacity-70' : 'border-border'} hover:border-primary/50 ${nodeOpacity} ${nodeFiltering} ${
+          isHighlighted ? "border-primary shadow-lg ring-2 ring-primary/20" : ""
+        }`}
+        onClick={() => onPersonClick(node)}
+      >
+        {/* Expand/Collapse Button */}
+        {hasChildren && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleExpand(node.id);
+            }}
+            className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 w-6 h-6 bg-card border-2 border-border rounded-full flex items-center justify-center hover:border-primary hover:bg-primary/10 transition-colors z-20"
+            title={isExpanded ? "Collapse" : "Expand"}
+          >
+            {isExpanded ? (
+              <LucideIcons.Minus className="w-3 h-3 text-foreground" />
+            ) : (
+              <LucideIcons.Plus className="w-3 h-3 text-foreground" />
+            )}
+          </button>
+        )}
+
+        {/* Filter indicator for path nodes */}
+        {shouldHighlightPath && (
+          <div className="absolute -top-2 -right-2 w-5 h-5 bg-card border border-border rounded-full flex items-center justify-center shadow-sm">
+            <LucideIcons.Filter className="w-3 h-3 text-foreground" />
+          </div>
+        )}
+
+         {/* Avatar */}
+         <div className="flex justify-center mb-3">
+          <div className="w-12 h-12 bg-card rounded-full flex items-center justify-center bg-teams-icon-hover text-foreground font-semibold text-sm border border-border shadow-sm">
+            {node.fullName
+              .split(" ")
+              .map((n) => n[0])
+              .join("")
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.preventDefault(); // Prevent the default link behavior
+                    e.stopPropagation();
+                    // Create contact when clicking on external link
+                    handleCreateContact(node.id, node.fullName, node.linkedInUrl);
+                  }}
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <LucideIcons.ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </h3>
+            {isAlumni && (
+              <Badge variant="secondary" className="text-xs ml-1">
+                Alum
+              </Badge>
+            )}
+          </div>
+          <p className="text-xs mb-3 leading-tight text-body text-muted-foreground">
+            {node.title}
+          </p>
+        </div>
+
+        {/* Badges */}
+        <div className="flex flex-col gap-1">
+          {role && (
+            <Badge
+              className={`${getRoleColor(role)} text-xs justify-center`}
+              variant="secondary"
+            >
+              {role}
+            </Badge>
+          )}
+          {persona && (
+            <Badge variant="outline" className="text-xs justify-center">
+              {persona}
+            </Badge>
+          )}
+        </div>
+
+        {/* Children count indicator */}
+        {hasChildren && (
+          <div className="absolute -top-2 -right-2 w-6 h-6 bg-primary bg-teams-icon-hover rounded-full flex items-center justify-center text-xs font-semibold">
+            {node.children.length}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function VisualOrgChart({
+  data,
+  onPersonClick,
+  getPersonRole,
+  getPersonPersona,
+  highlightRole,
+  highlightPersona,
+  isPersonMatching,
+  handleCreateContact: propHandleCreateContact,
+  onContactClick,
+  isFullScreen = false,
+}: VisualOrgChartProps) {
+  // State for tracking contact creation is now moved to parent component
+  
+  // ContactResponse is imported from OrgChart.tsx
+  
+  // Helper function to extract contact ID from the API response
+  const getContactId = (contactData: ContactResponse): string | undefined => {
+    // Try to get ID from the top level
+    if (contactData.contactId) return contactData.contactId;
+    return undefined;
+  };
+  
+  // Wrapper function that calls the prop function and then calls onContactClick
+  const handleCreateContact = async (personId: string, personName: string, personLinkedinUrl?: string): Promise<void> => {
+    try {
+      const contactData = await propHandleCreateContact(personId, personName, personLinkedinUrl);
+      console.log("contact data returned", contactData);
+      
+      // After successful contact creation, call onContactClick to open the contact in a new tab
+      if (contactData) {
+        
+        // Extract the contact ID from the response
+        const contactId = getContactId(contactData);
+        console.log("contact id", contactId);
+        
+        if (contactId) {
+          // Call onContactClick with the contact data to open the tab
+          onContactClick(
+            contactId, // Contact ID from the API response
+            personName, // Use the person's name
+            undefined, // No email available in OrgChart positions
+            personLinkedinUrl // LinkedIn URL if available
+          );
+        } else {
+          console.error('Contact created but no ID found in response:', contactData);
+        }
+      }
+    } catch (error) {
+      console.error('Error creating contact:', error);
+    }
+  };
+  // Debug: Log the incoming data
+  useEffect(() => {
+    console.log('VisualOrgChart data:', data);
+    if (Array.isArray(data)) {
+      console.log('Data length:', data.length);
+      if (data.length > 0) {
+        console.log('First item:', data[0]);
+      }
+    }
+  }, [data]);
+  // Debug: Log the incoming data
+  useEffect(() => {
+    console.log('VisualOrgChart data:', data);
+    console.log('Data type:', Array.isArray(data) ? 'array' : typeof data);
+    if (Array.isArray(data)) {
+      console.log('Data length:', data.length);
+      if (data.length > 0) {
+        console.log('First item:', data[0]);
+      }
+    }
+  }, [data]);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [isCentered, setIsCentered] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  // Initialize with empty set if startCollapsed is true, otherwise will be populated in useEffect
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+  const [nodePositions, setNodePositions] = useState<Map<string, NodePosition>>(
+    new Map()
+  );
+  const [showMiniMap, setShowMiniMap] = useState(true);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Check if there are any filters active - ensure this is always a boolean
+  const isFiltered = !!(highlightRole || highlightPersona || (isPersonMatching && data.some(node => !isPersonMatching(node))));
+
+  // Helper function to check if a node has matching descendants
+  const hasMatchingDescendants = useCallback(
+    (node: OrgChartPosition): boolean => {
+      if (!isPersonMatching) return false;
+
+      const checkDescendants = (n: OrgChartPosition): boolean => {
+        if (isPersonMatching(n)) return true;
+        return (
+          n.children && n.children.some((child) => checkDescendants(child))
+        );
+      };
+
+      return (
+        node.children && node.children.some((child) => checkDescendants(child))
+      );
+    },
+    [isPersonMatching]
+  );
+
+  // Auto-focus on top-level hierarchy on initial load
+  useEffect(() => {
+    if (data && data.length > 0 && containerRef.current && !isCentered) {
+      const centerView = () => {
+        const rootNodes = data.filter(node => node.level === 0);
+        if (rootNodes.length === 0 || !containerRef.current) return;
+        
+        const container = containerRef.current;
+        const containerRect = container.getBoundingClientRect();
+        const containerCenterX = containerRect.width / 2;
+        const containerCenterY = containerRect.height / 2;
+        
+        // Reset zoom to 100%
+        setZoom(1);
+        
+        // Calculate the center of the root nodes
+        const rootNode = rootNodes[0]; // Get the first root node (CEO)
+        const nodeElement = document.getElementById(`node-${rootNode.id}`);
+        
+        if (nodeElement) {
+          const nodeRect = nodeElement.getBoundingClientRect();
+          const nodeCenterX = (nodeRect.left + nodeRect.width / 2) - containerRect.left;
+          const nodeCenterY = (nodeRect.top + nodeRect.height / 2) - containerRect.top;
+          
+          // Calculate the pan needed to center the root node
+          const newPanX = (containerCenterX - nodeCenterX) / 1; // Divide by zoom (1.0)
+          const newPanY = (containerCenterY - nodeCenterY) / 1; // Divide by zoom (1.0)
+          
+          // Apply the pan
+          setPan({ x: newPanX, y: newPanY });
+          setIsCentered(true);
+        }
+      };
+      
+      // Use requestAnimationFrame to ensure the DOM is ready
+      const animationFrame = requestAnimationFrame(() => {
+        // Small delay to ensure all nodes are rendered
+        setTimeout(centerView, 50);
+      });
+      
+      return () => cancelAnimationFrame(animationFrame);
+    }
+  }, [data, isCentered]);
+
+  // Auto-expand/collapse logic based on filtering
+  useEffect(() => {
+    if (!isFiltered) {
+      // No filters active, expand root nodes only
+      const rootNodeIds = data.map(node => node.id);
+      setExpandedNodes(new Set(rootNodeIds));
+      return;
+    }
+
+    // When filtering is active, auto-expand nodes that have matching descendants
+    const shouldExpand = new Set<string>();
+    
+    const processNode = (node: OrgChartPosition) => {
+      const nodeMatches = isPersonMatching ? isPersonMatching(node) : false;
+      const hasMatchingChildren = hasMatchingDescendants(node);
+      
+      // Expand if this node matches or has matching descendants
+      if (nodeMatches || hasMatchingChildren) {
+        shouldExpand.add(node.id);
+      }
+      
+      // Process children
+      if (node.children) {
+        node.children.forEach(processNode);
+      }
+    };
+
+    data.forEach(processNode);
+    setExpandedNodes(shouldExpand);
+  }, [data, isFiltered, isPersonMatching, hasMatchingDescendants]);
+
+  const handleZoomIn = useCallback(() => {
+    setZoom((prev) => Math.min(prev * 1.2, 3));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setZoom((prev) => Math.max(prev / 1.2, 0.3));
+  }, []);
+
+  const handleReset = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
+
+  const handlePanTo = useCallback((x: number, y: number) => {
+    setPan({ x, y });
+  }, []);
+
+  const handleToggleExpand = useCallback((nodeId: string) => {
+    setExpandedNodes((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(nodeId)) {
+        newSet.delete(nodeId);
+      } else {
+        newSet.add(nodeId);
+      }
+      // Instead of clearing all node positions, we'll let the layout recalculation
+      // handle the updates. This prevents the flicker and ensures connections are maintained.
+      return newSet;
+    });
+  }, []);
+
+  const handleExpandAll = useCallback(() => {
+    const getAllNodeIds = (nodes: OrgChartPosition[]): string[] => {
+      const ids: string[] = [];
+      nodes.forEach((node) => {
+        ids.push(node.id);
+        if (node.children) {
+          ids.push(...getAllNodeIds(node.children));
+        }
+      });
+      return ids;
+    };
+
+    // Clear node positions to force recalculation
+   // setNodePositions(new Map());
+    setExpandedNodes(new Set(getAllNodeIds(data)));
+  }, [data]);
+
+  const handleCollapseAll = useCallback(() => {
+    const rootNodeIds = data.map((node) => node.id);
+    // Clear node positions to force recalculation
+   // setNodePositions(new Map());
+    setExpandedNodes(new Set(rootNodeIds));
+  }, [data]);
+
+  const handleSmartFilter = useCallback(() => {
+    if (!isFiltered) return;
+
+    // Smart expand: only expand nodes that lead to matches
+    const shouldExpand = new Set<string>();
+
+    const processNode = (node: OrgChartPosition) => {
+      const nodeMatches = isPersonMatching ? isPersonMatching(node) : false;
+      const hasMatchingChildren = hasMatchingDescendants(node);
+
+      if (nodeMatches || hasMatchingChildren) {
+        shouldExpand.add(node.id);
+      }
+
+      node.children.forEach(processNode);
+    };
+
+    data.forEach(processNode);
+    setExpandedNodes(shouldExpand);
+  }, [data, isFiltered, isPersonMatching, hasMatchingDescendants]);
+
+  const handlePositionUpdate = useCallback(
+    (id: string, position: NodePosition) => {
+      setNodePositions((prev) => new Map(prev.set(id, position)));
+    },
+    []
+  );
+
+  // Calculate layout positions
+  const calculateLayout = useCallback(
+    (
+      nodes: OrgChartPosition[],
+      startX = 0,
+      startY = 0,
+      level = 0
+    ): {
+      nodes: Array<{ node: OrgChartPosition; x: number; y: number }>;
+      width: number;
+    } => {
+      const nodeWidth = 220;
+      const nodeHeight = 180;
+      const horizontalGap = 100; // Significantly increased from 60 to 100
+      const verticalGap = 120; // Increased from 100 to 120
+      
+      // Calculate subtree widths first
+      const calculateSubtreeWidth = (node: OrgChartPosition): number => {
+        if (!expandedNodes.has(node.id) || node.children.length === 0) {
+          return nodeWidth;
+        }
+        
+        // Calculate combined width of children
+        const childrenWidths = node.children.map(calculateSubtreeWidth);
+        const totalChildrenWidth = childrenWidths.reduce((sum, width) => sum + width, 0)
+          + (node.children.length - 1) * horizontalGap;
+        
+        // Return max of node width or children width
+        return Math.max(nodeWidth, totalChildrenWidth);
+      };
+      
+      // Calculate node positions with proper spacing
+      const positionNodes = (nodes: OrgChartPosition[], x: number, y: number): {
+        positions: Array<{ node: OrgChartPosition; x: number; y: number }>;
+        width: number;
+      } => {
+        if (nodes.length === 0) {
+          return { positions: [], width: 0 };
+        }
+        
+        const positions: Array<{ node: OrgChartPosition; x: number; y: number }> = [];
+        let currentX = x;
+        let totalWidth = 0;
+        
+        for (const node of nodes) {
+          // Get this node's subtree width
+          const subtreeWidth = calculateSubtreeWidth(node);
+          
+          // Add this node at the current position
+          const nodeX = currentX + (subtreeWidth - nodeWidth) / 2;
+          const nodeY = y;
+          positions.push({ node, x: nodeX, y: nodeY });
+          
+          // Process children if expanded
+          if (expandedNodes.has(node.id) && node.children.length > 0) {
+            // Calculate children positions
+            const childY = y + nodeHeight + verticalGap;
+            const childrenPositions = positionNodes(node.children, currentX, childY);
+            
+            // Add children positions
+            positions.push(...childrenPositions.positions);
+          }
+          
+          // Move to next position
+          currentX += subtreeWidth + horizontalGap;
+          totalWidth += subtreeWidth;
+          
+          // Add gap between nodes (but not after the last one)
+          if (nodes.indexOf(node) < nodes.length - 1) {
+            totalWidth += horizontalGap;
+          }
+        }
+        
+        return { positions, width: totalWidth };
+      };
+      
+      const result = positionNodes(nodes, startX, startY);
+      
+      return {
+        nodes: result.positions,
+        width: result.width
+      };
+    },
+    [expandedNodes]
+  );
+
+  const layout = calculateLayout(data, 100, 50);
+
+  // Calculate content bounds based on actual node positions
+  const contentBounds = useMemo(() => {
+    if (layout.nodes.length === 0) {
+      return { minX: 0, minY: 0, maxX: 1000, maxY: 1000 };
+    }
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    layout.nodes.forEach(({ x, y }) => {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x + 220); // Add node width
+      maxY = Math.max(maxY, y + 180); // Add node height
+    });
+
+    // Add some padding
+    const padding = 50;
+    return {
+      minX: minX - padding,
+      minY: minY - padding,
+      maxX: maxX + padding,
+      maxY: maxY + padding,
+    };
+  }, [layout.nodes]);
+
+  // Generate connection lines
+  const generateConnections = useCallback(() => {
+    const connections: Array<{ from: NodePosition; to: NodePosition }> = [];
+
+    const processNode = (node: OrgChartPosition) => {
+      const parentPos = nodePositions.get(node.id);
+      
+      // Only process children if the node is expanded and has children
+      if (expandedNodes.has(node.id) && node.children.length > 0) {
+        if (parentPos) {
+          node.children.forEach((child) => {
+            const childPos = nodePositions.get(child.id);
+            if (parentPos && childPos) {
+              connections.push({ 
+                from: { ...parentPos },
+                to: { ...childPos }
+              });
+            }
+            // Recursively process child nodes
+            processNode(child);
+          });
+        }
+      }
+    };
+
+    // Start processing from root nodes
+    data.forEach(processNode);
+    return connections;
+  }, [data, expandedNodes, nodePositions]);
+
+  const connections = generateConnections();
+
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.button === 0) {
+        setIsDragging(true);
+        setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+      }
+    },
+    [pan]
+  );
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      if (isDragging) {
+        setPan({
+          x: e.clientX - dragStart.x,
+          y: e.clientY - dragStart.y,
+        });
+      }
+    },
+    [isDragging, dragStart]
+  );
+
+  const handleMouseUp = useCallback(() => {
+    setIsDragging(false);
+  }, []);
+
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    setZoom((prev) => Math.max(0.3, Math.min(3, prev * delta)));
+  }, []);
+
+  // Handle keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        switch (e.key) {
+          case "=":
+          case "+":
+            e.preventDefault();
+            handleZoomIn();
+            break;
+          case "-":
+            e.preventDefault();
+            handleZoomOut();
+            break;
+          case "0":
+            e.preventDefault();
+            handleReset();
+            break;
+          case "m":
+          case "M":
+            e.preventDefault();
+            setShowMiniMap((prev) => !prev);
+            break;
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleZoomIn, handleZoomOut, handleReset]);
+
+  // Get container dimensions for mini-map
+  const [containerDimensions, setContainerDimensions] = useState({
+    width: 800,
+    height: window.innerHeight * 0.7, // Default to 70% of viewport height
+  });
+  
+
+  useEffect(() => {
+    const updateDimensions = () => {
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        setContainerDimensions({ width: rect.width, height: rect.height });
+      }
+    };
+
+    updateDimensions();
+    window.addEventListener("resize", updateDimensions);
+    return () => window.removeEventListener("resize", updateDimensions);
+  }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      className={`relative w-full bg-background border border-border rounded-lg ${
+        isFullScreen 
+          ? 'h-[calc(100vh-100px)]' 
+          : 'h-[calc(100vh-270px)] min-h-[300px] max-h-[95vh]'
+      }`}
+    >
+      {/* Zoom Controls */}
+      <div className="absolute top-4 right-4 z-30 flex flex-col gap-2 bg-card rounded-lg shadow-sm border border-border p-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleZoomIn}
+          className="w-10 h-10 p-0"
+          title="Zoom In (Ctrl/Cmd + +)"
+        >
+          <LucideIcons.ZoomIn className="w-4 h-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleZoomOut}
+          className="w-10 h-10 p-0"
+          title="Zoom Out (Ctrl/Cmd + -)"
+        >
+          <LucideIcons.ZoomOut className="w-4 h-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleReset}
+          className="w-10 h-10 p-0"
+          title="Reset View (Ctrl/Cmd + 0)"
+        >
+          <LucideIcons.RotateCcw className="w-4 h-4" />
+        </Button>
+      </div>
+
+      {/* Expand/Collapse Controls */}
+      <div className="absolute top-4 right-20 z-30 flex flex-col gap-2 bg-card rounded-lg shadow-sm border border-border p-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleExpandAll}
+          className="w-10 h-10 p-0"
+          title="Expand All"
+        >
+          <LucideIcons.ChevronDown className="w-4 h-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleCollapseAll}
+          className="w-10 h-10 p-0"
+          title="Collapse All"
+        >
+          <LucideIcons.ChevronRight className="w-4 h-4" />
+        </Button>
+        {isFiltered && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleSmartFilter}
+            className="w-10 h-10 p-0"
+            title="Smart Filter View"
+          >
+            <LucideIcons.Filter className="w-4 h-4" />
+          </Button>
+        )}
+      </div>
+
+      {/* Zoom Level Indicator */}
+      <div className="absolute top-2 left-2 z-30 bg-card rounded-md shadow-sm border border-border px-2 py-1">
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <LucideIcons.Move className="w-3 h-3" />
+          <span>{Math.round(zoom * 100)}%</span>
+          {isFiltered && (
+            <Badge variant="secondary" className="ml-1 text-xxs">
+              Filtered
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      {/* Instructions */}
+      <div className="absolute bottom-4 left-4 z-30 bg-card rounded-lg shadow-sm border border-border px-3 py-2">
+        <div className="text-xs text-muted-foreground">
+          <div>• Drag to pan around</div>
+          <div>• Scroll to zoom in/out</div>
+          <div>• Click +/- to expand/collapse</div>
+          <div>• Ctrl/Cmd + +/- to zoom</div>
+          <div>• Ctrl/Cmd + M for mini-map</div>
+          {isFiltered && (
+            <div className="mt-1 pt-1 border-t border-border">
+              <div>• Bright: matches filter</div>
+              <div>• Dimmed: path to matches</div>
+              <div>• Faded: no matches</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Mini Map */}
+      <MiniMap
+        containerWidth={containerDimensions.width}
+        containerHeight={containerDimensions.height}
+        contentBounds={contentBounds}
+        viewportX={pan.x}
+        viewportY={pan.y}
+        viewportWidth={containerDimensions.width}
+        viewportHeight={containerDimensions.height}
+        zoom={zoom}
+        onPanTo={handlePanTo}
+        nodePositions={nodePositions}
+        connections={connections}
+        isVisible={showMiniMap}
+        onToggleVisibility={() => setShowMiniMap(!showMiniMap)}
+      />
+
+      {/* Chart Container */}
+      <div
+        ref={containerRef}
+        className="w-full overflow-auto cursor-grab active:cursor-grabbing relative"
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        onWheel={handleWheel}
+        style={{
+          cursor: isDragging ? "grabbing" : "grab",
+          height: isFullScreen ? 'calc(100% - 2px)' : '600px',
+          minHeight: isFullScreen ? 'calc(100% - 2px)' : '600px',
+          flex: '1 1 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '1rem',
+        }}
+      >
+        <div
+          className="relative min-w-max min-h-max mx-auto"
+          style={{
+            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            transformOrigin: "center",
+            width: 'fit-content',
+            minWidth: '100%',
+            padding: '1rem 1.5rem 1.5rem',
+            transition: 'transform 0.1s ease-out',
+            margin: '0.5rem 0'
+          }}
+        >
+          {/* SVG for connection lines */}
+          <svg
+            className="absolute inset-0 pointer-events-none z-0"
+            width="100%"
+            height="100%"
+            style={{ overflow: "visible" }}
+          >
+            {connections.map(({ from, to }, index) => {
+              // Calculate connection points
+              const fromX = from.x + from.width / 2;
+              const fromY = from.y + from.height;
+              const toX = to.x + to.width / 2;
+              const toY = to.y;
+
+              // Create path for L-shaped connection
+              const midY = fromY + (toY - fromY) / 2;
+
+              return (
+                <g key={index}>
+                  {/* Vertical line from parent */}
+                  <line
+                    x1={fromX}
+                    y1={fromY}
+                    x2={fromX}
+                    y2={midY}
+                    stroke="hsl(var(--border))"
+                    strokeWidth="2"
+                  />
+                  {/* Horizontal line */}
+                  <line
+                    x1={fromX}
+                    y1={midY}
+                    x2={toX}
+                    y2={midY}
+                    stroke="hsl(var(--border))"
+                    strokeWidth="2"
+                  />
+                  {/* Vertical line to child */}
+                  <line
+                    x1={toX}
+                    y1={midY}
+                    x2={toX}
+                    y2={toY}
+                    stroke="hsl(var(--border))"
+                    strokeWidth="2"
+                  />
+                </g>
+              );
+            })}
+          </svg>
+
+          {/* Render nodes */}
+          {layout.nodes.map(({ node, x, y }) => (
+            <OrgNode
+              key={node.id}
+              node={node}
+              onPersonClick={onPersonClick}
+              getPersonRole={getPersonRole}
+              getPersonPersona={getPersonPersona}
+              highlightRole={highlightRole}
+              highlightPersona={highlightPersona}
+              level={node.level}
+              expandedNodes={expandedNodes}
+              onToggleExpand={handleToggleExpand}
+              onPositionUpdate={handlePositionUpdate}
+              x={x}
+              y={y}
+              isPersonMatching={isPersonMatching}
+              hasMatchingDescendants={hasMatchingDescendants(node)}
+              isFiltered={isFiltered}
+              handleCreateContact={handleCreateContact}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

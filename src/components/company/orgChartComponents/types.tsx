@@ -67,4 +67,6 @@ export interface Person {
     title: string;
     linkedInUrl?: string;
     managerId?: string;
+    notes?: string;
+    manages?: string[]; // Array of person IDs that this person manages
   }
