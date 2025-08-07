@@ -870,6 +870,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         onManageAlumni={() => setShowAlumniModal(true)}
         getPersonRole={getPersonRole}
         getPersonPersona={getPersonPersona}
+        orgChartData={{ data: orgData }}
       />
     </div>
   );
