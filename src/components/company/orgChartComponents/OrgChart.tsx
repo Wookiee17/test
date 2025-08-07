@@ -26,6 +26,8 @@ import {
 import { BuyerRole, PersonaType, OrgChartPosition } from './types';
 import { toast } from "@/hooks/use-toast";
 import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url } from "@/lib/utils";
+import { GroupFilterMultiSelect } from './components/GroupFilterMultiSelect';
+import { GROUP_FILTERS, matchesGroupFilter } from './utils/groupUtils';
 
 // Define interface for contact data returned from API
 export interface ContactResponse {
@@ -83,6 +85,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     setViewMode,
     showAlumni,
     setShowAlumni,
+    selectedGroups,
+    setSelectedGroups,
     hierarchyData,
     filteredHierarchyData,
     data: allPeople, // This is the flat list of all people
@@ -107,18 +111,20 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   // Filter and search logic - memoized to prevent unnecessary recalculations
   // Apply filters first, then search and sort (following the pattern in the working implementation)
   const filteredByFilters = useMemo(() => {
-    if (!orgData.length) return [];
+    // First apply role, persona, and alumni filters
+    const rolePersonaFiltered = applyFilters(currentData, { selectedRole, selectedPersona, showAlumni }, assignments);
     
-    // Create filter options
-    const filterOptions = {
-      selectedRole: selectedRole as BuyerRole | null,
-      selectedPersona: selectedPersona as PersonaType | null,
-      showAlumni: true // or get this from state if needed
-    };
+    // Then apply group filters
+    if (selectedGroups.length === GROUP_FILTERS.length) {
+      // All groups selected, no group filtering
+      return rolePersonaFiltered;
+    }
     
-    // Apply filters with proper type casting
-    return applyFilters(orgData, filterOptions, {});
-  }, [orgData, applyFilters, selectedRole, selectedPersona]);
+    const selectedGroupFilters = GROUP_FILTERS.filter(g => selectedGroups.includes(g.name));
+    return rolePersonaFiltered.filter(person => 
+      matchesGroupFilter(person.title, selectedGroupFilters)
+    );
+  }, [currentData, selectedRole, selectedPersona, showAlumni, selectedGroups, assignments, applyFilters]);
   
   // After filtering, apply search to the filtered results
   const filteredPeople = useMemo(() => {
@@ -134,8 +140,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       searchTerm, 
       selectedRole: selectedRole as BuyerRole | null, 
       selectedPersona: selectedPersona as PersonaType | null 
-    }), 
-    [searchTerm, selectedRole, selectedPersona, hasActiveFilters]
+    }) || selectedGroups.length < GROUP_FILTERS.length, 
+    [searchTerm, selectedRole, selectedPersona, hasActiveFilters, selectedGroups.length]
   );
   
   // Properly format the search summary to match the working implementation
@@ -691,6 +697,21 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
           className="flex-1"
         />
+        <GroupFilterMultiSelect
+            selectedGroups={selectedGroups}
+            onSelectionChange={setSelectedGroups}
+          />
+
+        <FilterControls
+          selectedRole={selectedRole}
+          selectedPersona={selectedPersona}
+          showAlumni={showAlumni}
+          onRoleChange={setSelectedRole}
+          onPersonaChange={setSelectedPersona}
+          onShowAlumniChange={setShowAlumni}
+          onClearFilters={clearFilters}
+          hasActiveFilters={!!(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length)}
+        />
         <div className="flex items-center gap-2">
           <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
           {onToggleFullScreen && (
@@ -707,16 +728,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             </button>
           )}
         </div>
-        {/* <FilterControls
-          selectedRole={selectedRole}
-          selectedPersona={selectedPersona}
-          showAlumni={showAlumni}
-          onRoleChange={setSelectedRole}
-          onPersonaChange={setSelectedPersona}
-          onShowAlumniChange={setShowAlumni}
-          onClearFilters={clearFilters}
-          hasActiveFilters={!!(selectedRole || selectedPersona)}
-        /> */}
       </div>
 
       {/* Search Results Summary */}
@@ -870,6 +881,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         onManageAlumni={() => setShowAlumniModal(true)}
         getPersonRole={getPersonRole}
         getPersonPersona={getPersonPersona}
+        orgChartData={{ data: orgData }}
       />
     </div>
   );

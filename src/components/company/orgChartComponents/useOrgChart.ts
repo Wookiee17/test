@@ -5,6 +5,8 @@ import { Person, OrgChartPosition, BuyerRole, PersonaType, ViewMode, PersonAssig
 import { buildHierarchy, buildFilteredHierarchy } from './utils';
 import { GoLang_Company_Url } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
+import { GROUP_FILTERS, matchesGroupFilter, getSelectedGroupsFromStorage, saveSelectedGroupsToStorage } from './utils/groupUtils';
+
 
 export function useOrgChart(initialData: OrgChartPosition[]) {
   // Define state first, then effects
@@ -22,6 +24,22 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
   const [viewMode, setViewMode] = useState<ViewMode>('visual');
   const [assignments, setAssignments] = useState<Record<string, PersonAssignment>>({});
   const [showAlumni, setShowAlumni] = useState(false);
+  const [selectedGroups, setSelectedGroups] = useState<string[]>(GROUP_FILTERS.map(g => g.name));
+  const [isHydrated, setIsHydrated] = useState(false);
+
+
+  useEffect(() => {
+    const storedGroups = getSelectedGroupsFromStorage();
+    setSelectedGroups(storedGroups);
+    setIsHydrated(true);
+  }, []);
+
+  // Save to localStorage when selection changes (only after hydration)
+  useEffect(() => {
+    if (isHydrated) {
+      saveSelectedGroupsToStorage(selectedGroups);
+    }
+  }, [selectedGroups, isHydrated]);
 
   // Build hierarchy data
   const hierarchyData = useMemo(() => {
@@ -33,7 +51,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
 
   // Build filtered hierarchy for tree view
   const filteredHierarchyData = useMemo(() => {
-    const hasActiveFilters = !!(searchTerm || selectedRole || selectedPersona);
+    const hasActiveFilters = !!(searchTerm || selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length);
     
     if (!hasActiveFilters) {
       // No filters, show all (respecting alumni setting)
@@ -54,12 +72,18 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       const matchesPersona = !selectedPersona || assignments[person.id]?.persona === selectedPersona;
       const matchesAlumniFilter = showAlumni || !person.isAlumni;
 
-      return matchesSearch && matchesRole && matchesPersona && matchesAlumniFilter;
+      // Group filter: if all groups selected, don't filter; otherwise check if title matches selected groups
+      const selectedGroupFilters = GROUP_FILTERS.filter(g => selectedGroups.includes(g.name));
+      const personMatchesGroupFilter = selectedGroups.length === GROUP_FILTERS.length || 
+        matchesGroupFilter(person.title, selectedGroupFilters);
+        console.log("personMatchesGroupFilter", personMatchesGroupFilter);
+
+      return matchesSearch && matchesRole && matchesPersona && matchesAlumniFilter && personMatchesGroupFilter;
     });
 
     // Build filtered hierarchy that includes matching people and their organizational paths
     return buildFilteredHierarchy(data, matchingPeople);
-  }, [data, searchTerm, selectedRole, selectedPersona, showAlumni, assignments, hierarchyData]);
+  }, [data, searchTerm, selectedRole, selectedPersona, showAlumni, assignments, hierarchyData, selectedGroups]);
 
   // Add new person
   const addPerson = useCallback(async (personData: NewPersonData, domain: string) => {
@@ -318,6 +342,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
     setSearchTerm('');
     setSelectedRole(null);
     setSelectedPersona(null);
+    setSelectedGroups(GROUP_FILTERS.map(g => g.name)); // Reset to all groups selected
   }, []);
 
   return {
@@ -333,6 +358,8 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
     setViewMode,
     showAlumni,
     setShowAlumni,
+    selectedGroups,
+    setSelectedGroups,
     hierarchyData,
     filteredHierarchyData,
     assignments,

@@ -1,7 +1,9 @@
 'use client';
 
 import React from 'react';
-import { GraduationCap } from 'lucide-react';
+import { GraduationCap, Users2 } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +19,9 @@ interface PersonDetailsModalProps {
   onManageAlumni: () => void;
   getPersonRole: (id: string) => BuyerRole | undefined;
   getPersonPersona: (id: string) => PersonaType | undefined;
+  orgChartData?: {
+    data: Person[];
+  };
 }
 
 export function PersonDetailsModal({
@@ -27,8 +32,15 @@ export function PersonDetailsModal({
   onIdentifyPersona,
   onManageAlumni,
   getPersonRole,
-  getPersonPersona
+  getPersonPersona,
+  orgChartData
 }: PersonDetailsModalProps) {
+  // Find direct reports for the current person
+  const directReports = React.useMemo(() => {
+    if (!person?.id || !orgChartData?.data) return [];
+    return orgChartData.data.filter((p) => p.id === person.managerId);
+  }, [person?.id, orgChartData?.data, person?.managerId]);
+
   if (!person) return null;
 
   const role = getPersonRole(person.id);
@@ -61,7 +73,7 @@ export function PersonDetailsModal({
                   href={person.linkedInUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:text-primary/80 text-sm"
+                  className="text-xs"
                 >
                   View LinkedIn Profile
                 </a>
@@ -98,9 +110,9 @@ export function PersonDetailsModal({
           </div>
 
           <div className="flex space-x-2">
-            {/* <Button
+            <Button
               onClick={onAssignRole}
-              className="flex-1 teams-button"
+              className="flex-1 bg-teams-icon-hover"
             >
               Assign Buyer Role
             </Button>
@@ -110,7 +122,7 @@ export function PersonDetailsModal({
               className="flex-1"
             >
               Identify Persona
-            </Button> */}
+            </Button>
             <Button
               variant="outline"
               onClick={onManageAlumni}
@@ -120,6 +132,42 @@ export function PersonDetailsModal({
               {person.isAlumni ? 'Alumni Status' : 'Mark Alumni'}
             </Button>
           </div>
+
+          {directReports.length > 0 && (
+            <Card className="border-border mt-4">
+              <CardHeader className="pb-2">
+                <div className="flex items-center space-x-2">
+                  <Users2 className="w-5 h-5 text-muted-foreground" />
+                  <CardTitle className="text-lg">Direct Reports</CardTitle>
+                  <Badge variant="outline" className="ml-auto">
+                    {directReports.length}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="space-y-3">
+                  {directReports.slice(0, 5).map((report) => (
+                    <div key={report.id} className="flex items-center space-x-3 p-2 hover:bg-muted/50 rounded-lg transition-colors">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="text-xs">
+                          {report.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{report.fullName}</p>
+                        <p className="text-xs text-muted-foreground truncate">{report.title}</p>
+                      </div>
+                    </div>
+                  ))}
+                  {directReports.length > 5 && (
+                    <div className="text-center text-sm text-muted-foreground pt-1">
+                      +{directReports.length - 5} more reports
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </DialogContent>
     </Dialog>

@@ -42,7 +42,7 @@ export function FilterControls({
 }: FilterControlsProps) {
   return (
     <div className={`flex gap-2 items-center ${className}`}>
-      <div className="flex items-center space-x-2">
+      {/* <div className="flex items-center space-x-2">
         <Switch
           id="show-alumni"
           checked={showAlumni}
@@ -51,7 +51,7 @@ export function FilterControls({
         <Label htmlFor="show-alumni" className="text-sm text-foreground">
           Show Alumni
         </Label>
-      </div>
+      </div> */}
 
       <Select 
         value={selectedRole || 'all'} 
