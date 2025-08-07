@@ -21,7 +21,7 @@ const VersionInfo: React.FC = () => {
       gap: '2px'
     }}>
       <Text>v{appVersion.version}</Text>
-      {appVersion.environment !== 'production' && (
+      {/* {appVersion.environment !== 'production' && (
         <Text style={{ 
           fontSize: '10px',
           color: appVersion.environment === 'staging' 
@@ -30,7 +30,7 @@ const VersionInfo: React.FC = () => {
         }}>
           {appVersion.environment.toUpperCase()}
         </Text>
-      )}
+      )} */}
     </div>
   );
 };

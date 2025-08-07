@@ -646,7 +646,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         isOpen={showAddPersonModal}
         onClose={() => setShowAddPersonModal(false)}
         people={orgData}
-        onAddPerson={addPerson}
+        onAddPerson={async (personData) => {
+          // Return the promise from addPerson to allow the modal to handle loading state
+          return addPerson(personData, domain);
+        }}
       />
 
       <AlumniModal

@@ -54,25 +54,80 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
   }, [data, searchTerm, selectedRole, selectedPersona, showAlumni, assignments, hierarchyData]);
 
   // Add new person
-  const addPerson = useCallback((personData: OrgChartPosition) => {
-    const newPerson: OrgChartPosition = {
-      id: `person_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      positionId: Math.max(...data.map(p => p.positionId)) + 1,
-      fullName: personData.fullName,
-      externalId: personData.externalId,
-      isApproved: personData.isApproved,
-      isInserted: personData.isInserted,
-      title: personData.title,
-      linkedInUrl: personData.linkedInUrl,
-      managerId: personData.managerId,
-      nodeType: 'person',
-      isAlumni: false,
-      addedDate: new Date().toISOString(),
-      children: [],
-      level: 0
-    };
+  const addPerson = useCallback(async (personData: NewPersonData, domain: string) => {
+    try {
+      // Prepare API call
+      const clientEnv = getClientEnvironment();
+      const cleanedDomain = cleanDomain(domain);
+      
+      // Make API call to add the person
+      const response = await fetch(
+        `${GoLang_Company_Url}/api/v1/87B71232?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+        {
+          method: 'POST',
+          headers: {
+            'accept': 'application/json',
+            'Content-Type': 'application/json',
+            'authToken': localStorage.getItem('authToken') || ''
+          },
+          body: JSON.stringify({
+            fullName: personData.fullName,
+            title: personData.title,
+            linkedInUrl: personData.linkedInUrl || '',
+            managerId: personData.managerId || '',
+            notes: personData.notes || '',
+            manages: personData.manages || []
+          })
+        }
+      );
 
-    setData(prev => [...prev, newPerson]);
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('API Error Response:', errorText);
+        throw new Error(`Failed to add person: ${response.status}`);
+      }
+
+      // Parse the response
+      const result = await response.json();
+      console.log('Person added successfully:', result);
+      
+      // Create a new person object with the response data
+      const newPerson: OrgChartPosition = {
+        id: result.id || `person_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        positionId: result.positionId || Math.max(...data.map(p => p.positionId), 0) + 1,
+        fullName: personData.fullName,
+        externalId: result.externalId || '',
+        isApproved: true,
+        isInserted: true,
+        title: personData.title,
+        linkedInUrl: personData.linkedInUrl,
+        managerId: personData.managerId,
+        nodeType: 'person',
+        isAlumni: false,
+        addedDate: new Date().toISOString(),
+        children: [],
+        level: 0
+      };
+
+      // Update local state
+      setData(prev => [...prev, newPerson]);
+      
+      toast({
+        title: 'Success',
+        description: 'Person added successfully',
+        variant: 'default',
+      });
+      
+      return newPerson;
+    } catch (error) {
+      console.error('Error adding person:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to add person. Please try again.',
+        variant: 'destructive',
+      });
+      throw error;
+    }
   }, [data]);
 
   // Helper function to get x-client value based on environment
@@ -99,7 +154,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
   };
 
   // Make API call to update alumni status
-  const updateAlumniStatus = async (personId: string, domain: string, isAlumni: boolean, notes?: string) => {
+  const updateAlumniStatus = useCallback(async (personId: string, domain: string, isAlumni: boolean, notes?: string) => {
     try {
       const clientEnv = getClientEnvironment();
       const cleanedDomain = cleanDomain(domain);
@@ -126,7 +181,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       console.error('Error updating alumni status:', error);
       throw error;
     }
-  };
+  }, []);
 
   // Mark person as alumni
   const markAsAlumni = useCallback(async (person: Person,domain: string, notes?: string) => {
@@ -174,7 +229,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       console.error('Failed to mark as alumni:', error);
       throw error;
     }
-  }, []);
+  }, [initialData, updateAlumniStatus]);
 
   // Unmark person as alumni
   const unmarkAsAlumni = useCallback(async (person: Person,domain: string, notes?: string) => {
@@ -220,7 +275,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       console.error('Failed to unmark as alumni:', error);
       throw error;
     }
-  }, []);
+  }, [initialData, updateAlumniStatus]);
 
   // Assignment functions
   const assignRole = useCallback((personId: string, role: BuyerRole) => {
