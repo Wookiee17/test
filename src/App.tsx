@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-route
 import { ThemeProvider } from "next-themes";
 import { useState, useEffect } from "react";
 import { initAnalytics } from "./utils/analytics";
+import { useVersionCheck } from "./hooks/useVersionCheck";
 import { PostHogProvider } from "./components/providers/PostHogProvider";
 import { ClarityProvider } from "./components/providers/ClarityProvider";
 import { PageViewTracker } from "./components/analytics/PageViewTracker";
@@ -48,6 +49,9 @@ const AuthWrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 const App = () => {
+  // Check for version updates and clear cache if needed
+  useVersionCheck();
+  
   // Initialize analytics services
   useEffect(() => {
     initAnalytics();
