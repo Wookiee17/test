@@ -634,6 +634,7 @@ export function VisualOrgChart({
   );
   const [showMiniMap, setShowMiniMap] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
+  const prevDataCountRef = useRef<number>(0);
 
   // Check if there are any filters active - ensure this is always a boolean
   const isFiltered = !!(highlightRole || highlightPersona || (isPersonMatching && data.some(node => !isPersonMatching(node))));
@@ -700,6 +701,29 @@ export function VisualOrgChart({
       return () => cancelAnimationFrame(animationFrame);
     }
   }, [data, isCentered]);
+
+  // When filters are cleared, reset view so chart is visible without user interaction
+  useEffect(() => {
+    if (!isFiltered) {
+      // Reset zoom/pan and allow the initial centering effect to run again
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setIsCentered(false);
+    }
+  }, [isFiltered]);
+
+  // If data size increases significantly (e.g., clearing filters), re-center automatically
+  useEffect(() => {
+    const currentCount = Array.isArray(data) ? data.length : 0;
+    const prevCount = prevDataCountRef.current;
+    // Trigger recentre when moving from a smaller to a larger dataset, common after clearing filters
+    if (currentCount > 0 && currentCount > prevCount) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setIsCentered(false);
+    }
+    prevDataCountRef.current = currentCount;
+  }, [data]);
 
   // Auto-expand/collapse logic based on filtering
   useEffect(() => {
@@ -931,6 +955,18 @@ export function VisualOrgChart({
     };
   }, [layout.nodes]);
 
+  // Filter nodePositions to only include nodes currently visible in layout
+  const miniMapNodePositions = useMemo(() => {
+    const visibleIds = new Set(layout.nodes.map(({ node }) => node.id));
+    const filtered = new Map<string, NodePosition>();
+    for (const [id, pos] of nodePositions.entries()) {
+      if (visibleIds.has(id)) {
+        filtered.set(id, pos);
+      }
+    }
+    return filtered;
+  }, [layout.nodes, nodePositions]);
+
   // Generate connection lines
   const generateConnections = useCallback(() => {
     const connections: Array<{ from: NodePosition; to: NodePosition }> = [];
@@ -1161,7 +1197,7 @@ export function VisualOrgChart({
         viewportHeight={containerDimensions.height}
         zoom={zoom}
         onPanTo={handlePanTo}
-        nodePositions={nodePositions}
+        nodePositions={miniMapNodePositions}
         connections={connections}
         isVisible={showMiniMap}
         onToggleVisibility={() => setShowMiniMap(!showMiniMap)}
