@@ -12,6 +12,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
   // Define state first, then effects
   const [data, setData] = useState<OrgChartPosition[]>(initialData);
   
+  
   // Update internal data when initialData changes
   useEffect(() => {
     if (initialData && initialData.length > 0) {
@@ -166,7 +167,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
   const getClientEnvironment = () => {
     const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
     
-    if (hostname.includes('localhost') || hostname.includes('dev.')) {
+    if (hostname.includes('localhost') || hostname.includes('develop.')) {
       return 'saleslife-dev';
     } else if (hostname.includes('staging.')) {
       return 'saleslife-staging';

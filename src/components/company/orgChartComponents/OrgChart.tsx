@@ -225,6 +225,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             isInserted?: boolean;
             addedDate?: string;
             alumniDate?: string;
+            role?: string;    // new field from API
+            persona?: string; // new field from API
           }
 
           // Convert flat data to OrgChartPosition format with children arrays
@@ -250,6 +252,23 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             
             return position;
           });
+
+          // Populate assignments from API-provided role/persona so UI shows pills
+          try {
+            flatData.forEach((item: OrgChartApiResponseItem) => {
+              if (item.id) {
+                if (item.role && item.role.trim().length > 0) {
+                  // assign buyer role from API
+                  assignRole(item.id, item.role as BuyerRole);
+                }
+                if (typeof item.persona === 'string' && item.persona.trim().length > 0) {
+                  identifyPersona(item.id, item.persona as PersonaType);
+                }
+              }
+            });
+          } catch (e) {
+            console.warn('Failed to populate assignments from API role/persona:', e);
+          }
           
           // Build hierarchical structure directly here
           console.log('Transformed data:', transformedData.length, 'items');
@@ -296,7 +315,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       
       fetchOrgChartData();
     }
-  }, [domain]);
+  }, [domain, assignRole, identifyPersona]);
   
   // Build hierarchical data structure for the tree view
   const buildHierarchy = useCallback((items: OrgChartPosition[]) => {
@@ -925,6 +944,23 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                   alumniDate: item.alumniDate || ''
                 }));
 
+                // Also sync assignments from role/persona fields returned by API
+                try {
+                  type ApiItemMinimal = { id?: string; role?: string; persona?: string };
+                  (data.data.data as ApiItemMinimal[]).forEach((item) => {
+                    if (item && item.id) {
+                      if (typeof item.role === 'string' && item.role.trim().length > 0) {
+                        assignRole(item.id, item.role as BuyerRole);
+                      }
+                      if (typeof item.persona === 'string' && item.persona.trim().length > 0) {
+                        identifyPersona(item.id, item.persona as PersonaType);
+                      }
+                    }
+                  });
+                } catch (e) {
+                  console.warn('Failed to sync assignments on refresh:', e);
+                }
+
                 setOrgData(newOrgData);
                 setHookData(newOrgData);
                 setForceRefreshCounter(prev => prev + 1);
@@ -955,6 +991,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         onClose={() => setShowRoleModal(false)}
         person={selectedPerson}
         onAssign={handleRoleAssign}
+        domain={domain}
       />
 
       <PersonaModal
