@@ -5,9 +5,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UserPlus, Building2 } from 'lucide-react';
-import { Person, NewPersonData, OrgChartPosition } from './types';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
+import { UserPlus, Building2, Users } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Person, OrgChartPosition, NewPersonData } from './types';
 
 type PersonLike = Person | OrgChartPosition;
 
@@ -15,7 +17,7 @@ interface AddPersonModalProps {
   isOpen: boolean;
   onClose: () => void;
   people: PersonLike[];
-  onAddPerson: (personData: NewPersonData) => void;
+  onAddPerson: (personData: NewPersonData) => Promise<OrgChartPosition>;
 }
 
 export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPersonModalProps) {
@@ -25,22 +27,34 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
     fullName: '',
     title: '',
     linkedInUrl: '',
-    managerId: ''
+    managerId: '',
+    notes: '',
+    manages: []
   });
+  
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const [selectedManages, setSelectedManages] = useState<string[]>([]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Get all people from the org chart for the reports to dropdown
   const potentialManagers = useMemo(() => {
     // Create a flat list of all people, handling both Person and OrgChartPosition types
-    const allPeople = [...people].map(person => ({
-      id: person.id,
-      fullName: person.fullName,
-      title: person.title,
-      managerId: person.managerId,
-      isAlumni: person.isAlumni,
-      // Add any other common fields you need
-    }));
+    const allPeople = [...people].map(person => {
+      const flags = person as Partial<{ isApproved: boolean; isInserted: boolean }>;
+      return {
+        id: person.id,
+        fullName: person.fullName,
+        title: person.title,
+        managerId: person.managerId,
+        isAlumni: person.isAlumni,
+        // Flags needed for eligibility in Reports To dropdown
+        isApproved: flags.isApproved ?? false,
+        isInserted: flags.isInserted ?? false,
+        // Add any other common fields you need
+      };
+    });
     
     // Sort alphabetically by name
     allPeople.sort((a, b) => a.fullName.localeCompare(b.fullName));
@@ -83,28 +97,46 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
     }
   };
 
-  const handleSubmit = () => {
-    if (validateForm()) {
-      const personData: NewPersonData = {
-        ...formData,
-        managerId: formData.managerId || potentialManagers.topLevel?.id || undefined,
-        linkedInUrl: formData.linkedInUrl || undefined
-      };
-      
-      onAddPerson(personData);
-      handleClose();
-    }
-  };
-
   const handleClose = () => {
     setFormData({
       fullName: '',
       title: '',
       linkedInUrl: '',
-      managerId: ''
+      managerId: '',
+      notes: '',
+      manages: []
     });
+    setSelectedManages([]);
     setErrors({});
     onClose();
+  };
+
+  const handleSubmit = async () => {
+    if (validateForm()) {
+      try {
+        setIsSubmitting(true);
+        
+        // Add selected manages to form data
+        const finalFormData = {
+          ...formData,
+          managerId: formData.managerId || potentialManagers.topLevel?.id || undefined,
+          linkedInUrl: formData.linkedInUrl || undefined,
+          notes: formData.notes || undefined,
+          manages: selectedManages.length > 0 ? selectedManages : undefined
+        };
+        
+        // Wait for API call to complete
+        await onAddPerson(finalFormData);
+        
+        // Close modal after successful API call
+        handleClose();
+      } catch (error) {
+        console.error('Error adding person:', error);
+        // Error is already handled in useOrgChart, no need to show another toast here
+      } finally {
+        setIsSubmitting(false);
+      }
+    }
   };
 
   const handleInputChange = (field: keyof NewPersonData, value: string) => {
@@ -116,118 +148,222 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl bg-card">
-        <DialogHeader>
+      <DialogContent className="w-[95vw] sm:w-auto max-w-2xl p-0 flex flex-col overflow-hidden max-h-[90vh]">
+        {/* Header */}
+        <DialogHeader className="border-b bg-card px-6 pt-6 pb-4">
           <DialogTitle className="flex items-center gap-2 text-foreground">
             <UserPlus className="w-5 h-5" />
             Add New Person
           </DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-6">
-          <div className="flex items-center gap-3 p-4 bg-primary/10 rounded-lg border border-primary/20">
-            <Building2 className="w-5 h-5 text-primary" />
-            <div>
-              <p className="text-sm font-medium text-foreground">Adding to Organization</p>
+        {/* Content - Only this section scrolls */}
+        <div className="overflow-auto flex-1 px-6 py-4" id="scrollable-content">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3 p-4 bg-primary/10 rounded-lg border border-primary/20">
+              <Building2 className="w-5 h-5 text-primary" />
+              <div>
+                <p className="text-sm font-medium text-foreground">Adding to Organization</p>
+                <p className="text-xs text-muted-foreground">
+                  This person will be added to the current organizational structure
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="fullName" className="text-foreground">
+                  Full Name <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="fullName"
+                  placeholder="Enter full name"
+                  value={formData.fullName}
+                  onChange={(e) => handleInputChange('fullName', e.target.value)}
+                  className={`teams-input ${errors.fullName ? 'border-destructive' : ''}`}
+                />
+                {errors.fullName && (
+                  <p className="text-xs text-destructive">{errors.fullName}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="title" className="text-foreground">
+                  Job Title <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="title"
+                  placeholder="Enter job title"
+                  value={formData.title}
+                  onChange={(e) => handleInputChange('title', e.target.value)}
+                  className={`teams-input ${errors.title ? 'border-destructive' : ''}`}
+                />
+                {errors.title && (
+                  <p className="text-xs text-destructive">{errors.title}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="linkedInUrl" className="text-foreground">
+                LinkedIn Profile (Optional)
+              </Label>
+              <Input
+                id="linkedInUrl"
+                placeholder="https://linkedin.com/in/username"
+                value={formData.linkedInUrl}
+                onChange={(e) => handleInputChange('linkedInUrl', e.target.value)}
+                className={`teams-input ${errors.linkedInUrl ? 'border-destructive' : ''}`}
+              />
+              {errors.linkedInUrl && (
+                <p className="text-xs text-destructive">{errors.linkedInUrl}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="notes" className="text-foreground">
+                Notes
+              </Label>
+              <Textarea
+                id="notes"
+                placeholder="Add any additional notes about this person"
+                value={formData.notes || ''}
+                onChange={(e) => handleInputChange('notes', e.target.value)}
+                className="teams-input min-h-[100px]"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-foreground flex items-center gap-2">
+                <Users className="w-4 h-4" />
+                Manages
+              </Label>
+              <div className="flex flex-col gap-2">
+                <Select
+                  onValueChange={(value) => {
+                    if (value && !selectedManages.includes(value)) {
+                      setSelectedManages([...selectedManages, value]);
+                    }
+                  }}
+                  value=""
+                >
+                  <SelectTrigger className="teams-input">
+                    <SelectValue placeholder="Select team members this person manages" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectLabel>Select Team Members</SelectLabel>
+                      {potentialManagers.all
+                        .filter(person => person.id !== formData.managerId) // Don't show if they report to this person
+                        .map((person) => (
+                          <SelectItem key={person.id} value={person.id}>
+                            {person.fullName} ({person.title})
+                          </SelectItem>
+                        ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                
+                {selectedManages.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {selectedManages.map((id) => {
+                      const person = potentialManagers.all.find(p => p.id === id);
+                      if (!person) return null;
+                      return (
+                        <Badge 
+                          key={id}
+                          variant="outline"
+                          className="flex items-center gap-1 pr-2"
+                        >
+                          {person.fullName}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setSelectedManages(selectedManages.filter(pid => pid !== id));
+                            }}
+                            className="ml-1 text-muted-foreground hover:text-destructive"
+                          >
+                            ×
+                          </button>
+                        </Badge>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="managerId" className="text-foreground">
+                Reports To
+              </Label>
+              <Select 
+                value={formData.managerId} 
+                onValueChange={(value) => handleInputChange('managerId', value)}
+              >
+                <SelectTrigger className="teams-input">
+                  <SelectValue placeholder={
+                    potentialManagers.topLevel 
+                      ? `Default: ${potentialManagers.topLevel.fullName} (${potentialManagers.topLevel.title})`
+                      : "Select reporting manager"
+                  } />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-border">
+                  {potentialManagers.all.map((manager) => {
+                    // Reverse logic: disable only when pending approval (not approved yet AND already inserted)
+                    const isEligible = !(manager.isInserted === true && manager.isApproved === false);
+                    return (
+                      <SelectItem 
+                        key={manager.id} 
+                        value={manager.id} 
+                        disabled={!isEligible}
+                      >
+                        <div className="flex flex-col">
+                          <span className="font-medium">
+                            {manager.fullName}
+                            {!isEligible && ' (pending approval)'}
+                          </span>
+                          <span className="text-xs text-muted-foreground">{manager.title}</span>
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
               <p className="text-xs text-muted-foreground">
-                This person will be added to the current organizational structure
+                {potentialManagers.topLevel 
+                  ? `If not selected, will report to ${potentialManagers.topLevel.fullName}`
+                  : "Select who this person will report to"
+                }
               </p>
             </div>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="fullName" className="text-foreground">
-                Full Name <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="fullName"
-                placeholder="Enter full name"
-                value={formData.fullName}
-                onChange={(e) => handleInputChange('fullName', e.target.value)}
-                className={`teams-input ${errors.fullName ? 'border-destructive' : ''}`}
-              />
-              {errors.fullName && (
-                <p className="text-xs text-destructive">{errors.fullName}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="title" className="text-foreground">
-                Job Title <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="title"
-                placeholder="Enter job title"
-                value={formData.title}
-                onChange={(e) => handleInputChange('title', e.target.value)}
-                className={`teams-input ${errors.title ? 'border-destructive' : ''}`}
-              />
-              {errors.title && (
-                <p className="text-xs text-destructive">{errors.title}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="linkedInUrl" className="text-foreground">
-              LinkedIn Profile (Optional)
-            </Label>
-            <Input
-              id="linkedInUrl"
-              placeholder="https://linkedin.com/in/username"
-              value={formData.linkedInUrl}
-              onChange={(e) => handleInputChange('linkedInUrl', e.target.value)}
-              className={`teams-input ${errors.linkedInUrl ? 'border-destructive' : ''}`}
-            />
-            {errors.linkedInUrl && (
-              <p className="text-xs text-destructive">{errors.linkedInUrl}</p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="managerId" className="text-foreground">
-              Reports To
-            </Label>
-            <Select 
-              value={formData.managerId} 
-              onValueChange={(value) => handleInputChange('managerId', value)}
+        </div>
+        
+        {/* Footer - Always visible at bottom of dialog */}
+        <div className="border-t border-border px-6 py-4 bg-card mt-auto">
+          <div className="flex justify-end space-x-3">
+            <Button 
+              variant="outline" 
+              onClick={handleClose}
+              disabled={isSubmitting}
             >
-              <SelectTrigger className="teams-input">
-                <SelectValue placeholder={
-                  potentialManagers.topLevel 
-                    ? `Default: ${potentialManagers.topLevel.fullName} (${potentialManagers.topLevel.title})`
-                    : "Select reporting manager"
-                } />
-              </SelectTrigger>
-              <SelectContent className="bg-card border-border">
-                {potentialManagers.all.map((manager) => (
-                  <SelectItem key={manager.id} value={manager.id}>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{manager.fullName}</span>
-                      <span className="text-xs text-muted-foreground">{manager.title}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              {potentialManagers.topLevel 
-                ? `If not selected, will report to ${potentialManagers.topLevel.fullName}`
-                : "Select who this person will report to"
-              }
-            </p>
-          </div>
-
-          <div className="flex justify-end space-x-3 pt-4 border-t border-border">
-            <Button variant="outline" onClick={handleClose}>
               Cancel
             </Button>
             <Button 
               onClick={handleSubmit}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              className="bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
+              disabled={isSubmitting}
             >
-              Add Person
+              {isSubmitting ? (
+                <>
+                  <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-b-transparent"></span>
+                  Adding...
+                </>
+              ) : (
+                'Add Person'
+              )}
             </Button>
           </div>
         </div>

@@ -13,7 +13,11 @@
     "preview": "vite preview",
     "preview:staging": "vite preview --mode staging",
     "preview:prod": "vite preview --mode production",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "version:update": "node scripts/update-version.js",
+    "version:major": "npm run version:update -- $(npm version major --no-git-tag-version | cut -c 2-)",
+    "version:minor": "npm run version:update -- $(npm version minor --no-git-tag-version | cut -c 2-)",
+    "version:patch": "npm run version:update -- $(npm version patch --no-git-tag-version | cut -c 2-)"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

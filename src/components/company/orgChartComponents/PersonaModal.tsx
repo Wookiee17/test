@@ -1,20 +1,25 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Target, Users } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Target, Users, Users2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Person, PersonaType } from './types';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Person, PersonaType, OrgChartPosition } from './types';
 import { PERSONA_TYPES, getPersonaDescription, getPersonaColor } from './utils';
+import { GoLang_Company_Url } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 
 interface PersonaModalProps {
   isOpen: boolean;
   onClose: () => void;
   person: Person | null;
   onIdentify: (person: Person, persona: PersonaType) => void;
+  domain: string;
 }
 
 const PERSONA_ICONS = {
@@ -22,15 +27,65 @@ const PERSONA_ICONS = {
   'User Persona': Users
 };
 
-export function PersonaModal({ isOpen, onClose, person, onIdentify }: PersonaModalProps) {
+export function PersonaModal({ isOpen, onClose, person, onIdentify, domain }: PersonaModalProps) {
   const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
   const [notes, setNotes] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleIdentify = () => {
-    if (person && selectedPersona) {
+  const getClientEnvironment = () => {
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    if (hostname.includes('localhost') || hostname.includes('develop.')) {
+      return 'saleslife-dev';
+    } else if (hostname.includes('staging.')) {
+      return 'saleslife-staging';
+    }
+    return 'saleslife';
+  };
+
+  const cleanDomain = (d: string): string => {
+    if (!d) return '';
+    let cleaned = d.replace(/^https?:\/\//i, '');
+    cleaned = cleaned.replace(/^www\./i, '');
+    return cleaned.replace(/\/+$/, '');
+  };
+
+  const handleIdentify = async () => {
+    if (!person || !selectedPersona) return;
+    try {
+      setIsLoading(true);
+      const clientEnv = getClientEnvironment();
+      const cleanedDomain = cleanDomain(domain);
+      const response = await fetch(
+        `${GoLang_Company_Url}/api/v1/A2786CA6?x-client=${clientEnv}`,
+        {
+          method: 'POST',
+          headers: {
+            'accept': 'application/json',
+            'Content-Type': 'application/json',
+            'authToken': localStorage.getItem('authToken') || ''
+          },
+          body: JSON.stringify({
+            domain: cleanedDomain,
+            id: person.id,
+            persona: selectedPersona
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || `Failed with status ${response.status}`);
+      }
+
+      toast({ title: 'Success', description: 'Persona identified successfully.' });
       onIdentify(person, selectedPersona);
       setSelectedPersona(null);
       setNotes('');
+    } catch (err) {
+      console.error('Identify persona failed:', err);
+      toast({ title: 'Error', description: 'Failed to identify persona. Please try again.', variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -45,7 +100,7 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify }: PersonaMod
         
         <div className="space-y-6">
           <div className="flex items-center space-x-3 p-4 bg-muted/50 rounded-lg">
-            <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold">
+            <div className="w-12 h-12 bg-gradient-to-br from-bg-teams-icon-hover to-bg-teams-icon-hover/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold">
               {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
             </div>
             <div>
@@ -64,7 +119,7 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify }: PersonaMod
                     key={type}
                     className={`p-4 border rounded-lg cursor-pointer transition-all duration-200 hover:shadow-md bg-card border-border hover:border-primary/50 ${
                       selectedPersona === type 
-                        ? 'border-primary bg-primary/10 shadow-md' 
+                        ? 'border-primary bg-teams-icon-hover/10 shadow-md' 
                         : ''
                     }`}
                     onClick={() => setSelectedPersona(type)}
@@ -110,10 +165,10 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify }: PersonaMod
             </Button>
             <Button 
               onClick={handleIdentify}
-              disabled={!selectedPersona}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              disabled={!selectedPersona || isLoading}
+              className="bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
             >
-              Identify Persona
+              {isLoading ? 'Identifying...' : 'Identify Persona'}
             </Button>
           </div>
         </div>

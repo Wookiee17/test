@@ -1,19 +1,46 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Person, OrgChartPosition, BuyerRole, PersonaType, ViewMode, PersonAssignment, NewPersonData } from './types';
 import { buildHierarchy, buildFilteredHierarchy } from './utils';
 import { GoLang_Company_Url } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
+import { GROUP_FILTERS, matchesGroupFilter, getSelectedGroupsFromStorage, saveSelectedGroupsToStorage } from './utils/groupUtils';
+
 
 export function useOrgChart(initialData: OrgChartPosition[]) {
+  // Define state first, then effects
   const [data, setData] = useState<OrgChartPosition[]>(initialData);
+  
+  
+  // Update internal data when initialData changes
+  useEffect(() => {
+    if (initialData && initialData.length > 0) {
+      setData(initialData);
+    }
+  }, [initialData]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRole, setSelectedRole] = useState<BuyerRole | null>(null);
   const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('visual');
   const [assignments, setAssignments] = useState<Record<string, PersonAssignment>>({});
   const [showAlumni, setShowAlumni] = useState(false);
+  const [selectedGroups, setSelectedGroups] = useState<string[]>(GROUP_FILTERS.map(g => g.name));
+  const [isHydrated, setIsHydrated] = useState(false);
+
+
+  useEffect(() => {
+    const storedGroups = getSelectedGroupsFromStorage();
+    setSelectedGroups(storedGroups);
+    setIsHydrated(true);
+  }, []);
+
+  // Save to localStorage when selection changes (only after hydration)
+  useEffect(() => {
+    if (isHydrated) {
+      saveSelectedGroupsToStorage(selectedGroups);
+    }
+  }, [selectedGroups, isHydrated]);
 
   // Build hierarchy data
   const hierarchyData = useMemo(() => {
@@ -25,7 +52,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
 
   // Build filtered hierarchy for tree view
   const filteredHierarchyData = useMemo(() => {
-    const hasActiveFilters = !!(searchTerm || selectedRole || selectedPersona);
+    const hasActiveFilters = !!(searchTerm || selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length);
     
     if (!hasActiveFilters) {
       // No filters, show all (respecting alumni setting)
@@ -46,40 +73,101 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       const matchesPersona = !selectedPersona || assignments[person.id]?.persona === selectedPersona;
       const matchesAlumniFilter = showAlumni || !person.isAlumni;
 
-      return matchesSearch && matchesRole && matchesPersona && matchesAlumniFilter;
+      // Group filter: if all groups selected, don't filter; otherwise check if title matches selected groups
+      const selectedGroupFilters = GROUP_FILTERS.filter(g => selectedGroups.includes(g.name));
+      const personMatchesGroupFilter = selectedGroups.length === GROUP_FILTERS.length || 
+        matchesGroupFilter(person.title, selectedGroupFilters);
+        console.log("personMatchesGroupFilter", personMatchesGroupFilter);
+
+      return matchesSearch && matchesRole && matchesPersona && matchesAlumniFilter && personMatchesGroupFilter;
     });
 
     // Build filtered hierarchy that includes matching people and their organizational paths
     return buildFilteredHierarchy(data, matchingPeople);
-  }, [data, searchTerm, selectedRole, selectedPersona, showAlumni, assignments, hierarchyData]);
+  }, [data, searchTerm, selectedRole, selectedPersona, showAlumni, assignments, hierarchyData, selectedGroups]);
 
   // Add new person
-  const addPerson = useCallback((personData: OrgChartPosition) => {
-    const newPerson: OrgChartPosition = {
-      id: `person_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      positionId: Math.max(...data.map(p => p.positionId)) + 1,
-      fullName: personData.fullName,
-      externalId: personData.externalId,
-      isApproved: personData.isApproved,
-      isInserted: personData.isInserted,
-      title: personData.title,
-      linkedInUrl: personData.linkedInUrl,
-      managerId: personData.managerId,
-      nodeType: 'person',
-      isAlumni: false,
-      addedDate: new Date().toISOString(),
-      children: [],
-      level: 0
-    };
+  const addPerson = useCallback(async (personData: NewPersonData, domain: string) => {
+    try {
+      // Prepare API call
+      const clientEnv = getClientEnvironment();
+      const cleanedDomain = cleanDomain(domain);
+      
+      // Make API call to add the person
+      const response = await fetch(
+        `${GoLang_Company_Url}/api/v1/87B71232?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+        {
+          method: 'POST',
+          headers: {
+            'accept': 'application/json',
+            'Content-Type': 'application/json',
+            'authToken': localStorage.getItem('authToken') || ''
+          },
+          body: JSON.stringify({
+            fullName: personData.fullName,
+            title: personData.title,
+            linkedInUrl: personData.linkedInUrl || '',
+            managerId: personData.managerId || '',
+            notes: personData.notes || '',
+            manages: personData.manages || []
+          })
+        }
+      );
 
-    setData(prev => [...prev, newPerson]);
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('API Error Response:', errorText);
+        throw new Error(`Failed to add person: ${response.status}`);
+      }
+
+      // Parse the response
+      const result = await response.json();
+      console.log('Person added successfully:', result);
+      
+      // Create a new person object with the response data
+      const newPerson: OrgChartPosition = {
+        id: result.id || `person_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        positionId: result.positionId || Math.max(...data.map(p => p.positionId), 0) + 1,
+        fullName: personData.fullName,
+        externalId: result.externalId || '',
+        isApproved: true,
+        isInserted: true,
+        title: personData.title,
+        linkedInUrl: personData.linkedInUrl,
+        managerId: personData.managerId,
+        nodeType: 'person',
+        isAlumni: false,
+        addedDate: new Date().toISOString(),
+        children: [],
+        level: 0
+      };
+
+      // Update local state
+      setData(prev => [...prev, newPerson]);
+      
+      toast({
+        title: 'Success',
+        description: 'Person added successfully',
+        variant: 'default',
+      });
+      
+      return newPerson;
+    } catch (error) {
+      console.error('Error adding person:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to add person. Please try again.',
+        variant: 'destructive',
+      });
+      throw error;
+    }
   }, [data]);
 
   // Helper function to get x-client value based on environment
   const getClientEnvironment = () => {
     const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
     
-    if (hostname.includes('localhost') || hostname.includes('dev.')) {
+    if (hostname.includes('localhost') || hostname.includes('develop.')) {
       return 'saleslife-dev';
     } else if (hostname.includes('staging.')) {
       return 'saleslife-staging';
@@ -99,7 +187,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
   };
 
   // Make API call to update alumni status
-  const updateAlumniStatus = async (personId: string, domain: string, isAlumni: boolean, notes?: string) => {
+  const updateAlumniStatus = useCallback(async (personId: string, domain: string, isAlumni: boolean, notes?: string) => {
     try {
       const clientEnv = getClientEnvironment();
       const cleanedDomain = cleanDomain(domain);
@@ -126,7 +214,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       console.error('Error updating alumni status:', error);
       throw error;
     }
-  };
+  }, []);
 
   // Mark person as alumni
   const markAsAlumni = useCallback(async (person: Person,domain: string, notes?: string) => {
@@ -174,7 +262,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       console.error('Failed to mark as alumni:', error);
       throw error;
     }
-  }, []);
+  }, [initialData, updateAlumniStatus]);
 
   // Unmark person as alumni
   const unmarkAsAlumni = useCallback(async (person: Person,domain: string, notes?: string) => {
@@ -220,7 +308,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       console.error('Failed to unmark as alumni:', error);
       throw error;
     }
-  }, []);
+  }, [initialData, updateAlumniStatus]);
 
   // Assignment functions
   const assignRole = useCallback((personId: string, role: BuyerRole) => {
@@ -255,10 +343,12 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
     setSearchTerm('');
     setSelectedRole(null);
     setSelectedPersona(null);
+    setSelectedGroups(GROUP_FILTERS.map(g => g.name)); // Reset to all groups selected
   }, []);
 
   return {
     data,
+    setData, 
     searchTerm,
     setSearchTerm,
     selectedRole,
@@ -269,6 +359,8 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
     setViewMode,
     showAlumni,
     setShowAlumni,
+    selectedGroups,
+    setSelectedGroups,
     hierarchyData,
     filteredHierarchyData,
     assignments,

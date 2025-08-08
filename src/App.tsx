@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-route
 import { ThemeProvider } from "next-themes";
 import { useState, useEffect } from "react";
 import { initAnalytics } from "./utils/analytics";
+import { useVersionCheck } from "./hooks/useVersionCheck";
 import { PostHogProvider } from "./components/providers/PostHogProvider";
 import { ClarityProvider } from "./components/providers/ClarityProvider";
 import { PageViewTracker } from "./components/analytics/PageViewTracker";
@@ -18,6 +19,7 @@ import { OnboardingForm } from "./pages/auth/OnboardingForm";
 import { WelcomePage } from "./pages/auth/WelcomePage";
 import { SamlCallback } from "./pages/auth/SamlCallback";
 import { GoogleSamlCallback } from "./pages/auth/GoogleSamlCallback";
+import VersionInfo from "./components/common/VersionInfo";
 import GoogleSamlHandler from "./pages/auth/GoogleSamlHandler";
 import { SamlLoading } from "./pages/auth/SamlLoading";
 import { OAuthLoading } from "./pages/auth/OAuthLoading";
@@ -29,24 +31,55 @@ const queryClient = new QueryClient();
 
 const AuthWrapper = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
-    const checkAuth = () => {
-      const token = localStorage.getItem('authToken');
-      if (!token) {
-        navigate('/auth/login', { replace: true });
-      }
-    };
+    // Prevent immediate redirect to allow localStorage to be populated
+    const initialDelay = setTimeout(() => {
+      const checkAuth = () => {
+        const token = localStorage.getItem('authToken');
+        console.log('Auth check - token present:', !!token);
+        
+        if (token) {
+          setIsAuthenticated(true);
+        } else {
+          console.log('No auth token found, redirecting to login');
+          // Check if we're already on the login page to prevent loops
+          if (window.location.pathname !== '/auth/login') {
+            navigate('/auth/login', { replace: true });
+          }
+        }
+      };
 
-    checkAuth();
-    window.addEventListener('storage', checkAuth);
-    return () => window.removeEventListener('storage', checkAuth);
+      checkAuth();
+      window.addEventListener('storage', checkAuth);
+      return () => {
+        window.removeEventListener('storage', checkAuth);
+      };
+    }, 300); // Short delay to allow other initialization to complete
+    
+    return () => clearTimeout(initialDelay);
   }, [navigate]);
+
+  // Show a loading state while checking authentication
+  if (!isAuthenticated) {
+    return (
+      <div className="flex items-center justify-center h-screen w-full bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+          <div className="text-foreground">Loading...</div>
+        </div>
+      </div>
+    );
+  }
 
   return children;
 };
 
 const App = () => {
+  // Check for version updates and clear cache if needed
+  useVersionCheck();
+  
   // Initialize analytics services
   useEffect(() => {
     initAnalytics();
@@ -174,6 +207,7 @@ const App = () => {
               </SoundbitesProvider>
             </TagsProvider>
           </TooltipProvider>
+          <VersionInfo />
         </ThemeProvider>
         </ClarityProvider>
       </PostHogProvider>

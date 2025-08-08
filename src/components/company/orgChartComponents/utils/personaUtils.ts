@@ -22,9 +22,9 @@ export const getPersonaIcon = (persona: PersonaType): string => {
 
 export const getPersonaColor = (persona: PersonaType): string => {
   const colors: Record<PersonaType, string> = {
-    'Target Buyer': 'bg-red-100 text-red-800 border-red-200',
-    'User Persona': 'bg-blue-100 text-blue-800 border-blue-200'
+    'Target Buyer': 'border !bg-red-100 !text-red-800 !border-red-200 dark:!bg-red-900/30 dark:!text-red-300 dark:!border-red-700',
+    'User Persona': 'border !bg-blue-100 !text-blue-800 !border-blue-200 dark:!bg-blue-900/30 dark:!text-blue-300 dark:!border-blue-700'
   };
   
-  return colors[persona] || '';
+  return colors[persona] || 'border !bg-gray-100 !text-gray-800 !border-gray-200 dark:!bg-gray-900/30 dark:!text-gray-300 dark:!border-gray-700';
 };

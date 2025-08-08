@@ -170,10 +170,14 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       setError(null);
       
       // Extract base domain (remove www. if present)
-      const baseDomain = domain.replace(/^(https?:\/\/)?(www\.)?/i, '');
+      const clientEnv = typeof window !== 'undefined' ? 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
+         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
       
       try {
-        const response = await fetch(`${GoLang_Company_Url}/api/v1/739D87F5?domain=${baseDomain}&x-client=saleslife`, {
+        const response = await fetch(`${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, {
           headers: {
             authToken: localStorage.getItem('authToken') || ''
           }
