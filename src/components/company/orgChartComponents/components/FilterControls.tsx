@@ -41,7 +41,7 @@ export function FilterControls({
   className = ""
 }: FilterControlsProps) {
   return (
-    <div className={`flex gap-2 items-center ${className}`}>
+    <div className={`flex flex-wrap gap-2 items-center w-full ${className}`}>
       {/* <div className="flex items-center space-x-2">
         <Switch
           id="show-alumni"
@@ -57,10 +57,10 @@ export function FilterControls({
         value={selectedRole || 'all'} 
         onValueChange={(value) => onRoleChange(value === 'all' ? null : value as BuyerRole)}
       >
-        <SelectTrigger className="w-48">
+        <SelectTrigger className="w-full sm:w-44 md:w-48 h-9 text-sm">
           <SelectValue placeholder="Filter by buyer role" />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
           <SelectItem value="all">All Buyer Roles</SelectItem>
           {BUYER_ROLES.map(role => (
             <SelectItem key={role} value={role}>{role}</SelectItem>
@@ -72,10 +72,10 @@ export function FilterControls({
         value={selectedPersona || 'all'} 
         onValueChange={(value) => onPersonaChange(value === 'all' ? null : value as PersonaType)}
       >
-        <SelectTrigger className="w-48">
+        <SelectTrigger className="w-full sm:w-44 md:w-48 h-9 text-sm">
           <SelectValue placeholder="Filter by persona" />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
           <SelectItem value="all">All Personas</SelectItem>
           {PERSONA_TYPES.map(persona => (
             <SelectItem key={persona} value={persona}>{persona}</SelectItem>
@@ -84,9 +84,10 @@ export function FilterControls({
       </Select>
 
       {hasActiveFilters && (
-        <Button variant="outline" onClick={onClearFilters} className="flex items-center gap-2">
+        <Button variant="outline" onClick={onClearFilters} className="flex items-center gap-2 h-9 text-sm whitespace-nowrap">
           <Filter className="w-4 h-4" />
-          Clear Filters
+          <span className="sm:inline hidden">Clear Filters</span>
+          <span className="sm:hidden inline">Clear</span>
         </Button>
       )}
     </div>

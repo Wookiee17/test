@@ -21,6 +21,9 @@ export function GroupFilterMultiSelect({
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [openUpwards, setOpenUpwards] = useState(false);
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -33,6 +36,49 @@ export function GroupFilterMultiSelect({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Recalculate dropdown position & direction based on viewport space
+  useEffect(() => {
+    function updateDirection() {
+      if (!isOpen) return;
+      const btn = triggerRef.current;
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      // Heuristic: if space below < 300px and space above is greater, open upwards
+      const shouldOpenUpwards = spaceBelow < 300 && spaceAbove > spaceBelow;
+      setOpenUpwards(shouldOpenUpwards);
+
+      // Compute clamped left and top for fixed dropdown
+      const viewportPadding = 8;
+      const availableWidth = window.innerWidth - 2 * viewportPadding;
+      const computedWidth = Math.min(rect.width, Math.min(availableWidth, 800));
+      // Prefer aligning left to trigger's left, but clamp within viewport using computed width
+      const desiredLeft = rect.left;
+      const clampedLeft = Math.max(
+        viewportPadding,
+        Math.min(desiredLeft, window.innerWidth - viewportPadding - computedWidth)
+      );
+      const top = shouldOpenUpwards ? rect.top - viewportPadding : rect.bottom + viewportPadding;
+      setDropdownStyle({
+        position: 'fixed',
+        left: clampedLeft,
+        top: shouldOpenUpwards ? undefined : top,
+        bottom: shouldOpenUpwards ? window.innerHeight - rect.top + viewportPadding : undefined,
+        width: computedWidth,
+        zIndex: 50
+      });
+    }
+    updateDirection();
+    if (!isOpen) return;
+    window.addEventListener('resize', updateDirection);
+    window.addEventListener('scroll', updateDirection, true);
+    return () => {
+      window.removeEventListener('resize', updateDirection);
+      window.removeEventListener('scroll', updateDirection, true);
+    };
+  }, [isOpen]);
 
   const filteredGroups = GROUP_FILTERS.filter(group =>
     group.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -64,9 +110,10 @@ export function GroupFilterMultiSelect({
       <Button
         variant="outline"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-64 justify-between text-left font-normal"
+        className="w-full sm:w-44 md:w-56 justify-between text-left font-normal h-9 text-sm"
+        ref={triggerRef}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Filter className="w-4 h-4" />
           <span className="truncate">
             {isAllSelected ? 'All Groups' : 
@@ -78,7 +125,10 @@ export function GroupFilterMultiSelect({
       </Button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-card border border-border rounded-lg shadow-lg max-h-96 overflow-hidden">
+        <div
+          className={`bg-card border border-border rounded-lg shadow-lg max-h-[70vh] overflow-auto w-auto overflow-x-auto`}
+          style={dropdownStyle}
+        >
           {/* Header with search and actions */}
           <div className="p-3 border-b border-border">
             <div className="flex items-center justify-between mb-2">

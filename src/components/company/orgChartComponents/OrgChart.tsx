@@ -224,6 +224,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             isApproved?: boolean;
             nodeType?: string;
             isAlumni?: boolean;
+            isAlumniPending?: boolean;
             isInserted?: boolean;
             addedDate?: string;
             alumniDate?: string;
@@ -246,6 +247,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               isInserted: Boolean(item.isInserted),
               nodeType: item.nodeType || 'position',
               isAlumni: Boolean(item.isAlumni),
+              isAlumniPending: Boolean(item.isAlumniPending),
               addedDate: item.addedDate || '',
               children: [],
               level: 0,
@@ -745,17 +747,18 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       </div>  */}
 
       {/* Search and Filters */}
-      <div className="flex flex-col md:flex-row gap-2 relative">
+      <div className="flex flex-wrap md:flex-nowrap items-stretch gap-2 relative">
         <SearchBar
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
           onClearSearch={clearSearch}
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
-          className="flex-1"
+          className="flex-1 min-w-[220px]"
         />
         <GroupFilterMultiSelect
             selectedGroups={selectedGroups}
             onSelectionChange={setSelectedGroups}
+            className="w-full sm:w-auto"
           />
 
         <FilterControls
@@ -767,8 +770,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           onShowAlumniChange={setShowAlumni}
           onClearFilters={clearFilters}
           hasActiveFilters={!!(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length)}
+          className="flex-1 min-w-[220px]"
         />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
           {onToggleFullScreen && (
             <button 
