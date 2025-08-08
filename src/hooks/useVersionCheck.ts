@@ -58,14 +58,31 @@ export const useVersionCheck = () => {
   useEffect(() => {
     const currentVersion = appVersion.version;
     const lastVersion = localStorage.getItem(VERSION_KEY);
+    
+    // Check for reload loop prevention
+    const reloadAttemptCount = parseInt(sessionStorage.getItem('reload_attempt_count') || '0');
+    
+    // If we're getting too many reloads in a short time, skip version check
+    if (reloadAttemptCount > 2) {
+      console.warn('Too many reload attempts detected, skipping version check');
+      localStorage.setItem(VERSION_KEY, currentVersion); // Force versions to match
+      sessionStorage.removeItem('reload_attempt_count'); // Reset counter
+      return;
+    }
 
     if (lastVersion !== currentVersion) {
       // New version detected, clear cache and reload
       clearCache();
       localStorage.setItem(VERSION_KEY, currentVersion);
       
+      // Track reload attempts to prevent loops
+      sessionStorage.setItem('reload_attempt_count', (reloadAttemptCount + 1).toString());
+      
       // Force reload to ensure latest version is loaded
       window.location.reload();
+    } else {
+      // Version matches, reset reload counter
+      sessionStorage.removeItem('reload_attempt_count');
     }
   }, []);
 };
