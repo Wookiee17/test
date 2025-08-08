@@ -684,6 +684,22 @@ export function VisualOrgChart({
   const [showMiniMap, setShowMiniMap] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const prevDataCountRef = useRef<number>(0);
+  
+  // Helpers to determine global expand/collapse state
+  const rootNodeIds = useMemo(() => data.map((n) => n.id), [data]);
+  const allNodeIds = useMemo(() => {
+    const ids: string[] = [];
+    const walk = (nodes: OrgChartPosition[]) => {
+      nodes.forEach((n) => {
+        ids.push(n.id);
+        if (n.children && n.children.length) walk(n.children);
+      });
+    };
+    walk(data);
+    return ids;
+  }, [data]);
+  const isAllExpanded = useMemo(() => allNodeIds.every((id) => expandedNodes.has(id)), [allNodeIds, expandedNodes]);
+  // Note: collapsed state is implied when not all expanded
 
   // Check if there are any filters active - ensure this is always a boolean
   const isFiltered = !!(
@@ -820,14 +836,51 @@ export function VisualOrgChart({
   }, []);
 
   const handleReset = useCallback(() => {
+    // Reset zoom and center on the top hierarchy (root) person
     setZoom(1);
+    // Reset pan first to ensure consistent measurement baseline
     setPan({ x: 0, y: 0 });
-  }, []);
+    const centerOnRoot = () => {
+      if (!containerRef.current || !data || data.length === 0) return;
+      const rootNodes = data.filter((node) => node.level === 0);
+      const rootNode = rootNodes.length > 0 ? rootNodes[0] : data[0];
+      const container = containerRef.current;
+      const containerRect = container.getBoundingClientRect();
+      const containerCenterX = containerRect.width / 2;
+      const containerCenterY = containerRect.height / 2;
+
+      // Prefer using stored node positions to avoid measuring transformed DOM
+      const pos = nodePositions.get(rootNode.id);
+      if (pos) {
+        const nodeCenterX = pos.x + pos.width / 2;
+        const nodeCenterY = pos.y + pos.height / 2;
+        const newPanX = containerCenterX - nodeCenterX;
+        const newPanY = containerCenterY - nodeCenterY;
+        setPan({ x: newPanX, y: newPanY });
+      } else {
+        // Fallback to DOM measurement if positions are not yet available
+        const nodeElement = document.getElementById(`node-${rootNode.id}`);
+        if (!nodeElement) return;
+        const nodeRect = nodeElement.getBoundingClientRect();
+        const nodeCenterX = nodeRect.left + nodeRect.width / 2 - containerRect.left;
+        const nodeCenterY = nodeRect.top + nodeRect.height / 2 - containerRect.top;
+        const newPanX = containerCenterX - nodeCenterX;
+        const newPanY = containerCenterY - nodeCenterY;
+        setPan({ x: newPanX, y: newPanY });
+      }
+      setIsCentered(true);
+    };
+    // Use two rAFs to ensure zoom/pan re-render has applied before measuring
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setTimeout(centerOnRoot, 30));
+    });
+  }, [data, nodePositions]);
 
   const handlePanTo = useCallback((x: number, y: number) => {
     setPan({ x, y });
   }, []);
 
+// ... (rest of the code remains the same)
   const handleToggleExpand = useCallback((nodeId: string) => {
     setExpandedNodes((prev) => {
       const newSet = new Set(prev);
@@ -1189,25 +1242,20 @@ export function VisualOrgChart({
         </Button>
       </div>
 
-      {/* Expand/Collapse Controls */}
+      {/* Expand/Collapse Toggle (single icon) */}
       <div className="absolute top-4 right-20 z-30 flex flex-col gap-2 bg-card rounded-lg shadow-sm border border-border p-2">
         <Button
           variant="outline"
           size="sm"
-          onClick={handleExpandAll}
+          onClick={isAllExpanded ? handleCollapseAll : handleExpandAll}
           className="w-10 h-10 p-0"
-          title="Expand All"
+          title={isAllExpanded ? "Collapse All" : "Expand All"}
         >
-          <LucideIcons.ChevronDown className="w-4 h-4" />
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleCollapseAll}
-          className="w-10 h-10 p-0"
-          title="Collapse All"
-        >
-          <LucideIcons.ChevronRight className="w-4 h-4" />
+          {isAllExpanded ? (
+            <LucideIcons.ChevronRight className="w-4 h-4" />
+          ) : (
+            <LucideIcons.ChevronDown className="w-4 h-4" />
+          )}
         </Button>
         {isFiltered && (
           <Button
