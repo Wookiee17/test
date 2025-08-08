@@ -41,14 +41,20 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
   // Get all people from the org chart for the reports to dropdown
   const potentialManagers = useMemo(() => {
     // Create a flat list of all people, handling both Person and OrgChartPosition types
-    const allPeople = [...people].map(person => ({
-      id: person.id,
-      fullName: person.fullName,
-      title: person.title,
-      managerId: person.managerId,
-      isAlumni: person.isAlumni,
-      // Add any other common fields you need
-    }));
+    const allPeople = [...people].map(person => {
+      const flags = person as Partial<{ isApproved: boolean; isInserted: boolean }>;
+      return {
+        id: person.id,
+        fullName: person.fullName,
+        title: person.title,
+        managerId: person.managerId,
+        isAlumni: person.isAlumni,
+        // Flags needed for eligibility in Reports To dropdown
+        isApproved: flags.isApproved ?? false,
+        isInserted: flags.isInserted ?? false,
+        // Add any other common fields you need
+      };
+    });
     
     // Sort alphabetically by name
     allPeople.sort((a, b) => a.fullName.localeCompare(b.fullName));
@@ -301,14 +307,25 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
                 } />
               </SelectTrigger>
               <SelectContent className="bg-card border-border">
-                {potentialManagers.all.map((manager) => (
-                  <SelectItem key={manager.id} value={manager.id}>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{manager.fullName}</span>
-                      <span className="text-xs text-muted-foreground">{manager.title}</span>
-                    </div>
-                  </SelectItem>
-                ))}
+                {potentialManagers.all.map((manager) => {
+                  // Reverse logic: disable only when pending approval (not approved yet AND already inserted)
+                  const isEligible = !(manager.isInserted === true && manager.isApproved === false);
+                  return (
+                    <SelectItem 
+                      key={manager.id} 
+                      value={manager.id} 
+                      disabled={!isEligible}
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-medium">
+                          {manager.fullName}
+                          {!isEligible && ' (pending approval)'}
+                        </span>
+                        <span className="text-xs text-muted-foreground">{manager.title}</span>
+                      </div>
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">

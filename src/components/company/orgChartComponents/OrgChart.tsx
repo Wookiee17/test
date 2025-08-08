@@ -161,10 +161,16 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         try {
           setIsLoading(true);
           setError(null);
+
+          const clientEnv = typeof window !== 'undefined' ? 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('dev.') ? 'saleslife-dev' : 
+         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
                     
           console.log('Fetching org chart data for domain:', domain);
           const response = await fetch(
-            `${GoLang_Company_Url}/api/v1/739D87F5?domain=${domain}&x-client=saleslife`,
+            `${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, 
             {
               method: 'GET',
               headers: {
@@ -334,28 +340,57 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const displayData = useMemo(() => {
     // Log that we're rebuilding display data (for debugging)
     console.log('Rebuilding display data, force counter:', forceRefreshCounter);
-    
+
     if (viewMode === 'hierarchy' || viewMode === 'visual') {
-      // Always use orgData to build the complete hierarchy
-      // The filtering/highlighting is handled by isPersonMatching function
-      const hierarchy = buildHierarchy(orgData);
-      
+      // Build the complete hierarchy from all orgData
+      const fullHierarchy = buildHierarchy(orgData);
+
+      // Determine if group filter is active (not all groups selected)
+      const isGroupFilterActive = selectedGroups.length < GROUP_FILTERS.length;
+
+      // When group filter is active, prune the hierarchy to only include
+      // nodes that match the filters (via isPersonMatching) and their paths
+      const prunedHierarchy = (() => {
+        if (!isGroupFilterActive) return fullHierarchy;
+
+        const matchesPerson = (person: OrgChartPosition): boolean => {
+          return filteredPeople.some(p => p.id === person.id);
+        };
+
+        const pruneNodes = (nodes: OrgChartPosition[]): OrgChartPosition[] => {
+          const result: OrgChartPosition[] = [];
+          for (const node of nodes) {
+            const children = node.children ? pruneNodes(node.children) : [];
+            const matches = matchesPerson(node);
+            if (matches || children.length > 0) {
+              result.push({ ...node, children });
+            }
+          }
+          return result;
+        };
+
+        return pruneNodes(fullHierarchy);
+      })();
+
       if (viewMode === 'visual') {
-        console.log('Visual view hierarchy data:', hierarchy);
+        console.log('Visual view hierarchy data (possibly pruned):', prunedHierarchy);
         console.log('Filtered people count:', filteredPeople.length);
         console.log('Org data count:', orgData.length);
         console.log('Sample org data:', orgData.slice(0, 2));
       }
-      
-      return hierarchy;
+
+      // Use pruned hierarchy when group filtering is active; otherwise full
+      return isGroupFilterActive ? prunedHierarchy : fullHierarchy;
     }
     return [];
   }, [
-    viewMode, 
+    viewMode,
     orgData,
     buildHierarchy,
-    filteredPeople.length, // Add this to trigger re-render when search changes
-    forceRefreshCounter // Add this to force recalculation when we need to refresh
+    // dependencies impacting pruning
+    selectedGroups,
+    filteredPeople, // include full array as dependency for accurate pruning
+    forceRefreshCounter // force recalculation when we need to refresh
   ]);
 
 
@@ -844,8 +879,65 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         onClose={() => setShowAddPersonModal(false)}
         people={orgData}
         onAddPerson={async (personData) => {
-          // Return the promise from addPerson to allow the modal to handle loading state
-          return addPerson(personData, domain);
+          // First add the person via API
+          const created = await addPerson(personData, domain);
+
+          // After successful add, refresh org chart data (same as alumni handlers)
+          try {
+            setIsLoading(true);
+
+            const clientEnv = typeof window !== 'undefined'
+              ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('dev.')
+                  ? 'saleslife-dev'
+                  : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+              : 'saleslife';
+
+            const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+
+            const response = await fetch(
+              `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+              {
+                headers: {
+                  accept: 'application/json',
+                  authToken: localStorage.getItem('authToken') || ''
+                }
+              }
+            );
+
+            if (response.ok) {
+              const data = await response.json();
+              if (data.data?.data && Array.isArray(data.data.data)) {
+                const newOrgData = data.data.data.map((item: OrgChartApiResponseItem) => ({
+                  id: item.id || '',
+                  positionId: item.positionId || 0,
+                  fullName: item.fullName || 'Unknown',
+                  title: item.title || '',
+                  linkedInUrl: item.linkedInUrl || '',
+                  managerId: item.managerId || '',
+                  externalId: item.externalId || '',
+                  isApproved: Boolean(item.isApproved),
+                  isInserted: Boolean(item.isInserted),
+                  nodeType: item.nodeType || 'position',
+                  isAlumni: Boolean(item.isAlumni),
+                  addedDate: item.addedDate || '',
+                  children: [],
+                  level: 0,
+                  alumniDate: item.alumniDate || ''
+                }));
+
+                setOrgData(newOrgData);
+                setHookData(newOrgData);
+                setForceRefreshCounter(prev => prev + 1);
+                setTimeout(() => {
+                  setRefreshKey(prev => prev + 1);
+                }, 0);
+              }
+            }
+          } finally {
+            setIsLoading(false);
+          }
+
+          return created;
         }}
       />
 

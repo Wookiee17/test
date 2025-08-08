@@ -2872,9 +2872,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const domainMatch = website.match(/(?:https?:\/\/)?(?:www\.)?([^/]+)/i);
       const domain = domainMatch ? domainMatch[1] : website;
 
+
+      const clientEnv = typeof window !== 'undefined' ? 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('dev.') ? 'saleslife-dev' : 
+         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+
       // Fetch org chart data
       const orgChartPromise = fetch(
-        `${GoLang_Company_Url}/api/v1/739D87F5?domain=${domain}&x-client=saleslife`,
+        `${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, 
         {
           method: "GET",
           headers: {
