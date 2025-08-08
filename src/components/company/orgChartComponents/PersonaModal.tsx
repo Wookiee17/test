@@ -11,12 +11,15 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Person, PersonaType, OrgChartPosition } from './types';
 import { PERSONA_TYPES, getPersonaDescription, getPersonaColor } from './utils';
+import { GoLang_Company_Url } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 
 interface PersonaModalProps {
   isOpen: boolean;
   onClose: () => void;
   person: Person | null;
   onIdentify: (person: Person, persona: PersonaType) => void;
+  domain: string;
 }
 
 const PERSONA_ICONS = {
@@ -24,15 +27,65 @@ const PERSONA_ICONS = {
   'User Persona': Users
 };
 
-export function PersonaModal({ isOpen, onClose, person, onIdentify }: PersonaModalProps) {
+export function PersonaModal({ isOpen, onClose, person, onIdentify, domain }: PersonaModalProps) {
   const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
   const [notes, setNotes] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleIdentify = () => {
-    if (person && selectedPersona) {
+  const getClientEnvironment = () => {
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    if (hostname.includes('localhost') || hostname.includes('develop.')) {
+      return 'saleslife-dev';
+    } else if (hostname.includes('staging.')) {
+      return 'saleslife-staging';
+    }
+    return 'saleslife';
+  };
+
+  const cleanDomain = (d: string): string => {
+    if (!d) return '';
+    let cleaned = d.replace(/^https?:\/\//i, '');
+    cleaned = cleaned.replace(/^www\./i, '');
+    return cleaned.replace(/\/+$/, '');
+  };
+
+  const handleIdentify = async () => {
+    if (!person || !selectedPersona) return;
+    try {
+      setIsLoading(true);
+      const clientEnv = getClientEnvironment();
+      const cleanedDomain = cleanDomain(domain);
+      const response = await fetch(
+        `${GoLang_Company_Url}/api/v1/A2786CA6?x-client=${clientEnv}`,
+        {
+          method: 'POST',
+          headers: {
+            'accept': 'application/json',
+            'Content-Type': 'application/json',
+            'authToken': localStorage.getItem('authToken') || ''
+          },
+          body: JSON.stringify({
+            domain: cleanedDomain,
+            id: person.id,
+            persona: selectedPersona
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || `Failed with status ${response.status}`);
+      }
+
+      toast({ title: 'Success', description: 'Persona identified successfully.' });
       onIdentify(person, selectedPersona);
       setSelectedPersona(null);
       setNotes('');
+    } catch (err) {
+      console.error('Identify persona failed:', err);
+      toast({ title: 'Error', description: 'Failed to identify persona. Please try again.', variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -112,10 +165,10 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify }: PersonaMod
             </Button>
             <Button 
               onClick={handleIdentify}
-              disabled={!selectedPersona}
+              disabled={!selectedPersona || isLoading}
               className="bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
             >
-              Identify Persona
+              {isLoading ? 'Identifying...' : 'Identify Persona'}
             </Button>
           </div>
         </div>

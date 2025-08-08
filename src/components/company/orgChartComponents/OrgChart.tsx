@@ -999,6 +999,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         onClose={() => setShowPersonaModal(false)}
         person={selectedPerson}
         onIdentify={handlePersonaIdentify}
+        domain={domain}
       />
 
       <PersonDetailsModal
