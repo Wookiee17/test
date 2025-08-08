@@ -171,7 +171,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       
       // Extract base domain (remove www. if present)
       const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('devlop.') ? 'saleslife-dev' : 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
