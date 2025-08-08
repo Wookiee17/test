@@ -134,6 +134,11 @@ function TreeNode({
             {highlightSearchTerms(node.title || '', searchTerm)}
           </p>
           <div className="flex items-center space-x-2 mt-1">
+            {node.isAlumniPending && (
+              <Badge variant="outline" className="text-xs bg-amber-100 text-amber-800 border-amber-200">
+                Pending Alumni Approval
+              </Badge>
+            )}
             {role && (
               <Badge variant="secondary" className="text-xs">
                 {role}
