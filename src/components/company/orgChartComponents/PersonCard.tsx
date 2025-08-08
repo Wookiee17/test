@@ -120,7 +120,7 @@ export function PersonCard({
                 {person.fullName}
               </h3>
               {isAlumni && (
-                <Badge variant="secondary" className="text-xs">
+                <Badge variant="secondary" className="bg-orange-100 text-orange-800 border-orange-200 compact-badge">
                   Alum
                 </Badge>
               )}
@@ -136,19 +136,19 @@ export function PersonCard({
         <div className="mt-3 space-y-2">
           {role && (
             <Badge 
-              className={`${getUpdatedRoleColor(role)} ${!isMatching ? 'opacity-50' : ''}`} 
-              variant="secondary"
-            >
-              {role}
-            </Badge>
+            className={`${getRoleColor(role)} compact-badge ${!isMatching ? 'opacity-50' : ''}`} 
+            variant="secondary"
+          >
+            {role}
+          </Badge>
           )}
           {persona && (
             <Badge 
-              variant="outline" 
-              className={`ml-1 ${!isMatching ? 'opacity-50' : ''}`}
-            >
-              {persona}
-            </Badge>
+            variant="outline" 
+            className={`ml-1 compact-badge ${!isMatching ? 'opacity-50' : ''}`}
+          >
+            {persona}
+          </Badge>
           )}
         </div>
 

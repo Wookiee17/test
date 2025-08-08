@@ -14,7 +14,19 @@ import { BuyerRole, PersonaType, OrgChartPosition } from "./types";
 import { ContactResponse } from "./OrgChart";
 import { toast } from "@/hooks/use-toast";
 import { API_BASE_URL } from "@/lib/utils";
-import { ExternalLink, ArrowLeft, ArrowRight, HelpCircle, ChevronDown, ChevronUp, ZoomIn, ZoomOut, RefreshCw, MinimizeIcon, MaximizeIcon } from "lucide-react";
+import {
+  ExternalLink,
+  ArrowLeft,
+  ArrowRight,
+  HelpCircle,
+  ChevronDown,
+  ChevronUp,
+  ZoomIn,
+  ZoomOut,
+  RefreshCw,
+  MinimizeIcon,
+  MaximizeIcon,
+} from "lucide-react";
 
 interface VisualOrgChartProps {
   data: OrgChartPosition[];
@@ -24,7 +36,11 @@ interface VisualOrgChartProps {
   highlightRole?: BuyerRole | null;
   highlightPersona?: PersonaType | null;
   isPersonMatching?: (person: OrgChartPosition) => boolean;
-  handleCreateContact: (personId: string, personName: string, personLinkedinUrl?: string) => Promise<ContactResponse | null>;
+  handleCreateContact: (
+    personId: string,
+    personName: string,
+    personLinkedinUrl?: string
+  ) => Promise<ContactResponse | null>;
   onContactClick?: (
     contactId: string,
     contactName: string,
@@ -58,7 +74,11 @@ interface OrgNodeProps {
   isPersonMatching?: (person: OrgChartPosition) => boolean;
   hasMatchingDescendants: boolean;
   isFiltered: boolean;
-  handleCreateContact: (personId: string, personName: string, personLinkedinUrl?: string) => Promise<void>;
+  handleCreateContact: (
+    personId: string,
+    personName: string,
+    personLinkedinUrl?: string
+  ) => Promise<void>;
 }
 
 interface MiniMapProps {
@@ -137,16 +157,22 @@ function MiniMap({
     [scale, zoom, viewportWidth, viewportHeight, onPanTo, contentBounds]
   );
 
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    setIsDragging(true);
-    handleMiniMapInteraction(e);
-  }, [handleMiniMapInteraction]);
-
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (isDragging) {
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      setIsDragging(true);
       handleMiniMapInteraction(e);
-    }
-  }, [isDragging, handleMiniMapInteraction]);
+    },
+    [handleMiniMapInteraction]
+  );
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      if (isDragging) {
+        handleMiniMapInteraction(e);
+      }
+    },
+    [isDragging, handleMiniMapInteraction]
+  );
 
   const handleMouseUp = useCallback(() => {
     setIsDragging(false);
@@ -377,23 +403,23 @@ function OrgNode({
     // Using empty strings to rely on the default Badge styling
     // which is already theme-aware
     const colors: Record<BuyerRole, string> = {
-      "Decision Maker": "",
-      "Economic Buyer": "",
-      Influencer: "",
-      Champion: "",
-      Coach: "",
-      Sponsor: "",
-      "Technical Buyer": "",
-      Evaluator: "",
-      Gatekeeper: "",
-      Procurement: "",
-      Detractor: "",
-      Blocker: "",
-      User: "",
-      "End User": "",
-      Initiator: "",
-      Approver: "",
-      Recommender: "",
+      "Decision Maker": "bg-red-100 text-red-800 border-red-200",
+      "Economic Buyer": "bg-red-100 text-red-800 border-red-200",
+      Influencer: "bg-blue-100 text-blue-800 border-blue-200",
+      Champion: "bg-green-100 text-green-800 border-green-200",
+      Coach: "bg-green-100 text-green-800 border-green-200",
+      Sponsor: "bg-green-100 text-green-800 border-green-200",
+      "Technical Buyer": "bg-purple-100 text-purple-800 border-purple-200",
+      Evaluator: "bg-purple-100 text-purple-800 border-purple-200",
+      Gatekeeper: "bg-yellow-100 text-yellow-800 border-yellow-200",
+      Procurement: "bg-yellow-100 text-yellow-800 border-yellow-200",
+      Detractor: "bg-orange-100 text-orange-800 border-orange-200",
+      Blocker: "bg-orange-100 text-orange-800 border-orange-200",
+      User: "bg-gray-100 text-gray-800 border-gray-200",
+      "End User": "bg-gray-100 text-gray-800 border-gray-200",
+      Initiator: "bg-indigo-100 text-indigo-800 border-indigo-200",
+      Approver: "bg-indigo-100 text-indigo-800 border-indigo-200",
+      Recommender: "bg-teal-100 text-teal-800 border-teal-200",
     };
 
     return colors[role] || "";
@@ -405,36 +431,39 @@ function OrgNode({
       // No filters active, normal display
       return "";
     }
-    
+
     if (isMatching) {
       // This node matches the filter - highlight it
       return "ring-2 ring-primary/50 shadow-lg";
     }
-    
+
     if (shouldHighlightPath) {
       // This node is on the path to matching descendants
       return "border-primary/30 bg-primary/5";
     }
-    
+
     if (shouldDim) {
       // This node and its descendants don't match - dim it
       return "opacity-20 grayscale";
     }
-    
+
     return "";
   };
 
   const nodeOpacity = node.isAlumni ? "opacity-60" : "";
   const nodeFiltering = getNodeStyling();
-  
+
   // Style for unapproved but inserted nodes (dimmed and dotted border)
-  const isUnapprovedButInserted = node.isApproved === false && node.isInserted === true;
-  const unapprovedStyle = isUnapprovedButInserted ? "opacity-50 border-dashed" : "";
+  const isUnapprovedButInserted =
+    node.isApproved === false && node.isInserted === true;
+  const unapprovedStyle = isUnapprovedButInserted
+    ? "opacity-50 border-dashed"
+    : "";
 
   return (
-    <div 
-      ref={nodeRef} 
-      className="absolute" 
+    <div
+      ref={nodeRef}
+      className="absolute"
       style={{ left: x, top: y }}
       id={`node-${node.id}`}
     >
@@ -470,8 +499,8 @@ function OrgNode({
           </div>
         )}
 
-         {/* Avatar */}
-         <div className="flex justify-center mb-3">
+        {/* Avatar */}
+        <div className="flex justify-center mb-3">
           <div className="w-12 h-12 bg-card rounded-full flex items-center justify-center bg-teams-icon-hover text-foreground font-semibold text-sm border border-border shadow-sm">
             {node.fullName
               .split(" ")
@@ -488,14 +517,18 @@ function OrgNode({
               <h3 className="font-semibold text-sm leading-tight text-foreground flex items-center gap-1">
                 {node.fullName}
                 {node.linkedInUrl && (
-                  <a 
-                    href={node.linkedInUrl} 
-                    target="_blank" 
+                  <a
+                    href={node.linkedInUrl}
+                    target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      handleCreateContact(node.id, node.fullName, node.linkedInUrl);
+                      handleCreateContact(
+                        node.id,
+                        node.fullName,
+                        node.linkedInUrl
+                      );
                     }}
                     className="text-muted-foreground hover:text-primary transition-colors"
                   >
@@ -504,16 +537,14 @@ function OrgNode({
                 )}
               </h3>
               {isAlumni && (
-                <Badge variant="secondary" className="text-xs">
+                <Badge
+                  variant="secondary"
+                  className="bg-orange-100 text-orange-800 border-orange-200 text-xs ml-1 px-1 py-0"
+                >
                   Alum
                 </Badge>
               )}
             </div>
-            {isUnapprovedButInserted && (
-              <Badge variant="outline" className="text-xs mt-1 bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200">
-                Pending Approval
-              </Badge>
-            )}
           </div>
           <p className="text-xs mb-3 leading-tight text-body text-muted-foreground">
             {node.title}
@@ -522,6 +553,14 @@ function OrgNode({
 
         {/* Badges */}
         <div className="flex flex-col gap-1">
+          {isUnapprovedButInserted && (
+            <Badge
+              variant="outline"
+              className="text-xs mt-1 bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200"
+            >
+              Pending Approval
+            </Badge>
+          )}
           {role && (
             <Badge
               className={`${getRoleColor(role)} text-xs justify-center`}
@@ -561,29 +600,36 @@ export function VisualOrgChart({
   isFullScreen = false,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
-  
+
   // ContactResponse is imported from OrgChart.tsx
-  
+
   // Helper function to extract contact ID from the API response
   const getContactId = (contactData: ContactResponse): string | undefined => {
     // Try to get ID from the top level
     if (contactData.contactId) return contactData.contactId;
     return undefined;
   };
-  
+
   // Wrapper function that calls the prop function and then calls onContactClick
-  const handleCreateContact = async (personId: string, personName: string, personLinkedinUrl?: string): Promise<void> => {
+  const handleCreateContact = async (
+    personId: string,
+    personName: string,
+    personLinkedinUrl?: string
+  ): Promise<void> => {
     try {
-      const contactData = await propHandleCreateContact(personId, personName, personLinkedinUrl);
+      const contactData = await propHandleCreateContact(
+        personId,
+        personName,
+        personLinkedinUrl
+      );
       console.log("contact data returned", contactData);
-      
+
       // After successful contact creation, call onContactClick to open the contact in a new tab
       if (contactData) {
-        
         // Extract the contact ID from the response
         const contactId = getContactId(contactData);
         console.log("contact id", contactId);
-        
+
         if (contactId) {
           // Call onContactClick with the contact data to open the tab
           onContactClick(
@@ -593,31 +639,34 @@ export function VisualOrgChart({
             personLinkedinUrl // LinkedIn URL if available
           );
         } else {
-          console.error('Contact created but no ID found in response:', contactData);
+          console.error(
+            "Contact created but no ID found in response:",
+            contactData
+          );
         }
       }
     } catch (error) {
-      console.error('Error creating contact:', error);
+      console.error("Error creating contact:", error);
     }
   };
   // Debug: Log the incoming data
   useEffect(() => {
-    console.log('VisualOrgChart data:', data);
+    console.log("VisualOrgChart data:", data);
     if (Array.isArray(data)) {
-      console.log('Data length:', data.length);
+      console.log("Data length:", data.length);
       if (data.length > 0) {
-        console.log('First item:', data[0]);
+        console.log("First item:", data[0]);
       }
     }
   }, [data]);
   // Debug: Log the incoming data
   useEffect(() => {
-    console.log('VisualOrgChart data:', data);
-    console.log('Data type:', Array.isArray(data) ? 'array' : typeof data);
+    console.log("VisualOrgChart data:", data);
+    console.log("Data type:", Array.isArray(data) ? "array" : typeof data);
     if (Array.isArray(data)) {
-      console.log('Data length:', data.length);
+      console.log("Data length:", data.length);
       if (data.length > 0) {
-        console.log('First item:', data[0]);
+        console.log("First item:", data[0]);
       }
     }
   }, [data]);
@@ -637,7 +686,11 @@ export function VisualOrgChart({
   const prevDataCountRef = useRef<number>(0);
 
   // Check if there are any filters active - ensure this is always a boolean
-  const isFiltered = !!(highlightRole || highlightPersona || (isPersonMatching && data.some(node => !isPersonMatching(node))));
+  const isFiltered = !!(
+    highlightRole ||
+    highlightPersona ||
+    (isPersonMatching && data.some((node) => !isPersonMatching(node)))
+  );
 
   // Helper function to check if a node has matching descendants
   const hasMatchingDescendants = useCallback(
@@ -662,42 +715,44 @@ export function VisualOrgChart({
   useEffect(() => {
     if (data && data.length > 0 && containerRef.current && !isCentered) {
       const centerView = () => {
-        const rootNodes = data.filter(node => node.level === 0);
+        const rootNodes = data.filter((node) => node.level === 0);
         if (rootNodes.length === 0 || !containerRef.current) return;
-        
+
         const container = containerRef.current;
         const containerRect = container.getBoundingClientRect();
         const containerCenterX = containerRect.width / 2;
         const containerCenterY = containerRect.height / 2;
-        
+
         // Reset zoom to 100%
         setZoom(1);
-        
+
         // Calculate the center of the root nodes
         const rootNode = rootNodes[0]; // Get the first root node (CEO)
         const nodeElement = document.getElementById(`node-${rootNode.id}`);
-        
+
         if (nodeElement) {
           const nodeRect = nodeElement.getBoundingClientRect();
-          const nodeCenterX = (nodeRect.left + nodeRect.width / 2) - containerRect.left;
-          const nodeCenterY = (nodeRect.top + nodeRect.height / 2) - containerRect.top;
-          
+          const nodeCenterX =
+            nodeRect.left + nodeRect.width / 2 - containerRect.left;
+          const nodeCenterY =
+            nodeRect.top + nodeRect.height / 2 - containerRect.top;
+
           // Calculate the pan needed to center the root node
           const newPanX = (containerCenterX - nodeCenterX) / 1; // Divide by zoom (1.0)
           const newPanY = (containerCenterY - nodeCenterY) / 1; // Divide by zoom (1.0)
-          
+
           // Apply the pan
           setPan({ x: newPanX, y: newPanY });
           setIsCentered(true);
         }
       };
-      
+
       // Use requestAnimationFrame to ensure the DOM is ready
       const animationFrame = requestAnimationFrame(() => {
         // Small delay to ensure all nodes are rendered
         setTimeout(centerView, 50);
       });
-      
+
       return () => cancelAnimationFrame(animationFrame);
     }
   }, [data, isCentered]);
@@ -729,23 +784,23 @@ export function VisualOrgChart({
   useEffect(() => {
     if (!isFiltered) {
       // No filters active, expand root nodes only
-      const rootNodeIds = data.map(node => node.id);
+      const rootNodeIds = data.map((node) => node.id);
       setExpandedNodes(new Set(rootNodeIds));
       return;
     }
 
     // When filtering is active, auto-expand nodes that have matching descendants
     const shouldExpand = new Set<string>();
-    
+
     const processNode = (node: OrgChartPosition) => {
       const nodeMatches = isPersonMatching ? isPersonMatching(node) : false;
       const hasMatchingChildren = hasMatchingDescendants(node);
-      
+
       // Expand if this node matches or has matching descendants
       if (nodeMatches || hasMatchingChildren) {
         shouldExpand.add(node.id);
       }
-      
+
       // Process children
       if (node.children) {
         node.children.forEach(processNode);
@@ -800,14 +855,14 @@ export function VisualOrgChart({
     };
 
     // Clear node positions to force recalculation
-   // setNodePositions(new Map());
+    // setNodePositions(new Map());
     setExpandedNodes(new Set(getAllNodeIds(data)));
   }, [data]);
 
   const handleCollapseAll = useCallback(() => {
     const rootNodeIds = data.map((node) => node.id);
     // Clear node positions to force recalculation
-   // setNodePositions(new Map());
+    // setNodePositions(new Map());
     setExpandedNodes(new Set(rootNodeIds));
   }, [data]);
 
@@ -854,72 +909,85 @@ export function VisualOrgChart({
       const nodeHeight = 180;
       const horizontalGap = 100; // Significantly increased from 60 to 100
       const verticalGap = 120; // Increased from 100 to 120
-      
+
       // Calculate subtree widths first
       const calculateSubtreeWidth = (node: OrgChartPosition): number => {
         if (!expandedNodes.has(node.id) || node.children.length === 0) {
           return nodeWidth;
         }
-        
+
         // Calculate combined width of children
         const childrenWidths = node.children.map(calculateSubtreeWidth);
-        const totalChildrenWidth = childrenWidths.reduce((sum, width) => sum + width, 0)
-          + (node.children.length - 1) * horizontalGap;
-        
+        const totalChildrenWidth =
+          childrenWidths.reduce((sum, width) => sum + width, 0) +
+          (node.children.length - 1) * horizontalGap;
+
         // Return max of node width or children width
         return Math.max(nodeWidth, totalChildrenWidth);
       };
-      
+
       // Calculate node positions with proper spacing
-      const positionNodes = (nodes: OrgChartPosition[], x: number, y: number): {
+      const positionNodes = (
+        nodes: OrgChartPosition[],
+        x: number,
+        y: number
+      ): {
         positions: Array<{ node: OrgChartPosition; x: number; y: number }>;
         width: number;
       } => {
         if (nodes.length === 0) {
           return { positions: [], width: 0 };
         }
-        
-        const positions: Array<{ node: OrgChartPosition; x: number; y: number }> = [];
+
+        const positions: Array<{
+          node: OrgChartPosition;
+          x: number;
+          y: number;
+        }> = [];
         let currentX = x;
         let totalWidth = 0;
-        
+
         for (const node of nodes) {
           // Get this node's subtree width
           const subtreeWidth = calculateSubtreeWidth(node);
-          
+
           // Add this node at the current position
           const nodeX = currentX + (subtreeWidth - nodeWidth) / 2;
           const nodeY = y;
           positions.push({ node, x: nodeX, y: nodeY });
-          
+
           // Process children if expanded
           if (expandedNodes.has(node.id) && node.children.length > 0) {
             // Calculate children positions
             const childY = y + nodeHeight + verticalGap;
-            const childrenPositions = positionNodes(node.children, currentX, childY);
-            
+            const childrenPositions = positionNodes(
+              node.children,
+              currentX,
+              childY
+            );
+
             // Add children positions
             positions.push(...childrenPositions.positions);
           }
-          
+
           // Move to next position
           currentX += subtreeWidth + horizontalGap;
           totalWidth += subtreeWidth;
-          
+
           // Add gap between nodes (but not after the last one)
           if (nodes.indexOf(node) < nodes.length - 1) {
             totalWidth += horizontalGap;
           }
         }
-        
+
         return { positions, width: totalWidth };
       };
-      
+
       const result = positionNodes(nodes, startX, startY);
-      
+
       return {
         nodes: result.positions,
-        width: result.width
+        width: result.width,
       };
     },
     [expandedNodes]
@@ -973,16 +1041,16 @@ export function VisualOrgChart({
 
     const processNode = (node: OrgChartPosition) => {
       const parentPos = nodePositions.get(node.id);
-      
+
       // Only process children if the node is expanded and has children
       if (expandedNodes.has(node.id) && node.children.length > 0) {
         if (parentPos) {
           node.children.forEach((child) => {
             const childPos = nodePositions.get(child.id);
             if (parentPos && childPos) {
-              connections.push({ 
+              connections.push({
                 from: { ...parentPos },
-                to: { ...childPos }
+                to: { ...childPos },
               });
             }
             // Recursively process child nodes
@@ -1067,7 +1135,6 @@ export function VisualOrgChart({
     width: 800,
     height: window.innerHeight * 0.7, // Default to 70% of viewport height
   });
-  
 
   useEffect(() => {
     const updateDimensions = () => {
@@ -1086,9 +1153,9 @@ export function VisualOrgChart({
     <div
       ref={containerRef}
       className={`relative w-full bg-background border border-border rounded-lg ${
-        isFullScreen 
-          ? 'h-[calc(100vh-100px)]' 
-          : 'h-[calc(100vh-270px)] min-h-[300px] max-h-[95vh]'
+        isFullScreen
+          ? "h-[calc(100vh-100px)]"
+          : "h-[calc(100vh-270px)] min-h-[300px] max-h-[95vh]"
       }`}
     >
       {/* Zoom Controls */}
@@ -1214,12 +1281,12 @@ export function VisualOrgChart({
         onWheel={handleWheel}
         style={{
           cursor: isDragging ? "grabbing" : "grab",
-          height: isFullScreen ? 'calc(100% - 2px)' : '600px',
-          minHeight: isFullScreen ? 'calc(100% - 2px)' : '600px',
-          flex: '1 1 auto',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '1rem',
+          height: isFullScreen ? "calc(100% - 2px)" : "600px",
+          minHeight: isFullScreen ? "calc(100% - 2px)" : "600px",
+          flex: "1 1 auto",
+          display: "flex",
+          flexDirection: "column",
+          padding: "1rem",
         }}
       >
         <div
@@ -1227,11 +1294,11 @@ export function VisualOrgChart({
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: "center",
-            width: 'fit-content',
-            minWidth: '100%',
-            padding: '1rem 1.5rem 1.5rem',
-            transition: 'transform 0.1s ease-out',
-            margin: '0.5rem 0'
+            width: "fit-content",
+            minWidth: "100%",
+            padding: "1rem 1.5rem 1.5rem",
+            transition: "transform 0.1s ease-out",
+            margin: "0.5rem 0",
           }}
         >
           {/* SVG for connection lines */}
