@@ -334,28 +334,57 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const displayData = useMemo(() => {
     // Log that we're rebuilding display data (for debugging)
     console.log('Rebuilding display data, force counter:', forceRefreshCounter);
-    
+
     if (viewMode === 'hierarchy' || viewMode === 'visual') {
-      // Always use orgData to build the complete hierarchy
-      // The filtering/highlighting is handled by isPersonMatching function
-      const hierarchy = buildHierarchy(orgData);
-      
+      // Build the complete hierarchy from all orgData
+      const fullHierarchy = buildHierarchy(orgData);
+
+      // Determine if group filter is active (not all groups selected)
+      const isGroupFilterActive = selectedGroups.length < GROUP_FILTERS.length;
+
+      // When group filter is active, prune the hierarchy to only include
+      // nodes that match the filters (via isPersonMatching) and their paths
+      const prunedHierarchy = (() => {
+        if (!isGroupFilterActive) return fullHierarchy;
+
+        const matchesPerson = (person: OrgChartPosition): boolean => {
+          return filteredPeople.some(p => p.id === person.id);
+        };
+
+        const pruneNodes = (nodes: OrgChartPosition[]): OrgChartPosition[] => {
+          const result: OrgChartPosition[] = [];
+          for (const node of nodes) {
+            const children = node.children ? pruneNodes(node.children) : [];
+            const matches = matchesPerson(node);
+            if (matches || children.length > 0) {
+              result.push({ ...node, children });
+            }
+          }
+          return result;
+        };
+
+        return pruneNodes(fullHierarchy);
+      })();
+
       if (viewMode === 'visual') {
-        console.log('Visual view hierarchy data:', hierarchy);
+        console.log('Visual view hierarchy data (possibly pruned):', prunedHierarchy);
         console.log('Filtered people count:', filteredPeople.length);
         console.log('Org data count:', orgData.length);
         console.log('Sample org data:', orgData.slice(0, 2));
       }
-      
-      return hierarchy;
+
+      // Use pruned hierarchy when group filtering is active; otherwise full
+      return isGroupFilterActive ? prunedHierarchy : fullHierarchy;
     }
     return [];
   }, [
-    viewMode, 
+    viewMode,
     orgData,
     buildHierarchy,
-    filteredPeople.length, // Add this to trigger re-render when search changes
-    forceRefreshCounter // Add this to force recalculation when we need to refresh
+    // dependencies impacting pruning
+    selectedGroups,
+    filteredPeople, // include full array as dependency for accurate pruning
+    forceRefreshCounter // force recalculation when we need to refresh
   ]);
 
 
