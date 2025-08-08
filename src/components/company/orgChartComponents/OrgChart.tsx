@@ -844,8 +844,65 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         onClose={() => setShowAddPersonModal(false)}
         people={orgData}
         onAddPerson={async (personData) => {
-          // Return the promise from addPerson to allow the modal to handle loading state
-          return addPerson(personData, domain);
+          // First add the person via API
+          const created = await addPerson(personData, domain);
+
+          // After successful add, refresh org chart data (same as alumni handlers)
+          try {
+            setIsLoading(true);
+
+            const clientEnv = typeof window !== 'undefined'
+              ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('dev.')
+                  ? 'saleslife-dev'
+                  : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+              : 'saleslife';
+
+            const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+
+            const response = await fetch(
+              `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+              {
+                headers: {
+                  accept: 'application/json',
+                  authToken: localStorage.getItem('authToken') || ''
+                }
+              }
+            );
+
+            if (response.ok) {
+              const data = await response.json();
+              if (data.data?.data && Array.isArray(data.data.data)) {
+                const newOrgData = data.data.data.map((item: OrgChartApiResponseItem) => ({
+                  id: item.id || '',
+                  positionId: item.positionId || 0,
+                  fullName: item.fullName || 'Unknown',
+                  title: item.title || '',
+                  linkedInUrl: item.linkedInUrl || '',
+                  managerId: item.managerId || '',
+                  externalId: item.externalId || '',
+                  isApproved: Boolean(item.isApproved),
+                  isInserted: Boolean(item.isInserted),
+                  nodeType: item.nodeType || 'position',
+                  isAlumni: Boolean(item.isAlumni),
+                  addedDate: item.addedDate || '',
+                  children: [],
+                  level: 0,
+                  alumniDate: item.alumniDate || ''
+                }));
+
+                setOrgData(newOrgData);
+                setHookData(newOrgData);
+                setForceRefreshCounter(prev => prev + 1);
+                setTimeout(() => {
+                  setRefreshKey(prev => prev + 1);
+                }, 0);
+              }
+            }
+          } finally {
+            setIsLoading(false);
+          }
+
+          return created;
         }}
       />
 
