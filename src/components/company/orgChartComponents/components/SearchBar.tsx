@@ -21,20 +21,20 @@ export function SearchBar({
   className = ""
 }: SearchBarProps) {
   return (
-    <div className={`relative ${className}`}>
-      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+    <div className={`relative w-full h-10 ${className}`}>
+      <Search className="absolute left-3 inset-y-0 my-auto text-muted-foreground w-4 h-4" />
       <Input
         placeholder={placeholder}
         value={searchTerm}
         onChange={(e) => onSearchChange(e.target.value)}
-        className="pl-10 pr-10 teams-input"
+        className="pl-10 pr-10 teams-input h-10 text-sm w-full"
       />
       {searchTerm && (
         <Button
           variant="ghost"
           size="sm"
           onClick={onClearSearch}
-          className="absolute right-2 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0 hover:bg-muted"
+          className="absolute right-2 inset-y-0 my-auto h-6 w-6 p-0 hover:bg-muted"
           title="Clear search"
         >
           <X className="w-3 h-3" />
