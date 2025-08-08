@@ -163,7 +163,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           setError(null);
 
           const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('devlop.') ? 'saleslife-dev' : 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
@@ -512,7 +512,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       // Refresh org chart data
       setIsLoading(true);
       const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('devlop.') ? 'saleslife-dev' : 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
@@ -595,7 +595,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       // Refresh org chart data
       setIsLoading(true);
       const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('devlop.') ? 'saleslife-dev' : 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
@@ -887,7 +887,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             setIsLoading(true);
 
             const clientEnv = typeof window !== 'undefined'
-              ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('devlop.')
+              ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
                   ? 'saleslife-dev'
                   : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
               : 'saleslife';
