@@ -30,6 +30,7 @@ export interface Person {
     level: number;
     isInserted: boolean;
     isAlumni?: boolean;
+    isAlumniPending?: boolean;
     addedDate?: string;
     alumniDate?: string;
   }

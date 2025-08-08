@@ -561,6 +561,14 @@ function OrgNode({
               Pending Approval
             </Badge>
           )}
+          {node.isAlumniPending && (
+            <Badge
+              variant="outline"
+              className="text-xs mt-1 bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200 justify-center"
+            >
+              Pending Alumni Approval
+            </Badge>
+          )}
           {role && (
             <Badge
               className={`${getRoleColor(role)} text-xs justify-center`}

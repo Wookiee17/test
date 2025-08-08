@@ -224,6 +224,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             isApproved?: boolean;
             nodeType?: string;
             isAlumni?: boolean;
+            isAlumniPending?: boolean;
             isInserted?: boolean;
             addedDate?: string;
             alumniDate?: string;
@@ -246,6 +247,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               isInserted: Boolean(item.isInserted),
               nodeType: item.nodeType || 'position',
               isAlumni: Boolean(item.isAlumni),
+              isAlumniPending: Boolean(item.isAlumniPending),
               addedDate: item.addedDate || '',
               children: [],
               level: 0,
