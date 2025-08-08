@@ -2874,7 +2874,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
 
       const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('dev.') ? 'saleslife-dev' : 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('devlop.') ? 'saleslife-dev' : 
          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
