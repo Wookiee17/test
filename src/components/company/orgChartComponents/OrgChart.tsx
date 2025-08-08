@@ -62,8 +62,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const [orgData, setOrgData] = useState<OrgChartPosition[]>([]);
   const [rootNodes, setRootNodes] = useState<OrgChartPosition[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [selectedRole, setSelectedRole] = useState<BuyerRole | null>(null);
-  const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
   const [selectedPerson, setSelectedPerson] = useState<OrgChartPosition | null>(null);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
   const [isAlumniLoading, setIsAlumniLoading] = useState(false);
@@ -85,6 +83,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     setViewMode,
     showAlumni,
     setShowAlumni,
+    selectedRole,
+    setSelectedRole,
+    selectedPersona,
+    setSelectedPersona,
     selectedGroups,
     setSelectedGroups,
     hierarchyData,
