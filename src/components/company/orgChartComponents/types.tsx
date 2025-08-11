@@ -33,6 +33,14 @@ export interface Person {
     isAlumniPending?: boolean;
     addedDate?: string;
     alumniDate?: string;
+    placeList?: Place[] | null;
+  }
+
+  export interface Place {
+    id?: string;
+    city?: string;
+    state?: string;
+    country?: string;
   }
   
   export type BuyerRole = 

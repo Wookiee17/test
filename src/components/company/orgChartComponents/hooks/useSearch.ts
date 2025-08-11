@@ -5,11 +5,17 @@ import { OrgChartPosition } from '../types';
 
 export function useSearch() {
   // Smart search function with relevance scoring
-  const calculateSearchRelevance = useCallback((person: { fullName: string; title: string }, searchTerms: string[]): number => {
+  const calculateSearchRelevance = useCallback((person: OrgChartPosition, searchTerms: string[]): number => {
     if (searchTerms.length === 0) return 1; // No search terms, all equally relevant
     
-    const fullName = person.fullName;
-    const title = person.title;
+    const fullName = person.fullName || '';
+    const title = person.title || '';
+    // Concatenate place fields for scoring
+    const places = Array.isArray(person.placeList) ? person.placeList : [];
+    const placeText = places
+      .map(p => [p.city, p.state, p.country].filter(Boolean).join(' '))
+      .filter(Boolean)
+      .join(' ');
     
     let score = 0;
     let matchedTerms = 0;
@@ -18,15 +24,17 @@ export function useSearch() {
       // Check exact matches (case-sensitive)
       const nameExactMatch = fullName.includes(term);
       const titleExactMatch = title.includes(term);
+      const placeExactMatch = placeText.includes(term);
       
       // Check case-insensitive matches
       const nameInsensitiveMatch = fullName.toLowerCase().includes(term.toLowerCase());
       const titleInsensitiveMatch = title.toLowerCase().includes(term.toLowerCase());
+      const placeInsensitiveMatch = placeText.toLowerCase().includes(term.toLowerCase());
       
-      if (nameExactMatch || titleExactMatch) {
+      if (nameExactMatch || titleExactMatch || placeExactMatch) {
         score += 10; // High score for exact case match
         matchedTerms++;
-      } else if (nameInsensitiveMatch || titleInsensitiveMatch) {
+      } else if (nameInsensitiveMatch || titleInsensitiveMatch || placeInsensitiveMatch) {
         score += 5; // Medium score for case-insensitive match
         matchedTerms++;
       }
@@ -34,6 +42,10 @@ export function useSearch() {
       // Bonus points for matches in name vs title
       if (nameExactMatch || nameInsensitiveMatch) {
         score += 2; // Name matches are slightly more important
+      }
+      // Slight bonus for place matches to surface geographic queries
+      if (placeExactMatch || placeInsensitiveMatch) {
+        score += 1;
       }
     });
     
@@ -75,11 +87,17 @@ export function useSearch() {
     
     // Helper: check if a person matches ALL terms (case-insensitive) in either name or title
     const matchesAllTerms = (person: OrgChartPosition, terms: string[]): boolean => {
-      const name = person.fullName.toLowerCase();
-      const title = person.title.toLowerCase();
+      const name = (person.fullName || '').toLowerCase();
+      const title = (person.title || '').toLowerCase();
+      const places = Array.isArray(person.placeList) ? person.placeList : [];
+      const placeText = places
+        .map(p => [p.city, p.state, p.country].filter(Boolean).join(' '))
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
       return terms.every((t) => {
         const term = t.toLowerCase();
-        return name.includes(term) || title.includes(term);
+        return name.includes(term) || title.includes(term) || placeText.includes(term);
       });
     };
     
