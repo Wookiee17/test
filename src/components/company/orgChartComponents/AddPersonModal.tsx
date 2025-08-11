@@ -305,7 +305,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
                 <SelectTrigger className="teams-input">
                   <SelectValue placeholder={
                     potentialManagers.topLevel 
-                      ? `Default: ${potentialManagers.topLevel.fullName} (${potentialManagers.topLevel.title})`
+                      ? `${potentialManagers.topLevel.fullName} (${potentialManagers.topLevel.title})`
                       : "Select reporting manager"
                   } />
                 </SelectTrigger>
