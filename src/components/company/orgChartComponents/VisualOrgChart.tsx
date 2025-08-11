@@ -473,9 +473,16 @@ function OrgNode({
   // Style for unapproved but inserted nodes (dotted border only; no fading)
   const isUnapprovedButInserted =
     node.isApproved === false && node.isInserted === true;
-  const unapprovedStyle = isUnapprovedButInserted
-    ? "border-dashed"
-    : "";
+  // Previously we indicated pending approval with a dotted border.
+  // Requirement change: do not use dotted borders for pending add approvals.
+  // Keep the subtle "*" indicator in the name, but no border change.
+  const unapprovedStyle = "";
+
+  // Style for alumni nodes: dotted border as per requirement
+  const alumniStyle = isAlumni ? "border-dashed" : "";
+
+  // Render a single star when either pending alumni or unapproved-inserted
+  const showStar = isUnapprovedButInserted || node.isAlumniPending === true;
 
   return (
     <div
@@ -486,7 +493,7 @@ function OrgNode({
     >
       {/* Person Box */}
       <div
-        className={`relative bg-card border-2 rounded-lg p-4 w-[220px] cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-105 z-10 border-border hover:border-primary/50 ${nodeOpacity} ${nodeFiltering} ${unapprovedStyle} ${
+        className={`relative bg-card border-2 rounded-lg p-4 w-[220px] cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-105 z-10 border-border hover:border-primary/50 ${nodeOpacity} ${nodeFiltering} ${unapprovedStyle} ${alumniStyle} ${
           isHighlighted ? "border-primary shadow-lg ring-2 ring-primary/20" : ""
         }`}
         onClick={() => onPersonClick(node)}
@@ -533,11 +540,11 @@ function OrgNode({
             <div className="flex items-center gap-1">
               <h3 className="font-semibold text-sm leading-tight text-foreground flex items-center gap-1">
                 {node.fullName}
-                {isUnapprovedButInserted && (
+                {showStar && (
                   <span
                     className="ml-0.5 text-amber-600 opacity-70"
-                    title="Pending approval for add"
-                    aria-label="Pending approval for add"
+                    title="Pending approval"
+                    aria-label="Pending approval"
                   >
                     *
                   </span>
@@ -570,14 +577,8 @@ function OrgNode({
                   Alum
                 </Badge>
               )}
-              {node.isAlumniPending && (
-                <span
-                  className="ml-1 text-xs font-semibold text-muted-foreground"
-                  title="Pending alumni approval"
-                >
-                  #
-                </span>
-              )}
+              {/* Removed '#' indicator; using only '*' for any pending approval */}
+              {/* Star already handled via showStar condition above to avoid duplicates */}
             </div>
           </div>
           <p className="text-xs mb-3 leading-tight text-body text-muted-foreground">
@@ -1264,6 +1265,11 @@ export function VisualOrgChart({
           : "h-[calc(100vh-270px)] min-h-[300px] max-h-[95vh]"
       }`}
     >
+      {/* Legend: symbol info */}
+      <div className="absolute top-4 left-4 z-30 bg-card rounded-md border border-border px-2 py-1 text-xs text-muted-foreground shadow-sm">
+        <span className="text-amber-600">*</span> pending approval
+      </div>
+
       {/* Zoom Controls */}
       <div className="absolute top-4 right-4 z-30 flex flex-col gap-2 bg-card rounded-lg shadow-sm border border-border p-2">
         <Button
@@ -1344,8 +1350,7 @@ export function VisualOrgChart({
           <div>• Click +/- to expand/collapse</div>
           <div>• Ctrl/Cmd + +/- to zoom</div>
           <div>• Ctrl/Cmd + M for mini-map</div>
-          <div className="mt-1">• * next to name: Pending approval for add</div>
-          <div>• # next to name: Pending alumni approval</div>
+          <div className="mt-1">• * next to name: pending approval</div>
           {isFiltered && (
             <div className="mt-1 pt-1 border-t border-border">
               <div>• Bright: matches filter</div>
