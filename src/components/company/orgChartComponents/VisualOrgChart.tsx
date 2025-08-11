@@ -698,7 +698,9 @@ export function VisualOrgChart({
     new Map()
   );
   const [showMiniMap, setShowMiniMap] = useState(true);
-  const containerRef = useRef<HTMLDivElement>(null);
+  // Use dedicated refs: outer for size measurements; inner for scroll/drag interactions
+  const outerContainerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const prevDataCountRef = useRef<number>(0);
   
   // Helpers to determine global expand/collapse state
@@ -714,6 +716,8 @@ export function VisualOrgChart({
     walk(data);
     return ids;
   }, [data]);
+  // Signature of data identity to detect content change even when count is same
+  const dataSignature = useMemo(() => allNodeIds.join(','), [allNodeIds]);
   const isAllExpanded = useMemo(() => allNodeIds.every((id) => expandedNodes.has(id)), [allNodeIds, expandedNodes]);
   // Note: collapsed state is implied when not all expanded
 
@@ -745,12 +749,12 @@ export function VisualOrgChart({
 
   // Auto-focus on top-level hierarchy on initial load
   useEffect(() => {
-    if (data && data.length > 0 && containerRef.current && !isCentered) {
+    if (data && data.length > 0 && outerContainerRef.current && !isCentered) {
       const centerView = () => {
         const rootNodes = data.filter((node) => node.level === 0);
-        if (rootNodes.length === 0 || !containerRef.current) return;
+        if (rootNodes.length === 0 || !outerContainerRef.current) return;
 
-        const container = containerRef.current;
+        const container = outerContainerRef.current;
         const containerRect = container.getBoundingClientRect();
         const containerCenterX = containerRect.width / 2;
         const containerCenterY = containerRect.height / 2;
@@ -799,18 +803,27 @@ export function VisualOrgChart({
     }
   }, [isFiltered]);
 
-  // If data size increases significantly (e.g., clearing filters), re-center automatically
+  // If data size changes (e.g., applying/clearing filters), re-center automatically
   useEffect(() => {
     const currentCount = Array.isArray(data) ? data.length : 0;
     const prevCount = prevDataCountRef.current;
-    // Trigger recentre when moving from a smaller to a larger dataset, common after clearing filters
-    if (currentCount > 0 && currentCount > prevCount) {
+    // Trigger recenter when data size changes in either direction
+    if (currentCount > 0 && currentCount !== prevCount) {
       setZoom(1);
       setPan({ x: 0, y: 0 });
       setIsCentered(false);
     }
     prevDataCountRef.current = currentCount;
   }, [data]);
+
+  // Also reset center when the composition of nodes changes (same count but different ids)
+  useEffect(() => {
+    if (data && data.length > 0) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setIsCentered(false);
+    }
+  }, [dataSignature]);
 
   // Auto-expand/collapse logic based on filtering
   useEffect(() => {
@@ -857,10 +870,10 @@ export function VisualOrgChart({
     // Reset pan first to ensure consistent measurement baseline
     setPan({ x: 0, y: 0 });
     const centerOnRoot = () => {
-      if (!containerRef.current || !data || data.length === 0) return;
+      if (!outerContainerRef.current || !data || data.length === 0) return;
       const rootNodes = data.filter((node) => node.level === 0);
       const rootNode = rootNodes.length > 0 ? rootNodes[0] : data[0];
-      const container = containerRef.current;
+      const container = outerContainerRef.current;
       const containerRect = container.getBoundingClientRect();
       const containerCenterX = containerRect.width / 2;
       const containerCenterY = containerRect.height / 2;
@@ -1221,8 +1234,8 @@ export function VisualOrgChart({
 
   useEffect(() => {
     const updateDimensions = () => {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
+      if (outerContainerRef.current) {
+        const rect = outerContainerRef.current.getBoundingClientRect();
         setContainerDimensions({ width: rect.width, height: rect.height });
       }
     };
@@ -1234,7 +1247,7 @@ export function VisualOrgChart({
 
   return (
     <div
-      ref={containerRef}
+      ref={outerContainerRef}
       className={`relative w-full bg-background border border-border rounded-lg ${
         isFullScreen
           ? "h-[calc(100vh-100px)]"
@@ -1352,7 +1365,7 @@ export function VisualOrgChart({
 
       {/* Chart Container */}
       <div
-        ref={containerRef}
+        ref={scrollContainerRef}
         className="w-full overflow-auto cursor-grab active:cursor-grabbing relative"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -1370,6 +1383,7 @@ export function VisualOrgChart({
         }}
       >
         <div
+          key={dataSignature}
           className="relative min-w-max min-h-max mx-auto"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,

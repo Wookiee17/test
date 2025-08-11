@@ -27,6 +27,7 @@ import { BuyerRole, PersonaType, OrgChartPosition } from './types';
 import { toast } from "@/hooks/use-toast";
 import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url } from "@/lib/utils";
 import { GroupFilterMultiSelect } from './components/GroupFilterMultiSelect';
+import { ShowFilterMenu } from './components/ShowFilterMenu';
 import { GROUP_FILTERS, matchesGroupFilter } from './utils/groupUtils';
 
 // Define interface for contact data returned from API
@@ -83,6 +84,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     setViewMode,
     showAlumni,
     setShowAlumni,
+    showMatchedOnly,
+    setShowMatchedOnly,
     selectedRole,
     setSelectedRole,
     selectedPersona,
@@ -116,17 +119,22 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     // First apply role, persona, and alumni filters
     const rolePersonaFiltered = applyFilters(currentData, { selectedRole, selectedPersona, showAlumni }, assignments);
     
+    // Apply matched-only filter (only those with a linked contact/externalId)
+    const matchedFiltered = showMatchedOnly
+      ? rolePersonaFiltered.filter(p => typeof p.externalId === 'string' && p.externalId.trim().length > 0)
+      : rolePersonaFiltered;
+
     // Then apply group filters
     if (selectedGroups.length === GROUP_FILTERS.length) {
       // All groups selected, no group filtering
-      return rolePersonaFiltered;
+      return matchedFiltered;
     }
     
     const selectedGroupFilters = GROUP_FILTERS.filter(g => selectedGroups.includes(g.name));
-    return rolePersonaFiltered.filter(person => 
+    return matchedFiltered.filter(person => 
       matchesGroupFilter(person.title, selectedGroupFilters)
     );
-  }, [currentData, selectedRole, selectedPersona, showAlumni, selectedGroups, assignments, applyFilters]);
+  }, [currentData, selectedRole, selectedPersona, showAlumni, showMatchedOnly, selectedGroups, assignments, applyFilters]);
   
   // After filtering, apply search to the filtered results
   const filteredPeople = useMemo(() => {
@@ -371,12 +379,29 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       // Determine if group filter is active (not all groups selected)
       const isGroupFilterActive = selectedGroups.length < GROUP_FILTERS.length;
 
-      // When group filter is active, prune the hierarchy to only include
-      // nodes that match the filters (via isPersonMatching) and their paths
-      const prunedHierarchy = (() => {
-        if (!isGroupFilterActive) return fullHierarchy;
+      // Also prune when "Show matched contacts only" is enabled
+      // Important UX rule: when Matched-only is OFF and there is a search term, do NOT prune
+      // so that non-matching people remain visible (faded) across the entire org.
+      const shouldPrune = showMatchedOnly || (isGroupFilterActive && !searchTerm);
 
-        const matchesPerson = (person: OrgChartPosition): boolean => {
+      // Prune hierarchy based on active filters. Rules:
+      // - If group filter active: keep nodes that are in filteredPeople (already group-filtered) or their paths
+      // - If matched-only is ON:
+      //    * If searchTerm present: keep only search matches and their paths
+      //    * If no searchTerm: keep only nodes with externalId (matched contacts) and their paths
+      const prunedHierarchy = (() => {
+        if (!shouldPrune) return fullHierarchy;
+
+        const matchesByPredicate = (person: OrgChartPosition): boolean => {
+          if (showMatchedOnly) {
+            if (searchTerm) {
+              // Only search matches
+              return filteredPeople.some(p => p.id === person.id);
+            }
+            // No search: only matched contacts (has externalId)
+            return typeof person.externalId === 'string' && person.externalId.trim().length > 0;
+          }
+          // Group-only pruning uses filteredPeople membership
           return filteredPeople.some(p => p.id === person.id);
         };
 
@@ -384,7 +409,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           const result: OrgChartPosition[] = [];
           for (const node of nodes) {
             const children = node.children ? pruneNodes(node.children) : [];
-            const matches = matchesPerson(node);
+            const matches = matchesByPredicate(node);
             if (matches || children.length > 0) {
               result.push({ ...node, children });
             }
@@ -402,8 +427,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         console.log('Sample org data:', orgData.slice(0, 2));
       }
 
-      // Use pruned hierarchy when group filtering is active; otherwise full
-      return isGroupFilterActive ? prunedHierarchy : fullHierarchy;
+      // Use pruned hierarchy when group or matched-only filtering is active; otherwise full
+      return shouldPrune ? prunedHierarchy : fullHierarchy;
     }
     return [];
   }, [
@@ -413,6 +438,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     // dependencies impacting pruning
     selectedGroups,
     filteredPeople, // include full array as dependency for accurate pruning
+    searchTerm,
+    showMatchedOnly,
     forceRefreshCounter // force recalculation when we need to refresh
   ]);
 
@@ -423,12 +450,25 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
 
   // Check if person matches current search/filters
   const isPersonMatching = useCallback((person: OrgChartPosition): boolean => {
-    const matches = filteredPeople.some(p => p.id === person.id);
-    if (searchTerm && matches) {
-      console.log('Person matches search:', person.fullName, person.id);
+    // Search match determined by filteredPeople when searchTerm exists
+    const isSearchMatch = searchTerm ? filteredPeople.some(p => p.id === person.id) : true;
+
+    if (showMatchedOnly) {
+      // When matched-only is ON
+      if (searchTerm) {
+        // Only search matches are considered matching (others will be pruned from displayData)
+        return isSearchMatch;
+      }
+      // No search: only matched contacts are considered matching
+      const hasExternal = typeof person.externalId === 'string' && person.externalId.trim().length > 0;
+      return hasExternal;
     }
-    return matches;
-  }, [filteredPeople, searchTerm]);
+
+    // Matched-only is OFF
+    // If searching, only search matches are matching (non-matches get dimmed)
+    // If not searching, everyone matches (no dimming)
+    return isSearchMatch;
+  }, [filteredPeople, searchTerm, showMatchedOnly]);
 
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
     setSelectedPerson(person);
@@ -753,13 +793,20 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           onSearchChange={setSearchTerm}
           onClearSearch={clearSearch}
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
-          className="flex-1 min-w-[220px]"
+          className="w-56 sm:w-64 md:w-72"
         />
         <GroupFilterMultiSelect
             selectedGroups={selectedGroups}
             onSelectionChange={setSelectedGroups}
             className="w-full sm:w-auto"
           />
+        <ShowFilterMenu
+          showAlumni={showAlumni}
+          onToggleAlumni={setShowAlumni}
+          showMatchedOnly={showMatchedOnly}
+          onToggleMatchedOnly={setShowMatchedOnly}
+          className="w-full sm:w-auto"
+        />
 
         <FilterControls
           selectedRole={selectedRole}

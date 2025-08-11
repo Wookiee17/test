@@ -25,6 +25,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
   const [viewMode, setViewMode] = useState<ViewMode>('visual');
   const [assignments, setAssignments] = useState<Record<string, PersonAssignment>>({});
   const [showAlumni, setShowAlumni] = useState(false);
+  const [showMatchedOnly, setShowMatchedOnly] = useState(false);
   const [selectedGroups, setSelectedGroups] = useState<string[]>(GROUP_FILTERS.map(g => g.name));
   const [isHydrated, setIsHydrated] = useState(false);
 
@@ -52,7 +53,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
 
   // Build filtered hierarchy for tree view
   const filteredHierarchyData = useMemo(() => {
-    const hasActiveFilters = !!(searchTerm || selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length);
+    const hasActiveFilters = !!(searchTerm || selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length || showMatchedOnly);
     
     if (!hasActiveFilters) {
       // No filters, show all (respecting alumni setting)
@@ -72,6 +73,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       const matchesRole = !selectedRole || assignments[person.id]?.role === selectedRole;
       const matchesPersona = !selectedPersona || assignments[person.id]?.persona === selectedPersona;
       const matchesAlumniFilter = showAlumni || !person.isAlumni;
+      const matchesMatchedOnly = !showMatchedOnly || (typeof person.externalId === 'string' && person.externalId.trim().length > 0);
 
       // Group filter: if all groups selected, don't filter; otherwise check if title matches selected groups
       const selectedGroupFilters = GROUP_FILTERS.filter(g => selectedGroups.includes(g.name));
@@ -79,12 +81,12 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
         matchesGroupFilter(person.title, selectedGroupFilters);
         console.log("personMatchesGroupFilter", personMatchesGroupFilter);
 
-      return matchesSearch && matchesRole && matchesPersona && matchesAlumniFilter && personMatchesGroupFilter;
+      return matchesSearch && matchesRole && matchesPersona && matchesAlumniFilter && matchesMatchedOnly && personMatchesGroupFilter;
     });
 
     // Build filtered hierarchy that includes matching people and their organizational paths
     return buildFilteredHierarchy(data, matchingPeople);
-  }, [data, searchTerm, selectedRole, selectedPersona, showAlumni, assignments, hierarchyData, selectedGroups]);
+  }, [data, searchTerm, selectedRole, selectedPersona, showAlumni, assignments, hierarchyData, selectedGroups, showMatchedOnly]);
 
   // Add new person
   const addPerson = useCallback(async (personData: NewPersonData, domain: string) => {
@@ -359,6 +361,8 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
     setViewMode,
     showAlumni,
     setShowAlumni,
+    showMatchedOnly,
+    setShowMatchedOnly,
     selectedGroups,
     setSelectedGroups,
     hierarchyData,
