@@ -238,6 +238,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             alumniDate?: string;
             role?: string;    // new field from API
             persona?: string; // new field from API
+            placeList?: { id?: string; city?: string; state?: string; country?: string }[] | null;
           }
 
           // Convert flat data to OrgChartPosition format with children arrays
@@ -259,7 +260,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               addedDate: item.addedDate || '',
               children: [],
               level: 0,
-              alumniDate: item.alumniDate || ''
+              alumniDate: item.alumniDate || '',
+              placeList: Array.isArray(item.placeList) ? item.placeList : null
             };
             
             return position;
@@ -585,6 +587,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     isAlumni?: boolean;
     addedDate?: string;
     alumniDate?: string;
+    placeList?: { id?: string; city?: string; state?: string; country?: string }[] | null;
   }
 
   const handleMarkAlumni = useCallback(async (person: OrgChartPosition, notes?: string) => {
@@ -631,7 +634,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             addedDate: item.addedDate || '',
             children: [],
             level: 0,
-            alumniDate: item.alumniDate || ''
+            alumniDate: item.alumniDate || '',
+            placeList: Array.isArray(item.placeList) ? item.placeList : null
           }));
           console.log("new org data: " + newOrgData);
           // Update all state variables to ensure data consistency and force UI refresh
@@ -714,7 +718,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             addedDate: item.addedDate || '',
             children: [],
             level: 0,
-            alumniDate: item.alumniDate || ''
+            alumniDate: item.alumniDate || '',
+            placeList: item.placeList || null
           }));
           
           // Update all state variables to ensure data consistency and force UI refresh
@@ -1014,7 +1019,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                   addedDate: item.addedDate || '',
                   children: [],
                   level: 0,
-                  alumniDate: item.alumniDate || ''
+                  alumniDate: item.alumniDate || '',
+                  placeList: Array.isArray(item.placeList) ? item.placeList : null
                 }));
 
                 // Also sync assignments from role/persona fields returned by API
