@@ -1266,9 +1266,9 @@ export function VisualOrgChart({
       }`}
     >
       {/* Legend: symbol info */}
-      <div className="absolute top-4 left-4 z-30 bg-card rounded-md border border-border px-2 py-1 text-xs text-muted-foreground shadow-sm">
-        <span className="text-amber-600">*</span> pending approval
-      </div>
+      {/* <div className="absolute top-4 left-4 z-30 bg-card rounded-md border border-border px-2 py-1 text-xs text-muted-foreground shadow-sm">
+        <span className="text-amber-600">*</span>
+      </div> */}
 
       {/* Zoom Controls */}
       <div className="absolute top-4 right-4 z-30 flex flex-col gap-2 bg-card rounded-lg shadow-sm border border-border p-2">
