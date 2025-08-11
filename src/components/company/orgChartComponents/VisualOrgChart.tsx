@@ -389,7 +389,12 @@ function OrgNode({
   const isAlumni = node.isAlumni;
 
   // Determine visual state based on filtering
-  const shouldDim = isFiltered && !isMatching && !hasMatchingDescendants;
+  const shouldDim =
+    isFiltered &&
+    !isMatching &&
+    !hasMatchingDescendants &&
+    !node.isAlumniPending &&
+    !node.isAlumni;
   const shouldHighlightPath =
     isFiltered && hasMatchingDescendants && !isMatching;
 
@@ -434,6 +439,10 @@ function OrgNode({
 
   // Calculate visual styling based on filtering state
   const getNodeStyling = () => {
+    // Alumni and pending alumni should always render in normal style
+    if (node.isAlumni || node.isAlumniPending) {
+      return "";
+    }
     if (!isFiltered) {
       // No filters active, normal display
       return "";
@@ -457,7 +466,8 @@ function OrgNode({
     return "";
   };
 
-  const nodeOpacity = node.isAlumni ? "opacity-60" : "";
+  // Do not reduce opacity for alumni; show normal style
+  const nodeOpacity = "";
   const nodeFiltering = getNodeStyling();
 
   // Style for unapproved but inserted nodes (dotted border only; no fading)
@@ -560,6 +570,14 @@ function OrgNode({
                   Alum
                 </Badge>
               )}
+              {node.isAlumniPending && (
+                <span
+                  className="ml-1 text-xs font-semibold text-muted-foreground"
+                  title="Pending alumni approval"
+                >
+                  #
+                </span>
+              )}
             </div>
           </div>
           <p className="text-xs mb-3 leading-tight text-body text-muted-foreground">
@@ -569,14 +587,6 @@ function OrgNode({
 
         {/* Badges */}
         <div className="flex flex-col gap-1">
-          {node.isAlumniPending && (
-            <Badge
-              variant="outline"
-              className="text-xs mt-1 bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200 justify-center"
-            >
-              Pending Alumni Approval
-            </Badge>
-          )}
           {role && (
             <Badge
               className={`${getRoleColor(role)} text-xs justify-center`}
@@ -698,7 +708,9 @@ export function VisualOrgChart({
     new Map()
   );
   const [showMiniMap, setShowMiniMap] = useState(true);
-  const containerRef = useRef<HTMLDivElement>(null);
+  // Use dedicated refs: outer for size measurements; inner for scroll/drag interactions
+  const outerContainerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const prevDataCountRef = useRef<number>(0);
   
   // Helpers to determine global expand/collapse state
@@ -714,6 +726,8 @@ export function VisualOrgChart({
     walk(data);
     return ids;
   }, [data]);
+  // Signature of data identity to detect content change even when count is same
+  const dataSignature = useMemo(() => allNodeIds.join(','), [allNodeIds]);
   const isAllExpanded = useMemo(() => allNodeIds.every((id) => expandedNodes.has(id)), [allNodeIds, expandedNodes]);
   // Note: collapsed state is implied when not all expanded
 
@@ -745,12 +759,12 @@ export function VisualOrgChart({
 
   // Auto-focus on top-level hierarchy on initial load
   useEffect(() => {
-    if (data && data.length > 0 && containerRef.current && !isCentered) {
+    if (data && data.length > 0 && outerContainerRef.current && !isCentered) {
       const centerView = () => {
         const rootNodes = data.filter((node) => node.level === 0);
-        if (rootNodes.length === 0 || !containerRef.current) return;
+        if (rootNodes.length === 0 || !outerContainerRef.current) return;
 
-        const container = containerRef.current;
+        const container = outerContainerRef.current;
         const containerRect = container.getBoundingClientRect();
         const containerCenterX = containerRect.width / 2;
         const containerCenterY = containerRect.height / 2;
@@ -799,18 +813,27 @@ export function VisualOrgChart({
     }
   }, [isFiltered]);
 
-  // If data size increases significantly (e.g., clearing filters), re-center automatically
+  // If data size changes (e.g., applying/clearing filters), re-center automatically
   useEffect(() => {
     const currentCount = Array.isArray(data) ? data.length : 0;
     const prevCount = prevDataCountRef.current;
-    // Trigger recentre when moving from a smaller to a larger dataset, common after clearing filters
-    if (currentCount > 0 && currentCount > prevCount) {
+    // Trigger recenter when data size changes in either direction
+    if (currentCount > 0 && currentCount !== prevCount) {
       setZoom(1);
       setPan({ x: 0, y: 0 });
       setIsCentered(false);
     }
     prevDataCountRef.current = currentCount;
   }, [data]);
+
+  // Also reset center when the composition of nodes changes (same count but different ids)
+  useEffect(() => {
+    if (data && data.length > 0) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setIsCentered(false);
+    }
+  }, [dataSignature]);
 
   // Auto-expand/collapse logic based on filtering
   useEffect(() => {
@@ -857,10 +880,10 @@ export function VisualOrgChart({
     // Reset pan first to ensure consistent measurement baseline
     setPan({ x: 0, y: 0 });
     const centerOnRoot = () => {
-      if (!containerRef.current || !data || data.length === 0) return;
+      if (!outerContainerRef.current || !data || data.length === 0) return;
       const rootNodes = data.filter((node) => node.level === 0);
       const rootNode = rootNodes.length > 0 ? rootNodes[0] : data[0];
-      const container = containerRef.current;
+      const container = outerContainerRef.current;
       const containerRect = container.getBoundingClientRect();
       const containerCenterX = containerRect.width / 2;
       const containerCenterY = containerRect.height / 2;
@@ -1221,8 +1244,8 @@ export function VisualOrgChart({
 
   useEffect(() => {
     const updateDimensions = () => {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
+      if (outerContainerRef.current) {
+        const rect = outerContainerRef.current.getBoundingClientRect();
         setContainerDimensions({ width: rect.width, height: rect.height });
       }
     };
@@ -1234,7 +1257,7 @@ export function VisualOrgChart({
 
   return (
     <div
-      ref={containerRef}
+      ref={outerContainerRef}
       className={`relative w-full bg-background border border-border rounded-lg ${
         isFullScreen
           ? "h-[calc(100vh-100px)]"
@@ -1322,6 +1345,7 @@ export function VisualOrgChart({
           <div>• Ctrl/Cmd + +/- to zoom</div>
           <div>• Ctrl/Cmd + M for mini-map</div>
           <div className="mt-1">• * next to name: Pending approval for add</div>
+          <div>• # next to name: Pending alumni approval</div>
           {isFiltered && (
             <div className="mt-1 pt-1 border-t border-border">
               <div>• Bright: matches filter</div>
@@ -1352,7 +1376,7 @@ export function VisualOrgChart({
 
       {/* Chart Container */}
       <div
-        ref={containerRef}
+        ref={scrollContainerRef}
         className="w-full overflow-auto cursor-grab active:cursor-grabbing relative"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -1370,6 +1394,7 @@ export function VisualOrgChart({
         }}
       >
         <div
+          key={dataSignature}
           className="relative min-w-max min-h-max mx-auto"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
