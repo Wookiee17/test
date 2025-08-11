@@ -95,6 +95,7 @@ interface MiniMapProps {
   connections: Array<{ from: NodePosition; to: NodePosition }>;
   isVisible: boolean;
   onToggleVisibility: () => void;
+  matchingNodeIds?: Set<string>;
 }
 
 function MiniMap({
@@ -111,6 +112,7 @@ function MiniMap({
   connections,
   isVisible,
   onToggleVisibility,
+  matchingNodeIds,
 }: MiniMapProps) {
   const miniMapRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -301,11 +303,16 @@ function MiniMap({
           const nodeY = (node.y - contentBounds.minY) * scale;
           const nodeWidth = Math.max(2, node.width * scale);
           const nodeHeight = Math.max(2, node.height * scale);
+          const isMatch = matchingNodeIds?.has(node.id) ?? false;
 
           return (
             <div
               key={node.id}
-              className="absolute bg-primary/70 rounded-sm border border-primary/30"
+              className={`absolute rounded-sm border ${
+                isMatch
+                  ? 'bg-teams-icon-hover border-teams-icon-hover'
+                  : 'bg-primary/70 border-primary/30'
+              }`}
               style={{
                 left: nodeX,
                 top: nodeY,
@@ -453,11 +460,11 @@ function OrgNode({
   const nodeOpacity = node.isAlumni ? "opacity-60" : "";
   const nodeFiltering = getNodeStyling();
 
-  // Style for unapproved but inserted nodes (dimmed and dotted border)
+  // Style for unapproved but inserted nodes (dotted border only; no fading)
   const isUnapprovedButInserted =
     node.isApproved === false && node.isInserted === true;
   const unapprovedStyle = isUnapprovedButInserted
-    ? "opacity-50 border-dashed"
+    ? "border-dashed"
     : "";
 
   return (
@@ -516,6 +523,15 @@ function OrgNode({
             <div className="flex items-center gap-1">
               <h3 className="font-semibold text-sm leading-tight text-foreground flex items-center gap-1">
                 {node.fullName}
+                {isUnapprovedButInserted && (
+                  <span
+                    className="ml-0.5 text-amber-600 opacity-70"
+                    title="Pending approval for add"
+                    aria-label="Pending approval for add"
+                  >
+                    *
+                  </span>
+                )}
                 {node.linkedInUrl && (
                   <a
                     href={node.linkedInUrl}
@@ -553,14 +569,6 @@ function OrgNode({
 
         {/* Badges */}
         <div className="flex flex-col gap-1">
-          {isUnapprovedButInserted && (
-            <Badge
-              variant="outline"
-              className="text-xs mt-1 bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200"
-            >
-              Pending Approval
-            </Badge>
-          )}
           {node.isAlumniPending && (
             <Badge
               variant="outline"
@@ -1128,6 +1136,20 @@ export function VisualOrgChart({
 
   const connections = generateConnections();
 
+  // Compute matching node ids for MiniMap highlighting (search/filter matches)
+  const matchingNodeIds = useMemo(() => {
+    if (!isPersonMatching) return new Set<string>();
+    const set = new Set<string>();
+    layout.nodes.forEach(({ node }) => {
+      try {
+        if (isPersonMatching(node)) set.add(node.id);
+      } catch {
+        // ignore errors in matching
+      }
+    });
+    return set;
+  }, [layout.nodes, isPersonMatching]);
+
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
       if (e.button === 0) {
@@ -1299,6 +1321,7 @@ export function VisualOrgChart({
           <div>• Click +/- to expand/collapse</div>
           <div>• Ctrl/Cmd + +/- to zoom</div>
           <div>• Ctrl/Cmd + M for mini-map</div>
+          <div className="mt-1">• * next to name: Pending approval for add</div>
           {isFiltered && (
             <div className="mt-1 pt-1 border-t border-border">
               <div>• Bright: matches filter</div>
@@ -1324,6 +1347,7 @@ export function VisualOrgChart({
         connections={connections}
         isVisible={showMiniMap}
         onToggleVisibility={() => setShowMiniMap(!showMiniMap)}
+        matchingNodeIds={matchingNodeIds}
       />
 
       {/* Chart Container */}

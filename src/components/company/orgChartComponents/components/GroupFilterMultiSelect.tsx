@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { GROUP_FILTERS } from '../utils/groupUtils';
+import { API_BASE_URL } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 
 interface GroupFilterMultiSelectProps {
   selectedGroups: string[];
@@ -24,6 +26,7 @@ export function GroupFilterMultiSelect({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [openUpwards, setOpenUpwards] = useState(false);
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
+  const [isSaving, setIsSaving] = useState(false);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -80,6 +83,54 @@ export function GroupFilterMultiSelect({
     };
   }, [isOpen]);
 
+  // Fetch default groups on mount and apply to selection
+  useEffect(() => {
+    const fetchDefaultGroups = async () => {
+      try {
+        const token = localStorage.getItem('authToken') || '';
+        if (!token) return; // silently skip if not signed in
+        const res = await fetch(`${API_BASE_URL}/281085C8`, {
+          method: 'GET',
+          headers: { authToken: token },
+        });
+        if (!res.ok) return;
+        // Try JSON first; if that fails, fallback to text
+        let data: unknown;
+        const text = await res.text();
+        try {
+          data = text ? JSON.parse(text) : '';
+        } catch {
+          data = text;
+        }
+        // Expected: array of strings, or comma-separated string, or empty string
+        if (Array.isArray(data)) {
+          const groups = (data as unknown[]).filter((g): g is string => typeof g === 'string');
+          // Only update if different to avoid loops
+          const currentSet = new Set(selectedGroups);
+          const isSame = groups.length === selectedGroups.length && groups.every(g => currentSet.has(g));
+          if (!isSame) onSelectionChange(groups);
+        } else if (typeof data === 'string') {
+          const raw = data.trim();
+          if (raw.length > 0) {
+            const names = raw.split(',').map((s) => s.trim()).filter(Boolean);
+            // Validate against known group names
+            const validSet = new Set(GROUP_FILTERS.map(g => g.name));
+            const groups = names.filter((n) => validSet.has(n));
+            const currentSet = new Set(selectedGroups);
+            const isSame = groups.length === selectedGroups.length && groups.every(g => currentSet.has(g));
+            if (!isSame) onSelectionChange(groups);
+          }
+          // if empty string, leave as-is
+        }
+        // If empty string, leave selection as-is
+      } catch {
+        // swallow errors to avoid UX disruption
+      }
+    };
+    fetchDefaultGroups();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const filteredGroups = GROUP_FILTERS.filter(group =>
     group.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -98,6 +149,37 @@ export function GroupFilterMultiSelect({
 
   const handleClearAll = () => {
     onSelectionChange([]);
+  };
+
+  const handleSaveDefault = async () => {
+    try {
+      setIsSaving(true);
+      const token = localStorage.getItem('authToken') || '';
+      if (!token) {
+        toast({ title: 'Not signed in', description: 'No auth token found. Please sign in again.', variant: 'destructive' });
+        return;
+      }
+      const response = await fetch(`${API_BASE_URL}/054E8C8D`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          authToken: token
+        },
+        body: JSON.stringify({ Groups: selectedGroups }),
+      });
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || `Request failed with status ${response.status}`);
+      }
+      toast({ title: 'Saved', description: 'Default group filter updated successfully.' });
+      // Optionally close dropdown after save
+      // setIsOpen(false);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Could not save default filter.';
+      toast({ title: 'Save failed', description: message, variant: 'destructive' });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const selectedCount = selectedGroups.length;
@@ -217,15 +299,24 @@ export function GroupFilterMultiSelect({
             )}
           </div>
 
-          {/* Footer with selection summary */}
+          {/* Footer with selection summary and save button */}
           <div className="p-3 border-t border-border bg-muted/30">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{selectedCount} of {totalCount} groups selected</span>
-              {selectedCount > 0 && selectedCount < totalCount && (
-                <Badge variant="secondary" className="text-xs">
-                  Filtered
-                </Badge>
-              )}
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs text-muted-foreground">
+                <span>{selectedCount} of {totalCount} groups selected</span>
+                {/* {selectedCount > 0 && selectedCount < totalCount && (
+                  <Badge variant="secondary" className="ml-2 text-xs">Filtered</Badge>
+                )} */}
+              </div>
+              <Button
+                size="sm"
+                onClick={handleSaveDefault}
+                disabled={isSaving}
+                className="h-7 px-3 bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
+                title="Save as default filter"
+              >
+                {isSaving ? 'Saving...' : 'Save as default'}
+              </Button>
             </div>
           </div>
         </div>
