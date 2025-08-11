@@ -1200,22 +1200,10 @@ export function VisualOrgChart({
     setIsDragging(false);
   }, []);
 
-  // Attach a non-passive wheel listener so we can preventDefault safely
-  useEffect(() => {
-    const el = scrollContainerRef.current;
-    if (!el) return;
-
-    const onWheel = (e: WheelEvent) => {
-      // prevent native scrolling during zoom gesture
-      e.preventDefault();
-      const delta = e.deltaY > 0 ? 0.9 : 1.1;
-      setZoom((prev) => Math.max(0.3, Math.min(3, prev * delta)));
-    };
-
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      el.removeEventListener('wheel', onWheel as EventListener);
-    };
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    setZoom((prev) => Math.max(0.3, Math.min(3, prev * delta)));
   }, []);
 
   // Handle keyboard shortcuts
@@ -1399,6 +1387,7 @@ export function VisualOrgChart({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onWheel={handleWheel}
         style={{
           cursor: isDragging ? "grabbing" : "grab",
           height: isFullScreen ? "calc(100% - 2px)" : "600px",
