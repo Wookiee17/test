@@ -310,7 +310,7 @@ function MiniMap({
               key={node.id}
               className={`absolute rounded-sm border ${
                 isMatch
-                  ? 'bg-emerald-500/80 border-emerald-600'
+                  ? 'bg-teams-icon-hover border-teams-icon-hover'
                   : 'bg-primary/70 border-primary/30'
               }`}
               style={{
