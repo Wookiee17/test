@@ -472,33 +472,25 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
 
   // Check if person matches current search/filters
   const isPersonMatching = useCallback((person: OrgChartPosition): boolean => {
-    // Role/Persona match based on current selections
-    const roleMatch = selectedRole ? (assignments[person.id]?.role === selectedRole) : true;
-    const personaMatch = selectedPersona ? (assignments[person.id]?.persona === selectedPersona) : true;
-
     // Search match determined by filteredPeople when searchTerm exists
     const isSearchMatch = searchTerm ? filteredPeople.some(p => p.id === person.id) : true;
 
-    // Matched-only handling (only consider people with an externalId as matches)
     if (showMatchedOnly) {
-      const hasExternal = typeof person.externalId === 'string' && person.externalId.trim().length > 0;
+      // When matched-only is ON
       if (searchTerm) {
-        // With search: must satisfy search AND role/persona selections AND matched-only
-        return hasExternal && isSearchMatch && roleMatch && personaMatch;
+        // Only search matches are considered matching (others will be pruned from displayData)
+        return isSearchMatch;
       }
-      // Without search: matched-only + role/persona selections
-      return hasExternal && roleMatch && personaMatch;
+      // No search: only matched contacts are considered matching
+      const hasExternal = typeof person.externalId === 'string' && person.externalId.trim().length > 0;
+      return hasExternal;
     }
 
     // Matched-only is OFF
-    if (searchTerm) {
-      // With search: require search AND role/persona selections
-      return isSearchMatch && roleMatch && personaMatch;
-    }
-
-    // No search: evaluate only role/persona selections
-    return roleMatch && personaMatch;
-  }, [assignments, filteredPeople, searchTerm, showMatchedOnly, selectedRole, selectedPersona]);
+    // If searching, only search matches are matching (non-matches get dimmed)
+    // If not searching, everyone matches (no dimming)
+    return isSearchMatch;
+  }, [filteredPeople, searchTerm, showMatchedOnly]);
 
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
     setSelectedPerson(person);
@@ -768,11 +760,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
 
   const clearSearch = useCallback(() => {
     setSearchTerm('');
-    // Force VisualOrgChart to remount so it recenters on top-level hierarchy
-    // on next render via its initial centering effect
-    setTimeout(() => {
-      setRefreshKey((prev) => prev + 1);
-    }, 0);
   }, [setSearchTerm]);
 
   const stats = useMemo(() => {
