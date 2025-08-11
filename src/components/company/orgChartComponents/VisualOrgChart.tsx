@@ -95,6 +95,7 @@ interface MiniMapProps {
   connections: Array<{ from: NodePosition; to: NodePosition }>;
   isVisible: boolean;
   onToggleVisibility: () => void;
+  matchingNodeIds?: Set<string>;
 }
 
 function MiniMap({
@@ -111,6 +112,7 @@ function MiniMap({
   connections,
   isVisible,
   onToggleVisibility,
+  matchingNodeIds,
 }: MiniMapProps) {
   const miniMapRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -301,11 +303,16 @@ function MiniMap({
           const nodeY = (node.y - contentBounds.minY) * scale;
           const nodeWidth = Math.max(2, node.width * scale);
           const nodeHeight = Math.max(2, node.height * scale);
+          const isMatch = matchingNodeIds?.has(node.id) ?? false;
 
           return (
             <div
               key={node.id}
-              className="absolute bg-primary/70 rounded-sm border border-primary/30"
+              className={`absolute rounded-sm border ${
+                isMatch
+                  ? 'bg-emerald-500/80 border-emerald-600'
+                  : 'bg-primary/70 border-primary/30'
+              }`}
               style={{
                 left: nodeX,
                 top: nodeY,
@@ -1129,6 +1136,20 @@ export function VisualOrgChart({
 
   const connections = generateConnections();
 
+  // Compute matching node ids for MiniMap highlighting (search/filter matches)
+  const matchingNodeIds = useMemo(() => {
+    if (!isPersonMatching) return new Set<string>();
+    const set = new Set<string>();
+    layout.nodes.forEach(({ node }) => {
+      try {
+        if (isPersonMatching(node)) set.add(node.id);
+      } catch {
+        // ignore errors in matching
+      }
+    });
+    return set;
+  }, [layout.nodes, isPersonMatching]);
+
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
       if (e.button === 0) {
@@ -1326,6 +1347,7 @@ export function VisualOrgChart({
         connections={connections}
         isVisible={showMiniMap}
         onToggleVisibility={() => setShowMiniMap(!showMiniMap)}
+        matchingNodeIds={matchingNodeIds}
       />
 
       {/* Chart Container */}
