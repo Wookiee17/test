@@ -121,8 +121,16 @@ function TreeNode({
         
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="font-semibold truncate text-foreground">
+            <h3 className="font-semibold truncate text-foreground flex items-center">
               {highlightSearchTerms(node.fullName || 'Unknown', searchTerm)}
+              {node.isAlumniPending && (
+                <span
+                  className="ml-1 text-xs font-semibold text-muted-foreground"
+                  title="Pending alumni approval"
+                >
+                  #
+                </span>
+              )}
             </h3>
             {isAlumni && (
               <Badge variant="secondary" className="bg-orange-100 text-orange-800 border-orange-200 text-xs">
@@ -134,11 +142,6 @@ function TreeNode({
             {highlightSearchTerms(node.title || '', searchTerm)}
           </p>
           <div className="flex items-center space-x-2 mt-1">
-            {node.isAlumniPending && (
-              <Badge variant="outline" className="text-xs bg-amber-100 text-amber-800 border-amber-200">
-                Pending Alumni Approval
-              </Badge>
-            )}
             {role && (
               <Badge variant="secondary" className="text-xs">
                 {role}

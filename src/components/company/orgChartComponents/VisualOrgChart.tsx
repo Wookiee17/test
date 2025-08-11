@@ -389,7 +389,12 @@ function OrgNode({
   const isAlumni = node.isAlumni;
 
   // Determine visual state based on filtering
-  const shouldDim = isFiltered && !isMatching && !hasMatchingDescendants;
+  const shouldDim =
+    isFiltered &&
+    !isMatching &&
+    !hasMatchingDescendants &&
+    !node.isAlumniPending &&
+    !node.isAlumni;
   const shouldHighlightPath =
     isFiltered && hasMatchingDescendants && !isMatching;
 
@@ -434,6 +439,10 @@ function OrgNode({
 
   // Calculate visual styling based on filtering state
   const getNodeStyling = () => {
+    // Alumni and pending alumni should always render in normal style
+    if (node.isAlumni || node.isAlumniPending) {
+      return "";
+    }
     if (!isFiltered) {
       // No filters active, normal display
       return "";
@@ -457,7 +466,8 @@ function OrgNode({
     return "";
   };
 
-  const nodeOpacity = node.isAlumni ? "opacity-60" : "";
+  // Do not reduce opacity for alumni; show normal style
+  const nodeOpacity = "";
   const nodeFiltering = getNodeStyling();
 
   // Style for unapproved but inserted nodes (dotted border only; no fading)
@@ -560,6 +570,14 @@ function OrgNode({
                   Alum
                 </Badge>
               )}
+              {node.isAlumniPending && (
+                <span
+                  className="ml-1 text-xs font-semibold text-muted-foreground"
+                  title="Pending alumni approval"
+                >
+                  #
+                </span>
+              )}
             </div>
           </div>
           <p className="text-xs mb-3 leading-tight text-body text-muted-foreground">
@@ -569,14 +587,6 @@ function OrgNode({
 
         {/* Badges */}
         <div className="flex flex-col gap-1">
-          {node.isAlumniPending && (
-            <Badge
-              variant="outline"
-              className="text-xs mt-1 bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200 justify-center"
-            >
-              Pending Alumni Approval
-            </Badge>
-          )}
           {role && (
             <Badge
               className={`${getRoleColor(role)} text-xs justify-center`}
@@ -1335,6 +1345,7 @@ export function VisualOrgChart({
           <div>• Ctrl/Cmd + +/- to zoom</div>
           <div>• Ctrl/Cmd + M for mini-map</div>
           <div className="mt-1">• * next to name: Pending approval for add</div>
+          <div>• # next to name: Pending alumni approval</div>
           {isFiltered && (
             <div className="mt-1 pt-1 border-t border-border">
               <div>• Bright: matches filter</div>

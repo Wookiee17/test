@@ -379,6 +379,25 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       // Determine if group filter is active (not all groups selected)
       const isGroupFilterActive = selectedGroups.length < GROUP_FILTERS.length;
 
+      // First, enforce alumni visibility rule:
+      // if showAlumni is false, remove alumni nodes entirely from the working hierarchy
+      const pruneAlumni = (nodes: OrgChartPosition[]): OrgChartPosition[] => {
+        const result: OrgChartPosition[] = [];
+        for (const node of nodes) {
+          const prunedChildren = node.children ? pruneAlumni(node.children) : [];
+          if (node.isAlumni && !showAlumni) {
+            // When alumni are hidden, drop the alumni node but keep its descendants in-place
+            // by lifting children up to the current level.
+            result.push(...prunedChildren);
+            continue;
+          }
+          result.push({ ...node, children: prunedChildren });
+        }
+        return result;
+      };
+
+      const alumniAppliedHierarchy = pruneAlumni(fullHierarchy);
+
       // Also prune when "Show matched contacts only" is enabled
       // Important UX rule: when Matched-only is OFF and there is a search term, do NOT prune
       // so that non-matching people remain visible (faded) across the entire org.
@@ -390,7 +409,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       //    * If searchTerm present: keep only search matches and their paths
       //    * If no searchTerm: keep only nodes with externalId (matched contacts) and their paths
       const prunedHierarchy = (() => {
-        if (!shouldPrune) return fullHierarchy;
+        if (!shouldPrune) return alumniAppliedHierarchy;
 
         const matchesByPredicate = (person: OrgChartPosition): boolean => {
           if (showMatchedOnly) {
@@ -417,7 +436,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           return result;
         };
 
-        return pruneNodes(fullHierarchy);
+        return pruneNodes(alumniAppliedHierarchy);
       })();
 
       if (viewMode === 'visual') {
@@ -428,7 +447,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       }
 
       // Use pruned hierarchy when group or matched-only filtering is active; otherwise full
-      return shouldPrune ? prunedHierarchy : fullHierarchy;
+      return shouldPrune ? prunedHierarchy : alumniAppliedHierarchy;
     }
     return [];
   }, [
@@ -440,6 +459,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     filteredPeople, // include full array as dependency for accurate pruning
     searchTerm,
     showMatchedOnly,
+    showAlumni,
     forceRefreshCounter // force recalculation when we need to refresh
   ]);
 
