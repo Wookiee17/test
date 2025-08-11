@@ -453,11 +453,11 @@ function OrgNode({
   const nodeOpacity = node.isAlumni ? "opacity-60" : "";
   const nodeFiltering = getNodeStyling();
 
-  // Style for unapproved but inserted nodes (dimmed and dotted border)
+  // Style for unapproved but inserted nodes (dotted border only; no fading)
   const isUnapprovedButInserted =
     node.isApproved === false && node.isInserted === true;
   const unapprovedStyle = isUnapprovedButInserted
-    ? "opacity-50 border-dashed"
+    ? "border-dashed"
     : "";
 
   return (
@@ -516,6 +516,15 @@ function OrgNode({
             <div className="flex items-center gap-1">
               <h3 className="font-semibold text-sm leading-tight text-foreground flex items-center gap-1">
                 {node.fullName}
+                {isUnapprovedButInserted && (
+                  <span
+                    className="ml-0.5 text-amber-600 opacity-70"
+                    title="Pending approval for add"
+                    aria-label="Pending approval for add"
+                  >
+                    *
+                  </span>
+                )}
                 {node.linkedInUrl && (
                   <a
                     href={node.linkedInUrl}
@@ -553,14 +562,6 @@ function OrgNode({
 
         {/* Badges */}
         <div className="flex flex-col gap-1">
-          {isUnapprovedButInserted && (
-            <Badge
-              variant="outline"
-              className="text-xs mt-1 bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200"
-            >
-              Pending Approval
-            </Badge>
-          )}
           {node.isAlumniPending && (
             <Badge
               variant="outline"
@@ -1299,6 +1300,7 @@ export function VisualOrgChart({
           <div>• Click +/- to expand/collapse</div>
           <div>• Ctrl/Cmd + +/- to zoom</div>
           <div>• Ctrl/Cmd + M for mini-map</div>
+          <div className="mt-1">• * next to name: Pending approval for add</div>
           {isFiltered && (
             <div className="mt-1 pt-1 border-t border-border">
               <div>• Bright: matches filter</div>
