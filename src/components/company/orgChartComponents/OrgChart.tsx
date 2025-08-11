@@ -768,6 +768,11 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
 
   const clearSearch = useCallback(() => {
     setSearchTerm('');
+    // Force VisualOrgChart to remount so it recenters on top-level hierarchy
+    // on next render via its initial centering effect
+    setTimeout(() => {
+      setRefreshKey((prev) => prev + 1);
+    }, 0);
   }, [setSearchTerm]);
 
   const stats = useMemo(() => {
