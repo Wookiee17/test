@@ -70,6 +70,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [showPersonaModal, setShowPersonaModal] = useState(false);
   const [showAddPersonModal, setShowAddPersonModal] = useState(false);
+  const [editPerson, setEditPerson] = useState<OrgChartPosition | null>(null);
   const [showAlumniModal, setShowAlumniModal] = useState(false);
   const [forceRefreshCounter, setForceRefreshCounter] = useState(0);  // Add a counter for forcing hook refresh
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
@@ -97,6 +98,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     filteredHierarchyData,
     data: allPeople, // This is the flat list of all people
     addPerson,
+    updatePerson,
     markAsAlumni,
     unmarkAsAlumni,
     assignRole,
@@ -983,8 +985,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       {/* Modals */}
       <AddPersonModal
         isOpen={showAddPersonModal}
-        onClose={() => setShowAddPersonModal(false)}
+        onClose={() => { setShowAddPersonModal(false); setEditPerson(null); }}
         people={orgData}
+        mode={editPerson ? 'edit' : 'add'}
+        personToEdit={editPerson}
         onAddPerson={async (personData) => {
           // First add the person via API
           const created = await addPerson(personData, domain);
@@ -1064,6 +1068,18 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
 
           return created;
         }}
+        onUpdatePerson={async (personId, personData) => {
+          // Call hook API to update on server and in hook state
+          const updated = await updatePerson(personId, personData, domain);
+          // Sync OrgChart's local orgData as well
+          setOrgData(prev => prev.map(p => (p.id === updated.id ? { ...p, ...updated } : p)));
+          setHookData(prev => prev.map(p => (p.id === updated.id ? { ...p, ...updated } : p)));
+          // If details modal is open for this person, update it too
+          setSelectedPerson(prev => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
+          setForceRefreshCounter(prev => prev + 1);
+          setTimeout(() => setRefreshKey(prev => prev + 1), 0);
+          return updated;
+        }}
       />
 
       <AlumniModal
@@ -1098,6 +1114,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         onAssignRole={() => setShowRoleModal(true)}
         onIdentifyPersona={() => setShowPersonaModal(true)}
         onManageAlumni={() => setShowAlumniModal(true)}
+        onEdit={() => { setEditPerson(selectedPerson); setShowAddPersonModal(true); }}
         getPersonRole={getPersonRole}
         getPersonPersona={getPersonPersona}
         orgChartData={{ data: orgData }}
