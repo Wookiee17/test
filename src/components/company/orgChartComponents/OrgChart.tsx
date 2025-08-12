@@ -72,6 +72,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const [showAddPersonModal, setShowAddPersonModal] = useState(false);
   const [showAlumniModal, setShowAlumniModal] = useState(false);
   const [forceRefreshCounter, setForceRefreshCounter] = useState(0);  // Add a counter for forcing hook refresh
+  const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
   
   // Initialize hooks at the top level
   const { searchAndSortPeople } = useSearch();
@@ -869,6 +870,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             searchTerm={searchSummary.searchTerm}
             resultCount={searchSummary.resultCount}
             totalCount={searchSummary.totalCount}
+            onClick={() => {
+              if (filteredPeople.length > 0) {
+                const id = filteredPeople[0].id;
+                // Toggle to null first so the same id can trigger focusing again
+                setFocusNodeId(null);
+                setTimeout(() => setFocusNodeId(id), 0);
+              }
+            }}
           />
           <button 
             onClick={clearSearch}
@@ -908,6 +917,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 handleCreateContact={handleCreateContact}
                 onContactClick={onContactClick}
                 isFullScreen={isFullScreen}
+                focusNodeId={focusNodeId}
               />
             </div>
           </div>

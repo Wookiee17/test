@@ -584,7 +584,7 @@ export function AskVivi() {
               <div className="h-full flex flex-col items-center justify-center text-muted-foreground py-16">
                 <img src={viviLogo} alt="Vivi" className="w-32 h-32 mb-8 object-contain" />
                 <h2 className="text-3xl font-semibold mb-4 text-foreground">Hello from Vivi</h2>
-                <p className="text-lg">More coming soon...</p>
+                <p className="text-lg">Designed by Closers. Powered by AI.</p>
               </div>
             ) : (
               <>
