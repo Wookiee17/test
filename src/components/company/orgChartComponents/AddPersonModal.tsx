@@ -310,25 +310,14 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
                   } />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border">
-                  {potentialManagers.all.map((manager) => {
-                    // Reverse logic: disable only when pending approval (not approved yet AND already inserted)
-                    const isEligible = !(manager.isInserted === true && manager.isApproved === false);
-                    return (
-                      <SelectItem 
-                        key={manager.id} 
-                        value={manager.id} 
-                        disabled={!isEligible}
-                      >
-                        <div className="flex flex-col">
-                          <span className="font-medium">
-                            {manager.fullName}
-                            {!isEligible && ' (pending approval)'}
-                          </span>
-                          <span className="text-xs text-muted-foreground">{manager.title}</span>
-                        </div>
-                      </SelectItem>
-                    );
-                  })}
+                  {potentialManagers.all.map((manager) => (
+                    <SelectItem key={manager.id} value={manager.id}>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{manager.fullName}</span>
+                        <span className="text-xs text-muted-foreground">{manager.title}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
