@@ -4,207 +4,253 @@ export interface GroupFilter {
     genericKeywords: string[];
   }
   
+  // Generates generic keywords for a group based on its name and specific titles
+  function generateGenericKeywords(groupName: string, specificTitles: string[], extra: string[] = []): string[] {
+    const stopWords = new Set([
+      'chief','officer','executive','vice','president','senior','junior','head','director',
+      'of','and','the','global','group','corporate','services','service','leader','managing',
+      'evp','svp','vp','co','cto','cio','cmo','cfo','cco','cdo','cao','clo','chro','cro','md','ed'
+    ]);
+
+    const SYNONYMS: Record<string, string[]> = {
+      'engineering': ['engineer','software','development','dev','platform','infrastructure','qa','quality','sre'],
+      'business development': ['partnerships','alliances','channel','partner','growth','bd'],
+      'executive / corporate': ['executive','leadership','corporate','strategy','board'],
+      'customer success / service': ['customer success','support','client services','account management','cs','support'],
+      'technology / it': ['it','information technology','systems','infrastructure','security','network','ops','it operations'],
+      'consulting': ['consultant','advisory','strategy','business consultant','analyst','advisor'],
+      'operations': ['operations','ops','process','supply chain','delivery'],
+      'sales': ['sales','account executive','ae','account manager','business development','revenue'],
+      'finance': ['finance','accounting','audit','tax','controller','analyst','treasury','fp&a','financial planning'],
+      'human resources': ['hr','people','talent','recruiting','people ops','people operations'],
+      'product': ['product','product management','pm','product manager','roadmap'],
+      'education': ['academic','learning','training','l&d','learning and development','education'],
+      'data science': ['data','analytics','analysis','machine learning','ml','ai','bi','business intelligence'],
+      'accounting': ['accounting','accounts payable','ap','accounts receivable','ar','controller','bookkeeping'],
+      'marketing': ['marketing','growth','brand','demand generation','demand gen','performance','seo','content','communications'],
+      'legal / compliance': ['legal','compliance','counsel','attorney','privacy','risk','governance'],
+      'administrative': ['admin','administration','office management','facilities','executive assistant','ea'],
+      'arts and design': ['design','creative','ux','ui','visual','brand'],
+      'media and communication': ['communications','public relations','pr','media','content','corp comms'],
+      'entrepreneurship': ['founder','cofounder','partner','principal','entrepreneur','owner']
+    };
+
+    const baseName = groupName.toLowerCase();
+    const wordsFromName = baseName
+      .replace(/[^a-zA-Z\s/]/g, ' ')
+      .split(/[\s/]+/)
+      .map(w => w.trim())
+      .filter(w => w.length > 1 && !stopWords.has(w));
+
+    const acronyms: string[] = [];
+    const wordsFromTitles: string[] = [];
+
+    specificTitles.forEach(t => {
+      const ac = [...t.matchAll(/\(([A-Z]{2,})\)/g)].map(m => m[1].toLowerCase());
+      acronyms.push(...ac);
+
+      const norm = t.toLowerCase().replace(/[^a-z\s&/]/g, ' ');
+      const parts = norm.split(/[\s/]+/).filter(Boolean);
+      parts.forEach(p => {
+        if (p.length > 1 && !stopWords.has(p)) {
+          wordsFromTitles.push(p);
+        }
+      });
+    });
+
+    const set = new Set<string>();
+    const addAll = (arr?: string[]) => arr?.forEach(k => set.add(k.toLowerCase().trim()));
+    addAll(wordsFromName);
+    addAll(wordsFromTitles);
+    addAll(acronyms);
+    addAll(extra);
+    addAll(SYNONYMS[baseName] || []);
+
+    ['manager','management','leader','lead','head','director'].forEach(g => set.delete(g));
+
+    return Array.from(set).filter(Boolean);
+  }
+  
   export const GROUP_FILTERS: GroupFilter[] = [
     {
       name: 'Engineering',
       specificTitles: [
-        'Software Engineer', 'Civil Engineer', 'Mechanical Engineer', 'Electrical Engineer', 
-        'DevOps Engineer', 'Quality Engineer', 'Design Engineer', 'Systems Engineer', 
-        'Network Engineer', 'Test Engineer'
+        'Chief Technology Officer (CTO)', 'EVP / SVP of Engineering', 'VP of Engineering', 'Head of Engineering', 'Director of Engineering'
       ],
-      genericKeywords: [
-        'Engineer', 'Developer', 'Technician', 'Architect', 'Specialist', 
-        'Engineer Lead', 'Technical Lead'
-      ]
+      genericKeywords: generateGenericKeywords('Engineering', [
+        'Chief Technology Officer (CTO)', 'EVP / SVP of Engineering', 'VP of Engineering', 'Head of Engineering', 'Director of Engineering'
+      ])
     },
     {
       name: 'Business Development',
       specificTitles: [
-        'Business Development Manager', 'BD Executive', 'Partnership Manager', 
-        'Sales Strategist', 'Account Growth Manager', 'Market Development Manager', 
-        'Client Relationship Manager'
+        'Chief Business Development Officer (CBDO)','EVP / SVP of Business Development','VP of Business Development','Head of Strategic Partnerships','Director of Business Development'
       ],
-      genericKeywords: [
-        'Business Development', 'BD', 'Partner', 'Relationship', 'Growth', 
-        'Acquisition', 'Sales Strategy'
-      ]
+      genericKeywords: generateGenericKeywords('Business Development', [
+        'Chief Business Development Officer (CBDO)','EVP / SVP of Business Development','VP of Business Development','Head of Strategic Partnerships','Director of Business Development'
+      ])
     },
     {
-      name: 'Support',
+      name: 'Executive / Corporate',
       specificTitles: [
-        'Customer Support Specialist', 'Technical Support Engineer', 'Help Desk Analyst', 
-        'Service Desk Technician', 'Client Support Analyst', 'Support Coordinator', 'IT Support'
+        'Chief Executive Officer (CEO)', 'President', 'Managing Director (MD)', 'Executive Director (ED)'
       ],
-      genericKeywords: [
-        'Support', 'Help Desk', 'Customer Service', 'Technical Support', 
-        'Client Support', 'Service Desk'
-      ]
+      genericKeywords: generateGenericKeywords('Executive / Corporate', [
+        'Chief Executive Officer (CEO)', 'President', 'Managing Director (MD)', 'Executive Director (ED)'
+      ])
     },
     {
-      name: 'Information Technology',
+      name: 'Customer Success / Service',
       specificTitles: [
-        'IT Manager', 'Systems Administrator', 'Network Administrator', 'IT Consultant', 
-        'Cloud Engineer', 'Security Analyst', 'Database Administrator', 'CIO', 
-        'IT Analyst', 'Infrastructure Engineer'
+        'Chief Customer Officer (CCO)', 'EVP / SVP of Customer Success', 'VP of Customer Success', 'Director of Client Services'
       ],
-      genericKeywords: [
-        'IT', 'Information Technology', 'Systems', 'Network', 'Security', 'Cloud', 'Database'
-      ]
+      genericKeywords: generateGenericKeywords('Customer Success / Service', [
+        'Chief Customer Officer (CCO)', 'EVP / SVP of Customer Success', 'VP of Customer Success', 'Director of Client Services'
+      ])
+    },
+    {
+      name: 'Technology / IT',
+      specificTitles: [
+        'Chief Information Officer (CIO)','Chief Information Officer (CIO)', 'EVP / SVP of Technology', 'VP of Engineering / VP of IT', 'IT Director'
+      ],
+      genericKeywords: generateGenericKeywords('Technology / IT', [
+        'Chief Information Officer (CIO)','Chief Information Officer (CIO)', 'EVP / SVP of Technology', 'VP of Engineering / VP of IT', 'IT Director'
+      ])
     },
     {
       name: 'Consulting',
       specificTitles: [
-        'Management Consultant', 'Strategy Consultant', 'Business Consultant', 'IT Consultant', 
-        'Financial Consultant', 'Technology Consultant', 'HR Consultant'
+        'Managing Partner', 'Senior Partner', 'Partner / Principal Consultant', 'VP of Consulting Services', 'Director of Advisory Services'
       ],
-      genericKeywords: [
-        'Consultant', 'Advisory', 'Strategy', 'Business Consultant', 'Analyst', 'Advisor'
-      ]
+      genericKeywords: generateGenericKeywords('Consulting', [
+        'Managing Partner', 'Senior Partner', 'Partner / Principal Consultant', 'VP of Consulting Services', 'Director of Advisory Services'
+      ], ['Consultant', 'Advisory', 'Strategy', 'Business Consultant', 'Analyst', 'Advisor'])
     },
     {
       name: 'Operations',
       specificTitles: [
-        'Operations Manager', 'Supply Chain Manager', 'Logistics Coordinator', 
-        'Production Manager', 'Operations Analyst', 'Facility Manager', 'Plant Manager'
+        'Chief Operating Officer (COO)', 'EVP / SVP of Operations', 'VP of Operations', 'Director of Operations'
       ],
-      genericKeywords: [
-        'Operations', 'Supply Chain', 'Logistics', 'Production', 'Facility', 
-        'Plant', 'Process', 'Coordination'
-      ]
+      genericKeywords: generateGenericKeywords('Operations', [
+        'Chief Operating Officer (COO)', 'EVP / SVP of Operations', 'VP of Operations', 'Director of Operations'
+      ])
     },
     {
       name: 'Sales',
       specificTitles: [
-        'Sales Executive', 'Account Manager', 'Regional Sales Manager', 'Territory Sales Manager', 
-        'Inside Sales Rep', 'Sales Director', 'Sales Consultant'
+        'Chief Revenue Officer (CRO)', 'EVP / SVP of Sales', 'VP of Sales', 'Head of Sales'
       ],
-      genericKeywords: [
-        'Sales', 'Account', 'Territory', 'Business Development', 'Client', 
-        'Revenue', 'Sales Manager'
-      ]
+      genericKeywords: generateGenericKeywords('Sales', [
+        'Chief Revenue Officer (CRO)', 'EVP / SVP of Sales', 'VP of Sales', 'Head of Sales'
+      ])
     },
     {
       name: 'Finance',
       specificTitles: [
-        'Financial Analyst', 'Accountant', 'Controller', 'CFO', 'Audit Manager', 
-        'Investment Analyst', 'Finance Manager', 'Tax Specialist', 'Credit Analyst'
+        'Chief Financial Officer (CFO)', 'Executive Vice President (EVP) Finance', 'Senior Vice President (SVP) Finance', 'VP of Finance', 'Group Finance Director'
       ],
-      genericKeywords: [
-        'Finance', 'Accounting', 'Audit', 'Tax', 'CFO', 'Controller', 
-        'Analyst', 'Investment', 'Credit'
-      ]
+      genericKeywords: generateGenericKeywords('Finance', [
+        'Chief Financial Officer (CFO)', 'Executive Vice President (EVP) Finance', 'Senior Vice President (SVP) Finance', 'VP of Finance', 'Group Finance Director'
+      ], ['Finance', 'Accounting', 'Audit', 'Tax', 'CFO', 'Controller', 'Analyst', 'Investment', 'Credit'])
     },
     {
       name: 'Human Resources',
       specificTitles: [
-        'HR Manager', 'Recruiter', 'Talent Acquisition Specialist', 'HR Coordinator', 
-        'Compensation Analyst', 'Training Manager', 'HR Business Partner'
+        'Chief Human Resources Officer (CHRO)', 'EVP / SVP of Human Resources', 'VP of Talent / VP of People', 'Director of Human Resources'
       ],
-      genericKeywords: [
-        'Human Resources', 'HR', 'Recruitment', 'Talent', 'Compensation', 
-        'Training', 'Employee Relations'
-      ]
+      genericKeywords: generateGenericKeywords('Human Resources', [
+        'Chief Human Resources Officer (CHRO)', 'EVP / SVP of Human Resources', 'VP of Talent / VP of People', 'Director of Human Resources'
+      ])
     },
     {
-      name: 'Product Management',
+      name: 'Product',
       specificTitles: [
-        'Product Manager', 'Product Owner', 'Technical Product Manager', 'Product Lead', 
-        'Product Analyst', 'Chief Product Officer'
+        'Chief Product Officer (CPO)', 'EVP / SVP of Product', 'VP of Product Management', 'Director of Product'
       ],
-      genericKeywords: [
-        'Product Manager', 'Product Owner', 'Product Lead', 'PM', 'Product Strategy', 'Roadmap'
-      ]
+      genericKeywords: generateGenericKeywords('Product', [
+        'Chief Product Officer (CPO)', 'EVP / SVP of Product', 'VP of Product Management', 'Director of Product'
+      ])
     },
     {
       name: 'Education',
       specificTitles: [
-        'Teacher', 'Professor', 'Lecturer', 'Trainer', 'Curriculum Developer', 
-        'Educational Consultant', 'Academic Coordinator'
+        'Chief Academic Officer (CAO)', 'Dean / Provost', 'VP of Academic Affairs', 'Head of Learning & Development', 'Director of Education Programs'
       ],
-      genericKeywords: [
-        'Education', 'Teacher', 'Professor', 'Lecturer', 'Trainer', 'Instructor', 'Academic'
-      ]
+      genericKeywords: generateGenericKeywords('Education', [
+        'Chief Academic Officer (CAO)', 'Dean / Provost', 'VP of Academic Affairs', 'Head of Learning & Development', 'Director of Education Programs'
+      ])
     },
     {
       name: 'Data Science',
       specificTitles: [
-        'Data Scientist', 'Data Analyst', 'Machine Learning Engineer', 'Statistician', 
-        'Data Engineer', 'Business Intelligence Analyst'
+        'Chief Data Officer (CDO)', 'EVP / SVP of Data Science', 'VP of Data Science & Analytics','Head of AI / Machine Learning', 'Director of Data Strategy'
       ],
-      genericKeywords: [
-        'Data Science', 'Data Analyst', 'Scientist', 'Machine Learning', 'AI', 'BI', 'Statistics'
-      ]
+      genericKeywords: generateGenericKeywords('Data Science', [
+        'Chief Data Officer (CDO)', 'EVP / SVP of Data Science', 'VP of Data Science & Analytics','Head of AI / Machine Learning', 'Director of Data Strategy'
+      ])
     },
     {
       name: 'Accounting',
       specificTitles: [
-        'Accountant', 'Auditor', 'Bookkeeper', 'Tax Accountant', 'Payroll Specialist', 
-        'Financial Controller', 'Accounts Payable/Receivable'
+        'Chief Accounting Officer (CAO)', 'EVP / SVP of Accounting', 'VP of Finance & Accounting', 'Director of Accounting', 'Corporate Controller'
       ],
-      genericKeywords: [
-        'Accounting', 'Auditor', 'Bookkeeper', 'Payroll', 'Tax', 'Controller', 'Accounts'
-      ]
+      genericKeywords: generateGenericKeywords('Accounting', [
+        'Chief Accounting Officer (CAO)', 'EVP / SVP of Accounting', 'VP of Finance & Accounting', 'Director of Accounting', 'Corporate Controller'
+      ])
     },
     {
       name: 'Marketing',
       specificTitles: [
-        'Marketing Manager', 'Digital Marketer', 'SEO Specialist', 'Content Strategist', 
-        'Brand Manager', 'Social Media Manager', 'Marketing Analyst'
+        'Chief Marketing Officer (CMO)', 'EVP / SVP of Marketing', 'VP of Marketing', 'Global Marketing Director'
       ],
-      genericKeywords: [
-        'Marketing', 'SEO', 'Digital', 'Content', 'Brand', 'Campaign', 'Social Media'
-      ]
+      genericKeywords: generateGenericKeywords('Marketing', [
+        'Chief Marketing Officer (CMO)', 'EVP / SVP of Marketing', 'VP of Marketing', 'Global Marketing Director'
+      ])
     },
     {
-      name: 'Legal',
+      name: 'Legal / Compliance',
       specificTitles: [
-        'Lawyer', 'Legal Advisor', 'Corporate Counsel', 'Paralegal', 'Legal Consultant', 
-        'Compliance Officer'
+        'Chief Legal Officer (CLO) / General Counsel', 'EVP / SVP of Legal', 'VP of Compliance', 'Head of Legal'
       ],
-      genericKeywords: [
-        'Legal', 'Lawyer', 'Counsel', 'Paralegal', 'Compliance', 'Attorney'
-      ]
+      genericKeywords: generateGenericKeywords('Legal / Compliance', [
+        'Chief Legal Officer (CLO) / General Counsel', 'EVP / SVP of Legal', 'VP of Compliance', 'Head of Legal'
+      ])
     },
     {
       name: 'Administrative',
       specificTitles: [
-        'Administrative Assistant', 'Executive Assistant', 'Office Manager', 'Secretary', 
-        'Receptionist', 'Administrative Coordinator'
+        'Chief Administrative Officer (CAO)', 'EVP / SVP of Administration', 'VP of Administration', 'Director of Administrative Services', 'Head of Office Management'
       ],
-      genericKeywords: [
-        'Administrative', 'Assistant', 'Secretary', 'Office Manager', 'Coordinator', 'Executive'
-      ]
+      genericKeywords: generateGenericKeywords('Administrative', [
+        'Chief Administrative Officer (CAO)', 'EVP / SVP of Administration', 'VP of Administration', 'Director of Administrative Services', 'Head of Office Management'
+      ])
     },
     {
       name: 'Arts and Design',
       specificTitles: [
-        'Graphic Designer', 'Art Director', 'Illustrator', 'Animator', 'UX/UI Designer', 
-        'Visual Designer', 'Creative Director'
+        'Chief Creative Officer (CCO)', 'EVP / SVP of Creative Services', 'VP of Design & Innovation', 'Head of Visual Design / Head of UX/UI', 'Creative Director'
       ],
-      genericKeywords: [
-        'Designer', 'Artist', 'Illustrator', 'Animator', 'UX', 'UI', 'Creative', 'Art Director'
-      ]
+      genericKeywords: generateGenericKeywords('Arts and Design', [
+        'Chief Creative Officer (CCO)', 'EVP / SVP of Creative Services', 'VP of Design & Innovation', 'Head of Visual Design / Head of UX/UI', 'Creative Director'
+      ])
     },
     {
       name: 'Media and Communication',
       specificTitles: [
-        'Journalist', 'Content Writer', 'Editor', 'Public Relations Specialist', 
-        'Broadcasting Producer', 'Communication Manager'
+        'Chief Communications Officer (CCO)', 'EVP / SVP of Communications & Media', 'VP of Public Relations / VP of Corporate Communications', 'Head of Content Strategy', 'Director of Media Relations'
       ],
-      genericKeywords: [
-        'Media', 'Journalist', 'Editor', 'Writer', 'PR', 'Public Relations', 
-        'Broadcasting', 'Communication'
-      ]
+      genericKeywords: generateGenericKeywords('Media and Communication', [
+        'Chief Communications Officer (CCO)', 'EVP / SVP of Communications & Media', 'VP of Public Relations / VP of Corporate Communications', 'Head of Content Strategy', 'Director of Media Relations'
+      ])
     },
     {
       name: 'Entrepreneurship',
       specificTitles: [
-        'Founder', 'Co-Founder', 'Startup Founder', 'Entrepreneur', 'Business Owner', 
-        'CEO', 'Innovation Manager'
+        'Founder / Co-Founder', 'Managing Director (MD)', 'Partner / General Partner', 'CEO of Subsidiary / Venture', 'Entrepreneur-in-Residence (EIR)'
       ],
-      genericKeywords: [
-        'Founder', 'Entrepreneur', 'Owner', 'Startup', 'CEO', 'Innovator', 'Business Owner'
-      ]
+      genericKeywords: generateGenericKeywords('Entrepreneurship', [
+        'Founder / Co-Founder', 'Managing Director (MD)', 'Partner / General Partner', 'CEO of Subsidiary / Venture', 'Entrepreneur-in-Residence (EIR)'
+      ])
     }
   ];
   
