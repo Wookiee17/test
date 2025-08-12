@@ -116,9 +116,22 @@ function MiniMap({
 }: MiniMapProps) {
   const miniMapRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  // Mini map zoom state (independent from main chart zoom)
+  const [miniZoom, setMiniZoom] = useState(1);
+  const handleMiniZoomIn = useCallback(() => setMiniZoom((z) => Math.min(z * 1.2, 3)), []);
+  const handleMiniZoomOut = useCallback(() => setMiniZoom((z) => Math.max(z / 1.2, 0.3)), []);
+  const handleMiniWheel = useCallback((e: React.WheelEvent) => {
+    // Prevent page scroll when zooming mini map
+    e.preventDefault();
+    if (e.deltaY < 0) {
+      setMiniZoom((z) => Math.min(z * 1.1, 3));
+    } else {
+      setMiniZoom((z) => Math.max(z / 1.1, 0.3));
+    }
+  }, []);
 
   // Calculate mini-map dimensions and scale
-  const miniMapWidth = 240;
+  const miniMapWidth = 290;
   const miniMapHeight = 180;
 
   // Calculate actual content dimensions based on node positions
@@ -128,7 +141,8 @@ function MiniMap({
   // Scale to fit the entire content area in the mini map
   const scaleX = miniMapWidth / contentWidth;
   const scaleY = miniMapHeight / contentHeight;
-  const scale = Math.min(scaleX, scaleY);
+  const baseScale = Math.min(scaleX, scaleY);
+  const scale = baseScale * miniZoom;
 
   // Calculate viewport rectangle in mini-map coordinates
   const viewportRect = {
@@ -202,15 +216,35 @@ function MiniMap({
         <span className="text-xs font-medium text-foreground">
           Navigation Map
         </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onToggleVisibility}
-          className="w-5 h-5 p-0"
-          title="Hide Mini Map"
-        >
-          ×
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleMiniZoomOut}
+            className="w-7 h-7 p-0"
+            title="Mini map zoom out"
+          >
+            <ZoomOut className="w-3 h-3" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleMiniZoomIn}
+            className="w-7 h-7 p-0"
+            title="Mini map zoom in"
+          >
+            <ZoomIn className="w-3 h-3" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggleVisibility}
+            className="w-5 h-5 p-0"
+            title="Hide Mini Map"
+          >
+            ×
+          </Button>
+        </div>
       </div>
 
       <div
@@ -224,6 +258,7 @@ function MiniMap({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onWheel={handleMiniWheel}
       >
         {/* Background grid */}
         <div className="absolute inset-0 opacity-10">
@@ -351,7 +386,7 @@ function MiniMap({
       </div>
 
       <div className="text-xs text-muted-foreground mt-2 text-center">
-        Drag viewport to navigate • {Math.round(zoom * 100)}% zoom
+        Drag viewport to navigate • Chart {Math.round(zoom * 100)}% • Mini {Math.round(miniZoom * 100)}%
       </div>
     </div>
   );
