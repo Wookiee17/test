@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { GraduationCap, Users2, Linkedin } from 'lucide-react';
+import { GraduationCap, Users2, Linkedin, Pencil } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,6 +17,7 @@ interface PersonDetailsModalProps {
   onAssignRole: () => void;
   onIdentifyPersona: () => void;
   onManageAlumni: () => void;
+  onEdit?: () => void;
   getPersonRole: (id: string) => BuyerRole | undefined;
   getPersonPersona: (id: string) => PersonaType | undefined;
   orgChartData?: {
@@ -31,6 +32,7 @@ export function PersonDetailsModal({
   onAssignRole,
   onIdentifyPersona,
   onManageAlumni,
+  onEdit,
   getPersonRole,
   getPersonPersona,
   orgChartData
@@ -62,7 +64,20 @@ export function PersonDetailsModal({
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
-                <h3 className="text-xl font-semibold text-foreground">{person.fullName}</h3>
+                <h3 className="text-xl font-semibold text-foreground flex items-center gap-1">
+                  {person.fullName}
+                  {onEdit && (
+                    <button
+                      type="button"
+                      onClick={onEdit}
+                      className="ml-1 inline-flex items-center p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                      aria-label="Edit person"
+                      title="Edit person"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  )}
+                </h3>
                 {person.isAlumni && (
                   <Badge variant="secondary" className="bg-card text-foreground border-border">
                     Alumni
