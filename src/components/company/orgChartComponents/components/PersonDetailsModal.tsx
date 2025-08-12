@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { GraduationCap, Users2 } from 'lucide-react';
+import { GraduationCap, Users2, Linkedin } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -73,9 +73,11 @@ export function PersonDetailsModal({
                   href={person.linkedInUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs"
+                  aria-label="View LinkedIn Profile"
+                  title="View LinkedIn Profile"
+                  className="inline-flex items-center text-muted-foreground hover:text-foreground mt-1"
                 >
-                  View LinkedIn Profile
+                  <Linkedin className="w-4 h-4" />
                 </a>
               )}
               {person.addedDate && (
@@ -126,7 +128,7 @@ export function PersonDetailsModal({
             <Button
               variant="outline"
               onClick={onManageAlumni}
-              className="flex1 items-center gap-2"
+              className="flex-1 items-center gap-2"
             >
               <GraduationCap className="w-4 h-4" />
               {person.isAlumni ? 'Alumni Status' : 'Mark Alumni'}
