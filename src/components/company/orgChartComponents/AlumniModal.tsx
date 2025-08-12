@@ -22,10 +22,6 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
   const [notes, setNotes] = useState('');
 
   const handleMarkAlumni = () => {
-    if (!notes.trim()) {
-      // Early return if notes are empty
-      return;
-    }
     if (person) {
       onMarkAlumni(person, notes);
       setNotes('');
@@ -34,10 +30,6 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
 
 
   const handleUnmarkAlumni = () => {
-    if (!notes.trim()) {
-      // Early return if notes are empty
-      return;
-    }
     if (person) {
       onUnmarkAlumni(person, notes);
     }
@@ -98,7 +90,7 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
 
               <div>
                 <Label htmlFor="alumni-notes" className="text-foreground">
-                  Notes
+                  Notes (optional)
                 </Label>
                 <Textarea
                   id="alumni-notes"
@@ -121,7 +113,7 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
                 <Button 
                   onClick={handleMarkAlumni}
                   className="bg-orange-600 text-white hover:bg-orange-700"
-                  disabled={!notes.trim() || isLoading}
+                  disabled={isLoading}
                 >
                   {isLoading ? (
                     <>
@@ -149,7 +141,7 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
 
               <div>
                 <Label htmlFor="alumni-notes" className="text-foreground">
-                  Notes
+                  Notes (optional)
                 </Label>
                 <Textarea
                   id="alumni-notes"
@@ -172,7 +164,7 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
                 <Button 
                   onClick={handleUnmarkAlumni}
                   className="bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
-                  disabled={!notes.trim() || isLoading}
+                  disabled={isLoading}
                 >
                   {isLoading ? (
                     <>
