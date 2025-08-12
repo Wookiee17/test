@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { Person, BuyerRole, PersonaType } from '../types';
+import { Person, BuyerRole, PersonaType, Place } from '../types';
 
 interface PersonDetailsModalProps {
   person: Person | null;
@@ -45,6 +45,8 @@ export function PersonDetailsModal({
 
   const role = getPersonRole(person.id);
   const persona = getPersonPersona(person.id);
+  type WithPlaces = { placeList?: Place[] | null };
+  const places: Place[] = ((person as WithPlaces).placeList ?? []) as Place[];
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -68,7 +70,7 @@ export function PersonDetailsModal({
                 )}
               </div>
               <p className="text-muted-foreground">{person.title}</p>
-              {person.linkedInUrl && (
+              {places.length === 0 && person.linkedInUrl && (
                 <a
                   href={person.linkedInUrl}
                   target="_blank"
@@ -79,6 +81,22 @@ export function PersonDetailsModal({
                 >
                   <Linkedin className="w-4 h-4" />
                 </a>
+              )}
+              {/* Place list with LinkedIn icon if available on person */}
+              {places.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 mt-1 text-muted-foreground">
+                  <Linkedin className="w-4 h-4" />
+                  {places.map((place: Place, idx: number) => (
+                    <span
+                      key={idx}
+                      className="text-xs bg-muted text-foreground/80 px-2 py-0.5 rounded border border-border"
+                    >
+                      {[place.city, place.state, place.country]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </span>
+                  ))}
+                </div>
               )}
               {person.addedDate && (
                 <p className="text-xs text-muted-foreground mt-1">
@@ -121,14 +139,14 @@ export function PersonDetailsModal({
             <Button
               variant="outline"
               onClick={onIdentifyPersona}
-              className="flex-1"
+              className="flex-1 bg-teams-icon-hover" 
             >
               Identify Persona
             </Button>
             <Button
               variant="outline"
               onClick={onManageAlumni}
-              className="flex-1 items-center gap-2"
+              className="flex-1 items-center gap-2 bg-teams-icon-hover"
             >
               <GraduationCap className="w-4 h-4" />
               {person.isAlumni ? 'Alumni Status' : 'Mark Alumni'}
@@ -159,6 +177,7 @@ export function PersonDetailsModal({
                         <p className="text-sm font-medium truncate">{report.fullName}</p>
                         <p className="text-xs text-muted-foreground truncate">{report.title}</p>
                       </div>
+                      {/* Removed LinkedIn icon for direct reports as per requirements */}
                     </div>
                   ))}
                   {directReports.length > 5 && (
