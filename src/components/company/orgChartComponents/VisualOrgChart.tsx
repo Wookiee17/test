@@ -48,6 +48,7 @@ interface VisualOrgChartProps {
     linkedinUrl?: string
   ) => void;
   isFullScreen?: boolean;
+  focusNodeId?: string | null;
 }
 
 interface NodePosition {
@@ -116,9 +117,22 @@ function MiniMap({
 }: MiniMapProps) {
   const miniMapRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  // Mini map zoom state (independent from main chart zoom)
+  const [miniZoom, setMiniZoom] = useState(1);
+  const handleMiniZoomIn = useCallback(() => setMiniZoom((z) => Math.min(z * 1.2, 3)), []);
+  const handleMiniZoomOut = useCallback(() => setMiniZoom((z) => Math.max(z / 1.2, 0.3)), []);
+  const handleMiniWheel = useCallback((e: React.WheelEvent) => {
+    // Prevent page scroll when zooming mini map
+    e.preventDefault();
+    if (e.deltaY < 0) {
+      setMiniZoom((z) => Math.min(z * 1.1, 3));
+    } else {
+      setMiniZoom((z) => Math.max(z / 1.1, 0.3));
+    }
+  }, []);
 
   // Calculate mini-map dimensions and scale
-  const miniMapWidth = 240;
+  const miniMapWidth = 290;
   const miniMapHeight = 180;
 
   // Calculate actual content dimensions based on node positions
@@ -128,7 +142,8 @@ function MiniMap({
   // Scale to fit the entire content area in the mini map
   const scaleX = miniMapWidth / contentWidth;
   const scaleY = miniMapHeight / contentHeight;
-  const scale = Math.min(scaleX, scaleY);
+  const baseScale = Math.min(scaleX, scaleY);
+  const scale = baseScale * miniZoom;
 
   // Calculate viewport rectangle in mini-map coordinates
   const viewportRect = {
@@ -202,15 +217,35 @@ function MiniMap({
         <span className="text-xs font-medium text-foreground">
           Navigation Map
         </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onToggleVisibility}
-          className="w-5 h-5 p-0"
-          title="Hide Mini Map"
-        >
-          ×
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleMiniZoomOut}
+            className="w-7 h-7 p-0"
+            title="Mini map zoom out"
+          >
+            <ZoomOut className="w-3 h-3" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleMiniZoomIn}
+            className="w-7 h-7 p-0"
+            title="Mini map zoom in"
+          >
+            <ZoomIn className="w-3 h-3" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggleVisibility}
+            className="w-5 h-5 p-0"
+            title="Hide Mini Map"
+          >
+            ×
+          </Button>
+        </div>
       </div>
 
       <div
@@ -224,6 +259,7 @@ function MiniMap({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onWheel={handleMiniWheel}
       >
         {/* Background grid */}
         <div className="absolute inset-0 opacity-10">
@@ -351,7 +387,7 @@ function MiniMap({
       </div>
 
       <div className="text-xs text-muted-foreground mt-2 text-center">
-        Drag viewport to navigate • {Math.round(zoom * 100)}% zoom
+        Drag viewport to navigate • Chart {Math.round(zoom * 100)}% • Mini {Math.round(miniZoom * 100)}%
       </div>
     </div>
   );
@@ -625,6 +661,7 @@ export function VisualOrgChart({
   handleCreateContact: propHandleCreateContact,
   onContactClick,
   isFullScreen = false,
+  focusNodeId = null,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
 
@@ -713,6 +750,7 @@ export function VisualOrgChart({
   const outerContainerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const prevDataCountRef = useRef<number>(0);
+  const focusingRef = useRef<string | null>(null);
   
   // Helpers to determine global expand/collapse state
   const rootNodeIds = useMemo(() => data.map((n) => n.id), [data]);
@@ -866,6 +904,81 @@ export function VisualOrgChart({
     data.forEach(processNode);
     setExpandedNodes(shouldExpand);
   }, [data, isFiltered, isPersonMatching, hasMatchingDescendants]);
+
+  // Build parent map for quick ancestor expansion on focus
+  const parentMap = useMemo(() => {
+    const map = new Map<string, string | null>();
+    const walk = (nodes: OrgChartPosition[], parentId: string | null) => {
+      nodes.forEach((n) => {
+        map.set(n.id, parentId);
+        if (n.children && n.children.length) walk(n.children, n.id);
+      });
+    };
+    walk(data, null);
+    return map;
+  }, [data]);
+
+  // Focus/center on a particular node id when requested
+  useEffect(() => {
+    if (!focusNodeId) return;
+    // Avoid repeated focusing on same id
+    if (focusingRef.current === focusNodeId) return;
+    focusingRef.current = focusNodeId;
+
+    // 1) Expand all ancestors so the node is visible
+    setExpandedNodes((prev) => {
+      const next = new Set(prev);
+      let cur: string | null | undefined = focusNodeId;
+      while (cur) {
+        next.add(cur);
+        cur = parentMap.get(cur) ?? null;
+      }
+      return next;
+    });
+
+    const centerOnNode = () => {
+      if (!outerContainerRef.current) return;
+      const container = outerContainerRef.current;
+      const containerRect = container.getBoundingClientRect();
+      const containerCenterX = containerRect.width / 2;
+      const containerCenterY = containerRect.height / 2;
+
+      const pos = nodePositions.get(focusNodeId);
+      if (pos) {
+        const nodeCenterX = pos.x + pos.width / 2;
+        const nodeCenterY = pos.y + pos.height / 2;
+        const newPanX = containerCenterX - nodeCenterX;
+        const newPanY = containerCenterY - nodeCenterY;
+        setPan({ x: newPanX, y: newPanY });
+        setZoom(1);
+        setIsCentered(true);
+      } else {
+        // Fallback to DOM lookup if position not yet recorded
+        const el = document.getElementById(`node-${focusNodeId}`);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          const nodeCenterX = rect.left + rect.width / 2 - containerRect.left;
+          const nodeCenterY = rect.top + rect.height / 2 - containerRect.top;
+          const newPanX = containerCenterX - nodeCenterX;
+          const newPanY = containerCenterY - nodeCenterY;
+          setPan({ x: newPanX, y: newPanY });
+          setZoom(1);
+          setIsCentered(true);
+        }
+      }
+    };
+
+    // Defer centering until after layout and nodePositions settle
+    requestAnimationFrame(() => setTimeout(centerOnNode, 50));
+
+    // Clear focusing flag shortly after
+    const t = setTimeout(() => {
+      if (focusingRef.current === focusNodeId) {
+        focusingRef.current = null;
+      }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [focusNodeId, nodePositions, parentMap]);
 
   const handleZoomIn = useCallback(() => {
     setZoom((prev) => Math.min(prev * 1.2, 3));
