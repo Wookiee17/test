@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { PersonCard } from './PersonCard';
-import { ExternalLink, GraduationCap, Users, Minimize, Maximize } from 'lucide-react';
+import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter } from 'lucide-react';
 import { HierarchyTree } from './HierarchyTree';
 import { VisualOrgChart } from './VisualOrgChart';
 import { PersonaModal } from './PersonaModal';
@@ -10,6 +10,8 @@ import { RoleAssignmentModal } from './RoleAssignmentModal';
 import { AddPersonModal } from './AddPersonModal';
 import { AlumniModal } from './AlumniModal';
 import { useOrgChart } from './useOrgChart';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 // Import hooks first
 import { useSearch, useFilters } from './hooks';
 import { 
@@ -27,6 +29,7 @@ import { BuyerRole, PersonaType, OrgChartPosition } from './types';
 import { toast } from "@/hooks/use-toast";
 import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url } from "@/lib/utils";
 import { GroupFilterMultiSelect } from './components/GroupFilterMultiSelect';
+import { Switch } from '@/components/ui/switch';
 import { GROUP_FILTERS, matchesGroupFilter } from './utils/groupUtils';
 
 // Define interface for contact data returned from API
@@ -69,12 +72,63 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [showPersonaModal, setShowPersonaModal] = useState(false);
   const [showAddPersonModal, setShowAddPersonModal] = useState(false);
+  const [editPerson, setEditPerson] = useState<OrgChartPosition | null>(null);
   const [showAlumniModal, setShowAlumniModal] = useState(false);
   const [forceRefreshCounter, setForceRefreshCounter] = useState(0);  // Add a counter for forcing hook refresh
+  const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
+  const [filterRowHeight, setFilterRowHeight] = useState<number>(0);
+  const [searchSummaryHeight, setSearchSummaryHeight] = useState<number>(0);
+  const filterRowRef = useRef<HTMLDivElement>(null);
+  const searchSummaryRef = useRef<HTMLDivElement>(null);
   
   // Initialize hooks at the top level
   const { searchAndSortPeople } = useSearch();
   const { hasActiveFilters, applyFilters } = useFilters();
+  
+  // Monitor filter row height changes
+  useEffect(() => {
+    const filterRow = filterRowRef.current;
+    if (!filterRow) return;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setFilterRowHeight(entry.contentRect.height);
+      }
+    });
+
+    resizeObserver.observe(filterRow);
+    
+    // Set initial height
+    setFilterRowHeight(filterRow.offsetHeight);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+  // Monitor search summary height changes
+  useEffect(() => {
+    const searchSummary = searchSummaryRef.current;
+    if (!searchSummary) {
+      setSearchSummaryHeight(0);
+      return;
+    }
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setSearchSummaryHeight(entry.contentRect.height);
+      }
+    });
+
+    resizeObserver.observe(searchSummary);
+    
+    // Set initial height
+    setSearchSummaryHeight(searchSummary.offsetHeight);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, []); // Re-run when searchSummary visibility changes
   
   // Get all the data and state from useOrgChart
   const {
@@ -83,6 +137,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     setViewMode,
     showAlumni,
     setShowAlumni,
+    showMatchedOnly,
+    setShowMatchedOnly,
     selectedRole,
     setSelectedRole,
     selectedPersona,
@@ -93,6 +149,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     filteredHierarchyData,
     data: allPeople, // This is the flat list of all people
     addPerson,
+    updatePerson,
     markAsAlumni,
     unmarkAsAlumni,
     assignRole,
@@ -116,17 +173,22 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     // First apply role, persona, and alumni filters
     const rolePersonaFiltered = applyFilters(currentData, { selectedRole, selectedPersona, showAlumni }, assignments);
     
+    // Apply matched-only filter (only those with a linked contact/externalId)
+    const matchedFiltered = showMatchedOnly
+      ? rolePersonaFiltered.filter(p => typeof p.externalId === 'string' && p.externalId.trim().length > 0)
+      : rolePersonaFiltered;
+
     // Then apply group filters
     if (selectedGroups.length === GROUP_FILTERS.length) {
       // All groups selected, no group filtering
-      return rolePersonaFiltered;
+      return matchedFiltered;
     }
     
     const selectedGroupFilters = GROUP_FILTERS.filter(g => selectedGroups.includes(g.name));
-    return rolePersonaFiltered.filter(person => 
+    return matchedFiltered.filter(person => 
       matchesGroupFilter(person.title, selectedGroupFilters)
     );
-  }, [currentData, selectedRole, selectedPersona, showAlumni, selectedGroups, assignments, applyFilters]);
+  }, [currentData, selectedRole, selectedPersona, showAlumni, showMatchedOnly, selectedGroups, assignments, applyFilters]);
   
   // After filtering, apply search to the filtered results
   const filteredPeople = useMemo(() => {
@@ -230,6 +292,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             alumniDate?: string;
             role?: string;    // new field from API
             persona?: string; // new field from API
+            placeList?: { id?: string; city?: string; state?: string; country?: string }[] | null;
           }
 
           // Convert flat data to OrgChartPosition format with children arrays
@@ -251,7 +314,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               addedDate: item.addedDate || '',
               children: [],
               level: 0,
-              alumniDate: item.alumniDate || ''
+              alumniDate: item.alumniDate || '',
+              placeList: Array.isArray(item.placeList) ? item.placeList : null
             };
             
             return position;
@@ -371,12 +435,48 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       // Determine if group filter is active (not all groups selected)
       const isGroupFilterActive = selectedGroups.length < GROUP_FILTERS.length;
 
-      // When group filter is active, prune the hierarchy to only include
-      // nodes that match the filters (via isPersonMatching) and their paths
-      const prunedHierarchy = (() => {
-        if (!isGroupFilterActive) return fullHierarchy;
+      // First, enforce alumni visibility rule:
+      // if showAlumni is false, remove alumni nodes entirely from the working hierarchy
+      const pruneAlumni = (nodes: OrgChartPosition[]): OrgChartPosition[] => {
+        const result: OrgChartPosition[] = [];
+        for (const node of nodes) {
+          const prunedChildren = node.children ? pruneAlumni(node.children) : [];
+          if (node.isAlumni && !showAlumni) {
+            // When alumni are hidden, drop the alumni node but keep its descendants in-place
+            // by lifting children up to the current level.
+            result.push(...prunedChildren);
+            continue;
+          }
+          result.push({ ...node, children: prunedChildren });
+        }
+        return result;
+      };
 
-        const matchesPerson = (person: OrgChartPosition): boolean => {
+      const alumniAppliedHierarchy = pruneAlumni(fullHierarchy);
+
+      // Also prune when "Show matched contacts only" is enabled
+      // Important UX rule: when Matched-only is OFF and there is a search term, do NOT prune
+      // so that non-matching people remain visible (faded) across the entire org.
+      const shouldPrune = showMatchedOnly || (isGroupFilterActive && !searchTerm);
+
+      // Prune hierarchy based on active filters. Rules:
+      // - If group filter active: keep nodes that are in filteredPeople (already group-filtered) or their paths
+      // - If matched-only is ON:
+      //    * If searchTerm present: keep only search matches and their paths
+      //    * If no searchTerm: keep only nodes with externalId (matched contacts) and their paths
+      const prunedHierarchy = (() => {
+        if (!shouldPrune) return alumniAppliedHierarchy;
+
+        const matchesByPredicate = (person: OrgChartPosition): boolean => {
+          if (showMatchedOnly) {
+            if (searchTerm) {
+              // Only search matches
+              return filteredPeople.some(p => p.id === person.id);
+            }
+            // No search: only matched contacts (has externalId)
+            return typeof person.externalId === 'string' && person.externalId.trim().length > 0;
+          }
+          // Group-only pruning uses filteredPeople membership
           return filteredPeople.some(p => p.id === person.id);
         };
 
@@ -384,7 +484,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           const result: OrgChartPosition[] = [];
           for (const node of nodes) {
             const children = node.children ? pruneNodes(node.children) : [];
-            const matches = matchesPerson(node);
+            const matches = matchesByPredicate(node);
             if (matches || children.length > 0) {
               result.push({ ...node, children });
             }
@@ -392,7 +492,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           return result;
         };
 
-        return pruneNodes(fullHierarchy);
+        return pruneNodes(alumniAppliedHierarchy);
       })();
 
       if (viewMode === 'visual') {
@@ -402,8 +502,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         console.log('Sample org data:', orgData.slice(0, 2));
       }
 
-      // Use pruned hierarchy when group filtering is active; otherwise full
-      return isGroupFilterActive ? prunedHierarchy : fullHierarchy;
+      // Use pruned hierarchy when group or matched-only filtering is active; otherwise full
+      return shouldPrune ? prunedHierarchy : alumniAppliedHierarchy;
     }
     return [];
   }, [
@@ -413,6 +513,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     // dependencies impacting pruning
     selectedGroups,
     filteredPeople, // include full array as dependency for accurate pruning
+    searchTerm,
+    showMatchedOnly,
+    showAlumni,
     forceRefreshCounter // force recalculation when we need to refresh
   ]);
 
@@ -423,12 +526,25 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
 
   // Check if person matches current search/filters
   const isPersonMatching = useCallback((person: OrgChartPosition): boolean => {
-    const matches = filteredPeople.some(p => p.id === person.id);
-    if (searchTerm && matches) {
-      console.log('Person matches search:', person.fullName, person.id);
+    // Search match determined by filteredPeople when searchTerm exists
+    const isSearchMatch = searchTerm ? filteredPeople.some(p => p.id === person.id) : true;
+
+    if (showMatchedOnly) {
+      // When matched-only is ON
+      if (searchTerm) {
+        // Only search matches are considered matching (others will be pruned from displayData)
+        return isSearchMatch;
+      }
+      // No search: only matched contacts are considered matching
+      const hasExternal = typeof person.externalId === 'string' && person.externalId.trim().length > 0;
+      return hasExternal;
     }
-    return matches;
-  }, [filteredPeople, searchTerm]);
+
+    // Matched-only is OFF
+    // If searching, only search matches are matching (non-matches get dimmed)
+    // If not searching, everyone matches (no dimming)
+    return isSearchMatch;
+  }, [filteredPeople, searchTerm, showMatchedOnly]);
 
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
     setSelectedPerson(person);
@@ -525,6 +641,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     isAlumni?: boolean;
     addedDate?: string;
     alumniDate?: string;
+    placeList?: { id?: string; city?: string; state?: string; country?: string }[] | null;
   }
 
   const handleMarkAlumni = useCallback(async (person: OrgChartPosition, notes?: string) => {
@@ -571,7 +688,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             addedDate: item.addedDate || '',
             children: [],
             level: 0,
-            alumniDate: item.alumniDate || ''
+            alumniDate: item.alumniDate || '',
+            placeList: Array.isArray(item.placeList) ? item.placeList : null
           }));
           console.log("new org data: " + newOrgData);
           // Update all state variables to ensure data consistency and force UI refresh
@@ -654,7 +772,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             addedDate: item.addedDate || '',
             children: [],
             level: 0,
-            alumniDate: item.alumniDate || ''
+            alumniDate: item.alumniDate || '',
+            placeList: item.placeList || null
           }));
           
           // Update all state variables to ensure data consistency and force UI refresh
@@ -747,34 +866,88 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       </div>  */}
 
       {/* Search and Filters */}
-      <div className="flex flex-wrap md:flex-nowrap items-stretch gap-2 relative">
+      <div ref={filterRowRef} className="flex flex-wrap items-stretch gap-2 relative">
         <SearchBar
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
           onClearSearch={clearSearch}
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
-          className="flex-1 min-w-[220px]"
+          className="order-1 w-56 sm:w-64 md:w-72 lg:w-80 xl:w-96 shrink-0"
         />
         <GroupFilterMultiSelect
             selectedGroups={selectedGroups}
             onSelectionChange={setSelectedGroups}
-            className="w-full sm:w-auto"
+            className="order-2 w-auto"
           />
+        
+        {/* Alumni Switch */}
+        <div className="order-3 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+          <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
+          <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={setShowAlumni} />
+        </div>
+        
+        {/* Matched contacts only Switch */}
+        <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+          <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
+          <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={setShowMatchedOnly} />
+        </div>
 
-        <FilterControls
-          selectedRole={selectedRole}
-          selectedPersona={selectedPersona}
-          showAlumni={showAlumni}
-          onRoleChange={setSelectedRole}
-          onPersonaChange={setSelectedPersona}
-          onShowAlumniChange={setShowAlumni}
-          onClearFilters={clearFilters}
-          hasActiveFilters={!!(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length)}
-          className="flex-1 min-w-[220px]"
-        />
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Buyer Roles Filter */}
+        <Select 
+          value={selectedRole || 'all'} 
+          onValueChange={(value) => setSelectedRole(value === 'all' ? null : value as BuyerRole)}
+        >
+          <SelectTrigger className="order-5 w-auto min-w-[180px] h-9 text-sm">
+            <SelectValue placeholder="All Buyer Roles" />
+          </SelectTrigger>
+          <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+            <SelectItem value="all">All Buyer Roles</SelectItem>
+            {['Decision Maker', 'Influencer', 'Champion', 'Detractor', 'Gatekeeper', 
+              'User', 'Economic Buyer', 'Technical Buyer', 'Coach', 'Blocker', 
+              'Sponsor', 'Procurement', 'Evaluator', 'End User', 'Initiator', 
+              'Approver', 'Recommender'].map(role => (
+              <SelectItem key={role} value={role}>{role}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Personas Filter */}
+        <Select 
+          value={selectedPersona || 'all'} 
+          onValueChange={(value) => setSelectedPersona(value === 'all' ? null : value as PersonaType)}
+        >
+          <SelectTrigger className="order-6 w-auto min-w-[140px] h-9 text-sm">
+            <SelectValue placeholder="All Personas" />
+          </SelectTrigger>
+          <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+            <SelectItem value="all">All Personas</SelectItem>
+            {['Target Buyer', 'User Persona'].map(persona => (
+              <SelectItem key={persona} value={persona}>{persona}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Clear Filters Button */}
+        {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
+          <Button 
+            variant="outline" 
+            onClick={clearFilters} 
+            className="order-7 flex items-center gap-2 h-9 text-sm whitespace-nowrap"
+          >
+            <Filter className="w-4 h-4" />
+            <span className="sm:inline hidden">Clear Filters</span>
+            <span className="sm:hidden inline">Clear</span>
+          </Button>
+        )}
+
+        {/* Add Person Button - Row Spanning */}
+        <div className="order-8 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
           <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
-          {onToggleFullScreen && (
+        </div>
+        
+        {/* Fullscreen Button - Row Spanning */}
+        {onToggleFullScreen && (
+          <div className="order-9 flex items-center shrink-0 w-auto row-span-2">
             <button 
               onClick={onToggleFullScreen}
               className="bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
@@ -786,17 +959,25 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 <Maximize className="w-5 h-5" />
               )}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Search Results Summary */}
       {searchSummary && (
-        <div className="mt-1 mb-1">
+        <div ref={searchSummaryRef} className="mt-1 mb-1">
           <SearchResultsSummary
             searchTerm={searchSummary.searchTerm}
             resultCount={searchSummary.resultCount}
             totalCount={searchSummary.totalCount}
+            onClick={() => {
+              if (filteredPeople.length > 0) {
+                const id = filteredPeople[0].id;
+                // Toggle to null first so the same id can trigger focusing again
+                setFocusNodeId(null);
+                setTimeout(() => setFocusNodeId(id), 0);
+              }
+            }}
           />
           <button 
             onClick={clearSearch}
@@ -814,7 +995,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       />
 
       {/* Content */}
-      <div className={`mt-2 flex flex-col ${isFullScreen ? 'h-[calc(100vh-100px)]' : 'min-h-[50px]'}`}>
+      <div className={`mt-2 flex flex-col ${isFullScreen ? `h-[calc(100vh-${100 + filterRowHeight + searchSummaryHeight}px)]` : 'min-h-[50px]'}`}>
         {viewMode === 'visual' ? (
           <div className="space-y-1 flex flex-col flex-grow h-full">
             {/* <div className="flex items-center justify-between">
@@ -825,7 +1006,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             </div> */}
             <div className="bg-card h-full flex-1">
               <VisualOrgChart
-                key={`org-chart-${refreshKey}`} /* Add key prop to force complete re-render */
+                key={`org-chart-${refreshKey}-${filterRowHeight}-${searchSummaryHeight}`} /* Add key prop to force complete re-render when filter or search summary height changes */
                 data={displayData}
                 onPersonClick={handlePersonClick}
                 getPersonRole={(id: string) => (assignments[id]?.role)}
@@ -836,6 +1017,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 handleCreateContact={handleCreateContact}
                 onContactClick={onContactClick}
                 isFullScreen={isFullScreen}
+                focusNodeId={focusNodeId}
               />
             </div>
           </div>
@@ -901,8 +1083,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       {/* Modals */}
       <AddPersonModal
         isOpen={showAddPersonModal}
-        onClose={() => setShowAddPersonModal(false)}
+        onClose={() => { setShowAddPersonModal(false); setEditPerson(null); }}
         people={orgData}
+        mode={editPerson ? 'edit' : 'add'}
+        personToEdit={editPerson}
         onAddPerson={async (personData) => {
           // First add the person via API
           const created = await addPerson(personData, domain);
@@ -947,7 +1131,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                   addedDate: item.addedDate || '',
                   children: [],
                   level: 0,
-                  alumniDate: item.alumniDate || ''
+                  alumniDate: item.alumniDate || '',
+                  placeList: Array.isArray(item.placeList) ? item.placeList : null
                 }));
 
                 // Also sync assignments from role/persona fields returned by API
@@ -980,6 +1165,18 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           }
 
           return created;
+        }}
+        onUpdatePerson={async (personId, personData) => {
+          // Call hook API to update on server and in hook state
+          const updated = await updatePerson(personId, personData, domain);
+          // Sync OrgChart's local orgData as well
+          setOrgData(prev => prev.map(p => (p.id === updated.id ? { ...p, ...updated } : p)));
+          setHookData(prev => prev.map(p => (p.id === updated.id ? { ...p, ...updated } : p)));
+          // If details modal is open for this person, update it too
+          setSelectedPerson(prev => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
+          setForceRefreshCounter(prev => prev + 1);
+          setTimeout(() => setRefreshKey(prev => prev + 1), 0);
+          return updated;
         }}
       />
 
@@ -1015,6 +1212,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         onAssignRole={() => setShowRoleModal(true)}
         onIdentifyPersona={() => setShowPersonaModal(true)}
         onManageAlumni={() => setShowAlumniModal(true)}
+        onEdit={() => { setEditPerson(selectedPerson); setShowAddPersonModal(true); }}
         getPersonRole={getPersonRole}
         getPersonPersona={getPersonPersona}
         orgChartData={{ data: orgData }}

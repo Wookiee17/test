@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,9 +18,13 @@ interface AddPersonModalProps {
   onClose: () => void;
   people: PersonLike[];
   onAddPerson: (personData: NewPersonData) => Promise<OrgChartPosition>;
+  // Edit mode support
+  mode?: 'add' | 'edit';
+  personToEdit?: OrgChartPosition | null;
+  onUpdatePerson?: (personId: string, personData: NewPersonData) => Promise<OrgChartPosition>;
 }
 
-export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPersonModalProps) {
+export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'add', personToEdit, onUpdatePerson }: AddPersonModalProps) {
   console.log("people", people);
   
   const [formData, setFormData] = useState<NewPersonData>({
@@ -37,6 +41,22 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
   const [selectedManages, setSelectedManages] = useState<string[]>([]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Populate form for edit mode
+  useEffect(() => {
+    if (isOpen && mode === 'edit' && personToEdit) {
+      setFormData({
+        fullName: personToEdit.fullName || '',
+        title: personToEdit.title || '',
+        linkedInUrl: personToEdit.linkedInUrl || '',
+        managerId: personToEdit.managerId || '',
+        notes: '',
+        manages: []
+      });
+      setSelectedManages([]);
+      setErrors({});
+    }
+  }, [isOpen, mode, personToEdit]);
 
   // Get all people from the org chart for the reports to dropdown
   const potentialManagers = useMemo(() => {
@@ -116,8 +136,8 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
       try {
         setIsSubmitting(true);
         
-        // Add selected manages to form data
-        const finalFormData = {
+        // Merge selected manages into form data
+        const finalFormData: NewPersonData = {
           ...formData,
           managerId: formData.managerId || potentialManagers.topLevel?.id || undefined,
           linkedInUrl: formData.linkedInUrl || undefined,
@@ -125,8 +145,18 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
           manages: selectedManages.length > 0 ? selectedManages : undefined
         };
         
-        // Wait for API call to complete
-        await onAddPerson(finalFormData);
+        // Branch based on mode
+        if (mode === 'edit') {
+          if (!personToEdit || !onUpdatePerson) {
+            console.warn('Edit mode requires personToEdit and onUpdatePerson');
+          } else {
+            // Do not send manages on edit
+            const { manages, ...editData } = finalFormData;
+            await onUpdatePerson(personToEdit.id, editData);
+          }
+        } else {
+          await onAddPerson(finalFormData);
+        }
         
         // Close modal after successful API call
         handleClose();
@@ -153,7 +183,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
         <DialogHeader className="border-b bg-card px-6 pt-6 pb-4">
           <DialogTitle className="flex items-center gap-2 text-foreground">
             <UserPlus className="w-5 h-5" />
-            Add New Person
+            {mode === 'edit' ? 'Edit Person' : 'Add New Person'}
           </DialogTitle>
         </DialogHeader>
         
@@ -163,9 +193,9 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
             <div className="flex items-center gap-3 p-4 bg-primary/10 rounded-lg border border-primary/20">
               <Building2 className="w-5 h-5 text-primary" />
               <div>
-                <p className="text-sm font-medium text-foreground">Adding to Organization</p>
+                <p className="text-sm font-medium text-foreground">{mode === 'edit' ? 'Editing Person' : 'Adding to Organization'}</p>
                 <p className="text-xs text-muted-foreground">
-                  This person will be added to the current organizational structure
+                  {mode === 'edit' ? 'Update the details of this person in the organization' : 'This person will be added to the current organizational structure'}
                 </p>
               </div>
             </div>
@@ -233,66 +263,68 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
               />
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-foreground flex items-center gap-2">
-                <Users className="w-4 h-4" />
-                Manages
-              </Label>
-              <div className="flex flex-col gap-2">
-                <Select
-                  onValueChange={(value) => {
-                    if (value && !selectedManages.includes(value)) {
-                      setSelectedManages([...selectedManages, value]);
-                    }
-                  }}
-                  value=""
-                >
-                  <SelectTrigger className="teams-input">
-                    <SelectValue placeholder="Select team members this person manages" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectLabel>Select Team Members</SelectLabel>
-                      {potentialManagers.all
-                        .filter(person => person.id !== formData.managerId) // Don't show if they report to this person
-                        .map((person) => (
-                          <SelectItem key={person.id} value={person.id}>
-                            {person.fullName} ({person.title})
-                          </SelectItem>
-                        ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                
-                {selectedManages.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {selectedManages.map((id) => {
-                      const person = potentialManagers.all.find(p => p.id === id);
-                      if (!person) return null;
-                      return (
-                        <Badge 
-                          key={id}
-                          variant="outline"
-                          className="flex items-center gap-1 pr-2"
-                        >
-                          {person.fullName}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setSelectedManages(selectedManages.filter(pid => pid !== id));
-                            }}
-                            className="ml-1 text-muted-foreground hover:text-destructive"
+            {mode !== 'edit' && (
+              <div className="space-y-2">
+                <Label className="text-foreground flex items-center gap-2">
+                  <Users className="w-4 h-4" />
+                  Manages
+                </Label>
+                <div className="flex flex-col gap-2">
+                  <Select
+                    onValueChange={(value) => {
+                      if (value && !selectedManages.includes(value)) {
+                        setSelectedManages([...selectedManages, value]);
+                      }
+                    }}
+                    value=""
+                  >
+                    <SelectTrigger className="teams-input">
+                      <SelectValue placeholder="Select team members this person manages" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectLabel>Select Team Members</SelectLabel>
+                        {potentialManagers.all
+                          .filter(person => person.id !== formData.managerId) // Don't show if they report to this person
+                          .map((person) => (
+                            <SelectItem key={person.id} value={person.id}>
+                              {person.fullName} ({person.title})
+                            </SelectItem>
+                          ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  
+                  {selectedManages.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {selectedManages.map((id) => {
+                        const person = potentialManagers.all.find(p => p.id === id);
+                        if (!person) return null;
+                        return (
+                          <Badge 
+                            key={id}
+                            variant="outline"
+                            className="flex items-center gap-1 pr-2"
                           >
-                            ×
-                          </button>
-                        </Badge>
-                      );
-                    })}
-                  </div>
-                )}
+                            {person.fullName}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setSelectedManages(selectedManages.filter(pid => pid !== id));
+                              }}
+                              className="ml-1 text-muted-foreground hover:text-destructive"
+                            >
+                              ×
+                            </button>
+                          </Badge>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="managerId" className="text-foreground">
@@ -305,30 +337,19 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
                 <SelectTrigger className="teams-input">
                   <SelectValue placeholder={
                     potentialManagers.topLevel 
-                      ? `Default: ${potentialManagers.topLevel.fullName} (${potentialManagers.topLevel.title})`
+                      ? `${potentialManagers.topLevel.fullName} (${potentialManagers.topLevel.title})`
                       : "Select reporting manager"
                   } />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border">
-                  {potentialManagers.all.map((manager) => {
-                    // Reverse logic: disable only when pending approval (not approved yet AND already inserted)
-                    const isEligible = !(manager.isInserted === true && manager.isApproved === false);
-                    return (
-                      <SelectItem 
-                        key={manager.id} 
-                        value={manager.id} 
-                        disabled={!isEligible}
-                      >
-                        <div className="flex flex-col">
-                          <span className="font-medium">
-                            {manager.fullName}
-                            {!isEligible && ' (pending approval)'}
-                          </span>
-                          <span className="text-xs text-muted-foreground">{manager.title}</span>
-                        </div>
-                      </SelectItem>
-                    );
-                  })}
+                  {potentialManagers.all.map((manager) => (
+                    <SelectItem key={manager.id} value={manager.id}>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{manager.fullName}</span>
+                        <span className="text-xs text-muted-foreground">{manager.title}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
@@ -359,10 +380,10 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson }: AddPers
               {isSubmitting ? (
                 <>
                   <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-b-transparent"></span>
-                  Adding...
+                  {mode === 'edit' ? 'Saving...' : 'Adding...'}
                 </>
               ) : (
-                'Add Person'
+                mode === 'edit' ? 'Save Changes' : 'Add Person'
               )}
             </Button>
           </div>

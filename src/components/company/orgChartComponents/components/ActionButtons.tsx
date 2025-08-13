@@ -17,7 +17,6 @@ export function ActionButtons({ onAddPerson, className = "" }: ActionButtonsProp
         className="rounded-md bg-teams-icon-hover text-white teams-transition flex items-center gap-2"
       >
         <UserPlus className="w-4 h-4" />
-        Add Person
       </Button>
     </div>
   );

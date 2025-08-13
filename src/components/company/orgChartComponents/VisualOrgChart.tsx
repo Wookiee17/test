@@ -48,6 +48,7 @@ interface VisualOrgChartProps {
     linkedinUrl?: string
   ) => void;
   isFullScreen?: boolean;
+  focusNodeId?: string | null;
 }
 
 interface NodePosition {
@@ -95,6 +96,8 @@ interface MiniMapProps {
   connections: Array<{ from: NodePosition; to: NodePosition }>;
   isVisible: boolean;
   onToggleVisibility: () => void;
+  matchingNodeIds?: Set<string>;
+  isFiltered: boolean;
 }
 
 function MiniMap({
@@ -111,12 +114,27 @@ function MiniMap({
   connections,
   isVisible,
   onToggleVisibility,
+  matchingNodeIds,
+  isFiltered,
 }: MiniMapProps) {
   const miniMapRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  // Mini map zoom state (independent from main chart zoom)
+  const [miniZoom, setMiniZoom] = useState(1);
+  const handleMiniZoomIn = useCallback(() => setMiniZoom((z) => Math.min(z * 1.2, 3)), []);
+  const handleMiniZoomOut = useCallback(() => setMiniZoom((z) => Math.max(z / 1.2, 0.3)), []);
+  const handleMiniWheel = useCallback((e: React.WheelEvent) => {
+    // Prevent page scroll when zooming mini map
+    e.preventDefault();
+    if (e.deltaY < 0) {
+      setMiniZoom((z) => Math.min(z * 1.1, 3));
+    } else {
+      setMiniZoom((z) => Math.max(z / 1.1, 0.3));
+    }
+  }, []);
 
   // Calculate mini-map dimensions and scale
-  const miniMapWidth = 240;
+  const miniMapWidth = 290;
   const miniMapHeight = 180;
 
   // Calculate actual content dimensions based on node positions
@@ -126,7 +144,8 @@ function MiniMap({
   // Scale to fit the entire content area in the mini map
   const scaleX = miniMapWidth / contentWidth;
   const scaleY = miniMapHeight / contentHeight;
-  const scale = Math.min(scaleX, scaleY);
+  const baseScale = Math.min(scaleX, scaleY);
+  const scale = baseScale * miniZoom;
 
   // Calculate viewport rectangle in mini-map coordinates
   const viewportRect = {
@@ -200,15 +219,35 @@ function MiniMap({
         <span className="text-xs font-medium text-foreground">
           Navigation Map
         </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onToggleVisibility}
-          className="w-5 h-5 p-0"
-          title="Hide Mini Map"
-        >
-          ×
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleMiniZoomOut}
+            className="w-7 h-7 p-0"
+            title="Mini map zoom out"
+          >
+            <ZoomOut className="w-3 h-3" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleMiniZoomIn}
+            className="w-7 h-7 p-0"
+            title="Mini map zoom in"
+          >
+            <ZoomIn className="w-3 h-3" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggleVisibility}
+            className="w-5 h-5 p-0"
+            title="Hide Mini Map"
+          >
+            ×
+          </Button>
+        </div>
       </div>
 
       <div
@@ -222,6 +261,7 @@ function MiniMap({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onWheel={handleMiniWheel}
       >
         {/* Background grid */}
         <div className="absolute inset-0 opacity-10">
@@ -301,11 +341,21 @@ function MiniMap({
           const nodeY = (node.y - contentBounds.minY) * scale;
           const nodeWidth = Math.max(2, node.width * scale);
           const nodeHeight = Math.max(2, node.height * scale);
+          const isMatch = matchingNodeIds?.has(node.id) ?? false;
 
           return (
             <div
               key={node.id}
-              className="absolute bg-primary/70 rounded-sm border border-primary/30"
+              className={`absolute rounded-sm border ${
+                !isFiltered
+                  // Default (no search/filters): teams hover color
+                  ? 'bg-teams-icon-hover border-teams-icon-hover'
+                  : isMatch
+                    // Theme-aware highlight when filtered: dark mode -> white, light mode -> dark
+                    ? 'bg-neutral-900 border-neutral-900 dark:bg-white dark:border-white'
+                    // Non-matching when filtered: light -> light gray, dark -> primary tone
+                    : 'bg-neutral-300 border-neutral-300 dark:bg-primary/70 dark:border-primary/30'
+              }`}
               style={{
                 left: nodeX,
                 top: nodeY,
@@ -344,7 +394,7 @@ function MiniMap({
       </div>
 
       <div className="text-xs text-muted-foreground mt-2 text-center">
-        Drag viewport to navigate • {Math.round(zoom * 100)}% zoom
+        Drag viewport to navigate • Chart {Math.round(zoom * 100)}% • Mini {Math.round(miniZoom * 100)}%
       </div>
     </div>
   );
@@ -382,7 +432,12 @@ function OrgNode({
   const isAlumni = node.isAlumni;
 
   // Determine visual state based on filtering
-  const shouldDim = isFiltered && !isMatching && !hasMatchingDescendants;
+  const shouldDim =
+    isFiltered &&
+    !isMatching &&
+    !hasMatchingDescendants &&
+    !node.isAlumniPending &&
+    !node.isAlumni;
   const shouldHighlightPath =
     isFiltered && hasMatchingDescendants && !isMatching;
 
@@ -427,6 +482,10 @@ function OrgNode({
 
   // Calculate visual styling based on filtering state
   const getNodeStyling = () => {
+    // Alumni and pending alumni should always render in normal style
+    if (node.isAlumni || node.isAlumniPending) {
+      return "";
+    }
     if (!isFiltered) {
       // No filters active, normal display
       return "";
@@ -450,15 +509,23 @@ function OrgNode({
     return "";
   };
 
-  const nodeOpacity = node.isAlumni ? "opacity-60" : "";
+  // Do not reduce opacity for alumni; show normal style
+  const nodeOpacity = "";
   const nodeFiltering = getNodeStyling();
 
-  // Style for unapproved but inserted nodes (dimmed and dotted border)
+  // Style for unapproved but inserted nodes (dotted border only; no fading)
   const isUnapprovedButInserted =
     node.isApproved === false && node.isInserted === true;
-  const unapprovedStyle = isUnapprovedButInserted
-    ? "opacity-50 border-dashed"
-    : "";
+  // Previously we indicated pending approval with a dotted border.
+  // Requirement change: do not use dotted borders for pending add approvals.
+  // Keep the subtle "*" indicator in the name, but no border change.
+  const unapprovedStyle = "";
+
+  // Style for alumni nodes: dotted border as per requirement
+  const alumniStyle = isAlumni ? "border-dashed" : "";
+
+  // Render a single star when either pending alumni or unapproved-inserted
+  const showStar = isUnapprovedButInserted || node.isAlumniPending === true;
 
   return (
     <div
@@ -469,7 +536,7 @@ function OrgNode({
     >
       {/* Person Box */}
       <div
-        className={`relative bg-card border-2 rounded-lg p-4 w-[220px] cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-105 z-10 border-border hover:border-primary/50 ${nodeOpacity} ${nodeFiltering} ${unapprovedStyle} ${
+        className={`relative bg-card border-2 rounded-lg p-4 w-[220px] cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-105 z-10 border-border hover:border-primary/50 ${nodeOpacity} ${nodeFiltering} ${unapprovedStyle} ${alumniStyle} ${
           isHighlighted ? "border-primary shadow-lg ring-2 ring-primary/20" : ""
         }`}
         onClick={() => onPersonClick(node)}
@@ -516,6 +583,15 @@ function OrgNode({
             <div className="flex items-center gap-1">
               <h3 className="font-semibold text-sm leading-tight text-foreground flex items-center gap-1">
                 {node.fullName}
+                {showStar && (
+                  <span
+                    className="ml-0.5 text-amber-600 opacity-70"
+                    title="Pending approval"
+                    aria-label="Pending approval"
+                  >
+                    *
+                  </span>
+                )}
                 {node.linkedInUrl && (
                   <a
                     href={node.linkedInUrl}
@@ -544,6 +620,8 @@ function OrgNode({
                   Alum
                 </Badge>
               )}
+              {/* Removed '#' indicator; using only '*' for any pending approval */}
+              {/* Star already handled via showStar condition above to avoid duplicates */}
             </div>
           </div>
           <p className="text-xs mb-3 leading-tight text-body text-muted-foreground">
@@ -553,22 +631,6 @@ function OrgNode({
 
         {/* Badges */}
         <div className="flex flex-col gap-1">
-          {isUnapprovedButInserted && (
-            <Badge
-              variant="outline"
-              className="text-xs mt-1 bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200"
-            >
-              Pending Approval
-            </Badge>
-          )}
-          {node.isAlumniPending && (
-            <Badge
-              variant="outline"
-              className="text-xs mt-1 bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200 justify-center"
-            >
-              Pending Alumni Approval
-            </Badge>
-          )}
           {role && (
             <Badge
               className={`${getRoleColor(role)} text-xs justify-center`}
@@ -606,6 +668,7 @@ export function VisualOrgChart({
   handleCreateContact: propHandleCreateContact,
   onContactClick,
   isFullScreen = false,
+  focusNodeId = null,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
 
@@ -690,8 +753,11 @@ export function VisualOrgChart({
     new Map()
   );
   const [showMiniMap, setShowMiniMap] = useState(true);
-  const containerRef = useRef<HTMLDivElement>(null);
+  // Use dedicated refs: outer for size measurements; inner for scroll/drag interactions
+  const outerContainerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const prevDataCountRef = useRef<number>(0);
+  const focusingRef = useRef<string | null>(null);
   
   // Helpers to determine global expand/collapse state
   const rootNodeIds = useMemo(() => data.map((n) => n.id), [data]);
@@ -706,6 +772,8 @@ export function VisualOrgChart({
     walk(data);
     return ids;
   }, [data]);
+  // Signature of data identity to detect content change even when count is same
+  const dataSignature = useMemo(() => allNodeIds.join(','), [allNodeIds]);
   const isAllExpanded = useMemo(() => allNodeIds.every((id) => expandedNodes.has(id)), [allNodeIds, expandedNodes]);
   // Note: collapsed state is implied when not all expanded
 
@@ -737,12 +805,12 @@ export function VisualOrgChart({
 
   // Auto-focus on top-level hierarchy on initial load
   useEffect(() => {
-    if (data && data.length > 0 && containerRef.current && !isCentered) {
+    if (data && data.length > 0 && outerContainerRef.current && !isCentered) {
       const centerView = () => {
         const rootNodes = data.filter((node) => node.level === 0);
-        if (rootNodes.length === 0 || !containerRef.current) return;
+        if (rootNodes.length === 0 || !outerContainerRef.current) return;
 
-        const container = containerRef.current;
+        const container = outerContainerRef.current;
         const containerRect = container.getBoundingClientRect();
         const containerCenterX = containerRect.width / 2;
         const containerCenterY = containerRect.height / 2;
@@ -791,18 +859,27 @@ export function VisualOrgChart({
     }
   }, [isFiltered]);
 
-  // If data size increases significantly (e.g., clearing filters), re-center automatically
+  // If data size changes (e.g., applying/clearing filters), re-center automatically
   useEffect(() => {
     const currentCount = Array.isArray(data) ? data.length : 0;
     const prevCount = prevDataCountRef.current;
-    // Trigger recentre when moving from a smaller to a larger dataset, common after clearing filters
-    if (currentCount > 0 && currentCount > prevCount) {
+    // Trigger recenter when data size changes in either direction
+    if (currentCount > 0 && currentCount !== prevCount) {
       setZoom(1);
       setPan({ x: 0, y: 0 });
       setIsCentered(false);
     }
     prevDataCountRef.current = currentCount;
   }, [data]);
+
+  // Also reset center when the composition of nodes changes (same count but different ids)
+  useEffect(() => {
+    if (data && data.length > 0) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setIsCentered(false);
+    }
+  }, [dataSignature]);
 
   // Auto-expand/collapse logic based on filtering
   useEffect(() => {
@@ -835,6 +912,81 @@ export function VisualOrgChart({
     setExpandedNodes(shouldExpand);
   }, [data, isFiltered, isPersonMatching, hasMatchingDescendants]);
 
+  // Build parent map for quick ancestor expansion on focus
+  const parentMap = useMemo(() => {
+    const map = new Map<string, string | null>();
+    const walk = (nodes: OrgChartPosition[], parentId: string | null) => {
+      nodes.forEach((n) => {
+        map.set(n.id, parentId);
+        if (n.children && n.children.length) walk(n.children, n.id);
+      });
+    };
+    walk(data, null);
+    return map;
+  }, [data]);
+
+  // Focus/center on a particular node id when requested
+  useEffect(() => {
+    if (!focusNodeId) return;
+    // Avoid repeated focusing on same id
+    if (focusingRef.current === focusNodeId) return;
+    focusingRef.current = focusNodeId;
+
+    // 1) Expand all ancestors so the node is visible
+    setExpandedNodes((prev) => {
+      const next = new Set(prev);
+      let cur: string | null | undefined = focusNodeId;
+      while (cur) {
+        next.add(cur);
+        cur = parentMap.get(cur) ?? null;
+      }
+      return next;
+    });
+
+    const centerOnNode = () => {
+      if (!outerContainerRef.current) return;
+      const container = outerContainerRef.current;
+      const containerRect = container.getBoundingClientRect();
+      const containerCenterX = containerRect.width / 2;
+      const containerCenterY = containerRect.height / 2;
+
+      const pos = nodePositions.get(focusNodeId);
+      if (pos) {
+        const nodeCenterX = pos.x + pos.width / 2;
+        const nodeCenterY = pos.y + pos.height / 2;
+        const newPanX = containerCenterX - nodeCenterX;
+        const newPanY = containerCenterY - nodeCenterY;
+        setPan({ x: newPanX, y: newPanY });
+        setZoom(1);
+        setIsCentered(true);
+      } else {
+        // Fallback to DOM lookup if position not yet recorded
+        const el = document.getElementById(`node-${focusNodeId}`);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          const nodeCenterX = rect.left + rect.width / 2 - containerRect.left;
+          const nodeCenterY = rect.top + rect.height / 2 - containerRect.top;
+          const newPanX = containerCenterX - nodeCenterX;
+          const newPanY = containerCenterY - nodeCenterY;
+          setPan({ x: newPanX, y: newPanY });
+          setZoom(1);
+          setIsCentered(true);
+        }
+      }
+    };
+
+    // Defer centering until after layout and nodePositions settle
+    requestAnimationFrame(() => setTimeout(centerOnNode, 50));
+
+    // Clear focusing flag shortly after
+    const t = setTimeout(() => {
+      if (focusingRef.current === focusNodeId) {
+        focusingRef.current = null;
+      }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [focusNodeId, nodePositions, parentMap]);
+
   const handleZoomIn = useCallback(() => {
     setZoom((prev) => Math.min(prev * 1.2, 3));
   }, []);
@@ -849,10 +1001,10 @@ export function VisualOrgChart({
     // Reset pan first to ensure consistent measurement baseline
     setPan({ x: 0, y: 0 });
     const centerOnRoot = () => {
-      if (!containerRef.current || !data || data.length === 0) return;
+      if (!outerContainerRef.current || !data || data.length === 0) return;
       const rootNodes = data.filter((node) => node.level === 0);
       const rootNode = rootNodes.length > 0 ? rootNodes[0] : data[0];
-      const container = containerRef.current;
+      const container = outerContainerRef.current;
       const containerRect = container.getBoundingClientRect();
       const containerCenterX = containerRect.width / 2;
       const containerCenterY = containerRect.height / 2;
@@ -1128,6 +1280,20 @@ export function VisualOrgChart({
 
   const connections = generateConnections();
 
+  // Compute matching node ids for MiniMap highlighting (search/filter matches)
+  const matchingNodeIds = useMemo(() => {
+    if (!isPersonMatching) return new Set<string>();
+    const set = new Set<string>();
+    layout.nodes.forEach(({ node }) => {
+      try {
+        if (isPersonMatching(node)) set.add(node.id);
+      } catch {
+        // ignore errors in matching
+      }
+    });
+    return set;
+  }, [layout.nodes, isPersonMatching]);
+
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
       if (e.button === 0) {
@@ -1199,8 +1365,8 @@ export function VisualOrgChart({
 
   useEffect(() => {
     const updateDimensions = () => {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
+      if (outerContainerRef.current) {
+        const rect = outerContainerRef.current.getBoundingClientRect();
         setContainerDimensions({ width: rect.width, height: rect.height });
       }
     };
@@ -1212,13 +1378,18 @@ export function VisualOrgChart({
 
   return (
     <div
-      ref={containerRef}
+      ref={outerContainerRef}
       className={`relative w-full bg-background border border-border rounded-lg ${
         isFullScreen
           ? "h-[calc(100vh-100px)]"
           : "h-[calc(100vh-270px)] min-h-[300px] max-h-[95vh]"
       }`}
     >
+      {/* Legend: symbol info */}
+      {/* <div className="absolute top-4 left-4 z-30 bg-card rounded-md border border-border px-2 py-1 text-xs text-muted-foreground shadow-sm">
+        <span className="text-amber-600">*</span>
+      </div> */}
+
       {/* Zoom Controls */}
       <div className="absolute top-4 right-4 z-30 flex flex-col gap-2 bg-card rounded-lg shadow-sm border border-border p-2">
         <Button
@@ -1299,6 +1470,7 @@ export function VisualOrgChart({
           <div>• Click +/- to expand/collapse</div>
           <div>• Ctrl/Cmd + +/- to zoom</div>
           <div>• Ctrl/Cmd + M for mini-map</div>
+          <div className="mt-1">• * next to name: pending approval</div>
           {isFiltered && (
             <div className="mt-1 pt-1 border-t border-border">
               <div>• Bright: matches filter</div>
@@ -1324,11 +1496,13 @@ export function VisualOrgChart({
         connections={connections}
         isVisible={showMiniMap}
         onToggleVisibility={() => setShowMiniMap(!showMiniMap)}
+        matchingNodeIds={matchingNodeIds}
+        isFiltered={isFiltered}
       />
 
       {/* Chart Container */}
       <div
-        ref={containerRef}
+        ref={scrollContainerRef}
         className="w-full overflow-auto cursor-grab active:cursor-grabbing relative"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -1346,6 +1520,7 @@ export function VisualOrgChart({
         }}
       >
         <div
+          key={dataSignature}
           className="relative min-w-max min-h-max mx-auto"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,

@@ -1,15 +1,21 @@
 'use client';
 
 import { useMemo, useCallback } from 'react';
-import { OrgChartPosition, Person } from '../types';
+import { OrgChartPosition } from '../types';
 
 export function useSearch() {
   // Smart search function with relevance scoring
-  const calculateSearchRelevance = useCallback((person: Person, searchTerms: string[]): number => {
+  const calculateSearchRelevance = useCallback((person: OrgChartPosition, searchTerms: string[]): number => {
     if (searchTerms.length === 0) return 1; // No search terms, all equally relevant
     
-    const fullName = person.fullName;
-    const title = person.title;
+    const fullName = person.fullName || '';
+    const title = person.title || '';
+    // Concatenate place fields for scoring
+    const places = Array.isArray(person.placeList) ? person.placeList : [];
+    const placeText = places
+      .map(p => [p.city, p.state, p.country].filter(Boolean).join(' '))
+      .filter(Boolean)
+      .join(' ');
     
     let score = 0;
     let matchedTerms = 0;
@@ -18,15 +24,17 @@ export function useSearch() {
       // Check exact matches (case-sensitive)
       const nameExactMatch = fullName.includes(term);
       const titleExactMatch = title.includes(term);
+      const placeExactMatch = placeText.includes(term);
       
       // Check case-insensitive matches
       const nameInsensitiveMatch = fullName.toLowerCase().includes(term.toLowerCase());
       const titleInsensitiveMatch = title.toLowerCase().includes(term.toLowerCase());
+      const placeInsensitiveMatch = placeText.toLowerCase().includes(term.toLowerCase());
       
-      if (nameExactMatch || titleExactMatch) {
+      if (nameExactMatch || titleExactMatch || placeExactMatch) {
         score += 10; // High score for exact case match
         matchedTerms++;
-      } else if (nameInsensitiveMatch || titleInsensitiveMatch) {
+      } else if (nameInsensitiveMatch || titleInsensitiveMatch || placeInsensitiveMatch) {
         score += 5; // Medium score for case-insensitive match
         matchedTerms++;
       }
@@ -34,6 +42,10 @@ export function useSearch() {
       // Bonus points for matches in name vs title
       if (nameExactMatch || nameInsensitiveMatch) {
         score += 2; // Name matches are slightly more important
+      }
+      // Slight bonus for place matches to surface geographic queries
+      if (placeExactMatch || placeInsensitiveMatch) {
+        score += 1;
       }
     });
     
@@ -49,11 +61,45 @@ export function useSearch() {
     return Math.max(0, score); // Don't allow negative scores
   }, []);
 
+  // Parse search terms:
+  // - If commas are present, split by commas and trim (multi-term search)
+  // - If no commas, treat the entire input as a single phrase
+  const parseSearchTerms = useCallback((input: string): string[] => {
+    const trimmed = input.trim();
+    if (!trimmed) return [];
+    if (trimmed.includes(',')) {
+      return trimmed
+        .split(',')
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0);
+    }
+    // No commas: treat as a single phrase term
+    return [trimmed];
+  }, []);
+
   const searchAndSortPeople = useCallback((
     people: OrgChartPosition[], 
     searchTerm: string
   ): OrgChartPosition[] => {
-    const searchTerms = searchTerm.trim().split(/\s+/).filter(term => term.length > 0);
+    const searchTerms = parseSearchTerms(searchTerm);
+    const raw = searchTerm.trim();
+    const isCommaMode = raw.includes(',');
+    
+    // Helper: check if a person matches ALL terms (case-insensitive) in either name or title
+    const matchesAllTerms = (person: OrgChartPosition, terms: string[]): boolean => {
+      const name = (person.fullName || '').toLowerCase();
+      const title = (person.title || '').toLowerCase();
+      const places = Array.isArray(person.placeList) ? person.placeList : [];
+      const placeText = places
+        .map(p => [p.city, p.state, p.country].filter(Boolean).join(' '))
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return terms.every((t) => {
+        const term = t.toLowerCase();
+        return name.includes(term) || title.includes(term) || placeText.includes(term);
+      });
+    };
     
     // If no search terms, return alphabetically sorted by first name
     if (searchTerms.length === 0) {
@@ -64,10 +110,12 @@ export function useSearch() {
       });
     }
     
-    // Filter people who have any search relevance
-    const matchingPeople = people.filter(person => 
-      calculateSearchRelevance(person, searchTerms) > 0
-    );
+    // Filter logic:
+    // - Comma mode: require ALL terms to match (AND)
+    // - Phrase mode: allow relevance-based matching
+    const matchingPeople = isCommaMode
+      ? people.filter((person) => matchesAllTerms(person, searchTerms))
+      : people.filter((person) => calculateSearchRelevance(person, searchTerms) > 0);
     
     // Sort by search relevance (highest score first), then by name
     return matchingPeople.sort((a, b) => {
@@ -81,12 +129,12 @@ export function useSearch() {
       // If scores are equal, sort alphabetically by full name
       return a.fullName.localeCompare(b.fullName);
     });
-  }, [calculateSearchRelevance]);
+  }, [calculateSearchRelevance, parseSearchTerms]);
 
   const getSearchSummary = useCallback((searchTerm: string, resultCount: number) => {
     if (!searchTerm.trim()) return null;
     
-    const searchTerms = searchTerm.trim().split(/\s+/).filter(term => term.length > 0);
+    const searchTerms = parseSearchTerms(searchTerm);
     if (searchTerms.length === 0) return null;
     
     return {
@@ -94,7 +142,7 @@ export function useSearch() {
       resultCount,
       hasMultipleTerms: searchTerms.length > 1
     };
-  }, []);
+  }, [parseSearchTerms]);
 
   return {
     calculateSearchRelevance,

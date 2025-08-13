@@ -25,6 +25,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
   const [viewMode, setViewMode] = useState<ViewMode>('visual');
   const [assignments, setAssignments] = useState<Record<string, PersonAssignment>>({});
   const [showAlumni, setShowAlumni] = useState(false);
+  const [showMatchedOnly, setShowMatchedOnly] = useState(false);
   const [selectedGroups, setSelectedGroups] = useState<string[]>(GROUP_FILTERS.map(g => g.name));
   const [isHydrated, setIsHydrated] = useState(false);
 
@@ -50,9 +51,98 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
     return hierarchy;
   }, [data]);
 
+  // Update person details (edit flow)
+  const updatePerson = useCallback(
+    async (
+      personId: string,
+      personData: NewPersonData,
+      domain: string
+    ): Promise<OrgChartPosition> => {
+      try {
+        const clientEnv = getClientEnvironment();
+        const cleanedDomain = cleanDomain(domain);
+
+        const payload = {
+          id: personId,
+          fullName: personData.fullName,
+          title: personData.title,
+          linkedInUrl: personData.linkedInUrl || '',
+          managerId: personData.managerId || '',
+          notes: personData.notes || ''
+        };
+
+        const response = await fetch(
+          `${GoLang_Company_Url}/api/v1/21C8FF8C?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+          {
+            method: 'PATCH',
+            headers: {
+              accept: 'application/json',
+              'Content-Type': 'application/json',
+              authToken: localStorage.getItem('authToken') || ''
+            },
+            body: JSON.stringify(payload)
+          }
+        );
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('API Error Response:', errorText);
+          throw new Error(`Failed to update person: ${response.status}`);
+        }
+
+        // Update local state to reflect changes
+        let updatedPerson: OrgChartPosition | null = null;
+        setData(prev => prev.map(p => {
+          if (p.id !== personId) return p;
+          updatedPerson = {
+            ...p,
+            fullName: personData.fullName || p.fullName,
+            title: personData.title || p.title,
+            linkedInUrl: personData.linkedInUrl ?? p.linkedInUrl,
+            managerId: personData.managerId ?? p.managerId,
+          };
+          return updatedPerson;
+        }));
+
+        toast({ title: 'Success', description: 'Person updated successfully', variant: 'default' });
+
+        if (!updatedPerson) {
+          // Fallback if not found in local state
+          updatedPerson = {
+            id: personId,
+            positionId: 0,
+            fullName: personData.fullName,
+            title: personData.title,
+            linkedInUrl: personData.linkedInUrl,
+            managerId: personData.managerId,
+            externalId: '',
+            isApproved: true,
+            isInserted: true,
+            nodeType: 'person',
+            isAlumni: false,
+            addedDate: new Date().toISOString(),
+            children: [],
+            level: 0,
+          };
+        }
+
+        return updatedPerson;
+      } catch (error) {
+        console.error('Error updating person:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to update person. Please try again.',
+          variant: 'destructive',
+        });
+        throw error;
+      }
+    },
+    []
+  );
+
   // Build filtered hierarchy for tree view
   const filteredHierarchyData = useMemo(() => {
-    const hasActiveFilters = !!(searchTerm || selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length);
+    const hasActiveFilters = !!(searchTerm || selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length || showMatchedOnly);
     
     if (!hasActiveFilters) {
       // No filters, show all (respecting alumni setting)
@@ -72,6 +162,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       const matchesRole = !selectedRole || assignments[person.id]?.role === selectedRole;
       const matchesPersona = !selectedPersona || assignments[person.id]?.persona === selectedPersona;
       const matchesAlumniFilter = showAlumni || !person.isAlumni;
+      const matchesMatchedOnly = !showMatchedOnly || (typeof person.externalId === 'string' && person.externalId.trim().length > 0);
 
       // Group filter: if all groups selected, don't filter; otherwise check if title matches selected groups
       const selectedGroupFilters = GROUP_FILTERS.filter(g => selectedGroups.includes(g.name));
@@ -79,12 +170,12 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
         matchesGroupFilter(person.title, selectedGroupFilters);
         console.log("personMatchesGroupFilter", personMatchesGroupFilter);
 
-      return matchesSearch && matchesRole && matchesPersona && matchesAlumniFilter && personMatchesGroupFilter;
+      return matchesSearch && matchesRole && matchesPersona && matchesAlumniFilter && matchesMatchedOnly && personMatchesGroupFilter;
     });
 
     // Build filtered hierarchy that includes matching people and their organizational paths
     return buildFilteredHierarchy(data, matchingPeople);
-  }, [data, searchTerm, selectedRole, selectedPersona, showAlumni, assignments, hierarchyData, selectedGroups]);
+  }, [data, searchTerm, selectedRole, selectedPersona, showAlumni, assignments, hierarchyData, selectedGroups, showMatchedOnly]);
 
   // Add new person
   const addPerson = useCallback(async (personData: NewPersonData, domain: string) => {
@@ -359,12 +450,15 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
     setViewMode,
     showAlumni,
     setShowAlumni,
+    showMatchedOnly,
+    setShowMatchedOnly,
     selectedGroups,
     setSelectedGroups,
     hierarchyData,
     filteredHierarchyData,
     assignments,
     addPerson,
+    updatePerson,
     markAsAlumni,
     unmarkAsAlumni,
     assignRole,
