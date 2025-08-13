@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { PersonCard } from './PersonCard';
-import { ExternalLink, GraduationCap, Users, Minimize, Maximize } from 'lucide-react';
+import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter } from 'lucide-react';
 import { HierarchyTree } from './HierarchyTree';
 import { VisualOrgChart } from './VisualOrgChart';
 import { PersonaModal } from './PersonaModal';
@@ -10,6 +10,8 @@ import { RoleAssignmentModal } from './RoleAssignmentModal';
 import { AddPersonModal } from './AddPersonModal';
 import { AlumniModal } from './AlumniModal';
 import { useOrgChart } from './useOrgChart';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 // Import hooks first
 import { useSearch, useFilters } from './hooks';
 import { 
@@ -74,10 +76,59 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const [showAlumniModal, setShowAlumniModal] = useState(false);
   const [forceRefreshCounter, setForceRefreshCounter] = useState(0);  // Add a counter for forcing hook refresh
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
+  const [filterRowHeight, setFilterRowHeight] = useState<number>(0);
+  const [searchSummaryHeight, setSearchSummaryHeight] = useState<number>(0);
+  const filterRowRef = useRef<HTMLDivElement>(null);
+  const searchSummaryRef = useRef<HTMLDivElement>(null);
   
   // Initialize hooks at the top level
   const { searchAndSortPeople } = useSearch();
   const { hasActiveFilters, applyFilters } = useFilters();
+  
+  // Monitor filter row height changes
+  useEffect(() => {
+    const filterRow = filterRowRef.current;
+    if (!filterRow) return;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setFilterRowHeight(entry.contentRect.height);
+      }
+    });
+
+    resizeObserver.observe(filterRow);
+    
+    // Set initial height
+    setFilterRowHeight(filterRow.offsetHeight);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+  // Monitor search summary height changes
+  useEffect(() => {
+    const searchSummary = searchSummaryRef.current;
+    if (!searchSummary) {
+      setSearchSummaryHeight(0);
+      return;
+    }
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setSearchSummaryHeight(entry.contentRect.height);
+      }
+    });
+
+    resizeObserver.observe(searchSummary);
+    
+    // Set initial height
+    setSearchSummaryHeight(searchSummary.offsetHeight);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, []); // Re-run when searchSummary visibility changes
   
   // Get all the data and state from useOrgChart
   const {
@@ -815,44 +866,88 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       </div>  */}
 
       {/* Search and Filters */}
-      <div className="flex flex-wrap md:flex-nowrap items-stretch gap-2 relative">
+      <div ref={filterRowRef} className="flex flex-wrap items-stretch gap-2 relative">
         <SearchBar
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
           onClearSearch={clearSearch}
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
-          className="w-56 sm:w-64 md:w-72"
+          className="order-1 w-56 sm:w-64 md:w-72 lg:w-80 xl:w-96 shrink-0"
         />
         <GroupFilterMultiSelect
             selectedGroups={selectedGroups}
             onSelectionChange={setSelectedGroups}
-            className="w-full sm:w-auto"
+            className="order-2 w-auto"
           />
-        <div className="flex items-center gap-4 px-2 py-1 rounded-md bg-card/50">
-          <div className="flex items-center gap-2">
-            <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
-            <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={setShowAlumni} />
-          </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
-            <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={setShowMatchedOnly} />
-          </div>
+        
+        {/* Alumni Switch */}
+        <div className="order-3 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+          <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
+          <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={setShowAlumni} />
+        </div>
+        
+        {/* Matched contacts only Switch */}
+        <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+          <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
+          <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={setShowMatchedOnly} />
         </div>
 
-        <FilterControls
-          selectedRole={selectedRole}
-          selectedPersona={selectedPersona}
-          showAlumni={showAlumni}
-          onRoleChange={setSelectedRole}
-          onPersonaChange={setSelectedPersona}
-          onShowAlumniChange={setShowAlumni}
-          onClearFilters={clearFilters}
-          hasActiveFilters={!!(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length)}
-          className="flex-1 min-w-[220px]"
-        />
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Buyer Roles Filter */}
+        <Select 
+          value={selectedRole || 'all'} 
+          onValueChange={(value) => setSelectedRole(value === 'all' ? null : value as BuyerRole)}
+        >
+          <SelectTrigger className="order-5 w-auto min-w-[180px] h-9 text-sm">
+            <SelectValue placeholder="All Buyer Roles" />
+          </SelectTrigger>
+          <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+            <SelectItem value="all">All Buyer Roles</SelectItem>
+            {['Decision Maker', 'Influencer', 'Champion', 'Detractor', 'Gatekeeper', 
+              'User', 'Economic Buyer', 'Technical Buyer', 'Coach', 'Blocker', 
+              'Sponsor', 'Procurement', 'Evaluator', 'End User', 'Initiator', 
+              'Approver', 'Recommender'].map(role => (
+              <SelectItem key={role} value={role}>{role}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Personas Filter */}
+        <Select 
+          value={selectedPersona || 'all'} 
+          onValueChange={(value) => setSelectedPersona(value === 'all' ? null : value as PersonaType)}
+        >
+          <SelectTrigger className="order-6 w-auto min-w-[140px] h-9 text-sm">
+            <SelectValue placeholder="All Personas" />
+          </SelectTrigger>
+          <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+            <SelectItem value="all">All Personas</SelectItem>
+            {['Target Buyer', 'User Persona'].map(persona => (
+              <SelectItem key={persona} value={persona}>{persona}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Clear Filters Button */}
+        {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
+          <Button 
+            variant="outline" 
+            onClick={clearFilters} 
+            className="order-7 flex items-center gap-2 h-9 text-sm whitespace-nowrap"
+          >
+            <Filter className="w-4 h-4" />
+            <span className="sm:inline hidden">Clear Filters</span>
+            <span className="sm:hidden inline">Clear</span>
+          </Button>
+        )}
+
+        {/* Add Person Button - Row Spanning */}
+        <div className="order-8 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
           <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
-          {onToggleFullScreen && (
+        </div>
+        
+        {/* Fullscreen Button - Row Spanning */}
+        {onToggleFullScreen && (
+          <div className="order-9 flex items-center shrink-0 w-auto row-span-2">
             <button 
               onClick={onToggleFullScreen}
               className="bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
@@ -864,13 +959,13 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 <Maximize className="w-5 h-5" />
               )}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Search Results Summary */}
       {searchSummary && (
-        <div className="mt-1 mb-1">
+        <div ref={searchSummaryRef} className="mt-1 mb-1">
           <SearchResultsSummary
             searchTerm={searchSummary.searchTerm}
             resultCount={searchSummary.resultCount}
@@ -900,7 +995,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       />
 
       {/* Content */}
-      <div className={`mt-2 flex flex-col ${isFullScreen ? 'h-[calc(100vh-100px)]' : 'min-h-[50px]'}`}>
+      <div className={`mt-2 flex flex-col ${isFullScreen ? `h-[calc(100vh-${100 + filterRowHeight + searchSummaryHeight}px)]` : 'min-h-[50px]'}`}>
         {viewMode === 'visual' ? (
           <div className="space-y-1 flex flex-col flex-grow h-full">
             {/* <div className="flex items-center justify-between">
@@ -911,7 +1006,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             </div> */}
             <div className="bg-card h-full flex-1">
               <VisualOrgChart
-                key={`org-chart-${refreshKey}`} /* Add key prop to force complete re-render */
+                key={`org-chart-${refreshKey}-${filterRowHeight}-${searchSummaryHeight}`} /* Add key prop to force complete re-render when filter or search summary height changes */
                 data={displayData}
                 onPersonClick={handlePersonClick}
                 getPersonRole={(id: string) => (assignments[id]?.role)}
