@@ -13,26 +13,26 @@ export interface GroupFilter {
     ]);
 
     const SYNONYMS: Record<string, string[]> = {
-      'engineering': ['engineer','software','development','dev','platform','infrastructure','qa','quality','sre'],
-      'business development': ['partnerships','alliances','channel','partner','growth','bd'],
-      'executive / corporate': ['executive','leadership','corporate','strategy','board'],
-      'customer success / service': ['customer success','support','client services','account management','cs','support'],
-      'technology / it': ['it','information technology','systems','infrastructure','security','network','ops','it operations'],
-      'consulting': ['consultant','advisory','strategy','business consultant','analyst','advisor'],
-      'operations': ['operations','ops','process','supply chain','delivery'],
-      'sales': ['sales','account executive','ae','account manager','business development','revenue'],
-      'finance': ['finance','accounting','audit','tax','controller','analyst','treasury','fp&a','financial planning'],
-      'human resources': ['hr','people','talent','recruiting','people ops','people operations'],
-      'product': ['product','product management','pm','product manager','roadmap'],
-      'education': ['academic','learning','training','l&d','learning and development','education'],
-      'data science': ['data','analytics','analysis','machine learning','ml','ai','bi','business intelligence'],
-      'accounting': ['accounting','accounts payable','ap','accounts receivable','ar','controller','bookkeeping'],
-      'marketing': ['marketing','growth','brand','demand generation','demand gen','performance','seo','content','communications'],
-      'legal / compliance': ['legal','compliance','counsel','attorney','privacy','risk','governance'],
-      'administrative': ['admin','administration','office management','facilities','executive assistant','ea'],
-      'arts and design': ['design','creative','ux','ui','visual','brand'],
-      'media and communication': ['communications','public relations','pr','media','content','corp comms'],
-      'entrepreneurship': ['founder','cofounder','partner','principal','entrepreneur','owner']
+      'engineering': ['engineer','chief technology officer', 'cto', 'evp of engineering', 'svp of engineering', 'vp of engineering', 'head of engineering', 'evp engineering', 'svp engineering', 'vp engineering', 'director of engineering', 'engineering director'],
+      'business development': ['chief bussiness development officer', 'cbdo', 'evp of business development', 'svp of business development', 'vp of business development', 'head of business development', 'evp business development', 'svp business development', 'vp business development', 'director of business development', 'business development director'],
+      'executive / corporate': ['chief executive officer', 'ceo','president','managing director','executive director'],
+      'customer success / service': ['customer success','chief customer officer','cco','evp of customer success','svp of customer success','vp of customer success','head of customer success','evp customer success','svp customer success','vp customer success','director of customer success','customer success director'],
+      'technology / it': ['it','information technology','technology','chief technology officer','cto','evp of it','svp of it','vp of it','head of it','evp it','svp it','vp it','director of it','it director'],
+      'consulting': ['consultant','managing partner', 'senior partner', 'partner', 'principal consultant', 'vp of consulting services', 'director of advisory services', 'director of consulting services', 'vp of consulting', 'evp of consulting', 'svp of consulting', 'evp consulting', 'svp consulting', 'vp consulting', 'head of consulting', 'evp consulting', 'svp consulting', 'vp consulting', 'director of consulting', 'consulting director'],
+      'operations': ['operations','chief operating officer', 'coo', 'evp of operations', 'svp of operations','svp operations','evp operations', 'vp of operations','vp operations', 'director of operations'],
+      'sales': ['sales','chief revenue officer', 'cro', 'evp of sales', 'svp of sales', 'vp of sales', 'head of sales', 'evp sales', 'svp sales', 'vp sales', 'director of sales'],
+      'finance': ['chief financial officer', 'cfo','executive vice president','evp','senior vice president','svp','vp of finace', 'vp finance', 'group finance director', 'finance director'],
+      'human resources': ['hr','chief human resources officer','chro','evp of human resources','svp of human resources','vp of human resources','head of human resources','evp human resources','svp human resources','vp human resources','director of human resources','hr director'],
+      'product': ['product','chief product officer', 'cpo', 'evp of product', 'svp of product', 'vp of product', 'head of product', 'evp product', 'svp product', 'vp product', 'director of product', 'vp of product management'],
+      'education': ['education', 'chief academic officer', 'cao', 'dean', 'provost', 'vp of academic affairs', 'head of learning and development', 'head of education', 'vp of education', 'director of education', 'vp of education management', 'director of education programs'],
+      'data science': ['data','analytics','analysis','machine learning','ml','ai','bi','business intelligence', 'chief data officer', 'cdo', 'evp of data science', 'svp of data science', 'vp of data science', 'head of data science', 'evp data science', 'svp data science', 'vp data science', 'director of data science', 'vp of data science management', 'director of data science programs'],
+      'accounting': ['accounting','chief accounting officer','cao','evp of accounting','svp of accounting','vp of accounting','head of accounting','evp accounting','svp accounting','vp accounting','director of accounting','accounting director'],
+      'marketing': ['marketing','chief marketing officer','cmo','evp of marketing','svp of marketing','vp of marketing','head of marketing','evp marketing','svp marketing','vp marketing','director of marketing', 'global marketing director'],
+      'legal / compliance': ['legal','compliance','chief legal officer','cfo','evp of legal','svp of legal','vp of legal','head of legal','evp legal','svp legal','vp legal','director of legal','legal director'],
+      'administrative': ['admin','administration','chief administrative officer','cao','evp of administrative services','svp of administrative services','vp of administrative services','head of administrative services','evp administrative services','svp administrative services','vp administrative services','director of administrative services','administrative director'],
+      'arts and design': ['design','creative','ux','ui','visual','brand','chief creative officer','cco','evp of creative services','svp of creative services','vp of creative services','head of creative services','evp creative services','svp creative services','vp creative services','director of creative services','creative director'],
+      'media and communication': ['communications','public relations','pr','media','content','corp comms','chief communications officer','cco','evp of communications','svp of communications','vp of communications','head of communications','evp communications','svp communications','vp communications','director of communications','communications director'],
+      'entrepreneurship': ['founder','cofounder','partner','principal','entrepreneur','owner', 'managing director', 'md', 'mdo', 'general partner', 'ceo of subsidiary', 'ceo of venture', 'entrepreneur in residence', 'eir']
     };
 
     const baseName = groupName.toLowerCase();
@@ -111,10 +111,10 @@ export interface GroupFilter {
     {
       name: 'Technology / IT',
       specificTitles: [
-        'Chief Information Officer (CIO)','Chief Information Officer (CIO)', 'EVP / SVP of Technology', 'VP of Engineering / VP of IT', 'IT Director'
+        'Chief Information Officer (CIO)', 'EVP / SVP of Technology', 'VP of Engineering / VP of IT', 'IT Director'
       ],
       genericKeywords: generateGenericKeywords('Technology / IT', [
-        'Chief Information Officer (CIO)','Chief Information Officer (CIO)', 'EVP / SVP of Technology', 'VP of Engineering / VP of IT', 'IT Director'
+        'Chief Information Officer (CIO)', 'EVP / SVP of Technology', 'VP of Engineering / VP of IT', 'IT Director'
       ])
     },
     {
