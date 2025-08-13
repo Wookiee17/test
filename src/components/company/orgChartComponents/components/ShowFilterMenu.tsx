@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { ChevronDown, Eye } from 'lucide-react';
 
 interface ShowFilterMenuProps {
@@ -51,7 +51,8 @@ export function ShowFilterMenu({
 
       const viewportPadding = 8;
       const availableWidth = window.innerWidth - 2 * viewportPadding;
-      const computedWidth = Math.min(rect.width, Math.min(availableWidth, 320));
+      // Slightly wider to comfortably fit two columns
+      const computedWidth = Math.min(rect.width, Math.min(availableWidth, 340));
       const desiredLeft = rect.left;
       const clampedLeft = Math.max(
         viewportPadding,
@@ -98,29 +99,29 @@ export function ShowFilterMenu({
           className="bg-card border border-border rounded-lg shadow-lg overflow-auto w-auto"
           style={dropdownStyle}
         >
-          <div className="p-2">
-            <div
-              className="flex items-start space-x-2 p-2 rounded hover:bg-muted/50 cursor-pointer"
-              onClick={() => onToggleAlumni(!showAlumni)}
-            >
-              <Checkbox checked={showAlumni} onChange={() => onToggleAlumni(!showAlumni)} className="mt-0.5" />
-              <div className="flex-1 min-w-0">
-                <span className="text-sm font-medium text-foreground">Alumni</span>
-              </div>
+          <div className="p-2 grid grid-cols-2 gap-2">
+            <div className="flex items-center justify-between gap-2 p-2 rounded hover:bg-muted/50">
+              <label htmlFor="show-alumni" className="text-sm font-medium text-foreground select-none">
+                Alumni
+              </label>
+              <Switch
+                id="show-alumni"
+                checked={showAlumni}
+                onCheckedChange={onToggleAlumni}
+                aria-label="Toggle Alumni"
+              />
             </div>
 
-            <div
-              className="flex items-start space-x-2 p-2 rounded hover:bg-muted/50 cursor-pointer"
-              onClick={() => onToggleMatchedOnly(!showMatchedOnly)}
-            >
-              <Checkbox
+            <div className="flex items-center justify-between gap-2 p-2 rounded hover:bg-muted/50">
+              <label htmlFor="show-matched" className="text-sm font-medium text-foreground select-none">
+                Matched contacts only
+              </label>
+              <Switch
+                id="show-matched"
                 checked={showMatchedOnly}
-                onChange={() => onToggleMatchedOnly(!showMatchedOnly)}
-                className="mt-0.5"
+                onCheckedChange={onToggleMatchedOnly}
+                aria-label="Toggle Matched contacts only"
               />
-              <div className="flex-1 min-w-0">
-                <span className="text-sm font-medium text-foreground">Matched contacts only</span>
-              </div>
             </div>
           </div>
         </div>

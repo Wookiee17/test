@@ -27,7 +27,7 @@ import { BuyerRole, PersonaType, OrgChartPosition } from './types';
 import { toast } from "@/hooks/use-toast";
 import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url } from "@/lib/utils";
 import { GroupFilterMultiSelect } from './components/GroupFilterMultiSelect';
-import { ShowFilterMenu } from './components/ShowFilterMenu';
+import { Switch } from '@/components/ui/switch';
 import { GROUP_FILTERS, matchesGroupFilter } from './utils/groupUtils';
 
 // Define interface for contact data returned from API
@@ -828,13 +828,16 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             onSelectionChange={setSelectedGroups}
             className="w-full sm:w-auto"
           />
-        <ShowFilterMenu
-          showAlumni={showAlumni}
-          onToggleAlumni={setShowAlumni}
-          showMatchedOnly={showMatchedOnly}
-          onToggleMatchedOnly={setShowMatchedOnly}
-          className="w-full sm:w-auto"
-        />
+        <div className="flex items-center gap-4 px-2 py-1 rounded-md bg-card/50">
+          <div className="flex items-center gap-2">
+            <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
+            <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={setShowAlumni} />
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
+            <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={setShowMatchedOnly} />
+          </div>
+        </div>
 
         <FilterControls
           selectedRole={selectedRole}
