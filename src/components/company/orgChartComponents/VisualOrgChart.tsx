@@ -97,6 +97,7 @@ interface MiniMapProps {
   isVisible: boolean;
   onToggleVisibility: () => void;
   matchingNodeIds?: Set<string>;
+  isFiltered: boolean;
 }
 
 function MiniMap({
@@ -114,6 +115,7 @@ function MiniMap({
   isVisible,
   onToggleVisibility,
   matchingNodeIds,
+  isFiltered,
 }: MiniMapProps) {
   const miniMapRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -345,9 +347,14 @@ function MiniMap({
             <div
               key={node.id}
               className={`absolute rounded-sm border ${
-                isMatch
+                !isFiltered
+                  // Default (no search/filters): teams hover color
                   ? 'bg-teams-icon-hover border-teams-icon-hover'
-                  : 'bg-primary/70 border-primary/30'
+                  : isMatch
+                    // Theme-aware highlight when filtered: dark mode -> white, light mode -> dark
+                    ? 'bg-neutral-900 border-neutral-900 dark:bg-white dark:border-white'
+                    // Non-matching when filtered: light -> light gray, dark -> primary tone
+                    : 'bg-neutral-300 border-neutral-300 dark:bg-primary/70 dark:border-primary/30'
               }`}
               style={{
                 left: nodeX,
@@ -1490,6 +1497,7 @@ export function VisualOrgChart({
         isVisible={showMiniMap}
         onToggleVisibility={() => setShowMiniMap(!showMiniMap)}
         matchingNodeIds={matchingNodeIds}
+        isFiltered={isFiltered}
       />
 
       {/* Chart Container */}
