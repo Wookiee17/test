@@ -88,16 +88,10 @@ export const useVersionCheck = () => {
     const currentVersion = appVersion.version;
     const lastVersion = localStorage.getItem(VERSION_KEY);
     
-    // Skip if lastVersion isn't set to avoid initial load issues
-    if (!lastVersion) {
-      localStorage.setItem(VERSION_KEY, currentVersion);
-      return;
-    }
-    
-    // Check for reload loop prevention (for production only)
+    // Check for reload loop prevention first (for production only)
     const reloadAttemptCount = parseInt(sessionStorage.getItem('reload_attempt_count') || '0');
     
-    // If we're getting too many reloads in a short time, skip version check
+    // If we're getting too many reloads in a short time, skip version check entirely
     if (reloadAttemptCount > 2) {
       console.warn('Too many reload attempts detected, skipping version check');
       localStorage.setItem(VERSION_KEY, currentVersion); // Force versions to match
@@ -105,21 +99,41 @@ export const useVersionCheck = () => {
       return;
     }
 
+    // Check if we just completed a cache clear (indicated by a flag)
+    const cacheJustCleared = sessionStorage.getItem('cache_cleared_for_version');
+    if (cacheJustCleared === currentVersion) {
+      console.log('Cache was just cleared for this version, skipping version check');
+      sessionStorage.removeItem('cache_cleared_for_version');
+      sessionStorage.removeItem('reload_attempt_count'); // Reset counter
+      localStorage.setItem(VERSION_KEY, currentVersion); // Ensure version is set
+      return;
+    }
+    
+    // Skip if lastVersion isn't set to avoid initial load issues
+    if (!lastVersion) {
+      localStorage.setItem(VERSION_KEY, currentVersion);
+      return;
+    }
+
     if (lastVersion !== currentVersion) {
       console.log(`Version changed from ${lastVersion} to ${currentVersion}`);
       
-      // New version detected, clear cache and reload (production only)
-      clearCache();
-      localStorage.setItem(VERSION_KEY, currentVersion);
+      // Set flag to indicate cache clearing is about to happen
+      sessionStorage.setItem('cache_cleared_for_version', currentVersion);
       
       // Track reload attempts to prevent loops
       sessionStorage.setItem('reload_attempt_count', (reloadAttemptCount + 1).toString());
       
-      // Force reload to ensure latest version is loaded
-      window.location.reload();
+      // New version detected, clear cache and reload (production only)
+      clearCache().then(() => {
+        localStorage.setItem(VERSION_KEY, currentVersion);
+        // Force reload to ensure latest version is loaded
+        window.location.reload();
+      });
     } else {
       // Version matches, reset reload counter
       sessionStorage.removeItem('reload_attempt_count');
+      sessionStorage.removeItem('cache_cleared_for_version');
     }
   }, []);
 };
