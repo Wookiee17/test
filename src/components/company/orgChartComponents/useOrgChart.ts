@@ -3,7 +3,8 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Person, OrgChartPosition, BuyerRole, PersonaType, ViewMode, PersonAssignment, NewPersonData } from './types';
 import { buildHierarchy, buildFilteredHierarchy } from './utils';
-import { GoLang_Company_Url } from '@/lib/utils';
+import { API_BASE_URL, GoLang_Company_Url } from '@/lib/utils';
+import { trackEvent } from '@/utils/tracking';
 import { toast } from '@/hooks/use-toast';
 import { GROUP_FILTERS, matchesGroupFilter, getSelectedGroupsFromStorage, saveSelectedGroupsToStorage } from './utils/groupUtils';
 

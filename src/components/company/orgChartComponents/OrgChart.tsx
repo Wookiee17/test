@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from '@/hooks/use-toast';
 import { PersonCard } from './PersonCard';
 import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter } from 'lucide-react';
 import { HierarchyTree } from './HierarchyTree';
@@ -26,9 +27,9 @@ import {
   PersonDetailsModal
 } from './components';
 import { BuyerRole, PersonaType, OrgChartPosition } from './types';
-import { toast } from "@/hooks/use-toast";
 import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url } from "@/lib/utils";
 import { GroupFilterMultiSelect } from './components/GroupFilterMultiSelect';
+import { trackEvent } from '@/utils/tracking';
 import { Switch } from '@/components/ui/switch';
 import { GROUP_FILTERS, matchesGroupFilter } from './utils/groupUtils';
 
@@ -78,6 +79,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
   const [filterRowHeight, setFilterRowHeight] = useState<number>(0);
   const [searchSummaryHeight, setSearchSummaryHeight] = useState<number>(0);
+  // Org view filter (UI only for now)
+  const [orgView, setOrgView] = useState<'default' | 'my' | 'buying'>('default');
   const filterRowRef = useRef<HTMLDivElement>(null);
   const searchSummaryRef = useRef<HTMLDivElement>(null);
   
@@ -219,7 +222,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   );
 
   useEffect(() => {
-    // Only fetch if no initial data is provided
+    // Fetch org chart data based on selected org view
     if (domain) {
       const fetchOrgChartData = async () => {
         try {
@@ -233,8 +236,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
                     
           console.log('Fetching org chart data for domain:', domain);
+          const apiCode = orgView === 'my' ? '17108D21' : '739D87F5';
           const response = await fetch(
-            `${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, 
+            `${GoLang_Company_Url}/api/v1/${apiCode}?domain=${cleanedDomain}&x-client=${clientEnv}`, 
             {
               method: 'GET',
               headers: {
@@ -268,8 +272,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           const flatData = Array.isArray(responseData) ? responseData : [];
           
           if (!flatData.length) {
-            console.error('No data received or invalid data format:', responseData);
-            throw new Error('No organization data available');
+            // Empty list: show org chart with empty data
+            console.warn('Org chart API returned empty list. Rendering empty org chart.');
+            setOrgData([]);
+            setHookData([]);
+            setRootNodes([]);
+            return; // exit early; do not proceed with transforms
           }
           
           console.log('Processing org chart data:', flatData.length, 'items');
@@ -383,7 +391,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       
       fetchOrgChartData();
     }
-  }, [domain, assignRole, identifyPersona]);
+  }, [domain, assignRole, identifyPersona, orgView, setHookData, forceRefreshCounter]);
   
   // Build hierarchical data structure for the tree view
   const buildHierarchy = useCallback((items: OrgChartPosition[]) => {
@@ -552,6 +560,18 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   
   const handleRoleAssign = useCallback((person: OrgChartPosition, role: BuyerRole) => {
     assignRole(person.id, role);
+    try {
+      trackEvent({
+        page: 'OrgChart',
+        element: 'BuyerRoleAssigned',
+        pageAction: 'AssignRole',
+        contactId: person.id,
+        contactName: person.fullName,
+        role
+      });
+    } catch (e) {
+      console.debug('trackEvent failed (AssignRole)', e);
+    }
     setShowRoleModal(false);
     setSelectedPerson(null);
   }, [assignRole]);
@@ -602,6 +622,17 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         
         // Log the contact data for debugging
         console.log("Contact created with data:", contactData);
+        try {
+          trackEvent({
+            page: 'OrgChart',
+            element: 'ContactAddedFromOrgChart',
+            pageAction: 'AddContact',
+            contactId: contactData.contactId,
+            contactName: personName
+          });
+        } catch (e) {
+          console.debug('trackEvent failed (AddContact)', e);
+        }
         
         // Return the contact data to be used by onContactClick
         return contactData;
@@ -622,9 +653,94 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   }, []);
   const handlePersonaIdentify = useCallback((person: OrgChartPosition, persona: PersonaType) => {
     identifyPersona(person.id, persona);
+    try {
+      trackEvent({
+        page: 'OrgChart',
+        element: persona === 'Target Buyer' ? 'BuyerPersonaAdded' : 'UserPersonaAdded',
+        pageAction: 'AddPersona',
+        contactId: person.id,
+        contactName: person.fullName,
+        persona
+      });
+    } catch (e) {
+      console.debug('trackEvent failed (AddPersona)', e);
+    }
     setShowPersonaModal(false);
     setSelectedPerson(null);
   }, [identifyPersona]);
+
+  // Add to My Org Chart
+  const handleAddToMyOrgChart = useCallback(async (p: OrgChartPosition) => {
+    if (!p) return;
+    try {
+      const clientEnv = typeof window !== 'undefined' ? 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
+         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+      const payload = {
+        contactId: p.id,
+        domain: cleanedDomain,
+        fullName: p.fullName || '',
+        linkedInUrl: p.linkedInUrl || '',
+        managerId: p.managerId || '',
+        title: p.title || ''
+      };
+      const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'Content-Type': 'application/json',
+          authToken: localStorage.getItem('authToken') || ''
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) {
+        const t = await resp.text();
+        console.error('Add to My Org Chart failed:', t);
+        toast({ title: 'Error', description: 'Failed to add to My Org Chart', variant: 'destructive' });
+        return;
+      }
+      toast({ title: 'Added', description: 'Person added to My Org Chart' });
+      // If currently viewing My org chart, trigger a refetch
+      setForceRefreshCounter(prev => prev + 1);
+    } catch (e) {
+      console.error('Error adding to My Org Chart:', e);
+      toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+    }
+  }, [domain]);
+
+  // Delete from My Org Chart
+  const handleDeleteFromMyOrgChart = useCallback(async (p: OrgChartPosition) => {
+    if (!p) return;
+    try {
+      const clientEnv = typeof window !== 'undefined' ? 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
+         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      const token = localStorage.getItem('authToken') || '';
+      const id = p.id;
+      const url = `${GoLang_Company_Url}/api/v1/D1237EC4?x-client=${clientEnv}&id=${encodeURIComponent(id)}`;
+      const resp = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          accept: 'application/json',
+          authToken: token,
+        },
+      });
+      if (!resp.ok) {
+        const t = await resp.text();
+        console.error('Delete from My Org Chart failed:', t);
+        toast({ title: 'Error', description: 'Failed to remove from My Org Chart', variant: 'destructive' });
+        return;
+      }
+      toast({ title: 'Removed', description: 'Person removed from My Org Chart' });
+      setForceRefreshCounter(prev => prev + 1);
+      // If details modal is open, close it to avoid showing stale info
+      setSelectedPerson(null);
+    } catch (e) {
+      console.error('Error removing from My Org Chart:', e);
+      toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+    }
+  }, []);
 
   // Define API response item type to avoid using 'any'
   interface OrgChartApiResponseItem {
@@ -648,6 +764,17 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     try {
       setIsAlumniLoading(true);
       await markAsAlumni(person, domain, notes);
+      try {
+        trackEvent({
+          page: 'OrgChart',
+          element: 'MarkedAlumni',
+          pageAction: 'MarkAlumni',
+          contactId: person.id,
+          contactName: person.fullName
+        });
+      } catch (e) {
+        console.debug('trackEvent failed (MarkAlumni)', e);
+      }
       
       // Refresh org chart data
       setIsLoading(true);
@@ -879,15 +1006,26 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             onSelectionChange={setSelectedGroups}
             className="order-2 w-auto"
           />
+        {/* Org View Dropdown */}
+        <Select value={orgView} onValueChange={(v) => setOrgView(v as 'default' | 'my' | 'buying')}>
+          <SelectTrigger className="order-3 w-auto min-w-[180px] h-9 text-sm">
+            <SelectValue placeholder="Org view" />
+          </SelectTrigger>
+          <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+            <SelectItem value="default">Default org chart</SelectItem>
+            <SelectItem value="my">My org chart</SelectItem>
+            <SelectItem value="buying">Buying committee</SelectItem>
+          </SelectContent>
+        </Select>
         
         {/* Alumni Switch */}
-        <div className="order-3 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+        <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
           <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
           <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={setShowAlumni} />
         </div>
         
         {/* Matched contacts only Switch */}
-        <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+        <div className="order-5 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
           <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
           <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={setShowMatchedOnly} />
         </div>
@@ -897,7 +1035,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           value={selectedRole || 'all'} 
           onValueChange={(value) => setSelectedRole(value === 'all' ? null : value as BuyerRole)}
         >
-          <SelectTrigger className="order-5 w-auto min-w-[180px] h-9 text-sm">
+          <SelectTrigger className="order-6 w-auto min-w-[180px] h-9 text-sm">
             <SelectValue placeholder="All Buyer Roles" />
           </SelectTrigger>
           <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
@@ -916,7 +1054,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           value={selectedPersona || 'all'} 
           onValueChange={(value) => setSelectedPersona(value === 'all' ? null : value as PersonaType)}
         >
-          <SelectTrigger className="order-6 w-auto min-w-[140px] h-9 text-sm">
+          <SelectTrigger className="order-7 w-auto min-w-[140px] h-9 text-sm">
             <SelectValue placeholder="All Personas" />
           </SelectTrigger>
           <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
@@ -1167,12 +1305,80 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           return created;
         }}
         onUpdatePerson={async (personId, personData) => {
-          // Call hook API to update on server and in hook state
+          // If editing while viewing My org chart, persist via My-org endpoint and SKIP default PATCH API
+          if (orgView === 'my') {
+            try {
+              const clientEnv = typeof window !== 'undefined' ?
+                (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+                 window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+              const token = localStorage.getItem('authToken') || '';
+              const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+              const payload = {
+                contactId: personId,
+                domain: cleanedDomain,
+                fullName: personData.fullName || '',
+                linkedInUrl: personData.linkedInUrl || '',
+                managerId: personData.managerId || '',
+                title: personData.title || ''
+              };
+              const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+                method: 'POST',
+                headers: {
+                  accept: 'application/json',
+                  'Content-Type': 'application/json',
+                  authToken: token
+                },
+                body: JSON.stringify(payload)
+              });
+              if (!resp.ok) {
+                const t = await resp.text();
+                console.error('My Org edit POST failed:', t);
+                toast({ title: 'Error', description: 'Failed to save changes to My Org Chart', variant: 'destructive' });
+              } else {
+                toast({ title: 'Saved', description: 'Changes saved to My Org Chart' });
+              }
+            } catch (e) {
+              console.error('Error calling My Org edit POST:', e);
+              toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+            }
+
+            // Manually update local and hook data (do NOT call updatePerson which hits 21C8FF8C)
+            const base = orgData.find(p => p.id === personId);
+            const updated = base ? {
+              ...base,
+              fullName: personData.fullName || base.fullName,
+              title: personData.title || base.title,
+              linkedInUrl: personData.linkedInUrl ?? base.linkedInUrl,
+              managerId: personData.managerId ?? base.managerId,
+            } : {
+              id: personId,
+              positionId: 0,
+              fullName: personData.fullName || '',
+              title: personData.title || '',
+              linkedInUrl: personData.linkedInUrl || '',
+              managerId: personData.managerId || '',
+              externalId: '',
+              isApproved: true,
+              isInserted: true,
+              nodeType: 'person',
+              isAlumni: false,
+              addedDate: new Date().toISOString(),
+              children: [],
+              level: 0,
+            } as OrgChartPosition;
+
+            setOrgData(prev => prev.map(p => (p.id === personId ? { ...p, ...updated } : p)));
+            setHookData(prev => prev.map(p => (p.id === personId ? { ...p, ...updated } : p)));
+            setSelectedPerson(prev => (prev && prev.id === personId ? { ...prev, ...updated } : prev));
+            setForceRefreshCounter(prev => prev + 1);
+            setTimeout(() => setRefreshKey(prev => prev + 1), 0);
+            return updated;
+          }
+
+          // For other views, continue with existing update flow
           const updated = await updatePerson(personId, personData, domain);
-          // Sync OrgChart's local orgData as well
           setOrgData(prev => prev.map(p => (p.id === updated.id ? { ...p, ...updated } : p)));
           setHookData(prev => prev.map(p => (p.id === updated.id ? { ...p, ...updated } : p)));
-          // If details modal is open for this person, update it too
           setSelectedPerson(prev => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
           setForceRefreshCounter(prev => prev + 1);
           setTimeout(() => setRefreshKey(prev => prev + 1), 0);
@@ -1216,6 +1422,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         getPersonRole={getPersonRole}
         getPersonPersona={getPersonPersona}
         orgChartData={{ data: orgData }}
+        onAddToMyOrgChart={orgView === 'my' ? undefined : handleAddToMyOrgChart}
+        onDeleteFromMyOrgChart={orgView === 'my' ? handleDeleteFromMyOrgChart : undefined}
       />
     </div>
   );

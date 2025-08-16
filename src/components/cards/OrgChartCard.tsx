@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
 import { API_BASE_URL, GoLang_Company_Url, GoLang_Person_Url, GoLang_Stock_Url, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
 import CardActions from "../ui/CardActions";
+import { trackEvent } from '@/utils/tracking';
 
 interface OrgChartPosition {
   id: string;
@@ -38,6 +39,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
   const [selectAllChecked, setSelectAllChecked] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [navigatingToContact, setNavigatingToContact] = useState(false);
+  const orgOpenStartRef = useRef<number | null>(null);
 
   // Function to extract unique roles from position titles
   const extractUniqueRoles = (positions: OrgChartPosition[]): string[] => {
@@ -386,6 +388,17 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
         description: `Navigating to contact: ${firstName} ${lastName}`,
         variant: 'default'
       });
+      try {
+        trackEvent({
+          page: 'OrgChart',
+          element: 'VisitedContactFromOrgChart',
+          pageAction: 'VisitContact',
+          contactId,
+          contactName: `${firstName} ${lastName}`
+        });
+      } catch (e) {
+        console.debug('trackEvent failed (VisitContact)', e);
+      }
       
     } catch (error) {
       console.error('Error navigating to contact:', error);
@@ -682,7 +695,15 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
         </h2>
         {!loading && (!error && positions.length > 0) && (
           <button 
-            onClick={() => setShowPopup(true)}
+            onClick={() => {
+              setShowPopup(true);
+              orgOpenStartRef.current = Date.now();
+              trackEvent({
+                page: 'OrgChart',
+                element: 'OrgChartOpened',
+                pageAction: 'Open'
+              });
+            }}
             className="text-teams-link hover:text-teams-link-hover flex items-center gap-1 text-sm"
             disabled={navigatingToContact}
           >
@@ -730,7 +751,27 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-100 dark:bg-[#121212] p-4">
           <div className="relative w-full h-full bg-white dark:bg-[#1E1E1E] rounded-[32px] overflow-hidden shadow-xl border-2 border-gray-300 dark:border-gray-700">
             <button
-              onClick={() => setShowPopup(false)}
+              onClick={() => {
+                setShowPopup(false);
+                const end = Date.now();
+                const start = orgOpenStartRef.current;
+                if (start) {
+                  const durationSec = Math.round((end - start) / 1000);
+                  trackEvent({
+                    page: 'OrgChart',
+                    element: 'OrgChartClosed',
+                    pageAction: 'Close',
+                    durationSec
+                  });
+                  trackEvent({
+                    page: 'OrgChart',
+                    element: 'OrgChartActiveUsage',
+                    pageAction: 'Usage',
+                    durationSec
+                  });
+                  orgOpenStartRef.current = null;
+                }
+              }}
               className="absolute top-4 right-4 z-10 text-gray-600 hover:text-gray-900 transition-colors"
             >
               <X className="w-6 h-6" />
