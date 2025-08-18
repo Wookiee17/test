@@ -110,6 +110,7 @@ import OrgIntroCard from "../cards/OrgIntroCard";
 import PastMeetingsCard from "../cards/PastMeetingsCard";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL } from "@/lib/utils";
+import { GoLang_Company_Url } from "@/lib/utils";
 
 type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 
@@ -392,6 +393,10 @@ export default function CompanyTabularView({
   const [indexedDBData, setIndexedDBData] = useState<boolean>(false);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
   const [initialLoadAttempted, setInitialLoadAttempted] = useState(false);
+  // Loading gates for extra OrgChart-related APIs (board members, investors)
+  const [isBoardLoading, setIsBoardLoading] = useState(false);
+  const [isInvestorsLoading, setIsInvestorsLoading] = useState(false);
+  const [orgExtraApisInitialized, setOrgExtraApisInitialized] = useState(false);
   
   // Track if we've received any API responses
   const hasAnyApiResponse = useMemo(() => {
@@ -587,6 +592,121 @@ export default function CompanyTabularView({
   const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
   const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
   const stockGraphData = stockGraphApiResponse;
+
+  // Workforce overview override from new API (uses linkedin from SetB digital_presence)
+  const [workforceOverride, setWorkforceOverride] = useState<{
+    total_headcount: number | null;
+    dept_headcount: { [key: string]: number } | null;
+  } | null>(null);
+
+  useEffect(() => {
+    const linkedinUrl = setBData?.digital_presence?.linkedin;
+    if (!linkedinUrl) {
+      setWorkforceOverride(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const fetchWorkforceOverview = async () => {
+      try {
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) return;
+        const url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=test&linkedin_url=${encodeURIComponent(
+          linkedinUrl
+        )}`;
+        const res = await fetch(url, {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken,
+          },
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`Workforce API failed: ${res.status}`);
+        const json = await res.json();
+        const totalEmployees = json?.data?.headcountInsights?.totalEmployees;
+        if (typeof totalEmployees === "number") {
+          setWorkforceOverride({
+            total_headcount: totalEmployees,
+            dept_headcount: null,
+          });
+        } else {
+          setWorkforceOverride(null);
+        }
+      } catch (err: unknown) {
+        if (
+          err instanceof DOMException &&
+          err.name === "AbortError"
+        )
+          return;
+        console.error("Error fetching workforce overview:", err);
+        setWorkforceOverride(null);
+      }
+    };
+
+    fetchWorkforceOverview();
+    return () => controller.abort();
+  }, [setBData?.digital_presence?.linkedin]);
+
+  // Fire additional OrgChart-related APIs in parallel (board members, investors)
+  useEffect(() => {
+    // Only run when we have a valid domain
+    if (!selectedCompanyDomain) {
+      setIsBoardLoading(false);
+      setIsInvestorsLoading(false);
+      setOrgExtraApisInitialized(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const signal = controller.signal;
+
+    const run = async () => {
+      try {
+        setIsBoardLoading(true);
+        setIsInvestorsLoading(true);
+        setOrgExtraApisInitialized(true);
+
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) {
+          // If no token, still mark as completed to avoid indefinite loading
+          setIsBoardLoading(false);
+          setIsInvestorsLoading(false);
+          return;
+        }
+
+        const clientEnv = typeof window !== 'undefined'
+          ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+              ? 'saleslife-dev'
+              : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+          : 'saleslife';
+
+        const cleanedDomain = selectedCompanyDomain
+          .replace(/^https?:\/\//i, '')
+          .replace(/^www\./i, '')
+          .replace(/\/+$/, '');
+
+        const boardUrl = `${GoLang_Company_Url}/api/v1/A288CA8E?x-client=${clientEnv}&domain=${encodeURIComponent(cleanedDomain)}`;
+        const investorsUrl = `${GoLang_Company_Url}/api/v1/21E17A57?x-client=${clientEnv}&domain=${encodeURIComponent(cleanedDomain)}`;
+
+        await Promise.allSettled([
+          fetch(boardUrl, { method: 'GET', headers: { accept: 'application/json', authToken }, signal })
+            .catch(() => undefined)
+            .finally(() => setIsBoardLoading(false)),
+          fetch(investorsUrl, { method: 'GET', headers: { accept: 'application/json', authToken }, signal })
+            .catch(() => undefined)
+            .finally(() => setIsInvestorsLoading(false)),
+        ]);
+      } catch (e) {
+        // Ensure flags are cleared on unexpected errors
+        setIsBoardLoading(false);
+        setIsInvestorsLoading(false);
+      }
+    };
+
+    run();
+    return () => controller.abort();
+  }, [selectedCompanyDomain]);
 
   const handlePersonClick = async (personId: string, personName: string, personEmail?: string, personLinkedinUrl?: string) => {
     if (!personEmail && !personLinkedinUrl) {
@@ -830,9 +950,15 @@ export default function CompanyTabularView({
 
       companyCards &&
         companyCards.some((card) => card.name === "Workforce Overview") &&
-        setAData &&
-        setAData.workforce_overview && (
-          <WorkforceCard key="workforce" data={setAData.workforce_overview} />
+        setBData?.digital_presence?.linkedin &&
+        (workforceOverride || setAData?.workforce_overview) && (
+          <WorkforceCard
+            key="workforce"
+            data={(workforceOverride || setAData!.workforce_overview) as {
+              total_headcount: number | null;
+              dept_headcount: { [key: string]: number } | null;
+            }}
+          />
         ),
 
       // Add Past Meetings card to corporate intelligence section for visibility
@@ -1180,7 +1306,19 @@ export default function CompanyTabularView({
         ),
       companyCards &&
         companyCards.some((card) => card.name === "ORGANIZATIONAL CHART") && (
-          <OrgChartCard key="org-chart-api" domain={selectedCompanyDomain} />
+          <>
+            {orgExtraApisInitialized && (isBoardLoading || isInvestorsLoading) ? (
+              <div key="org-chart-api-loading" className="bg-teams rounded-lg shadow-md p-6 border border-teams-divider flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-teams-foreground">Organization Chart</h2>
+                  <p className="text-sm text-teams-foreground-muted mt-1">Loading board members and investors…</p>
+                </div>
+                <SyncLoader size={8} color="#6B7280" speedMultiplier={0.75} />
+              </div>
+            ) : (
+              <OrgChartCard key="org-chart-api" domain={selectedCompanyDomain} />
+            )}
+          </>
         ),
       companyCards &&
         companyCards.some((card) => card.name === "Past Champions") && (

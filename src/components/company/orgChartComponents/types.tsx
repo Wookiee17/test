@@ -9,6 +9,9 @@ export interface Person {
     isAlumni?: boolean;
     addedDate?: string;
     alumniDate?: string;
+    // Flags from API indicating current membership in special views
+    isInMyOrgChart?: boolean;
+    isInBuyingCommittee?: boolean;
   }
   
   // export interface HierarchyNode extends Person {
@@ -34,6 +37,9 @@ export interface Person {
     addedDate?: string;
     alumniDate?: string;
     placeList?: Place[] | null;
+    // Flags from API indicating current membership in special views
+    isInMyOrgChart?: boolean;
+    isInBuyingCommittee?: boolean;
   }
 
   export interface Place {
