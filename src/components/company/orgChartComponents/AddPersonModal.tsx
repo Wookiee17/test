@@ -58,10 +58,17 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
     }
   }, [isOpen, mode, personToEdit]);
 
+  // Ensure the edited person cannot be selected as their own manager (defensive guard)
+  useEffect(() => {
+    if (mode === 'edit' && personToEdit && formData.managerId === personToEdit.id) {
+      setFormData(prev => ({ ...prev, managerId: '' }));
+    }
+  }, [mode, personToEdit, formData.managerId]);
+
   // Get all people from the org chart for the reports to dropdown
   const potentialManagers = useMemo(() => {
     // Create a flat list of all people, handling both Person and OrgChartPosition types
-    const allPeople = [...people].map(person => {
+    let allPeople = [...people].map(person => {
       const flags = person as Partial<{ isApproved: boolean; isInserted: boolean }>;
       return {
         id: person.id,
@@ -75,19 +82,24 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
         // Add any other common fields you need
       };
     });
+
+    // In edit mode, exclude the person being edited from the managers list
+    if (mode === 'edit' && personToEdit) {
+      allPeople = allPeople.filter(p => p.id !== personToEdit.id);
+    }
     
     // Sort alphabetically by name
     allPeople.sort((a, b) => a.fullName.localeCompare(b.fullName));
     console.log("all people", allPeople);
     
-    // Find the top-most person (CEO/President level)
+    // Find the top-most person (CEO/President level) excluding the edited person
     const topLevel = allPeople.find(person => !person.managerId);
     
     return {
       topLevel,
       all: allPeople
     };
-  }, [people]);
+  }, [people, mode, personToEdit]);
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -342,7 +354,10 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                   } />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border">
-                  {potentialManagers.all.map((manager) => (
+                  {potentialManagers.all
+                    // Do not show the same person when editing
+                    .filter((manager) => !(mode === 'edit' && personToEdit && manager.id === personToEdit.id))
+                    .map((manager) => (
                     <SelectItem key={manager.id} value={manager.id}>
                       <div className="flex flex-col">
                         <span className="font-medium">{manager.fullName}</span>

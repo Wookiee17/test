@@ -136,7 +136,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         },
         body: JSON.stringify(payload)
       });
-
+      if (resp.status === 409) {
+        toast({ title: 'Already Added', description: 'Person is already added', variant: 'destructive' });
+        return;
+      }
       if (!resp.ok) {
         const t = await resp.text();
         console.error('Add to Buying Committee failed:', t);
@@ -772,6 +775,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         },
         body: JSON.stringify(payload)
       });
+      if (resp.status === 409) {
+        toast({ title: 'Already Added', description: 'Person is already added', variant: 'destructive' });
+        return;
+      }
       if (!resp.ok) {
         const t = await resp.text();
         console.error('Add to My Org Chart failed:', t);
