@@ -1091,7 +1091,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             onSelectionChange={setSelectedGroups}
             className="order-2 w-auto"
           />
-        {/* Org View Dropdown */}
+        {/* Org View Dropdown (Buying committee hidden) */}
         <Select value={orgView} onValueChange={(v) => setOrgView(v as 'default' | 'my' | 'buying')}>
           <SelectTrigger className="order-3 w-auto min-w-[180px] h-9 text-sm">
             <SelectValue placeholder="Org view" />
@@ -1099,7 +1099,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
             <SelectItem value="default">Default org chart</SelectItem>
             <SelectItem value="my">My org chart</SelectItem>
-            <SelectItem value="buying">Buying committee</SelectItem>
           </SelectContent>
         </Select>
         
