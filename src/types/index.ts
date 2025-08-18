@@ -133,6 +133,7 @@ export interface ContactApiResponse {
 
 export interface ContactData {
   bio: string;
+  bio_key_points?: string[];
   birth_date: string;
   birth_year: string;
   display_name: string;
