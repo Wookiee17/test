@@ -678,7 +678,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
       const payload = {
-        contactId: p.id,
         domain: cleanedDomain,
         fullName: p.fullName || '',
         linkedInUrl: p.linkedInUrl || '',
@@ -1226,7 +1225,134 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         mode={editPerson ? 'edit' : 'add'}
         personToEdit={editPerson}
         onAddPerson={async (personData) => {
-          // First add the person via API
+          // If adding while viewing My org chart, use My-org endpoint instead of default add API
+          if (orgView === 'my') {
+            try {
+              const clientEnv = typeof window !== 'undefined'
+                ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+                    ? 'saleslife-dev'
+                    : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+                : 'saleslife';
+              const token = localStorage.getItem('authToken') || '';
+              const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+
+              const payload = {
+                domain: cleanedDomain,
+                fullName: personData.fullName || '',
+                linkedInUrl: personData.linkedInUrl || '',
+                managerId: personData.managerId || '',
+                title: personData.title || ''
+              };
+
+              const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+                method: 'POST',
+                headers: {
+                  accept: 'application/json',
+                  'Content-Type': 'application/json',
+                  authToken: token
+                },
+                body: JSON.stringify(payload)
+              });
+
+              if (!resp.ok) {
+                const t = await resp.text();
+                console.error('My Org add POST failed:', t);
+                toast({ title: 'Error', description: 'Failed to add person to My Org Chart', variant: 'destructive' });
+              } else {
+                toast({ title: 'Added', description: 'Person added to My Org Chart' });
+              }
+
+              // Refresh org chart data after add (same as elsewhere)
+              try {
+                setIsLoading(true);
+
+                const response = await fetch(
+                  `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+                  {
+                    headers: {
+                      accept: 'application/json',
+                      authToken: token
+                    }
+                  }
+                );
+
+                if (response.ok) {
+                  const data = await response.json();
+                  if (data.data?.data && Array.isArray(data.data.data)) {
+                    const newOrgData = data.data.data.map((item: OrgChartApiResponseItem) => ({
+                      id: item.id || '',
+                      positionId: item.positionId || 0,
+                      fullName: item.fullName || 'Unknown',
+                      title: item.title || '',
+                      linkedInUrl: item.linkedInUrl || '',
+                      managerId: item.managerId || '',
+                      externalId: item.externalId || '',
+                      isApproved: Boolean(item.isApproved),
+                      isInserted: Boolean(item.isInserted),
+                      nodeType: item.nodeType || 'position',
+                      isAlumni: Boolean(item.isAlumni),
+                      addedDate: item.addedDate || '',
+                      children: [],
+                      level: 0,
+                      alumniDate: item.alumniDate || '',
+                      placeList: Array.isArray(item.placeList) ? item.placeList : null
+                    }));
+
+                    // Sync assignments from API role/persona fields
+                    try {
+                      type ApiItemMinimal = { id?: string; role?: string; persona?: string };
+                      (data.data.data as ApiItemMinimal[]).forEach((item) => {
+                        if (item && item.id) {
+                          if (typeof item.role === 'string' && item.role.trim().length > 0) {
+                            assignRole(item.id, item.role as BuyerRole);
+                          }
+                          if (typeof item.persona === 'string' && item.persona.trim().length > 0) {
+                            identifyPersona(item.id, item.persona as PersonaType);
+                          }
+                        }
+                      });
+                    } catch (e) {
+                      console.warn('Failed to sync assignments on refresh:', e);
+                    }
+
+                    setOrgData(newOrgData);
+                    setHookData(newOrgData);
+                    setForceRefreshCounter(prev => prev + 1);
+                    setTimeout(() => {
+                      setRefreshKey(prev => prev + 1);
+                    }, 0);
+                  }
+                }
+              } finally {
+                setIsLoading(false);
+              }
+
+              // Construct a minimal person to satisfy return type, though UI is refreshed from API
+              const tempPerson: OrgChartPosition = {
+                id: `temp_${Date.now()}`,
+                positionId: 0,
+                fullName: personData.fullName || '',
+                title: personData.title || '',
+                linkedInUrl: personData.linkedInUrl || '',
+                managerId: personData.managerId || '',
+                externalId: '',
+                isApproved: true,
+                isInserted: true,
+                nodeType: 'person',
+                isAlumni: false,
+                addedDate: new Date().toISOString(),
+                children: [],
+                level: 0,
+              };
+              return tempPerson;
+            } catch (e) {
+              console.error('Error calling My Org add POST:', e);
+              toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+              throw e;
+            }
+          }
+
+          // Default flow: add the person via API
           const created = await addPerson(personData, domain);
 
           // After successful add, refresh org chart data (same as alumni handlers)
@@ -1314,15 +1440,15 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               const token = localStorage.getItem('authToken') || '';
               const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
               const payload = {
-                contactId: personId,
+                id: personId,
                 domain: cleanedDomain,
                 fullName: personData.fullName || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
                 title: personData.title || ''
               };
-              const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
-                method: 'POST',
+              const resp = await fetch(`${GoLang_Company_Url}/api/v1/17DE284B?x-client=${clientEnv}`, {
+                method: 'PATCH',
                 headers: {
                   accept: 'application/json',
                   'Content-Type': 'application/json',
