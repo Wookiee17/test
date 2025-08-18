@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { GraduationCap, Users2, Linkedin, Pencil } from 'lucide-react';
+import { GraduationCap, Users2, Linkedin, Pencil, Trash2 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -23,6 +23,8 @@ interface PersonDetailsModalProps {
   orgChartData?: {
     data: Person[];
   };
+  onAddToMyOrgChart?: (person: Person) => void;
+  onDeleteFromMyOrgChart?: (person: Person) => void;
 }
 
 export function PersonDetailsModal({
@@ -35,7 +37,9 @@ export function PersonDetailsModal({
   onEdit,
   getPersonRole,
   getPersonPersona,
-  orgChartData
+  orgChartData,
+  onAddToMyOrgChart,
+  onDeleteFromMyOrgChart
 }: PersonDetailsModalProps) {
   // Find direct reports for the current person
   const directReports = React.useMemo(() => {
@@ -63,25 +67,49 @@ export function PersonDetailsModal({
               {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
             </div>
             <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <h3 className="text-xl font-semibold text-foreground flex items-center gap-1">
-                  {person.fullName}
-                  {onEdit && (
-                    <button
-                      type="button"
-                      onClick={onEdit}
-                      className="ml-1 inline-flex items-center p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
-                      aria-label="Edit person"
-                      title="Edit person"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
+              <div className="flex items-start gap-2 justify-between">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xl font-semibold text-foreground flex items-center gap-1">
+                    {person.fullName}
+                    {onEdit && (
+                      <button
+                        type="button"
+                        onClick={onEdit}
+                        className="ml-1 inline-flex items-center p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                        aria-label="Edit person"
+                        title="Edit person"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                    )}
+                    {onDeleteFromMyOrgChart && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteFromMyOrgChart(person)}
+                        className="ml-1 inline-flex items-center p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                        aria-label="Remove from My Org Chart"
+                        title="Remove from My Org Chart"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </h3>
+                  {person.isAlumni && (
+                    <Badge variant="secondary" className="bg-card text-foreground border-border">
+                      Alumni
+                    </Badge>
                   )}
-                </h3>
-                {person.isAlumni && (
-                  <Badge variant="secondary" className="bg-card text-foreground border-border">
-                    Alumni
-                  </Badge>
+                </div>
+                {onAddToMyOrgChart && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onAddToMyOrgChart(person)}
+                    className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
+                    title="Add to My Org Chart"
+                  >
+                    Add to My Org Chart
+                  </Button>
                 )}
               </div>
               <p className="text-muted-foreground">{person.title}</p>
