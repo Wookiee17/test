@@ -118,6 +118,7 @@ export function PersonDetailsModal({
                     >
                       Add to My Org Chart
                     </Button>
+                    {/*
                     {onAddToBuyingCommittee && (
                       <Button
                         size="sm"
@@ -129,19 +130,7 @@ export function PersonDetailsModal({
                         Add to Buying Committee
                       </Button>
                     )}
-                  </div>
-                )}
-                {!onAddToMyOrgChart && onAddToBuyingCommittee && (
-                  <div className="flex flex-col items-start">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onAddToBuyingCommittee(person)}
-                      className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
-                      title="Add to Buying Committee"
-                    >
-                      Add to Buying Committee
-                    </Button>
+                    */}
                   </div>
                 )}
               </div>
