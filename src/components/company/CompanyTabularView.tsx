@@ -110,6 +110,7 @@ import OrgIntroCard from "../cards/OrgIntroCard";
 import PastMeetingsCard from "../cards/PastMeetingsCard";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL } from "@/lib/utils";
+import { GoLang_Company_Url } from "@/lib/utils";
 
 type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 
@@ -588,6 +589,61 @@ export default function CompanyTabularView({
   const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
   const stockGraphData = stockGraphApiResponse;
 
+  // Workforce overview override from new API (uses linkedin from SetB digital_presence)
+  const [workforceOverride, setWorkforceOverride] = useState<{
+    total_headcount: number | null;
+    dept_headcount: { [key: string]: number } | null;
+  } | null>(null);
+
+  useEffect(() => {
+    const linkedinUrl = setBData?.digital_presence?.linkedin;
+    if (!linkedinUrl) {
+      setWorkforceOverride(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const fetchWorkforceOverview = async () => {
+      try {
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) return;
+        const url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=test&linkedin_url=${encodeURIComponent(
+          linkedinUrl
+        )}`;
+        const res = await fetch(url, {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken,
+          },
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`Workforce API failed: ${res.status}`);
+        const json = await res.json();
+        const totalEmployees = json?.data?.headcountInsights?.totalEmployees;
+        if (typeof totalEmployees === "number") {
+          setWorkforceOverride({
+            total_headcount: totalEmployees,
+            dept_headcount: null,
+          });
+        } else {
+          setWorkforceOverride(null);
+        }
+      } catch (err: unknown) {
+        if (
+          err instanceof DOMException &&
+          err.name === "AbortError"
+        )
+          return;
+        console.error("Error fetching workforce overview:", err);
+        setWorkforceOverride(null);
+      }
+    };
+
+    fetchWorkforceOverview();
+    return () => controller.abort();
+  }, [setBData?.digital_presence?.linkedin]);
+
   const handlePersonClick = async (personId: string, personName: string, personEmail?: string, personLinkedinUrl?: string) => {
     if (!personEmail && !personLinkedinUrl) {
       toast({
@@ -830,9 +886,15 @@ export default function CompanyTabularView({
 
       companyCards &&
         companyCards.some((card) => card.name === "Workforce Overview") &&
-        setAData &&
-        setAData.workforce_overview && (
-          <WorkforceCard key="workforce" data={setAData.workforce_overview} />
+        setBData?.digital_presence?.linkedin &&
+        (workforceOverride || setAData?.workforce_overview) && (
+          <WorkforceCard
+            key="workforce"
+            data={(workforceOverride || setAData!.workforce_overview) as {
+              total_headcount: number | null;
+              dept_headcount: { [key: string]: number } | null;
+            }}
+          />
         ),
 
       // Add Past Meetings card to corporate intelligence section for visibility
