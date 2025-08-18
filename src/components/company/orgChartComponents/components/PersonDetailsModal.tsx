@@ -109,26 +109,46 @@ export function PersonDetailsModal({
                 </div>
                 {onAddToMyOrgChart && (
                   <div className="flex flex-col gap-2 items-start">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onAddToMyOrgChart(person)}
-                      className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
-                      title="Add to My Org Chart"
-                    >
-                      Add to My Org Chart
-                    </Button>
-                    {/*
-                    {onAddToBuyingCommittee && (
+                    {person.isInMyOrgChart ? (
+                      <Badge
+                        variant="secondary"
+                        className="bg-green-600/20 text-green-500 border-green-600/30 h-7 px-2 py-0 text-[11px] font-medium"
+                        title="Already in My Org Chart"
+                      >
+                        Already in My Org Chart
+                      </Badge>
+                    ) : (
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => onAddToBuyingCommittee(person)}
+                        onClick={() => onAddToMyOrgChart(person)}
                         className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
-                        title="Add to Buying Committee"
+                        title="Add to My Org Chart"
                       >
-                        Add to Buying Committee
+                        Add to My Org Chart
                       </Button>
+                    )}
+                    {/*
+                    {onAddToBuyingCommittee && (
+                      person.isInBuyingCommittee ? (
+                        <Badge
+                          variant="secondary"
+                          className="bg-green-600/20 text-green-500 border-green-600/30 h-7 px-2 py-0 text-[11px] font-medium"
+                          title="Already in Buying Committee"
+                        >
+                          In Buying Committee
+                        </Badge>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onAddToBuyingCommittee(person)}
+                          className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
+                          title="Add to Buying Committee"
+                        >
+                          Add to Buying Committee
+                        </Button>
+                      )
                     )}
                     */}
                   </div>
