@@ -383,6 +383,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             role?: string;    // new field from API
             persona?: string; // new field from API
             placeList?: { id?: string; city?: string; state?: string; country?: string }[] | null;
+            // New booleans from API
+            isInMyOrgChart?: boolean;
+            isInBuyingCommittee?: boolean;
           }
 
           // Convert flat data to OrgChartPosition format with children arrays
@@ -405,7 +408,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               children: [],
               level: 0,
               alumniDate: item.alumniDate || '',
-              placeList: Array.isArray(item.placeList) ? item.placeList : null
+              placeList: Array.isArray(item.placeList) ? item.placeList : null,
+              // Map new flags
+              isInMyOrgChart: Boolean(item.isInMyOrgChart),
+              isInBuyingCommittee: Boolean(item.isInBuyingCommittee)
             };
             
             return position;
@@ -1307,6 +1313,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         isOpen={showAddPersonModal}
         onClose={() => { setShowAddPersonModal(false); setEditPerson(null); }}
         people={orgData}
+        orgView={orgView}
         mode={editPerson ? 'edit' : 'add'}
         personToEdit={editPerson}
         onAddPerson={async (personData) => {

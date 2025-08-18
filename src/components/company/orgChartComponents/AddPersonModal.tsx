@@ -22,9 +22,11 @@ interface AddPersonModalProps {
   mode?: 'add' | 'edit';
   personToEdit?: OrgChartPosition | null;
   onUpdatePerson?: (personId: string, personData: NewPersonData) => Promise<OrgChartPosition>;
+  // Org view to enable special behaviors (e.g., None for Reports To in 'my')
+  orgView?: 'default' | 'my' | 'buying';
 }
 
-export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'add', personToEdit, onUpdatePerson }: AddPersonModalProps) {
+export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'add', personToEdit, onUpdatePerson, orgView = 'default' }: AddPersonModalProps) {
   console.log("people", people);
   
   const [formData, setFormData] = useState<NewPersonData>({
@@ -41,6 +43,8 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
   const [selectedManages, setSelectedManages] = useState<string[]>([]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Track if user explicitly chose None for Reports To in 'my' view
+  const [isNoneSelected, setIsNoneSelected] = useState<boolean>(false);
 
   // Populate form for edit mode
   useEffect(() => {
@@ -55,6 +59,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
       });
       setSelectedManages([]);
       setErrors({});
+      setIsNoneSelected(false);
     }
   }, [isOpen, mode, personToEdit]);
 
@@ -140,6 +145,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
     });
     setSelectedManages([]);
     setErrors({});
+    setIsNoneSelected(false);
     onClose();
   };
 
@@ -149,9 +155,15 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
         setIsSubmitting(true);
         
         // Merge selected manages into form data
+        // Determine final managerId with special handling for 'my' view when None is explicitly chosen
+        const allowNone = orgView === 'my';
+        const resolvedManagerId = allowNone && isNoneSelected
+          ? ''
+          : (formData.managerId || potentialManagers.topLevel?.id || undefined);
+
         const finalFormData: NewPersonData = {
           ...formData,
-          managerId: formData.managerId || potentialManagers.topLevel?.id || undefined,
+          managerId: resolvedManagerId,
           linkedInUrl: formData.linkedInUrl || undefined,
           notes: formData.notes || undefined,
           manages: selectedManages.length > 0 ? selectedManages : undefined
@@ -343,8 +355,17 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                 Reports To
               </Label>
               <Select 
-                value={formData.managerId} 
-                onValueChange={(value) => handleInputChange('managerId', value)}
+                value={isNoneSelected ? '__NONE__' : (formData.managerId || '')}
+                onValueChange={(value) => {
+                  if (value === '__NONE__') {
+                    setIsNoneSelected(true);
+                    // Store as empty string to indicate top-level; keep formData.managerId empty
+                    setFormData(prev => ({ ...prev, managerId: '' }));
+                  } else {
+                    setIsNoneSelected(false);
+                    handleInputChange('managerId', value);
+                  }
+                }}
               >
                 <SelectTrigger className="teams-input">
                   <SelectValue placeholder={
@@ -354,6 +375,14 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                   } />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border">
+                  {orgView === 'my' && (
+                    <SelectItem value="__NONE__">
+                      <div className="flex flex-col">
+                        <span className="font-medium">None (Top-level)</span>
+                        <span className="text-xs text-muted-foreground">No manager — add at root level</span>
+                      </div>
+                    </SelectItem>
+                  )}
                   {potentialManagers.all
                     // Do not show the same person when editing
                     .filter((manager) => !(mode === 'edit' && personToEdit && manager.id === personToEdit.id))
@@ -368,9 +397,11 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                {potentialManagers.topLevel 
-                  ? `If not selected, will report to ${potentialManagers.topLevel.fullName}`
-                  : "Select who this person will report to"
+                {orgView === 'my' 
+                  ? 'Choose None to add this person at the top level, or select a manager.'
+                  : (potentialManagers.topLevel 
+                    ? `If not selected, will report to ${potentialManagers.topLevel.fullName}`
+                    : "Select who this person will report to")
                 }
               </p>
             </div>
