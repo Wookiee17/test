@@ -109,6 +109,81 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     };
   }, []);
 
+  // Add to Buying Committee
+  const handleAddToBuyingCommittee = useCallback(async (p: OrgChartPosition) => {
+    if (!p) return;
+    try {
+      const clientEnv = typeof window !== 'undefined' ? 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
+         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      const token = localStorage.getItem('authToken') || '';
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+
+      const payload = {
+        domain: cleanedDomain,
+        fullName: p.fullName || '',
+        linkedInUrl: p.linkedInUrl || '',
+        managerId: '',
+        title: p.title || ''
+      };
+
+      const resp = await fetch(`${GoLang_Company_Url}/api/v1/CD6C61EF?x-client=${clientEnv}`, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'Content-Type': 'application/json',
+          authToken: token
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!resp.ok) {
+        const t = await resp.text();
+        console.error('Add to Buying Committee failed:', t);
+        toast({ title: 'Error', description: 'Failed to add to Buying Committee', variant: 'destructive' });
+        return;
+      }
+      toast({ title: 'Added', description: 'Person added to Buying Committee' });
+      // Refresh current view
+      setForceRefreshCounter(prev => prev + 1);
+    } catch (e) {
+      console.error('Error adding to Buying Committee:', e);
+      toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+    }
+  }, [domain]);
+
+  // Delete from Buying Committee
+  const handleDeleteFromBuyingCommittee = useCallback(async (p: OrgChartPosition) => {
+    if (!p) return;
+    try {
+      const clientEnv = typeof window !== 'undefined' ? 
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
+         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      const token = localStorage.getItem('authToken') || '';
+      const id = p.id;
+      const url = `${GoLang_Company_Url}/api/v1/BACF0CF1?x-client=${clientEnv}&id=${encodeURIComponent(id)}`;
+      const resp = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          accept: 'application/json',
+          authToken: token,
+        },
+      });
+      if (!resp.ok) {
+        const t = await resp.text();
+        console.error('Delete from Buying Committee failed:', t);
+        toast({ title: 'Error', description: 'Failed to remove from Buying Committee', variant: 'destructive' });
+        return;
+      }
+      toast({ title: 'Removed', description: 'Person removed from Buying Committee' });
+      setForceRefreshCounter(prev => prev + 1);
+      setSelectedPerson(null);
+    } catch (e) {
+      console.error('Error removing from Buying Committee:', e);
+      toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+    }
+  }, []);
+
   // Monitor search summary height changes
   useEffect(() => {
     const searchSummary = searchSummaryRef.current;
@@ -236,7 +311,11 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
                     
           console.log('Fetching org chart data for domain:', domain);
-          const apiCode = orgView === 'my' ? '17108D21' : '739D87F5';
+          // Select endpoint based on current org view
+          // default (company org): 739D87F5
+          // my org: 17108D21
+          // buying committee: 2ED50F19
+          const apiCode = orgView === 'my' ? '17108D21' : (orgView === 'buying' ? '2ED50F19' : '739D87F5');
           const response = await fetch(
             `${GoLang_Company_Url}/api/v1/${apiCode}?domain=${cleanedDomain}&x-client=${clientEnv}`, 
             {
@@ -681,7 +760,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         domain: cleanedDomain,
         fullName: p.fullName || '',
         linkedInUrl: p.linkedInUrl || '',
-        managerId: p.managerId || '',
+        managerId: '',
         title: p.title || ''
       };
       const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
@@ -1501,6 +1580,76 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             return updated;
           }
 
+          // If editing while viewing Buying Committee, use Buying-Committee endpoint and SKIP default PATCH API
+          if (orgView === 'buying') {
+            try {
+              const clientEnv = typeof window !== 'undefined' ?
+                (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+                 window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+              const token = localStorage.getItem('authToken') || '';
+              const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+              const payload = {
+                id: personId,
+                domain: cleanedDomain,
+                fullName: personData.fullName || '',
+                linkedInUrl: personData.linkedInUrl || '',
+                managerId: personData.managerId || '',
+                title: personData.title || ''
+              };
+              const resp = await fetch(`${GoLang_Company_Url}/api/v1/C2BA22BE?x-client=${clientEnv}`, {
+                method: 'PATCH',
+                headers: {
+                  accept: 'application/json',
+                  'Content-Type': 'application/json',
+                  authToken: token
+                },
+                body: JSON.stringify(payload)
+              });
+              if (!resp.ok) {
+                const t = await resp.text();
+                console.error('Buying Committee edit PATCH failed:', t);
+                toast({ title: 'Error', description: 'Failed to save changes to Buying Committee', variant: 'destructive' });
+              } else {
+                toast({ title: 'Saved', description: 'Changes saved to Buying Committee' });
+              }
+            } catch (e) {
+              console.error('Error calling Buying Committee edit PATCH:', e);
+              toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+            }
+
+            // Update local and hook data without hitting the default updatePerson
+            const base = orgData.find(p => p.id === personId);
+            const updated = base ? {
+              ...base,
+              fullName: personData.fullName || base.fullName,
+              title: personData.title || base.title,
+              linkedInUrl: personData.linkedInUrl ?? base.linkedInUrl,
+              managerId: personData.managerId ?? base.managerId,
+            } : {
+              id: personId,
+              positionId: 0,
+              fullName: personData.fullName || '',
+              title: personData.title || '',
+              linkedInUrl: personData.linkedInUrl || '',
+              managerId: personData.managerId || '',
+              externalId: '',
+              isApproved: true,
+              isInserted: true,
+              nodeType: 'person',
+              isAlumni: false,
+              addedDate: new Date().toISOString(),
+              children: [],
+              level: 0,
+            } as OrgChartPosition;
+
+            setOrgData(prev => prev.map(p => (p.id === personId ? { ...p, ...updated } : p)));
+            setHookData(prev => prev.map(p => (p.id === personId ? { ...p, ...updated } : p)));
+            setSelectedPerson(prev => (prev && prev.id === personId ? { ...prev, ...updated } : prev));
+            setForceRefreshCounter(prev => prev + 1);
+            setTimeout(() => setRefreshKey(prev => prev + 1), 0);
+            return updated;
+          }
+
           // For other views, continue with existing update flow
           const updated = await updatePerson(personId, personData, domain);
           setOrgData(prev => prev.map(p => (p.id === updated.id ? { ...p, ...updated } : p)));
@@ -1550,6 +1699,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         orgChartData={{ data: orgData }}
         onAddToMyOrgChart={orgView === 'my' ? undefined : handleAddToMyOrgChart}
         onDeleteFromMyOrgChart={orgView === 'my' ? handleDeleteFromMyOrgChart : undefined}
+        onAddToBuyingCommittee={orgView === 'buying' ? undefined : handleAddToBuyingCommittee}
+        onDeleteFromBuyingCommittee={orgView === 'buying' ? handleDeleteFromBuyingCommittee : undefined}
       />
     </div>
   );

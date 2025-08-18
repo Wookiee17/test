@@ -25,6 +25,8 @@ interface PersonDetailsModalProps {
   };
   onAddToMyOrgChart?: (person: Person) => void;
   onDeleteFromMyOrgChart?: (person: Person) => void;
+  onAddToBuyingCommittee?: (person: Person) => void;
+  onDeleteFromBuyingCommittee?: (person: Person) => void;
 }
 
 export function PersonDetailsModal({
@@ -39,7 +41,9 @@ export function PersonDetailsModal({
   getPersonPersona,
   orgChartData,
   onAddToMyOrgChart,
-  onDeleteFromMyOrgChart
+  onDeleteFromMyOrgChart,
+  onAddToBuyingCommittee,
+  onDeleteFromBuyingCommittee
 }: PersonDetailsModalProps) {
   // Find direct reports for the current person
   const directReports = React.useMemo(() => {
@@ -82,13 +86,16 @@ export function PersonDetailsModal({
                         <Pencil className="w-4 h-4" />
                       </button>
                     )}
-                    {onDeleteFromMyOrgChart && (
+                    {(onDeleteFromMyOrgChart || onDeleteFromBuyingCommittee) && (
                       <button
                         type="button"
-                        onClick={() => onDeleteFromMyOrgChart(person)}
+                        onClick={() => {
+                          if (onDeleteFromMyOrgChart) return onDeleteFromMyOrgChart(person);
+                          if (onDeleteFromBuyingCommittee) return onDeleteFromBuyingCommittee(person);
+                        }}
                         className="ml-1 inline-flex items-center p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
-                        aria-label="Remove from My Org Chart"
-                        title="Remove from My Org Chart"
+                        aria-label={onDeleteFromMyOrgChart ? 'Remove from My Org Chart' : 'Remove from Buying Committee'}
+                        title={onDeleteFromMyOrgChart ? 'Remove from My Org Chart' : 'Remove from Buying Committee'}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -101,15 +108,41 @@ export function PersonDetailsModal({
                   )}
                 </div>
                 {onAddToMyOrgChart && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onAddToMyOrgChart(person)}
-                    className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
-                    title="Add to My Org Chart"
-                  >
-                    Add to My Org Chart
-                  </Button>
+                  <div className="flex flex-col gap-2 items-start">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onAddToMyOrgChart(person)}
+                      className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
+                      title="Add to My Org Chart"
+                    >
+                      Add to My Org Chart
+                    </Button>
+                    {onAddToBuyingCommittee && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onAddToBuyingCommittee(person)}
+                        className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
+                        title="Add to Buying Committee"
+                      >
+                        Add to Buying Committee
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {!onAddToMyOrgChart && onAddToBuyingCommittee && (
+                  <div className="flex flex-col items-start">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onAddToBuyingCommittee(person)}
+                      className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
+                      title="Add to Buying Committee"
+                    >
+                      Add to Buying Committee
+                    </Button>
+                  </div>
                 )}
               </div>
               <p className="text-muted-foreground">{person.title}</p>
