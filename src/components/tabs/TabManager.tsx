@@ -108,11 +108,12 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       prevCompanyIdRef.current = selectedCompany.id;
       
       // Check if we're on the main companies route (/a) or contacts route (/c)
-      // If we are, don't create a tab
-      if (window.location.pathname === '/a' || window.location.pathname === '/c') {
-        // Clear all tabs to show "No tabs open"
-        setTabs([]);
-        setActiveTabId(null);
+      // If we are, don't create a tab EXCEPT when a new company is being loaded
+      const onMainListRoute = window.location.pathname === '/a' || window.location.pathname === '/c';
+      const allowTabOnAForNewCompany = !!companyData?.isNewCompanyLoading && window.location.pathname === '/a';
+      if (onMainListRoute && !allowTabOnAForNewCompany) {
+        // On main routes, avoid auto-creating a new tab, but DO NOT clear existing tabs.
+        // This preserves a tab opened during new company load even after loading completes.
         return;
       }
       
@@ -144,7 +145,8 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       
       setActiveTabId(companyTabId);
     }
-  }, [selectedDeal, selectedCompany]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDeal, selectedCompany, companyData]);
 
   // Handle tab click (switching between tabs)
   const handleTabClick = (tabId: string) => {
