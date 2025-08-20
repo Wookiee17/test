@@ -655,29 +655,33 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             ...node,
             children: node.children ? applyMatchedFilter(node.children) : []
           }));
-        } else {
-          // Filter to show only matched contacts and their organizational paths
-          const result: OrgChartPosition[] = [];
-          for (const node of nodes) {
-            const filteredChildren = node.children ? applyMatchedFilter(node.children) : [];
-            const hasExternalId = typeof node.externalId === 'string' && node.externalId.trim().length > 0;
-            
-            // Check if this node matches current search (if there's a search term)
-            const isSearchMatch = searchTerm ? (
-              node.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-              node.title.toLowerCase().includes(searchTerm.toLowerCase())
-            ) : false;
-            
-            // Include node if:
-            // 1. It has external ID (matched contact), OR
-            // 2. It matches current search term, OR  
-            // 3. It has children that match the criteria
-            if (hasExternalId || isSearchMatch || filteredChildren.length > 0) {
+        }
+
+        // When matched-only is ON
+        const result: OrgChartPosition[] = [];
+        for (const node of nodes) {
+          const filteredChildren = node.children ? applyMatchedFilter(node.children) : [];
+          const hasExternalId = typeof node.externalId === 'string' && node.externalId.trim().length > 0;
+
+          // Does this node match the active search?
+          const isSearchMatch = searchTerm ? (
+            node.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            node.title.toLowerCase().includes(searchTerm.toLowerCase())
+          ) : false;
+
+          if (searchTerm) {
+            // With a search term, only show actual search matches or their paths
+            if (isSearchMatch || filteredChildren.length > 0) {
+              result.push({ ...node, children: filteredChildren });
+            }
+          } else {
+            // Without a search term, show matched contacts (externalId) and their organizational paths
+            if (hasExternalId || filteredChildren.length > 0) {
               result.push({ ...node, children: filteredChildren });
             }
           }
-          return result;
         }
+        return result;
       };
 
       const finalHierarchy = applyMatchedFilter(alumniFilteredHierarchy);
