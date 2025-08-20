@@ -287,7 +287,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
               />
             </div>
 
-            {mode !== 'edit' && (
+            {/* {mode !== 'edit' && (
               <div className="space-y-2">
                 <Label className="text-foreground flex items-center gap-2">
                   <Users className="w-4 h-4" />
@@ -348,7 +348,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                   )}
                 </div>
               </div>
-            )}
+            )} */}
 
             <div className="space-y-2">
               <Label htmlFor="managerId" className="text-foreground">

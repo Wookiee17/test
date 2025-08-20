@@ -267,12 +267,24 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   // Filter and search logic - memoized to prevent unnecessary recalculations
   // Apply filters first, then search and sort (following the pattern in the working implementation)
   const filteredByFilters = useMemo(() => {
+    // Start with currentData (which comes from useOrgChart hook)
+    if (!currentData || currentData.length === 0) {
+      return [];
+    }
+
     // First apply role, persona, and alumni filters
     const rolePersonaFiltered = applyFilters(currentData, { selectedRole, selectedPersona, showAlumni }, assignments);
     
-    // Apply matched-only filter (only those with a linked contact/externalId)
+    // Apply matched-only filter (only those with a linked contact/externalId OR search matches)
     const matchedFiltered = showMatchedOnly
-      ? rolePersonaFiltered.filter(p => typeof p.externalId === 'string' && p.externalId.trim().length > 0)
+      ? rolePersonaFiltered.filter(p => {
+          const hasExternalId = typeof p.externalId === 'string' && p.externalId.trim().length > 0;
+          const isSearchMatch = searchTerm ? (
+            p.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            p.title.toLowerCase().includes(searchTerm.toLowerCase())
+          ) : false;
+          return hasExternalId || isSearchMatch;
+        })
       : rolePersonaFiltered;
 
     // Then apply group filters
@@ -285,7 +297,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     return matchedFiltered.filter(person => 
       matchesGroupFilter(person.title, selectedGroupFilters)
     );
-  }, [currentData, selectedRole, selectedPersona, showAlumni, showMatchedOnly, selectedGroups, assignments, applyFilters]);
+  }, [currentData, selectedRole, selectedPersona, showAlumni, showMatchedOnly, selectedGroups, assignments, applyFilters, searchTerm]);
   
   // After filtering, apply search to the filtered results
   const filteredPeople = useMemo(() => {
@@ -620,95 +632,95 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const displayData = useMemo(() => {
     // Log that we're rebuilding display data (for debugging)
     console.log('Rebuilding display data, force counter:', forceRefreshCounter);
+    console.log('Current orgData length:', orgData.length);
+    console.log('Current currentData length:', currentData.length);
 
     if (viewMode === 'hierarchy' || viewMode === 'visual') {
+      // Always use orgData as the source of truth for building hierarchy
+      // This ensures we don't lose data when filters are applied
+      if (!orgData || orgData.length === 0) {
+        console.log('No orgData available, returning empty array');
+        return [];
+      }
+
       // Build the complete hierarchy from all orgData
       const fullHierarchy = buildHierarchy(orgData);
+      console.log('Built full hierarchy with nodes:', fullHierarchy.length);
 
-      // Determine if group filter is active (not all groups selected)
-      const isGroupFilterActive = selectedGroups.length < GROUP_FILTERS.length;
-
-      // First, enforce alumni visibility rule:
-      // if showAlumni is false, remove alumni nodes entirely from the working hierarchy
-      const pruneAlumni = (nodes: OrgChartPosition[]): OrgChartPosition[] => {
-        const result: OrgChartPosition[] = [];
-        for (const node of nodes) {
-          const prunedChildren = node.children ? pruneAlumni(node.children) : [];
-          if (node.isAlumni && !showAlumni) {
-            // When alumni are hidden, drop the alumni node but keep its descendants in-place
-            // by lifting children up to the current level.
-            result.push(...prunedChildren);
-            continue;
-          }
-          result.push({ ...node, children: prunedChildren });
-        }
-        return result;
-      };
-
-      const alumniAppliedHierarchy = pruneAlumni(fullHierarchy);
-
-      // Also prune when "Show matched contacts only" is enabled
-      // Important UX rule: when Matched-only is OFF and there is a search term, do NOT prune
-      // so that non-matching people remain visible (faded) across the entire org.
-      const shouldPrune = showMatchedOnly || (isGroupFilterActive && !searchTerm);
-
-      // Prune hierarchy based on active filters. Rules:
-      // - If group filter active: keep nodes that are in filteredPeople (already group-filtered) or their paths
-      // - If matched-only is ON:
-      //    * If searchTerm present: keep only search matches and their paths
-      //    * If no searchTerm: keep only nodes with externalId (matched contacts) and their paths
-      const prunedHierarchy = (() => {
-        if (!shouldPrune) return alumniAppliedHierarchy;
-
-        const matchesByPredicate = (person: OrgChartPosition): boolean => {
-          if (showMatchedOnly) {
-            if (searchTerm) {
-              // Only search matches
-              return filteredPeople.some(p => p.id === person.id);
-            }
-            // No search: only matched contacts (has externalId)
-            return typeof person.externalId === 'string' && person.externalId.trim().length > 0;
-          }
-          // Group-only pruning uses filteredPeople membership
-          return filteredPeople.some(p => p.id === person.id);
-        };
-
-        const pruneNodes = (nodes: OrgChartPosition[]): OrgChartPosition[] => {
+      // Apply alumni filter at the hierarchy level
+      const applyAlumniFilter = (nodes: OrgChartPosition[]): OrgChartPosition[] => {
+        if (showAlumni) {
+          // Show all nodes including alumni
+          return nodes.map(node => ({
+            ...node,
+            children: node.children ? applyAlumniFilter(node.children) : []
+          }));
+        } else {
+          // Filter out alumni nodes but keep their children
           const result: OrgChartPosition[] = [];
           for (const node of nodes) {
-            const children = node.children ? pruneNodes(node.children) : [];
-            const matches = matchesByPredicate(node);
-            if (matches || children.length > 0) {
-              result.push({ ...node, children });
+            const filteredChildren = node.children ? applyAlumniFilter(node.children) : [];
+            if (node.isAlumni) {
+              // Skip alumni node but include its children
+              result.push(...filteredChildren);
+            } else {
+              // Include non-alumni node with its filtered children
+              result.push({ ...node, children: filteredChildren });
             }
           }
           return result;
-        };
+        }
+      };
 
-        return pruneNodes(alumniAppliedHierarchy);
-      })();
+      const alumniFilteredHierarchy = applyAlumniFilter(fullHierarchy);
+      console.log('Alumni filtered hierarchy nodes:', alumniFilteredHierarchy.length);
 
-      if (viewMode === 'visual') {
-        console.log('Visual view hierarchy data (possibly pruned):', prunedHierarchy);
-        console.log('Filtered people count:', filteredPeople.length);
-        console.log('Org data count:', orgData.length);
-        console.log('Sample org data:', orgData.slice(0, 2));
-      }
+      // Apply matched contacts filter at the hierarchy level
+      const applyMatchedFilter = (nodes: OrgChartPosition[]): OrgChartPosition[] => {
+        if (!showMatchedOnly) {
+          // Show all nodes when matched filter is off
+          return nodes.map(node => ({
+            ...node,
+            children: node.children ? applyMatchedFilter(node.children) : []
+          }));
+        } else {
+          // Filter to show only matched contacts and their organizational paths
+          const result: OrgChartPosition[] = [];
+          for (const node of nodes) {
+            const filteredChildren = node.children ? applyMatchedFilter(node.children) : [];
+            const hasExternalId = typeof node.externalId === 'string' && node.externalId.trim().length > 0;
+            
+            // Check if this node matches current search (if there's a search term)
+            const isSearchMatch = searchTerm ? (
+              node.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+              node.title.toLowerCase().includes(searchTerm.toLowerCase())
+            ) : false;
+            
+            // Include node if:
+            // 1. It has external ID (matched contact), OR
+            // 2. It matches current search term, OR  
+            // 3. It has children that match the criteria
+            if (hasExternalId || isSearchMatch || filteredChildren.length > 0) {
+              result.push({ ...node, children: filteredChildren });
+            }
+          }
+          return result;
+        }
+      };
 
-      // Use pruned hierarchy when group or matched-only filtering is active; otherwise full
-      return shouldPrune ? prunedHierarchy : alumniAppliedHierarchy;
+      const finalHierarchy = applyMatchedFilter(alumniFilteredHierarchy);
+      console.log('Final hierarchy nodes:', finalHierarchy.length);
+
+      return finalHierarchy;
     }
     return [];
   }, [
     viewMode,
-    orgData,
+    orgData, // Use orgData as primary source
     buildHierarchy,
-    // dependencies impacting pruning
-    selectedGroups,
-    filteredPeople, // include full array as dependency for accurate pruning
-    searchTerm,
-    showMatchedOnly,
     showAlumni,
+    showMatchedOnly,
+    searchTerm, // Include search term for matched filter logic
     forceRefreshCounter // force recalculation when we need to refresh
   ]);
 
