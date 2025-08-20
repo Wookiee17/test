@@ -50,11 +50,22 @@ export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps
           )} */}
         </div>
       </div>
-      {contactData.bio && (
+      {(Array.isArray(contactData.bio_key_points) && contactData.bio_key_points.length > 0) ? (
         <div className="border-t border-teams-border pt-4">
           <h3 className="text-sm font-medium mb-2">Bio</h3>
-          <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words">{contactData.bio}</p>
+          <ul className="list-disc list-inside space-y-1 text-sm text-teams-foreground">
+            {contactData.bio_key_points.map((point, idx) => (
+              <li key={idx} className="break-words">{point}</li>
+            ))}
+          </ul>
         </div>
+      ) : (
+        contactData.bio && (
+          <div className="border-t border-teams-border pt-4">
+            <h3 className="text-sm font-medium mb-2">Bio</h3>
+            <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words">{contactData.bio}</p>
+          </div>
+        )
       )}
       <CardActions cardName="Basic Information" />
     </div>

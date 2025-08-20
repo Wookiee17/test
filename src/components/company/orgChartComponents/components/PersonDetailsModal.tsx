@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { GraduationCap, Users2, Linkedin, Pencil } from 'lucide-react';
+import { GraduationCap, Users2, Linkedin, Pencil, Trash2 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -23,6 +23,10 @@ interface PersonDetailsModalProps {
   orgChartData?: {
     data: Person[];
   };
+  onAddToMyOrgChart?: (person: Person) => void;
+  onDeleteFromMyOrgChart?: (person: Person) => void;
+  onAddToBuyingCommittee?: (person: Person) => void;
+  onDeleteFromBuyingCommittee?: (person: Person) => void;
 }
 
 export function PersonDetailsModal({
@@ -35,7 +39,11 @@ export function PersonDetailsModal({
   onEdit,
   getPersonRole,
   getPersonPersona,
-  orgChartData
+  orgChartData,
+  onAddToMyOrgChart,
+  onDeleteFromMyOrgChart,
+  onAddToBuyingCommittee,
+  onDeleteFromBuyingCommittee
 }: PersonDetailsModalProps) {
   // Find direct reports for the current person
   const directReports = React.useMemo(() => {
@@ -63,25 +71,87 @@ export function PersonDetailsModal({
               {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
             </div>
             <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <h3 className="text-xl font-semibold text-foreground flex items-center gap-1">
-                  {person.fullName}
-                  {onEdit && (
-                    <button
-                      type="button"
-                      onClick={onEdit}
-                      className="ml-1 inline-flex items-center p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
-                      aria-label="Edit person"
-                      title="Edit person"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
+              <div className="flex items-start gap-2 justify-between">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xl font-semibold text-foreground flex items-center gap-1">
+                    {person.fullName}
+                    {onEdit && (
+                      <button
+                        type="button"
+                        onClick={onEdit}
+                        className="ml-1 inline-flex items-center p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                        aria-label="Edit person"
+                        title="Edit person"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                    )}
+                    {(onDeleteFromMyOrgChart || onDeleteFromBuyingCommittee) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onDeleteFromMyOrgChart) return onDeleteFromMyOrgChart(person);
+                          if (onDeleteFromBuyingCommittee) return onDeleteFromBuyingCommittee(person);
+                        }}
+                        className="ml-1 inline-flex items-center p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                        aria-label={onDeleteFromMyOrgChart ? 'Remove from My Org Chart' : 'Remove from Buying Committee'}
+                        title={onDeleteFromMyOrgChart ? 'Remove from My Org Chart' : 'Remove from Buying Committee'}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </h3>
+                  {person.isAlumni && (
+                    <Badge variant="secondary" className="bg-card text-foreground border-border">
+                      Alumni
+                    </Badge>
                   )}
-                </h3>
-                {person.isAlumni && (
-                  <Badge variant="secondary" className="bg-card text-foreground border-border">
-                    Alumni
-                  </Badge>
+                </div>
+                {onAddToMyOrgChart && (
+                  <div className="flex flex-col gap-2 items-start">
+                    {person.isInMyOrgChart ? (
+                      <Badge
+                        variant="secondary"
+                        className="bg-green-600/20 text-green-500 border-green-600/30 h-7 px-2 py-0 text-[11px] font-medium"
+                        title="Already in My Org Chart"
+                      >
+                        Already in My Org Chart
+                      </Badge>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onAddToMyOrgChart(person)}
+                        className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
+                        title="Add to My Org Chart"
+                      >
+                        Add to My Org Chart
+                      </Button>
+                    )}
+                    {/*
+                    {onAddToBuyingCommittee && (
+                      person.isInBuyingCommittee ? (
+                        <Badge
+                          variant="secondary"
+                          className="bg-green-600/20 text-green-500 border-green-600/30 h-7 px-2 py-0 text-[11px] font-medium"
+                          title="Already in Buying Committee"
+                        >
+                          In Buying Committee
+                        </Badge>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onAddToBuyingCommittee(person)}
+                          className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
+                          title="Add to Buying Committee"
+                        >
+                          Add to Buying Committee
+                        </Button>
+                      )
+                    )}
+                    */}
+                  </div>
                 )}
               </div>
               <p className="text-muted-foreground">{person.title}</p>
