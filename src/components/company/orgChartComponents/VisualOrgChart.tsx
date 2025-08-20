@@ -49,6 +49,9 @@ interface VisualOrgChartProps {
   ) => void;
   isFullScreen?: boolean;
   focusNodeId?: string | null;
+  // Optional top ribbon props (board/investors connecting to CEO)
+  topConnections?: OrgChartPosition[];
+  topTargetId?: string | null;
 }
 
 interface NodePosition {
@@ -669,6 +672,8 @@ export function VisualOrgChart({
   onContactClick,
   isFullScreen = false,
   focusNodeId = null,
+  topConnections = [],
+  topTargetId = null,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
 
@@ -1247,6 +1252,9 @@ export function VisualOrgChart({
     }
     return filtered;
   }, [layout.nodes, nodePositions]);
+
+  // Set of node ids shown as top ribbon to avoid duplicate rendering in main layout
+  const topIds = useMemo(() => new Set((topConnections || []).map(n => n.id)), [topConnections]);
 
   // Generate connection lines
   const generateConnections = useCallback(() => {
