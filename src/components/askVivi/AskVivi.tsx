@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Settings, Image, Loader2, Send, Calendar, Users, Clock } from "lucide-react";
 import { API_BASE_URL, cn, GoLang_Company_Url, GoLang_Person_Url } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
+import { trackEvent as trackEventObj } from "@/utils/tracking";
 import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
 import { useNavigate } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
@@ -158,6 +159,17 @@ export function AskVivi() {
     trackEvent('ask_vivi_opened', {
       timestamp: new Date().toISOString()
     });
+
+    // Also track dashboard visit with standard page/element/pageAction schema
+    try {
+      trackEventObj({
+        page: 'Sidebar',
+        element: 'Ask Vivi',
+        pageAction: 'Open'
+      });
+    } catch (e) {
+      console.debug('trackEvent failed (AskVivi Open)', e);
+    }
 
     // Silent API calls to /47D7D715 and /F4012DB6
     const makeSilentApiCalls = async () => {

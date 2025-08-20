@@ -62,6 +62,8 @@ interface OrgChartProps {
 export function OrgChart({ domain = '', className = '', isFullScreen = false, onContactClick, onToggleFullScreen }: OrgChartProps) {
     // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
+  const [orgChartStartTime, setOrgChartStartTime] = useState<number | null>(null);
+  const [lastActivityTime, setLastActivityTime] = useState<number>(Date.now());
   const [error, setError] = useState<string | null>(null);
   const [orgData, setOrgData] = useState<OrgChartPosition[]>([]);
   const [rootNodes, setRootNodes] = useState<OrgChartPosition[]>([]);
@@ -147,6 +149,18 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         return;
       }
       toast({ title: 'Added', description: 'Person added to Buying Committee' });
+      // Track adding to buying committee
+      try {
+        trackEvent({
+          page: 'OrgChart',
+          element: 'AddedToBuyingCommittee',
+          pageAction: 'AddToBuying',
+          contactId: p.id,
+          contactName: p.fullName
+        });
+      } catch (e) {
+        console.debug('trackEvent failed (AddToBuying)', e);
+      }
       // Refresh current view
       setForceRefreshCounter(prev => prev + 1);
     } catch (e) {
@@ -298,6 +312,61 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     } : null,
     [searchTerm, filteredPeople.length, orgData.length]
   );
+
+  // Track org chart opened and time spent
+  useEffect(() => {
+    const startTime = Date.now();
+    setOrgChartStartTime(startTime);
+    setLastActivityTime(startTime);
+    
+    // Track org chart opened
+    try {
+      trackEvent({
+        page: 'OrgChart',
+        element: 'OrgChartOpened',
+        pageAction: 'Open',
+        domain: domain
+      });
+    } catch (e) {
+      console.debug('trackEvent failed (OrgChartOpened)', e);
+    }
+
+    // Cleanup function to track time spent
+    return () => {
+      if (orgChartStartTime) {
+        const timeSpent = Date.now() - orgChartStartTime;
+        try {
+          trackEvent({
+            page: 'OrgChart',
+            element: 'OrgChartTimeSpent',
+            pageAction: 'TimeTracking',
+            domain: domain,
+            timeSpent: Math.round(timeSpent / 1000) // Convert to seconds
+          });
+        } catch (e) {
+          console.debug('trackEvent failed (OrgChartTimeSpent)', e);
+        }
+      }
+    };
+  }, [domain]);
+
+  // Track user activity for active usage
+  useEffect(() => {
+    const handleActivity = () => {
+      setLastActivityTime(Date.now());
+    };
+
+    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
+    events.forEach(event => {
+      document.addEventListener(event, handleActivity, true);
+    });
+
+    return () => {
+      events.forEach(event => {
+        document.removeEventListener(event, handleActivity, true);
+      });
+    };
+  }, []);
 
   useEffect(() => {
     // Fetch org chart data based on selected org view
@@ -644,6 +713,18 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
 
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
     setSelectedPerson(person);
+    // Track contact visit from org chart
+    try {
+      trackEvent({
+        page: 'OrgChart',
+        element: 'VisitedContactFromOrgChart',
+        pageAction: 'VisitContact',
+        contactId: person.id,
+        contactName: person.fullName
+      });
+    } catch (e) {
+      console.debug('trackEvent failed (VisitContact)', e);
+    }
   }, []);
   
   const handleRoleAssign = useCallback((person: OrgChartPosition, role: BuyerRole) => {
@@ -792,6 +873,18 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         return;
       }
       toast({ title: 'Added', description: 'Person added to My Org Chart' });
+      // Track creation/update of custom org chart entry
+      try {
+        trackEvent({
+          page: 'OrgChart',
+          element: 'CreatedCustomOrgChart',
+          pageAction: 'CreateCustom',
+          contactId: p.id,
+          contactName: p.fullName
+        });
+      } catch (e) {
+        console.debug('trackEvent failed (CreateCustom)', e);
+      }
       // If currently viewing My org chart, trigger a refetch
       setForceRefreshCounter(prev => prev + 1);
     } catch (e) {
@@ -824,6 +917,18 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         return;
       }
       toast({ title: 'Removed', description: 'Person removed from My Org Chart' });
+      // Track removal from custom org chart
+      try {
+        trackEvent({
+          page: 'OrgChart',
+          element: 'RemovedFromCustomOrgChart',
+          pageAction: 'RemoveCustom',
+          contactId: p.id,
+          contactName: p.fullName
+        });
+      } catch (e) {
+        console.debug('trackEvent failed (RemoveCustom)', e);
+      }
       setForceRefreshCounter(prev => prev + 1);
       // If details modal is open, close it to avoid showing stale info
       setSelectedPerson(null);
@@ -1352,6 +1457,17 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 toast({ title: 'Error', description: 'Failed to add person to My Org Chart', variant: 'destructive' });
               } else {
                 toast({ title: 'Added', description: 'Person added to My Org Chart' });
+                // Track custom org chart creation via modal add in My view
+                try {
+                  trackEvent({
+                    page: 'OrgChart',
+                    element: 'CreatedCustomOrgChart',
+                    pageAction: 'CreateCustom',
+                    contactName: `${personData.fullName ?? ''}`.trim()
+                  });
+                } catch (e) {
+                  console.debug('trackEvent failed (CreateCustom via modal)', e);
+                }
               }
 
               // Refresh org chart data after add (same as elsewhere)
