@@ -6679,6 +6679,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   showContactDetailsPanel={showContactDetailsPanel}
                   isLoading={loading}
                   email={selectedContactEmail}
+                  linkedinFromList={contacts.find(
+                    (c) => c.firstName + " " + c.lastName === selectedContact
+                  )?.linkedin || ""}
                 />
                 {/* View mode toggle */}
                 {/* <div className="absolute top-2 right-16 z-10 flex space-x-2">

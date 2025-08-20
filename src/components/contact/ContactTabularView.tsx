@@ -107,6 +107,7 @@ interface ContactTabularViewProps {
   isLoading?: boolean; // External loading state from parent component
   email?: string; // Email passed from parent component
   selectedContactId?: string;
+  linkedinFromList?: string; // LinkedIn URL coming from ContactListSimple when full contact data is not loaded
 }
 
 export default function ContactTabularView({
@@ -125,6 +126,7 @@ export default function ContactTabularView({
   isLoading: externalLoading = false,
   email = "",
   selectedContactId = "",
+  linkedinFromList = "",
 }: ContactTabularViewProps) {
   // State for cards from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
@@ -723,7 +725,7 @@ export default function ContactTabularView({
       birth_year: "",
       gender: "",
       linkedin_about: "",
-      linkedin_url: "",
+      linkedin_url: linkedinFromList || "",
       profile_pic: "",
       current_work: {
         company_name: "",
