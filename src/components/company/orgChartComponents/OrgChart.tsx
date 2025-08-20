@@ -1151,6 +1151,32 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     setSearchTerm('');
   }, [setSearchTerm]);
 
+  // Handler for alumni switch that focuses on top-level person
+  const handleAlumniToggle = useCallback((checked: boolean) => {
+    setShowAlumni(checked);
+    
+    // Focus on the top-level person (first root node)
+    if (rootNodes.length > 0) {
+      const topLevelPerson = rootNodes[0];
+      // Toggle to null first so the same id can trigger focusing again
+      setFocusNodeId(null);
+      setTimeout(() => setFocusNodeId(topLevelPerson.id), 0);
+    }
+  }, [rootNodes, setShowAlumni]);
+
+  // Handler for matched contacts switch that focuses on top-level person
+  const handleMatchedToggle = useCallback((checked: boolean) => {
+    setShowMatchedOnly(checked);
+    
+    // Focus on the top-level person (first root node)
+    if (rootNodes.length > 0) {
+      const topLevelPerson = rootNodes[0];
+      // Toggle to null first so the same id can trigger focusing again
+      setFocusNodeId(null);
+      setTimeout(() => setFocusNodeId(topLevelPerson.id), 0);
+    }
+  }, [rootNodes, setShowMatchedOnly]);
+
   const stats = useMemo(() => {
     const total = currentData.length;
     const active = currentData.filter(p => !p.isAlumni).length;
@@ -1228,13 +1254,13 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         {/* Alumni Switch */}
         <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
           <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
-          <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={setShowAlumni} />
+          <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={handleAlumniToggle} />
         </div>
         
         {/* Matched contacts only Switch */}
         <div className="order-5 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
           <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
-          <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={setShowMatchedOnly} />
+          <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={handleMatchedToggle} />
         </div>
 
         {/* Buyer Roles Filter */}
