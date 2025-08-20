@@ -49,6 +49,8 @@ interface VisualOrgChartProps {
   ) => void;
   isFullScreen?: boolean;
   focusNodeId?: string | null;
+  topConnections?: OrgChartPosition[];
+  topTargetId?: string | null;
 }
 
 interface NodePosition {
@@ -669,6 +671,8 @@ export function VisualOrgChart({
   onContactClick,
   isFullScreen = false,
   focusNodeId = null,
+  topConnections = [],
+  topTargetId = null,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
 
@@ -1248,6 +1252,43 @@ export function VisualOrgChart({
     return filtered;
   }, [layout.nodes, nodePositions]);
 
+  // Set of node ids shown as top ribbon to avoid duplicate rendering in main layout
+  const topIds = useMemo(() => new Set((topConnections || []).map(n => n.id)), [topConnections]);
+
+  // Compute positions for top ribbon nodes relative to CEO position
+  const topRibbonPositions = useMemo(() => {
+    if (!topTargetId || !topConnections || topConnections.length === 0) {
+      return [] as Array<{ node: OrgChartPosition; x: number; y: number }>;
+    }
+    const ceoPos = nodePositions.get(topTargetId);
+    if (!ceoPos) return [];
+    const nodeWidth = 220;
+    const nodeHeight = 180;
+    const horizontalGap = 80;
+    const verticalGap = 120;
+    const count = topConnections.length;
+    const totalWidth = count * nodeWidth + (count - 1) * horizontalGap;
+    const startX = ceoPos.x + (ceoPos.width - totalWidth) / 2;
+    const y = ceoPos.y - (nodeHeight + verticalGap);
+    return topConnections.map((n, i) => ({ node: n, x: startX + i * (nodeWidth + horizontalGap), y }));
+  }, [topConnections, topTargetId, nodePositions]);
+
+  // Build extra connections from top ribbon nodes to CEO
+  const topRibbonConnections = useMemo(() => {
+    if (!topTargetId || topRibbonPositions.length === 0) {
+      return [] as Array<{ from: NodePosition; to: NodePosition }>;
+    }
+    const ceoPos = nodePositions.get(topTargetId);
+    if (!ceoPos) return [];
+    // Use nodePositions entries populated when top nodes render
+    const conns: Array<{ from: NodePosition; to: NodePosition }> = [];
+    for (const { node } of topRibbonPositions) {
+      const fromPos = nodePositions.get(node.id);
+      if (fromPos) conns.push({ from: fromPos, to: ceoPos });
+    }
+    return conns;
+  }, [topTargetId, topRibbonPositions, nodePositions]);
+
   // Generate connection lines
   const generateConnections = useCallback(() => {
     const connections: Array<{ from: NodePosition; to: NodePosition }> = [];
@@ -1581,10 +1622,25 @@ export function VisualOrgChart({
                 </g>
               );
             })}
+            {/* Top ribbon connection lines */}
+            {topRibbonConnections.map(({ from, to }, index) => {
+              const fromX = from.x + from.width / 2;
+              const fromY = from.y + from.height;
+              const toX = to.x + to.width / 2;
+              const toY = to.y;
+              const midY = fromY + (toY - fromY) / 2;
+              return (
+                <g key={`top-${index}`}>
+                  <line x1={fromX} y1={fromY} x2={fromX} y2={midY} stroke="hsl(var(--border))" strokeWidth="2" />
+                  <line x1={fromX} y1={midY} x2={toX} y2={midY} stroke="hsl(var(--border))" strokeWidth="2" />
+                  <line x1={toX} y1={midY} x2={toX} y2={toY} stroke="hsl(var(--border))" strokeWidth="2" />
+                </g>
+              );
+            })}
           </svg>
 
           {/* Render nodes */}
-          {layout.nodes.map(({ node, x, y }) => (
+          {layout.nodes.filter(({ node }) => !topIds.has(node.id)).map(({ node, x, y }) => (
             <OrgNode
               key={node.id}
               node={node}
@@ -1601,6 +1657,29 @@ export function VisualOrgChart({
               y={y}
               isPersonMatching={isPersonMatching}
               hasMatchingDescendants={hasMatchingDescendants(node)}
+              isFiltered={isFiltered}
+              handleCreateContact={handleCreateContact}
+            />
+          ))}
+
+          {/* Render top ribbon nodes above CEO */}
+          {topRibbonPositions.map(({ node, x, y }) => (
+            <OrgNode
+              key={`top-${node.id}`}
+              node={node}
+              onPersonClick={onPersonClick}
+              getPersonRole={getPersonRole}
+              getPersonPersona={getPersonPersona}
+              highlightRole={highlightRole}
+              highlightPersona={highlightPersona}
+              level={0}
+              expandedNodes={expandedNodes}
+              onToggleExpand={handleToggleExpand}
+              onPositionUpdate={handlePositionUpdate}
+              x={x}
+              y={y}
+              isPersonMatching={isPersonMatching}
+              hasMatchingDescendants={false}
               isFiltered={isFiltered}
               handleCreateContact={handleCreateContact}
             />
