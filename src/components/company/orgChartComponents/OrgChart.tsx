@@ -886,17 +886,17 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       }
       toast({ title: 'Added', description: 'Person added to My Org Chart' });
       // Track creation/update of custom org chart entry
-      try {
-        trackEvent({
-          page: 'OrgChart',
-          element: 'CreatedCustomOrgChart',
-          pageAction: 'CreateCustom',
-          contactId: p.id,
-          contactName: p.fullName
-        });
-      } catch (e) {
-        console.debug('trackEvent failed (CreateCustom)', e);
-      }
+      // try {
+      //   trackEvent({
+      //     page: 'OrgChart',
+      //     element: 'CreatedCustomOrgChart',
+      //     pageAction: 'CreateCustom',
+      //     contactId: p.id,
+      //     contactName: p.fullName
+      //   });
+      // } catch (e) {
+      //   console.debug('trackEvent failed (CreateCustom)', e);
+      // }
       // If currently viewing My org chart, trigger a refetch
       setForceRefreshCounter(prev => prev + 1);
     } catch (e) {
@@ -1367,7 +1367,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
 
       {/* Content */}
       <div className={`mt-2 flex flex-col ${isFullScreen ? `h-[calc(100vh-${100 + filterRowHeight + searchSummaryHeight}px)]` : 'min-h-[50px]'}`}>
-        {viewMode === 'visual' ? (
+        {filteredPeople.length === 0 && activeFilters ? (
+          <EmptyState
+            hasSearchTerm={!!searchTerm}
+            searchTerm={searchTerm}
+            onClearSearch={searchTerm ? clearSearch : undefined}
+            onClearFilters={clearFilters}
+          />
+        ) : viewMode === 'visual' ? (
           <div className="space-y-1 flex flex-col flex-grow h-full">
             {/* <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-foreground ">Visual Organization Chart</h2>
@@ -1440,15 +1447,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             </div>
           </div>
         )}
-
-        {filteredPeople.length === 0 && activeFilters && (
-          <EmptyState
-            hasSearchTerm={!!searchTerm}
-            searchTerm={searchTerm}
-            onClearSearch={searchTerm ? clearSearch : undefined}
-            onClearFilters={clearFilters}
-          />
-        )}
       </div>
 
       {/* Modals */}
@@ -1496,16 +1494,16 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               } else {
                 toast({ title: 'Added', description: 'Person added to My Org Chart' });
                 // Track custom org chart creation via modal add in My view
-                try {
-                  trackEvent({
-                    page: 'OrgChart',
-                    element: 'CreatedCustomOrgChart',
-                    pageAction: 'CreateCustom',
-                    contactName: `${personData.fullName ?? ''}`.trim()
-                  });
-                } catch (e) {
-                  console.debug('trackEvent failed (CreateCustom via modal)', e);
-                }
+                // try {
+                //   trackEvent({
+                //     page: 'OrgChart',
+                //     element: 'CreatedCustomOrgChart',
+                //     pageAction: 'CreateCustom',
+                //     contactName: `${personData.fullName ?? ''}`.trim()
+                //   });
+                // } catch (e) {
+                //   console.debug('trackEvent failed (CreateCustom via modal)', e);
+                // }
               }
 
               // Refresh org chart data after add (same as elsewhere)

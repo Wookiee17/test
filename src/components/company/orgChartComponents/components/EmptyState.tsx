@@ -38,9 +38,6 @@ export function EmptyState({
             Clear Search
           </Button>
         )}
-        <Button variant="outline" onClick={onClearFilters}>
-          Clear All Filters
-        </Button>
       </div>
     </div>
   );
