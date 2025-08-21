@@ -353,9 +353,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           trackEvent({
             page: 'OrgChart',
             element: 'OrgChartTimeSpent',
-            pageAction: 'TimeTracking',
-            domain: domain,
-            timeSpent: Math.round(timeSpent / 1000) // Convert to seconds
+            pageAction: Math.round(timeSpent / 1000).toString()
           });
         } catch (e) {
           console.debug('trackEvent failed (OrgChartTimeSpent)', e);
