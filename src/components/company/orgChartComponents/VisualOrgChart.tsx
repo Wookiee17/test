@@ -1214,45 +1214,6 @@ export function VisualOrgChart({
   const layout = calculateLayout(data, 100, 50);
 
   // Calculate content bounds based on actual node positions
-  const contentBounds = useMemo(() => {
-    if (layout.nodes.length === 0) {
-      return { minX: 0, minY: 0, maxX: 1000, maxY: 1000 };
-    }
-
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-
-    layout.nodes.forEach(({ x, y }) => {
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x + 220); // Add node width
-      maxY = Math.max(maxY, y + 180); // Add node height
-    });
-
-    // Add some padding
-    const padding = 50;
-    return {
-      minX: minX - padding,
-      minY: minY - padding,
-      maxX: maxX + padding,
-      maxY: maxY + padding,
-    };
-  }, [layout.nodes]);
-
-  // Filter nodePositions to only include nodes currently visible in layout
-  const miniMapNodePositions = useMemo(() => {
-    const visibleIds = new Set(layout.nodes.map(({ node }) => node.id));
-    const filtered = new Map<string, NodePosition>();
-    for (const [id, pos] of nodePositions.entries()) {
-      if (visibleIds.has(id)) {
-        filtered.set(id, pos);
-      }
-    }
-    return filtered;
-  }, [layout.nodes, nodePositions]);
-
   // Set of node ids shown as top ribbon to avoid duplicate rendering in main layout
   const topIds = useMemo(() => new Set((topConnections || []).map(n => n.id)), [topConnections]);
 
@@ -1273,6 +1234,62 @@ export function VisualOrgChart({
     const y = ceoPos.y - (nodeHeight + verticalGap);
     return topConnections.map((n, i) => ({ node: n, x: startX + i * (nodeWidth + horizontalGap), y }));
   }, [topConnections, topTargetId, nodePositions]);
+
+  const contentBounds = useMemo(() => {
+    if (layout.nodes.length === 0) {
+      return { minX: 0, minY: 0, maxX: 1000, maxY: 1000 };
+    }
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    // Include main layout nodes
+    layout.nodes.forEach(({ x, y }) => {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x + 220); // Add node width
+      maxY = Math.max(maxY, y + 180); // Add node height
+    });
+
+    // Also include top ribbon nodes (board/investors above CEO) if present
+    if (topRibbonPositions.length > 0) {
+      topRibbonPositions.forEach(({ x, y }) => {
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x + 220);
+        maxY = Math.max(maxY, y + 180);
+      });
+    }
+
+    // Add some padding
+    const padding = 50;
+    return {
+      minX: minX - padding,
+      minY: minY - padding,
+      maxX: maxX + padding,
+      maxY: maxY + padding,
+    };
+  }, [layout.nodes, topRibbonPositions]);
+
+  // Filter nodePositions to only include nodes currently visible in layout,
+  // and also include top ribbon nodes so they show up in the MiniMap
+  const miniMapNodePositions = useMemo(() => {
+    const visibleIds = new Set(layout.nodes.map(({ node }) => node.id));
+    const filtered = new Map<string, NodePosition>();
+    for (const [id, pos] of nodePositions.entries()) {
+      if (visibleIds.has(id)) {
+        filtered.set(id, pos);
+      }
+    }
+    // Include top ribbon nodes if their positions are known
+    for (const { node } of topRibbonPositions) {
+      const pos = nodePositions.get(node.id);
+      if (pos) filtered.set(node.id, pos);
+    }
+    return filtered;
+  }, [layout.nodes, nodePositions, topRibbonPositions]);
 
   // Build extra connections from top ribbon nodes to CEO
   const topRibbonConnections = useMemo(() => {
@@ -1321,6 +1338,12 @@ export function VisualOrgChart({
   }, [data, expandedNodes, nodePositions]);
 
   const connections = generateConnections();
+
+  // Merge hierarchy connections with top ribbon connections for MiniMap
+  const allConnections = useMemo(
+    () => [...connections, ...topRibbonConnections],
+    [connections, topRibbonConnections]
+  );
 
   // Compute matching node ids for MiniMap highlighting (search/filter matches)
   const matchingNodeIds = useMemo(() => {
@@ -1535,7 +1558,7 @@ export function VisualOrgChart({
         zoom={zoom}
         onPanTo={handlePanTo}
         nodePositions={miniMapNodePositions}
-        connections={connections}
+        connections={allConnections}
         isVisible={showMiniMap}
         onToggleVisibility={() => setShowMiniMap(!showMiniMap)}
         matchingNodeIds={matchingNodeIds}
