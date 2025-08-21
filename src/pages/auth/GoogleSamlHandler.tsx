@@ -81,18 +81,8 @@ const GoogleSamlHandler: React.FC = () => {
         // Show status to user
         document.body.innerHTML = '<div style="padding: 20px; color: green;">Authentication successful! Redirecting...</div>';
         
-        // Determine navigation path
-        let redirectPath = '/dashboard'; // Default
-        
-        if (isOnboardingDone === 'True') {
-          if (isEnrichmentDone === 'True') {
-            redirectPath = '/dashboard';
-          } else {
-            redirectPath = '/auth/welcome';
-          }
-        } else {
-          redirectPath = '/auth/onboarding';
-        }
+        // Determine navigation path (always dashboard)
+        const redirectPath = '/dashboard';
         
         console.log('Navigation path:', redirectPath);
         
