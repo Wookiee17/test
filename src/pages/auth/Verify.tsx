@@ -133,45 +133,50 @@ export function Verify() {
           console.error("Timezone setting error:", timezoneError);
         }
         
-        // Check onboarding and enrichment status
+        // Original onboarding/enrichment gating preserved for reference (commented out)
+        // if (data.isOnboardingDone == false) {
+        //   // If onboarding is not done, navigate to the onboarding form
+        //   trackEvent({
+        //     page: 'Auth',
+        //     element: 'Verify',
+        //     pageAction: 'NavigateToOnboarding'
+        //   });
+        //   navigate("/auth/onboarding", { 
+        //     state: { 
+        //       userData: { 
+        //         email: data.userEmail,
+        //         firstName: data.name || ""
+        //       } 
+        //     } 
+        //   });
+        // } else {
+        //   if (data.isEnrichmentDone) {
+        //     // If enrichment is done, navigate to dashboard
+        //     trackEvent({
+        //       page: 'Auth',
+        //       element: 'Verify',
+        //       pageAction: 'NavigateToDashboard'
+        //     });
+        //     navigate("/dashboard");
+        //   } else {
+        //     // If enrichment is not done, navigate to welcome page
+        //     trackEvent({
+        //       page: 'Auth',
+        //       element: 'Verify',
+        //       pageAction: 'NavigateToWelcome'
+        //     });
+        //     navigate("/auth/welcome");
+        //   }
+        // }
+        // Always navigate to dashboard regardless of onboarding/enrichment flags
         console.log(data.isOnboardingDone);
         console.log(data.isEnrichmentDone);
-        if (data.isOnboardingDone == false) {
-          // If onboarding is not done, navigate to the onboarding form
-          trackEvent({
-            page: 'Auth',
-            element: 'Verify',
-            pageAction: 'NavigateToOnboarding'
-          });
-          
-          navigate("/auth/onboarding", { 
-            state: { 
-              userData: { 
-                email: data.userEmail,
-                firstName: data.name || ""
-              } 
-            } 
-          });
-        } else {
-          // If onboarding is not done, check enrichment status
-          if (data.isEnrichmentDone) {
-            // If enrichment is done, navigate to dashboard
-            trackEvent({
-              page: 'Auth',
-              element: 'Verify',
-              pageAction: 'NavigateToDashboard'
-            });
-            navigate("/dashboard");
-          } else {
-            // If enrichment is not done, navigate to welcome page
-            trackEvent({
-              page: 'Auth',
-              element: 'Verify',
-              pageAction: 'NavigateToWelcome'
-            });
-            navigate("/auth/welcome");
-          }
-        }
+        trackEvent({
+          page: 'Auth',
+          element: 'Verify',
+          pageAction: 'NavigateToDashboard'
+        });
+        navigate("/dashboard");
       }
     } catch (error) {
       console.error("Verification error:", error);
