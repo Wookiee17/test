@@ -49,6 +49,7 @@ interface VisualOrgChartProps {
   ) => void;
   isFullScreen?: boolean;
   focusNodeId?: string | null;
+  // Optional top ribbon props (board/investors connecting to CEO)
   topConnections?: OrgChartPosition[];
   topTargetId?: string | null;
 }
