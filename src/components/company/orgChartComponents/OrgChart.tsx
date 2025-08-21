@@ -67,6 +67,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const [error, setError] = useState<string | null>(null);
   const [orgData, setOrgData] = useState<OrgChartPosition[]>([]);
   const [rootNodes, setRootNodes] = useState<OrgChartPosition[]>([]);
+  const [topConnections, setTopConnections] = useState<OrgChartPosition[]>([]); // Board/Investors ribbon
+  const [topTargetId, setTopTargetId] = useState<string | null>(null); // CEO id to connect to
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedPerson, setSelectedPerson] = useState<OrgChartPosition | null>(null);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
@@ -453,6 +455,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             title?: string;
             linkedInUrl?: string;
             managerId?: string;
+            reportsTo?: string[];
             externalId?: string;
             isApproved?: boolean;
             nodeType?: string;
@@ -479,6 +482,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               title: item.title || '',
               linkedInUrl: item.linkedInUrl || '',
               managerId: item.managerId || '',
+              reportsTo: Array.isArray(item.reportsTo) ? item.reportsTo : undefined,
               externalId: item.externalId || '',
               isApproved: Boolean(item.isApproved),
               isInserted: Boolean(item.isInserted),
@@ -544,12 +548,36 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               rootNodes.push(node);
             }
           });
-          
+
           console.log(`Built hierarchy with ${rootNodes.length} root nodes`);
           console.log('personMap: ', personMap.values());
           setOrgData(Array.from(personMap.values()));
           // Also store root nodes for direct hierarchy access
           setRootNodes(rootNodes);
+
+          // Compute top ribbon (Board/Investors) above CEO using CEO.reportsTo ids
+          try {
+            const ceo = rootNodes.find(n => !n.managerId) || rootNodes[0];
+            if (ceo) {
+              const ids = Array.isArray(ceo.reportsTo) ? ceo.reportsTo : [];
+              const tops: OrgChartPosition[] = [];
+              ids.forEach(id => {
+                const p = personMap.get(id);
+                if (p) {
+                  tops.push(p);
+                }
+              });
+              setTopConnections(tops);
+              setTopTargetId(ceo.id);
+            } else {
+              setTopConnections([]);
+              setTopTargetId(null);
+            }
+          } catch (e) {
+            console.warn('Failed computing topConnections ribbon:', e);
+            setTopConnections([]);
+            setTopTargetId(null);
+          }
         } catch (err) {
           console.error('Error fetching org chart data:', err);
           setError('No organization data available');
@@ -1400,6 +1428,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 onContactClick={onContactClick}
                 isFullScreen={isFullScreen}
                 focusNodeId={focusNodeId}
+                topConnections={topConnections}
+                topTargetId={topTargetId}
               />
             </div>
           </div>
