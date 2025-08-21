@@ -29,7 +29,7 @@ import {
 import { BuyerRole, PersonaType, OrgChartPosition } from './types';
 import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url } from "@/lib/utils";
 import { GroupFilterMultiSelect } from './components/GroupFilterMultiSelect';
-import { trackEvent } from '@/utils/tracking';
+import { trackEvent, trackEventForTimeSpent } from '@/utils/tracking';
 import { Switch } from '@/components/ui/switch';
 import { GROUP_FILTERS, matchesGroupFilter } from './utils/groupUtils';
 
@@ -62,7 +62,8 @@ interface OrgChartProps {
 export function OrgChart({ domain = '', className = '', isFullScreen = false, onContactClick, onToggleFullScreen }: OrgChartProps) {
     // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
-  const [orgChartStartTime, setOrgChartStartTime] = useState<number | null>(null);
+  // Use a ref for start time to avoid stale state in cleanup handlers
+  const orgChartStartTimeRef = useRef<number | null>(null);
   const [lastActivityTime, setLastActivityTime] = useState<number>(Date.now());
   const [error, setError] = useState<string | null>(null);
   const [orgData, setOrgData] = useState<OrgChartPosition[]>([]);
@@ -330,7 +331,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   // Track org chart opened and time spent
   useEffect(() => {
     const startTime = Date.now();
-    setOrgChartStartTime(startTime);
+    orgChartStartTimeRef.current = startTime;
     setLastActivityTime(startTime);
     
     // Track org chart opened
@@ -345,20 +346,86 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       console.debug('trackEvent failed (OrgChartOpened)', e);
     }
 
-    // Cleanup function to track time spent
+    // Cleanup function to track time spent on unmount or domain change
     return () => {
-      if (orgChartStartTime) {
-        const timeSpent = Date.now() - orgChartStartTime;
+      const startedAt = orgChartStartTimeRef.current;
+      if (startedAt) {
+        const timeSpentMs = Date.now() - startedAt;
         try {
-          trackEvent({
+          trackEventForTimeSpent({
             page: 'OrgChart',
             element: 'OrgChartTimeSpent',
-            pageAction: Math.round(timeSpent / 1000).toString()
+            pageAction: Math.round(timeSpentMs / 1000).toString(),
+            domain: domain
           });
         } catch (e) {
           console.debug('trackEvent failed (OrgChartTimeSpent)', e);
         }
+        orgChartStartTimeRef.current = null;
       }
+    };
+  }, [domain]);
+
+  // Track time when switching tabs (visibility change) and on page unload
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      try {
+        if (document.hidden) {
+          const startedAt = orgChartStartTimeRef.current;
+          if (startedAt) {
+            const timeSpentMs = Date.now() - startedAt;
+            trackEventForTimeSpent({
+              page: 'OrgChart',
+              element: 'OrgChartTimeSpent',
+              pageAction: Math.round(timeSpentMs / 1000).toString(),
+              domain: domain
+            });
+            orgChartStartTimeRef.current = null;
+          }
+        } else {
+          // Resuming visibility – start a new session window
+          orgChartStartTimeRef.current = Date.now();
+        }
+      } catch (e) {
+        console.debug('trackEvent failed (visibilitychange)', e);
+      }
+    };
+
+    const handleBeforeUnload = () => {
+      try {
+        const startedAt = orgChartStartTimeRef.current;
+        if (startedAt) {
+          const timeSpentMs = Date.now() - startedAt;
+          const authToken = localStorage.getItem('authToken') || '';
+          // Use fetch with keepalive to allow headers to be sent during unload
+          fetch(`${API_BASE_URL}/api/Track`, {
+            method: 'POST',
+            keepalive: true,
+            headers: {
+              'accept': 'text/plain',
+              'Content-Type': 'application/json',
+              'authToken': authToken,
+            },
+            body: JSON.stringify({
+              page: 'OrgChart',
+              element: 'OrgChartTimeSpent',
+              pageAction: Math.round(timeSpentMs / 1000).toString(),
+              domain: domain
+            }),
+          }).catch(() => {/* ignore unload errors */});
+          orgChartStartTimeRef.current = null;
+        }
+      } catch (e) {
+        console.debug('beforeunload time tracking failed', e);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, [domain]);
 
