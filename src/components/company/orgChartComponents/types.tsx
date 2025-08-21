@@ -27,6 +27,7 @@ export interface Person {
     title: string;
     linkedInUrl?: string;
     managerId?: string;
+    reportsTo?: string[]; // Optional: IDs this person reports to (e.g., CEO -> Board/Investors)
     nodeType: string;
     children: OrgChartPosition[];
     isApproved: boolean;
