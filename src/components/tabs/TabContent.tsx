@@ -2,7 +2,7 @@ import React from 'react';
 import { Tab } from './TabsContainer';
 import DealView from '../deal/DealView';
 import CompanyTabularView from '../company/CompanyTabularView';
-import { Deal, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, ContactApiResponse, PersonalityInsightsApiResponse } from '@/types';
+import { Deal, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, ContactApiResponse, PersonalityInsightsApiResponse, Contact } from '@/types';
 import { YahooFinanceNewsData, YahooFinanceStockData } from '@/utils/indexedDB';
 import ContactTabularView from '../contact/ContactTabularView';
 import { LinkedInPost } from '@/types/linkedin';
@@ -50,7 +50,7 @@ interface TabContentProps {
     selectedItemName: string | null;
     onToggleDetails: () => void;
     onAddContact: (contact: Personnel) => Promise<void>;
-    onRefreshContact: (refreshData: boolean) => void;
+    onRefreshContact: (refreshData: boolean, updatedContact?: Partial<Contact>) => void;
     onToggleContactList: () => void;
     isContactListCollapsed: boolean;
     showContactDetailsPanel: boolean;
