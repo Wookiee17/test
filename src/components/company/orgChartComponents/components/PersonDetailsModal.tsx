@@ -48,15 +48,38 @@ export function PersonDetailsModal({
   // Find direct reports for the current person
   const directReports = React.useMemo(() => {
     if (!person?.id || !orgChartData?.data) return [];
-    return orgChartData.data.filter((p) => p.id === person.managerId);
-  }, [person?.id, orgChartData?.data, person?.managerId]);
+    return orgChartData.data.filter((p) => p.managerId === person.id);
+  }, [person?.id, orgChartData?.data]);
 
-  if (!person) return null;
-
-  const role = getPersonRole(person.id);
-  const persona = getPersonPersona(person.id);
+  const role = person ? getPersonRole(person.id) : undefined;
+  const persona = person ? getPersonPersona(person.id) : undefined;
   type WithPlaces = { placeList?: Place[] | null };
-  const places: Place[] = ((person as WithPlaces).placeList ?? []) as Place[];
+  const places: Place[] = ((person as WithPlaces | null)?.placeList ?? []) as Place[];
+
+  // Local state to immediately reflect addition to org chart after API completes
+  const [isInMyOrg, setIsInMyOrg] = React.useState<boolean>(!!person?.isInMyOrgChart);
+  const [isAddingToOrg, setIsAddingToOrg] = React.useState<boolean>(false);
+
+  // Keep local state in sync when viewing a different person or when the status changes
+  React.useEffect(() => {
+    setIsInMyOrg(!!person?.isInMyOrgChart);
+  }, [person?.id, person?.isInMyOrgChart]);
+
+  const handleAddToMyOrgChart = async () => {
+    if (!onAddToMyOrgChart || !person) return;
+    try {
+      setIsAddingToOrg(true);
+      const result = onAddToMyOrgChart(person);
+      // Await whether sync or async callback without using 'any'
+      await Promise.resolve(result as unknown);
+      // Optimistically mark as added; prop sync will keep it consistent later
+      setIsInMyOrg(true);
+    } catch (e) {
+      // Optionally handle error (toast/log). Keep current state on failure.
+    } finally {
+      setIsAddingToOrg(false);
+    }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -65,6 +88,7 @@ export function PersonDetailsModal({
           <DialogTitle className="text-foreground font-semibold">Person Details</DialogTitle>
         </DialogHeader>
         
+        {person && (
         <div className="space-y-6">
           <div className="flex items-start space-x-4">
             <div className="w-16 h-16 bg-teams-icon-hover rounded-full flex items-center justify-center text-foreground font-semibold text-lg border border-border shadow-sm">
@@ -109,7 +133,7 @@ export function PersonDetailsModal({
                 </div>
                 {onAddToMyOrgChart && (
                   <div className="flex flex-col gap-2 items-start">
-                    {person.isInMyOrgChart ? (
+                    {isInMyOrg || !!person.isInMyOrgChart ? (
                       <Badge
                         variant="secondary"
                         className="bg-green-600/20 text-green-500 border-green-600/30 h-7 px-2 py-0 text-[11px] font-medium"
@@ -121,11 +145,12 @@ export function PersonDetailsModal({
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => onAddToMyOrgChart(person)}
+                        onClick={handleAddToMyOrgChart}
+                        disabled={isAddingToOrg}
                         className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
                         title="Add to My Org Chart"
                       >
-                        Add to My Org Chart
+                        {isAddingToOrg ? 'Adding…' : 'Add to My Org Chart'}
                       </Button>
                     )}
                     {/*
@@ -275,6 +300,7 @@ export function PersonDetailsModal({
             </Card>
           )}
         </div>
+        )}
       </DialogContent>
     </Dialog>
   );
