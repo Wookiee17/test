@@ -226,7 +226,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     return () => {
       resizeObserver.disconnect();
     };
-  }, []); // Re-run when searchSummary visibility changes
+  }, [searchTerm]); // Re-run when search term changes (which affects visibility)
+  
+  // Reset search summary height when no search term
+  useEffect(() => {
+    if (!searchTerm) {
+      setSearchSummaryHeight(0);
+    }
+  }, [searchTerm]);
   
   // Get all the data and state from useOrgChart
   const {
@@ -1511,6 +1518,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 focusNodeId={focusNodeId}
                 topConnections={topConnections}
                 topTargetId={topTargetId}
+                filterRowHeight={filterRowHeight}
+                searchSummaryHeight={searchSummaryHeight}
               />
             </div>
           </div>
