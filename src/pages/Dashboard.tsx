@@ -5161,6 +5161,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedCompanyId(newCompany.id);
           setSelectedMenu("companies");
 
+          // Update URL to reflect the selected company
+          navigate(`/a/${newCompany.id}`);
+
           // Fetch and load the company data
           fetchCompanyData(newCompany.website || "", newCompany.id, true);
         } else {
