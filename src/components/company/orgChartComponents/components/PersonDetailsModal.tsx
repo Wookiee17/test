@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { GraduationCap, Users2, Linkedin, Pencil, Trash2 } from 'lucide-react';
+import { GraduationCap, Users2, Linkedin, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
@@ -46,17 +47,46 @@ export function PersonDetailsModal({
   onDeleteFromBuyingCommittee
 }: PersonDetailsModalProps) {
   // Find direct reports for the current person
+  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
+  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  const [personToDelete, setPersonToDelete] = React.useState<Person | null>(null);
+  const [deleteAction, setDeleteAction] = React.useState<() => void>(() => () => {});
+
   const directReports = React.useMemo(() => {
     if (!person?.id || !orgChartData?.data) return [];
-    return orgChartData.data.filter((p) => p.id === person.managerId);
-  }, [person?.id, orgChartData?.data, person?.managerId]);
+    return orgChartData.data.filter((p) => p.managerId === person.id);
+  }, [person?.id, orgChartData?.data]);
 
-  if (!person) return null;
-
-  const role = getPersonRole(person.id);
-  const persona = getPersonPersona(person.id);
+  const role = person ? getPersonRole(person.id) : undefined;
+  const persona = person ? getPersonPersona(person.id) : undefined;
   type WithPlaces = { placeList?: Place[] | null };
-  const places: Place[] = ((person as WithPlaces).placeList ?? []) as Place[];
+  const places: Place[] = ((person as WithPlaces | null)?.placeList ?? []) as Place[];
+
+  // Local state to immediately reflect addition to org chart after API completes
+  const [isInMyOrg, setIsInMyOrg] = React.useState<boolean>(!!person?.isInMyOrgChart);
+  const [isAddingToOrg, setIsAddingToOrg] = React.useState<boolean>(false);
+
+  // Keep local state in sync when viewing a different person or when the status changes
+  React.useEffect(() => {
+    setIsInMyOrg(!!person?.isInMyOrgChart);
+  }, [person?.id, person?.isInMyOrgChart]);
+
+  const handleAddToMyOrgChart = async () => {
+    if (!onAddToMyOrgChart || !person) return;
+    try {
+      setIsAddingToOrg(true);
+      const result = onAddToMyOrgChart(person);
+      // Await whether sync or async callback without using 'any'
+      await Promise.resolve(result as unknown);
+      // Optimistically mark as added; prop sync will keep it consistent later
+      setIsInMyOrg(true);
+    } catch (e) {
+      // Optionally handle error (toast/log). Keep current state on failure.
+    } finally {
+      setIsAddingToOrg(false);
+    }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -65,6 +95,7 @@ export function PersonDetailsModal({
           <DialogTitle className="text-foreground font-semibold">Person Details</DialogTitle>
         </DialogHeader>
         
+        {person && (
         <div className="space-y-6">
           <div className="flex items-start space-x-4">
             <div className="w-16 h-16 bg-teams-icon-hover rounded-full flex items-center justify-center text-foreground font-semibold text-lg border border-border shadow-sm">
@@ -89,9 +120,14 @@ export function PersonDetailsModal({
                     {(onDeleteFromMyOrgChart || onDeleteFromBuyingCommittee) && (
                       <button
                         type="button"
-                        onClick={() => {
-                          if (onDeleteFromMyOrgChart) return onDeleteFromMyOrgChart(person);
-                          if (onDeleteFromBuyingCommittee) return onDeleteFromBuyingCommittee(person);
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPersonToDelete(person);
+                          setDeleteAction(() => () => {
+                            if (onDeleteFromMyOrgChart) return onDeleteFromMyOrgChart(person);
+                            if (onDeleteFromBuyingCommittee) return onDeleteFromBuyingCommittee(person);
+                          });
+                          setShowDeleteConfirm(true);
                         }}
                         className="ml-1 inline-flex items-center p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
                         aria-label={onDeleteFromMyOrgChart ? 'Remove from My Org Chart' : 'Remove from Buying Committee'}
@@ -109,7 +145,7 @@ export function PersonDetailsModal({
                 </div>
                 {onAddToMyOrgChart && (
                   <div className="flex flex-col gap-2 items-start">
-                    {person.isInMyOrgChart ? (
+                    {isInMyOrg || !!person.isInMyOrgChart ? (
                       <Badge
                         variant="secondary"
                         className="bg-green-600/20 text-green-500 border-green-600/30 h-7 px-2 py-0 text-[11px] font-medium"
@@ -121,11 +157,12 @@ export function PersonDetailsModal({
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => onAddToMyOrgChart(person)}
+                        onClick={handleAddToMyOrgChart}
+                        disabled={isAddingToOrg}
                         className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
                         title="Add to My Org Chart"
                       >
-                        Add to My Org Chart
+                        {isAddingToOrg ? 'Adding…' : 'Add to My Org Chart'}
                       </Button>
                     )}
                     {/*
@@ -275,7 +312,65 @@ export function PersonDetailsModal({
             </Card>
           )}
         </div>
+        )}
       </DialogContent>
+      
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Removal</DialogTitle>
+          </DialogHeader>
+          {deleteError && (
+            <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500">
+              {deleteError}
+            </div>
+          )}
+          <p className="text-sm mb-6">
+            Are you sure you want to remove <strong>{personToDelete?.fullName}</strong> from 
+            {onDeleteFromMyOrgChart ? ' My Org Chart' : ' the Buying Committee'}? This action cannot be undone.
+          </p>
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={() => {
+                setShowDeleteConfirm(false);
+                setDeleteError(null);
+              }}
+              className="px-4 py-2 rounded-md bg-muted text-foreground hover:bg-muted/80 transition-colors"
+              disabled={isDeleting}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={async () => {
+                if (!personToDelete) return;
+                
+                setDeleteError(null);
+                setIsDeleting(true);
+                
+                try {
+                  // Execute the delete action
+                  if (deleteAction) {
+                    await deleteAction();
+                  }
+                  
+                  setShowDeleteConfirm(false);
+                  setPersonToDelete(null);
+                } catch (err) {
+                  setDeleteError(err instanceof Error ? err.message : 'An error occurred');
+                } finally {
+                  setIsDeleting(false);
+                }
+              }}
+              className="px-4 py-2 rounded-md bg-red-500 text-white hover:bg-red-600 transition-colors flex items-center gap-2"
+              disabled={isDeleting}
+            >
+              {isDeleting && <Loader2 className="w-4 h-4 animate-spin" />}
+              {onDeleteFromMyOrgChart ? 'Remove from My Org Chart' : 'Remove from Buying Committee'}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

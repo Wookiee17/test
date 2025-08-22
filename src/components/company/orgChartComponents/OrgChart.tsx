@@ -447,57 +447,57 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     };
   }, []);
 
-  useEffect(() => {
-    // Fetch org chart data based on selected org view
-    if (domain) {
-      const fetchOrgChartData = async () => {
-        try {
-          setIsLoading(true);
-          setError(null);
+  // Extract fetchOrgChartData as a separate function for reuse
+  const fetchOrgChartData = useCallback(async () => {
+    if (!domain) return;
+    
+    try {
+      setIsLoading(true);
+      setError(null);
 
-          const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
-         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      const clientEnv = typeof window !== 'undefined' ? 
+    (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
+     window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+  
+  const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+                
+      console.log('Fetching org chart data for domain:', domain);
+      // Select endpoint based on current org view
+      // default (company org): 739D87F5
+      // my org: 17108D21
+      // buying committee: 2ED50F19
+      const apiCode = orgView === 'my' ? '17108D21' : (orgView === 'buying' ? '2ED50F19' : '739D87F5');
+      const response = await fetch(
+        `${GoLang_Company_Url}/api/v1/${apiCode}?domain=${cleanedDomain}&x-client=${clientEnv}`, 
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            authToken: localStorage.getItem('authToken') || '',
+          },
+        }
+      );
       
-      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
-                    
-          console.log('Fetching org chart data for domain:', domain);
-          // Select endpoint based on current org view
-          // default (company org): 739D87F5
-          // my org: 17108D21
-          // buying committee: 2ED50F19
-          const apiCode = orgView === 'my' ? '17108D21' : (orgView === 'buying' ? '2ED50F19' : '739D87F5');
-          const response = await fetch(
-            `${GoLang_Company_Url}/api/v1/${apiCode}?domain=${cleanedDomain}&x-client=${clientEnv}`, 
-            {
-              method: 'GET',
-              headers: {
-                'Content-Type': 'application/json',
-                authToken: localStorage.getItem('authToken') || '',
-              },
-            }
-          );
-          
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error('API Error Response:', {
-              status: response.status,
-              statusText: response.statusText,
-              error: errorText
-            });
-            throw new Error(`Failed to load organization chart: ${response.status} ${response.statusText}`);
-          }
-          
-          let result;
-          try {
-            result = await response.json();
-            console.log('API Response:', result);
-          } catch (jsonError) {
-            console.error('Failed to parse JSON response:', jsonError);
-            throw new Error('Invalid response format from server');
-          }
-          
-          // Safely extract data from response
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('API Error Response:', {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorText
+        });
+        throw new Error(`Failed to load organization chart: ${response.status} ${response.statusText}`);
+      }
+      
+      let result;
+      try {
+        result = await response.json();
+        console.log('API Response:', result);
+      } catch (jsonError) {
+        console.error('Failed to parse JSON response:', jsonError);
+        throw new Error('Invalid response format from server');
+      }
+      
+      // Safely extract data from response
           const responseData = result?.data?.data || result?.data || [];
           const flatData = Array.isArray(responseData) ? responseData : [];
           
@@ -643,17 +643,17 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             setTopConnections([]);
             setTopTargetId(null);
           }
-        } catch (err) {
-          console.error('Error fetching org chart data:', err);
-          setError('No organization data available');
-        } finally {
-          setIsLoading(false);
-        }
-      };
-      
-      fetchOrgChartData();
+    } catch (err) {
+      console.error('Error fetching org chart data:', err);
+      setError('No organization data available');
+    } finally {
+      setIsLoading(false);
     }
-  }, [domain, assignRole, identifyPersona, orgView, setHookData, forceRefreshCounter]);
+  }, [domain, orgView, assignRole, identifyPersona, setHookData]);
+
+  useEffect(() => {
+    fetchOrgChartData();
+  }, [fetchOrgChartData, forceRefreshCounter]);
   
   // Build hierarchical data structure for the tree view
   const buildHierarchy = useCallback((items: OrgChartPosition[]) => {
@@ -790,7 +790,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     showAlumni,
     showMatchedOnly,
     searchTerm, // Include search term for matched filter logic
-    forceRefreshCounter // force recalculation when we need to refresh
+    forceRefreshCounter, // force recalculation when we need to refresh
+    currentData.length
   ]);
 
 
@@ -822,7 +823,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   }, [filteredByFilters, filteredPeople, searchTerm, showMatchedOnly]);
 
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
-    setSelectedPerson(person);
+    // Find the most current version of this person from orgData to ensure we have latest status
+    const currentPerson = orgData.find(p => p.id === person.id) || person;
+    setSelectedPerson(currentPerson);
     // Track contact visit from org chart
     try {
       trackEvent({
@@ -835,7 +838,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     } catch (e) {
       console.debug('trackEvent failed (VisitContact)', e);
     }
-  }, []);
+  }, [orgData]);
   
   const handleRoleAssign = useCallback((person: OrgChartPosition, role: BuyerRole) => {
     assignRole(person.id, role);
@@ -974,6 +977,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       });
       if (resp.status === 409) {
         toast({ title: 'Already Added', description: 'Person is already added', variant: 'destructive' });
+        // Still refresh and close to ensure UI reflects current server state
+        await fetchOrgChartData();
+        setSelectedPerson(null);
         return;
       }
       if (!resp.ok) {
@@ -983,6 +989,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         return;
       }
       toast({ title: 'Added', description: 'Person added to My Org Chart' });
+      
+      // Refresh org chart data to get the latest status from API
+      await fetchOrgChartData();
+      // Close the details modal after refresh to avoid stale UI
+      setSelectedPerson(null);
+      
       // Track creation/update of custom org chart entry
       // try {
       //   trackEvent({
@@ -995,13 +1007,11 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       // } catch (e) {
       //   console.debug('trackEvent failed (CreateCustom)', e);
       // }
-      // If currently viewing My org chart, trigger a refetch
-      setForceRefreshCounter(prev => prev + 1);
     } catch (e) {
       console.error('Error adding to My Org Chart:', e);
       toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
     }
-  }, [domain]);
+  }, [domain, fetchOrgChartData]);
 
   // Delete from My Org Chart
   const handleDeleteFromMyOrgChart = useCallback(async (p: OrgChartPosition) => {
