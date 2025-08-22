@@ -160,7 +160,12 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
         person.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         person.title.toLowerCase().includes(searchTerm.toLowerCase());
 
-      const matchesRole = !selectedRole || assignments[person.id]?.role === selectedRole;
+      // Support sentinel 'any' meaning: person has any buyer role assigned
+      const selectedRoleStr = (selectedRole as unknown as string) || '';
+      const isAnyRole = selectedRoleStr === 'any';
+      // Prefer assignment role; fallback to role on person (from API)
+      const personRole = assignments[person.id]?.role ?? (('role' in person) ? (person as unknown as { role?: BuyerRole }).role : undefined);
+      const matchesRole = isAnyRole ? !!personRole : (!selectedRole || personRole === selectedRole);
       const matchesPersona = !selectedPersona || assignments[person.id]?.persona === selectedPersona;
       const matchesAlumniFilter = showAlumni || !person.isAlumni;
       const matchesMatchedOnly = !showMatchedOnly || (typeof person.externalId === 'string' && person.externalId.trim().length > 0);

@@ -54,14 +54,14 @@ export function FilterControls({
       </div> */}
 
       <Select 
-        value={selectedRole || 'all'} 
-        onValueChange={(value) => onRoleChange(value === 'all' ? null : value as BuyerRole)}
+        value={selectedRole || 'any'} 
+        onValueChange={(value) => onRoleChange(value === 'any' ? ('any' as unknown as BuyerRole) : (value as BuyerRole))}
       >
         <SelectTrigger className="w-full sm:w-44 md:w-48 h-9 text-sm">
           <SelectValue placeholder="Filter by buyer role" />
         </SelectTrigger>
         <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
-          <SelectItem value="all">All Buyer Roles</SelectItem>
+          <SelectItem value="any">All Buyer Roles</SelectItem>
           {BUYER_ROLES.map(role => (
             <SelectItem key={role} value={role}>{role}</SelectItem>
           ))}
