@@ -67,9 +67,10 @@ export interface Person {
     | 'End User'
     | 'Initiator'
     | 'Approver'
-    | 'Recommender';
+    | 'Recommender'
+    | 'None';
   
-  export type PersonaType = 'Target Buyer' | 'User Persona';
+  export type PersonaType = 'Target Buyer' | 'User Persona' | 'None';
   
   export type ViewMode = 'grid' | 'hierarchy' | 'visual';
   
