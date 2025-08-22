@@ -6,10 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
-import { UserPlus, Building2, Users } from 'lucide-react';
+import { UserPlus, Building2, Users, ChevronsUpDown, Check } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Person, OrgChartPosition, NewPersonData } from './types';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
 
 type PersonLike = Person | OrgChartPosition;
 
@@ -45,6 +48,8 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
   const [errors, setErrors] = useState<Record<string, string>>({});
   // Track if user explicitly chose None for Reports To in 'my' view
   const [isNoneSelected, setIsNoneSelected] = useState<boolean>(false);
+  // Combobox open state for Reports To
+  const [managerOpen, setManagerOpen] = useState<boolean>(false);
 
   // Populate form for edit mode
   useEffect(() => {
@@ -354,48 +359,85 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
               <Label htmlFor="managerId" className="text-foreground">
                 Reports To
               </Label>
-              <Select 
-                value={isNoneSelected ? '__NONE__' : (formData.managerId || '')}
-                onValueChange={(value) => {
-                  if (value === '__NONE__') {
-                    setIsNoneSelected(true);
-                    // Store as empty string to indicate top-level; keep formData.managerId empty
-                    setFormData(prev => ({ ...prev, managerId: '' }));
-                  } else {
-                    setIsNoneSelected(false);
-                    handleInputChange('managerId', value);
-                  }
-                }}
-              >
-                <SelectTrigger className="teams-input">
-                  <SelectValue placeholder={
-                    potentialManagers.topLevel 
-                      ? `${potentialManagers.topLevel.fullName} (${potentialManagers.topLevel.title})`
-                      : "Select reporting manager"
-                  } />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border">
-                  {orgView === 'my' && (
-                    <SelectItem value="__NONE__">
-                      <div className="flex flex-col">
-                        <span className="font-medium">None (Top-level)</span>
-                        <span className="text-xs text-muted-foreground">No manager — add at root level</span>
-                      </div>
-                    </SelectItem>
-                  )}
-                  {potentialManagers.all
-                    // Do not show the same person when editing
-                    .filter((manager) => !(mode === 'edit' && personToEdit && manager.id === personToEdit.id))
-                    .map((manager) => (
-                    <SelectItem key={manager.id} value={manager.id}>
-                      <div className="flex flex-col">
-                        <span className="font-medium">{manager.fullName}</span>
-                        <span className="text-xs text-muted-foreground">{manager.title}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Popover open={managerOpen} onOpenChange={setManagerOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={managerOpen}
+                    className="teams-input w-full justify-between"
+                  >
+                    <span className="truncate text-left">
+                      {isNoneSelected && orgView === 'my'
+                        ? 'None (Top-level)'
+                        : (formData.managerId
+                            ? `${potentialManagers.all.find(m => m.id === formData.managerId)?.fullName ?? 'Select reporting manager'}`
+                            : (potentialManagers.topLevel
+                                ? `${potentialManagers.topLevel.fullName} (${potentialManagers.topLevel.title})`
+                                : 'Select reporting manager'))}
+                    </span>
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Search manager..." />
+                    <CommandList>
+                      <CommandEmpty>No results found.</CommandEmpty>
+                      <CommandGroup>
+                        {orgView === 'my' && (
+                          <CommandItem
+                            value="__NONE__"
+                            onSelect={() => {
+                              setIsNoneSelected(true);
+                              setFormData(prev => ({ ...prev, managerId: '' }));
+                              setManagerOpen(false);
+                            }}
+                          >
+                            <div className="flex items-center gap-2">
+                              <Check
+                                className={cn(
+                                  'h-4 w-4',
+                                  isNoneSelected ? 'opacity-100' : 'opacity-0'
+                                )}
+                              />
+                              <div className="flex flex-col">
+                                <span className="font-medium">None (Top-level)</span>
+                                <span className="text-xs text-muted-foreground">No manager — add at root level</span>
+                              </div>
+                            </div>
+                          </CommandItem>
+                        )}
+                        {potentialManagers.all
+                          // Do not show the same person when editing
+                          .filter((manager) => !(mode === 'edit' && personToEdit && manager.id === personToEdit.id))
+                          .map((manager) => {
+                            const isSelected = !isNoneSelected && formData.managerId === manager.id;
+                            return (
+                              <CommandItem
+                                key={manager.id}
+                                value={`${manager.fullName} ${manager.title}`}
+                                onSelect={() => {
+                                  setIsNoneSelected(false);
+                                  handleInputChange('managerId', manager.id);
+                                  setManagerOpen(false);
+                                }}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <Check className={cn('h-4 w-4', isSelected ? 'opacity-100' : 'opacity-0')} />
+                                  <div className="flex flex-col">
+                                    <span className="font-medium">{manager.fullName}</span>
+                                    <span className="text-xs text-muted-foreground">{manager.title}</span>
+                                  </div>
+                                </div>
+                              </CommandItem>
+                            );
+                          })}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
               <p className="text-xs text-muted-foreground">
                 {orgView === 'my' 
                   ? 'Choose None to add this person at the top level, or select a manager.'
