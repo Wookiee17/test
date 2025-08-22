@@ -30,7 +30,8 @@ const getUpdatedRoleColor = (role?: BuyerRole) => {
     'End User': '',
     'Initiator': '',
     'Approver': '',
-    'Recommender': ''
+    'Recommender': '',
+    'None': ''
   };
   
   return colors[role] || '';
@@ -134,7 +135,7 @@ export function PersonCard({
         </div>
 
         <div className="mt-3 space-y-2">
-          {role && (
+          {role && role !== 'None' && (
             <Badge 
             className={`${getRoleColor(role)} compact-badge ${!isMatching ? 'opacity-50' : ''}`} 
             variant="secondary"
@@ -142,7 +143,7 @@ export function PersonCard({
             {role}
           </Badge>
           )}
-          {persona && (
+          {persona && persona !== 'None' && (
             <Badge 
             variant="outline" 
             className={`ml-1 compact-badge ${!isMatching ? 'opacity-50' : ''}`}
