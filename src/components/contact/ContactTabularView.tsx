@@ -99,7 +99,7 @@ interface ContactTabularViewProps {
   personalityInsightsData?: PersonalityInsightsApiResponse;
   linkedInPostsData?: LinkedInPost[];
   onAddContact?: (person: Personnel) => Promise<void>;
-  onRefreshContact?: (refreshData: boolean) => void;
+  onRefreshContact?: (refreshData: boolean, updatedContact?: Partial<Contact>) => void;
   onUpdateContactInList?: (updatedContact: Partial<Contact>) => void; // Callback to update contact in the contacts list
   onToggleContactList?: () => void;
   isContactListCollapsed?: boolean;
@@ -334,9 +334,17 @@ export default function ContactTabularView({
         variant: "default",
       });
 
-      // Refresh the contact data
+      // Refresh the contact data with updated contact information
       if (onRefreshContact) {
-        onRefreshContact(true); // Pass true to force refresh from API
+        const updatedContactForRefresh = {
+          id: selectedContactId,
+          firstName: firstName,
+          lastName: lastName,
+          email: email,
+          linkedin: linkedin,
+          designation: designation,
+        };
+        onRefreshContact(true, updatedContactForRefresh); // Pass true to force refresh from API and updated contact data
       }
     } catch (error) {
       console.error("Error updating contact:", error);
