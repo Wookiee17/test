@@ -14,7 +14,14 @@ export function useFilters() {
     assignments: Record<string, PersonAssignment>
   ): OrgChartPosition[] => {
     return people.filter(person => {
-      const matchesRole = !filters.selectedRole || assignments[person.id]?.role === filters.selectedRole;
+      // Support sentinel 'any' meaning: person has any buyer role assigned
+      const selectedRoleStr = (filters.selectedRole as unknown as string) || '';
+      const isAnyRole = selectedRoleStr === 'any';
+      // Prefer assignment role; fallback to role on person (from API)
+      type MaybeApiRole = { role?: BuyerRole };
+      const apiRole = (('role' in person) ? (person as unknown as MaybeApiRole).role : undefined);
+      const personRole = assignments[person.id]?.role ?? apiRole;
+      const matchesRole = isAnyRole ? !!personRole : (!filters.selectedRole || personRole === filters.selectedRole);
       const matchesPersona = !filters.selectedPersona || assignments[person.id]?.persona === filters.selectedPersona;
       const matchesAlumniFilter = filters.showAlumni || !person.isAlumni;
 
@@ -27,7 +34,9 @@ export function useFilters() {
     selectedPersona: PersonaType | null;
     searchTerm?: string;
   }): boolean => {
-    return !!(filters.selectedRole || filters.selectedPersona || filters.searchTerm);
+    const roleStr = (filters.selectedRole as unknown as string) || '';
+    const roleActive = !!filters.selectedRole || roleStr === 'any';
+    return !!(roleActive || filters.selectedPersona || filters.searchTerm);
   }, []);
 
   return {

@@ -800,25 +800,26 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
 
   // Check if person matches current search/filters
   const isPersonMatching = useCallback((person: OrgChartPosition): boolean => {
-    // Search match determined by filteredPeople when searchTerm exists
+    // Membership in role/persona/group/alumni filtered set
+    const inFilters = filteredByFilters.some(p => p.id === person.id);
     const isSearchMatch = searchTerm ? filteredPeople.some(p => p.id === person.id) : true;
 
     if (showMatchedOnly) {
-      // When matched-only is ON
+      // When matched-only is ON, respect search when present; otherwise rely on filtered set
       if (searchTerm) {
-        // Only search matches are considered matching (others will be pruned from displayData)
-        return isSearchMatch;
+        return isSearchMatch && inFilters;
       }
-      // No search: only matched contacts are considered matching
-      const hasExternal = typeof person.externalId === 'string' && person.externalId.trim().length > 0;
-      return hasExternal;
+      return inFilters;
     }
 
     // Matched-only is OFF
-    // If searching, only search matches are matching (non-matches get dimmed)
-    // If not searching, everyone matches (no dimming)
-    return isSearchMatch;
-  }, [filteredPeople, searchTerm, showMatchedOnly]);
+    // With search, require both search match and filter membership
+    if (searchTerm) {
+      return isSearchMatch && inFilters;
+    }
+    // No search: rely solely on filters to determine matching for dimming
+    return inFilters;
+  }, [filteredByFilters, filteredPeople, searchTerm, showMatchedOnly]);
 
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
     setSelectedPerson(person);
@@ -1484,7 +1485,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 key={`org-chart-${refreshKey}-${filterRowHeight}-${searchSummaryHeight}`} /* Add key prop to force complete re-render when filter or search summary height changes */
                 data={displayData}
                 onPersonClick={handlePersonClick}
-                getPersonRole={(id: string) => (assignments[id]?.role)}
+                getPersonRole={(id: string) => {
+                  const roleFromAssignment = assignments[id]?.role;
+                  if (roleFromAssignment) return roleFromAssignment;
+                  const p = orgData.find((x) => x.id === id);
+                  return (p && ('role' in p) ? (p as unknown as { role?: BuyerRole }).role : undefined);
+                }}
                 getPersonPersona={(id: string) => (assignments[id]?.persona)}
                 highlightRole={selectedRole}
                 highlightPersona={selectedPersona}
@@ -1510,7 +1516,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             <HierarchyTree
               data={displayData}
               onPersonClick={handlePersonClick}
-              getPersonRole={getPersonRole}
+              getPersonRole={(id: string) => {
+                const roleFromAssignment = assignments[id]?.role;
+                if (roleFromAssignment) return roleFromAssignment;
+                const p = orgData.find((x) => x.id === id);
+                return (p && ('role' in p) ? (p as unknown as { role?: BuyerRole }).role : undefined);
+              }}
               getPersonPersona={getPersonPersona}
               highlightRole={selectedRole}
               highlightPersona={selectedPersona}
