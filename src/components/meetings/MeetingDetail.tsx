@@ -3955,25 +3955,28 @@ export function MeetingDetail({
               </div> */}
 
               {/* Success Stories Card */}
-              <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
-                <h2 className="text-sm font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
-                  <Building2 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                  Success Stories
-                </h2>
-                <div className="space-y-4">
-                  {companies && companies.length > 0 ? (
-                    <SuccessStoriesCard
-                      companies={companies}
-                      className="p-0 border-0 shadow-none bg-transparent"
-                    />
-                  ) : (
-                    <div className="text-sm text-teams-foreground/70 text-center py-4">
-                      <Building2 className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" />
-                      <p>No success stories available for this meeting</p>
+              {meetingCards &&
+                meetingCards.some((card) => card.name === "Success Stories") && (
+                  <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
+                    <h2 className="text-sm font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
+                      <Building2 className="w-4 h-4 text-teams-icon-DEFAULT" />
+                      Success Stories
+                    </h2>
+                    <div className="space-y-4">
+                      {companies && companies.length > 0 ? (
+                        <SuccessStoriesCard
+                          companies={companies}
+                          className="p-0 border-0 shadow-none bg-transparent"
+                        />
+                      ) : (
+                        <div className="text-sm text-teams-foreground/70 text-center py-4">
+                          <Building2 className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" />
+                          <p>No success stories available for this meeting</p>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              </div>
+                  </div>
+                )}
 
               {/* Sound Bites Card */}
               {/* <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
