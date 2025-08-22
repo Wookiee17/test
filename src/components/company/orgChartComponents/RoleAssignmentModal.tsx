@@ -63,7 +63,7 @@ export function RoleAssignmentModal({ isOpen, onClose, person, onAssign, domain 
         body: JSON.stringify({
           domain: cleanedDomain,
           id: person.id,
-          role: selectedRole,
+          role: selectedRole === 'None' ? '' : selectedRole,
         }),
       });
 

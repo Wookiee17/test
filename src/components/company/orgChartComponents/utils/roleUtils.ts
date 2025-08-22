@@ -4,7 +4,7 @@ export const BUYER_ROLES: BuyerRole[] = [
   'Decision Maker', 'Influencer', 'Champion', 'Detractor', 'Gatekeeper', 
   'User', 'Economic Buyer', 'Technical Buyer', 'Coach', 'Blocker', 
   'Sponsor', 'Procurement', 'Evaluator', 'End User', 'Initiator', 
-  'Approver', 'Recommender'
+  'Approver', 'Recommender', 'None'
 ];
 
 export const getRoleColor = (role?: BuyerRole): string => {
@@ -27,7 +27,8 @@ export const getRoleColor = (role?: BuyerRole): string => {
     'End User': 'border !bg-gray-100 !text-gray-800 !border-gray-200 dark:!bg-gray-900/30 dark:!text-gray-300 dark:!border-gray-700',
     'Initiator': 'border !bg-indigo-100 !text-indigo-800 !border-indigo-200 dark:!bg-indigo-900/30 dark:!text-indigo-300 dark:!border-indigo-700',
     'Approver': 'border !bg-indigo-100 !text-indigo-800 !border-indigo-200 dark:!bg-indigo-900/30 dark:!text-indigo-300 dark:!border-indigo-700',
-    'Recommender': 'border !bg-teal-100 !text-teal-800 !border-teal-200 dark:!bg-teal-900/30 dark:!text-teal-300 dark:!border-teal-700'
+    'Recommender': 'border !bg-teal-100 !text-teal-800 !border-teal-200 dark:!bg-teal-900/30 dark:!text-teal-300 dark:!border-teal-700',
+    'None': 'border !bg-gray-100 !text-gray-800 !border-gray-200 dark:!bg-gray-900/30 dark:!text-gray-300 dark:!border-gray-700'
   };
   
   return colors[role] || '';
@@ -51,7 +52,8 @@ export const getRoleDescription = (role: BuyerRole): string => {
     'End User': 'Final consumer of the product or service',
     'Initiator': 'Started the buying process or identified the need',
     'Approver': 'Must approve the purchase before it proceeds',
-    'Recommender': 'Makes recommendations but doesn\'t decide'
+    'Recommender': 'Makes recommendations but doesn\'t decide',
+    'None': 'No buyer role assigned. This person does not have a specific role in the buying process.'
   };
   
   return descriptions[role] || '';

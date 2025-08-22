@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Target, Users, Users2 } from 'lucide-react';
+import { Target, Users, Users2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -24,7 +24,8 @@ interface PersonaModalProps {
 
 const PERSONA_ICONS = {
   'Target Buyer': Target,
-  'User Persona': Users
+  'User Persona': Users,
+  'None': X
 };
 
 export function PersonaModal({ isOpen, onClose, person, onIdentify, domain }: PersonaModalProps) {
@@ -67,7 +68,7 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify, domain }: Pe
           body: JSON.stringify({
             domain: cleanedDomain,
             id: person.id,
-            persona: selectedPersona
+            persona: selectedPersona === 'None' ? '' : selectedPersona
           })
         }
       );
