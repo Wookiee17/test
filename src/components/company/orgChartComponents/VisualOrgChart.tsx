@@ -52,6 +52,9 @@ interface VisualOrgChartProps {
   // Optional top ribbon props (board/investors connecting to CEO)
   topConnections?: OrgChartPosition[];
   topTargetId?: string | null;
+  // Height adjustments for dynamic sizing
+  filterRowHeight?: number;
+  searchSummaryHeight?: number;
 }
 
 interface NodePosition {
@@ -478,6 +481,7 @@ function OrgNode({
       Initiator: "bg-indigo-100 text-indigo-800 border-indigo-200",
       Approver: "bg-indigo-100 text-indigo-800 border-indigo-200",
       Recommender: "bg-teal-100 text-teal-800 border-teal-200",
+      None: "",
     };
 
     return colors[role] || "";
@@ -674,6 +678,8 @@ export function VisualOrgChart({
   focusNodeId = null,
   topConnections = [],
   topTargetId = null,
+  filterRowHeight = 0,
+  searchSummaryHeight = 0,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
 
@@ -1428,6 +1434,19 @@ export function VisualOrgChart({
     height: window.innerHeight * 0.7, // Default to 70% of viewport height
   });
 
+  // Calculate dynamic height based on available space
+  const calculateDynamicHeight = () => {
+    if (isFullScreen) {
+      // For fullscreen, account for header and filter elements
+      return `calc(100vh - ${100 + filterRowHeight + searchSummaryHeight}px)`;
+    } else {
+      // For normal view, use available viewport minus standard offsets
+      const baseOffset = 270; // Base offset for header, padding, etc.
+      const dynamicOffset = filterRowHeight + searchSummaryHeight;
+      return `calc(100vh - ${baseOffset + dynamicOffset}px)`;
+    }
+  };
+
   useEffect(() => {
     const updateDimensions = () => {
       if (outerContainerRef.current) {
@@ -1444,11 +1463,10 @@ export function VisualOrgChart({
   return (
     <div
       ref={outerContainerRef}
-      className={`relative w-full bg-background border border-border rounded-lg ${
-        isFullScreen
-          ? "h-[calc(100vh-100px)]"
-          : "h-[calc(100vh-270px)] min-h-[300px] max-h-[95vh]"
-      }`}
+      className="relative w-full bg-background border border-border rounded-lg min-h-[300px] max-h-[95vh]"
+      style={{
+        height: calculateDynamicHeight(),
+      }}
     >
       {/* Legend: symbol info */}
       {/* <div className="absolute top-4 left-4 z-30 bg-card rounded-md border border-border px-2 py-1 text-xs text-muted-foreground shadow-sm">
@@ -1576,8 +1594,8 @@ export function VisualOrgChart({
         onWheel={handleWheel}
         style={{
           cursor: isDragging ? "grabbing" : "grab",
-          height: isFullScreen ? "calc(100% - 2px)" : "600px",
-          minHeight: isFullScreen ? "calc(100% - 2px)" : "600px",
+          height: "calc(100% - 2px)",
+          minHeight: "calc(100% - 2px)",
           flex: "1 1 auto",
           display: "flex",
           flexDirection: "column",
