@@ -40,7 +40,7 @@ interface CompanyTabWrapperProps {
     personalityInsightsData: PersonalityInsightsApiResponse | null;
     linkedInPostsData: LinkedInPost[] | null;
     onAddContact: (contact: Personnel) => Promise<void>;
-    onRefreshContact: (refreshData: boolean) => void;
+    onRefreshContact: (refreshData: boolean, updatedContact?: Partial<Contact>) => void;
     onToggleContactList: () => void;
     isContactListCollapsed: boolean;
     showContactDetailsPanel: boolean;
