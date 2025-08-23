@@ -274,6 +274,7 @@ export type User = {
   firstName: string;
   lastName: string;
   email: string;
+  linkedin?: string;
   roles: UserRole[];
   isActive: boolean;
   canAccess: boolean;

@@ -46,6 +46,9 @@ type SecondaryNavProps = {
     firstName: string;
     lastName: string;
     email: string;
+    phone: string;
+    linkedin: string;
+    canAccess: boolean;
     roleList: { roleId: string }[];
   }) => void;
   fetchRoles: () => Promise<RoleResponseModel[]>;
@@ -69,6 +72,9 @@ export default function UserList({
     firstName: string;
     lastName: string;
     email: string;
+    phone: string;
+    linkedin: string;
+    canAccess: boolean;
     roleList: { roleId: string }[];
   }) => {
     onAddUser?.(userData);
