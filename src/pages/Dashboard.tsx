@@ -2011,6 +2011,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     firstName: string;
     lastName: string;
     email: string;
+    linkedin?: string;
     canAccess: boolean;
     roles: { roleId: string }[];
   }) => {
@@ -2039,6 +2040,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             firstName: userData.firstName,
             lastName: userData.lastName,
             email: userData.email,
+            linkedin: userData.linkedin,
             canAccess: userData.canAccess,
             roleList: userData.roles,
           }),
@@ -5869,6 +5871,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     lastName: string;
     email: string;
     phone: string;
+    linkedin: string;
     canAccess: boolean;
     roleList: { roleId: string }[];
   }) => {
@@ -5886,6 +5889,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           LastName: userData.lastName,
           Email: userData.email,
           Phone: userData.phone,
+          LinkedIn: userData.linkedin,
           CanAccess: userData.canAccess,
           RoleList: userData.roleList,
         }),
