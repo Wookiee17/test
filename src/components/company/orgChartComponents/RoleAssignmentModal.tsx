@@ -17,9 +17,11 @@ interface RoleAssignmentModalProps {
   person: Person | null;
   onAssign: (person: Person, role: BuyerRole) => void;
   domain: string;
+  // When true, use the "My org chart" endpoints
+  isMyOrgChart?: boolean;
 }
 
-export function RoleAssignmentModal({ isOpen, onClose, person, onAssign, domain }: RoleAssignmentModalProps) {
+export function RoleAssignmentModal({ isOpen, onClose, person, onAssign, domain, isMyOrgChart }: RoleAssignmentModalProps) {
   const [selectedRole, setSelectedRole] = useState<BuyerRole | null>(null);
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,7 +55,10 @@ export function RoleAssignmentModal({ isOpen, onClose, person, onAssign, domain 
       const clientEnv = getClientEnvironment();
       const cleanedDomain = cleanDomain(domain);
 
-      const response = await fetch(`${GoLang_Company_Url}/api/v1/ECAE7FB7?x-client=${clientEnv}`, {
+      // Choose endpoint based on mode: default vs My org chart
+      const apiCode = isMyOrgChart ? '3D3AA362' : 'ECAE7FB7';
+
+      const response = await fetch(`${GoLang_Company_Url}/api/v1/${apiCode}?x-client=${clientEnv}`, {
         method: 'POST',
         headers: {
           accept: 'application/json',

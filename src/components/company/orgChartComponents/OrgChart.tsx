@@ -861,9 +861,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     } catch (e) {
       console.debug('trackEvent failed (AssignRole)', e);
     }
+    if (orgView === 'my') {
+      setForceRefreshCounter(prev => prev + 1);
+    }
     setShowRoleModal(false);
     setSelectedPerson(null);
-  }, [assignRole]);
+  }, [assignRole, orgView]);
   
   // Function to create a contact when clicking on external link
   const handleCreateContact = useCallback(async (personId: string, personName: string, personLinkedinUrl?: string): Promise<ContactResponse | null> => {
@@ -954,9 +957,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     } catch (e) {
       console.debug('trackEvent failed (AddPersona)', e);
     }
+    if (orgView === 'my') {
+      setForceRefreshCounter(prev => prev + 1);
+    }
     setShowPersonaModal(false);
     setSelectedPerson(null);
-  }, [identifyPersona]);
+  }, [identifyPersona, orgView]);
 
   // Add to My Org Chart
   const handleAddToMyOrgChart = useCallback(async (p: OrgChartPosition) => {
@@ -1970,6 +1976,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         person={selectedPerson}
         onAssign={handleRoleAssign}
         domain={domain}
+        isMyOrgChart={orgView === 'my'}
       />
 
       <PersonaModal
@@ -1978,6 +1985,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         person={selectedPerson}
         onIdentify={handlePersonaIdentify}
         domain={domain}
+        isMyOrgChart={orgView === 'my'}
       />
 
       <PersonDetailsModal

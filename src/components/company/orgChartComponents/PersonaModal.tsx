@@ -20,6 +20,8 @@ interface PersonaModalProps {
   person: Person | null;
   onIdentify: (person: Person, persona: PersonaType) => void;
   domain: string;
+  // When true, use the "My org chart" persona endpoint
+  isMyOrgChart?: boolean;
 }
 
 const PERSONA_ICONS = {
@@ -28,7 +30,7 @@ const PERSONA_ICONS = {
   'None': X
 };
 
-export function PersonaModal({ isOpen, onClose, person, onIdentify, domain }: PersonaModalProps) {
+export function PersonaModal({ isOpen, onClose, person, onIdentify, domain, isMyOrgChart }: PersonaModalProps) {
   const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
   const [notes, setNotes] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -56,8 +58,10 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify, domain }: Pe
       setIsLoading(true);
       const clientEnv = getClientEnvironment();
       const cleanedDomain = cleanDomain(domain);
+      // Choose endpoint based on mode: default vs My org chart
+      const apiCode = isMyOrgChart ? '124D9A8F' : 'A2786CA6';
       const response = await fetch(
-        `${GoLang_Company_Url}/api/v1/A2786CA6?x-client=${clientEnv}`,
+        `${GoLang_Company_Url}/api/v1/${apiCode}?x-client=${clientEnv}`,
         {
           method: 'POST',
           headers: {
