@@ -970,6 +970,7 @@ export interface MarketAnalysis {
 export interface News {
   news_title: string;
   news_description: string;
+  news_date: string;
   citations: string[];
 }
 

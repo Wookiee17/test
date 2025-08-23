@@ -83,6 +83,15 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
                 {news.type}
               </span>
             </div>
+            {news.news_date && (
+              <div className="text-xs text-muted-foreground mb-1">
+                {new Date(news.news_date).toLocaleDateString(undefined, {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                })}
+              </div>
+            )}
             <p className="text-sm text-muted-foreground">
               {news.news_description}
             </p>
@@ -143,6 +152,15 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
                           {news.type}
                         </span>
                       </div>
+                      {news.news_date && (
+                        <div className="text-xs text-muted-foreground mb-1">
+                          {new Date(news.news_date).toLocaleDateString(undefined, {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </div>
+                      )}
                       <p className="text-sm text-muted-foreground">
                         {news.news_description}
                       </p>
