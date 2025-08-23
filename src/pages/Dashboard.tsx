@@ -3656,7 +3656,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           contactsArray = Array.isArray(data) ? data : [];
           hasMoreResults = contactsArray.length === contactsPageSize;
         }
-
+        
+        // Filter to only active contacts for search results
+        contactsArray = contactsArray.filter((c) => c?.isActive === true);
         console.log(
           `Dashboard - Processed ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`
         );
@@ -4136,6 +4138,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               contactsArray = data.contacts;
             }
 
+            // Keep only active contacts
+            contactsArray = contactsArray.filter((c) => c?.isActive === true);
             console.log(
               `Dashboard - Processed ${contactsArray.length} contacts from search`
             );
@@ -4544,16 +4548,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                   // Process the search results
                   if (Array.isArray(data)) {
-                    // Check if the contact is already in the results
-                    const contactExists = data.some((c) => c.id === contactId);
+                    // Filter to active contacts only
+                    const filtered = data.filter((c) => c?.isActive === true);
 
-                    if (!contactExists && fetchedContact) {
-                      // Add the contact to the results if it's not already there
-                      data.unshift(fetchedContact);
+                    // Check if the contact is already in the results
+                    const contactExists = filtered.some((c) => c.id === contactId);
+
+                    if (!contactExists && fetchedContact && fetchedContact.isActive) {
+                      // Add the contact to the results if it's not already there and is active
+                      filtered.unshift(fetchedContact);
                     }
 
-                    setContacts(data);
-                    setContactsHasMore(data.length === contactsPageSize);
+                    setContacts(filtered);
+                    setContactsHasMore(filtered.length === contactsPageSize);
                   } else {
                     // If no results, at least show the current contact
                     setContacts(fetchedContact ? [fetchedContact] : []);
@@ -4756,7 +4763,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             );
           }
 
-          // Replace contacts completely, don't append
+          // Filter to active contacts only and replace, don't append
+          contactsArray = contactsArray.filter((c) => c?.isActive === true);
           setContacts(contactsArray);
           setContactsHasMore(hasMoreResults);
         })
@@ -5279,7 +5287,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.error("Dashboard - Unexpected search response format:", data);
         }
 
-        // Update contacts list
+        // Filter to active contacts only and update contacts list
+        contactsArray = contactsArray.filter((c) => c?.isActive === true);
         setContacts(contactsArray);
         setContactsHasMore(hasMoreResults);
 
