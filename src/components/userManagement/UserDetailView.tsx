@@ -52,6 +52,23 @@ export default function UserDetailView({ user, onEdit }: UserDetailViewProps) {
                 <dd className="mt-1 text-sm">{user.email}</dd>
               </div>
               <div>
+                <dt className="text-sm font-medium text-muted-foreground">LinkedIn</dt>
+                <dd className="mt-1 text-sm">
+                  {user.linkedin ? (
+                    <a
+                      href={user.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-teams-primary hover:underline break-all"
+                    >
+                      {user.linkedin}
+                    </a>
+                  ) : (
+                    <span className="text-muted-foreground">Not provided</span>
+                  )}
+                </dd>
+              </div>
+              <div>
                 <dt className="text-sm font-medium text-muted-foreground">Role Name</dt>
                 <dd className="mt-1 text-sm">
                   {user.roles && user.roles.length > 0 ? user.roles[0].name : 'No Role Assigned'}
