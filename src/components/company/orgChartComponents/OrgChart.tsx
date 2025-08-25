@@ -264,7 +264,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     getPersonPersona,
     assignments,
     setData: setHookData
-  } = useOrgChart(orgData);
+  } = useOrgChart(orgData, orgView);
   
   // Update hook's internal data whenever orgData changes
   useEffect(() => {
