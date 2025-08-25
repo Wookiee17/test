@@ -52,6 +52,9 @@ interface VisualOrgChartProps {
   // Optional top ribbon props (board/investors connecting to CEO)
   topConnections?: OrgChartPosition[];
   topTargetId?: string | null;
+  // Height adjustments for dynamic sizing
+  filterRowHeight?: number;
+  searchSummaryHeight?: number;
 }
 
 interface NodePosition {
@@ -478,6 +481,7 @@ function OrgNode({
       Initiator: "bg-indigo-100 text-indigo-800 border-indigo-200",
       Approver: "bg-indigo-100 text-indigo-800 border-indigo-200",
       Recommender: "bg-teal-100 text-teal-800 border-teal-200",
+      None: "",
     };
 
     return colors[role] || "";
@@ -674,6 +678,8 @@ export function VisualOrgChart({
   focusNodeId = null,
   topConnections = [],
   topTargetId = null,
+  filterRowHeight = 0,
+  searchSummaryHeight = 0,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
 
@@ -1214,6 +1220,27 @@ export function VisualOrgChart({
   const layout = calculateLayout(data, 100, 50);
 
   // Calculate content bounds based on actual node positions
+  // Set of node ids shown as top ribbon to avoid duplicate rendering in main layout
+  const topIds = useMemo(() => new Set((topConnections || []).map(n => n.id)), [topConnections]);
+
+  // Compute positions for top ribbon nodes relative to CEO position
+  const topRibbonPositions = useMemo(() => {
+    if (!topTargetId || !topConnections || topConnections.length === 0) {
+      return [] as Array<{ node: OrgChartPosition; x: number; y: number }>;
+    }
+    const ceoPos = nodePositions.get(topTargetId);
+    if (!ceoPos) return [];
+    const nodeWidth = 220;
+    const nodeHeight = 180;
+    const horizontalGap = 80;
+    const verticalGap = 120;
+    const count = topConnections.length;
+    const totalWidth = count * nodeWidth + (count - 1) * horizontalGap;
+    const startX = ceoPos.x + (ceoPos.width - totalWidth) / 2;
+    const y = ceoPos.y - (nodeHeight + verticalGap);
+    return topConnections.map((n, i) => ({ node: n, x: startX + i * (nodeWidth + horizontalGap), y }));
+  }, [topConnections, topTargetId, nodePositions]);
+
   const contentBounds = useMemo(() => {
     if (layout.nodes.length === 0) {
       return { minX: 0, minY: 0, maxX: 1000, maxY: 1000 };
@@ -1224,12 +1251,23 @@ export function VisualOrgChart({
     let maxX = -Infinity;
     let maxY = -Infinity;
 
+    // Include main layout nodes
     layout.nodes.forEach(({ x, y }) => {
       minX = Math.min(minX, x);
       minY = Math.min(minY, y);
       maxX = Math.max(maxX, x + 220); // Add node width
       maxY = Math.max(maxY, y + 180); // Add node height
     });
+
+    // Also include top ribbon nodes (board/investors above CEO) if present
+    if (topRibbonPositions.length > 0) {
+      topRibbonPositions.forEach(({ x, y }) => {
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x + 220);
+        maxY = Math.max(maxY, y + 180);
+      });
+    }
 
     // Add some padding
     const padding = 50;
@@ -1239,9 +1277,10 @@ export function VisualOrgChart({
       maxX: maxX + padding,
       maxY: maxY + padding,
     };
-  }, [layout.nodes]);
+  }, [layout.nodes, topRibbonPositions]);
 
-  // Filter nodePositions to only include nodes currently visible in layout
+  // Filter nodePositions to only include nodes currently visible in layout,
+  // and also include top ribbon nodes so they show up in the MiniMap
   const miniMapNodePositions = useMemo(() => {
     const visibleIds = new Set(layout.nodes.map(({ node }) => node.id));
     const filtered = new Map<string, NodePosition>();
@@ -1250,11 +1289,29 @@ export function VisualOrgChart({
         filtered.set(id, pos);
       }
     }
+    // Include top ribbon nodes if their positions are known
+    for (const { node } of topRibbonPositions) {
+      const pos = nodePositions.get(node.id);
+      if (pos) filtered.set(node.id, pos);
+    }
     return filtered;
-  }, [layout.nodes, nodePositions]);
+  }, [layout.nodes, nodePositions, topRibbonPositions]);
 
-  // Set of node ids shown as top ribbon to avoid duplicate rendering in main layout
-  const topIds = useMemo(() => new Set((topConnections || []).map(n => n.id)), [topConnections]);
+  // Build extra connections from top ribbon nodes to CEO
+  const topRibbonConnections = useMemo(() => {
+    if (!topTargetId || topRibbonPositions.length === 0) {
+      return [] as Array<{ from: NodePosition; to: NodePosition }>;
+    }
+    const ceoPos = nodePositions.get(topTargetId);
+    if (!ceoPos) return [];
+    // Use nodePositions entries populated when top nodes render
+    const conns: Array<{ from: NodePosition; to: NodePosition }> = [];
+    for (const { node } of topRibbonPositions) {
+      const fromPos = nodePositions.get(node.id);
+      if (fromPos) conns.push({ from: fromPos, to: ceoPos });
+    }
+    return conns;
+  }, [topTargetId, topRibbonPositions, nodePositions]);
 
   // Generate connection lines
   const generateConnections = useCallback(() => {
@@ -1287,6 +1344,12 @@ export function VisualOrgChart({
   }, [data, expandedNodes, nodePositions]);
 
   const connections = generateConnections();
+
+  // Merge hierarchy connections with top ribbon connections for MiniMap
+  const allConnections = useMemo(
+    () => [...connections, ...topRibbonConnections],
+    [connections, topRibbonConnections]
+  );
 
   // Compute matching node ids for MiniMap highlighting (search/filter matches)
   const matchingNodeIds = useMemo(() => {
@@ -1371,6 +1434,19 @@ export function VisualOrgChart({
     height: window.innerHeight * 0.7, // Default to 70% of viewport height
   });
 
+  // Calculate dynamic height based on available space
+  const calculateDynamicHeight = () => {
+    if (isFullScreen) {
+      // For fullscreen, account for header and filter elements
+      return `calc(100vh - ${100 + filterRowHeight + searchSummaryHeight}px)`;
+    } else {
+      // For normal view, use available viewport minus standard offsets
+      const baseOffset = 270; // Base offset for header, padding, etc.
+      const dynamicOffset = filterRowHeight + searchSummaryHeight;
+      return `calc(100vh - ${baseOffset + dynamicOffset}px)`;
+    }
+  };
+
   useEffect(() => {
     const updateDimensions = () => {
       if (outerContainerRef.current) {
@@ -1387,11 +1463,10 @@ export function VisualOrgChart({
   return (
     <div
       ref={outerContainerRef}
-      className={`relative w-full bg-background border border-border rounded-lg ${
-        isFullScreen
-          ? "h-[calc(100vh-100px)]"
-          : "h-[calc(100vh-270px)] min-h-[300px] max-h-[95vh]"
-      }`}
+      className="relative w-full bg-background border border-border rounded-lg min-h-[300px] max-h-[95vh]"
+      style={{
+        height: calculateDynamicHeight(),
+      }}
     >
       {/* Legend: symbol info */}
       {/* <div className="absolute top-4 left-4 z-30 bg-card rounded-md border border-border px-2 py-1 text-xs text-muted-foreground shadow-sm">
@@ -1501,7 +1576,7 @@ export function VisualOrgChart({
         zoom={zoom}
         onPanTo={handlePanTo}
         nodePositions={miniMapNodePositions}
-        connections={connections}
+        connections={allConnections}
         isVisible={showMiniMap}
         onToggleVisibility={() => setShowMiniMap(!showMiniMap)}
         matchingNodeIds={matchingNodeIds}
@@ -1519,8 +1594,8 @@ export function VisualOrgChart({
         onWheel={handleWheel}
         style={{
           cursor: isDragging ? "grabbing" : "grab",
-          height: isFullScreen ? "calc(100% - 2px)" : "600px",
-          minHeight: isFullScreen ? "calc(100% - 2px)" : "600px",
+          height: "calc(100% - 2px)",
+          minHeight: "calc(100% - 2px)",
           flex: "1 1 auto",
           display: "flex",
           flexDirection: "column",
@@ -1589,10 +1664,25 @@ export function VisualOrgChart({
                 </g>
               );
             })}
+            {/* Top ribbon connection lines */}
+            {topRibbonConnections.map(({ from, to }, index) => {
+              const fromX = from.x + from.width / 2;
+              const fromY = from.y + from.height;
+              const toX = to.x + to.width / 2;
+              const toY = to.y;
+              const midY = fromY + (toY - fromY) / 2;
+              return (
+                <g key={`top-${index}`}>
+                  <line x1={fromX} y1={fromY} x2={fromX} y2={midY} stroke="hsl(var(--border))" strokeWidth="2" />
+                  <line x1={fromX} y1={midY} x2={toX} y2={midY} stroke="hsl(var(--border))" strokeWidth="2" />
+                  <line x1={toX} y1={midY} x2={toX} y2={toY} stroke="hsl(var(--border))" strokeWidth="2" />
+                </g>
+              );
+            })}
           </svg>
 
           {/* Render nodes */}
-          {layout.nodes.map(({ node, x, y }) => (
+          {layout.nodes.filter(({ node }) => !topIds.has(node.id)).map(({ node, x, y }) => (
             <OrgNode
               key={node.id}
               node={node}
@@ -1609,6 +1699,29 @@ export function VisualOrgChart({
               y={y}
               isPersonMatching={isPersonMatching}
               hasMatchingDescendants={hasMatchingDescendants(node)}
+              isFiltered={isFiltered}
+              handleCreateContact={handleCreateContact}
+            />
+          ))}
+
+          {/* Render top ribbon nodes above CEO */}
+          {topRibbonPositions.map(({ node, x, y }) => (
+            <OrgNode
+              key={`top-${node.id}`}
+              node={node}
+              onPersonClick={onPersonClick}
+              getPersonRole={getPersonRole}
+              getPersonPersona={getPersonPersona}
+              highlightRole={highlightRole}
+              highlightPersona={highlightPersona}
+              level={0}
+              expandedNodes={expandedNodes}
+              onToggleExpand={handleToggleExpand}
+              onPositionUpdate={handlePositionUpdate}
+              x={x}
+              y={y}
+              isPersonMatching={isPersonMatching}
+              hasMatchingDescendants={false}
               isFiltered={isFiltered}
               handleCreateContact={handleCreateContact}
             />

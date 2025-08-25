@@ -5,9 +5,11 @@ import { X } from 'lucide-react';
 interface EditUserFormProps {
   user: User;
   onSubmit: (userData: {
+    id: string;
     firstName: string;
     lastName: string;
     email: string;
+    linkedin?: string;
     canAccess: boolean;
     roles: { roleId: string }[];
   }) => void;
@@ -21,6 +23,7 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
+    linkedin: user.linkedin || '',
     canAccess: user.canAccess,
     selectedRole: user.roles[0]?.id || '', // Store only one role ID
   });
@@ -30,28 +33,33 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
   const [error, setError] = useState('');
 
   useEffect(() => {
-    loadRoles();
-  }, []);
-
-  const loadRoles = async () => {
-    setLoadingRoles(true);
-    try {
-      const rolesData = await fetchRoles();
-      setRoles(rolesData);
-    } catch (err) {
-      setError('Failed to load roles');
-    } finally {
-      setLoadingRoles(false);
-    }
-  };
+    let isMounted = true;
+    const load = async () => {
+      setLoadingRoles(true);
+      try {
+        const rolesData = await fetchRoles();
+        if (isMounted) setRoles(rolesData);
+      } catch (err) {
+        if (isMounted) setError('Failed to load roles');
+      } finally {
+        if (isMounted) setLoadingRoles(false);
+      }
+    };
+    load();
+    return () => {
+      isMounted = false;
+    };
+  }, [fetchRoles]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit({
+      id: user.id,
       firstName: formData.firstName,
       lastName: formData.lastName,
       canAccess: formData.canAccess,
       email: formData.email,
+      linkedin: formData.linkedin,
       roles: formData.selectedRole ? [{ roleId: formData.selectedRole }] : [],
     });
   };
@@ -107,6 +115,18 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
               onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               required
+              disabled={isLoading}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1 text-foreground">LinkedIn URL <span className="text-muted-foreground font-normal">(Optional)</span></label>
+            <input
+              type="url"
+              placeholder="https://www.linkedin.com/in/username"
+              value={formData.linkedin}
+              onChange={(e) => setFormData(prev => ({ ...prev, linkedin: e.target.value }))}
+              className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               disabled={isLoading}
             />
           </div>

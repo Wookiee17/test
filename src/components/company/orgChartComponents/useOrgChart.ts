@@ -9,7 +9,7 @@ import { toast } from '@/hooks/use-toast';
 import { GROUP_FILTERS, matchesGroupFilter, getSelectedGroupsFromStorage, saveSelectedGroupsToStorage } from './utils/groupUtils';
 
 
-export function useOrgChart(initialData: OrgChartPosition[]) {
+export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | 'my' | 'buying' = 'default') {
   // Define state first, then effects
   const [data, setData] = useState<OrgChartPosition[]>(initialData);
   
@@ -35,7 +35,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
     const storedGroups = getSelectedGroupsFromStorage();
     setSelectedGroups(storedGroups);
     setIsHydrated(true);
-  }, []);
+  }, [mode]);
 
   // Save to localStorage when selection changes (only after hydration)
   useEffect(() => {
@@ -160,7 +160,12 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
         person.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         person.title.toLowerCase().includes(searchTerm.toLowerCase());
 
-      const matchesRole = !selectedRole || assignments[person.id]?.role === selectedRole;
+      // Support sentinel 'any' meaning: person has any buyer role assigned
+      const selectedRoleStr = (selectedRole as unknown as string) || '';
+      const isAnyRole = selectedRoleStr === 'any';
+      // Prefer assignment role; fallback to role on person (from API)
+      const personRole = assignments[person.id]?.role ?? (('role' in person) ? (person as unknown as { role?: BuyerRole }).role : undefined);
+      const matchesRole = isAnyRole ? !!personRole : (!selectedRole || personRole === selectedRole);
       const matchesPersona = !selectedPersona || assignments[person.id]?.persona === selectedPersona;
       const matchesAlumniFilter = showAlumni || !person.isAlumni;
       const matchesMatchedOnly = !showMatchedOnly || (typeof person.externalId === 'string' && person.externalId.trim().length > 0);
@@ -283,7 +288,12 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
     try {
       const clientEnv = getClientEnvironment();
       const cleanedDomain = cleanDomain(domain);
-      const response = await fetch(`${GoLang_Company_Url}/api/v1/42E0D05B?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`, {
+      // Select endpoint based on current org chart mode
+      // Default org chart -> 42E0D05B
+      // My org chart -> 234ED39D
+      console.log("mode", mode);
+      const endpointCode = mode === 'my' ? '234ED39D' : '42E0D05B';
+      const response = await fetch(`${GoLang_Company_Url}/api/v1/${endpointCode}?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`, {
         method: 'PATCH',
         headers: {
           'accept': 'application/json',
@@ -306,7 +316,7 @@ export function useOrgChart(initialData: OrgChartPosition[]) {
       console.error('Error updating alumni status:', error);
       throw error;
     }
-  }, []);
+  }, [mode]);
 
   // Mark person as alumni
   const markAsAlumni = useCallback(async (person: Person,domain: string, notes?: string) => {

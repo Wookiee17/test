@@ -128,44 +128,33 @@ export function GoogleSamlCallback() {
         description: "Welcome! Redirecting you to the appropriate page...",
       });
       
-      // Get stored values for navigation
-      const isOnboardingDone = localStorage.getItem('isOnboardingDone');
-      const isEnrichmentDone = localStorage.getItem('isEnrichmentDone');
-      
-      // Determine where to navigate based on onboarding status
+      // Original logic (commented out) — navigate based on flags stored in localStorage
+      // const isOnboardingDone = localStorage.getItem('isOnboardingDone');
+      // const isEnrichmentDone = localStorage.getItem('isEnrichmentDone');
+      // if (isOnboardingDone === 'true') {
+      //   if (isEnrichmentDone === 'true') {
+      //     trackEvent({ page: 'Auth', element: 'GoogleSamlCallback', pageAction: 'NavigateToDashboard' });
+      //     window.location.replace('/dashboard');
+      //   } else {
+      //     trackEvent({ page: 'Auth', element: 'GoogleSamlCallback', pageAction: 'NavigateToWelcome' });
+      //     window.location.replace('/auth/welcome');
+      //   }
+      // } else {
+      //   trackEvent({ page: 'Auth', element: 'GoogleSamlCallback', pageAction: 'NavigateToOnboarding' });
+      //   window.location.replace('/auth/onboarding');
+      // }
+
+      // Current behavior — always dashboard
+      // Determine where to navigate (always dashboard)
       setTimeout(() => {
         setProcessingComplete(true);
-        
-        if (isOnboardingDone === 'true') {
-          if (isEnrichmentDone === 'true') {
-            // Track navigation to dashboard
-            trackEvent({
-              page: 'Auth',
-              element: 'GoogleSamlCallback',
-              pageAction: 'NavigateToDashboard'
-            });
-            // Both onboarding and enrichment are done, go to dashboard
-            window.location.replace('/dashboard');
-          } else {
-            // Track navigation to welcome page
-            trackEvent({
-              page: 'Auth',
-              element: 'GoogleSamlCallback',
-              pageAction: 'NavigateToWelcome'
-            });
-            // Onboarding is done but enrichment is not, go to welcome page
-            window.location.replace('/auth/welcome');
-          }
-        } else {
-          // Track navigation to onboarding
-          trackEvent({
-            page: 'Auth',
-            element: 'GoogleSamlCallback',
-            pageAction: 'NavigateToOnboarding'
-          });
-          // Onboarding is not done, go to onboarding form
-          window.location.replace('/auth/onboarding');
-        }
+        // Track navigation to dashboard
+        trackEvent({
+          page: 'Auth',
+          element: 'GoogleSamlCallback',
+          pageAction: 'NavigateToDashboard'
+        });
+        window.location.replace('/dashboard');
       }, 1000);
     } else {
       // Show error toast

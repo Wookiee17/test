@@ -9,6 +9,7 @@ interface AddUserFormProps {
     lastName: string;
     email: string;
     phone: string;
+    linkedin: string;
     canAccess: boolean;
     roleList: { roleId: string }[];
   }) => void;
@@ -22,6 +23,7 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
     lastName: '',
     email: '',
     phone: '',
+    linkedin: '',
     canAccess: false,
     selectedRole: '' // Changed from selectedRoles array to selectedRole string
   });
@@ -53,6 +55,7 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
       lastName: formData.lastName,
       email: formData.email,
       phone: formData.phone,
+      linkedin: formData.linkedin,
       canAccess: formData.canAccess,
       roleList: formData.selectedRole ? [{ roleId: formData.selectedRole }] : []
     });
@@ -111,6 +114,18 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
               onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               required
+              disabled={isLoading}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1 text-foreground">LinkedIn URL <span className="text-muted-foreground font-normal">(Optional)</span></label>
+            <input
+              type="url"
+              placeholder="https://www.linkedin.com/in/username"
+              value={formData.linkedin}
+              onChange={(e) => setFormData(prev => ({ ...prev, linkedin: e.target.value }))}
+              className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               disabled={isLoading}
             />
           </div>

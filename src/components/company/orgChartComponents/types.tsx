@@ -27,6 +27,7 @@ export interface Person {
     title: string;
     linkedInUrl?: string;
     managerId?: string;
+    reportsTo?: string[]; // Optional: IDs this person reports to (e.g., CEO -> Board/Investors)
     nodeType: string;
     children: OrgChartPosition[];
     isApproved: boolean;
@@ -66,9 +67,10 @@ export interface Person {
     | 'End User'
     | 'Initiator'
     | 'Approver'
-    | 'Recommender';
+    | 'Recommender'
+    | 'None';
   
-  export type PersonaType = 'Target Buyer' | 'User Persona';
+  export type PersonaType = 'Target Buyer' | 'User Persona' | 'None';
   
   export type ViewMode = 'grid' | 'hierarchy' | 'visual';
   

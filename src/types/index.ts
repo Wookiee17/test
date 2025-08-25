@@ -274,6 +274,7 @@ export type User = {
   firstName: string;
   lastName: string;
   email: string;
+  linkedin?: string;
   roles: UserRole[];
   isActive: boolean;
   canAccess: boolean;
@@ -969,6 +970,7 @@ export interface MarketAnalysis {
 export interface News {
   news_title: string;
   news_description: string;
+  news_date: string;
   citations: string[];
 }
 

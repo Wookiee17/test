@@ -58,6 +58,44 @@ export const trackEvent = async (event: TrackEvent) => {
   }
 };
 
+export const trackEventForTimeSpent = async (event: TrackEvent) => {
+  try {
+
+    const authToken = localStorage.getItem('authToken');
+    if (!authToken) {
+      console.warn('No auth token found for tracking');
+      return;
+    }
+
+    const payload = {
+      page: event.page,
+      element: event.element, // This will be the specific action like 'ContactTapped', 'ContactAdded'
+      pageAction: event.pageAction
+    };
+    console.log(payload);
+
+    const response = await fetch(`${API_BASE_URL}/api/Track`, {
+      method: 'POST',
+      headers: {
+        'accept': 'text/plain',
+        'Content-Type': 'application/json',
+        'authToken': authToken,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      console.log(response);
+      throw new Error(`Tracking failed: ${response.statusText}`);
+    }
+
+    return await response.text();
+  } catch (error) {
+
+    console.error('Error tracking event:', error);
+  }
+};
+
 // Track page views
 export const trackPageView = (pageName: string) => {
   trackEvent({

@@ -302,40 +302,50 @@ export function Login() {
         // Check onboarding and enrichment status
         console.log(data.isOnboardingDone);
         console.log(data.isEnrichmentDone);
-        if (data.isOnboardingDone == false) {
-          // If onboarding is done, navigate to the onboarding form
-          posthog.capture("google_login_success", {
-            requires_onboarding: true,
-            email_domain: data.userEmail.split('@')[1]
-          });
-          navigate("/auth/onboarding", { 
-            state: { 
-              userData: { 
-                email: data.userEmail,
-                firstName: data.userEmail || ""
-              } 
-            } 
-          });
-        } else {
-          // If onboarding is not done, check enrichment status
-          if (data.isEnrichmentDone) {
-            // If enrichment is done, navigate to dashboard
-            posthog.capture("google_login_success", {
-              requires_onboarding: false,
-              requires_enrichment: false,
-              email_domain: data.userEmail.split('@')[1]
-            });
-            navigate("/dashboard");
-          } else {
-            // If enrichment is not done, navigate to welcome page
-            posthog.capture("google_login_success", {
-              requires_onboarding: false,
-              requires_enrichment: true,
-              email_domain: data.userEmail.split('@')[1]
-            });
-            navigate("/auth/welcome");
-          }
-        }
+        // NOTE: Original onboarding/enrichment gating preserved for reference.
+        // Keeping it commented out as per request to bypass these checks.
+        //
+        // if (data.isOnboardingDone == false) {
+        //   // If onboarding is done, navigate to the onboarding form
+        //   posthog.capture("google_login_success", {
+        //     requires_onboarding: true,
+        //     email_domain: data.userEmail.split('@')[1]
+        //   });
+        //   navigate("/auth/onboarding", { 
+        //     state: { 
+        //       userData: { 
+        //         email: data.userEmail,
+        //         firstName: data.userEmail || ""
+        //       } 
+        //     } 
+        //   });
+        // } else {
+        //   // If onboarding is not done, check enrichment status
+        //   if (data.isEnrichmentDone) {
+        //     // If enrichment is done, navigate to dashboard
+        //     posthog.capture("google_login_success", {
+        //       requires_onboarding: false,
+        //       requires_enrichment: false,
+        //       email_domain: data.userEmail.split('@')[1]
+        //     });
+        //     navigate("/dashboard");
+        //   } else {
+        //     // If enrichment is not done, navigate to welcome page
+        //     posthog.capture("google_login_success", {
+        //       requires_onboarding: false,
+        //       requires_enrichment: true,
+        //       email_domain: data.userEmail.split('@')[1]
+        //     });
+        //     navigate("/auth/welcome");
+        //   }
+        // }
+        // Always navigate to dashboard regardless of onboarding/enrichment flags
+        posthog.capture("google_login_success", {
+          requires_onboarding: false,
+          requires_enrichment: false,
+          email_domain: data.userEmail.split('@')[1]
+        });
+        navigate("/dashboard");
       }
     } catch (error) {
       console.error("Google login error:", error);

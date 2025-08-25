@@ -99,7 +99,7 @@ interface ContactTabularViewProps {
   personalityInsightsData?: PersonalityInsightsApiResponse;
   linkedInPostsData?: LinkedInPost[];
   onAddContact?: (person: Personnel) => Promise<void>;
-  onRefreshContact?: (refreshData: boolean) => void;
+  onRefreshContact?: (refreshData: boolean, updatedContact?: Partial<Contact>) => void;
   onUpdateContactInList?: (updatedContact: Partial<Contact>) => void; // Callback to update contact in the contacts list
   onToggleContactList?: () => void;
   isContactListCollapsed?: boolean;
@@ -131,6 +131,7 @@ export default function ContactTabularView({
   // State for cards from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
   const [loading, setLoading] = useState(false);
+  const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const [activeTab, setActiveTab] = useState<TabCategory>(
     "prospect intelligence"
   );
@@ -163,17 +164,23 @@ export default function ContactTabularView({
     }
 
     // Set loading state based on both external loading prop and contactData status
-    // If external loading is true OR contactData is undefined, show loading state
-    const newLoading = externalLoading || contactData === undefined;
-    setLoading(newLoading);
+    // If external loading is true, always show loading regardless of contactData status
+    // This ensures loading shows when editing from ContactListSimple
+    if (externalLoading) {
+      setLoading(true);
+    } else {
+      // Only set loading based on contactData if external loading is false
+      const newLoading = contactData === undefined;
+      setLoading(newLoading);
+    }
 
     // Debug loading state
     console.log(
-      `ContactTabularView loading states: external=${externalLoading}, internal=${newLoading}, contactData=${
+      `ContactTabularView loading states: external=${externalLoading}, contactData=${
         contactData === undefined ? "undefined" : "defined"
       }`
     );
-  }, [contactData, externalLoading, setLoading]);
+  }, [contactData, externalLoading]);
 
   // Handle refresh button click
   const handleRefresh = () => {
@@ -223,7 +230,11 @@ export default function ContactTabularView({
       return;
     }
 
-    // Show loading state
+    // Set loading states
+    setIsSubmittingEdit(true);
+    setLoading(true);
+
+    // Show loading toast
     const loadingToast = toast({
       title: "Updating contact...",
       description: "Please wait while we update the contact information.",
@@ -323,9 +334,17 @@ export default function ContactTabularView({
         variant: "default",
       });
 
-      // Refresh the contact data
+      // Refresh the contact data with updated contact information
       if (onRefreshContact) {
-        onRefreshContact(true); // Pass true to force refresh from API
+        const updatedContactForRefresh = {
+          id: selectedContactId,
+          firstName: firstName,
+          lastName: lastName,
+          email: email,
+          linkedin: linkedin,
+          designation: designation,
+        };
+        onRefreshContact(true, updatedContactForRefresh); // Pass true to force refresh from API and updated contact data
       }
     } catch (error) {
       console.error("Error updating contact:", error);
@@ -335,8 +354,10 @@ export default function ContactTabularView({
         variant: "destructive",
       });
     } finally {
-      // Dismiss the loading toast if it's still visible
-     // toast.dismiss(loadingToast);
+      // Reset loading states
+      setIsSubmittingEdit(false);
+      // Keep setLoading(true) here so ContactTabularView shows loading while refreshing data
+      // The loading will be cleared when onRefreshContact completes
     }
   };
 
@@ -676,7 +697,7 @@ export default function ContactTabularView({
 
   // Show loading state when loading is true (regardless of contactData value)
   // Show loading spinner when either external or internal loading state is true
-  if (loading || externalLoading) {
+  if (loading || externalLoading || isSubmittingEdit) {
     return (
       <div
         className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
@@ -697,10 +718,10 @@ export default function ContactTabularView({
               <SyncLoader color="#4F46E5" size={8} margin={2} />
             </div>
             <h3 className="text-xl font-semibold mb-2 text-teams-foreground">
-              Loading Contact
+              {isSubmittingEdit ? "Updating Contact" : "Loading Contact"}
             </h3>
             <p className="text-sm text-muted-foreground">
-              {getLoadingMessage()}
+              {isSubmittingEdit ? "Saving changes and refreshing contact data..." : getLoadingMessage()}
             </p>
           </div>
         </div>
@@ -820,8 +841,9 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="firstName"
-                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={contactBasicInfoData?.data?.first_name || ""}
+                    disabled={isSubmittingEdit}
                   />
                 </div>
 
@@ -835,8 +857,9 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="lastName"
-                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={contactBasicInfoData?.data?.last_name || ""}
+                    disabled={isSubmittingEdit}
                   />
                 </div>
 
@@ -847,8 +870,9 @@ export default function ContactTabularView({
                   <input
                     type="email"
                     id="email"
-                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={contactBasicInfoData?.data?.email || ""}
+                    disabled={isSubmittingEdit}
                   />
                 </div>
 
@@ -862,9 +886,10 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="linkedin"
-                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={contactBasicInfoData?.data?.linkedin_url || ""}
                     required
+                    disabled={isSubmittingEdit}
                   />
                 </div>
 
@@ -878,10 +903,11 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="designation"
-                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={
                       contactBasicInfoData?.data?.current_work?.position || ""
                     }
+                    disabled={isSubmittingEdit}
                   />
                 </div>
 
@@ -889,15 +915,20 @@ export default function ContactTabularView({
                   <button
                     type="button"
                     onClick={handleCloseEditContact}
-                    className="px-4 py-2 border border-teams-divider rounded-md hover:bg-teams-hover teams-transition text-sm font-medium"
+                    disabled={isSubmittingEdit}
+                    className="px-4 py-2 border border-teams-divider rounded-md hover:bg-teams-hover teams-transition text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium hover:bg-teams-icon-hover/90"
+                    disabled={isSubmittingEdit}
+                    className="px-4 py-2 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium hover:bg-teams-icon-hover/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                   >
-                    Save
+                    {isSubmittingEdit && (
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    )}
+                    {isSubmittingEdit ? "Saving..." : "Save"}
                   </button>
                 </div>
               </form>
@@ -1013,8 +1044,9 @@ export default function ContactTabularView({
                 <input
                   type="text"
                   id="firstName"
-                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   defaultValue={contactData?.data?.first_name || ""}
+                  disabled={isSubmittingEdit}
                 />
               </div>
 
@@ -1025,8 +1057,9 @@ export default function ContactTabularView({
                 <input
                   type="text"
                   id="lastName"
-                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   defaultValue={contactData?.data?.last_name || ""}
+                  disabled={isSubmittingEdit}
                 />
               </div>
 
@@ -1037,8 +1070,9 @@ export default function ContactTabularView({
                 <input
                   type="email"
                   id="email"
-                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   defaultValue={contactData?.data?.email || ""}
+                  disabled={isSubmittingEdit}
                 />
               </div>
 
@@ -1049,9 +1083,10 @@ export default function ContactTabularView({
                 <input
                   type="text"
                   id="linkedin"
-                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   defaultValue={contactData?.data?.linkedin_url || ""}
                   required
+                  disabled={isSubmittingEdit}
                 />
               </div>
 
@@ -1065,8 +1100,9 @@ export default function ContactTabularView({
                 <input
                   type="text"
                   id="designation"
-                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   defaultValue={contactData?.data?.current_work?.position || ""}
+                  disabled={isSubmittingEdit}
                 />
               </div>
 
@@ -1074,15 +1110,20 @@ export default function ContactTabularView({
                 <button
                   type="button"
                   onClick={handleCloseEditContact}
-                  className="px-4 py-2 border border-teams-divider rounded-md hover:bg-teams-hover teams-transition text-sm font-medium"
+                  disabled={isSubmittingEdit}
+                  className="px-4 py-2 border border-teams-divider rounded-md hover:bg-teams-hover teams-transition text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium hover:bg-teams-icon-hover/90"
+                  disabled={isSubmittingEdit}
+                  className="px-4 py-2 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium hover:bg-teams-icon-hover/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
-                  Save
+                  {isSubmittingEdit && (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  )}
+                  {isSubmittingEdit ? "Saving..." : "Save"}
                 </button>
               </div>
             </form>

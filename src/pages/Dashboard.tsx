@@ -2011,6 +2011,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     firstName: string;
     lastName: string;
     email: string;
+    linkedin?: string;
     canAccess: boolean;
     roles: { roleId: string }[];
   }) => {
@@ -2039,6 +2040,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             firstName: userData.firstName,
             lastName: userData.lastName,
             email: userData.email,
+            linkedin: userData.linkedin,
             canAccess: userData.canAccess,
             roleList: userData.roles,
           }),
@@ -3654,7 +3656,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           contactsArray = Array.isArray(data) ? data : [];
           hasMoreResults = contactsArray.length === contactsPageSize;
         }
-
+        
+        // Filter to only active contacts for search results
+        contactsArray = contactsArray.filter((c) => c?.isActive === true);
         console.log(
           `Dashboard - Processed ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`
         );
@@ -4134,6 +4138,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               contactsArray = data.contacts;
             }
 
+            // Keep only active contacts
+            contactsArray = contactsArray.filter((c) => c?.isActive === true);
             console.log(
               `Dashboard - Processed ${contactsArray.length} contacts from search`
             );
@@ -4542,16 +4548,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                   // Process the search results
                   if (Array.isArray(data)) {
-                    // Check if the contact is already in the results
-                    const contactExists = data.some((c) => c.id === contactId);
+                    // Filter to active contacts only
+                    const filtered = data.filter((c) => c?.isActive === true);
 
-                    if (!contactExists && fetchedContact) {
-                      // Add the contact to the results if it's not already there
-                      data.unshift(fetchedContact);
+                    // Check if the contact is already in the results
+                    const contactExists = filtered.some((c) => c.id === contactId);
+
+                    if (!contactExists && fetchedContact && fetchedContact.isActive) {
+                      // Add the contact to the results if it's not already there and is active
+                      filtered.unshift(fetchedContact);
                     }
 
-                    setContacts(data);
-                    setContactsHasMore(data.length === contactsPageSize);
+                    setContacts(filtered);
+                    setContactsHasMore(filtered.length === contactsPageSize);
                   } else {
                     // If no results, at least show the current contact
                     setContacts(fetchedContact ? [fetchedContact] : []);
@@ -4754,7 +4763,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             );
           }
 
-          // Replace contacts completely, don't append
+          // Filter to active contacts only and replace, don't append
+          contactsArray = contactsArray.filter((c) => c?.isActive === true);
           setContacts(contactsArray);
           setContactsHasMore(hasMoreResults);
         })
@@ -5161,6 +5171,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedCompanyId(newCompany.id);
           setSelectedMenu("companies");
 
+          // Update URL to reflect the selected company
+          navigate(`/a/${newCompany.id}`);
+
           // Fetch and load the company data
           fetchCompanyData(newCompany.website || "", newCompany.id, true);
         } else {
@@ -5274,7 +5287,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.error("Dashboard - Unexpected search response format:", data);
         }
 
-        // Update contacts list
+        // Filter to active contacts only and update contacts list
+        contactsArray = contactsArray.filter((c) => c?.isActive === true);
         setContacts(contactsArray);
         setContactsHasMore(hasMoreResults);
 
@@ -5866,6 +5880,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     lastName: string;
     email: string;
     phone: string;
+    linkedin: string;
     canAccess: boolean;
     roleList: { roleId: string }[];
   }) => {
@@ -5883,6 +5898,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           LastName: userData.lastName,
           Email: userData.email,
           Phone: userData.phone,
+          LinkedIn: userData.linkedin,
           CanAccess: userData.canAccess,
           RoleList: userData.roleList,
         }),
@@ -6428,19 +6444,34 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   personalityInsightsData: personalityInsightsApiResponse,
                   linkedInPostsData: linkedInPostsApiResponse,
                   onAddContact: handleAddContactFromPersonnel,
-                  onRefreshContact: (refreshData) => {
+                  onRefreshContact: (refreshData, updatedContact) => {
                     if (selectedContact) {
-                      const contact = contacts.find(
-                        (c) =>
-                          c.firstName + " " + c.lastName === selectedContact
-                      );
-                      if (contact) {
-                        // Set the current contact ID to track which contact we're refreshing
-                        currentContactIdRef.current = contact.id;
-                        console.log(
-                          `Setting current contact ID to: ${contact.id} (onRefreshContact)`
+                      // Use updated contact data if provided, otherwise fall back to contacts list
+                      let contactToUse;
+                      if (updatedContact) {
+                        // Convert partial contact to full contact format for API call
+                        contactToUse = {
+                          id: updatedContact.id || '',
+                          firstName: updatedContact.firstName || '',
+                          lastName: updatedContact.lastName || '',
+                          email: updatedContact.email || '',
+                          linkedin: updatedContact.linkedin || '',
+                          designation: updatedContact.designation || '',
+                        };
+                      } else {
+                        contactToUse = contacts.find(
+                          (c) =>
+                            c.firstName + " " + c.lastName === selectedContact
                         );
-                        fetchContactData(contact, refreshData);
+                      }
+                      
+                      if (contactToUse) {
+                        // Set the current contact ID to track which contact we're refreshing
+                        currentContactIdRef.current = contactToUse.id;
+                        console.log(
+                          `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
+                        );
+                        fetchContactData(contactToUse, refreshData);
                       }
                     }
                   },
@@ -6556,19 +6587,34 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   personalityInsightsData: personalityInsightsApiResponse,
                   linkedInPostsData: linkedInPostsApiResponse,
                   onAddContact: handleAddContactFromPersonnel,
-                  onRefreshContact: (refreshData) => {
+                  onRefreshContact: (refreshData, updatedContact) => {
                     if (selectedContact) {
-                      const contact = contacts.find(
-                        (c) =>
-                          c.firstName + " " + c.lastName === selectedContact
-                      );
-                      if (contact) {
-                        // Set the current contact ID to track which contact we're refreshing
-                        currentContactIdRef.current = contact.id;
-                        console.log(
-                          `Setting current contact ID to: ${contact.id} (onRefreshContact)`
+                      // Use updated contact data if provided, otherwise fall back to contacts list
+                      let contactToUse;
+                      if (updatedContact) {
+                        // Convert partial contact to full contact format for API call
+                        contactToUse = {
+                          id: updatedContact.id || '',
+                          firstName: updatedContact.firstName || '',
+                          lastName: updatedContact.lastName || '',
+                          email: updatedContact.email || '',
+                          linkedin: updatedContact.linkedin || '',
+                          designation: updatedContact.designation || '',
+                        };
+                      } else {
+                        contactToUse = contacts.find(
+                          (c) =>
+                            c.firstName + " " + c.lastName === selectedContact
                         );
-                        fetchContactData(contact, refreshData);
+                      }
+                      
+                      if (contactToUse) {
+                        // Set the current contact ID to track which contact we're refreshing
+                        currentContactIdRef.current = contactToUse.id;
+                        console.log(
+                          `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
+                        );
+                        fetchContactData(contactToUse, refreshData);
                       }
                     }
                   },
@@ -6639,35 +6685,43 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   linkedInPostsData={linkedInPostsApiResponse}
                   onAddContact={handleAddContactFromPersonnel}
                   onUpdateContactInList={updateContactInList}
-                  onRefreshContact={(refreshData) => {
+                  onRefreshContact={(refreshData, updatedContact) => {
                     if (selectedContact) {
-                      // Get the most recent contact data from the contacts list
-                      const contact = contacts.find(
-                        (c) =>
-                          c.firstName + " " + c.lastName === selectedContact
-                      );
-                      if (contact) {
+                      // Use updated contact data if provided, otherwise fall back to contacts list
+                      let contactToUse;
+                      if (updatedContact) {
+                        // Convert partial contact to full contact format for API call
+                        contactToUse = {
+                          id: updatedContact.id || '',
+                          firstName: updatedContact.firstName || '',
+                          lastName: updatedContact.lastName || '',
+                          email: updatedContact.email || '',
+                          linkedin: updatedContact.linkedin || '',
+                          designation: updatedContact.designation || '',
+                        };
+                      } else {
+                        // Get the most recent contact data from the contacts list
+                        contactToUse = contacts.find(
+                          (c) =>
+                            c.firstName + " " + c.lastName === selectedContact
+                        );
+                      }
+                      
+                      if (contactToUse) {
                         // Set the current contact ID to track which contact we're refreshing
-                        currentContactIdRef.current = contact.id;
+                        currentContactIdRef.current = contactToUse.id;
                         console.log(
-                          `Setting current contact ID to: ${contact.id} (onRefreshContact)`
+                          `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
                         );
                         // Set loading state immediately for better UX
                         setLoading(true);
-                        fetchContactData(contact, refreshData);
+                        fetchContactData(contactToUse, refreshData);
                       } else {
-                        console.warn(`Contact not found in contacts list: ${selectedContact}`);
-                        // If contact not found, try to refresh the contacts list first
-                        fetchContacts().then(() => {
-                          const updatedContact = contacts.find(
-                            (c) => c.firstName + " " + c.lastName === selectedContact
-                          );
-                          if (updatedContact) {
-                            currentContactIdRef.current = updatedContact.id;
-                            setLoading(true);
-                            fetchContactData(updatedContact, refreshData);
-                          }
-                        });
+                        console.log(
+                          "Contact not found in contacts list, refreshing contacts list"
+                        );
+                        // If contact is not found in the list, refresh the contacts list
+                        fetchContacts();
                       }
                     }
                   }}
