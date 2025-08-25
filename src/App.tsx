@@ -201,6 +201,12 @@ const App = () => {
                 </AuthWrapper>
               } />
 
+              <Route path="/myintegrations" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="my-integrations" />
+                </AuthWrapper>
+              } />
+
               <Route path="*" element={<NotFound />} />
             </Routes>
                 </BrowserRouter>

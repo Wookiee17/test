@@ -129,6 +129,9 @@ import IntegrationHeader from "@/components/integrations/IntegrationHeader";
 import IntegrationList from "@/components/integrations/IntegrationList";
 import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
 import ApiToken from "@/components/integrations/ApiToken";
+// My Integrations components
+import MyIntegrationList from "@/components/myintegrations/MyIntegrationList";
+import MyIntegrationTypeList from "@/components/myintegrations/MyIntegrationTypeList";
 import { Provider, LinkedInPostsResponse } from "@/types";
 // DealTabWrapper imported below
 import UploadForm from "@/components/integrations/UploadForm";
@@ -659,10 +662,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           );
         }
 
-        // Check if we already have the meeting in our state
+        // Set the menu to meetings
+        setSelectedMenu("meetings");
+
+        // Check if we already have this meeting in state
         const existingMeeting = manageMeetings.find((m) => m.id === id);
         if (existingMeeting) {
-          // If we already have the meeting, just set it as selected
           console.log(
             `Dashboard - Found existing meeting: ${existingMeeting.subject}`
           );
@@ -763,34 +768,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   useEffect(() => {
     // Set the selected menu based on the URL path
     const path = location.pathname;
-    if (path.startsWith("/c/")) {
+    if (path.startsWith("/c")) {
       setSelectedMenu("contacts");
-    } else if (path.startsWith("/a/")) {
+    } else if (path.startsWith("/a")) {
       setSelectedMenu("companies");
-    } else if (path.startsWith("/group/")) {
-      setSelectedMenu("groups");
-    } else if (path.startsWith("/knowledge/")) {
-      setSelectedMenu("knowledge");
-    } else if (path.startsWith("/battle-card-template/")) {
-      setSelectedMenu("battle-card-templates");
-    } else if (path.startsWith("/battle-card/")) {
-      setSelectedMenu("battle-cards");
-    } else if (path.startsWith("/manage-battle-card/")) {
-      setSelectedMenu("manage-battle-cards");
-    } else if (path.startsWith("/playbook/")) {
-      setSelectedMenu("playbooks");
-    } else if (path.startsWith("/action/")) {
-      setSelectedMenu("actions");
-    } else if (path.startsWith("/meeting/")) {
+    } else if (path.startsWith("/d")) {
+      setSelectedMenu("deals");
+    } else if (path.startsWith("/m")) {
       setSelectedMenu("meetings");
-    } else if (path.startsWith("/success/")) {
+    } else if (path.startsWith("/s")) {
       setSelectedMenu("success");
-    } else if (path.startsWith("/roles/")) {
-      setSelectedMenu("roles");
     } else if (path.startsWith("/vivi")) {
       setSelectedMenu("vivi");
     } else if (path.startsWith("/integrations")) {
       setSelectedMenu("integrations");
+    } else if (path.startsWith("/myintegrations")) {
+      setSelectedMenu("my-integrations");
     }
   }, [location.pathname]);
 
@@ -831,6 +824,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (selectedMenu === "customers") {
       fetchCustomers();
     } else if (selectedMenu === "integrations") {
+      fetchIntegrations();
+    } else if (selectedMenu === "my-integrations") {
       fetchIntegrations();
     } else if (selectedMenu === "contacts") {
       fetchContacts();
@@ -5772,6 +5767,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
 
       const data: MenuItem[] = await response.json();
+      console.log(data);
       const grouped = data.reduce((acc, item) => {
         const existingGroup = acc.find((g) => g.moduleId === item.moduleId);
         if (existingGroup) existingGroup.items.push(item);
@@ -6894,6 +6890,54 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   ) : null
                 ) : (
                   <IntegrationList
+                    allIntegrations={allIntegrations}
+                    installedIntegrations={installedIntegrations}
+                    selectedProviderType={selectedProviderType}
+                    onInstall={handleInstallIntegration}
+                    onApiKeyInstall={handleApiKeyInstall}
+                    onEdit={handleInstallIntegration}
+                  />
+                )}
+              </div>
+            )}
+            {selectedSecondaryItem === "apiToken" && selectedProvider && (
+              <div className="flex-1 overflow-hidden">
+                <ApiToken
+                  provider={selectedProvider}
+                  onBack={handleBackToIntegrations}
+                  onSubmit={handleApiKeySubmit}
+                  isEditing={editMode}
+                />
+              </div>
+            )}
+          </>
+        ) : selectedMenu === "my-integrations" ? (
+          <>
+            <MyIntegrationTypeList
+              integrations={allIntegrations}
+              selectedProviderType={selectedProviderType}
+              onSelectProviderType={handleProviderTypeClick}
+            />
+            {selectedSecondaryItem === "details" && (
+              <div className="flex-1 overflow-hidden">
+                {selectedProvider ? (
+                  selectedProvider.authType === 1 ? (
+                    <div className="flex justify-center items-center h-full">
+                      <div className="text-lg text-gray-600">
+                        Please wait while we redirect you to the authentication
+                        page...
+                      </div>
+                    </div>
+                  ) : selectedProvider.authType === 2 ? (
+                    <UploadForm
+                      provider={selectedProvider}
+                      onBack={handleBackToIntegrations}
+                      onSubmit={handleFileUpload}
+                      isEditing={editMode}
+                    />
+                  ) : null
+                ) : (
+                  <MyIntegrationList
                     allIntegrations={allIntegrations}
                     installedIntegrations={installedIntegrations}
                     selectedProviderType={selectedProviderType}

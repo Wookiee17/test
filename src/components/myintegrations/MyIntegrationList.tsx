@@ -1,0 +1,109 @@
+import { Integration, Provider } from "@/types";
+import MyIntegrationCard from "./MyIntegrationCard";
+import MyIntegrationHeader from "./MyIntegrationHeader";
+
+type MyIntegrationListProps = {
+  allIntegrations: Integration[];
+  installedIntegrations: Integration[];
+  selectedProviderType: string | null;
+  onInstall?: (provider: Provider) => void;
+  onEdit?: (provider: Provider) => void;
+  onApiKeyInstall?: (provider: Provider) => void;
+};
+
+export default function MyIntegrationList({
+  allIntegrations,
+  installedIntegrations,
+  selectedProviderType,
+  onInstall,
+  onEdit,
+  onApiKeyInstall,
+}: MyIntegrationListProps) {
+  const filterProviders = (providers: Provider[]) =>
+    selectedProviderType && selectedProviderType !== "All integrations"
+      ? providers.filter((p) => p.providerTypeName === selectedProviderType)
+      : providers;
+
+  const installedProviders = installedIntegrations.flatMap((i) => i.providers);
+
+  return (
+    <div className="flex flex-col h-full">
+      <MyIntegrationHeader
+        title={selectedProviderType || "All Integrations"}
+      />
+
+      <div className="flex-1 p-6 space-y-8 overflow-y-auto">
+        {installedIntegrations.length > 0 && (
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-muted-foreground border-b border-teams-border pb-2">
+              Installed Integrations
+            </h3>
+            {filterProviders(
+              installedIntegrations
+                .flatMap((integration) => integration.providers)
+                .filter((provider) => provider.isActive && provider.isVisible)
+            ).length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filterProviders(
+                  installedIntegrations
+                    .flatMap((integration) => integration.providers)
+                    .filter((provider) => provider.isActive && provider.isVisible)
+                )
+                  .sort((a, b) => a.showSequence - b.showSequence)
+                  .map((provider) => (
+                    <MyIntegrationCard
+                      key={provider.id}
+                      onEdit={onEdit}
+                      provider={provider}
+                      isInstalled={true}
+                      onInstall={onInstall}
+                      onApiKeyInstall={onApiKeyInstall}
+                    />
+                  ))}
+              </div>
+            ) : (
+              <p className="text-muted-foreground">No installed integrations available.</p>
+            )}
+          </div>
+        )}
+        {/* Only show Available Integrations section if there are integrations to display */}
+        {filterProviders(
+          allIntegrations
+            .flatMap((integration) => integration.providers)
+            .filter((provider) => provider.isActive && provider.isVisible)
+            .filter(
+              (provider) =>
+                !installedProviders.some((installed) => installed.id === provider.id)
+            )
+        ).length > 0 && (
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-muted-foreground border-b border-teams-border pb-2">
+              Available Integrations
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filterProviders(
+                allIntegrations
+                  .flatMap((integration) => integration.providers)
+                  .filter((provider) => provider.isActive && provider.isVisible)
+                  .filter(
+                    (provider) =>
+                      !installedProviders.some((installed) => installed.id === provider.id)
+                  )
+              )
+                .sort((a, b) => a.showSequence - b.showSequence)
+                .map((provider) => (
+                  <MyIntegrationCard
+                    key={provider.id}
+                    provider={provider}
+                    isInstalled={false}
+                    onInstall={onInstall}
+                    onApiKeyInstall={onApiKeyInstall}
+                  />
+                ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
