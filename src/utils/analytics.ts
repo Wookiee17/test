@@ -1,4 +1,4 @@
-import posthog from 'posthog-js';
+// PostHog removed: keep only Microsoft Clarity integration
 
 // Define the window.clarity type
 declare global {
@@ -151,7 +151,6 @@ export function trackBattleCardsPage(): void {
  * @param properties Additional properties to include with the event
  */
 export function trackEvent(eventName: string, properties?: Record<string, string | number | boolean | null | undefined>): void {
-  posthog.capture(eventName, properties);
   if (window.clarity) {
     window.clarity('event', eventName, properties);
     
@@ -172,9 +171,6 @@ export function trackEvent(eventName: string, properties?: Record<string, string
  * @param properties Additional properties to set for the user
  */
 export function identifyUser(userId: string, properties?: Record<string, string | number | boolean | null | undefined>): void {
-  // Identify with PostHog
-  posthog.identify(userId, properties);
-  
   // Identify with Microsoft Clarity
   if (window.clarity) {
     window.clarity('identify', userId);
@@ -195,9 +191,6 @@ export function identifyUser(userId: string, properties?: Record<string, string 
  * Use this when a user logs out
  */
 export function resetUser(): void {
-  // Reset PostHog
-  posthog.reset();
-  
   // For Clarity, we can't fully reset but we can identify as anonymous
   if (window.clarity) {
     window.clarity('identify', 'anonymous');
@@ -210,10 +203,13 @@ export function resetUser(): void {
  * @param properties Additional properties to include with the page view
  */
 export function trackPageView(url: string, properties?: Record<string, string | number | boolean | null | undefined>): void {
-  posthog.capture('$pageview', {
-    '$current_url': url,
-    ...properties
-  });
+  // PostHog removed. Optionally emit a Clarity event for pageview.
+  if (window.clarity) {
+    window.clarity('event', 'pageview', {
+      url,
+      ...properties,
+    });
+  }
 }
 
 /**
@@ -221,5 +217,5 @@ export function trackPageView(url: string, properties?: Record<string, string | 
  * @param enable Whether to enable debug mode
  */
 export function setDebugMode(enable: boolean): void {
-  posthog.debug(enable);
+  // No-op: PostHog removed
 }

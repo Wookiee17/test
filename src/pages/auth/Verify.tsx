@@ -43,7 +43,7 @@ export function Verify() {
   useEffect(() => {
     const token = localStorage.getItem('authToken');
     if (token) {
-      navigate('/dashboard');
+      navigate('/vivi');
     }
   }, [navigate]);
 
@@ -95,13 +95,14 @@ export function Verify() {
         localStorage.setItem("isOnboardingDone", data.isOnboardingDone);
         localStorage.setItem("isEnrichmentDone", data.isEnrichmentDone);
         
-        // Track successful verification
+        // Track successful verification (pass token explicitly to avoid timing issues)
         trackEvent({
           page: 'Auth',
           element: 'Verify',
           pageAction: 'Success',
           userId: data.userId,
-          customerId: data.orgId
+          customerId: data.orgId,
+          authToken: data.token.id,
         });
         
         // Set timezone value directly for India (+5:30)
@@ -155,9 +156,9 @@ export function Verify() {
         //     trackEvent({
         //       page: 'Auth',
         //       element: 'Verify',
-        //       pageAction: 'NavigateToDashboard'
+        //       pageAction: 'NavigateToVivi'
         //     });
-        //     navigate("/dashboard");
+        //     navigate("/vivi");
         //   } else {
         //     // If enrichment is not done, navigate to welcome page
         //     trackEvent({
@@ -174,9 +175,10 @@ export function Verify() {
         trackEvent({
           page: 'Auth',
           element: 'Verify',
-          pageAction: 'NavigateToDashboard'
+          pageAction: 'NavigateToVivi',
+          authToken: data.token.id,
         });
-        navigate("/dashboard");
+        navigate("/vivi");
       }
     } catch (error) {
       console.error("Verification error:", error);

@@ -18,10 +18,10 @@ export function SuccessView() {
       
       <div className="mt-8">
         <button
-          onClick={() => navigate("/dashboard")}
+          onClick={() => navigate("/vivi")}
           className="primary-button"
         >
-          Continue to Dashboard
+          Continue to Vivi
         </button>
       </div>
     </div>

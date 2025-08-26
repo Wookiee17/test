@@ -144,17 +144,17 @@ export function GoogleSamlCallback() {
       //   window.location.replace('/auth/onboarding');
       // }
 
-      // Current behavior — always dashboard
-      // Determine where to navigate (always dashboard)
+      // Current behavior — always Vivi
+      // Determine where to navigate (always Vivi)
       setTimeout(() => {
         setProcessingComplete(true);
-        // Track navigation to dashboard
+        // Track navigation to Vivi
         trackEvent({
           page: 'Auth',
           element: 'GoogleSamlCallback',
-          pageAction: 'NavigateToDashboard'
+          pageAction: 'NavigateToVivi'
         });
-        window.location.replace('/dashboard');
+        window.location.replace('/vivi');
       }, 1000);
     } else {
       // Show error toast
