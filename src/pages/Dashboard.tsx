@@ -2010,48 +2010,49 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     canAccess: boolean;
     roles: { roleId: string }[];
   }) => {
-    // Set the selected user and switch to edit mode
-    const userToEdit = users.find((u) => u.id === userData.id);
-    if (userToEdit) {
-      setSelectedUser(userToEdit);
-      setSelectedSecondaryItem("edit");
-      return;
-    }
-
-    // If we're here, we're updating an existing user
-    if (!selectedUser) {
-      return;
-    }
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/E3E78B55/${selectedUser.id}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            firstName: userData.firstName,
-            lastName: userData.lastName,
-            email: userData.email,
-            linkedin: userData.linkedin,
-            canAccess: userData.canAccess,
-            roleList: userData.roles,
-          }),
-        }
-      );
-      if (!response.ok) {
-        throw new Error("Failed to update user");
+    // If not in edit mode yet, switch to edit mode for the selected user
+    if (selectedSecondaryItem !== "edit") {
+      const userToEdit = users.find((u) => u.id === userData.id);
+      if (userToEdit) {
+        setSelectedUser(userToEdit);
+        setSelectedSecondaryItem("edit");
       }
-      // setUsers((prevUsers) =>
-      //   prevUsers.map((u) => (u.id === selectedUser.id ? { ...u, ...userData } : u))
-      // );
-      setSelectedSecondaryItem(null); // Close the edit form
+      return;
+    }
+
+    // Perform update when already in edit mode
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/E3E78B55/${userData.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify({
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          email: userData.email,
+          linkedin: userData.linkedin,
+          canAccess: userData.canAccess,
+          roleList: userData.roles,
+        }),
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to update user: ${response.status}`);
+      }
+      // Close the edit form and refresh users
+      setSelectedSecondaryItem(null);
+      // Optional: immediate UI optimism can be applied here if needed
       fetchUsers();
+      toast({ title: "Success", description: "User updated successfully" });
     } catch (error) {
-      console.error(error);
-      // Handle error (e.g., show notification)
+      console.error("Error updating user:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update user",
+        variant: "destructive",
+      });
     }
   };
 
@@ -3409,7 +3410,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const fetchRoles = async (): Promise<RoleResponseModel[]> => {
+  const fetchRoles = useCallback(async (): Promise<RoleResponseModel[]> => {
     setIsRolesLoading(true);
     try {
       const token = localStorage.getItem("authToken");
@@ -3429,7 +3430,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } finally {
       setIsRolesLoading(false);
     }
-  };
+  }, []);
 
   const fetchUsers = async () => {
     setLoadingUsers(true);
