@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { trackEvent } from '@/utils/tracking';
-import posthog from 'posthog-js';
 import { DateTime } from 'luxon';
 import {
   GoogleOAuthProvider,
@@ -27,11 +26,6 @@ export function OAuthLoading() {
       element: 'OAuthLoading',
       pageAction: 'View'
     });
-    if (email) {
-      posthog.capture("oauth_loading_page_view", {
-        email_domain: email.split('@')[1]
-      });
-    }
   }, [email]);
 
   
@@ -44,8 +38,6 @@ export function OAuthLoading() {
       element: 'GoogleOAuth',
       pageAction: 'Attempt'
     });
-    // Track Google login attempt
-    posthog.capture("google_login_attempt");
     
     try {
       console.log(credentialResponse);
@@ -145,10 +137,6 @@ export function OAuthLoading() {
         console.log(data.isEnrichmentDone);
         if (data.isOnboardingDone == false) {
           // If onboarding is done, navigate to the onboarding form
-          posthog.capture("google_login_success", {
-            requires_onboarding: true,
-            email_domain: data.userEmail.split('@')[1]
-          });
           navigate("/auth/onboarding", { 
             state: { 
               userData: { 
@@ -160,31 +148,16 @@ export function OAuthLoading() {
         } else {
           // If onboarding is not done, check enrichment status
           if (data.isEnrichmentDone) {
-            // If enrichment is done, navigate to dashboard
-            posthog.capture("google_login_success", {
-              requires_onboarding: false,
-              requires_enrichment: false,
-              email_domain: data.userEmail.split('@')[1]
-            });
-            navigate("/dashboard");
+            // If enrichment is done, navigate to vivi
+            navigate("/vivi");
           } else {
             // If enrichment is not done, navigate to welcome page
-            posthog.capture("google_login_success", {
-              requires_onboarding: false,
-              requires_enrichment: true,
-              email_domain: data.userEmail.split('@')[1]
-            });
             navigate("/auth/welcome");
           }
         }
       }
     } catch (error) {
       console.error("Google login error:", error);
-      
-      // Track Google login error
-      posthog.capture("google_login_error", {
-        error_message: error instanceof Error ? error.message : "Unknown error"
-      });
     } finally {
       setIsLoading(false);
     }

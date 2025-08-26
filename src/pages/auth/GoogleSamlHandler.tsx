@@ -81,8 +81,8 @@ const GoogleSamlHandler: React.FC = () => {
         // Show status to user
         document.body.innerHTML = '<div style="padding: 20px; color: green;">Authentication successful! Redirecting...</div>';
         
-        // Determine navigation path (always dashboard)
-        const redirectPath = '/dashboard';
+        // Determine navigation path (always Vivi)
+        const redirectPath = '/vivi';
         
         console.log('Navigation path:', redirectPath);
         

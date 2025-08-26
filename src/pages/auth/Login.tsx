@@ -5,7 +5,6 @@ import { z } from "zod";
 import { DateTime } from 'luxon';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { trackEvent } from "@/utils/tracking";
-import posthog from "posthog-js";
 import {
   GoogleOAuthProvider,
   GoogleLogin,
@@ -46,7 +45,7 @@ export function Login() {
   useEffect(() => {
     const token = localStorage.getItem("authToken");
     if (token) {
-      navigate("/dashboard");
+      navigate("/vivi");
     }
   }, [navigate]);
 
@@ -74,10 +73,6 @@ export function Login() {
       page: 'Auth',
       element: 'EmailLogin',
       pageAction: 'Attempt'
-    });
-    // Track email login attempt
-    posthog.capture("email_login_attempt", {
-      email_domain: data.email.split('@')[1]
     });
     
     try {
@@ -124,11 +119,6 @@ export function Login() {
             });
             throw new Error(errorMessage);
           }
-          // Track successful email verification request
-          posthog.capture("email_verification_sent", {
-            email_domain: data.email.split('@')[1]
-          });
-          
           // Track successful email verification request
           trackEvent({
             page: 'Auth',
@@ -177,12 +167,6 @@ export function Login() {
         element: 'EmailLogin',
         pageAction: 'Error'
       });
-      
-      // Track login error
-      posthog.capture("email_login_error", {
-        error_message: error instanceof Error ? error.message : "Unknown error",
-        email_domain: data.email.split('@')[1]
-      });
 
       toast({
         variant: "destructive",
@@ -203,8 +187,6 @@ export function Login() {
       element: 'GoogleOAuth',
       pageAction: 'Attempt'
     });
-    // Track Google login attempt
-    posthog.capture("google_login_attempt");
     
     try {
       console.log(credentialResponse);
@@ -307,10 +289,6 @@ export function Login() {
         //
         // if (data.isOnboardingDone == false) {
         //   // If onboarding is done, navigate to the onboarding form
-        //   posthog.capture("google_login_success", {
-        //     requires_onboarding: true,
-        //     email_domain: data.userEmail.split('@')[1]
-        //   });
         //   navigate("/auth/onboarding", { 
         //     state: { 
         //       userData: { 
@@ -322,38 +300,18 @@ export function Login() {
         // } else {
         //   // If onboarding is not done, check enrichment status
         //   if (data.isEnrichmentDone) {
-        //     // If enrichment is done, navigate to dashboard
-        //     posthog.capture("google_login_success", {
-        //       requires_onboarding: false,
-        //       requires_enrichment: false,
-        //       email_domain: data.userEmail.split('@')[1]
-        //     });
-        //     navigate("/dashboard");
+        //     // If enrichment is done, navigate to vivi
+        //     navigate("/vivi");
         //   } else {
         //     // If enrichment is not done, navigate to welcome page
-        //     posthog.capture("google_login_success", {
-        //       requires_onboarding: false,
-        //       requires_enrichment: true,
-        //       email_domain: data.userEmail.split('@')[1]
-        //     });
         //     navigate("/auth/welcome");
         //   }
         // }
-        // Always navigate to dashboard regardless of onboarding/enrichment flags
-        posthog.capture("google_login_success", {
-          requires_onboarding: false,
-          requires_enrichment: false,
-          email_domain: data.userEmail.split('@')[1]
-        });
-        navigate("/dashboard");
+        // Always navigate to vivi regardless of onboarding/enrichment flags
+        navigate("/vivi");
       }
     } catch (error) {
       console.error("Google login error:", error);
-      
-      // Track Google login error
-      posthog.capture("google_login_error", {
-        error_message: error instanceof Error ? error.message : "Unknown error"
-      });
     } finally {
       setIsLoading(false);
     }

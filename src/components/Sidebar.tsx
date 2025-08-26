@@ -19,7 +19,8 @@ import {
   Play,
   Bot,
   CheckCircle2,
-  AudioLines
+  AudioLines,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MenuItem } from "@/types";
@@ -27,7 +28,7 @@ import viviLogo from "@/assets/vivi-logo.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import { trackSidebarClick } from "@/utils/tracking";
 
-const iconMap = {
+const iconMap: Record<string, LucideIcon> = {
   Companies: Building,
   Contacts: Users,
   Deals: Handshake,
@@ -35,6 +36,11 @@ const iconMap = {
   Tasks: BookCheck,
   Users: Users,
   Integrations: Cable,
+  "My integration": Cable,
+  "My Integration": Cable,
+  "My Integrations": Cable,
+  "My integrations": Cable,
+  MyIntegrations: Cable,
   Logs: Logs,
   Access: Info,
   Invoices: Receipt,
@@ -56,6 +62,25 @@ const iconMap = {
   Actions: Play,
   Success: CheckCircle2,
   SoundBites: AudioLines
+};
+
+// Robust icon resolver to handle casing/pluralization/whitespace
+const getIconForLabel = (label: string | undefined | null): LucideIcon | undefined => {
+  const name = (label ?? "").trim();
+  const lower = name.toLowerCase();
+  // Build a normalized map once per call (small map; acceptable). Could memoize if needed.
+  const normalized: Record<string, LucideIcon> = Object.fromEntries(
+    Object.entries(iconMap).map(([k, v]) => [k.toLowerCase(), v])
+  );
+  // 1) Exact match
+  const direct = iconMap[name];
+  if (direct) return direct;
+  // 2) Lowercase key match (in case backend sends different casing)
+  const lowerMatch = normalized[lower];
+  if (lowerMatch) return lowerMatch;
+  // 3) Heuristic matches
+  if (lower.includes("integration")) return Cable;
+  return undefined;
 };
 
 interface SidebarItemProps {
@@ -120,8 +145,7 @@ export default function Sidebar({
           <div key={groupIndex} className="transform-3d w-full">
             <ul className="space-y-4">
               {group.items.map((item) => {
-                const IconComponent =
-                  iconMap[item.name as keyof typeof iconMap];
+                const IconComponent = getIconForLabel(item.name);
                 const isSelected =
                   selectedMenu === item.name.toLowerCase().replace(/\s+/g, "-");
 
@@ -135,16 +159,22 @@ export default function Sidebar({
                             alt="Vivi"
                             className="w-5 h-5 object-contain"
                           />
+                        ) : IconComponent ? (
+                          <IconComponent
+                            size={18}
+                            className={cn(
+                              "text-gray-500",
+                              isSelected && "text-teams-primary"
+                            )}
+                          />
                         ) : (
-                          IconComponent && (
-                            <IconComponent
-                              size={18}
-                              className={cn(
-                                "text-gray-500",
-                                isSelected && "text-teams-primary"
-                              )}
-                            />
-                          )
+                          <Cable
+                            size={18}
+                            className={cn(
+                              "text-gray-500",
+                              isSelected && "text-teams-primary"
+                            )}
+                          />
                         )
                       }
                       label={item.name}
@@ -175,6 +205,8 @@ export default function Sidebar({
                           navigate("/sb");
                         } else if (menuName === "integrations") {
                           navigate("/integrations");
+                        } else if (menuName === "my-integrations" || menuName === "my-integration") {
+                          navigate("/myintegrations");
                         }
                       }}
                     />

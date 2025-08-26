@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { trackEvent } from '@/utils/tracking';
-import posthog from 'posthog-js';
 import { API_BASE_URL } from '@/lib/utils';
 
 export function SamlLoading() {
@@ -17,9 +16,6 @@ export function SamlLoading() {
       page: 'Auth',
       element: 'SamlLoading',
       pageAction: 'View'
-    });
-    posthog.capture("saml_loading_page_view", {
-      email_domain: email?.split('@')[1]
     });
 
     // Redirect to SAML IdP

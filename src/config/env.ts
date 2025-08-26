@@ -13,10 +13,6 @@ interface EnvConfig {
   VITE_NEO4J_API_BASE_URL: string;
   VITE_ROLEPLAY_API_BASE_URL: string;
   
-  // PostHog
-  VITE_POSTHOG_KEY: string;
-  VITE_POSTHOG_HOST: string;
-  
   // API Endpoints (IDs)
   VITE_API_ENDPOINT_GET_MENU_ITEMS: string;
   VITE_API_ENDPOINT_GET_USERS: string;
@@ -54,8 +50,6 @@ const requiredEnvVars: (keyof EnvConfig)[] = [
   'VITE_GOOGLE_AI_API_BASE_URL',
   'VITE_NEO4J_API_BASE_URL',
   'VITE_ROLEPLAY_API_BASE_URL',
-  'VITE_POSTHOG_KEY',
-  'VITE_POSTHOG_HOST',
   // Add other required environment variables here
 ];
 
@@ -133,10 +127,6 @@ export const config = {
   },
   
   // PostHog
-  posthog: {
-    key: env.VITE_POSTHOG_KEY,
-    host: env.VITE_POSTHOG_HOST,
-  },
 } as const;
 
 export default config;
