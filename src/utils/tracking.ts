@@ -20,7 +20,10 @@ interface TrackEvent {
 export const trackEvent = async (event: TrackEvent) => {
   try {
 
-    const authToken = localStorage.getItem('authToken');
+    // Prefer explicitly provided token (e.g., immediately after login),
+    // fallback to localStorage for all other cases.
+    const explicitToken = (event as unknown as { authToken?: string }).authToken;
+    const authToken = explicitToken || localStorage.getItem('authToken');
     if (!authToken) {
       console.warn('No auth token found for tracking');
       return;
@@ -61,7 +64,8 @@ export const trackEvent = async (event: TrackEvent) => {
 export const trackEventForTimeSpent = async (event: TrackEvent) => {
   try {
 
-    const authToken = localStorage.getItem('authToken');
+    const explicitToken = (event as unknown as { authToken?: string }).authToken;
+    const authToken = explicitToken || localStorage.getItem('authToken');
     if (!authToken) {
       console.warn('No auth token found for tracking');
       return;

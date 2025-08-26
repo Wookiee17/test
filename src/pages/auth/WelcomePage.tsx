@@ -40,13 +40,13 @@ export function WelcomePage() {
   }, [navigate]);
 
   const handleContinue = () => {
-    // Track navigation to dashboard
+    // Track navigation to vivi
     trackEvent({
       page: 'Auth',
       element: 'WelcomePage',
-      pageAction: 'NavigateToDashboard'
+      pageAction: 'NavigateToVivi'
     });
-    navigate("/dashboard");
+    navigate("/vivi");
   };
 
   return (

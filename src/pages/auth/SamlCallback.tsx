@@ -139,8 +139,8 @@ export function SamlCallback() {
         
         if (isOnboardingDone === 'true') {
           if (isEnrichmentDone === 'true') {
-            // Both onboarding and enrichment are done, go to dashboard
-            window.location.replace('/dashboard');
+            // Both onboarding and enrichment are done, go to Vivi
+            window.location.replace('/vivi');
           } else {
             // Onboarding is done but enrichment is not, go to welcome page
             window.location.replace('/auth/welcome');
