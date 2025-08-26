@@ -7,7 +7,6 @@ import { ThemeProvider } from "next-themes";
 import { useState, useEffect } from "react";
 import { initAnalytics } from "./utils/analytics";
 import { useVersionCheck } from "./hooks/useVersionCheck";
-import { PostHogProvider } from "./components/providers/PostHogProvider";
 import { ClarityProvider } from "./components/providers/ClarityProvider";
 import { PageViewTracker } from "./components/analytics/PageViewTracker";
 import { TagsProvider } from "./contexts/TagsContext";
@@ -86,8 +85,7 @@ const App = () => {
   }, []);
   return (
     <QueryClientProvider client={queryClient}>
-      <PostHogProvider>
-        <ClarityProvider>
+      <ClarityProvider>
         <ThemeProvider defaultTheme="dark" attribute="class">
           <TooltipProvider>
             <TagsProvider>
@@ -97,7 +95,7 @@ const App = () => {
                 <BrowserRouter>
                 <PageViewTracker />
             <Routes>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/" element={<Navigate to="/vivi" replace />} />
               <Route path="/auth/login" element={<Login />} />
               <Route path="/auth/verify" element={<Verify />} />
               <Route path="/auth/onboarding" element={<OnboardingForm />} />
@@ -201,6 +199,12 @@ const App = () => {
                 </AuthWrapper>
               } />
 
+              <Route path="/myintegrations" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="my-integrations" />
+                </AuthWrapper>
+              } />
+
               <Route path="*" element={<NotFound />} />
             </Routes>
                 </BrowserRouter>
@@ -210,7 +214,6 @@ const App = () => {
           <VersionInfo />
         </ThemeProvider>
         </ClarityProvider>
-      </PostHogProvider>
     </QueryClientProvider>
   );
 };

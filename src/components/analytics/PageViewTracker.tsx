@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import posthog from 'posthog-js';
 import { trackPageView } from '@/utils/analytics';
 
 // Use the global clarity object from the script tag
@@ -21,14 +20,6 @@ export function PageViewTracker() {
   useEffect(() => {
     if (location) {
       const url = window.origin + location.pathname + location.search;
-      
-      // Track with PostHog
-      posthog.capture('$pageview', { 
-        '$current_url': url,
-        path: location.pathname,
-        search: location.search || undefined,
-        hash: location.hash || undefined
-      });
       
       // Track with Clarity
       // Clarity automatically tracks page views, but we can add custom tags

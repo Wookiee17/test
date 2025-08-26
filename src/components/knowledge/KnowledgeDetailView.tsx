@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
 import { Upload, Sparkles, Copy } from "lucide-react";
-import posthog from "posthog-js";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
 import ChatHeader from "../ChatHeader";
@@ -126,11 +125,6 @@ export const KnowledgeDetailView = ({
 
   // Auto-save function with proper delay handling
   const saveAnswer = useCallback(async (questionId: string, value: string) => {
-    // Track answer save attempt
-    posthog.capture("knowledge_answer_save_attempt", {
-      question_id: questionId,
-      answer_length: value.length
-    });
     // Update local state first
     setAnswers(prev => ({
       ...prev,
@@ -189,11 +183,6 @@ export const KnowledgeDetailView = ({
       }
     } catch (error) {
       console.error("Error saving answer:", error);
-      // Track answer save error
-      posthog.capture("knowledge_answer_save_error", {
-        question_id: questionId,
-        error_message: error instanceof Error ? error.message : "Unknown error"
-      });
     } finally {
       saveInProgressRef.current = false;
     }
@@ -270,14 +259,6 @@ export const KnowledgeDetailView = ({
   const handleFileUpload = async (files: FileList) => {
     if (!files.length) return;
     setIsUploading(true);
-    
-    // Track file upload attempt
-    posthog.capture("knowledge_file_upload_attempt", {
-      file_count: files.length,
-      file_types: Array.from(files).map(file => file.type),
-      file_sizes: Array.from(files).map(file => file.size),
-      group_id: group?.groupId
-    });
     try {
       const formData = new FormData();
       formData.append("company_id", localStorage.getItem("orgId") || "");
@@ -316,12 +297,6 @@ export const KnowledgeDetailView = ({
       console.error("Error uploading file:", error);
     } finally {
       setIsUploading(false);
-      // Track successful file upload
-      posthog.capture("knowledge_file_uploaded", {
-        file_count: files.length,
-        file_types: Array.from(files).map(file => file.type),
-        group_id: group?.groupId
-      });
     }
   };
 

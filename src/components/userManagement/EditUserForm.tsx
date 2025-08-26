@@ -72,8 +72,8 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-background w-full max-w-md rounded-lg shadow-lg">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1000]">
+      <div className="bg-background w-full max-w-md rounded-lg shadow-lg pointer-events-auto" role="dialog" aria-modal="true">
         <div className="flex justify-between items-center p-4 border-b border-teams-divider">
           <h2 className="text-lg font-semibold text-foreground">Edit User</h2>
           <button
