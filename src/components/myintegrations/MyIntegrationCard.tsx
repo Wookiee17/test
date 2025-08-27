@@ -40,18 +40,16 @@ export default function MyIntegrationCard({
         className
       )}
     >
-      {/* Installed Badge and Edit Button */}
+      {/* Installed Badge and Settings Button */}
       <div className="absolute top-4 right-4 flex items-center gap-2">
         {isInstalled && <CheckCircle className="w-5 h-5 text-green-500" />}
-        {isInstalled && onEdit && (
-          <button
-            onClick={() => onInstall?.(provider)}
-            className="p-1.5 rounded-md hover:bg-teams-hover teams-transition group"
-            title="Edit Integration"
-          >
-            <Settings className="w-5 h-5 text-muted-foreground group-hover:text-foreground" />
-          </button>
-        )}
+        <button
+          onClick={() => onEdit?.(provider)}
+          className="p-1.5 rounded-md hover:bg-teams-hover teams-transition group"
+          title="Integration Settings"
+        >
+          <Settings className="w-5 h-5 text-muted-foreground group-hover:text-foreground" />
+        </button>
       </div>
 
       {/* Header */}

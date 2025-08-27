@@ -147,7 +147,7 @@ export function RoleAssignmentModal({ isOpen, onClose, person, onAssign, domain,
             </div>
           </div>
 
-          <div>
+          {/* <div>
             <Label htmlFor="notes" className="text-foreground">Notes (Optional)</Label>
             <Textarea
               id="notes"
@@ -157,7 +157,7 @@ export function RoleAssignmentModal({ isOpen, onClose, person, onAssign, domain,
               className="mt-2 bg-input border-border text-foreground"
               rows={3}
             />
-          </div>
+          </div> */}
 
           <div className="flex justify-end space-x-3">
             <Button variant="outline" onClick={onClose} disabled={isSubmitting}>

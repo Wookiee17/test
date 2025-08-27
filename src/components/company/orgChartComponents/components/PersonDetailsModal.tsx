@@ -60,6 +60,11 @@ export function PersonDetailsModal({
 
   const role = person ? getPersonRole(person.id) : undefined;
   const persona = person ? getPersonPersona(person.id) : undefined;
+  // Normalize values for display
+  const roleValue = typeof role === 'string' ? role.trim() : role;
+  const personaValue = typeof persona === 'string' ? persona.trim() : persona;
+  const hasRole = !!roleValue && roleValue.toLowerCase() !== 'none';
+  const hasPersona = !!personaValue && personaValue.toLowerCase() !== 'none';
   type WithPlaces = { placeList?: Place[] | null };
   const places: Place[] = ((person as WithPlaces | null)?.placeList ?? []) as Place[];
 
@@ -232,8 +237,8 @@ export function PersonDetailsModal({
             <div>
               <Label className="text-sm font-medium text-foreground">Current Buyer Role</Label>
               <div className="mt-1">
-                {role ? (
-                  <Badge variant="secondary">{role}</Badge>
+                {hasRole ? (
+                  <Badge variant="secondary">{roleValue}</Badge>
                 ) : (
                   <span className="text-muted-foreground">Not assigned</span>
                 )}
@@ -242,8 +247,8 @@ export function PersonDetailsModal({
             <div>
               <Label className="text-sm font-medium text-foreground">Persona Type</Label>
               <div className="mt-1">
-                {persona ? (
-                  <Badge variant="outline">{persona}</Badge>
+                {hasPersona ? (
+                  <Badge variant="outline">{personaValue}</Badge>
                 ) : (
                   <span className="text-muted-foreground">Not identified</span>
                 )}
