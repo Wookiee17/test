@@ -1704,7 +1704,7 @@ export default function CompanyTabularView({
       <div className="flex-1 overflow-y-auto overflow-x-auto p-4 w-full max-w-full min-w-0">
         <div
           className="transition-opacity duration-300 ease-in-out"
-          style={{ opacity: isLoading ? 0.7 : 1, pointerEvents: isLoading ? 'none' : 'auto' }}
+          style={{ opacity: 1 }}
         >
           {isLoading && loadedApis === 0 ? (
             <div className="h-full flex items-center justify-center min-h-[300px]">

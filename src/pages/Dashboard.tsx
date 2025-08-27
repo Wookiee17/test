@@ -561,13 +561,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         if (company) {
           setSelectedCompany(company.name);
           setSelectedCompanyObject(company);
-          setSelectedCompanyDomain(
-            company.website?.split("www.")[1].split("/")[0]
-          );
-          console.log(
-            "company domain",
-            company.website?.split("www.")[1].split("/")[0]
-          );
+          // Safely parse domain from website or domain field
+          const website = company.website || company.domain || "";
+          let parsedDomain = website;
+          if (website) {
+            try {
+              if (website.includes("www.")) {
+                const afterWww = website.split("www.")[1] || website;
+                parsedDomain = afterWww.split("/")[0];
+              } else if (website.includes("://")) {
+                parsedDomain = website.split("://")[1].split("/")[0];
+              } else {
+                parsedDomain = website.split("/")[0];
+              }
+            } catch (err) {
+              console.error("Error parsing company domain:", err);
+              parsedDomain = website;
+            }
+          }
+          setSelectedCompanyDomain(parsedDomain);
+          console.log("company domain", parsedDomain);
           setSelectedCompanyId(company.id);
           setSelectedSecondaryItem(company.website);
           fetchCompanyData(company.website, company.id, isNewCompanyRoute, true);
@@ -769,7 +782,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   useEffect(() => {
     // Set the selected menu based on the URL path
     const path = location.pathname;
-    if (path.startsWith("/c")) {
+    if (path.startsWith("/myintegrations")) {
+      setSelectedMenu("my-integrations");
+    } else if (path.startsWith("/integrations")) {
+      setSelectedMenu("integrations");
+    } else if (path.startsWith("/c")) {
       setSelectedMenu("contacts");
     } else if (path.startsWith("/a")) {
       setSelectedMenu("companies");
@@ -781,10 +798,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("success");
     } else if (path.startsWith("/vivi")) {
       setSelectedMenu("vivi");
-    } else if (path.startsWith("/integrations")) {
-      setSelectedMenu("integrations");
-    } else if (path.startsWith("/myintegrations")) {
-      setSelectedMenu("my-integrations");
     }
   }, [location.pathname]);
 
@@ -1727,8 +1740,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         let data = await response.text();
+        
+        // Determine environment based on current domain
+        const hostname = window.location.hostname;
+        let environment = "production"; // default
+        if (hostname.includes("staging.saleslife.ai")) {
+          environment = "staging";
+        } else if (hostname.includes("develop.saleslife.ai")) {
+          environment = "development";
+        } else if (hostname.includes("web.saleslife.ai")) {
+          environment = "prod";
+        } else if(hostname.includes("localhost")){
+          environment = "development";
+        }
+        
         data += "&state=" + localStorage.getItem("orgId") || "";
         data += "_" + localStorage.getItem("userId") || "";
+        data += "_" + environment;
         console.log("data url: " + data);
         if (data) {
           // Open the OAuth URL in a new window
@@ -2140,9 +2168,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             try {
               // Try to extract domain safely
               if (website.includes("www.")) {
-                domain = website.split("www.")[1].split("/")[0];
+                const afterWww = website.split("www.")[1] || website;
+                domain = afterWww.split("/")[0];
               } else if (website.includes("://")) {
                 domain = website.split("://")[1].split("/")[0];
+              } else {
+                domain = website.split("/")[0];
               }
             } catch (error) {
               console.error("Error parsing domain:", error);
@@ -5706,10 +5737,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const fetchIntegrations = async () => {
     try {
+      const token = localStorage.getItem("authToken") || "";
+      
+      // Always fetch all integrations and provider types
       const allResponse = await fetch(`${API_BASE_URL}/${GetIntegrations}`, {
         method: "GET",
         headers: {
-          authToken: localStorage.getItem("authToken") || "",
+          authToken: token,
           "Content-Type": "application/json",
         },
       });
@@ -5718,13 +5752,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const allData: Integration[] = await allResponse.json();
       setAllIntegrations(allData);
 
-      const token = localStorage.getItem("authToken");
+      // Fetch installed integrations based on route
+      let installedEndpoint;
+      if (selectedMenu === "my-integrations") {
+        // For /myintegrations route, use /A9F8B334
+        installedEndpoint = GetInstalledIntegrations;
+      } else {
+        // For /integrations route, use /5E6440D4
+        installedEndpoint = "5E6440D4";
+      }
+
       const installedResponse = await fetch(
-        `${API_BASE_URL}/${GetInstalledIntegrations}`,
+        `${API_BASE_URL}/${installedEndpoint}`,
         {
           method: "GET",
           headers: {
-            authToken: token || "",
+            authToken: token,
             "Content-Type": "application/json",
           },
         }
