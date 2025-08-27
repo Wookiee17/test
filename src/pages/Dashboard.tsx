@@ -554,9 +554,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       } else if (companyId || isNewCompanyRoute) {
         // Set the menu to companies
         setSelectedMenu("companies");
+        const id = isNewCompanyRoute ? path.split("/")[2] : companyId;
+
+        // If the company ID in the URL is the same as the currently selected company,
+        // this is likely just a tab change (e.g., /a/{id}/financialintelligence).
+        // In that case, avoid re-fetching company detail APIs.
+        if (selectedCompanyId === id && companyApiResponse) {
+          // Ensure menu state is correct and exit early without fetching
+          setSelectedMenu("companies");
+          return;
+        }
+
         // Fetch companies and find the one with matching ID
         await fetchCompanies();
-        const id = isNewCompanyRoute ? path.split("/")[2] : companyId;
         const company = companies.find((c) => c.id === id);
         if (company) {
           setSelectedCompany(company.name);
