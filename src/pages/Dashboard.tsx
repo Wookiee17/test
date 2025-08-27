@@ -2920,25 +2920,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
 
       // Fetch org chart data
-      const orgChartPromise = fetch(
-        `${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, 
-        {
-          method: "GET",
-          headers: {
-            accept: "application/json",
-            authToken: localStorage.getItem("authToken") || "",
-          },
-        }
-      ).then(async (response) => {
-        if (!response.ok) {
-       //   console.error("Org chart HTTP error!", response);
-          throw new Error(`Org chart HTTP error! status: ${response.status}`);
-        }
-        const data = await response.json();
-        setOrgChartEmbedUrl(data.embedUrl);
-        setShowOrgChart(true);
-        return data;
-      });
+      // const orgChartPromise = fetch(
+      //   `${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, 
+      //   {
+      //     method: "GET",
+      //     headers: {
+      //       accept: "application/json",
+      //       authToken: localStorage.getItem("authToken") || "",
+      //     },
+      //   }
+      // ).then(async (response) => {
+      //   if (!response.ok) {
+      //  //   console.error("Org chart HTTP error!", response);
+      //     throw new Error(`Org chart HTTP error! status: ${response.status}`);
+      //   }
+      //   const data = await response.json();
+      //   setOrgChartEmbedUrl(data.embedUrl);
+      //   setShowOrgChart(true);
+      //   return data;
+      // });
 
       // Only use cache if not forcing refresh and not a new company
       if (!forceRefresh && !isNewCompany) {
@@ -3279,7 +3279,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         peopleYouKnow,
         companyDataE,
         companyDataF,
-        orgChartData,
       ] = await Promise.all([
         setAPromise,
         setBPromise,
@@ -3289,7 +3288,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setPeopleYouKnowPromise,
         setEPromise,
         setFPromise,
-        orgChartPromise,
       ]);
 
       // Now that we have the fresh company data, get the ticker symbol
