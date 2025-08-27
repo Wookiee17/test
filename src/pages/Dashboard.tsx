@@ -132,6 +132,7 @@ import ApiToken from "@/components/integrations/ApiToken";
 // My Integrations components
 import MyIntegrationList from "@/components/myintegrations/MyIntegrationList";
 import MyIntegrationTypeList from "@/components/myintegrations/MyIntegrationTypeList";
+import MyIntegrationDetail from "@/components/myintegrations/MyIntegrationDetail";
 import { Provider, LinkedInPostsResponse } from "@/types";
 // DealTabWrapper imported below
 import UploadForm from "@/components/integrations/UploadForm";
@@ -1805,6 +1806,56 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setSelectedProvider(provider);
     setSelectedSecondaryItem("apiToken");
     setEditMode(false);
+  };
+
+  // Open the installed integration's detail view from settings icon
+  const handleEditIntegration = (provider: Provider) => {
+    setSelectedProvider(provider);
+    setSelectedSecondaryItem("myIntegrationDetail");
+    setEditMode(true);
+  };
+
+  // Relogin from detail view
+  const handleReloginIntegration = (provider: Provider) => {
+    if (provider.authType === 4) {
+      // API Key flow
+      handleApiKeyInstall(provider);
+    } else if (provider.authType === 2) {
+      // File upload flow
+      setSelectedProvider(provider);
+      setSelectedSecondaryItem("details");
+      setEditMode(true);
+    } else {
+      // OAuth or default install flow
+      handleInstallIntegration(provider);
+    }
+  };
+
+  // Remove/disconnect from detail view
+  const handleRemoveIntegration = async (userProviderId: string) => {
+    try {
+      // Show success message and refresh the integrations list
+      toast({
+        title: "Integration removed",
+        description: "The integration has been successfully removed.",
+        variant: "default",
+      });
+      
+      // Refresh the integrations list to reflect the changes
+      await fetchIntegrations();
+      
+      // Navigate back to the integrations list
+      setSelectedProvider(null);
+      setSelectedSecondaryItem("details");
+      setEditMode(false);
+    } catch (error) {
+      console.error('Error in handleRemoveIntegration:', error);
+      toast({
+        title: "Error",
+        description: "Failed to remove integration. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
   
   // const handleBackToIntegrations = () => {
@@ -6974,6 +7025,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               selectedProviderType={selectedProviderType}
               onSelectProviderType={handleProviderTypeClick}
             />
+            {selectedSecondaryItem === "myIntegrationDetail" && selectedProvider && (
+              <div className="flex-1 overflow-hidden">
+                <MyIntegrationDetail
+                  provider={selectedProvider}
+                  onBack={handleBackToIntegrations}
+                  onRelogin={handleReloginIntegration}
+                  onRemove={handleRemoveIntegration}
+                  onInstall={handleInstallIntegration}
+                />
+              </div>
+            )}
             {selectedSecondaryItem === "details" && (
               <div className="flex-1 overflow-hidden">
                 {selectedProvider ? (
@@ -6999,7 +7061,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     selectedProviderType={selectedProviderType}
                     onInstall={handleInstallIntegration}
                     onApiKeyInstall={handleApiKeyInstall}
-                    onEdit={handleInstallIntegration}
+                    onEdit={handleEditIntegration}
                   />
                 )}
               </div>

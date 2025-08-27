@@ -434,6 +434,12 @@ function OrgNode({
     (highlightRole && role === highlightRole) ||
     (highlightPersona && persona === highlightPersona);
 
+  // Normalize role/persona values for display and conditional rendering
+  const roleValue = typeof role === 'string' ? role.trim() : role;
+  const personaValue = typeof persona === 'string' ? persona.trim() : persona;
+  const shouldShowRole = !!roleValue && roleValue.toLowerCase() !== 'none';
+  const shouldShowPersona = !!personaValue && personaValue.toLowerCase() !== 'none';
+
   const isMatching = isPersonMatching ? isPersonMatching(node) : true;
   const isAlumni = node.isAlumni;
 
@@ -638,17 +644,17 @@ function OrgNode({
 
         {/* Badges */}
         <div className="flex flex-col gap-1">
-          {role && (
+          {shouldShowRole && (
             <Badge
-              className={`${getRoleColor(role)} text-xs justify-center`}
+              className={`${getRoleColor(roleValue as BuyerRole)} text-xs justify-center`}
               variant="secondary"
             >
-              {role}
+              {roleValue}
             </Badge>
           )}
-          {persona && (
+          {shouldShowPersona && (
             <Badge variant="outline" className="text-xs justify-center">
-              {persona}
+              {personaValue}
             </Badge>
           )}
         </div>
