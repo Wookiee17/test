@@ -89,6 +89,11 @@ export function PersonCard({
   isHighlighted = false,
   isMatching = true 
 }: PersonCardProps) {
+  // Normalize role/persona to avoid showing "None" with different cases/spaces
+  const roleValue = typeof role === 'string' ? role.trim() : role;
+  const personaValue = typeof persona === 'string' ? persona.trim() : persona;
+  const shouldShowRole = !!roleValue && roleValue.toLowerCase() !== 'none';
+  const shouldShowPersona = !!personaValue && personaValue.toLowerCase() !== 'none';
   // Apply alumni styling
   const isAlumni = person.isAlumni;
   const cardOpacity = isAlumni ? 'opacity-60' : '';
@@ -135,20 +140,20 @@ export function PersonCard({
         </div>
 
         <div className="mt-3 space-y-2">
-          {role && role !== 'None' && (
+          {shouldShowRole && (
             <Badge 
-            className={`${getRoleColor(role)} compact-badge ${!isMatching ? 'opacity-50' : ''}`} 
+            className={`${getRoleColor(roleValue as BuyerRole)} compact-badge ${!isMatching ? 'opacity-50' : ''}`} 
             variant="secondary"
           >
-            {role}
+            {roleValue}
           </Badge>
           )}
-          {persona && persona !== 'None' && (
+          {shouldShowPersona && (
             <Badge 
             variant="outline" 
             className={`ml-1 compact-badge ${!isMatching ? 'opacity-50' : ''}`}
           >
-            {persona}
+            {personaValue}
           </Badge>
           )}
         </div>

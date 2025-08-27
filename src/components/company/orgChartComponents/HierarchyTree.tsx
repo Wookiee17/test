@@ -54,6 +54,12 @@ function TreeNode({
     (highlightRole && role === highlightRole) ||
     (highlightPersona && persona === highlightPersona);
 
+  // Normalize values and determine if badges should render
+  const roleValue = typeof role === 'string' ? role.trim() : role;
+  const personaValue = typeof persona === 'string' ? persona.trim() : persona;
+  const shouldShowRole = !!roleValue && roleValue.toLowerCase() !== 'none';
+  const shouldShowPersona = !!personaValue && personaValue.toLowerCase() !== 'none';
+
   const isAlumni = node.isAlumni || false;
   const hasChildren = node.children && node.children.length > 0;
   const children = hasChildren ? node.children : [];
@@ -142,14 +148,14 @@ function TreeNode({
             {highlightSearchTerms(node.title || '', searchTerm)}
           </p>
           <div className="flex items-center space-x-2 mt-1">
-            {role && (
+            {shouldShowRole && (
               <Badge variant="secondary" className="text-xs">
-                {role}
+                {roleValue}
               </Badge>
             )}
-            {persona && (
+            {shouldShowPersona && (
               <Badge variant="outline" className="text-xs">
-                {persona}
+                {personaValue}
               </Badge>
             )}
           </div>

@@ -390,7 +390,7 @@ export default function CustomerDetailView({
       }));
       
       // Send the data to the API
-      const response = await fetch(`${API_BASE_URL}/DE5BC846`, {
+      const response = await fetch(`${API_BASE_URL}/DE5BC846?customerId=${customer.id}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
