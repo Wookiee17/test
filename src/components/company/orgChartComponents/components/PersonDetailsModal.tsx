@@ -72,10 +72,12 @@ export function PersonDetailsModal({
   const [isInMyOrg, setIsInMyOrg] = React.useState<boolean>(!!person?.isInMyOrgChart);
   const [isAddingToOrg, setIsAddingToOrg] = React.useState<boolean>(false);
 
-  // Keep local state in sync when viewing a different person or when the status changes
+  // Keep local state in sync when viewing a different person.
+  // Do not resync on isInMyOrgChart prop changes to avoid overwriting
+  // optimistic local state during background refreshes.
   React.useEffect(() => {
     setIsInMyOrg(!!person?.isInMyOrgChart);
-  }, [person?.id, person?.isInMyOrgChart]);
+  }, [person?.id]);
 
   const handleAddToMyOrgChart = async () => {
     if (!onAddToMyOrgChart || !person) return;
@@ -94,7 +96,7 @@ export function PersonDetailsModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-w-2xl bg-card">
         <DialogHeader>
           <DialogTitle className="text-foreground font-semibold">Person Details</DialogTitle>
@@ -154,9 +156,9 @@ export function PersonDetailsModal({
                       <Badge
                         variant="secondary"
                         className="bg-green-600/20 text-green-500 border-green-600/30 h-7 px-2 py-0 text-[11px] font-medium"
-                        title="Already in My Org Chart"
+                        title="Already in my org chart"
                       >
-                        Already in My Org Chart
+                        Already in my org chart
                       </Badge>
                     ) : (
                       <Button

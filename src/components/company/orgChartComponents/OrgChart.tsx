@@ -627,6 +627,19 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           // Also store root nodes for direct hierarchy access
           setRootNodes(rootNodes);
 
+          // If a person is currently selected, rebind it to the refreshed object
+          // so the details modal remains open with fresh data
+          try {
+            if (selectedPerson) {
+              const updatedSelected = personMap.get(selectedPerson.id);
+              if (updatedSelected) {
+                setSelectedPerson(updatedSelected);
+              }
+            }
+          } catch (e) {
+            console.debug('Failed to rebind selectedPerson after refresh', e);
+          }
+
           // Compute top ribbon (Board/Investors) above CEO using CEO.reportsTo ids
           try {
             const ceo = rootNodes.find(n => !n.managerId) || rootNodes[0];
@@ -990,9 +1003,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       });
       if (resp.status === 409) {
         toast({ title: 'Already Added', description: 'Person is already added', variant: 'destructive' });
-        // Still refresh and close to ensure UI reflects current server state
+        // Refresh to ensure UI reflects current server state, but keep modal open
         await fetchOrgChartData();
-        setSelectedPerson(null);
         return;
       }
       if (!resp.ok) {
@@ -1002,11 +1014,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         return;
       }
       toast({ title: 'Added', description: 'Person added to My Org Chart' });
+      // Optimistically update current selection's flag so the modal reflects immediately
+      setSelectedPerson(prev => prev && prev.id === p.id ? { ...prev, isInMyOrgChart: true } : prev);
       
       // Refresh org chart data to get the latest status from API
       await fetchOrgChartData();
-      // Close the details modal after refresh to avoid stale UI
-      setSelectedPerson(null);
+      // Keep the details modal open; PersonDetailsModal handles local badge state
       
       // Track creation/update of custom org chart entry
       // try {
