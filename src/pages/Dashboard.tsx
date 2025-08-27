@@ -3269,17 +3269,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         return await response.json();
       };
 
-      // Wait for company data API calls to complete
-      const [
-        companyData,
-        companyDataB,
-        companyDataC,
-        companyDataD,
-        keyPersonnel,
-        peopleYouKnow,
-        companyDataE,
-        companyDataF,
-      ] = await Promise.all([
+      // Wait for company data API calls to complete (even if some fail)
+      const results = await Promise.allSettled([
         setAPromise,
         setBPromise,
         setCPromise,
@@ -3290,8 +3281,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setFPromise,
       ]);
 
-      // Now that we have the fresh company data, get the ticker symbol
-      const tickerSymbol = companyData.data.stock_symbol;
+      // Safely extract values; failed promises become null so downstream can continue
+      const [
+        companyData,
+        companyDataB,
+        companyDataC,
+        companyDataD,
+        keyPersonnel,
+        peopleYouKnow,
+        companyDataE,
+        companyDataF,
+      ] = results.map((r) => (r.status === 'fulfilled' ? r.value : null));
+
+      // Now that all API calls are settled, derive the ticker symbol if available
+      const tickerSymbol = companyData?.data?.stock_symbol;
       console.log("tickerSymbol", tickerSymbol);
 
       // Fetch earnings call data if we have a ticker symbol
