@@ -98,6 +98,7 @@ export default function MyIntegrationList({
                     isInstalled={false}
                     onInstall={onInstall}
                     onApiKeyInstall={onApiKeyInstall}
+                    onEdit={onEdit}
                   />
                 ))}
             </div>

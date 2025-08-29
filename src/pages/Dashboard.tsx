@@ -132,6 +132,7 @@ import ApiToken from "@/components/integrations/ApiToken";
 // My Integrations components
 import MyIntegrationList from "@/components/myintegrations/MyIntegrationList";
 import MyIntegrationTypeList from "@/components/myintegrations/MyIntegrationTypeList";
+import MyIntegrationDetail from "@/components/myintegrations/MyIntegrationDetail";
 import { Provider, LinkedInPostsResponse } from "@/types";
 // DealTabWrapper imported below
 import UploadForm from "@/components/integrations/UploadForm";
@@ -565,9 +566,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return;
         }
 
-        // Fetch companies and find the one with matching ID
-        await fetchCompanies();
-        const company = companies.find((c) => c.id === id);
+        // Fetch companies and find the one with matching ID using the returned array
+        const fetchedCompanies = await fetchCompanies(1, true);
+        const companiesList = Array.isArray(fetchedCompanies)
+          ? fetchedCompanies
+          : companies;
+        const company = companiesList.find((c) => c.id === id);
         if (company) {
           setSelectedCompany(company.name);
           setSelectedCompanyObject(company);
@@ -595,6 +599,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedSecondaryItem(company.website);
           fetchCompanyData(company.website, company.id, isNewCompanyRoute, true);
           console.log("company website", company.website);
+        } else {
+          // Company not found for the provided ID in URL - show error and reset state
+          toast({
+            description: "Company not found for the provided ID",
+            variant: "destructive",
+          });
+          setSelectedCompany(null);
+          setSelectedCompanyObject(null);
+          setSelectedCompanyDomain(null);
+          setSelectedCompanyId(null);
+          setSelectedSecondaryItem(null);
+          navigate("/a");
         }
       } else if (contactId || isNewContactRoute) {
         // Set the menu to contacts
@@ -603,8 +619,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Get the ID from either the old or new route structure
         const id = isNewContactRoute ? path.split("/")[2] : contactId;
 
-        // First check if the contact is already in our list
-        const contact = contacts.find((c) => c.id === id);
+        // Fetch contacts and find the one with matching ID using the returned array
+        const fetchedContacts = await fetchContacts(1, true);
+        const contactsList = Array.isArray(fetchedContacts)
+          ? fetchedContacts
+          : contacts;
+        const contact = contactsList.find((c) => c.id === id);
 
         // Set the selected contact ID regardless of whether we found the contact
         // This ensures the ContactView knows which contact to display
@@ -637,15 +657,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             fetchContacts(1, true);
           }
         } else {
-          // Contact not found in our list, fetch it by ID
-          // This will also update the URL with the search parameter if present
-          await fetchContactById(id);
-
-          // After fetching the contact, if we have a search parameter,
-          // fetch the search results to populate the list
-          if (searchParam) {
-            fetchContacts(1, true);
-          }
+          // Contact not found for the provided ID in URL - show error and reset state
+          toast({
+            description: "Contact not found for the provided ID",
+            variant: "destructive",
+          });
+          setSelectedContact(null);
+          setSelectedContactId(null);
+          setSelectedContactEmail(null);
+          setSelectedSecondaryItem(null);
+          navigate("/c");
         }
       } else if (meetingId || isNewMeetingRoute) {
         console.log("Dashboard - Handling meeting route");
@@ -1805,6 +1826,56 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setSelectedProvider(provider);
     setSelectedSecondaryItem("apiToken");
     setEditMode(false);
+  };
+
+  // Open the installed integration's detail view from settings icon
+  const handleEditIntegration = (provider: Provider) => {
+    setSelectedProvider(provider);
+    setSelectedSecondaryItem("myIntegrationDetail");
+    setEditMode(true);
+  };
+
+  // Relogin from detail view
+  const handleReloginIntegration = (provider: Provider) => {
+    if (provider.authType === 4) {
+      // API Key flow
+      handleApiKeyInstall(provider);
+    } else if (provider.authType === 2) {
+      // File upload flow
+      setSelectedProvider(provider);
+      setSelectedSecondaryItem("details");
+      setEditMode(true);
+    } else {
+      // OAuth or default install flow
+      handleInstallIntegration(provider);
+    }
+  };
+
+  // Remove/disconnect from detail view
+  const handleRemoveIntegration = async (userProviderId: string) => {
+    try {
+      // Show success message and refresh the integrations list
+      toast({
+        title: "Integration removed",
+        description: "The integration has been successfully removed.",
+        variant: "default",
+      });
+      
+      // Refresh the integrations list to reflect the changes
+      await fetchIntegrations();
+      
+      // Navigate back to the integrations list
+      setSelectedProvider(null);
+      setSelectedSecondaryItem("details");
+      setEditMode(false);
+    } catch (error) {
+      console.error('Error in handleRemoveIntegration:', error);
+      toast({
+        title: "Error",
+        description: "Failed to remove integration. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
   
   // const handleBackToIntegrations = () => {
@@ -3569,7 +3640,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Handle companies HTTP error
         setCompanies([]);
         setCompaniesHasMore(false);
-        return;
+        return [] as Company[];
       }
 
       const data = await response.json();
@@ -3609,10 +3680,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       );
       setCompaniesHasMore(hasMoreResults);
       setCompaniesPage(pageNum);
+      // Return the fetched companies so callers can use the fresh array immediately
+      return companiesArray;
     } catch (error) {
       // Handle error fetching companies
       setCompanies([]); // Fallback to empty array
       setCompaniesHasMore(false);
+      return [] as Company[];
     } finally {
       setCompaniesIsLoading(false);
     }
@@ -3663,7 +3737,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Handle contacts HTTP error
           setContacts([]);
           setContactsHasMore(false);
-          return;
+          return [] as Contact[];
         }
 
         const data = await response.json();
@@ -3724,11 +3798,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         setContactsHasMore(hasMoreResults);
         setContactsPage(pageNum);
+        // Return the fetched contacts so callers can use the fresh array immediately
+        return contactsArray;
       } catch (error) {
         console.error("Dashboard - Error in fetchContacts:", error);
         // Handle error fetching contacts
         setContacts([]); // Fallback to empty array
         setContactsHasMore(false);
+        return [] as Contact[];
       } finally {
         setContactsIsLoading(false);
       }
@@ -6434,7 +6511,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 selectedCompany={selectedCompany}
                 selectedSecondaryItem={selectedSecondaryItem}
                 handleGroupClick={handleMenuItemClick}
-                refreshCompanies={fetchCompanies}
+                refreshCompanies={async (pageNum?: number, isInitialLoad?: boolean) => {
+                  await fetchCompanies(pageNum, isInitialLoad);
+                }}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
                 searchValue={companiesSearchValue}
                 onSearchChange={handleCompanySearchChange}
@@ -6466,7 +6545,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     companyApiResponsePeopleYouKnow,
                   selectedItemName: selectedItemName,
                   selectedCompanyDomain: selectedCompanyDomain,
-                  selectedCompanyId: selectedCompany,
+                  selectedCompanyId: selectedCompanyId,
                   currentInterval: currentInterval,
                   onIntervalChange: async (interval) => {
                     setCurrentInterval(interval);
@@ -6613,7 +6692,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     companyApiResponsePeopleYouKnow,
                   selectedItemName: selectedItemName,
                   selectedCompanyDomain: selectedCompanyDomain,
-                  selectedCompanyId: selectedCompany,
+                  selectedCompanyId: selectedCompanyId,
                   currentInterval: currentInterval,
                   onIntervalChange: async (interval) => {
                     setCurrentInterval(interval);
@@ -6685,7 +6764,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               selectedSecondaryItem={selectedSecondaryItem}
               selectedContact={selectedContact}
               handleGroupClick={handleMenuItemClick}
-              refreshContacts={fetchContacts}
+              refreshContacts={async (pageNum?: number, isInitialLoad?: boolean) => {
+                await fetchContacts(pageNum, isInitialLoad);
+              }}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
               initialSearchValue={searchParam || ""}
               searchValue={contactsSearchValue}
@@ -6974,6 +7055,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               selectedProviderType={selectedProviderType}
               onSelectProviderType={handleProviderTypeClick}
             />
+            {selectedSecondaryItem === "myIntegrationDetail" && selectedProvider && (
+              <div className="flex-1 overflow-hidden">
+                <MyIntegrationDetail
+                  provider={selectedProvider}
+                  onBack={handleBackToIntegrations}
+                  onRelogin={handleReloginIntegration}
+                  onRemove={handleRemoveIntegration}
+                  onInstall={handleInstallIntegration}
+                />
+              </div>
+            )}
             {selectedSecondaryItem === "details" && (
               <div className="flex-1 overflow-hidden">
                 {selectedProvider ? (
@@ -6999,7 +7091,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     selectedProviderType={selectedProviderType}
                     onInstall={handleInstallIntegration}
                     onApiKeyInstall={handleApiKeyInstall}
-                    onEdit={handleInstallIntegration}
+                    onEdit={handleEditIntegration}
                   />
                 )}
               </div>

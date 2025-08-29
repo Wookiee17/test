@@ -353,6 +353,11 @@ export type Provider = {
   features?: string[];
 };
 
+export type LoggedinDetailModel = {
+  userProviderId: string;
+  emailAddress: string;
+};
+
 export type Integration = {
   providerTypeId: string;
   providerTypeName: string;

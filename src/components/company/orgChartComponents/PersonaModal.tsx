@@ -152,7 +152,7 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify, domain, isMy
             </div>
           </div>
 
-          <div>
+          {/* <div>
             <Label htmlFor="persona-notes" className="text-foreground">Notes (Optional)</Label>
             <Textarea
               id="persona-notes"
@@ -162,7 +162,7 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify, domain, isMy
               className="mt-2 bg-input border-border text-foreground"
               rows={3}
             />
-          </div>
+          </div> */}
 
           <div className="flex justify-end space-x-3">
             <Button variant="outline" onClick={onClose}>
