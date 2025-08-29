@@ -1,7 +1,9 @@
 import { API_BASE_URL } from "@/lib/utils";
+import { config } from "@/config/env";
 import { Provider, LoggedinDetailModel } from "@/types";
+import { toast } from "@/hooks/use-toast";
 import { ArrowLeft, Trash2, RefreshCcw, Upload, Download } from "lucide-react";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useDropzone } from "react-dropzone";
 
 type MyIntegrationDetailProps = {
@@ -27,6 +29,8 @@ export default function MyIntegrationDetail({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [pendingUploadType, setPendingUploadType] = useState<'contacts' | 'companies' | 'deals' | null>(null);
 
   useEffect(() => {
     fetchLoggedinDetails();
@@ -60,6 +64,27 @@ export default function MyIntegrationDetail({
       setError('Failed to load provider details');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Trigger upload for a specific type directly from buttons
+  const handleUploadFor = async (type: 'contacts' | 'companies' | 'deals') => {
+    // If a file is already chosen via drag-drop flow, use it
+    if (selectedFile) {
+      await performUpload(type, selectedFile);
+      return;
+    }
+    // Otherwise trigger hidden picker and upload after selection
+    setPendingUploadType(type);
+    setUploadError(null);
+    setUploadSuccess(null);
+    fileInputRef.current?.click();
+  };
+
+  const handleHiddenFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files && e.target.files[0];
+    if (file && pendingUploadType) {
+      await performUpload(pendingUploadType, file);
     }
   };
 
@@ -112,6 +137,47 @@ export default function MyIntegrationDetail({
     },
   });
 
+  // Common upload performer used by all flows
+  const performUpload = async (type: 'contacts' | 'companies' | 'deals', file: File) => {
+    setIsUploading(true);
+    setUploadError(null);
+    setUploadSuccess(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const authToken = localStorage.getItem('authToken');
+      const response = await fetch(
+        `${config.apis.golang}/E2786AAC?x-client=test&type=${type}`,
+        {
+          method: 'POST',
+          headers: {
+            accept: 'application/json',
+            authToken: authToken || '',
+          },
+          body: formData,
+        }
+      );
+      if (!response.ok) {
+        throw new Error(`Failed to upload ${type}`);
+      }
+      setUploadSuccess(`${type} uploaded successfully`);
+      setSelectedFile(null);
+      toast({
+        title: "Upload complete",
+        description: `${type} uploaded successfully`,
+      });
+    } catch (err) {
+      console.error(`Error uploading ${type}:`, err);
+      setUploadError(`Failed to upload ${type}`);
+    } finally {
+      setIsUploading(false);
+      setPendingUploadType(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   const handleUpload = async () => {
     if (!selectedFile || !uploadType) return;
     
@@ -122,17 +188,16 @@ export default function MyIntegrationDetail({
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
-      formData.append("providerId", provider.id);
-      formData.append("type", uploadType);
       
       const authToken = localStorage.getItem('authToken');
       
       const response = await fetch(
-        `${API_BASE_URL}/upload/${uploadType}`,
+        `${config.apis.golang}/E2786AAC?x-client=test&type=${uploadType}`,
         {
           method: 'POST',
           headers: {
-            'authToken': authToken || '',
+            accept: 'application/json',
+            authToken: authToken || '',
           },
           body: formData,
         }
@@ -144,6 +209,12 @@ export default function MyIntegrationDetail({
 
       setUploadSuccess(`${uploadType} uploaded successfully`);
       setSelectedFile(null);
+      toast({
+        title: "Upload complete",
+        description: `${uploadType} uploaded successfully`,
+      });
+      // Auto-close the upload panel by simulating a Cancel after success
+      cancelUpload();
     } catch (err) {
       console.error(`Error uploading ${uploadType}:`, err);
       setUploadError(`Failed to upload ${uploadType}`);
@@ -267,6 +338,14 @@ export default function MyIntegrationDetail({
         {isCrmProvider && (
           <div className="bg-teams rounded-lg p-4 border border-teams-border">
             <h3 className="text-sm font-semibold mb-2">Data Upload</h3>
+            {/* Hidden input used by sync buttons to pick files on demand */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/json,text/csv"
+              onChange={handleHiddenFileChange}
+              style={{ display: 'none' }}
+            />
             
             {uploadType ? (
               <div className="space-y-4">
@@ -334,30 +413,88 @@ export default function MyIntegrationDetail({
                     )}
                   </button>
                 </div>
+
+                {/* Sync buttons for specific entities */}
+                <div className="grid grid-cols-3 gap-3 mt-4">
+                  <button
+                    type="button"
+                    onClick={() => handleUploadFor('contacts')}
+                    disabled={!selectedFile || isUploading}
+                    className="p-3 bg-teams-input hover:bg-teams-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-md teams-transition text-sm font-medium"
+                  >
+                    Sync Contacts
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleUploadFor('companies')}
+                    disabled={!selectedFile || isUploading}
+                    className="p-3 bg-teams-input hover:bg-teams-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-md teams-transition text-sm font-medium"
+                  >
+                    Sync Companies
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleUploadFor('deals')}
+                    disabled={!selectedFile || isUploading}
+                    className="p-3 bg-teams-input hover:bg-teams-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-md teams-transition text-sm font-medium"
+                  >
+                    Sync Deals
+                  </button>
+                </div>
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-3">
-                <button
-                  onClick={() => setUploadType('contacts')}
-                  className="p-4 bg-teams-input hover:bg-teams-hover rounded-md teams-transition flex flex-col items-center gap-2"
-                >
-                  <Upload className="w-6 h-6 text-teams-icon-hover" />
-                  <span className="text-sm font-medium">Upload Contacts</span>
-                </button>
-                <button
-                  onClick={() => setUploadType('companies')}
-                  className="p-4 bg-teams-input hover:bg-teams-hover rounded-md teams-transition flex flex-col items-center gap-2"
-                >
-                  <Upload className="w-6 h-6 text-teams-icon-hover" />
-                  <span className="text-sm font-medium">Upload Companies</span>
-                </button>
-                <button
-                  onClick={() => setUploadType('deals')}
-                  className="p-4 bg-teams-input hover:bg-teams-hover rounded-md teams-transition flex flex-col items-center gap-2"
-                >
-                  <Upload className="w-6 h-6 text-teams-icon-hover" />
-                  <span className="text-sm font-medium">Upload Deals</span>
-                </button>
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-3">
+                  <button
+                    onClick={() => setUploadType('contacts')}
+                    className="p-4 bg-teams-input hover:bg-teams-hover rounded-md teams-transition flex flex-col items-center gap-2"
+                  >
+                    <Upload className="w-6 h-6 text-teams-icon-hover" />
+                    <span className="text-sm font-medium">Upload Contacts</span>
+                  </button>
+                  <button
+                    onClick={() => setUploadType('companies')}
+                    className="p-4 bg-teams-input hover:bg-teams-hover rounded-md teams-transition flex flex-col items-center gap-2"
+                  >
+                    <Upload className="w-6 h-6 text-teams-icon-hover" />
+                    <span className="text-sm font-medium">Upload Companies</span>
+                  </button>
+                  <button
+                    onClick={() => setUploadType('deals')}
+                    className="p-4 bg-teams-input hover:bg-teams-hover rounded-md teams-transition flex flex-col items-center gap-2"
+                  >
+                    <Upload className="w-6 h-6 text-teams-icon-hover" />
+                    <span className="text-sm font-medium">Upload Deals</span>
+                  </button>
+                </div>
+
+                {/* Sync buttons visible by default */}
+                <div className="grid grid-cols-3 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleUploadFor('contacts')}
+                    disabled={isUploading}
+                    className="p-3 bg-teams-input hover:bg-teams-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-md teams-transition text-sm font-medium"
+                  >
+                    Sync Contacts
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleUploadFor('companies')}
+                    disabled={isUploading}
+                    className="p-3 bg-teams-input hover:bg-teams-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-md teams-transition text-sm font-medium"
+                  >
+                    Sync Companies
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleUploadFor('deals')}
+                    disabled={isUploading}
+                    className="p-3 bg-teams-input hover:bg-teams-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-md teams-transition text-sm font-medium"
+                  >
+                    Sync Deals
+                  </button>
+                </div>
               </div>
             )}
           </div>
