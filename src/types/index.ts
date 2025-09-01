@@ -122,6 +122,16 @@ export interface PersonalityInsightsResponse {
     personality_types: string[];
     interests?: string;
     follow_up_actions?: Record<string, string>;
+    // Extended fields from API
+    work_related_talks?: WorkRelatedTalk[];
+    non_work_related_talks?: WorkRelatedTalk[];
+    questions?: string[];
+}
+
+export interface WorkRelatedTalk {
+  topic: string;
+  what_to_talk_about?: string;
+  linkedin_url?: string;
 }
 
 export interface ContactApiResponse {
