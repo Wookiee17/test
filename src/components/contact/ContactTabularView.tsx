@@ -34,6 +34,9 @@ import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
 import { API_BASE_URL, EditContact } from "@/lib/utils";
+import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
+import ContactConversationStartersCard from "./cards/ContactConversationStartersCard";
+import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -499,6 +502,24 @@ export default function ContactTabularView({
           data={personalityInsightsData.data}
         />
       ),
+
+      // Inside the 9-to-5 (work related talks)
+      personalityInsightsData?.data?.work_related_talks?.length &&
+        contactCards.some((card) => card.name === "Inside the 9-to-5") && (
+          <ContactInsideNineToFiveCard
+            key="inside-9-to-5"
+            data={personalityInsightsData.data}
+          />
+        ),
+
+      // Off the Clock (non-work related talks)
+      personalityInsightsData?.data?.non_work_related_talks?.length &&
+        contactCards.some((card) => card.name === "Off the Clock") && (
+          <ContactOffTheClockCard
+            key="off-the-clock"
+            data={personalityInsightsData.data}
+          />
+        ),
     ].filter(Boolean);
   };
 
@@ -538,6 +559,15 @@ export default function ContactTabularView({
           contactId={contactData?.data?.id}
         />
       ),
+
+      // Conversation starters (questions)
+      personalityInsightsData?.data?.questions?.length &&
+        contactCards.some((card) => card.name === "Conversation starters") && (
+          <ContactConversationStartersCard
+            key="conversation-starters"
+            data={personalityInsightsData.data}
+          />
+        ),
     ].filter(Boolean);
   };
 
