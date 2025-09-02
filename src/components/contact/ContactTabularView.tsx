@@ -560,12 +560,12 @@ export default function ContactTabularView({
         />
       ),
 
-      // Conversation starters (questions)
-      personalityInsightsData?.data?.questions?.length &&
+      // Conversation starters (summary from person enrichment API)
+      contactData?.data?.id &&
         contactCards.some((card) => card.name === "Conversation starters") && (
           <ContactConversationStartersCard
             key="conversation-starters"
-            data={personalityInsightsData.data}
+            contactId={selectedContactId}
           />
         ),
     ].filter(Boolean);
