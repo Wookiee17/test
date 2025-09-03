@@ -161,6 +161,18 @@ export interface ContactData {
   languages?: string[];
   place_list?: Place[];
   work_list?: Work[];
+  // Optional fields from enrichment API
+  weather?: Record<string, {
+    conditions?: string;
+    description?: string;
+    temp_celsius?: number;
+    feels_like_celsius?: number;
+    temp_fahrenheit?: number;
+    feels_like_fahrenheit?: number;
+    icon?: string;
+  }>;
+  fun_fact_city?: Record<string, string>;
+  fun_fact_college?: Record<string, string>;
 }
 
 export interface Work {

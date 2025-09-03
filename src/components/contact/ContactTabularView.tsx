@@ -37,6 +37,7 @@ import { API_BASE_URL, EditContact } from "@/lib/utils";
 import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactConversationStartersCard from "./cards/ContactConversationStartersCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
+import ContactFunFactsCard from "./cards/ContactFunFactsCard";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -425,6 +426,11 @@ export default function ContactTabularView({
       // Locations card
       contactCards.some((card) => card.name === "Locations") && (
         <ContactLocationsCard key="locations" data={contactData.data} />
+      ),
+
+      // Fun Facts card
+      contactCards.some((card) => card.name === "Fun Facts") && (
+        <ContactFunFactsCard key="fun-facts" data={contactData.data} />
       ),
 
       // Interests card
