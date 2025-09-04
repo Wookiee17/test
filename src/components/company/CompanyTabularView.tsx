@@ -363,6 +363,11 @@ export default function CompanyTabularView({
   const navigate = useNavigate();
   const location = useLocation();
   const { companyId } = useParams<{ companyId?: string }>();
+  // Determine if we're on the standalone company route (/a/:companyId/..)
+  const isStandaloneCompanyRoute = useMemo(() => {
+    const path = location.pathname || "";
+    return !!companyId && path.startsWith("/a/");
+  }, [location.pathname, companyId]);
 
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory => {
@@ -895,9 +900,13 @@ export default function CompanyTabularView({
   ]);
 
   // Listen for URL changes and update the active tab accordingly
+  // Only sync with URL when on standalone company route. When embedded in TabManager
+  // the URL does not carry the company sub-tab, so we must avoid resetting the tab.
   useEffect(() => {
-    setActiveTab(getTabFromUrl());
-  }, [location.pathname, getTabFromUrl, activeTab]);
+    if (isStandaloneCompanyRoute) {
+      setActiveTab(getTabFromUrl());
+    }
+  }, [location.pathname, getTabFromUrl, isStandaloneCompanyRoute]);
 
   // Load cards from localStorage and filter for Companies feature
   useEffect(() => {
@@ -1637,7 +1646,7 @@ export default function CompanyTabularView({
                 const newTab = tab as TabCategory;
                 setActiveTab(newTab);
                 // Update the URL based on the selected tab
-                if (companyId) {
+                if (isStandaloneCompanyRoute && companyId) {
                   // Special handling for 'ask vivi' tab since it's not in tabToUrlMap
                   const pathSegment =
                     tab === "ask vivi" ? "ask-vivi" : tabToUrlMap[newTab];
