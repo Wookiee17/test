@@ -20,17 +20,18 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
   const collegeFacts = (data as ContactData & { fun_fact_college?: Record<string, string> }).fun_fact_college;
 
   const cityKeys: string[] = useMemo(() => {
-    const places: Place[] = data.place_list || [];
-    if (places.length > 0) return places.map((p) => p.city).filter(Boolean) as string[];
-    return cityFacts ? Object.keys(cityFacts) : [];
-  }, [data.place_list, cityFacts]);
+    if (!cityFacts) return [];
+    // Use only fun_fact_city keys; filter out empties and dedupe
+    const keys = Object.keys(cityFacts).filter((k) => Boolean(cityFacts[k]));
+    return Array.from(new Set(keys));
+  }, [cityFacts]);
 
   const collegeKeys: string[] = useMemo(() => {
-    const educations: Education[] = data.education_list || [];
-    if (educations.length > 0)
-      return educations.map((e) => e.school_name).filter(Boolean) as string[];
-    return collegeFacts ? Object.keys(collegeFacts) : [];
-  }, [data.education_list, collegeFacts]);
+    if (!collegeFacts) return [];
+    // Use only fun_fact_college keys; filter out empties and dedupe
+    const keys = Object.keys(collegeFacts).filter((k) => Boolean(collegeFacts[k]));
+    return Array.from(new Set(keys));
+  }, [collegeFacts]);
 
   const primaryCity = cityKeys[0];
   const primaryCollege = collegeKeys[0];
@@ -155,11 +156,11 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                       <span className="font-medium">Fun facts about city</span>
                     </div>
                     <ul className="list-disc pl-5 space-y-2">
-                      {cityKeys.map((city) => {
+                      {cityKeys.map((city, idx) => {
                         const fact = cityFacts[city!];
                         if (!fact) return null;
                         return (
-                          <li key={`city-${city}`} className="text-sm text-teams-foreground">
+                          <li key={`city-${city}-${idx}`} className="text-sm text-teams-foreground">
                             <span className="font-medium">{city}: </span>
                             <span>{fact}</span>
                           </li>
@@ -176,11 +177,11 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                       <span className="font-medium">Fun facts about college</span>
                     </div>
                     <ul className="list-disc pl-5 space-y-2">
-                      {collegeKeys.map((school) => {
+                      {collegeKeys.map((school, idx) => {
                         const fact = collegeFacts[school!];
                         if (!fact) return null;
                         return (
-                          <li key={`college-${school}`} className="text-sm text-teams-foreground">
+                          <li key={`college-${school}-${idx}`} className="text-sm text-teams-foreground">
                             <span className="font-medium">{school}: </span>
                             <span>{fact}</span>
                           </li>
