@@ -250,6 +250,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [dealsHasMore, setDealsHasMore] = useState(true);
   const [dealsIsSearching, setDealsIsSearching] = useState(false);
   const [isDealListCollapsed, setIsDealListCollapsed] = useState(false);
+  // Prevent repeated calls when the deals API fails once in this session
+  const [dealsFetchFailed, setDealsFetchFailed] = useState(false);
   const currentDealIdRef = useRef<string | null>(null);
   const [selectedContactId, setSelectedContactId] = useState<string | null>(
     null
@@ -1439,6 +1441,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       return;
     }
 
+    // If a previous attempt failed, avoid retrying repeatedly
+    if (dealsFetchFailed) {
+      console.warn('Previous deals fetch failed; skipping further calls to /368E0B86');
+      return;
+    }
+
       try {
         setDealsIsLoading(true);
 
@@ -1503,26 +1511,31 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         });
       } catch (error) {
         console.error("Error fetching deals:", error);
-        toast({
-          description: "Failed to load deals. Please try again.",
-          variant: "destructive",
-        });
+        // toast({
+        //   description: "Failed to load deals. Please try again.",
+        //   variant: "destructive",
+        // });
+        // Mark failure to avoid repeated calls for this session
+        setDealsFetchFailed(true);
+        // Stop pagination attempts since API is failing
+        setDealsHasMore(false);
       } finally {
         setDealsIsLoading(false);
         setDealsIsSearching(false);
       }
     },
-    [dealsSearchValue, toast, dealsIsLoading]
+    [dealsSearchValue, toast, dealsIsLoading, dealsFetchFailed]
   );
 
   // Function to load more deals (pagination)
   const loadMoreDeals = useCallback(() => {
     if (dealsIsLoading || !dealsHasMore) return;
+    if (dealsFetchFailed) return; // avoid loading more if the API previously failed
 
     // Calculate the next page number based on current deals count
     const nextPage = Math.floor(deals.length / 20) + 1;
     fetchDeals(nextPage, false);
-  }, [deals.length, dealsIsLoading, dealsHasMore, fetchDeals]);
+  }, [deals.length, dealsIsLoading, dealsHasMore, dealsFetchFailed, fetchDeals]);
 
   // Function to handle adding a new deal
   const handleAddDeal = useCallback(
@@ -4198,6 +4211,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (searchTerm) {
         console.log("Setting contact search value to:", searchTerm);
 
+        // Prevent the contacts reset effect from clearing the search and fetching blank
+        skipContactsResetRef.current = true;
+
         // Set the menu to contacts first
         setSelectedMenu("contacts");
 
@@ -4380,24 +4396,33 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [selectedMenu]);
 
+  // Flag to skip resetting contacts state when programmatically selecting the menu
+  const skipContactsResetRef = useRef<boolean>(false);
+
   // Reset contact view when contacts menu is selected
   useEffect(() => {
     if (selectedMenu === 'contacts') {
-      // Reset contact-related states
-      setSelectedContact(null);
-      setSelectedContactEmail(null);
-      setSelectedContactId(null);
-      setContactApiResponse(null);
-      setPersonalityInsightsApiResponse(null);
-      setLinkedInPostsApiResponse(null);
-      // Clear any selected contact ID reference
-      currentContactIdRef.current = null;
-      // Clear any search parameters
-      setContactsSearchValue('');
-      // Reset to the first page of contacts
-      setContactsPage(1);
-      // Fetch fresh contacts list
-      fetchContacts(1, true);
+      // If we programmatically navigated to contacts (e.g., from MeetingDetail search),
+      // skip the reset to avoid triggering a blank search API call.
+      if (skipContactsResetRef.current) {
+        skipContactsResetRef.current = false; // consume the skip once
+      } else {
+        // Reset contact-related states
+        setSelectedContact(null);
+        setSelectedContactEmail(null);
+        setSelectedContactId(null);
+        setContactApiResponse(null);
+        setPersonalityInsightsApiResponse(null);
+        setLinkedInPostsApiResponse(null);
+        // Clear any selected contact ID reference
+        currentContactIdRef.current = null;
+        // Clear any search parameters
+        setContactsSearchValue('');
+        // Reset to the first page of contacts
+        setContactsPage(1);
+        // Fetch fresh contacts list
+        fetchContacts(1, true);
+      }
     }
   }, [selectedMenu]);
 
@@ -4503,6 +4528,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.log(
         `Dashboard - Received refreshContact event: ${contactName} (${contactId}), Email: ${contactEmail}, ForceRefresh: ${forceRefresh}`
       );
+
+      // Prevent the contacts reset effect from clearing the state and fetching blank
+      skipContactsResetRef.current = true;
 
       // Set the selected menu to contacts first
       setSelectedMenu("contacts");
