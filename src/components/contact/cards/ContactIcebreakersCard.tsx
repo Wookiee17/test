@@ -85,6 +85,23 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
         <h3 className="text-base font-semibold">Icebreakers</h3>
       </div>
 
+      {/* Conversation starters - show only when we have items (placed above fun facts) */}
+      {conversationStarters.length > 0 && (
+        <div className="mt-2 mb-4">
+          <div className="flex items-center gap-2 mb-2 text-teams-foreground/90">
+            <MessageSquare className="h-4 w-4 text-teams-muted" />
+            <span className="font-medium">Conversation starters</span>
+          </div>
+          <ul className="list-disc pl-5 space-y-2">
+            {conversationStarters.map((item, idx) => (
+              <li key={idx} className="text-sm text-teams-foreground">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* Fun facts preview */}
       {hasAnyFunFacts && (
         <div className="space-y-4">
@@ -116,22 +133,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
         </div>
       )}
 
-      {/* Conversation starters - show only when we have items */}
-      {conversationStarters.length > 0 && (
-        <div className="mt-4">
-          <div className="flex items-center gap-2 mb-2 text-teams-foreground/90">
-            <MessageSquare className="h-4 w-4 text-teams-muted" />
-            <span className="font-medium">Conversation starters</span>
-          </div>
-          <ul className="list-disc pl-5 space-y-2">
-            {conversationStarters.map((item, idx) => (
-              <li key={idx} className="text-sm text-teams-foreground">
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      
 
       {/* Actions and More */}
       <div className="mt-4 flex justify-between items-center">
@@ -146,9 +148,24 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
-                <DialogTitle>Icebreakers - Fun facts</DialogTitle>
+                <DialogTitle>Icebreakers</DialogTitle>
               </DialogHeader>
               <div className="max-h-[60vh] overflow-y-auto pr-2 space-y-6">
+                {conversationStarters.length > 0 && (
+                  <div>
+                    <div className="flex items-center gap-2 mb-2 text-teams-foreground/90">
+                      <MessageSquare className="h-4 w-4 text-teams-muted" />
+                      <span className="font-medium">Conversation starters</span>
+                    </div>
+                    <ul className="list-disc pl-5 space-y-2">
+                      {conversationStarters.map((item, idx) => (
+                        <li key={`cs-${idx}`} className="text-sm text-teams-foreground">
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {cityFacts && cityKeys.length > 0 && (
                   <div>
                     <div className="flex items-center gap-2 mb-2 text-teams-foreground/90">
