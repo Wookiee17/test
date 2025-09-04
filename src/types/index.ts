@@ -122,6 +122,16 @@ export interface PersonalityInsightsResponse {
     personality_types: string[];
     interests?: string;
     follow_up_actions?: Record<string, string>;
+    // Extended fields from API
+    work_related_talks?: WorkRelatedTalk[];
+    non_work_related_talks?: WorkRelatedTalk[];
+    questions?: string[];
+}
+
+export interface WorkRelatedTalk {
+  topic: string;
+  what_to_talk_about?: string;
+  linkedin_url?: string;
 }
 
 export interface ContactApiResponse {
@@ -151,6 +161,18 @@ export interface ContactData {
   languages?: string[];
   place_list?: Place[];
   work_list?: Work[];
+  // Optional fields from enrichment API
+  weather?: Record<string, {
+    conditions?: string;
+    description?: string;
+    temp_celsius?: number;
+    feels_like_celsius?: number;
+    temp_fahrenheit?: number;
+    feels_like_fahrenheit?: number;
+    icon?: string;
+  }>;
+  fun_fact_city?: Record<string, string>;
+  fun_fact_college?: Record<string, string>;
 }
 
 export interface Work {
