@@ -81,7 +81,7 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
         setError(null);
       } catch (err) {
         console.error("Failed to fetch past meetings:", err);
-        setError("Failed to load past meetings");
+       // setError("Failed to load past meetings");
       } finally {
         setLoading(false);
       }
