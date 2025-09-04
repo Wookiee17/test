@@ -35,9 +35,8 @@ import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
 import { API_BASE_URL, EditContact } from "@/lib/utils";
 import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
-import ContactConversationStartersCard from "./cards/ContactConversationStartersCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
-import ContactFunFactsCard from "./cards/ContactFunFactsCard";
+import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -398,6 +397,11 @@ export default function ContactTabularView({
   );
   console.log("Role Play Card Found:", hasRolePlayCard);
 
+  // Check if Icebreakers card is enabled in configuration
+  const hasIcebreakersCard = contactCards.some(
+    (card) => card.name === "Icebreakers"
+  );
+
   // Get personal info cards
   const getPersonalInfoCards = () => {
     console.log("Inside getPersonalInfoCards, contactData:", contactData);
@@ -426,11 +430,6 @@ export default function ContactTabularView({
       // Locations card
       contactCards.some((card) => card.name === "Locations") && (
         <ContactLocationsCard key="locations" data={contactData.data} />
-      ),
-
-      // Fun Facts card
-      contactCards.some((card) => card.name === "Fun Facts") && (
-        <ContactFunFactsCard key="fun-facts" data={contactData.data} />
       ),
 
       // Interests card
@@ -519,44 +518,58 @@ export default function ContactTabularView({
         ),
 
       // Off the Clock (non-work related talks)
-      personalityInsightsData?.data?.non_work_related_talks?.length &&
-        contactCards.some((card) => card.name === "Off the Clock") && (
-          <ContactOffTheClockCard
-            key="off-the-clock"
-            data={personalityInsightsData.data}
-          />
-        ),
+      // personalityInsightsData?.data?.non_work_related_talks?.length &&
+      //   contactCards.some((card) => card.name === "Off the Clock") && (
+      //     <ContactOffTheClockCard
+      //       key="off-the-clock"
+      //       data={personalityInsightsData.data}
+      //     />
+      //   ),
     ].filter(Boolean);
   };
 
   // Get communication cards
   const getCommunicationCards = () => {
-    if (!personalityInsightsData?.data) return [];
+    // If personality insights are not available, still allow Icebreakers to render
+    if (!personalityInsightsData?.data && !hasIcebreakersCard) return [];
 
     return [
+      // Icebreakers card - combines fun facts (city/college) and conversation starters
+      contactCards.some((card) => card.name === "Icebreakers") &&
+        contactData?.data && (
+          <ContactIcebreakersCard
+            key="icebreakers"
+            data={contactData.data}
+            contactId={selectedContactId}
+          />
+        ),
+
       // Communication style card
-      contactCards.some((card) => card.name === "Communication Style") && (
-        <ContactCommunicationCard
-          key="communication"
-          data={personalityInsightsData.data}
-        />
-      ),
+      personalityInsightsData?.data &&
+        contactCards.some((card) => card.name === "Communication Style") && (
+          <ContactCommunicationCard
+            key="communication"
+            data={personalityInsightsData.data}
+          />
+        ),
 
       // What to say card
-      contactCards.some((card) => card.name === "What to Say") && (
-        <ContactWhatToSayCard
-          key="what-to-say"
-          data={personalityInsightsData.data}
-        />
-      ),
+      personalityInsightsData?.data &&
+        contactCards.some((card) => card.name === "What to Say") && (
+          <ContactWhatToSayCard
+            key="what-to-say"
+            data={personalityInsightsData.data}
+          />
+        ),
 
       // What not to say card
-      contactCards.some((card) => card.name === "What Not to Say") && (
-        <ContactWhatNotToSayCard
-          key="what-not-to-say"
-          data={personalityInsightsData.data}
-        />
-      ),
+      personalityInsightsData?.data &&
+        contactCards.some((card) => card.name === "What Not to Say") && (
+          <ContactWhatNotToSayCard
+            key="what-not-to-say"
+            data={personalityInsightsData.data}
+          />
+        ),
 
       // Email personalization card
       contactCards.some((card) => card.name === "Email Personalization") && (
@@ -565,15 +578,6 @@ export default function ContactTabularView({
           contactId={contactData?.data?.id}
         />
       ),
-
-      // Conversation starters (summary from person enrichment API)
-      contactData?.data?.id &&
-        contactCards.some((card) => card.name === "Conversation starters") && (
-          <ContactConversationStartersCard
-            key="conversation-starters"
-            contactId={selectedContactId}
-          />
-        ),
     ].filter(Boolean);
   };
 
