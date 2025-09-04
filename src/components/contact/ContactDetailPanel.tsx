@@ -307,12 +307,12 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
       setPastRolePlays(data);
     } catch (error) {
       console.error("Error fetching past role plays:", error);
-      toast({
-        title: "Failed to load past role plays",
-        description: "Please try again later",
-        variant: "destructive",
-        duration: 3000,
-      });
+      // toast({
+      //   title: "Failed to load past role plays",
+      //   description: "Please try again later",
+      //   variant: "destructive",
+      //   duration: 3000,
+      // });
     } finally {
       setLoadingPastRolePlays(false);
     }
@@ -2601,11 +2601,11 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
         setPastSessions(sortedSessions);
       } else {
         console.error("Failed to fetch past sessions:", response.statusText);
-        toast({
-          title: "Error",
-          description: "Failed to load past sessions. Please try again.",
-          variant: "destructive",
-        });
+        // toast({
+        //   title: "Error",
+        //   description: "Failed to load past sessions. Please try again.",
+        //   variant: "destructive",
+        // });
       }
     } catch (error) {
       console.error("Error fetching past sessions:", error);
