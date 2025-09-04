@@ -23,6 +23,7 @@ import GoogleSamlHandler from "./pages/auth/GoogleSamlHandler";
 import { SamlLoading } from "./pages/auth/SamlLoading";
 import { OAuthLoading } from "./pages/auth/OAuthLoading";
 import { MeetingDetail } from "./components/meetings/MeetingDetail";
+import Unsubscribe from "./pages/Unsubscribe";
 import Dashboard from "./pages/Dashboard";
 import "@/styles/globals.css";
 
@@ -104,6 +105,7 @@ const App = () => {
               <Route path="/auth/google-callback" element={<GoogleSamlHandler />} />
               <Route path="/auth/saml-loading" element={<SamlLoading />} />
               <Route path="/auth/oauth-loading" element={<OAuthLoading />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
 
               {/* Original dashboard routes */}
               <Route path="/dashboard" element={
