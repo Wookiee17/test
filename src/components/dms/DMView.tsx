@@ -1,5 +1,5 @@
 import { DMTemplate } from "@/types";
-import { X, Pencil, Calendar, Building2, Hash } from "lucide-react";
+import { X, Pencil, Building2, Hash } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DMViewProps {
@@ -29,19 +29,7 @@ export function DMView({
     );
   }
 
-  const formatDate = (dateString: string) => {
-    try {
-      return new Date(dateString).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    } catch {
-      return dateString;
-    }
-  };
+  // Removed date formatting since dates are not displayed anymore
 
   return (
     <div className="flex-1 h-full bg-teams flex flex-col">
@@ -78,7 +66,7 @@ export function DMView({
       <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-4xl space-y-6">
           {/* Metadata */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 rounded-lg bg-teams-hover">
               <div className="flex items-center gap-2 mb-2">
                 <Building2 className="w-4 h-4 text-muted-foreground" />
@@ -94,14 +82,6 @@ export function DMView({
               </div>
               <p className="text-sm text-foreground">{selectedDM.showSequence}</p>
             </div>
-
-            <div className="p-4 rounded-lg bg-teams-hover">
-              <div className="flex items-center gap-2 mb-2">
-                <Calendar className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Last Modified</span>
-              </div>
-              <p className="text-sm text-foreground">{formatDate(selectedDM.modifiedDate)}</p>
-            </div>
           </div>
 
           {/* Content Section */}
@@ -112,33 +92,14 @@ export function DMView({
             
             <div className="p-6 rounded-lg bg-teams-hover border border-teams-divider">
               <div className="prose prose-sm max-w-none">
-                <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
                   {selectedDM.content}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Additional Information */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-teams-divider">
-            <div className="space-y-2">
-              <h4 className="text-sm font-medium text-muted-foreground">Created Date</h4>
-              <p className="text-sm">{formatDate(selectedDM.createdDate)}</p>
-            </div>
-            
-            <div className="space-y-2">
-              <h4 className="text-sm font-medium text-muted-foreground">Status</h4>
-              <div className="flex items-center gap-2">
-                <div className={cn(
-                  "w-2 h-2 rounded-full",
-                  selectedDM.isActive ? "bg-green-500" : "bg-gray-400"
-                )} />
-                <span className="text-sm">
-                  {selectedDM.isActive ? "Active" : "Inactive"}
-                </span>
-              </div>
-            </div>
-          </div>
+          {/* Removed Additional Information section (created date and status) */}
         </div>
       </div>
     </div>

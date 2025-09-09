@@ -20,8 +20,8 @@ export function DMManager({ selectedMenu }: DMManagerProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
-  // Fetch DM templates
-  const fetchDMTemplates = useCallback(async () => {
+  // Fetch DM templates and return the fresh list
+  const fetchDMTemplates = useCallback(async (): Promise<DMTemplate[]> => {
     setIsLoading(true);
     try {
       const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.GET_DM_TEMPLATES}`, {
@@ -42,6 +42,7 @@ export function DMManager({ selectedMenu }: DMManagerProps) {
         ? raw
         : (raw?.data ?? []);
       setDMTemplates(list);
+      return list;
     } catch (error) {
       console.error('Error fetching DM templates:', error);
       toast({
@@ -49,6 +50,7 @@ export function DMManager({ selectedMenu }: DMManagerProps) {
         title: "Failed to load DM templates",
         description: "Please refresh the page or try again later.",
       });
+      return [];
     } finally {
       setIsLoading(false);
     }
@@ -118,11 +120,11 @@ export function DMManager({ selectedMenu }: DMManagerProps) {
         throw new Error(`Failed to update DM template: ${response.status}`);
       }
 
-      await fetchDMTemplates(); // Refresh the list
+      const freshList = await fetchDMTemplates(); // Refresh and retrieve list
 
-      // Update selected DM if it was the one being edited
+      // Update selected DM in view from fresh list if it was the one being edited
       if (selectedDM?.id === editingDM.id) {
-        const updatedDM = dmTemplates.find(dm => dm.id === editingDM.id);
+        const updatedDM = freshList.find(dm => dm.id === editingDM.id);
         if (updatedDM) {
           setSelectedDM(updatedDM);
         }
