@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { X, Loader2, ChevronsUpDown, Check } from "lucide-react";
 import { DMTemplate, DMPayload } from "@/types";
 import { useToast } from "@/hooks/use-toast";
@@ -37,7 +37,17 @@ export function DMForm({
   const [filteredIndustries, setFilteredIndustries] = useState<Industry[]>([]);
   const [isLoadingIndustries, setIsLoadingIndustries] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [dmVariables, setDmVariables] = useState<string[]>([]);
+  interface VariableItem {
+    id: string;
+    variable: string;
+    isActive: boolean;
+    showSequence?: number;
+    isContact?: boolean;
+    isSender?: boolean;
+    isGeneric?: boolean;
+    isUser?: boolean;
+  }
+  const [dmVariables, setDmVariables] = useState<VariableItem[]>([]);
   const [isLoadingDmVariables, setIsLoadingDmVariables] = useState(false);
   const { toast } = useToast();
 
@@ -147,21 +157,41 @@ export function DMForm({
       }
 
       const raw = await response.json();
-      const items = Array.isArray(raw) ? raw : (raw?.data ?? []);
-      const vars: string[] = (items as unknown[])
-        .map((v) => {
-          if (typeof v === 'string') return v;
-          if (v && typeof v === 'object') {
-            const obj = v as Record<string, unknown>;
-            const candidate = obj.name ?? obj.code ?? obj.key ?? obj.variable ?? obj.dmVariable;
-            return typeof candidate === 'string' ? candidate : '';
+      const items = (Array.isArray(raw) ? raw : (raw?.data ?? [])) as unknown[];
+      // Map to VariableItem, prefer new API shape
+      const mapped: VariableItem[] = items
+        .map((it) => {
+          if (it && typeof it === 'object') {
+            const obj = it as Record<string, unknown>;
+            const id = typeof obj.id === 'string' ? obj.id : crypto.randomUUID();
+            const variableRaw =
+              (typeof obj.variable === 'string' && obj.variable) ||
+              (typeof obj.name === 'string' && obj.name) ||
+              (typeof obj.code === 'string' && obj.code) ||
+              (typeof obj.key === 'string' && obj.key) ||
+              (typeof obj.dmVariable === 'string' && obj.dmVariable) ||
+              '';
+            const variable = variableRaw.trim();
+            const isActive = typeof obj.isActive === 'boolean' ? obj.isActive : true;
+            const showSequence = typeof obj.showSequence === 'number'
+              ? obj.showSequence
+              : parseInt(String(obj.showSequence ?? 0), 10) || 0;
+            const isContact = typeof obj.isContact === 'boolean' ? obj.isContact : false;
+            const isSender = typeof obj.isSender === 'boolean' ? obj.isSender : false;
+            const isGeneric = typeof obj.isGeneric === 'boolean' ? obj.isGeneric : false;
+            const isUser = typeof obj.isUser === 'boolean' ? obj.isUser : false;
+            if (!variable) return null;
+            return { id, variable, isActive, showSequence, isContact, isSender, isGeneric, isUser } as VariableItem;
           }
-          return '';
+          if (typeof it === 'string') {
+            return { id: crypto.randomUUID(), variable: it.trim(), isActive: true } as VariableItem;
+          }
+          return null;
         })
-        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
-        .map((v) => v.trim());
-      // Deduplicate
-      setDmVariables(Array.from(new Set(vars)));
+        .filter((v): v is VariableItem => !!v)
+        .filter((v) => v.isActive)
+        .sort((a, b) => (a.showSequence ?? 0) - (b.showSequence ?? 0));
+      setDmVariables(mapped);
     } catch (error) {
       console.error('Error fetching DM variables:', error);
       toast({
@@ -273,7 +303,7 @@ export function DMForm({
 
   return (
     <div className="flex-1 h-full bg-teams overflow-y-auto">
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto w-full max-w-5xl">
         <div className="p-6 border-b border-teams-divider flex items-center justify-between">
           <h2 className="text-xl font-semibold">
             {editingDM ? 'Edit DM Template' : 'Add New DM Template'}
@@ -287,180 +317,260 @@ export function DMForm({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6 p-6">
-          {/* Title Field */}
-          <div className="space-y-2">
-            <label htmlFor="title" className="text-sm font-medium">
-              Title <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="title"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter DM template title..."
-              disabled={isSaving}
-              className="w-full h-10 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
-            />
-          </div>
-
-          {/* Industry Field */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">
-              Industry <span className="text-red-500">*</span>
-            </label>
-            <Popover open={industryPopoverOpen} onOpenChange={(open) => {
-              setIndustryPopoverOpen(open);
-              if (open) {
-                setIndustrySearch('');
-                setFilteredIndustries(industries);
-              }
-            }}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
+        <form onSubmit={handleSubmit} className="p-6">
+          <div className="flex flex-col lg:flex-row gap-6">
+            {/* Left: Main form */}
+            <div className="flex-1 space-y-6 min-w-0">
+              {/* Title Field */}
+              <div className="space-y-2">
+                <label htmlFor="title" className="text-sm font-medium">
+                  Title <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="title"
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Enter DM template title..."
                   disabled={isSaving}
-                  className={cn(
-                    "w-full h-10 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 flex items-center justify-between",
-                    !selectedIndustry && "text-muted-foreground"
-                  )}
+                  className="w-full h-10 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                />
+              </div>
+
+              {/* Industry Field */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium">
+                  Industry <span className="text-red-500">*</span>
+                </label>
+                <Popover open={industryPopoverOpen} onOpenChange={(open) => {
+                  setIndustryPopoverOpen(open);
+                  if (open) {
+                    setIndustrySearch('');
+                    setFilteredIndustries(industries);
+                  }
+                }}>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      className={cn(
+                        "w-full h-10 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 flex items-center justify-between",
+                        !selectedIndustry && "text-muted-foreground"
+                      )}
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        {selectedIndustry ? selectedIndustry.title : "Select industry..."}
+                      </div>
+                      <div className="flex self-center">
+                        {isLoadingIndustries ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                        ) : (
+                          <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                        )}
+                      </div>
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command className="w-full">
+                      <CommandInput 
+                        placeholder="Search industries..." 
+                        className="h-9"
+                        value={industrySearch}
+                        onValueChange={handleIndustrySearch}
+                      />
+                      <CommandList>
+                        <CommandEmpty>
+                          {isLoadingIndustries ? (
+                            <div className="flex items-center justify-center p-4">
+                              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                            </div>
+                          ) : (
+                            <div className="py-2 px-4 text-sm text-muted-foreground">
+                              <div>No matching industries found</div>
+                              {industrySearch.trim() && (
+                                <button
+                                  type="button"
+                                  onClick={handleCreateCustomIndustry}
+                                  className="mt-2 text-primary hover:underline text-xs"
+                                >
+                                  Create "{industrySearch.trim()}"
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {filteredIndustries.map((industry) => (
+                            <CommandItem
+                              key={industry.code}
+                              value={industry.title}
+                              onSelect={() => handleSelectIndustry(industry)}
+                              className="cursor-pointer"
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  selectedIndustry?.code === industry.code ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {industry.title}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              {/* Show Sequence Field */}
+              <div className="space-y-2">
+                <label htmlFor="showSequence" className="text-sm font-medium">
+                  Show Sequence
+                </label>
+                <input
+                  id="showSequence"
+                  type="number"
+                  min="1"
+                  value={showSequenceInput}
+                  onChange={(e) => setShowSequenceInput(e.target.value)}
+                  disabled={isSaving}
+                  className="w-full h-10 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                />
+              </div>
+
+              {/* Content Field */}
+              <div className="space-y-2">
+                <label htmlFor="content" className="text-sm font-medium">
+                  Content <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  id="content"
+                  ref={contentRef}
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  placeholder="Enter DM template content..."
+                  disabled={isSaving}
+                  rows={10}
+                  className="w-full px-3 py-2 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 resize-vertical"
+                />
+              </div>
+
+              {/* Submit Button */}
+              <div className="flex justify-end pt-4">
+                <button
+                  type="submit"
+                  disabled={isSaving || isLoading}
+                  className="px-6 py-2 bg-teams-icon-hover text-primary-foreground rounded-md teams-transition hover:bg-teams-icon-hover/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
-                  <div className="flex items-center gap-2 truncate">
-                    {selectedIndustry ? selectedIndustry.title : "Select industry..."}
-                  </div>
-                  <div className="flex self-center">
-                    {isLoadingIndustries ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {isSaving ? 'Saving...' : (editingDM ? 'Update' : 'Save')}
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Variables sidebar */}
+            <div className="w-full lg:w-80 xl:w-96 shrink-0">
+              <div className="lg:sticky lg:top-6 space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">DM Variables</label>
+                  <div className="rounded-md border border-teams-divider bg-teams p-3">
+                    {isLoadingDmVariables ? (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" /> Loading variables...
+                      </div>
+                    ) : dmVariables.length === 0 ? (
+                      <div className="text-sm text-muted-foreground">No variables available.</div>
                     ) : (
-                      <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                      <div className="space-y-3">
+                        {/* Contact Variables */}
+                        {dmVariables.some(v => v.isContact) && (
+                          <div>
+                            <div className="text-xs font-medium text-muted-foreground mb-2">Contact Variables</div>
+                            <div className="flex flex-wrap gap-2">
+                              {dmVariables.filter(v => v.isContact).map((v) => (
+                                <button
+                                  key={v.id}
+                                  type="button"
+                                  onClick={() => handleInsertVariable(v.variable)}
+                                  className="px-2 py-1 rounded-full text-xs bg-teams-hover hover:bg-teams-icon-hover teams-transition"
+                                  title={`Insert {{${v.variable}}}`}
+                                >
+                                  {`{{${v.variable}}}`}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Sender Variables */}
+                        {dmVariables.some(v => v.isSender) && (
+                          <div>
+                            <div className="text-xs font-medium text-muted-foreground mb-2">Sender Variables</div>
+                            <div className="flex flex-wrap gap-2">
+                              {dmVariables.filter(v => v.isSender).map((v) => (
+                                <button
+                                  key={v.id}
+                                  type="button"
+                                  onClick={() => handleInsertVariable(v.variable)}
+                                  className="px-2 py-1 rounded-full text-xs bg-teams-hover hover:bg-teams-icon-hover teams-transition"
+                                  title={`Insert {{${v.variable}}}`}
+                                >
+                                  {`{{${v.variable}}}`}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Generic Variables */}
+                        {dmVariables.some(v => v.isGeneric) && (
+                          <div>
+                            <div className="text-xs font-medium text-muted-foreground mb-2">Generic Variables</div>
+                            <div className="flex flex-wrap gap-2">
+                              {dmVariables.filter(v => v.isGeneric).map((v) => (
+                                <button
+                                  key={v.id}
+                                  type="button"
+                                  onClick={() => handleInsertVariable(v.variable)}
+                                  className="px-2 py-1 rounded-full text-xs bg-teams-hover hover:bg-teams-icon-hover teams-transition"
+                                  title={`Insert {{${v.variable}}}`}
+                                >
+                                  {`{{${v.variable}}}`}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Your Variables (User) */}
+                        {dmVariables.some(v => v.isUser) && (
+                          <div>
+                            <div className="text-xs font-medium text-muted-foreground mb-2">Your Variables</div>
+                            <div className="flex flex-wrap gap-2">
+                              {dmVariables.filter(v => v.isUser).map((v) => (
+                                <button
+                                  key={v.id}
+                                  type="button"
+                                  onClick={() => handleInsertVariable(v.variable)}
+                                  className="px-2 py-1 rounded-full text-xs bg-teams-hover hover:bg-teams-icon-hover teams-transition"
+                                  title={`Insert {{${v.variable}}}`}
+                                >
+                                  {`{{${v.variable}}}`}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-full p-0" align="start">
-                <Command className="w-full">
-                  <CommandInput 
-                    placeholder="Search industries..." 
-                    className="h-9"
-                    value={industrySearch}
-                    onValueChange={handleIndustrySearch}
-                  />
-                  <CommandList>
-                    <CommandEmpty>
-                      {isLoadingIndustries ? (
-                        <div className="flex items-center justify-center p-4">
-                          <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                        </div>
-                      ) : (
-                        <div className="py-2 px-4 text-sm text-muted-foreground">
-                          <div>No matching industries found</div>
-                          {industrySearch.trim() && (
-                            <button
-                              type="button"
-                              onClick={handleCreateCustomIndustry}
-                              className="mt-2 text-primary hover:underline text-xs"
-                            >
-                              Create "{industrySearch.trim()}"
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </CommandEmpty>
-                    <CommandGroup>
-                      {filteredIndustries.map((industry) => (
-                        <CommandItem
-                          key={industry.code}
-                          value={industry.title}
-                          onSelect={() => handleSelectIndustry(industry)}
-                          className="cursor-pointer"
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              selectedIndustry?.code === industry.code ? "opacity-100" : "opacity-0"
-                            )}
-                          />
-                          {industry.title}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          {/* Show Sequence Field */}
-          <div className="space-y-2">
-            <label htmlFor="showSequence" className="text-sm font-medium">
-              Show Sequence
-            </label>
-            <input
-              id="showSequence"
-              type="number"
-              min="1"
-              value={showSequenceInput}
-              onChange={(e) => setShowSequenceInput(e.target.value)}
-              disabled={isSaving}
-              className="w-full h-10 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
-            />
-          </div>
-
-          {/* Content Field */}
-          <div className="space-y-2">
-            <label htmlFor="content" className="text-sm font-medium">
-              Content <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              id="content"
-              ref={contentRef}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Enter DM template content..."
-              disabled={isSaving}
-              rows={8}
-              className="w-full px-3 py-2 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 resize-vertical"
-            />
-          </div>
-
-          {/* DM Variables Card */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">DM Variables</label>
-            <div className="rounded-md border border-teams-divider bg-teams p-3">
-              {isLoadingDmVariables ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading variables...
                 </div>
-              ) : dmVariables.length === 0 ? (
-                <div className="text-sm text-muted-foreground">No variables available.</div>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {dmVariables.map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      onClick={() => handleInsertVariable(v)}
-                      className="px-2 py-1 rounded-full text-xs bg-teams-hover hover:bg-teams-icon-hover teams-transition"
-                      title={`Insert {{${v}}}`}
-                    >
-                      {`{{${v}}}`}
-                    </button>
-                  ))}
-                </div>
-              )}
+                <p className="text-xs text-muted-foreground">
+                  Tip: Click a variable to insert it at the current cursor position in the content field.
+                </p>
+              </div>
             </div>
-          </div>
-
-          {/* Submit Button */}
-          <div className="flex justify-end pt-4">
-            <button
-              type="submit"
-              disabled={isSaving || isLoading}
-              className="px-6 py-2 bg-teams-icon-hover text-primary-foreground rounded-md teams-transition hover:bg-teams-icon-hover/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-            >
-              {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isSaving ? 'Saving...' : (editingDM ? 'Update' : 'Save')}
-            </button>
           </div>
         </form>
       </div>

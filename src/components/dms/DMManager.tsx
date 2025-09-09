@@ -289,7 +289,7 @@ export function DMManager({ selectedMenu }: DMManagerProps) {
         isLoading={isLoading}
       />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-8">
+        <div className="mx-auto w-full max-w-6xl px-8">
           {renderContent()}
         </div>
       </div>
