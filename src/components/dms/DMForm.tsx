@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { X, Loader2, ChevronsUpDown, Check } from "lucide-react";
 import { DMTemplate, DMPayload } from "@/types";
 import { useToast } from "@/hooks/use-toast";
 import { trackEvent } from "@/utils/analytics";
-import { GoLang_API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,7 @@ export function DMForm({
 }: DMFormProps) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const contentRef = useRef<HTMLTextAreaElement | null>(null);
   const [showSequence, setShowSequence] = useState(1);
   const [industries, setIndustries] = useState<Industry[]>([]);
   const [selectedIndustry, setSelectedIndustry] = useState<Industry | null>(null);
@@ -36,6 +37,8 @@ export function DMForm({
   const [filteredIndustries, setFilteredIndustries] = useState<Industry[]>([]);
   const [isLoadingIndustries, setIsLoadingIndustries] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [dmVariables, setDmVariables] = useState<string[]>([]);
+  const [isLoadingDmVariables, setIsLoadingDmVariables] = useState(false);
   const { toast } = useToast();
 
   // Initialize form with editing data
@@ -126,6 +129,75 @@ export function DMForm({
   useEffect(() => {
     fetchIndustries();
   }, [fetchIndustries]);
+
+  // Fetch DM variables
+  const fetchDmVariables = useCallback(async () => {
+    setIsLoadingDmVariables(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/C59BB04E`, {
+        method: 'GET',
+        headers: {
+          'accept': 'application/json',
+          'authToken': localStorage.getItem('authToken') || ''
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch DM variables: ${response.status}`);
+      }
+
+      const raw = await response.json();
+      const items = Array.isArray(raw) ? raw : (raw?.data ?? []);
+      const vars: string[] = (items as unknown[])
+        .map((v) => {
+          if (typeof v === 'string') return v;
+          if (v && typeof v === 'object') {
+            const obj = v as Record<string, unknown>;
+            const candidate = obj.name ?? obj.code ?? obj.key ?? obj.variable ?? obj.dmVariable;
+            return typeof candidate === 'string' ? candidate : '';
+          }
+          return '';
+        })
+        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+        .map((v) => v.trim());
+      // Deduplicate
+      setDmVariables(Array.from(new Set(vars)));
+    } catch (error) {
+      console.error('Error fetching DM variables:', error);
+      toast({
+        variant: "destructive",
+        title: "Failed to load DM variables",
+        description: "Please refresh the page or try again later.",
+      });
+    } finally {
+      setIsLoadingDmVariables(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    fetchDmVariables();
+  }, [fetchDmVariables]);
+
+  const handleInsertVariable = (variable: string) => {
+    const token = `{{${variable}}}`;
+    const textarea = contentRef.current;
+    if (!textarea) {
+      setContent((prev) => prev + token);
+      return;
+    }
+    const start = textarea.selectionStart ?? textarea.value.length;
+    const end = textarea.selectionEnd ?? textarea.value.length;
+    const before = content.slice(0, start);
+    const after = content.slice(end);
+    const next = `${before}${token}${after}`;
+    setContent(next);
+    // restore cursor after inserted token
+    requestAnimationFrame(() => {
+      const pos = start + token.length;
+      textarea.focus();
+      textarea.setSelectionRange(pos, pos);
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -339,6 +411,7 @@ export function DMForm({
             </label>
             <textarea
               id="content"
+              ref={contentRef}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Enter DM template content..."
@@ -346,6 +419,34 @@ export function DMForm({
               rows={8}
               className="w-full px-3 py-2 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 resize-vertical"
             />
+          </div>
+
+          {/* DM Variables Card */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium">DM Variables</label>
+            <div className="rounded-md border border-teams-divider bg-teams p-3">
+              {isLoadingDmVariables ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Loading variables...
+                </div>
+              ) : dmVariables.length === 0 ? (
+                <div className="text-sm text-muted-foreground">No variables available.</div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {dmVariables.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => handleInsertVariable(v)}
+                      className="px-2 py-1 rounded-full text-xs bg-teams-hover hover:bg-teams-icon-hover teams-transition"
+                      title={`Insert {{${v}}}`}
+                    >
+                      {`{{${v}}}`}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Submit Button */}
