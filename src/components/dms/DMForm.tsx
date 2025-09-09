@@ -29,7 +29,7 @@ export function DMForm({
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const contentRef = useRef<HTMLTextAreaElement | null>(null);
-  const [showSequence, setShowSequence] = useState(1);
+  const [showSequenceInput, setShowSequenceInput] = useState("1");
   const [industries, setIndustries] = useState<Industry[]>([]);
   const [selectedIndustry, setSelectedIndustry] = useState<Industry | null>(null);
   const [industrySearch, setIndustrySearch] = useState('');
@@ -46,7 +46,7 @@ export function DMForm({
     if (editingDM) {
       setTitle(editingDM.title);
       setContent(editingDM.content);
-      setShowSequence(editingDM.showSequence);
+      setShowSequenceInput(String(editingDM.showSequence ?? 1));
       setSelectedIndustry({
         code: editingDM.industryId,
         title: editingDM.industry
@@ -232,12 +232,14 @@ export function DMForm({
     setIsSaving(true);
     
     try {
+      const parsedSeq = parseInt(showSequenceInput, 10);
+      const finalShowSequence = Number.isFinite(parsedSeq) && parsedSeq > 0 ? parsedSeq : 1;
       const dmData: DMPayload = {
         title: title.trim(),
         content: content.trim(),
         industry: selectedIndustry.title,
         industryId: selectedIndustry.code,
-        showSequence: showSequence,
+        showSequence: finalShowSequence,
       };
 
       // Track form submission
@@ -397,8 +399,8 @@ export function DMForm({
               id="showSequence"
               type="number"
               min="1"
-              value={showSequence}
-              onChange={(e) => setShowSequence(parseInt(e.target.value) || 1)}
+              value={showSequenceInput}
+              onChange={(e) => setShowSequenceInput(e.target.value)}
               disabled={isSaving}
               className="w-full h-10 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
             />
