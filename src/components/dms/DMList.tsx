@@ -44,6 +44,7 @@ export function DMList({
   const { toast } = useToast();
   const [showIndustryFilter, setShowIndustryFilter] = useState(false);
   const [selectedIndustry, setSelectedIndustry] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<DMTemplate | null>(null);
   
   // Track DM templates page view
   useEffect(() => {
@@ -253,7 +254,7 @@ export function DMList({
                           dm_title: dm.title,
                           timestamp: new Date().toISOString()
                         });
-                        handleDeleteClick(dm?.id || "");
+                        setDeleteConfirm(dm);
                       }}
                       className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
                     >
@@ -271,6 +272,35 @@ export function DMList({
             </div>
           )}
         </div>
+        {/* Delete Confirmation Modal */}
+        {deleteConfirm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteConfirm(null)} />
+            <div className="relative z-10 w-full max-w-md rounded-lg border border-teams-divider bg-teams p-6 shadow-xl">
+              <h3 className="text-lg font-semibold mb-2">Delete DM Template</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Are you sure you want to delete "{deleteConfirm.title}"? This action cannot be undone.
+              </p>
+              <div className="flex justify-end gap-2">
+                <button
+                  onClick={() => setDeleteConfirm(null)}
+                  className="px-4 h-9 rounded-md bg-teams-hover teams-transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    handleDeleteClick(deleteConfirm.id);
+                    setDeleteConfirm(null);
+                  }}
+                  className="px-4 h-9 rounded-md bg-red-600/80 hover:bg-red-600 text-white teams-transition"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
