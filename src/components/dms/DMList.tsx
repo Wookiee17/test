@@ -1,0 +1,273 @@
+import { useState, useEffect, useMemo } from "react";
+import { trackEvent } from "@/utils/analytics";
+import { Search, Plus, Filter } from "lucide-react";
+import { SyncLoader } from "react-spinners";
+import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { Pencil, Trash } from "lucide-react";
+import { DMTemplate } from "@/types";
+
+interface DMListProps {
+  selectedMenu: string;
+  handleDMClick: (dm: DMTemplate) => void;
+  handleEditClick: (dm: DMTemplate) => void;
+  handleDeleteClick: (dmId: string) => void;
+  selectedDM: DMTemplate | null;
+  dmTemplates?: DMTemplate[];
+  className?: string;
+  selectedSecondaryItem: string | null;
+  onAddDM?: (dmData: {
+    title: string;
+    content: string;
+    industry: string;
+    industryId: string;
+    showSequence: number;
+  }) => void;
+  setSelectedSecondaryItem: (item: string | null) => void;
+  isLoading?: boolean;
+}
+
+export function DMList({
+  selectedSecondaryItem,
+  selectedMenu,
+  selectedDM,
+  handleDMClick,
+  handleEditClick,
+  handleDeleteClick,
+  dmTemplates = [],
+  className,
+  onAddDM,
+  setSelectedSecondaryItem,
+  isLoading = false,
+}: DMListProps) {
+  const [searchValue, setSearchValue] = useState("");
+  const { toast } = useToast();
+  const [showIndustryFilter, setShowIndustryFilter] = useState(false);
+  const [selectedIndustry, setSelectedIndustry] = useState<string | null>(null);
+  
+  // Track DM templates page view
+  useEffect(() => {
+    trackEvent('dm_templates_page_viewed', {
+      dm_templates_count: dmTemplates.length,
+      timestamp: new Date().toISOString()
+    });
+  }, [dmTemplates.length]);
+
+  const industries = useMemo(() => {
+    const set = new Set<string>();
+    dmTemplates.forEach(dm => {
+      const ind = (dm?.industry || '').trim();
+      if (ind) set.add(ind);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [dmTemplates]);
+
+  const filteredDMTemplates = dmTemplates?.filter((dm) => {
+    const matchesText =
+      (dm?.title || "").toLowerCase().includes(searchValue.toLowerCase()) ||
+      (dm?.content || "").toLowerCase().includes(searchValue.toLowerCase()) ||
+      (dm?.industry || "").toLowerCase().includes(searchValue.toLowerCase());
+
+    const matchesIndustry = selectedIndustry
+      ? (dm?.industry || '').trim() === selectedIndustry
+      : true;
+
+    return matchesText && matchesIndustry;
+  });
+
+  return (
+    <>
+      <div
+        className={cn(
+          "w-80 h-full bg-teams border-r border-teams-divider flex flex-col",
+          className
+        )}
+      >
+        <div className="p-4 flex justify-between items-center border-b border-teams-divider relative">
+          <h2 className="text-xl font-semibold">DM Templates</h2>
+          <div className="flex gap-2">
+            <div className="relative">
+              <button
+                onClick={() => setShowIndustryFilter((v) => !v)}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                aria-label="Filter by industry"
+                title={selectedIndustry ? `Industry: ${selectedIndustry}` : "Filter by industry"}
+              >
+                <Filter className="w-5 h-5 text-foreground" />
+              </button>
+              {showIndustryFilter && (
+                <div className="absolute right-0 mt-2 w-56 max-h-72 overflow-auto rounded-md border border-teams-divider bg-teams shadow-lg z-50">
+                  <div className="py-2">
+                    <button
+                      className={cn(
+                        "w-full text-left px-3 py-2 text-sm hover:bg-teams-hover",
+                        !selectedIndustry && "bg-teams-hover"
+                      )}
+                      onClick={() => {
+                        setSelectedIndustry(null);
+                        setShowIndustryFilter(false);
+                        trackEvent('dm_filter_industry_cleared', { timestamp: new Date().toISOString() });
+                      }}
+                    >
+                      All industries
+                    </button>
+                    <div className="my-1 h-px bg-teams-divider" />
+                    {industries.length === 0 ? (
+                      <div className="px-3 py-2 text-xs text-muted-foreground">No industries available</div>
+                    ) : (
+                      industries.map((ind) => (
+                        <button
+                          key={ind}
+                          className={cn(
+                            "w-full text-left px-3 py-2 text-sm hover:bg-teams-hover",
+                            selectedIndustry === ind && "bg-teams-hover"
+                          )}
+                          onClick={() => {
+                            setSelectedIndustry(ind);
+                            setShowIndustryFilter(false);
+                            trackEvent('dm_filter_industry_selected', { industry: ind, timestamp: new Date().toISOString() });
+                          }}
+                        >
+                          {ind}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => {
+                // Track add DM template click
+                trackEvent('add_dm_template_clicked', {
+                  timestamp: new Date().toISOString()
+                });
+                setSelectedSecondaryItem("add");
+              }}
+              className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+            >
+              <Plus className="w-5 h-5 text-foreground" />
+            </button>
+          </div>
+        </div>
+
+        <div className="px-4 py-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder="Search DM templates..."
+              value={searchValue}
+              onChange={(e) => {
+              setSearchValue(e.target.value);
+              // Track search after a short delay
+              if (e.target.value.length > 2) {
+                setTimeout(() => {
+                  trackEvent('dm_template_search', {
+                    search_term: e.target.value,
+                    results_count: filteredDMTemplates.length,
+                    timestamp: new Date().toISOString()
+                  });
+                }, 500);
+              }
+            }}
+              className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto">
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center h-full py-8">
+              <SyncLoader 
+                color="#4F46E5" 
+                size={10}
+                margin={2}
+              />
+              <p className="text-sm text-muted-foreground mt-2">Loading DM templates...</p>
+            </div>
+          ) : filteredDMTemplates.length > 0 ? (
+            filteredDMTemplates?.map((dm) => (
+              <div
+                key={dm?.id}
+                className={cn(
+                  "px-4 py-3 cursor-pointer teams-transition border-b border-teams-divider last:border-b-0",
+                  selectedDM?.id === dm?.id
+                    ? "bg-teams-hover"
+                    : "hover:bg-teams-hover"
+                )}
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    className="flex-1 min-w-0"
+                    onClick={() => {
+                      // Track DM template selection
+                      trackEvent('dm_template_selected', {
+                        dm_id: dm.id,
+                        dm_title: dm.title,
+                        industry: dm.industry,
+                        timestamp: new Date().toISOString()
+                      });
+                      handleDMClick(dm);
+                      setSelectedSecondaryItem("details");
+                    }}
+                  >
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-medium truncate">
+                        {dm?.title}
+                      </h3>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate mt-1">
+                      {dm?.industry}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate mt-1 line-clamp-2">
+                      {dm?.content}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        // Track DM template edit click
+                        trackEvent('dm_template_edit_clicked', {
+                          dm_id: dm.id,
+                          dm_title: dm.title,
+                          timestamp: new Date().toISOString()
+                        });
+                        handleEditClick(dm);
+                      }}
+                      className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                    >
+                      <Pencil className="w-4 h-4 text-foreground" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        // Track DM template delete click
+                        trackEvent('dm_template_delete_clicked', {
+                          dm_id: dm.id,
+                          dm_title: dm.title,
+                          timestamp: new Date().toISOString()
+                        });
+                        handleDeleteClick(dm?.id || "");
+                      }}
+                      className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                    >
+                      <Trash className="w-4 h-4 text-foreground" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="flex flex-col items-center justify-center h-64 py-8">
+              <p className="text-sm text-muted-foreground">
+                {searchValue ? "No DM templates found matching your search" : "No DM templates found"}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

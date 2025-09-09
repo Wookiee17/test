@@ -640,6 +640,36 @@ export type TemplateContentReturnModel = {
   isActive: boolean;
 };
 
+// DM Template Types
+export interface DMTemplate {
+  id: string;
+  title: string;
+  content: string;
+  industry: string;
+  industryId: string;
+  userId: string;
+  orgId: string;
+  isActive: boolean;
+  showSequence: number;
+  createdDate: string;
+  modifiedDate: string;
+}
+
+export interface DMPayload {
+  title: string;
+  content: string;
+  industry: string;
+  industryId: string;
+  showSequence: number;
+}
+
+export interface DMTemplateResponseModel {
+  success: boolean;
+  message: string;
+  status_code: number;
+  data: DMTemplate[];
+}
+
 export type GroupQuestionModel = {
   id: string;
   name: string;

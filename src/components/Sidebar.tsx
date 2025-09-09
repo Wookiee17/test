@@ -61,7 +61,8 @@ const iconMap: Record<string, LucideIcon> = {
   Prompts: SquareTerminal,
   Actions: Play,
   Success: CheckCircle2,
-  SoundBites: AudioLines
+  SoundBites: AudioLines,
+  DM: MessageSquare
 };
 
 // Robust icon resolver to handle casing/pluralization/whitespace
@@ -146,8 +147,9 @@ export default function Sidebar({
             <ul className="space-y-4">
               {group.items.map((item) => {
                 const IconComponent = getIconForLabel(item.name);
-                const isSelected =
-                  selectedMenu === item.name.toLowerCase().replace(/\s+/g, "-");
+                const menuKey = item.name.toLowerCase().replace(/\s+/g, "-");
+                const normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
+                const isSelected = selectedMenu === normalizedKey;
 
                 return (
                   <li key={item.id}>
@@ -181,32 +183,33 @@ export default function Sidebar({
                       active={isSelected}
                       onClick={() => {
                         const menuName = item.name.toLowerCase().replace(/\s+/g, "-");
-                        setSelectedMenu(menuName);
-                        console.log(menuName);
-                        console.log(item.name);
+                        const normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
+                        setSelectedMenu(normalized);
                         
                         // Track the sidebar click
                         trackSidebarClick(item.name);
 
                         // Navigate to the new routes for specific menu items
-                        if (menuName === "vivi") {
+                        if (normalized === "vivi") {
                           navigate("/vivi");
-                        } else if (menuName === "contacts") {
+                        } else if (normalized === "contacts") {
                           navigate("/c");
-                        } else if (menuName === "companies") {
+                        } else if (normalized === "companies") {
                           navigate("/a");
-                        } else if (menuName === "meetings") {
+                        } else if (normalized === "meetings") {
                           navigate("/m");
-                        } else if (menuName === "success") {
+                        } else if (normalized === "success") {
                           navigate("/s");
-                        } else if (menuName === "deals") {
+                        } else if (normalized === "deals") {
                           navigate("/d");
-                        } else if (menuName === "soundbites") {
+                        } else if (normalized === "soundbites") {
                           navigate("/sb");
-                        } else if (menuName === "integrations") {
+                        } else if (normalized === "integrations") {
                           navigate("/integrations");
-                        } else if (menuName === "my-integrations" || menuName === "my-integration") {
+                        } else if (normalized === "my-integrations" || normalized === "my-integration") {
                           navigate("/myintegrations");
+                        } else if (normalized === "dms") {
+                          navigate("/dms");
                         }
                       }}
                     />
