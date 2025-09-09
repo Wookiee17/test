@@ -73,6 +73,10 @@ export function DMList({
       : true;
 
     return matchesText && matchesIndustry;
+  })?.slice().sort((a, b) => {
+    const aSeq = typeof a?.showSequence === 'number' ? a.showSequence : parseInt(String(a?.showSequence || 0), 10) || 0;
+    const bSeq = typeof b?.showSequence === 'number' ? b.showSequence : parseInt(String(b?.showSequence || 0), 10) || 0;
+    return aSeq - bSeq;
   });
 
   return (
