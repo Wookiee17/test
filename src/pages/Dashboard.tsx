@@ -107,6 +107,7 @@ import { BattleCardView } from "@/components/battleCards/battleCardView";
 import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
 import { PlaybookList } from "@/components/playbooks/PlaybookList";
 import { PlaybookDetailView } from "@/components/playbooks/PlaybookDetailView";
+import { DMManager } from "@/components/dms/DMManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
 import PromptManagementView from "@/components/prompts/PromptManagementView";
@@ -823,6 +824,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("contacts");
     } else if (path.startsWith("/a")) {
       setSelectedMenu("companies");
+    } else if (path.startsWith("/dms")) {
+      // Ensure DM templates route selects the correct menu
+      setSelectedMenu("dms");
     } else if (path.startsWith("/d")) {
       setSelectedMenu("deals");
     } else if (path.startsWith("/m")) {
@@ -7374,6 +7378,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               />
             )}
           </>
+        ) : selectedMenu === "dms" ? (
+          <DMManager selectedMenu={selectedMenu} />
         ) : selectedMenu === "actions" ? (
           <>
             <ActionList

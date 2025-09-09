@@ -207,6 +207,12 @@ const App = () => {
                 </AuthWrapper>
               } />
 
+              <Route path="/dms" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="dms" />
+                </AuthWrapper>
+              } />
+
               <Route path="*" element={<NotFound />} />
             </Routes>
                 </BrowserRouter>
