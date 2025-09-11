@@ -22,6 +22,7 @@ import VersionInfo from "./components/common/VersionInfo";
 import GoogleSamlHandler from "./pages/auth/GoogleSamlHandler";
 import { SamlLoading } from "./pages/auth/SamlLoading";
 import { OAuthLoading } from "./pages/auth/OAuthLoading";
+import ExtensionBridge from "./pages/auth/ExtensionBridge";
 import { MeetingDetail } from "./components/meetings/MeetingDetail";
 import Unsubscribe from "./pages/Unsubscribe";
 import Dashboard from "./pages/Dashboard";
@@ -105,6 +106,7 @@ const App = () => {
               <Route path="/auth/google-callback" element={<GoogleSamlHandler />} />
               <Route path="/auth/saml-loading" element={<SamlLoading />} />
               <Route path="/auth/oauth-loading" element={<OAuthLoading />} />
+              <Route path="/auth/extension-bridge" element={<ExtensionBridge />} />
               <Route path="/unsubscribe" element={<Unsubscribe />} />
 
               {/* Original dashboard routes */}

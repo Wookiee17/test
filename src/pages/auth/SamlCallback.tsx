@@ -11,6 +11,13 @@ export function SamlCallback() {
     // Function to process the callback parameters
     const processCallback = () => {
       try {
+        // Preserve Chrome extension redirect intent across storage clear
+        const preservedExt = {
+          redirectUri: localStorage.getItem('ext_redirect_uri'),
+          state: localStorage.getItem('ext_state'),
+          responseType: localStorage.getItem('ext_response_type'),
+        };
+
         // Get URL parameters
         const urlParams = new URLSearchParams(window.location.search);
         const success = urlParams.get('success');
@@ -36,8 +43,11 @@ export function SamlCallback() {
 
         // First check for the Google SAML format (with success parameter)
         if (success === 'true' && token) {
-          // Clear any existing auth data
+          // Clear any existing auth data (preserving extension intent)
           localStorage.clear();
+          if (preservedExt.redirectUri) localStorage.setItem('ext_redirect_uri', preservedExt.redirectUri);
+          if (preservedExt.state) localStorage.setItem('ext_state', preservedExt.state);
+          if (preservedExt.responseType) localStorage.setItem('ext_response_type', preservedExt.responseType);
           
           // Store authentication data
           localStorage.setItem('authToken', token);
@@ -77,8 +87,11 @@ export function SamlCallback() {
         // Check for the standard SAML format (with token and user)
         else if (token && userData) {
           try {
-            // Clear any existing auth data
+            // Clear any existing auth data (preserving extension intent)
             localStorage.clear();
+            if (preservedExt.redirectUri) localStorage.setItem('ext_redirect_uri', preservedExt.redirectUri);
+            if (preservedExt.state) localStorage.setItem('ext_state', preservedExt.state);
+            if (preservedExt.responseType) localStorage.setItem('ext_response_type', preservedExt.responseType);
             
             const user = JSON.parse(decodeURIComponent(userData));
             // Store authentication data
@@ -123,6 +136,28 @@ export function SamlCallback() {
     const success = processCallback();
     
     if (success) {
+      // Check if login was initiated by the Chrome extension
+      const extRedirectUri = localStorage.getItem('ext_redirect_uri');
+      const extState = localStorage.getItem('ext_state') || '';
+      const extResponseType = (localStorage.getItem('ext_response_type') || 'token').toLowerCase();
+
+      if (extRedirectUri) {
+        // Clear the intent keys to avoid reuse
+        localStorage.removeItem('ext_redirect_uri');
+        localStorage.removeItem('ext_state');
+        localStorage.removeItem('ext_response_type');
+
+        // Build a URL to our extension-bridge which will return the token via fragment
+        const bridge = new URL(window.location.origin + '/auth/extension-bridge');
+        bridge.searchParams.set('redirect_uri', extRedirectUri);
+        if (extState) bridge.searchParams.set('state', extState);
+        if (extResponseType) bridge.searchParams.set('response_type', extResponseType);
+
+        // Immediate redirect to complete the extension flow
+        window.location.replace(bridge.toString());
+        return; // Stop further app navigation
+      }
+
       // Show success toast
       toast({
         title: "Authentication successful",
