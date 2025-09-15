@@ -40,6 +40,7 @@ export function DMForm({
   interface VariableItem {
     id: string;
     variable: string;
+    description?: string;
     isActive: boolean;
     showSequence?: number;
     isContact?: boolean;
@@ -49,6 +50,7 @@ export function DMForm({
   }
   const [dmVariables, setDmVariables] = useState<VariableItem[]>([]);
   const [isLoadingDmVariables, setIsLoadingDmVariables] = useState(false);
+  const [hoveredVariable, setHoveredVariable] = useState<VariableItem | null>(null);
   const { toast } = useToast();
 
   // Initialize form with editing data
@@ -172,6 +174,7 @@ export function DMForm({
               (typeof obj.dmVariable === 'string' && obj.dmVariable) ||
               '';
             const variable = variableRaw.trim();
+            const description = typeof obj.description === 'string' ? obj.description.trim() : undefined;
             const isActive = typeof obj.isActive === 'boolean' ? obj.isActive : true;
             const showSequence = typeof obj.showSequence === 'number'
               ? obj.showSequence
@@ -181,7 +184,7 @@ export function DMForm({
             const isGeneric = typeof obj.isGeneric === 'boolean' ? obj.isGeneric : false;
             const isUser = typeof obj.isUser === 'boolean' ? obj.isUser : false;
             if (!variable) return null;
-            return { id, variable, isActive, showSequence, isContact, isSender, isGeneric, isUser } as VariableItem;
+            return { id, variable, description, isActive, showSequence, isContact, isSender, isGeneric, isUser } as VariableItem;
           }
           if (typeof it === 'string') {
             return { id: crypto.randomUUID(), variable: it.trim(), isActive: true } as VariableItem;
@@ -493,8 +496,10 @@ export function DMForm({
                                   key={v.id}
                                   type="button"
                                   onClick={() => handleInsertVariable(v.variable)}
+                                  onMouseEnter={() => setHoveredVariable(v)}
+                                  onMouseLeave={() => setHoveredVariable(null)}
                                   className="px-2 py-1 rounded-full text-xs bg-teams-hover hover:bg-teams-icon-hover teams-transition"
-                                  title={`Insert {{${v.variable}}}`}
+                                  title={v.description || `Insert {{${v.variable}}}`}
                                 >
                                   {`{{${v.variable}}}`}
                                 </button>
@@ -513,8 +518,10 @@ export function DMForm({
                                   key={v.id}
                                   type="button"
                                   onClick={() => handleInsertVariable(v.variable)}
+                                  onMouseEnter={() => setHoveredVariable(v)}
+                                  onMouseLeave={() => setHoveredVariable(null)}
                                   className="px-2 py-1 rounded-full text-xs bg-teams-hover hover:bg-teams-icon-hover teams-transition"
-                                  title={`Insert {{${v.variable}}}`}
+                                  title={v.description || `Insert {{${v.variable}}}`}
                                 >
                                   {`{{${v.variable}}}`}
                                 </button>
@@ -533,8 +540,10 @@ export function DMForm({
                                   key={v.id}
                                   type="button"
                                   onClick={() => handleInsertVariable(v.variable)}
+                                  onMouseEnter={() => setHoveredVariable(v)}
+                                  onMouseLeave={() => setHoveredVariable(null)}
                                   className="px-2 py-1 rounded-full text-xs bg-teams-hover hover:bg-teams-icon-hover teams-transition"
-                                  title={`Insert {{${v.variable}}}`}
+                                  title={v.description || `Insert {{${v.variable}}}`}
                                 >
                                   {`{{${v.variable}}}`}
                                 </button>
@@ -553,8 +562,10 @@ export function DMForm({
                                   key={v.id}
                                   type="button"
                                   onClick={() => handleInsertVariable(v.variable)}
+                                  onMouseEnter={() => setHoveredVariable(v)}
+                                  onMouseLeave={() => setHoveredVariable(null)}
                                   className="px-2 py-1 rounded-full text-xs bg-teams-hover hover:bg-teams-icon-hover teams-transition"
-                                  title={`Insert {{${v.variable}}}`}
+                                  title={v.description || `Insert {{${v.variable}}}`}
                                 >
                                   {`{{${v.variable}}}`}
                                 </button>
@@ -566,9 +577,16 @@ export function DMForm({
                     )}
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Tip: Click a variable to insert it at the current cursor position in the content field.
-                </p>
+                <div className="text-xs text-muted-foreground space-y-1">
+                  <p className="font-medium">Tip:</p>
+                  {hoveredVariable && hoveredVariable.description ? (
+                    <p className="text-foreground">
+                      <span className="font-medium">{`{{${hoveredVariable.variable}}}`}</span>: {hoveredVariable.description}
+                    </p>
+                  ) : (
+                    <p>Hover over a variable to see its description, or click to insert it at the current cursor position in the content field.</p>
+                  )}
+                </div>
               </div>
             </div>
           </div>
