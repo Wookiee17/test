@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
-import { X, User2 } from "lucide-react";
+import { X, User2, ChevronsUpDown, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getContact, saveContact } from "@/utils/indexedDB";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 // Import components and types
 import {
@@ -33,7 +35,7 @@ import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
-import { API_BASE_URL, EditContact } from "@/lib/utils";
+import { API_BASE_URL, EditContact, GoLang_API_BASE_URL, cn } from "@/lib/utils";
 import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
@@ -141,6 +143,26 @@ export default function ContactTabularView({
   const [showEditContactPopup, setShowEditContactPopup] = useState(false);
   const { toast } = useToast();
 
+  // Industry interface to match API response
+  interface Industry {
+    id: string;   // This will be the 'code' from API
+    name: string; // This will be the 'title' from API
+  }
+
+  // Interface for the raw industry data from API
+  interface IndustryApiItem {
+    code: string;
+    title: string;
+  }
+  
+  // Industry state for searchable dropdown
+  const [industries, setIndustries] = useState<Industry[]>([]);
+  const [selectedIndustry, setSelectedIndustry] = useState<Industry | null>(null);
+  const [industrySearch, setIndustrySearch] = useState('');
+  const [industryPopoverOpen, setIndustryPopoverOpen] = useState(false);
+  const [filteredIndustries, setFilteredIndustries] = useState<Industry[]>([]);
+  const [isLoadingIndustries, setIsLoadingIndustries] = useState(false);
+
   // Load cards from localStorage
   useEffect(() => {
     // Debug the incoming contact data and loading state
@@ -185,6 +207,81 @@ export default function ContactTabularView({
     );
   }, [contactData, externalLoading]);
 
+  // Fetch industries on component mount
+  useEffect(() => {
+    const fetchIndustries = async () => {
+      setIsLoadingIndustries(true);
+      try {
+        const response = await fetch(`${GoLang_API_BASE_URL}/C3DDE147`, {
+          method: 'GET',
+          headers: {
+            'accept': 'application/json',
+            'authToken': localStorage.getItem('authToken') || ''
+          }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.data && Array.isArray(data.data)) {
+            const formattedIndustries = data.data.map((industry: IndustryApiItem) => ({
+              id: industry.code || `industry-${industry.title.toLowerCase().replace(/\s+/g, '-')}`,
+              name: industry.title
+            }));
+            setIndustries(formattedIndustries);
+            setFilteredIndustries(formattedIndustries);
+          }
+        } else {
+          console.error('Failed to fetch industries:', response.status);
+        }
+      } catch (error) {
+        console.error('Error fetching industries:', error);
+      } finally {
+        setIsLoadingIndustries(false);
+      }
+    };
+
+    fetchIndustries();
+  }, []);
+
+  // Handle industry search
+  const handleIndustrySearch = useCallback((searchTerm: string) => {
+    setIndustrySearch(searchTerm);
+    if (!searchTerm.trim()) {
+      setFilteredIndustries(industries);
+      return;
+    }
+    
+    const filtered = industries.filter(industry => 
+      industry.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    setFilteredIndustries(filtered);
+  }, [industries]);
+
+  // Handle selecting an industry from search results
+  const handleSelectIndustry = (industry: Industry) => {
+    setSelectedIndustry(industry);
+    setIndustrySearch(industry.name);
+    setIndustryPopoverOpen(false);
+  };
+
+  // Handle creating custom industry if not found
+  const handleCreateCustomIndustry = () => {
+    if (!industrySearch.trim()) return;
+    
+    const customIndustry: Industry = {
+      id: crypto.randomUUID(),
+      name: industrySearch.trim()
+    };
+    
+    // Add to industries list
+    setIndustries(prev => [...prev, customIndustry]);
+    setFilteredIndustries(prev => [...prev, customIndustry]);
+    
+    // Select this industry
+    setSelectedIndustry(customIndustry);
+    setIndustryPopoverOpen(false);
+  };
+
   // Handle refresh button click
   const handleRefresh = () => {
     if (onRefreshContact) {
@@ -206,6 +303,10 @@ export default function ContactTabularView({
     if (form) {
       form.reset();
     }
+    
+    // Reset industry selection when opening edit modal
+    setSelectedIndustry(null);
+    setIndustrySearch('');
     
     setShowEditContactPopup(true);
   };
@@ -260,6 +361,7 @@ export default function ContactTabularView({
           email,
           linkedin,
           designation,
+          industry: selectedIndustry?.name || '',
         }),
       });
 
@@ -326,6 +428,7 @@ export default function ContactTabularView({
           email: email,
           linkedin: linkedin,
           designation: designation,
+          industry: selectedIndustry?.name || '',
         };
         onUpdateContactInList(updatedContactData);
       }
@@ -346,6 +449,7 @@ export default function ContactTabularView({
           email: email,
           linkedin: linkedin,
           designation: designation,
+          industry: selectedIndustry?.name || '',
         };
         onRefreshContact(true, updatedContactForRefresh); // Pass true to force refresh from API and updated contact data
       }
@@ -951,6 +1055,89 @@ export default function ContactTabularView({
                   />
                 </div>
 
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium">Industry</label>
+                  <Popover open={industryPopoverOpen} onOpenChange={(open) => {
+                    setIndustryPopoverOpen(open);
+                    if (open) {
+                      setIndustrySearch('');
+                      setFilteredIndustries(industries);
+                    }
+                  }}>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        disabled={isSubmittingEdit}
+                        className={cn(
+                          "w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-between text-sm",
+                          !selectedIndustry && "text-muted-foreground"
+                        )}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          {selectedIndustry ? selectedIndustry.name : "Select industry..."}
+                        </div>
+                        <div className="flex self-center">
+                          {isLoadingIndustries ? (
+                            <div className="w-4 h-4 border-2 border-gray-300 border-t-primary rounded-full animate-spin"></div>
+                          ) : (
+                            <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                          )}
+                        </div>
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command className="w-full">
+                        <CommandInput 
+                          placeholder="Search industries..." 
+                          className="h-9"
+                          value={industrySearch}
+                          onValueChange={handleIndustrySearch}
+                        />
+                        <CommandList>
+                          <CommandEmpty>
+                            {isLoadingIndustries ? (
+                              <div className="flex items-center justify-center p-4">
+                                <div className="w-5 h-5 border-2 border-gray-300 border-t-primary rounded-full animate-spin"></div>
+                              </div>
+                            ) : (
+                              <div className="py-2 px-4 text-sm text-muted-foreground">
+                                <div>No matching industries found</div>
+                                {industrySearch.trim() && (
+                                  <button
+                                    type="button"
+                                    onClick={handleCreateCustomIndustry}
+                                    className="mt-2 text-primary hover:underline text-xs"
+                                  >
+                                    Create "{industrySearch.trim()}"
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </CommandEmpty>
+                          <CommandGroup>
+                            {filteredIndustries.map((industry) => (
+                              <CommandItem
+                                key={industry.id}
+                                value={industry.name}
+                                onSelect={() => handleSelectIndustry(industry)}
+                                className="cursor-pointer"
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    selectedIndustry?.id === industry.id ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {industry.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
                 <div className="flex justify-end gap-2 mt-6">
                   <button
                     type="button"
@@ -1144,6 +1331,89 @@ export default function ContactTabularView({
                   defaultValue={contactData?.data?.current_work?.position || ""}
                   disabled={isSubmittingEdit}
                 />
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium">Industry</label>
+                <Popover open={industryPopoverOpen} onOpenChange={(open) => {
+                  setIndustryPopoverOpen(open);
+                  if (open) {
+                    setIndustrySearch('');
+                    setFilteredIndustries(industries);
+                  }
+                }}>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      disabled={isSubmittingEdit}
+                      className={cn(
+                        "w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-between text-sm",
+                        !selectedIndustry && "text-muted-foreground"
+                      )}
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        {selectedIndustry ? selectedIndustry.name : "Select industry..."}
+                      </div>
+                      <div className="flex self-center">
+                        {isLoadingIndustries ? (
+                          <div className="w-4 h-4 border-2 border-gray-300 border-t-primary rounded-full animate-spin"></div>
+                        ) : (
+                          <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                        )}
+                      </div>
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command className="w-full">
+                      <CommandInput 
+                        placeholder="Search industries..." 
+                        className="h-9"
+                        value={industrySearch}
+                        onValueChange={handleIndustrySearch}
+                      />
+                      <CommandList>
+                        <CommandEmpty>
+                          {isLoadingIndustries ? (
+                            <div className="flex items-center justify-center p-4">
+                              <div className="w-5 h-5 border-2 border-gray-300 border-t-primary rounded-full animate-spin"></div>
+                            </div>
+                          ) : (
+                            <div className="py-2 px-4 text-sm text-muted-foreground">
+                              <div>No matching industries found</div>
+                              {industrySearch.trim() && (
+                                <button
+                                  type="button"
+                                  onClick={handleCreateCustomIndustry}
+                                  className="mt-2 text-primary hover:underline text-xs"
+                                >
+                                  Create "{industrySearch.trim()}"
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {filteredIndustries.map((industry) => (
+                            <CommandItem
+                              key={industry.id}
+                              value={industry.name}
+                              onSelect={() => handleSelectIndustry(industry)}
+                              className="cursor-pointer"
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  selectedIndustry?.id === industry.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {industry.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
 
               <div className="flex justify-end gap-2 mt-6">
