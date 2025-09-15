@@ -707,6 +707,7 @@ export type Contact = {
   email: string;
   designation: string;
   linkedin: string;
+  industry?: string;
   isActive: boolean;
   userId: string; // Guid as string
   orgId: string;

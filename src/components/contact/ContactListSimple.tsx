@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
-import { API_BASE_URL, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts } from "@/lib/utils";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
@@ -45,7 +45,8 @@ type SecondaryNavProps = {
   className?: string;
   onContactAdded?: (contactName: string) => void;
   onContactUpdated?: (updatedContact: Contact) => void;
-  onContactDeleted?: (contactId: string) => void; // New prop to notify parent of deleted contact
+  onContactDeleted?: (contactId: string) => void;
+  onIndustryFilterChange?: (industry: string | null) => void; // New prop for industry filter
 };
 
 export default function ContactListSimple({
@@ -67,7 +68,8 @@ export default function ContactListSimple({
   className,
   onContactAdded,
   onContactUpdated,
-  onContactDeleted
+  onContactDeleted,
+  onIndustryFilterChange
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -78,6 +80,129 @@ export default function ContactListSimple({
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  // Industry interface to match API response
+  interface Industry {
+    id: string;   // This will be the 'code' from API
+    name: string; // This will be the 'title' from API
+  }
+  
+  const [industries, setIndustries] = useState<Industry[]>([]);
+  const [selectedIndustry, setSelectedIndustry] = useState<string | null>(null);
+  
+  // Debug logging for industries state
+  useEffect(() => {
+    console.log('Industries state updated:', industries);
+    console.log('Industries count:', industries.length);
+  }, [industries]);
+
+  // Fetch industries on component mount
+  useEffect(() => {
+    const fetchIndustries = async () => {
+      try {
+        // Use the correct API endpoint for user-specific industries
+        const industryEndpoint = `${API_BASE_URL}/004A5038`;
+        console.log('Fetching user-specific industries from:', industryEndpoint);
+        console.log('Auth token exists:', !!localStorage.getItem('authToken'));
+        
+        const response = await fetch(industryEndpoint, {
+          method: 'GET',
+          headers: {
+            'authToken': localStorage.getItem('authToken') || '',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        });
+        
+        console.log('Industries API response status:', response.status);
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Industries API response data:', data);
+          console.log('Data type:', typeof data);
+          console.log('Is array:', Array.isArray(data));
+          
+          // Handle the array of strings response
+          if (Array.isArray(data)) {
+            console.log('Setting industries:', data.length, 'items');
+            console.log('First few industries:', data.slice(0, 3));
+            
+            // Map the string array to our expected structure (id, name)
+            const formattedIndustries = data.map((industryName: string, index: number) => ({
+              id: `industry-${index}-${industryName.toLowerCase().replace(/\s+/g, '-')}`,
+              name: industryName
+            }));
+            
+            console.log('Formatted industries:', formattedIndustries.slice(0, 3)); // Log first 3 for debugging
+            setIndustries(formattedIndustries);
+          } else {
+            console.log('Unexpected API response structure - expected array of strings:', data);
+            console.log('Full response structure:', JSON.stringify(data, null, 2));
+            setFallbackIndustries();
+          }
+        } else {
+          console.error('Industries API failed with status:', response.status);
+          const errorText = await response.text();
+          console.error('Error response:', errorText);
+          setFallbackIndustries();
+        }
+      } catch (error) {
+        console.error('Error fetching industries:', error);
+        setFallbackIndustries();
+      }
+    };
+
+    const setFallbackIndustries = () => {
+      // Try to extract industries from existing contacts first
+      if (contacts.length > 0) {
+        const contactIndustries = [...new Set(contacts
+          .filter(contact => contact.industry)
+          .map(contact => contact.industry))]
+          .map((industry, index) => ({ id: `contact-${index}`, name: industry! }));
+        
+        if (contactIndustries.length > 0) {
+          console.log('Using industries from contacts:', contactIndustries);
+          setIndustries(contactIndustries);
+          return;
+        }
+      }
+      
+      // If no contact industries, use test industries that match the API format
+      const testIndustriesData = [
+        "Artificial Intelligence",
+        "Automotive",
+        "B2B E-commerce",
+        "Banking",
+        "Environmental Services",
+        "Finance",
+        "Financial Services",
+        "Food & Beverages",
+        "Hospital & Health Care",
+        "Hospitality",
+        "Information Technology & Services",
+        "Logistics",
+        "Machinery",
+        "Management Consulting",
+        "Package/Freight Delivery",
+        "Pharmaceuticals",
+        "Professional, Scientific, and Technical Services",
+        "Research",
+        "Software",
+        "Technology",
+        "Transportation/Trucking/Railroad",
+        "Utilities"
+      ];
+      
+      const testIndustries = testIndustriesData.map((industryName, index) => ({
+        id: `test-${index}-${industryName.toLowerCase().replace(/\s+/g, '-')}`,
+        name: industryName
+      }));
+      
+      console.log('Using test industries as fallback:', testIndustries);
+      setIndustries(testIndustries);
+    };
+
+    fetchIndustries();
+  }, [contacts]);
 
   // Local refs for infinite scrolling
   const observerRef = useRef<IntersectionObserver | null>(null);
@@ -164,6 +289,7 @@ export default function ContactListSimple({
           email: newContact.email,
           designation: newContact.designation,
           linkedin: newContact.linkedin,
+          industry: newContact.industry,
         })
       });
 
@@ -242,7 +368,12 @@ export default function ContactListSimple({
   };
 
   // Filter and sort contacts
-  const sortedContacts = [...contacts]
+  const filteredContacts = contacts.filter(contact => {
+    if (!selectedIndustry) return true;
+    return contact.industry === selectedIndustry;
+  });
+
+  const sortedContacts = [...filteredContacts]
     .sort((a, b) => {
       if (sortBy === 'name') {
         const nameA = `${a.firstName} ${a.lastName}`.toLowerCase();
@@ -279,9 +410,14 @@ export default function ContactListSimple({
             <>
               <button
                 onClick={() => setShowFilters(!showFilters)}
-                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${
+                  selectedIndustry ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'
+                }`}
               >
-                <Filter className="w-5 h-5 text-foreground" />
+                <Filter className="w-5 h-5" />
+                {selectedIndustry && (
+                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border border-white" />
+                )}
               </button>
               <button
                 onClick={async () => {
@@ -347,6 +483,49 @@ export default function ContactListSimple({
                 sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
               )}
             </button>
+            
+            <div className="pt-2 border-t border-teams-divider mt-2">
+              <div className="text-xs font-medium text-muted-foreground mb-2 px-1">
+                Filter by Industry ({industries.length} available)
+              </div>
+              <div className="max-h-40 overflow-y-auto">
+                <button
+                  onClick={() => {
+                    console.log('All Industries selected');
+                    setSelectedIndustry(null);
+                    if (onIndustryFilterChange) {
+                      onIndustryFilterChange(null);
+                    }
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+                >
+                  <span>All Industries</span>
+                  {!selectedIndustry && <Check className="w-4 h-4" />}
+                </button>
+                {industries.length === 0 ? (
+                  <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                    Loading industries...
+                  </div>
+                ) : (
+                  industries.map((industry) => (
+                    <button
+                      key={industry.id}
+                      onClick={() => {
+                        console.log('Industry selected:', industry.name);
+                        setSelectedIndustry(industry.name);
+                        if (onIndustryFilterChange) {
+                          onIndustryFilterChange(industry.name);
+                        }
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${selectedIndustry === industry.name ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+                    >
+                      <span className="truncate" title={industry.name}>{industry.name}</span>
+                      {selectedIndustry === industry.name && <Check className="w-4 h-4 flex-shrink-0" />}
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -371,6 +550,27 @@ export default function ContactListSimple({
               </button>
             )}
           </div>
+          {selectedIndustry && (
+            <div className="mt-2 flex items-center justify-between">
+              <div className="flex items-center gap-1">
+                <span className="text-xs text-muted-foreground">Filtered by:</span>
+                <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                  {selectedIndustry}
+                </span>
+              </div>
+              <button
+                onClick={() => {
+                  setSelectedIndustry(null);
+                  if (onIndustryFilterChange) {
+                    onIndustryFilterChange(null);
+                  }
+                }}
+                className="text-xs text-muted-foreground hover:text-foreground teams-transition"
+              >
+                Clear filter
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -454,6 +654,11 @@ export default function ContactListSimple({
                   </div>
                   <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
                     {contact.designation || contact.email}
+                    {contact.industry && (
+                      <span className="text-xs text-muted-foreground block truncate">
+                        {contact.industry}
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
@@ -484,12 +689,12 @@ export default function ContactListSimple({
               )}
             </div>
           )}
-          {!isLoading && hasMore && contacts.length > 0 && !className?.includes('w-20') && (
+          {!isLoading && hasMore && filteredContacts.length > 0 && !className?.includes('w-20') && (
             <div className="text-xs text-muted-foreground">
               Scroll for more
             </div>
           )}
-          {!hasMore && contacts.length > 0 && !className?.includes('w-20') && (
+          {!hasMore && filteredContacts.length > 0 && !className?.includes('w-20') && (
             <div className="text-xs text-muted-foreground">
               {isSearching ? "No more search results" : "No more contacts"}
             </div>
@@ -569,6 +774,22 @@ export default function ContactListSimple({
                     disabled={isSubmitting}
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Industry</label>
+                  <select
+                    value={newContact.industry || ''}
+                    onChange={(e) => setNewContact({...newContact, industry: e.target.value || undefined})}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  >
+                    <option value="">Select industry...</option>
+                    {industries.map((industry) => (
+                      <option key={industry.id} value={industry.name}>
+                        {industry.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
                 <button
@@ -635,6 +856,7 @@ export default function ContactListSimple({
                     email: selectedContactForAction.email,
                     designation: selectedContactForAction.designation,
                     linkedin: selectedContactForAction.linkedin,
+                    industry: selectedContactForAction.industry,
                   })
                 });
 
@@ -754,6 +976,25 @@ export default function ContactListSimple({
                     placeholder="https://linkedin.com/in/username"
                     disabled={isSubmitting}
                   />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Industry</label>
+                  <select
+                    value={selectedContactForAction.industry || ''}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      industry: e.target.value || undefined
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  >
+                    <option value="">Select industry...</option>
+                    {industries.map((industry) => (
+                      <option key={industry.id} value={industry.name}>
+                        {industry.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
