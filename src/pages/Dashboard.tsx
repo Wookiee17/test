@@ -333,6 +333,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   >("alphabetical");
   const [contactsSearchValue, setContactsSearchValue] = useState("");
   const [contactsIsSearching, setContactsIsSearching] = useState(false);
+  const [contactsIndustryFilter, setContactsIndustryFilter] = useState<string | null>(null);
   const [isContactListCollapsed, setIsContactListCollapsed] = useState(false);
   const [knowledgeGroups, setKnowledgeGroups] = useState<
     KnowledgeGroupQuestionModel[]
@@ -2971,6 +2972,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     },
     []
   );
+  
+  // Handle contact industry filter change
+  const handleContactIndustryFilterChange = (industry: string | null) => {
+    setContactsIndustryFilter(industry);
+    console.log(`Dashboard - Contact industry filter changed to: ${industry || 'all'}`);
+  };
 
   const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false, forceRefresh = false) => {
     console.log('fetchCompanyData called with isNewCompany:', isNewCompany, 'forceRefresh:', forceRefresh);
@@ -6836,6 +6843,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 }
               }}
               onContactDeleted={handleContactDeleted}
+              onIndustryFilterChange={handleContactIndustryFilterChange}
             />
             {selectedContact ? (
               <>
