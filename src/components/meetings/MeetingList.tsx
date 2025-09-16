@@ -568,40 +568,33 @@ export function MeetingList({
         )}
         onClick={() => handleMeetingItemClick(meeting)}
       >
-        <div className="flex items-start">
-          <div className="w-11 h-11 rounded-md flex flex-col items-center justify-center mr-3 flex-shrink-0 shadow-sm overflow-hidden group-hover:bg-teams-hover/90 transition-all duration-200">
-            <Calendar className="w-5 h-5 bg-teams-hover mb-0.5" strokeWidth={1.5} />
-            <span className={cn("text-[10px] font-medium bg-teams-hover leading-tight", isToday && "text-[8px]")}>
+        <div className="flex items-start gap-3">
+          <div className="w-8 h-8 rounded-md flex flex-col items-center justify-center flex-shrink-0 bg-teams-background border border-teams-divider">
+            <Calendar className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+            <span className={cn("text-[8px] font-medium text-muted-foreground leading-tight mt-0.5", isToday && "text-[7px]")}>
               {isToday ? "TODAY" : new Date(meeting.starttime).getDate()}
             </span>
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex justify-between items-start">
-              <div className="flex-1">
-                <h3 className="text-sm font-medium truncate duration-200">
-                  {meeting.subject}
-                  {isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && (
-                    <span className="inline-block ml-2 animate-pulse">
-                      <span className="sr-only">Loading...</span>
-                      <span className="inline-block h-2 w-2 rounded-full bg-primary"></span>
-                    </span>
-                  )}
-                </h3>
-                <div className="flex items-center mt-1">
-                  <span className="inline-block w-2 h-2 rounded-full bg-teams-hover mr-1.5 border border-primary/30"></span>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {formatDate(meeting.starttime)} • {formatTime(meeting.starttime)}
-                  </p>
-                </div>
-                <div className="flex items-center mt-1.5">
-                  <p className="text-xs text-muted-foreground truncate flex items-center">
-                    <span className="inline-flex items-center justify-center bg-teams-hover rounded-full w-4 h-4 mr-1.5">
-                      <span className="text-[9px] text-primary">{meeting.attendees.length}</span>
-                    </span>
-                    {meeting.attendees.length} attendee{meeting.attendees.length !== 1 ? 's' : ''}
-                  </p>
-                </div>
-              </div>
+            <div className="space-y-1.5">
+              <h3 className="text-sm font-medium truncate leading-tight">
+                {meeting.subject}
+                {isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && (
+                  <span className="inline-block ml-2 animate-pulse">
+                    <span className="sr-only">Loading...</span>
+                    <span className="inline-block h-2 w-2 rounded-full bg-primary"></span>
+                  </span>
+                )}
+              </h3>
+              <p className="text-xs text-muted-foreground truncate leading-relaxed">
+                {formatDate(meeting.starttime)} • {formatTime(meeting.starttime)}
+              </p>
+              <p className="text-xs text-muted-foreground truncate flex items-center leading-relaxed">
+                <span className="inline-flex items-center justify-center bg-blue-100 text-blue-600 rounded-full w-4 h-4 mr-2">
+                  <span className="text-[8px] font-medium">{meeting.attendees.length}</span>
+                </span>
+                {meeting.attendees.length} attendee{meeting.attendees.length !== 1 ? 's' : ''}
+              </p>
             </div>
           </div>
         </div>
