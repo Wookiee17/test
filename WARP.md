@@ -222,3 +222,60 @@ The application uses unique IDs for API endpoints (e.g., `VITE_API_ENDPOINT_GET_
 - Use the toast system for user-facing errors
 - Sentry integration captures and reports errors automatically
 - Implement graceful fallbacks for API failures
+
+## Testing Strategy
+
+### Test Setup
+- No testing framework is currently configured
+- To add testing, consider adding Vitest for unit tests:
+```bash
+npm install -D vitest @testing-library/react @testing-library/jest-dom
+```
+
+### Key Testing Areas
+- API integration points (especially with unique endpoint IDs)
+- Authentication flow components
+- Form validation with React Hook Form + Zod
+- Route navigation between legacy and modern URL patterns
+- IndexedDB caching functionality
+
+## Component Development Standards
+
+### shadcn/ui Integration
+- Uses shadcn/ui component library with custom theme
+- Components configured in `components.json` with `@/` path aliases
+- Custom Teams theme colors for Microsoft Teams integration
+- Add new components using: `npx shadcn-ui@latest add [component-name]`
+
+### TypeScript Configuration
+- Relaxed TypeScript settings (`noImplicitAny: false`, `strictNullChecks: false`)
+- Path aliases configured for `@/*` pointing to `src/*`
+- Project uses project references for app and node configurations
+
+### Styling Patterns
+- Tailwind CSS with custom animations and Teams-specific color scheme
+- CSS-in-JS pattern using Tailwind classes
+- Custom scrollbar utilities (`.no-scrollbar`)
+- Responsive design with container queries
+
+## Code Quality & Development Workflow
+
+### ESLint Configuration
+- Uses new flat config format
+- React Hooks and React Refresh plugins enabled
+- TypeScript ESLint integration
+- Notable rule: `@typescript-eslint/no-unused-vars` disabled
+
+### Running Quality Checks
+```bash
+# Run linting
+npm run lint
+
+# Format code (if prettier is added)
+npm run format
+```
+
+### Development Tools
+- **Vite**: Fast build tool with React SWC for fast refresh
+- **lovable-tagger**: Development-only component tagging (enabled only in dev mode)
+- **PostCSS**: Advanced CSS processing with import and preset-env plugins
