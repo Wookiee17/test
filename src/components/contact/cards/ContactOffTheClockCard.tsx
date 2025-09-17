@@ -2,6 +2,12 @@ import React from "react";
 import { Coffee, ExternalLink } from "lucide-react";
 import { PersonalityInsightsResponse } from "@/types";
 
+// Function to open URLs without referrer
+const openWithoutReferrer = (url: string) => {
+  const newWindow = window.open(url, '_blank', 'noreferrer');
+  if (newWindow) newWindow.opener = null; // extra security
+};
+
 type Props = {
   data: PersonalityInsightsResponse;
 };
@@ -33,15 +39,13 @@ export default function ContactOffTheClockCard({ data }: Props) {
               </p>
             )}
             {item.linkedin_url && (
-              <a
-                href={item.linkedin_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center text-xs text-teams-primary hover:underline mt-2"
+              <button
+                onClick={() => openWithoutReferrer(item.linkedin_url!)}
+                className="inline-flex items-center text-xs text-teams-primary hover:underline mt-2 cursor-pointer"
               >
                 View source
                 <ExternalLink className="h-3.5 w-3.5 ml-1" />
-              </a>
+              </button>
             )}
           </div>
         ))}
