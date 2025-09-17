@@ -2,6 +2,12 @@ import { Linkedin, Twitter, Globe, Facebook, Edit } from "lucide-react";
 import { ContactData } from "@/types";
 import CardActions from "@/components/ui/CardActions";
 
+// Function to open URLs without referrer
+const openWithoutReferrer = (url: string) => {
+  const newWindow = window.open(url, '_blank', 'noreferrer');
+  if (newWindow) newWindow.opener = null; // extra security
+};
+
 interface ContactInfoCardProps {
   data: Partial<ContactData>;
   onEdit?: () => void;
@@ -79,48 +85,40 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
         )}
           <div className="flex items-center gap-4 mt-4">
             {data.linkedin_url && (
-              <a
-                href={data.linkedin_url}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={() => openWithoutReferrer(data.linkedin_url!)}
                 className="text-teams-link hover:text-teams-link-hover transition-colors"
                 title="LinkedIn Profile"
               >
                 <Linkedin className="w-5 h-5" />
-              </a>
+              </button>
             )}
             {data.current_work?.twitter && (
-              <a
-                href={data.current_work.twitter}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={() => openWithoutReferrer(data.current_work!.twitter!)}
                 className="text-teams-link hover:text-teams-link-hover transition-colors"
                 title="Twitter Profile"
               >
                 <Twitter className="w-5 h-5" />
-              </a>
+              </button>
             )}
             {data.current_work?.domain && (
-              <a
-                href={`https://${data.current_work.domain}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={() => openWithoutReferrer(`https://${data.current_work!.domain}`)}
                 className="text-teams-link hover:text-teams-link-hover transition-colors"
                 title="Company Website"
               >
                 <Globe className="w-5 h-5" />
-              </a>
+              </button>
             )}
             {data.current_work?.facebook && (
-              <a
-                href={data.current_work.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={() => openWithoutReferrer(data.current_work!.facebook!)}
                 className="text-teams-link hover:text-teams-link-hover transition-colors"
                 title="Facebook Profile"
               >
                 <Facebook className="w-5 h-5" />
-              </a>
+              </button>
             )}
           </div>
         </div>
