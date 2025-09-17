@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts } from "@/lib/utils";
@@ -80,6 +80,7 @@ export default function ContactListSimple({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [showSorting, setShowSorting] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   // Industry interfaces
@@ -525,10 +526,18 @@ interface IndustryApiItem {
           {!className?.includes('w-20') && (
             <>
               <button
+                onClick={() => setShowSorting(!showSorting)}
+                className="relative w-8 h-8 rounded-md flex items-center justify-center teams-transition bg-teams-hover"
+                title="Sort contacts"
+              >
+                <ArrowUpDown className="w-5 h-5" />
+              </button>
+              <button
                 onClick={() => setShowFilters(!showFilters)}
                 className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${
                   selectedIndustry ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'
                 }`}
+                title="Filter contacts"
               >
                 <Filter className="w-5 h-5" />
                 {selectedIndustry && (
@@ -574,12 +583,12 @@ interface IndustryApiItem {
         </div>
       </div>
 
-      {showFilters && !className?.includes('w-20') && (
+      {showSorting && !className?.includes('w-20') && (
         <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">Sort by:</div>
             <button
-              onClick={() => setShowFilters(false)}
+              onClick={() => setShowSorting(false)}
               className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
             >
               <X className="w-4 h-4 text-foreground" />
@@ -604,49 +613,57 @@ interface IndustryApiItem {
                 sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
               )}
             </button>
-            
-            <div className="pt-2 border-t border-teams-divider mt-2">
-              <div className="text-xs font-medium text-muted-foreground mb-2 px-1">
-                Filter by Industry ({industries.length} available)
+          </div>
+        </div>
+      )}
+
+      {showFilters && !className?.includes('w-20') && (
+        <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
+          <div className="flex justify-between items-center mb-2">
+            <div className="text-sm font-medium">Filter by Industry ({industries.length} available)</div>
+            <button
+              onClick={() => setShowFilters(false)}
+              className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
+            >
+              <X className="w-4 h-4 text-foreground" />
+            </button>
+          </div>
+          <div className="max-h-40 overflow-y-auto">
+            <button
+              onClick={() => {
+                console.log('All Industries selected');
+                setSelectedIndustry(null);
+                if (onIndustryFilterChange) {
+                  onIndustryFilterChange(null);
+                }
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+            >
+              <span>All Industries</span>
+              {!selectedIndustry && <Check className="w-4 h-4" />}
+            </button>
+            {industries.length === 0 ? (
+              <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                Loading industries...
               </div>
-              <div className="max-h-40 overflow-y-auto">
+            ) : (
+              industries.map((industry) => (
                 <button
+                  key={industry.id}
                   onClick={() => {
-                    console.log('All Industries selected');
-                    setSelectedIndustry(null);
+                    console.log('Industry selected:', industry.name);
+                    setSelectedIndustry(industry.name);
                     if (onIndustryFilterChange) {
-                      onIndustryFilterChange(null);
+                      onIndustryFilterChange(industry.name);
                     }
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${selectedIndustry === industry.name ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
                 >
-                  <span>All Industries</span>
-                  {!selectedIndustry && <Check className="w-4 h-4" />}
+                  <span className="truncate" title={industry.name}>{industry.name}</span>
+                  {selectedIndustry === industry.name && <Check className="w-4 h-4 flex-shrink-0" />}
                 </button>
-                {industries.length === 0 ? (
-                  <div className="px-3 py-2 text-xs text-muted-foreground italic">
-                    Loading industries...
-                  </div>
-                ) : (
-                  industries.map((industry) => (
-                    <button
-                      key={industry.id}
-                      onClick={() => {
-                        console.log('Industry selected:', industry.name);
-                        setSelectedIndustry(industry.name);
-                        if (onIndustryFilterChange) {
-                          onIndustryFilterChange(industry.name);
-                        }
-                      }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${selectedIndustry === industry.name ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
-                    >
-                      <span className="truncate" title={industry.name}>{industry.name}</span>
-                      {selectedIndustry === industry.name && <Check className="w-4 h-4 flex-shrink-0" />}
-                    </button>
-                  ))
-                )}
-              </div>
-            </div>
+              ))
+            )}
           </div>
         </div>
       )}
