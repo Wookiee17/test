@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown } from "lucide-react";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies, SearchCompanies } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
@@ -75,7 +75,7 @@ export default function CompanyListSimple({
   const [selectedCompanyForAction, setSelectedCompanyForAction] = useState<Company | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
+  const [showSorting, setShowSorting] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   
@@ -365,10 +365,11 @@ export default function CompanyListSimple({
         <h2 className="text-xl font-semibold">Companies</h2>
         <div className="flex gap-2">
           <button 
-            onClick={() => setShowFilters(!showFilters)}
+            onClick={() => setShowSorting(!showSorting)}
             className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+            title="Sort companies"
           >
-            <Filter className="w-5 h-5 text-foreground" />
+            <ArrowUpDown className="w-5 h-5 text-foreground" />
           </button>
           <button 
             onClick={async () => {
@@ -386,38 +387,38 @@ export default function CompanyListSimple({
         </div>
       </div>
 
-      {showFilters && (
+      {showSorting && (
         <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
-        <div className="flex justify-between items-center mb-2">
-          <div className="text-sm font-medium">Sort by:</div>
-          <button 
-            onClick={() => setShowFilters(false)}
-            className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
-          >
-            <X className="w-4 h-4 text-foreground" />
-          </button>
+          <div className="flex justify-between items-center mb-2">
+            <div className="text-sm font-medium">Sort by:</div>
+            <button 
+              onClick={() => setShowSorting(false)}
+              className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
+            >
+              <X className="w-4 h-4 text-foreground" />
+            </button>
+          </div>
+          <div className="flex flex-col gap-2">
+            <button 
+              onClick={() => handleSortByChange('name')}
+              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'name' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+            >
+              <span>Name</span>
+              {sortBy === 'name' && (
+                sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+            <button 
+              onClick={() => handleSortByChange('date')}
+              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'date' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+            >
+              <span>Last Modified</span>
+              {sortBy === 'date' && (
+                sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+          </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <button 
-            onClick={() => handleSortByChange('name')}
-            className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'name' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
-          >
-            <span>Name</span>
-            {sortBy === 'name' && (
-              sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
-            )}
-          </button>
-          <button 
-            onClick={() => handleSortByChange('date')}
-            className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === 'date' ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
-          >
-            <span>Last Modified</span>
-            {sortBy === 'date' && (
-              sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
-            )}
-          </button>
-        </div>
-      </div>
       )}
 
       <div className="px-4 mb-3">

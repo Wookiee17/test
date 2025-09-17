@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
@@ -60,7 +60,7 @@ export default function DealList({
   const [selectedDealForAction, setSelectedDealForAction] = useState<Deal | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
+  const [showSorting, setShowSorting] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
@@ -162,22 +162,23 @@ export default function DealList({
           {!className?.includes('w-20') && (
             <>
               <button
-                onClick={() => setShowFilters(!showFilters)}
+                onClick={() => setShowSorting(!showSorting)}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                title="Sort deals"
               >
-                <Filter className="w-5 h-5 text-foreground" />
+                <ArrowUpDown className="w-5 h-5 text-foreground" />
               </button>
             </>
           )}
         </div>
       </div>
 
-      {showFilters && !className?.includes('w-20') && (
+      {showSorting && !className?.includes('w-20') && (
         <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">Sort by:</div>
             <button
-              onClick={() => setShowFilters(false)}
+              onClick={() => setShowSorting(false)}
               className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
             >
               <X className="w-4 h-4 text-foreground" />
