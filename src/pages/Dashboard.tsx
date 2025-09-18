@@ -107,6 +107,7 @@ import { BattleCardView } from "@/components/battleCards/battleCardView";
 import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
 import { PlaybookList } from "@/components/playbooks/PlaybookList";
 import { PlaybookDetailView } from "@/components/playbooks/PlaybookDetailView";
+import { DMManager } from "@/components/dms/DMManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
 import PromptManagementView from "@/components/prompts/PromptManagementView";
@@ -332,6 +333,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   >("alphabetical");
   const [contactsSearchValue, setContactsSearchValue] = useState("");
   const [contactsIsSearching, setContactsIsSearching] = useState(false);
+  const [contactsIndustryFilter, setContactsIndustryFilter] = useState<string | null>(null);
   const [isContactListCollapsed, setIsContactListCollapsed] = useState(false);
   const [knowledgeGroups, setKnowledgeGroups] = useState<
     KnowledgeGroupQuestionModel[]
@@ -823,6 +825,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("contacts");
     } else if (path.startsWith("/a")) {
       setSelectedMenu("companies");
+    } else if (path.startsWith("/dms")) {
+      // Ensure DM templates route selects the correct menu
+      setSelectedMenu("dms");
     } else if (path.startsWith("/d")) {
       setSelectedMenu("deals");
     } else if (path.startsWith("/m")) {
@@ -2967,6 +2972,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     },
     []
   );
+  
+  // Handle contact industry filter change
+  const handleContactIndustryFilterChange = (industry: string | null) => {
+    setContactsIndustryFilter(industry);
+    console.log(`Dashboard - Contact industry filter changed to: ${industry || 'all'}`);
+  };
 
   const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false, forceRefresh = false) => {
     console.log('fetchCompanyData called with isNewCompany:', isNewCompany, 'forceRefresh:', forceRefresh);
@@ -6832,6 +6843,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 }
               }}
               onContactDeleted={handleContactDeleted}
+              onIndustryFilterChange={handleContactIndustryFilterChange}
             />
             {selectedContact ? (
               <>
@@ -7374,6 +7386,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               />
             )}
           </>
+        ) : selectedMenu === "dms" ? (
+          <DMManager selectedMenu={selectedMenu} />
         ) : selectedMenu === "actions" ? (
           <>
             <ActionList

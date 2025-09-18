@@ -30,8 +30,18 @@ const GoogleSamlHandler: React.FC = () => {
         // CRITICAL SECTION: TOKEN STORAGE
         // =============================================
         
-        // 1. Clear storage first
+        // Preserve Chrome extension redirect intent across storage clear
+        const preservedExt = {
+          redirectUri: window.localStorage.getItem('ext_redirect_uri'),
+          state: window.localStorage.getItem('ext_state'),
+          responseType: window.localStorage.getItem('ext_response_type'),
+        };
+
+        // 1. Clear storage first (then restore preserved keys)
         window.localStorage.clear();
+        if (preservedExt.redirectUri) window.localStorage.setItem('ext_redirect_uri', preservedExt.redirectUri);
+        if (preservedExt.state) window.localStorage.setItem('ext_state', preservedExt.state);
+        if (preservedExt.responseType) window.localStorage.setItem('ext_response_type', preservedExt.responseType);
         
         // 2. Store the token using direct property assignment
         window.localStorage.authToken = token;
@@ -77,18 +87,33 @@ const GoogleSamlHandler: React.FC = () => {
         // =============================================
         // NAVIGATION
         // =============================================
-        
-        // Show status to user
+
+        // If the Chrome extension initiated this login, hand the token back immediately
+        const extRedirectUri = window.localStorage.getItem('ext_redirect_uri');
+        const extState = window.localStorage.getItem('ext_state') || '';
+        const extResponseType = (window.localStorage.getItem('ext_response_type') || 'token').toLowerCase();
+
+        if (extRedirectUri) {
+          // Clear intent keys to avoid reuse
+          window.localStorage.removeItem('ext_redirect_uri');
+          window.localStorage.removeItem('ext_state');
+          window.localStorage.removeItem('ext_response_type');
+
+          const bridge = new URL(window.location.origin + '/auth/extension-bridge');
+          bridge.searchParams.set('redirect_uri', extRedirectUri);
+          if (extState) bridge.searchParams.set('state', extState);
+          if (extResponseType) bridge.searchParams.set('response_type', extResponseType);
+
+          // Immediate redirect to the bridge which returns token to extension
+          window.location.replace(bridge.toString());
+          return;
+        }
+
+        // Otherwise, proceed to app default path
         document.body.innerHTML = '<div style="padding: 20px; color: green;">Authentication successful! Redirecting...</div>';
-        
-        // Determine navigation path (always Vivi)
         const redirectPath = '/vivi';
-        
         console.log('Navigation path:', redirectPath);
-        
-        // Force navigation with a small delay to ensure storage completes
         setTimeout(() => {
-          console.log('Force navigating to:', redirectPath);
           window.location.href = redirectPath;
         }, 500);
       } catch (error) {

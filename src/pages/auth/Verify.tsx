@@ -169,6 +169,26 @@ export function Verify() {
         //     navigate("/auth/welcome");
         //   }
         // }
+        // If login was initiated by the Chrome extension, return token immediately
+        const extRedirectUri = localStorage.getItem('ext_redirect_uri');
+        const extState = localStorage.getItem('ext_state') || '';
+        const extResponseType = (localStorage.getItem('ext_response_type') || 'token').toLowerCase();
+
+        if (extRedirectUri) {
+          // Clear intent keys to avoid reuse
+          localStorage.removeItem('ext_redirect_uri');
+          localStorage.removeItem('ext_state');
+          localStorage.removeItem('ext_response_type');
+
+          const bridge = new URL(window.location.origin + '/auth/extension-bridge');
+          bridge.searchParams.set('redirect_uri', extRedirectUri);
+          if (extState) bridge.searchParams.set('state', extState);
+          if (extResponseType) bridge.searchParams.set('response_type', extResponseType);
+
+          window.location.replace(bridge.toString());
+          return; // stop normal navigation
+        }
+
         // Always navigate to dashboard regardless of onboarding/enrichment flags
         console.log(data.isOnboardingDone);
         console.log(data.isEnrichmentDone);
