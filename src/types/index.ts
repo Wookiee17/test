@@ -653,6 +653,7 @@ export interface DMTemplate {
   showSequence: number;
   createdDate: string;
   modifiedDate: string;
+  isConnectTemplate?: boolean;
 }
 
 export interface DMPayload {
@@ -661,6 +662,7 @@ export interface DMPayload {
   industry: string;
   industryId: string;
   showSequence: number;
+  isConnectTemplate: boolean;
 }
 
 export interface DMTemplateResponseModel {

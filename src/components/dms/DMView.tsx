@@ -41,17 +41,28 @@ export function DMView({
               <Building2 className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold">{selectedDM.title}</h2>
+              <div className="flex items-center gap-3">
+                <h2 className="text-xl font-semibold">{selectedDM.title}</h2>
+                {/* Show default pill for templates without industry ID or name */}
+                {!(selectedDM?.industryId?.trim() || selectedDM?.industry?.trim()) && (
+                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-teams-icon-hover text-white">
+                    Default
+                  </span>
+                )}
+              </div>
               <p className="text-sm text-muted-foreground">{selectedDM.industry}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => onEdit(selectedDM)}
-              className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-            >
-              <Pencil className="w-4 h-4 text-foreground" />
-            </button>
+            {/* Only show edit button if template has industry ID or name */}
+            {(selectedDM?.industryId?.trim() || selectedDM?.industry?.trim()) && (
+              <button
+                onClick={() => onEdit(selectedDM)}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+              >
+                <Pencil className="w-4 h-4 text-foreground" />
+              </button>
+            )}
             <button
               onClick={onClose}
               className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
