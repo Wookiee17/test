@@ -221,6 +221,12 @@ export function DMList({
                       <h3 className="text-sm font-medium truncate">
                         {dm?.title}
                       </h3>
+                      {/* Show default pill for templates without industry ID or name */}
+                      {!(dm?.industryId?.trim() || dm?.industry?.trim()) && (
+                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-teams-icon-hover text-white">
+                          Default
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-muted-foreground truncate mt-1">
                       {dm?.industry}
@@ -229,38 +235,41 @@ export function DMList({
                       {dm?.content}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        // Track DM template edit click
-                        trackEvent('dm_template_edit_clicked', {
-                          dm_id: dm.id,
-                          dm_title: dm.title,
-                          timestamp: new Date().toISOString()
-                        });
-                        handleEditClick(dm);
-                      }}
-                      className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-                    >
-                      <Pencil className="w-4 h-4 text-foreground" />
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        // Track DM template delete click
-                        trackEvent('dm_template_delete_clicked', {
-                          dm_id: dm.id,
-                          dm_title: dm.title,
-                          timestamp: new Date().toISOString()
-                        });
-                        setDeleteConfirm(dm);
-                      }}
-                      className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-                    >
-                      <Trash className="w-4 h-4 text-foreground" />
-                    </button>
-                  </div>
+                  {/* Only show edit and delete buttons if template has industry ID or name */}
+                  {(dm?.industryId?.trim() || dm?.industry?.trim()) && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          // Track DM template edit click
+                          trackEvent('dm_template_edit_clicked', {
+                            dm_id: dm.id,
+                            dm_title: dm.title,
+                            timestamp: new Date().toISOString()
+                          });
+                          handleEditClick(dm);
+                        }}
+                        className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                      >
+                        <Pencil className="w-4 h-4 text-foreground" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          // Track DM template delete click
+                          trackEvent('dm_template_delete_clicked', {
+                            dm_id: dm.id,
+                            dm_title: dm.title,
+                            timestamp: new Date().toISOString()
+                          });
+                          setDeleteConfirm(dm);
+                        }}
+                        className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                      >
+                        <Trash className="w-4 h-4 text-foreground" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))

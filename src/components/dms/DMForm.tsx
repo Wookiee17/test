@@ -37,6 +37,7 @@ export function DMForm({
   const [filteredIndustries, setFilteredIndustries] = useState<Industry[]>([]);
   const [isLoadingIndustries, setIsLoadingIndustries] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isConnectTemplate, setIsConnectTemplate] = useState(false);
   interface VariableItem {
     id: string;
     variable: string;
@@ -64,6 +65,7 @@ export function DMForm({
         title: editingDM.industry
       });
       setIndustrySearch(editingDM.industry);
+      setIsConnectTemplate(editingDM.isConnectTemplate ?? false);
     }
   }, [editingDM]);
 
@@ -273,6 +275,7 @@ export function DMForm({
         industry: selectedIndustry.title,
         industryId: selectedIndustry.code,
         showSequence: finalShowSequence,
+        isConnectTemplate: isConnectTemplate,
       };
 
       // Track form submission
@@ -440,6 +443,26 @@ export function DMForm({
                   disabled={isSaving}
                   className="w-full h-10 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
                 />
+              </div>
+
+              {/* Is Connect Template Field */}
+              <div className="space-y-2">
+                <div className="flex items-center space-x-2">
+                  <input
+                    id="isConnectTemplate"
+                    type="checkbox"
+                    checked={isConnectTemplate}
+                    onChange={(e) => setIsConnectTemplate(e.target.checked)}
+                    disabled={isSaving}
+                    className="w-4 h-4 text-teams-icon-hover bg-teams-input border-teams-divider rounded focus:ring-primary focus:ring-1 disabled:opacity-50"
+                  />
+                  <label htmlFor="isConnectTemplate" className="text-sm font-medium cursor-pointer">
+                    Connect Template
+                  </label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Mark this as a connect template for LinkedIn connection messaging
+                </p>
               </div>
 
               {/* Content Field */}
