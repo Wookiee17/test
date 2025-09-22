@@ -195,6 +195,16 @@ export function AskVivi() {
           }
         }).catch(err => console.error('Silent API call to /F4012DB6 failed:', err));
 
+        try {
+          trackEventObj({
+            page: 'Contact api for cache',
+            element: 'Contact api from Ask Vivi',
+            pageAction: 'F4012DB6 called'
+          });
+        } catch (e) {
+          console.debug('trackEvent failed (AskVivi Open)', e);
+        }
+
          // Call /F1AAFC2C endpoint silently
          fetch(`${API_BASE_URL}/F1AAFC2C`, {
           method: 'GET',
