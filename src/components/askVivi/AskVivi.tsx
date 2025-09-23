@@ -172,10 +172,20 @@ export function AskVivi() {
     }
 
     // Silent API calls to /47D7D715 and /F4012DB6
+    // Guard to ensure we only invoke once per component mount
+    const hasInvokedRef = { current: false } as { current: boolean };
     const makeSilentApiCalls = async () => {
       try {
         // Get authToken from localStorage
-        const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
+        const authToken = localStorage.getItem('authToken');
+        // If there's no auth token, skip making any silent calls
+        if (!authToken) {
+          console.debug('Skipping silent API calls: missing authToken');
+          return;
+        }
+        // Prevent duplicate invocations within the same mount lifecycle
+        if (hasInvokedRef.current) return;
+        hasInvokedRef.current = true;
         
         // Call /47D7D715 endpoint silently
         fetch(`${API_BASE_URL}/47D7D715`, {
@@ -235,7 +245,7 @@ export function AskVivi() {
       }
     };
     
-    // Execute the silent API calls
+    // Execute the silent API calls only when AskVivi mounts
     makeSilentApiCalls();
   }, []);
 
