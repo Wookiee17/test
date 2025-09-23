@@ -39,6 +39,7 @@ import { API_BASE_URL, EditContact, GoLang_API_BASE_URL, cn } from "@/lib/utils"
 import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
+import ContactDMsCard from "./cards/ContactDMsCard";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -680,6 +681,15 @@ export default function ContactTabularView({
         <EmailPersonalizationCard
           key="email-personalization"
           contactId={contactData?.data?.id}
+        />
+      ),
+
+      // DMs (LinkedIn outreach) card
+      contactCards.some((card) => card.name === "DMs") && selectedContactId && (
+        <ContactDMsCard
+          key="contact-dms"
+          contactId={selectedContactId}
+          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
         />
       ),
     ].filter(Boolean);

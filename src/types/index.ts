@@ -710,6 +710,7 @@ export type Contact = {
   designation: string;
   linkedin: string;
   industry?: string;
+  outreachCooldown?: string; // ISO date string for outreach due date
   isActive: boolean;
   userId: string; // Guid as string
   orgId: string;

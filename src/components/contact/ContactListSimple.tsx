@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown, Linkedin } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts } from "@/lib/utils";
@@ -26,6 +26,39 @@ function toTitleCase(text: string): string {
     .split(' ')
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
+}
+
+// Helper function to determine outreach priority color based on OutreachCooldown date
+function getOutreachPriorityColor(outreachCooldown?: string): string | null {
+  if (!outreachCooldown) return null;
+  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
+  
+  const cooldownDate = new Date(outreachCooldown);
+  cooldownDate.setHours(0, 0, 0, 0); // Reset time to start of day
+  
+  const diffTime = cooldownDate.getTime() - today.getTime();
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  
+  if (diffDays === 0) {
+    // Due today - green
+    return '#10B981'; // green-500
+  } else if (diffDays < 0 && diffDays >= -3) {
+    // Past due but less than 3 days - orange
+    return '#F59E0B'; // amber-500
+  } else if (diffDays < -3) {
+    // More than 3 days past due - red
+    return '#EF4444'; // red-500
+  }
+  
+  // Future date or no priority - no color
+  return null;
+}
+
+// Read outreach cooldown date from a contact record (supports both casing variants)
+function getOutreachCooldownFromContact(contact: Partial<Contact> & { OutreachCooldown?: string }): string | undefined {
+  return contact?.outreachCooldown || contact?.OutreachCooldown || undefined;
 }
 
 type SecondaryNavProps = {
@@ -334,6 +367,7 @@ interface IndustryApiItem {
     email: "",
     designation: "",
     linkedin: "",
+    outreachCooldown: undefined,
     isActive: true,
     userId: "",
     createdDate: new Date().toISOString(),
@@ -407,6 +441,7 @@ interface IndustryApiItem {
           designation: newContact.designation,
           linkedin: newContact.linkedin,
           industry: newContact.industry,
+          outreachCooldown: newContact.outreachCooldown,
         })
       });
 
@@ -560,6 +595,7 @@ interface IndustryApiItem {
                     email: "",
                     designation: "",
                     linkedin: "",
+                    outreachCooldown: undefined,
                     isActive: true,
                     userId: "",
                     createdDate: new Date().toISOString(),
@@ -750,9 +786,28 @@ interface IndustryApiItem {
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-center">
-                    <h3 className={cn("text-sm font-medium truncate")}>
-                      {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
-                    </h3>
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <h3 className={cn("text-sm font-medium truncate")}>
+                        {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
+                      </h3>
+                      {(() => {
+                        const cooldown = getOutreachCooldownFromContact(contact);
+                        const priorityColor = getOutreachPriorityColor(cooldown);
+                        // Only show the LinkedIn icon if: has linkedin AND cooldown is due today or past (priorityColor exists)
+                        if (contact.linkedin && priorityColor) {
+                          return (
+                            <div className="relative flex-shrink-0">
+                              <Linkedin className="w-4 h-4 text-blue-600" />
+                              <div
+                                className="absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white"
+                                style={{ backgroundColor: priorityColor }}
+                              />
+                            </div>
+                          );
+                        }
+                        return null;
+                      })()}
+                    </div>
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
                         onClick={async (e) => {
@@ -991,6 +1046,22 @@ interface IndustryApiItem {
                     </PopoverContent>
                   </Popover>
                 </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Outreach Due Date (Optional)</label>
+                  <input
+                    type="date"
+                    value={newContact.outreachCooldown ? newContact.outreachCooldown.split('T')[0] : ''}
+                    onChange={(e) => setNewContact({
+                      ...newContact, 
+                      outreachCooldown: e.target.value ? new Date(e.target.value).toISOString() : undefined
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Set when outreach is due for priority tracking
+                  </p>
+                </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
                 <button
@@ -1058,6 +1129,7 @@ interface IndustryApiItem {
                     designation: selectedContactForAction.designation,
                     linkedin: selectedContactForAction.linkedin,
                     industry: selectedContactForAction.industry,
+                    outreachCooldown: selectedContactForAction.outreachCooldown,
                   })
                 });
 
@@ -1093,6 +1165,7 @@ interface IndustryApiItem {
                     email: selectedContactForAction.email,
                     linkedin: selectedContactForAction.linkedin,
                     designation: selectedContactForAction.designation,
+                    outreachCooldown: selectedContactForAction.outreachCooldown,
                     modifiedDate: new Date().toISOString(),
                   };
                   onContactUpdated(updatedContact);
@@ -1247,6 +1320,22 @@ interface IndustryApiItem {
                       </Command>
                     </PopoverContent>
                   </Popover>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Outreach Due Date (Optional)</label>
+                  <input
+                    type="date"
+                    value={selectedContactForAction.outreachCooldown ? selectedContactForAction.outreachCooldown.split('T')[0] : ''}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      outreachCooldown: e.target.value ? new Date(e.target.value).toISOString() : undefined
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Set when outreach is due for priority tracking
+                  </p>
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
