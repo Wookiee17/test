@@ -197,13 +197,13 @@ export function AskVivi() {
         }).catch(err => console.error('Silent API call to /47D7D715 failed:', err));
         
         // Call /F4012DB6 endpoint silently
-        fetch(`${API_BASE_URL}/F4012DB6`, {
-          method: 'GET',
-          headers: {
-            'authToken': authToken,
-            'Content-Type': 'application/json'
-          }
-        }).catch(err => console.error('Silent API call to /F4012DB6 failed:', err));
+        // fetch(`${API_BASE_URL}/F4012DB6`, {
+        //   method: 'GET',
+        //   headers: {
+        //     'authToken': authToken,
+        //     'Content-Type': 'application/json'
+        //   }
+        // }).catch(err => console.error('Silent API call to /F4012DB6 failed:', err));
 
         try {
           trackEventObj({

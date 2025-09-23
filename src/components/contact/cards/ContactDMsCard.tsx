@@ -1,0 +1,199 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { API_BASE_URL } from "@/lib/utils";
+import { MessageCircle } from "lucide-react";
+
+interface ContactDMsCardProps {
+  contactId?: string;
+  linkedinUrl?: string;
+}
+
+export interface LinkedinOutreach {
+  id: string;
+  contactId: string;
+  userId: string;
+  outreachTypeId: string;
+  message: string;
+  sentOn?: string | null;
+  isSentByUser?: boolean;
+}
+
+// Try to support both array response and { data: [...] }
+function normalizeOutreachResponse(raw: unknown): LinkedinOutreach[] {
+  const container = raw as { data?: unknown } | unknown[] | undefined;
+  const listUnknown: unknown = Array.isArray(container)
+    ? container
+    : (container && (container as { data?: unknown }).data) ?? [];
+
+  if (!Array.isArray(listUnknown)) return [];
+
+  return listUnknown.map((x: unknown) => {
+    const obj = x as Record<string, unknown>;
+    return {
+      id: String(obj.id ?? obj.Id ?? ""),
+      contactId: String(obj.contactId ?? obj.ContactId ?? ""),
+      userId: String(obj.userId ?? obj.UserId ?? ""),
+      outreachTypeId: String(obj.outreachTypeId ?? obj.OutreachTypeId ?? ""),
+      message: String(obj.message ?? obj.Message ?? ""),
+      sentOn: (obj.sentOn as string | undefined) ?? (obj.SentOn as string | undefined) ?? null,
+      isSentByUser: (obj.isSentByUser as boolean | undefined) ?? (obj.IsSentByUser as boolean | undefined) ?? undefined,
+    };
+  });
+}
+
+function formatTimestamp(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+
+  // e.g., Sep 22, 7:15 PM
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "2-digit",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCardProps) {
+  const [items, setItems] = useState<LinkedinOutreach[] | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let abort = false;
+    async function fetchOutreach() {
+      if (!contactId) return;
+      setError(null);
+      setItems(undefined);
+      try {
+        const res = await fetch(`${API_BASE_URL}/27BBA640?contactId=${encodeURIComponent(contactId)}`, {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+        });
+        if (!res.ok) throw new Error(`Failed to load DMs: ${res.status}`);
+        const raw = await res.json();
+        if (abort) return;
+        setItems(normalizeOutreachResponse(raw));
+      } catch (e) {
+        if (abort) return;
+        console.error("Error fetching LinkedIn outreach:", e);
+        setError(e instanceof Error ? e.message : "Failed to load DMs");
+        setItems([]);
+      }
+    }
+    fetchOutreach();
+    return () => {
+      abort = true;
+    };
+  }, [contactId]);
+
+  const empty = useMemo(() => items && items.length === 0, [items]);
+
+  // Sort messages by sentOn ASC, fallback to id to stabilize order
+  const sortedItems = useMemo(() => {
+    if (!items) return undefined;
+    return [...items].sort((a, b) => {
+      const ta = a.sentOn ? new Date(a.sentOn).getTime() : 0;
+      const tb = b.sentOn ? new Date(b.sentOn).getTime() : 0;
+      return ta - tb;
+    });
+  }, [items]);
+
+  // Auto-scroll to bottom on load/update
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [sortedItems?.length]);
+
+  const handleSend = () => {
+    if (!linkedinUrl) return;
+    try {
+      const url = new URL(linkedinUrl.startsWith('http') ? linkedinUrl : `https://${linkedinUrl}`);
+      // If param already exists, don't duplicate
+      if (!url.searchParams.has('respond')) {
+        url.searchParams.append('respond', 'true');
+      }
+      window.open(url.toString(), '_blank', 'noopener,noreferrer');
+    } catch (e) {
+      // Fallback: best-effort append
+      const sep = linkedinUrl.includes('?') ? '&' : '?';
+      window.open(`${linkedinUrl}${sep}respond=true`, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  // If API returned an empty array (no DMs), don't render the card at all
+  if (empty && !error) {
+    return null;
+  }
+
+  return (
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+      {/* Header */}
+      <div className="flex items-center mb-4">
+        <MessageCircle className="w-5 h-5 mr-2 text-teams-primary" />
+        <h2 className="text-lg font-semibold text-teams-foreground">DMs</h2>
+      </div>
+
+      {/* Messages Area */}
+      <div className="space-y-4 mb-4">
+        <div ref={listRef} className="max-h-80 overflow-y-auto space-y-4 pr-2">
+          {items === undefined && !error && (
+            <div className="text-sm text-muted-foreground text-center py-4">Loading messages…</div>
+          )}
+
+          {error && (
+            <div className="text-sm text-red-500 text-center py-4">{error}</div>
+          )}
+
+          {empty && !error && (
+            <div className="text-sm text-muted-foreground text-center py-4">No messages yet.</div>
+          )}
+
+          {sortedItems && sortedItems.length > 0 && sortedItems.map((m) => {
+            const isCurrentUser = m.isSentByUser === true;
+            return (
+              <div key={m.id} className={`flex w-full ${isCurrentUser ? "justify-end" : "justify-start"}`}>
+                <div className={`max-w-[75%] ${isCurrentUser ? "ml-12" : "mr-12"}`}>
+                  {/* Message Card */}
+                  <div className={`rounded-lg px-4 py-3 shadow-sm border ${isCurrentUser 
+                    ? "bg-teams-primary text-teams-primary-foreground border-teams-primary" 
+                    : "bg-teams-surface text-teams-foreground border-teams-divider"
+                  }`}>
+                    <div className="text-sm whitespace-pre-wrap leading-relaxed">
+                      {m.message}
+                    </div>
+                  </div>
+                  {/* Timestamp */}
+                  {m.sentOn && (
+                    <div className={`mt-1 text-xs ${isCurrentUser ? "text-right" : "text-left"}`}>
+                      <span className="text-muted-foreground">
+                        {formatTimestamp(m.sentOn)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Respond Button */}
+      <div className="border-t border-teams-divider pt-3">
+        <div className="flex justify-center">
+          <button
+            onClick={handleSend}
+            className="inline-flex items-center justify-center rounded-md bg-teams-primary text-teams-primary-foreground px-6 py-2 text-sm hover:opacity-90 border border-teams-primary shadow-sm"
+            title="Respond"
+          >
+            Respond
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
