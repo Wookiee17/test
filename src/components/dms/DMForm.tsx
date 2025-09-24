@@ -554,7 +554,7 @@ export function DMForm({
                         )}
 
                         {/* Generic Variables */}
-                        {dmVariables.some(v => v.isGeneric) && (
+                        {/* {dmVariables.some(v => v.isGeneric) && (
                           <div>
                             <div className="text-xs font-medium text-muted-foreground mb-2">Generic Variables</div>
                             <div className="flex flex-wrap gap-2">
@@ -573,7 +573,7 @@ export function DMForm({
                               ))}
                             </div>
                           </div>
-                        )}
+                        )} */}
 
                         {/* Your Variables (User) */}
                         {dmVariables.some(v => v.isUser) && (
