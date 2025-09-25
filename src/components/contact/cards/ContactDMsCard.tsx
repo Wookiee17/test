@@ -130,8 +130,22 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
     return null;
   }
 
+  // Badge count (show only when items are loaded or error state exists)
+  const showBadge = items !== undefined || !!error;
+  const messageCount = sortedItems?.length ?? 0;
+
   return (
-    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+    <div className="relative bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+      {/* Top-right Badge */}
+      {showBadge && (
+        <span
+          className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-primary/10 text-teams-primary border border-teams-primary/30"
+          title={`${messageCount} message${messageCount === 1 ? "" : "s"}`}
+          aria-label={`Messages count: ${messageCount}`}
+        >
+          {messageCount}
+        </span>
+      )}
       {/* Header */}
       <div className="flex items-center mb-4">
         <MessageCircle className="w-5 h-5 mr-2 text-teams-primary" />
