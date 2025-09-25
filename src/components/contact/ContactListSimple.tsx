@@ -367,7 +367,6 @@ interface IndustryApiItem {
     email: "",
     designation: "",
     linkedin: "",
-    outreachCooldown: undefined,
     isActive: true,
     userId: "",
     createdDate: new Date().toISOString(),
@@ -441,7 +440,6 @@ interface IndustryApiItem {
           designation: newContact.designation,
           linkedin: newContact.linkedin,
           industry: newContact.industry,
-          outreachCooldown: newContact.outreachCooldown,
         })
       });
 
@@ -1047,20 +1045,7 @@ interface IndustryApiItem {
                   </Popover>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Outreach Due Date (Optional)</label>
-                  <input
-                    type="date"
-                    value={newContact.outreachCooldown ? newContact.outreachCooldown.split('T')[0] : ''}
-                    onChange={(e) => setNewContact({
-                      ...newContact, 
-                      outreachCooldown: e.target.value ? new Date(e.target.value).toISOString() : undefined
-                    })}
-                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                    disabled={isSubmitting}
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Set when outreach is due for priority tracking
-                  </p>
+                  {/* Outreach Due Date removed as per requirement */}
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
@@ -1129,7 +1114,6 @@ interface IndustryApiItem {
                     designation: selectedContactForAction.designation,
                     linkedin: selectedContactForAction.linkedin,
                     industry: selectedContactForAction.industry,
-                    outreachCooldown: selectedContactForAction.outreachCooldown,
                   })
                 });
 
@@ -1165,7 +1149,6 @@ interface IndustryApiItem {
                     email: selectedContactForAction.email,
                     linkedin: selectedContactForAction.linkedin,
                     designation: selectedContactForAction.designation,
-                    outreachCooldown: selectedContactForAction.outreachCooldown,
                     modifiedDate: new Date().toISOString(),
                   };
                   onContactUpdated(updatedContact);
@@ -1322,7 +1305,7 @@ interface IndustryApiItem {
                   </Popover>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Outreach Due Date (Optional)</label>
+                  {/* <label className="block text-sm font-medium mb-1">Outreach Due Date (Optional)</label>
                   <input
                     type="date"
                     value={selectedContactForAction.outreachCooldown ? selectedContactForAction.outreachCooldown.split('T')[0] : ''}
@@ -1335,7 +1318,7 @@ interface IndustryApiItem {
                   />
                   <p className="text-xs text-muted-foreground mt-1">
                     Set when outreach is due for priority tracking
-                  </p>
+                  </p> */}
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
