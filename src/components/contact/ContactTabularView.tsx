@@ -143,6 +143,8 @@ export default function ContactTabularView({
   );
   const [showEditContactPopup, setShowEditContactPopup] = useState(false);
   const { toast } = useToast();
+  // Outreach cooldown from OutreachTask.FollowUpOn
+  const [outreachCooldown, setOutreachCooldown] = useState<string | undefined>(undefined);
 
   // Industry interface to match API response
   interface Industry {
@@ -243,6 +245,57 @@ export default function ContactTabularView({
 
     fetchIndustries();
   }, []);
+
+  // Fetch outreach task for selected contact to determine FollowUpOn (outreach cooldown)
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchOutreachTask = async () => {
+      try {
+        if (!selectedContactId) {
+          setOutreachCooldown(undefined);
+          return;
+        }
+        const authToken = localStorage.getItem('authToken') || '';
+        const url = `${API_BASE_URL}/0116A665?contactId=${encodeURIComponent(selectedContactId)}`;
+        const resp = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'accept': 'application/json',
+            'authToken': authToken,
+          },
+          signal: controller.signal,
+        });
+        if (!resp.ok) {
+          // Non-blocking: just clear the cooldown on error
+          setOutreachCooldown(undefined);
+          return;
+        }
+        let followUpOn: string | undefined = undefined;
+        // Response might be empty or an object
+        const text = await resp.text();
+        if (text) {
+          try {
+            const json = JSON.parse(text);
+            // Accept different casings
+            if (json) {
+              if (json.FollowUpOn) followUpOn = json.FollowUpOn;
+              else if (json.followUpOn) followUpOn = json.followUpOn;
+            }
+          } catch {
+            // Not JSON; ignore
+          }
+        }
+        setOutreachCooldown(followUpOn || undefined);
+      } catch (e) {
+        const err = e as { name?: string };
+        if (err?.name !== 'AbortError') {
+          setOutreachCooldown(undefined);
+        }
+      }
+    };
+    fetchOutreachTask();
+    return () => controller.abort();
+  }, [selectedContactId]);
 
   // Handle industry search
   const handleIndustrySearch = useCallback((searchTerm: string) => {
@@ -524,7 +577,7 @@ export default function ContactTabularView({
     return [
       // Basic info card
       contactCards.some((card) => card.name === "Basic Information") && (
-        <ContactBasicInfoCard key="basic-info" data={contactData.data} />
+        <ContactBasicInfoCard key="basic-info" data={contactData.data} outreachCooldown={outreachCooldown} />
       ),
 
       // Contact info card
@@ -957,7 +1010,7 @@ export default function ContactTabularView({
               columnClassName="pl-4 bg-clip-padding"
             >
               <div className="mb-4">
-                <ContactBasicInfoCard data={contactBasicInfoData} />
+                <ContactBasicInfoCard data={contactBasicInfoData} outreachCooldown={outreachCooldown} />
               </div>
               <div className="mb-4">
                 <ContactInfoCard
