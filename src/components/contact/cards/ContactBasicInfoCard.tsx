@@ -1,15 +1,40 @@
 import { ContactData, ContactApiResponse } from "@/types";
-import { User2 } from "lucide-react";
+import { User2, Linkedin } from "lucide-react";
 import { toTitleCase } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
 
 interface ContactBasicInfoCardProps {
   data: ContactData | ContactApiResponse;
+  outreachCooldown?: string; // ISO date string from OutreachTask.FollowUpOn
 }
 
-export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps) {
+// Helper to determine outreach priority color (same logic as in ContactListSimple)
+function getOutreachPriorityColor(outreachCooldown?: string): string | null {
+  if (!outreachCooldown) return null;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const cooldownDate = new Date(outreachCooldown);
+  cooldownDate.setHours(0, 0, 0, 0);
+
+  const diffTime = cooldownDate.getTime() - today.getTime();
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) {
+    return "#10B981"; // green
+  } else if (diffDays < 0 && diffDays >= -3) {
+    return "#F59E0B"; // amber
+  } else if (diffDays < -3) {
+    return "#EF4444"; // red
+  }
+  return null; // future -> no dot
+}
+
+export default function ContactBasicInfoCard({ data, outreachCooldown }: ContactBasicInfoCardProps) {
   const contactData = 'data' in data ? data.data : data;
   const profilePic = contactData.profile_pic;
+  const priorityColor = getOutreachPriorityColor(outreachCooldown);
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       {/* <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Basic Information</h2> */}
@@ -29,9 +54,20 @@ export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps
         </div>
         <div className="flex-grow space-y-2 pt-2 min-w-0">
           {contactData.display_name && (
-            <p className="text-sm">
-              {toTitleCase(contactData.display_name)}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="text-sm">
+                {toTitleCase(contactData.display_name)}
+              </p>
+              {contactData.linkedin_url && priorityColor && (
+                <div className="relative flex-shrink-0" title="Outreach due">
+                  <Linkedin className="w-4 h-4 text-blue-600" />
+                  <div
+                    className="absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white"
+                    style={{ backgroundColor: priorityColor }}
+                  />
+                </div>
+              )}
+            </div>
           )}
           {(contactData.email || contactData.email_ids?.length > 0) && (
             <p className="text-sm">
@@ -71,3 +107,4 @@ export default function ContactBasicInfoCard({ data }: ContactBasicInfoCardProps
     </div>
   );
 }
+
