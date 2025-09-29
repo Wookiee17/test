@@ -1,8 +1,12 @@
 const DB_NAME = "saleslife";
-const DB_VERSION = 3; // Increment version to trigger upgrade
+const DB_VERSION = 4; // Increment version to trigger upgrade
 const CONTACT_STORE = "contacts";
 const COMPANY_STORE = "companies";
 const KEY_PERSONNEL_STORE = "key_personnel";
+const CONTACT_API_CACHE_STORE = "contact_api_cache"; // New store for API caching
+
+// Cache expiry duration: 1 month in milliseconds
+const CACHE_EXPIRY_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 import {
   ContactApiResponse,
@@ -24,6 +28,22 @@ interface ContactCache {
   personalityData: PersonalityInsightsApiResponse;
   keyPersonnel: KeyPersonnelResponse;
   linkedInPosts: LinkedInPost[];
+}
+
+// Enhanced contact cache with expiry and API-specific data
+interface ContactApiCache {
+  contactApiData: ContactApiResponse | null; // /74683A13 API response
+  personalityApiData: PersonalityInsightsApiResponse | null; // /391ECA2F API response
+  keyPersonnelData: KeyPersonnelResponse | null;
+  linkedInPostsData: LinkedInPost[] | null;
+  timestamp: number;
+  expiryDate: number; // 1 month from creation
+}
+
+interface DBContactApiCache {
+  id: string;
+  data: ContactApiCache;
+  timestamp: number;
 }
 
 export interface YahooFinanceStockData {
@@ -208,6 +228,13 @@ export const initDB = (): Promise<void> => {
         });
         store.createIndex("timestamp", "timestamp");
       }
+      if (!db.objectStoreNames.contains(CONTACT_API_CACHE_STORE)) {
+        const store = db.createObjectStore(CONTACT_API_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+        store.createIndex("expiryDate", "data.expiryDate");
+      }
     };
   });
 };
@@ -243,6 +270,13 @@ export const getDB = (): Promise<IDBDatabase> => {
           keyPath: "id",
         });
         store.createIndex("timestamp", "timestamp");
+      }
+      if (!db.objectStoreNames.contains(CONTACT_API_CACHE_STORE)) {
+        const store = db.createObjectStore(CONTACT_API_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+        store.createIndex("expiryDate", "data.expiryDate");
       }
     };
   });
@@ -314,16 +348,164 @@ export const clearDB = async (): Promise<void> => {
   const db = await getDB();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(
-      [CONTACT_STORE, COMPANY_STORE],
+      [CONTACT_STORE, COMPANY_STORE, CONTACT_API_CACHE_STORE],
       "readwrite"
     );
     const contactStore = transaction.objectStore(CONTACT_STORE);
     const companyStore = transaction.objectStore(COMPANY_STORE);
+    const contactApiCacheStore = transaction.objectStore(CONTACT_API_CACHE_STORE);
 
     const contactClearRequest = contactStore.clear();
     const companyClearRequest = companyStore.clear();
+    const contactApiCacheClearRequest = contactApiCacheStore.clear();
 
     transaction.onerror = () => reject(transaction.error);
     transaction.oncomplete = () => resolve();
   });
+};
+
+// New caching functions for contact API responses with 1-month expiry
+
+/**
+ * Check if cached data is still valid (not expired)
+ */
+const isCacheValid = (timestamp: number, expiryDate: number): boolean => {
+  const now = Date.now();
+  return now < expiryDate;
+};
+
+/**
+ * Save contact API cache with 1-month expiry
+ */
+export const saveContactApiCache = async (
+  contactId: string,
+  contactApiData: ContactApiResponse | null = null,
+  personalityApiData: PersonalityInsightsApiResponse | null = null,
+  keyPersonnelData: KeyPersonnelResponse | null = null,
+  linkedInPostsData: LinkedInPost[] | null = null
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    const expiryDate = now + CACHE_EXPIRY_DURATION;
+
+    // Get existing cache to merge with new data
+    let existingCache: ContactApiCache | null = null;
+    try {
+      const existing = await getContactApiCache(contactId);
+      if (existing && isCacheValid(existing.data.timestamp, existing.data.expiryDate)) {
+        existingCache = existing.data;
+      }
+    } catch (error) {
+      console.log('No existing cache found, creating new cache entry');
+    }
+
+    const cacheData: ContactApiCache = {
+      contactApiData: contactApiData || existingCache?.contactApiData || null,
+      personalityApiData: personalityApiData || existingCache?.personalityApiData || null,
+      keyPersonnelData: keyPersonnelData || existingCache?.keyPersonnelData || null,
+      linkedInPostsData: linkedInPostsData || existingCache?.linkedInPostsData || null,
+      timestamp: now,
+      expiryDate: expiryDate,
+    };
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_API_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_API_CACHE_STORE);
+      const request = store.put({
+        id: contactId,
+        data: cacheData,
+        timestamp: now,
+      });
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        console.log(`Contact API cache saved for ${contactId}, expires: ${new Date(expiryDate).toISOString()}`);
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error saving contact API cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get contact API cache if valid (not expired)
+ */
+export const getContactApiCache = async (contactId: string): Promise<DBContactApiCache | null> => {
+  try {
+    const db = await getDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_API_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(CONTACT_API_CACHE_STORE);
+      const request = store.get(contactId);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBContactApiCache | undefined;
+        
+        if (!result) {
+          console.log(`No cache found for contact ${contactId}`);
+          resolve(null);
+          return;
+        }
+
+        // Check if cache is still valid
+        if (!isCacheValid(result.data.timestamp, result.data.expiryDate)) {
+          console.log(`Cache expired for contact ${contactId}, removing...`);
+          // Remove expired cache
+          const deleteTransaction = db.transaction([CONTACT_API_CACHE_STORE], "readwrite");
+          const deleteStore = deleteTransaction.objectStore(CONTACT_API_CACHE_STORE);
+          deleteStore.delete(contactId);
+          resolve(null);
+          return;
+        }
+
+        console.log(`Valid cache found for contact ${contactId}, expires: ${new Date(result.data.expiryDate).toISOString()}`);
+        resolve(result);
+      };
+    });
+  } catch (error) {
+    console.error('Error getting contact API cache:', error);
+    return null;
+  }
+};
+
+/**
+ * Clear expired cache entries (cleanup utility)
+ */
+export const clearExpiredContactApiCache = async (): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_API_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_API_CACHE_STORE);
+      const index = store.index("expiryDate");
+      
+      // Get all entries that have expired
+      const range = IDBKeyRange.upperBound(now);
+      const request = index.openCursor(range);
+      
+      let deletedCount = 0;
+      
+      request.onerror = () => reject(request.error);
+      request.onsuccess = (event) => {
+        const cursor = (event.target as IDBRequest).result;
+        if (cursor) {
+          cursor.delete();
+          deletedCount++;
+          cursor.continue();
+        } else {
+          console.log(`Cleared ${deletedCount} expired contact API cache entries`);
+          resolve();
+        }
+      };
+    });
+  } catch (error) {
+    console.error('Error clearing expired contact API cache:', error);
+    throw error;
+  }
 };
