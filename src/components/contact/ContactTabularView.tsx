@@ -3,7 +3,7 @@ import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
 import { X, User2, ChevronsUpDown, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { getContact, saveContact } from "@/utils/indexedDB";
+import { getContact, saveContact, getContactApiCache, saveContactApiCache } from "@/utils/indexedDB";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -442,7 +442,39 @@ export default function ContactTabularView({
       }
       
       try {
-        // Get the existing contact data from IndexedDB
+        // Update the new API cache with edited contact data
+        const existingApiCache = await getContactApiCache(selectedContactId);
+        
+        if (existingApiCache && existingApiCache.data.contactApiData) {
+          // Create updated contact API data
+          const updatedContactApiData = {
+            ...existingApiCache.data.contactApiData,
+            data: {
+              ...existingApiCache.data.contactApiData.data,
+              first_name: firstName,
+              last_name: lastName,
+              email: email,
+              linkedin_url: linkedin,
+              current_work: {
+                ...(existingApiCache.data.contactApiData.data.current_work || {}),
+                title: designation
+              }
+            }
+          };
+          
+          // Save the updated contact API data to cache
+          await saveContactApiCache(
+            selectedContactId,
+            updatedContactApiData,
+            existingApiCache.data.personalityApiData,
+            existingApiCache.data.keyPersonnelData,
+            existingApiCache.data.linkedInPostsData
+          );
+          
+          console.log("Updated contact API cache with edited data");
+        }
+
+        // Also update the old cache format for backward compatibility
         const existingContact = await getContact(selectedContactId);
         
         if (existingContact) {
@@ -850,9 +882,9 @@ export default function ContactTabularView({
   // Show error only if we're not in loading state
   console.log("contactDAta: ", contactData);
 
-  // Make sure loading is true when contactData is undefined (initial load)
+  // Handle initial data loading with new caching system
   useEffect(() => {
-    const fetchContactData = async () => {
+    const handleInitialLoad = async () => {
       // If contactData is already provided, use it
       if (contactData !== undefined) {
         setLoading(false);
@@ -866,40 +898,44 @@ export default function ContactTabularView({
       }
 
       try {
-        setLoading(true);
+        // Check for cached API data first using contact ID
+        const cachedApiData = await getContactApiCache(selectedContactId);
         
-        // Try to get contact data from IndexedDB
-        const cachedContact = await getContact(selectedContactId);
-        
-        if (cachedContact && cachedContact.data) {
-          console.log('Using contact data from local storage:', cachedContact.data);
+        if (cachedApiData) {
+          console.log(`ContactTabularView: Found cached API data for contact ID ${selectedContactId}, notifying parent to use cache`);
           
-          // If we have onRefreshContact callback, use it to update the parent component with cached data
+          // We have cached data - let the parent component know it can use cached data
           if (onRefreshContact) {
-            // Pass false to indicate we're not forcing a refresh from API
+            // Pass false to indicate we don't need to force refresh from API
             onRefreshContact(false);
           }
           
+          // Don't show loading since parent will load cached data immediately
           setLoading(false);
         } else {
-          console.log('No cached contact data found, will fetch from API');
-          // If no cached data, let the parent component fetch from API
+          console.log(`ContactTabularView: No cached API data found for contact ID ${selectedContactId}, requesting fresh data`);
+          
+          // No cached data - show loading and request fresh data
+          setLoading(true);
+          
           if (onRefreshContact) {
             // Pass true to indicate we need to fetch from API
             onRefreshContact(true);
           }
         }
       } catch (error) {
-        console.error('Error checking local storage for contact data:', error);
-        // If error occurs while checking cache, fetch from API
+        console.error(`ContactTabularView: Error checking API cache for contact ID ${selectedContactId}:`, error);
+        
+        // If error occurs while checking cache, show loading and fetch from API
+        setLoading(true);
+        
         if (onRefreshContact) {
           onRefreshContact(true);
         }
-        setLoading(false);
       }
     };
     
-    fetchContactData();
+    handleInitialLoad();
   }, [contactData, selectedContactId, onRefreshContact]);
 
   // Show loading state when loading is true (regardless of contactData value)
