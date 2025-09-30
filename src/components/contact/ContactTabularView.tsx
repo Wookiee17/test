@@ -720,8 +720,24 @@ export default function ContactTabularView({
 
   // Get communication cards
   const getCommunicationCards = () => {
-    // If personality insights are not available, still allow Icebreakers to render
-    if (!personalityInsightsData?.data && !hasIcebreakersCard) return [];
+    // Debug logging for ContactDMsCard
+    const hasDMsCard = contactCards.some((card) => card.name === "DMs");
+    const effectiveContactId = selectedContactId || contactData?.data?.id || "";
+    console.log("ContactDMsCard debug:", {
+      hasDMsCard,
+      selectedContactId,
+      contactDataId: contactData?.data?.id,
+      effectiveContactId,
+      willRenderDMsCard: hasDMsCard && (selectedContactId || contactData?.data?.id),
+      contactData: contactData ? "exists" : "null/undefined",
+      linkedinFromList,
+      contactDataLinkedin: contactData?.data?.linkedin_url,
+      personalityInsightsData: personalityInsightsData?.data ? "exists" : "null/undefined",
+      hasIcebreakersCard
+    });
+
+    // If personality insights are not available and no icebreakers card and no DMs card, return empty
+    if (!personalityInsightsData?.data && !hasIcebreakersCard && !hasDMsCard) return [];
 
     return [
       // Icebreakers card - combines fun facts (city/college) and conversation starters
@@ -770,10 +786,10 @@ export default function ContactTabularView({
       ),
 
       // DMs (LinkedIn outreach) card
-      contactCards.some((card) => card.name === "DMs") && selectedContactId && (
+      contactCards.some((card) => card.name === "DMs") && (selectedContactId || contactData?.data?.id) && (
         <ContactDMsCard
           key="contact-dms"
-          contactId={selectedContactId}
+          contactId={selectedContactId || contactData?.data?.id || ""}
           linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
         />
       ),
@@ -974,7 +990,10 @@ export default function ContactTabularView({
 
   // Show the Edit Contact button if contactData is null and not loading
   if (contactData === null && !externalLoading) {
+    console.log("ContactTabularView: Taking DEFAULT CONTACT DATA path");
     console.log("contactCards: ", contactCards);
+    console.log("selectedContactId:", selectedContactId);
+    console.log("linkedinFromList:", linkedinFromList);
 
     // Create default contact data with all required fields
     const defaultContactData: ContactData = {
@@ -1055,6 +1074,15 @@ export default function ContactTabularView({
                   isEditable={!contactData}
                 />
               </div>
+              {/* DMs card for new contacts */}
+              {contactCards.some((card) => card.name === "DMs") && selectedContactId && (
+                <div className="mb-4">
+                  <ContactDMsCard
+                    contactId={selectedContactId}
+                    linkedinUrl={defaultContactData.linkedin_url || linkedinFromList}
+                  />
+                </div>
+              )}
             </Masonry>
           </div>
         </div>
@@ -1264,6 +1292,11 @@ export default function ContactTabularView({
       </div>
     );
   }
+
+  console.log("ContactTabularView: Taking MAIN RENDER path");
+  console.log("contactData:", contactData ? "exists" : "null/undefined");
+  console.log("selectedContactId:", selectedContactId);
+  console.log("externalLoading:", externalLoading);
 
   return (
     <div
