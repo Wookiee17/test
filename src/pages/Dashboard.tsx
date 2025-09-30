@@ -12,9 +12,13 @@ import {
   clearDB,
   getContactPersonnel,
   saveContactPersonnel,
+  saveContactApiCache,
+  getContactApiCache,
+  clearExpiredContactApiCache,
   YahooFinanceStockData,
   YahooFinanceNewsData,
 } from "@/utils/indexedDB";
+import DashboardView from "@/components/dashboard/DashboardView";
 import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
@@ -828,7 +832,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (path.startsWith("/dms")) {
       // Ensure DM templates route selects the correct menu
       setSelectedMenu("dms");
-    } else if (path.startsWith("/d")) {
+    } else if (path === "/d" || path.startsWith("/d/")) {
       setSelectedMenu("deals");
     } else if (path.startsWith("/m")) {
       setSelectedMenu("meetings");
@@ -836,6 +840,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("success");
     } else if (path.startsWith("/vivi")) {
       setSelectedMenu("vivi");
+    } else if (path.startsWith("/dashboard")) {
+      setSelectedMenu("dashboard");
     }
   }, [location.pathname]);
 
@@ -2560,197 +2566,87 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       try {
         const email = contactData.email?.trim() || null;
         const linkedin = contactData.linkedin?.trim() || null;
-        const contactId = email || linkedin || contactData.id; // Fallback to id if both are null
+        const contactId = contactData.id; // Always use contact ID as the cache key
 
         // Set the current contact ID to track which contact we're fetching data for
         currentContactIdRef.current = contactId;
         console.log(`Setting current contact ID to: ${contactId}`);
 
-        // Always show loading when fetching contact data
-        setLoading(true);
-        
-        let cachedContactPersonnel = null;
-        let cachedContact = null;
-
         // Ensure IndexedDB is initialized
+        await initDB();
+
+        // Step 1: Check cache first and show immediately if available
+        let cachedApiData = null;
         try {
-          await initDB();
-
-          // First check local cache and show immediately if available (unless refreshing)
-          if (!refreshData) {
-            [cachedContactPersonnel, cachedContact] = await Promise.all([
-              getContactPersonnel(contactId),
-              getContact(contactId),
-            ]);
+          cachedApiData = await getContactApiCache(contactId);
+          
+          if (cachedApiData && !refreshData) {
+            console.log('Using cached contact API data from IndexedDB');
             
-            // If we have cached data, use it and skip API calls
-            if (cachedContact && cachedContact.data) {
-              console.log('Using cached contact data from IndexedDB, skipping API calls');
-              console.log('Cached contact data:', cachedContact.data);
-              
-              if (currentContactIdRef.current === contactId) {
-                // The full contact data object needs to be set, not just the inner data
-                if (cachedContact.data.contactData) {
-                  console.log('Setting contact API response from cache:', cachedContact.data.contactData);
-                  setContactApiResponse({
-                    status_code: 200,
-                    success: true,
-                    message: 'Data loaded from cache',
-                    data: cachedContact.data.contactData
-                  });
-                }
-                
-                setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
-                setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts || []);
-                
-                if (cachedContactPersonnel) {
-                  setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
-                }
-                
-                setLoading(false);
-                return; // Exit early to skip API calls
+            // Show cached data immediately
+            if (currentContactIdRef.current === contactId) {
+              if (cachedApiData.data.contactApiData) {
+                setContactApiResponse(cachedApiData.data.contactApiData);
               }
-            }
-          }
-        } catch (error) {
-          console.error(
-            "Error initializing IndexedDB or accessing cache:",
-            error
-          );
-          throw error;
-        }
-
-        // Store cached data but don't update UI yet - wait for background API calls
-        if (currentContactIdRef.current === contactId) {
-          console.log("contact personnel found in local storage");
-          // We'll use this cached data only if API calls fail
-          // Not updating the UI state yet - will do after background API calls complete
-        } else {
-          console.log(
-            `Skipping cache update - current contact changed from ${contactId} to ${currentContactIdRef.current}`
-          );
-          return; // Exit early if the contact has changed
-        }
-
-        // Construct API URL for fresh data fetch
-        let finalUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
-        if (contactData.email) {
-          finalUrl += `email=${contactData.email}&`;
-        }
-        if (contactData.linkedin) {
-          finalUrl += `linkedin_url=${contactData.linkedin}&`;
-        }
-        finalUrl += `new=${refreshData ? "true" : "false"}&contact_id=${
-          contactData.id
-        }&x-client=saleslife&ln=en`;
-
-        // Instead of clearing data completely, set loading state
-        // This prevents the UI from showing empty state while loading
-        if (currentContactIdRef.current === contactId) {
-          // Don't set contactApiResponse to undefined as it causes UI issues
-          // Just keep the previous data until new data is loaded
-          setContactApiResponseKeyPersonnel(null);
-          setPersonalityInsightsApiResponse(null);
-          setLinkedInPostsApiResponse(null);
-        } else {
-          console.log(
-            `Skipping state clear - current contact changed from ${contactId} to ${currentContactIdRef.current}`
-          );
-          return; // Exit early if the contact has changed
-        }
-
-        // Start background fetch for fresh data
-        const fetchFreshData = async () => {
-          try {
-            // Store the contact ID we're fetching for to check later
-            const fetchingForContactId = contactId;
-
-            // Fetch basic person data
-            const response = await fetch(finalUrl, {
-              method: "GET",
-              headers: {
-                accept: "application/json",
-                authToken: localStorage.getItem("authToken") || "",
-                "Content-Type": "application/json",
-              },
-            });
-
-            // Check if the contact has changed before processing the response
-            if (currentContactIdRef.current !== fetchingForContactId) {
-              console.log(
-                `Skipping response processing - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
-              );
-              return; // Exit early if the contact has changed
-            }
-
-            if (!response.ok) {
-              // Set contact data to null to indicate error
-              setContactApiResponse(null);
-              setLoading(false);
-
-              const errorMessage =
-                response.status === 400
-                  ? "Could not load contact data: Missing required information"
-                  : `Could not load contact data: Server error (${response.status})`;
-
-              setError(errorMessage);
-              setNotification({
-                message: errorMessage,
-                type: "error",
-              });
-
-              // If we have cached data, restore it after indicating error
-              if (cachedContact) {
-                setTimeout(() => {
-                  // Check again before restoring cached data
-                  if (currentContactIdRef.current === fetchingForContactId) {
-                    setContactApiResponse(cachedContact.data.contactData);
-                    setPersonalityInsightsApiResponse(
-                      cachedContact.data.personalityData
-                    );
-                    setLinkedInPostsApiResponse(
-                      cachedContact.data.linkedInPosts
-                    );
-                  }
-                }, 0);
+              if (cachedApiData.data.personalityApiData) {
+                setPersonalityInsightsApiResponse(cachedApiData.data.personalityApiData);
               }
-              return;
-            }
-
-            const contactResponse = await response.json();
-
-            // Update UI with contact data immediately - only if this is still the current contact
-            if (currentContactIdRef.current === fetchingForContactId) {
-              console.log(
-                "Setting contactApiResponse in Dashboard:",
-                contactResponse
-              );
-              // Update contact data immediately without waiting for personality insights
-              setContactApiResponse(contactResponse);
+              if (cachedApiData.data.keyPersonnelData) {
+                setContactApiResponseKeyPersonnel(cachedApiData.data.keyPersonnelData);
+              }
+              if (cachedApiData.data.linkedInPostsData) {
+                setLinkedInPostsApiResponse(cachedApiData.data.linkedInPostsData);
+              }
               
-              // Set loading to false to allow UI to render with available contact data
-              // This will allow ContactTabularView to show contact data while personality data loads
+              // Don't show loading indicator since we have cached data
               setLoading(false);
               
               // Clear any previous errors
               setError("");
               setNotification(null);
-            } else {
-              console.log(
-                `Skipping contact data update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
-              );
-              return; // Exit early if the contact has changed
             }
+          } else if (!cachedApiData) {
+            // No cached data available - show loading indicator
+            console.log('No cached data found, showing loading indicator');
+            setLoading(true);
+          }
+        } catch (error) {
+          console.error("Error checking cache:", error);
+          // Show loading indicator if cache check fails
+          setLoading(true);
+        }
 
-            // Fetch personality insights
-            const personalityInsightsUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${
-              contactResponse?.data?.id
-            }/391ECA2F?new=${
-              refreshData ? "true" : "false"
-            }&x-client=saleslife&ln=en`;
-            let personalityResponse = null;
+        // Step 2: Always fetch fresh data in background (unless we have cache and not forcing refresh)
+        if (!cachedApiData || refreshData) {
+          // If no cache or forcing refresh, show loading
+          setLoading(true);
+        }
+
+        // Construct API URLs
+        let contactApiUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
+        if (contactData.email) {
+          contactApiUrl += `email=${contactData.email}&`;
+        }
+        if (contactData.linkedin) {
+          contactApiUrl += `linkedin_url=${contactData.linkedin}&`;
+        }
+        contactApiUrl += `new=${refreshData ? "true" : "false"}&contact_id=${
+          contactData.id
+        }&x-client=saleslife&ln=en`;
+
+        // Start background API calls
+        const fetchFreshData = async () => {
+          try {
+            const fetchingForContactId = contactId;
+            let newContactApiData = null;
+            let newPersonalityApiData = null;
+            const newKeyPersonnelData = null;
+            let newLinkedInPostsData = null;
+
+            // Fetch /74683A13 API
             try {
-              const response = await fetch(personalityInsightsUrl, {
+              console.log('Fetching fresh contact data from /74683A13 API...');
+              const response = await fetch(contactApiUrl, {
                 method: "GET",
                 headers: {
                   accept: "application/json",
@@ -2759,194 +2655,149 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 },
               });
 
-              if (!response.ok) {
-                console.warn(
-                  `Personality insights API failed with status: ${response.status}. Will continue with contact data.`
-                );
-                // Don't throw error, just log warning and continue with contactResponse data
-              } else {
-                personalityResponse = await response.json();
-                console.log(
-                  "Personality Insights API Response:",
-                  personalityResponse
-                );
-              }
-            } catch (error) {
-              console.warn("Error fetching personality insights:", error);
-              // Continue with contactResponse data even if personality insights fails
-            }
-
-            // Update personality insights in state if available
-            if (personalityResponse) {
-              setPersonalityInsightsApiResponse(personalityResponse);
-            } else {
-              console.log(
-                "Using contact data from /74683A13 API since personality insights API failed"
-              );
-              // We'll continue with the contact data from the first API call
-            }
-
-            // Check again if the contact has changed
-            if (currentContactIdRef.current !== fetchingForContactId) {
-              console.log(
-                `Skipping personality insights update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
-              );
-              return; // Exit early if the contact has changed
-            }
-
-            const fetchPostsAndComments = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${contactResponse?.data?.linkedin_url}`;
-            let linkedInPostsResponse = null;
-            try {
-              const response = await fetch(fetchPostsAndComments, {
-                method: "GET",
-                headers: {
-                  accept: "application/json",
-                  authToken: localStorage.getItem("authToken") || "",
-                  "Content-Type": "application/json",
-                },
-              });
-
-              if (!response.ok) {
-                console.warn(
-                  `LinkedIn posts API failed with status: ${response.status}. Will continue with available data.`
-                );
-                // Don't throw error, just log warning and continue with available data
-              } else {
-                linkedInPostsResponse =
-                  (await response.json()) as LinkedInPostsResponse;
-                console.log(
-                  "LinkedIn Posts API Response:",
-                  linkedInPostsResponse
-                );
-              }
-            } catch (error) {
-              console.warn("Error fetching LinkedIn posts:", error);
-              // Continue with available data even if LinkedIn posts API fails
-            }
-
-            // Update LinkedIn posts in state if available
-            if (linkedInPostsResponse && linkedInPostsResponse.data) {
-              // Ensure data is an array
-              const postsData = Array.isArray(linkedInPostsResponse.data)
-                ? linkedInPostsResponse.data
-                : [];
-              console.log("Setting LinkedIn posts data:", postsData);
-              setLinkedInPostsApiResponse(postsData);
-            } else {
-              console.log(
-                "LinkedIn posts API failed or returned invalid data, setting empty array"
-              );
-              // Set an empty array to avoid errors in the LinkedInPostsCard component
-              setLinkedInPostsApiResponse([]);
-            }
-
-            // Check again if the contact has changed
-            if (currentContactIdRef.current !== fetchingForContactId) {
-              console.log(
-                `Skipping LinkedIn posts update - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
-              );
-              return; // Exit early if the contact has changed
-            }
-
-            // Fetch key personnel if email is available
-            const keyPersonnelResponse = null;
-            if (contactData.email) {
-              const domain = contactData.email?.split("@")?.[1];
-              if (!domain) {
-                if (currentContactIdRef.current === fetchingForContactId) {
-                  setContactApiResponseKeyPersonnel(null);
-                }
+              if (currentContactIdRef.current !== fetchingForContactId) {
+                console.log('Contact changed during API call, aborting');
                 return;
               }
-            }
 
-            //   try {
-            //     const keyPersonnelResult = await fetch(
-            //       `${GoLang_API_BASE_URL}/EB41E1BB?x-client=saleslife`,
-            //       {
-            //         method: "POST",
-            //         headers: {
-            //           accept: "application/json",
-            //           authToken: localStorage.getItem("authToken") || "",
-            //           "Content-Type": "application/json",
-            //         },
-            //         body: JSON.stringify({
-            //           domains: [domain],
-            //         }),
-            //       }
-            //     );
-
-            //     if (!keyPersonnelResult.ok) {
-            //       setContactApiResponseKeyPersonnel(null);
-            //       return;
-            //     }
-
-            //     keyPersonnelResponse = await keyPersonnelResult.json();
-            //   } catch (error) {
-            //     console.error("Error fetching key personnel:", error);
-            //     setContactApiResponseKeyPersonnel(null);
-            //   }
-            // }
-
-            // Update IndexedDB and state atomically
-            await Promise.all([
-              saveContact(contactId, {
-                contactData: contactResponse.data,
-                personalityData: personalityResponse,
-                keyPersonnel: keyPersonnelResponse?.data,
-                linkedInPosts: linkedInPostsResponse?.data?.posts,
-              }),
-              keyPersonnelResponse
-                ? saveContactPersonnel(contactId, keyPersonnelResponse)
-                : Promise.resolve(),
-            ]);
-
-            // Final check before updating UI state with fresh data
-            if (currentContactIdRef.current === fetchingForContactId) {
-              console.log(
-                "Setting personality insights data:",
-                personalityResponse
-              );
-              setPersonalityInsightsApiResponse(personalityResponse);
-              if (keyPersonnelResponse) {
-                setContactApiResponseKeyPersonnel(keyPersonnelResponse.data);
+              if (response.ok) {
+                newContactApiData = await response.json();
+                console.log('Successfully fetched contact data from API');
+                
+                // Update UI immediately with fresh contact data
+                if (currentContactIdRef.current === fetchingForContactId) {
+                  setContactApiResponse(newContactApiData);
+                  setLoading(false); // Hide loading since we have basic contact data
+                  setError("");
+                  setNotification(null);
+                }
+              } else {
+                throw new Error(`Contact API failed with status: ${response.status}`);
               }
-              setLinkedInPostsApiResponse(
-                linkedInPostsResponse?.data?.posts || []
-              );
-            } else {
-              console.log(
-                `Skipping final state updates - current contact changed from ${fetchingForContactId} to ${currentContactIdRef.current}`
-              );
+            } catch (error) {
+              console.error('Error fetching contact API:', error);
+              // If API fails and we have cached data, keep using it
+              if (!cachedApiData) {
+                // Only show error if we don't have cached data
+                if (currentContactIdRef.current === fetchingForContactId) {
+                  const errorMessage = `Could not load contact data: ${error instanceof Error ? error.message : 'Unknown error'}`;
+                  setError(errorMessage);
+                  setNotification({
+                    message: errorMessage,
+                    type: "error",
+                  });
+                  setLoading(false);
+                }
+              }
+              return; // Exit early on contact API failure
             }
-          } catch (error) {
-            // Only update state if this is still the current contact
-            if (currentContactIdRef.current === contactId) {
-              // Always set state to null on API failure
-              setContactApiResponse(null);
-              setContactApiResponseKeyPersonnel(null);
 
-              const errorMessage =
-                error instanceof Error ? error.message : "An error occurred";
+            // Fetch /391ECA2F API (personality insights)
+            if (newContactApiData?.data?.id) {
+              try {
+                console.log('Fetching personality insights from /391ECA2F API...');
+                const personalityUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${newContactApiData.data.id}/391ECA2F?new=${
+                  refreshData ? "true" : "false"
+                }&x-client=saleslife&ln=en`;
+                
+                const response = await fetch(personalityUrl, {
+                  method: "GET",
+                  headers: {
+                    accept: "application/json",
+                    authToken: localStorage.getItem("authToken") || "",
+                    "Content-Type": "application/json",
+                  },
+                });
+
+                if (currentContactIdRef.current !== fetchingForContactId) {
+                  console.log('Contact changed during personality API call, aborting');
+                  return;
+                }
+
+                if (response.ok) {
+                  newPersonalityApiData = await response.json();
+                  console.log('Successfully fetched personality insights from API');
+                  
+                  // Update UI with personality data
+                  if (currentContactIdRef.current === fetchingForContactId) {
+                    setPersonalityInsightsApiResponse(newPersonalityApiData);
+                  }
+                } else {
+                  console.warn(`Personality insights API failed with status: ${response.status}`);
+                }
+              } catch (error) {
+                console.warn('Error fetching personality insights:', error);
+                // Don't fail the entire process if personality API fails
+              }
+            }
+
+            // Fetch LinkedIn posts
+            if (newContactApiData?.data?.linkedin_url) {
+              try {
+                console.log('Fetching LinkedIn posts...');
+                const linkedInUrl = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${newContactApiData.data.linkedin_url}`;
+                
+                const response = await fetch(linkedInUrl, {
+                  method: "GET",
+                  headers: {
+                    accept: "application/json",
+                    authToken: localStorage.getItem("authToken") || "",
+                    "Content-Type": "application/json",
+                  },
+                });
+
+                if (currentContactIdRef.current !== fetchingForContactId) {
+                  console.log('Contact changed during LinkedIn API call, aborting');
+                  return;
+                }
+
+                if (response.ok) {
+                  const linkedInResponse = await response.json();
+                  newLinkedInPostsData = Array.isArray(linkedInResponse.data) ? linkedInResponse.data : [];
+                  console.log('Successfully fetched LinkedIn posts from API');
+                  
+                  // Update UI with LinkedIn posts
+                  if (currentContactIdRef.current === fetchingForContactId) {
+                    setLinkedInPostsApiResponse(newLinkedInPostsData);
+                  }
+                } else {
+                  console.warn(`LinkedIn posts API failed with status: ${response.status}`);
+                  newLinkedInPostsData = [];
+                }
+              } catch (error) {
+                console.warn('Error fetching LinkedIn posts:', error);
+                newLinkedInPostsData = [];
+              }
+            }
+
+            // Save fresh data to cache (only if APIs succeeded)
+            if (newContactApiData && currentContactIdRef.current === fetchingForContactId) {
+              try {
+                await saveContactApiCache(
+                  contactId,
+                  newContactApiData,
+                  newPersonalityApiData,
+                  newKeyPersonnelData,
+                  newLinkedInPostsData
+                );
+                console.log('Successfully saved fresh API data to cache');
+              } catch (error) {
+                console.error('Error saving to cache:', error);
+                // Don't fail the process if cache saving fails
+              }
+            }
+
+          } catch (error) {
+            console.error('Error in background API fetch:', error);
+            
+            // Only show error if we don't have cached data and this is still the current contact
+            if (!cachedApiData && currentContactIdRef.current === contactId) {
+              const errorMessage = error instanceof Error ? error.message : "An error occurred";
               setError(errorMessage);
               setNotification({
-                message: errorMessage,
+                message: `Failed to fetch contact data: ${errorMessage}`,
                 type: "error",
               });
-
-              // If we have cached data, restore it
-              if (cachedContact) {
-                setContactApiResponse(cachedContact.data.contactData);
-                setPersonalityInsightsApiResponse(cachedContact.data.personalityData);
-                setLinkedInPostsApiResponse(cachedContact.data.linkedInPosts);
-              }
-              if (cachedContactPersonnel) {
-                setContactApiResponseKeyPersonnel(cachedContactPersonnel.data);
-              }
-            }
-          } finally {
-            // Only update loading state if this is still the current contact
-            if (currentContactIdRef.current === contactId) {
               setLoading(false);
             }
           }
@@ -2954,18 +2805,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Start background fetch
         fetchFreshData();
+
       } catch (error) {
         console.error("Error in fetchContactData:", error);
+        
         // Only update state if this is still the current contact
         if (currentContactIdRef.current === contactId) {
-          const errorMessage =
-            error instanceof Error ? error.message : "An error occurred";
+          const errorMessage = error instanceof Error ? error.message : "An error occurred";
           setError(errorMessage);
           setNotification({
             message: `Failed to fetch contact data: ${errorMessage}`,
             type: "error",
           });
-          setTimeout(() => setNotification(null), 3000);
           setLoading(false);
         }
       }
@@ -7576,6 +7427,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               )}
             </div>
           </>
+        ) : selectedMenu === "dashboard" ? (
+          <DashboardView />
         ) : (
           <>
             <ChatList />
