@@ -112,23 +112,29 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
   const handleSend = () => {
     if (!linkedinUrl) return;
     try {
-      const url = new URL(linkedinUrl.startsWith('http') ? linkedinUrl : `https://${linkedinUrl}`);
-      // If param already exists, don't duplicate
+      const urlStr = linkedinUrl.startsWith('http') ? linkedinUrl : `https://${linkedinUrl}`;
+      // Open as-is without adding any referral/query params
+      window.open(urlStr, '_blank', 'noopener,noreferrer');
+    } catch (e) {
+      // Fallback: open raw string
+      window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const handleRespond = () => {
+    if (!linkedinUrl) return;
+    try {
+      const base = linkedinUrl.startsWith('http') ? linkedinUrl : `https://${linkedinUrl}`;
+      const url = new URL(base);
       if (!url.searchParams.has('respond')) {
         url.searchParams.append('respond', 'true');
       }
       window.open(url.toString(), '_blank', 'noopener,noreferrer');
     } catch (e) {
-      // Fallback: best-effort append
       const sep = linkedinUrl.includes('?') ? '&' : '?';
       window.open(`${linkedinUrl}${sep}respond=true`, '_blank', 'noopener,noreferrer');
     }
   };
-
-  // If API returned an empty array (no DMs), don't render the card at all
-  if (empty && !error) {
-    return null;
-  }
 
   // Badge count (show only when items are loaded or error state exists)
   const showBadge = items !== undefined || !!error;
@@ -164,7 +170,9 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
           )}
 
           {empty && !error && (
-            <div className="text-sm text-muted-foreground text-center py-4">No messages yet.</div>
+            <div className="text-sm text-muted-foreground text-center py-4">
+              <div>Click below to start sending LinkedIn DM</div>
+            </div>
           )}
 
           {sortedItems && sortedItems.length > 0 && sortedItems.map((m) => {
@@ -196,15 +204,15 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
         </div>
       </div>
 
-      {/* Respond Button */}
+      {/* DM/Respond Button */}
       <div className="border-t border-teams-divider pt-3">
         <div className="flex justify-center">
           <button
-            onClick={handleSend}
+            onClick={sortedItems && sortedItems.length > 0 ? handleRespond : handleSend}
             className="inline-flex items-center justify-center rounded-md bg-teams-primary text-teams-primary-foreground px-6 py-2 text-sm hover:opacity-90 border border-teams-primary shadow-sm"
-            title="Respond"
+            title={sortedItems && sortedItems.length > 0 ? "Respond" : "Send DM"}
           >
-            Respond
+            {sortedItems && sortedItems.length > 0 ? "Respond" : "Send DM"}
           </button>
         </div>
       </div>
