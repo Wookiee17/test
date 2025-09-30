@@ -18,6 +18,7 @@ import {
   YahooFinanceStockData,
   YahooFinanceNewsData,
 } from "@/utils/indexedDB";
+import DashboardView from "@/components/dashboard/DashboardView";
 import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
@@ -831,7 +832,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (path.startsWith("/dms")) {
       // Ensure DM templates route selects the correct menu
       setSelectedMenu("dms");
-    } else if (path.startsWith("/d")) {
+    } else if (path === "/d" || path.startsWith("/d/")) {
       setSelectedMenu("deals");
     } else if (path.startsWith("/m")) {
       setSelectedMenu("meetings");
@@ -839,6 +840,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("success");
     } else if (path.startsWith("/vivi")) {
       setSelectedMenu("vivi");
+    } else if (path.startsWith("/dashboard")) {
+      setSelectedMenu("dashboard");
     }
   }, [location.pathname]);
 
@@ -7424,6 +7427,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               )}
             </div>
           </>
+        ) : selectedMenu === "dashboard" ? (
+          <DashboardView />
         ) : (
           <>
             <ChatList />

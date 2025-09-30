@@ -20,6 +20,7 @@ import {
   Bot,
   CheckCircle2,
   AudioLines,
+  LayoutDashboard,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,9 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { trackSidebarClick } from "@/utils/tracking";
 
 const iconMap: Record<string, LucideIcon> = {
+  Dashboard: LayoutDashboard,
+  Dashboards: LayoutDashboard,
+  Home: LayoutDashboard,
   Companies: Building,
   Contacts: Users,
   Deals: Handshake,
@@ -147,8 +151,9 @@ export default function Sidebar({
             <ul className="space-y-4">
               {group.items.map((item) => {
                 const IconComponent = getIconForLabel(item.name);
-                const menuKey = item.name.toLowerCase().replace(/\s+/g, "-");
-                const normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
+                const menuKey = item.name.trim().toLowerCase().replace(/\s+/g, "-");
+                let normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
+                if (normalizedKey === "dashboards" || normalizedKey === "home") normalizedKey = "dashboard";
                 const isSelected = selectedMenu === normalizedKey;
 
                 return (
@@ -182,14 +187,18 @@ export default function Sidebar({
                       label={item.name}
                       active={isSelected}
                       onClick={() => {
-                        const menuName = item.name.toLowerCase().replace(/\s+/g, "-");
-                        const normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
+                        const menuName = item.name.trim().toLowerCase().replace(/\s+/g, "-");
+                        let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
+                        if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
                         setSelectedMenu(normalized);
                         
                         // Track the sidebar click
                         trackSidebarClick(item.name);
 
                         // Navigate to the new routes for specific menu items
+                        if (normalized === "dashboard") {
+                          navigate("/dashboard");
+                        } else 
                         if (normalized === "vivi") {
                           navigate("/vivi");
                         } else if (normalized === "contacts") {
