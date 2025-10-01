@@ -1,5 +1,5 @@
-import { Linkedin, Twitter, Globe, Facebook, Edit } from "lucide-react";
-import { ContactData } from "@/types";
+import { Linkedin, Twitter, Globe, Facebook, Edit, Phone } from "lucide-react";
+import { ContactData, CurrentWork } from "@/types";
 import CardActions from "@/components/ui/CardActions";
 
 // Function to open URLs without referrer
@@ -19,6 +19,10 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
   const filteredAdditionalEmails = data.email_ids?.filter(
     emailObj => emailObj.email_address.toLowerCase() !== data.email?.toLowerCase()
   );
+  // Best-effort extraction of phone from possible data locations (optional fields not in ContactData)
+  const phoneFromRoot = (data as (Partial<ContactData> & { phone?: string })).phone;
+  const phoneFromWork = (data.current_work as (CurrentWork & { phone?: string }) | undefined)?.phone;
+  const phone: string | undefined = phoneFromRoot || phoneFromWork;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
@@ -60,6 +64,14 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
           <div className="flex items-center gap-2">
             {/* <span className="text-sm font-medium text-teams-foreground/80">Email:</span> */}
             <span className="text-sm text-teams-foreground">{data.email}</span>
+          </div>
+        )}
+
+        {/* Phone Number (if available) */}
+        {phone && (
+          <div className="flex items-center gap-2">
+            <Phone className="w-4 h-4 text-teams-foreground/70" />
+            <span className="text-sm text-teams-foreground">{phone}</span>
           </div>
         )}
         

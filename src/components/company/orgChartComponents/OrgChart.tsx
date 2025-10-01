@@ -912,7 +912,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           firstName,
           lastName,
           email: "", // No email available in OrgChartPosition type
-          linkedInUrl: personLinkedinUrl || "",
+          linkedin: personLinkedinUrl || "",
         }),
       });
 

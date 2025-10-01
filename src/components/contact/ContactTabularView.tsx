@@ -112,6 +112,7 @@ interface ContactTabularViewProps {
   showContactDetailsPanel?: boolean;
   isLoading?: boolean; // External loading state from parent component
   email?: string; // Email passed from parent component
+  phone?: string; // Phone passed from parent component
   selectedContactId?: string;
   linkedinFromList?: string; // LinkedIn URL coming from ContactListSimple when full contact data is not loaded
 }
@@ -131,6 +132,7 @@ export default function ContactTabularView({
   showContactDetailsPanel,
   isLoading: externalLoading = false,
   email = "",
+  phone = "",
   selectedContactId = "",
   linkedinFromList = "",
 }: ContactTabularViewProps) {
@@ -614,7 +616,13 @@ export default function ContactTabularView({
 
       // Contact info card
       contactCards.some((card) => card.name === "Contact Information") && (
-        <ContactInfoCard key="contact-info" data={contactData.data} />
+        <ContactInfoCard
+          key="contact-info"
+          data={{
+            ...contactData.data,
+            ...(phone ? { phone } : {}),
+          }}
+        />
       ),
 
       // Locations card
@@ -1002,6 +1010,7 @@ export default function ContactTabularView({
       last_name: selectedItemName?.split(" ").slice(1).join(" ") || "",
       display_name: selectedItemName || "No Name",
       email: email || "",
+      phone: phone || "",
       email_ids: [],
       bio: "",
       birth_date: "",
