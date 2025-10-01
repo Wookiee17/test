@@ -247,6 +247,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   );
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
   const [selectedContactEmail, setSelectedContactEmail] = useState<string | null>(null);
+  const [selectedContactPhone, setSelectedContactPhone] = useState<string | null>(null);
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [deals, setDeals] = useState<Deal[]>([]);
@@ -638,6 +639,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // This ensures the ContactView knows which contact to display
         setSelectedContactId(id);
         setSelectedContactEmail(contact?.email);
+        setSelectedContactPhone(contact?.phone);
         setSelectedSecondaryItem(id);
 
         // If we have a search parameter, set it in the search bar and trigger search
@@ -656,6 +658,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Contact found in our list, use it directly
           setSelectedContact(contact.firstName + " " + contact.lastName);
           setSelectedContactEmail(contact.email);
+          setSelectedContactPhone(contact.phone);
           fetchContactData(contact);
 
           // If we have a search parameter and need to show search results,
@@ -673,6 +676,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedContact(null);
           setSelectedContactId(null);
           setSelectedContactEmail(null);
+          setSelectedContactPhone(null);
           setSelectedSecondaryItem(null);
           navigate("/c");
         }
@@ -1355,6 +1359,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         );
         setSelectedContactId(contact.id);
         setSelectedContactEmail(contact.email);
+        setSelectedContactPhone(contact.phone);
       }
     }
 
@@ -2317,6 +2322,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           if (currentContactIdRef.current === contact.id) {
             setSelectedContact(contact.firstName + " " + contact.lastName);
             setSelectedContactEmail(contact.email);
+            setSelectedContactPhone(contact.phone);
             setSelectedContactId(contact.id);
             fetchContactData(contact);
           }
@@ -3829,6 +3835,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContact(contact.firstName + " " + contact.lastName);
         setSelectedContactId(contact.id);
         setSelectedContactEmail(contact.email);
+        setSelectedContactPhone(contact.phone);
         fetchContactData(contact);
       } catch (error) {
         // Handle error fetching contact by ID - only if this is still the current contact
@@ -4166,6 +4173,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 );
                 setSelectedContactId(matchingContact.id);
                 setSelectedContactEmail(matchingContact.email);
+                setSelectedContactPhone(matchingContact.phone);
 
                 // Always fetch contact data if forceDataFetch is true
                 // This ensures data is refreshed when coming from MeetingDetail
@@ -4272,6 +4280,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Reset contact-related states
         setSelectedContact(null);
         setSelectedContactEmail(null);
+        setSelectedContactPhone(null);
         setSelectedContactId(null);
         setContactApiResponse(null);
         setPersonalityInsightsApiResponse(null);
@@ -4414,6 +4423,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         );
         setSelectedContactId(existingContact.id);
         setSelectedContactEmail(existingContact.email);
+        setSelectedContactPhone(existingContact.phone);
 
         // IMPORTANT: Force refresh the contact data by passing true as the second parameter
         console.log(
@@ -4486,6 +4496,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         );
         setSelectedContactId(existingContact.id);
         setSelectedContactEmail(existingContact.email);
+        setSelectedContactPhone(existingContact.phone);
 
         // Directly fetch the contact data to ensure it shows in ContactView
         fetchContactData(existingContact);
@@ -5317,6 +5328,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           );
           setSelectedContactId(newContact.id);
           setSelectedContactEmail(newContact.email);
+          setSelectedContactPhone(newContact.phone);
           setSelectedMenu("contacts");
 
           // Fetch and load the contact data
@@ -5347,6 +5359,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedContact('');
       setSelectedContactId(null);
       setSelectedContactEmail('');
+      setSelectedContactPhone('');
       
       // Reset all contact API response states
       setContactApiResponse(null);
@@ -6757,6 +6770,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   showContactDetailsPanel={showContactDetailsPanel}
                   isLoading={loading}
                   email={selectedContactEmail}
+                  phone={selectedContactPhone}
                   linkedinFromList={contacts.find(
                     (c) => c.firstName + " " + c.lastName === selectedContact
                   )?.linkedin || ""}
