@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Person, BuyerRole, PersonaType, Place } from '../types';
+import { ContactResponse } from '../OrgChart';
 
 interface PersonDetailsModalProps {
   person: Person | null;
@@ -19,6 +20,7 @@ interface PersonDetailsModalProps {
   onIdentifyPersona: () => void;
   onManageAlumni: () => void;
   onEdit?: () => void;
+  onNavigateToContact?: (personId: string, personName: string, personLinkedinUrl?: string) => Promise<ContactResponse | null>;
   getPersonRole: (id: string) => BuyerRole | undefined;
   getPersonPersona: (id: string) => PersonaType | undefined;
   orgChartData?: {
@@ -38,6 +40,7 @@ export function PersonDetailsModal({
   onIdentifyPersona,
   onManageAlumni,
   onEdit,
+  onNavigateToContact,
   getPersonRole,
   getPersonPersona,
   orgChartData,
@@ -71,6 +74,7 @@ export function PersonDetailsModal({
   // Local state to immediately reflect addition to org chart after API completes
   const [isInMyOrg, setIsInMyOrg] = React.useState<boolean>(!!person?.isInMyOrgChart);
   const [isAddingToOrg, setIsAddingToOrg] = React.useState<boolean>(false);
+  const [isNavigatingToContact, setIsNavigatingToContact] = React.useState<boolean>(false);
 
   // Keep local state in sync when viewing a different person.
   // Do not resync on isInMyOrgChart prop changes to avoid overwriting
@@ -98,6 +102,35 @@ export function PersonDetailsModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-w-2xl bg-card">
+        {/* Top-right action aligned with default Dialog close (X) which sits at top-4 right-4 */}
+        {onNavigateToContact && person && (
+          <div className="absolute top-4 right-10 z-50">{/* leave space for the X at right-4 */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async (e) => {
+                e.stopPropagation();
+                if (onNavigateToContact && !isNavigatingToContact) {
+                  try {
+                    setIsNavigatingToContact(true);
+                    await onNavigateToContact(person.id, person.fullName, person.linkedInUrl);
+                  } catch (error) {
+                    console.error('Error navigating to contact:', error);
+                  } finally {
+                    setIsNavigatingToContact(false);
+                  }
+                }
+              }}
+              disabled={isNavigatingToContact}
+              className="h-7 px-2 py-0 bg-teams-icon-hover text-xs inline-flex items-center gap-1"
+              title="Open in contact view"
+              aria-label="Open in contact view"
+            >
+              {isNavigatingToContact && <Loader2 className="w-3 h-3 animate-spin" />}
+              {isNavigatingToContact ? 'Opening...' : 'Open in contact view'}
+            </Button>
+          </div>
+        )}
         <DialogHeader>
           <DialogTitle className="text-foreground font-semibold">Person Details</DialogTitle>
         </DialogHeader>
@@ -143,6 +176,7 @@ export function PersonDetailsModal({
                         <Trash2 className="w-4 h-4" />
                       </button>
                     )}
+
                   </h3>
                   {person.isAlumni && (
                     <Badge variant="secondary" className="bg-card text-foreground border-border">
