@@ -425,6 +425,7 @@ function OrgNode({
   handleCreateContact,
 }: OrgNodeProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
   const role = getPersonRole(node.id);
   const persona = getPersonPersona(node.id);
   const isExpanded = expandedNodes.has(node.id);
@@ -553,6 +554,23 @@ function OrgNode({
           isHighlighted ? "border-primary shadow-lg ring-2 ring-primary/20" : ""
         }`}
         onClick={() => onPersonClick(node)}
+        onDoubleClick={async (e) => {
+          e.stopPropagation();
+          if (!isNavigating) {
+            try {
+              setIsNavigating(true);
+              await handleCreateContact(
+                node.id,
+                node.fullName,
+                node.linkedInUrl
+              );
+            } catch (error) {
+              console.error('Error navigating to contact:', error);
+            } finally {
+              setIsNavigating(false);
+            }
+          }
+        }}
       >
         {/* Expand/Collapse Button */}
         {hasChildren && (
@@ -610,18 +628,31 @@ function OrgNode({
                     href={node.linkedInUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      handleCreateContact(
-                        node.id,
-                        node.fullName,
-                        node.linkedInUrl
-                      );
+                      if (!isNavigating) {
+                        try {
+                          setIsNavigating(true);
+                          await handleCreateContact(
+                            node.id,
+                            node.fullName,
+                            node.linkedInUrl
+                          );
+                        } catch (error) {
+                          console.error('Error navigating to contact:', error);
+                        } finally {
+                          setIsNavigating(false);
+                        }
+                      }
                     }}
-                    className="text-muted-foreground hover:text-primary transition-colors"
+                    className={`transition-colors ${isNavigating ? 'text-muted-foreground cursor-wait' : 'text-muted-foreground hover:text-primary'}`}
                   >
-                    <LucideIcons.ExternalLink className="w-3 h-3" />
+                    {isNavigating ? (
+                      <LucideIcons.Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <LucideIcons.ExternalLink className="w-3 h-3" />
+                    )}
                   </a>
                 )}
               </h3>
@@ -896,7 +927,7 @@ export function VisualOrgChart({
       setPan({ x: 0, y: 0 });
       setIsCentered(false);
     }
-  }, [dataSignature]);
+  }, [data, dataSignature]);
 
   // Auto-expand/collapse logic based on filtering
   useEffect(() => {

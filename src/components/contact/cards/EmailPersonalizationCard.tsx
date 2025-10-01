@@ -171,7 +171,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Email Personalization</h2>
+      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Communication Personalization</h2>
       
       {error && (
         <div className="text-red-500 text-sm mb-3">
@@ -182,7 +182,7 @@ export default function EmailPersonalizationCard({ contactId }: EmailPersonaliza
       <div className="space-y-4">
         <div>
           <label className="text-sm font-medium mb-1 block text-teams-foreground">
-            Email Type
+            When
           </label>
           <Select
             disabled={loadingTypes}
