@@ -365,6 +365,7 @@ interface IndustryApiItem {
     lastName: "",
     displayName: "",
     email: "",
+    phone: "",
     designation: "",
     linkedin: "",
     isActive: true,
@@ -437,6 +438,7 @@ interface IndustryApiItem {
           firstName: newContact.firstName,
           lastName: newContact.lastName,
           email: newContact.email,
+          phone: newContact.phone,
           designation: newContact.designation,
           linkedin: newContact.linkedin,
           industry: newContact.industry,
@@ -591,6 +593,7 @@ interface IndustryApiItem {
                     lastName: "",
                     displayName: "",
                     email: "",
+                    phone: "",
                     designation: "",
                     linkedin: "",
                     outreachCooldown: undefined,
@@ -954,6 +957,17 @@ interface IndustryApiItem {
                   />
                 </div>
                 <div>
+                  <label className="block text-sm font-medium mb-1">Phone</label>
+                  <input
+                    type="tel"
+                    value={newContact.phone || ''}
+                    onChange={(e) => setNewContact({...newContact, phone: e.target.value})}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder="e.g., +1 555 123 4567"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
                   <label className="block text-sm font-medium mb-1">Designation</label>
                   <input
                     type="text"
@@ -1111,6 +1125,7 @@ interface IndustryApiItem {
                     firstName: selectedContactForAction.firstName,
                     lastName: selectedContactForAction.lastName,
                     email: selectedContactForAction.email,
+                    phone: selectedContactForAction.phone,
                     designation: selectedContactForAction.designation,
                     linkedin: selectedContactForAction.linkedin,
                     industry: selectedContactForAction.industry,
@@ -1147,6 +1162,7 @@ interface IndustryApiItem {
                     firstName: selectedContactForAction.firstName,
                     lastName: selectedContactForAction.lastName,
                     email: selectedContactForAction.email,
+                    phone: selectedContactForAction.phone,
                     linkedin: selectedContactForAction.linkedin,
                     designation: selectedContactForAction.designation,
                     modifiedDate: new Date().toISOString(),
@@ -1204,6 +1220,20 @@ interface IndustryApiItem {
                       email: e.target.value
                     })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Phone</label>
+                  <input
+                    type="tel"
+                    value={selectedContactForAction.phone || ''}
+                    onChange={(e) => setSelectedContactForAction({
+                      ...selectedContactForAction,
+                      phone: e.target.value
+                    })}
+                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder="e.g., +1 555 123 4567"
                     disabled={isSubmitting}
                   />
                 </div>

@@ -912,7 +912,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           firstName,
           lastName,
           email: "", // No email available in OrgChartPosition type
-          linkedInUrl: personLinkedinUrl || "",
+          linkedin: personLinkedinUrl || "",
         }),
       });
 
@@ -939,6 +939,16 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           console.debug('trackEvent failed (AddContact)', e);
         }
         
+        // Call onContactClick to open the contact tab
+        if (onContactClick && contactData.contactId) {
+          onContactClick(
+            contactData.contactId,
+            personName,
+            undefined, // No email available in OrgChartPosition
+            personLinkedinUrl
+          );
+        }
+        
         // Return the contact data to be used by onContactClick
         return contactData;
       } else {
@@ -955,7 +965,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     } finally {
       setIsCreatingContact(false);
     }
-  }, []);
+  }, [onContactClick]);
   const handlePersonaIdentify = useCallback((person: OrgChartPosition, persona: PersonaType) => {
     identifyPersona(person.id, persona);
     try {
@@ -2009,6 +2019,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         onIdentifyPersona={() => setShowPersonaModal(true)}
         onManageAlumni={() => setShowAlumniModal(true)}
         onEdit={() => { setEditPerson(selectedPerson); setShowAddPersonModal(true); }}
+        onNavigateToContact={handleCreateContact}
         getPersonRole={getPersonRole}
         getPersonPersona={getPersonPersona}
         orgChartData={{ data: orgData }}

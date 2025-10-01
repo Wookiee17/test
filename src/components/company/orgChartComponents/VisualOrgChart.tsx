@@ -425,6 +425,9 @@ function OrgNode({
   handleCreateContact,
 }: OrgNodeProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
+  // Guard against duplicate navigations (state updates are async)
+  const navigatingRef = useRef(false);
   const role = getPersonRole(node.id);
   const persona = getPersonPersona(node.id);
   const isExpanded = expandedNodes.has(node.id);
@@ -540,6 +543,25 @@ function OrgNode({
   // Render a single star when either pending alumni or unapproved-inserted
   const showStar = isUnapprovedButInserted || node.isAlumniPending === true;
 
+  // Single place to trigger contact navigation safely
+  const navigateToContact = useCallback(async () => {
+    if (navigatingRef.current) return;
+    navigatingRef.current = true;
+    try {
+      setIsNavigating(true);
+      await handleCreateContact(
+        node.id,
+        node.fullName,
+        node.linkedInUrl
+      );
+    } catch (error) {
+      console.error('Error navigating to contact:', error);
+    } finally {
+      setIsNavigating(false);
+      navigatingRef.current = false;
+    }
+  }, [handleCreateContact, node.id, node.fullName, node.linkedInUrl]);
+
   return (
     <div
       ref={nodeRef}
@@ -606,23 +628,27 @@ function OrgNode({
                   </span>
                 )}
                 {node.linkedInUrl && (
-                  <a
-                    href={node.linkedInUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    aria-label="Open contact"
+                    disabled={isNavigating}
                     onClick={(e) => {
-                      e.preventDefault();
                       e.stopPropagation();
-                      handleCreateContact(
-                        node.id,
-                        node.fullName,
-                        node.linkedInUrl
-                      );
+                      if (!isNavigating) navigateToContact();
                     }}
-                    className="text-muted-foreground hover:text-primary transition-colors"
+                    onKeyDown={(e) => {
+                      // Prevent Enter/Space from causing a second activation
+                      e.stopPropagation();
+                      e.preventDefault();
+                    }}
+                    className={`p-0 m-0 bg-transparent border-0 inline-flex items-center transition-colors ${isNavigating ? 'text-muted-foreground cursor-wait pointer-events-none' : 'text-muted-foreground hover:text-primary'}`}
                   >
-                    <LucideIcons.ExternalLink className="w-3 h-3" />
-                  </a>
+                    {isNavigating ? (
+                      <LucideIcons.Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <LucideIcons.ExternalLink className="w-3 h-3" />
+                    )}
+                  </button>
                 )}
               </h3>
               {isAlumni && (
@@ -698,41 +724,18 @@ export function VisualOrgChart({
     return undefined;
   };
 
-  // Wrapper function that calls the prop function and then calls onContactClick
+  // Wrapper that delegates to parent handler. Parent is responsible for opening tabs.
   const handleCreateContact = async (
     personId: string,
     personName: string,
     personLinkedinUrl?: string
   ): Promise<void> => {
     try {
-      const contactData = await propHandleCreateContact(
+      await propHandleCreateContact(
         personId,
         personName,
         personLinkedinUrl
       );
-      console.log("contact data returned", contactData);
-
-      // After successful contact creation, call onContactClick to open the contact in a new tab
-      if (contactData) {
-        // Extract the contact ID from the response
-        const contactId = getContactId(contactData);
-        console.log("contact id", contactId);
-
-        if (contactId) {
-          // Call onContactClick with the contact data to open the tab
-          onContactClick(
-            contactId, // Contact ID from the API response
-            personName, // Use the person's name
-            undefined, // No email available in OrgChart positions
-            personLinkedinUrl // LinkedIn URL if available
-          );
-        } else {
-          console.error(
-            "Contact created but no ID found in response:",
-            contactData
-          );
-        }
-      }
     } catch (error) {
       console.error("Error creating contact:", error);
     }
@@ -896,7 +899,7 @@ export function VisualOrgChart({
       setPan({ x: 0, y: 0 });
       setIsCentered(false);
     }
-  }, [dataSignature]);
+  }, [data, dataSignature]);
 
   // Auto-expand/collapse logic based on filtering
   useEffect(() => {
