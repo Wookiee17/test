@@ -148,6 +148,7 @@ export interface ContactData {
   birth_year: string;
   display_name: string;
   email: string;
+  phone: string;
   first_name: string;
   gender: string;
   id: string;
@@ -707,6 +708,7 @@ export type Contact = {
   lastName: string;
   displayName: string;
   email: string;
+  phone?: string;
   designation: string;
   linkedin: string;
   industry?: string;
