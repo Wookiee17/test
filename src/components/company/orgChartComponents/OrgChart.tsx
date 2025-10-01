@@ -1442,6 +1442,11 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           </SelectContent>
         </Select>
 
+        {/* View Mode Selector */}
+        <div className="order-8 flex items-center">
+          <ViewModeSelector viewMode={viewMode} onViewModeChange={setViewMode} />
+        </div>
+
         {/* Clear Filters Button */}
         {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
           <Button 
@@ -1456,13 +1461,13 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         )}
 
         {/* Add Person Button - Row Spanning */}
-        <div className="order-8 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
+        <div className="order-9 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
           <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
         </div>
         
         {/* Fullscreen Button - Row Spanning */}
         {onToggleFullScreen && (
-          <div className="order-9 flex items-center shrink-0 w-auto row-span-2">
+          <div className="order-10 flex items-center shrink-0 w-auto row-span-2">
             <button 
               onClick={onToggleFullScreen}
               className="bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"

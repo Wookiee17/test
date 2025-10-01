@@ -12,9 +12,9 @@ interface ViewModeSelectorProps {
 }
 
 const VIEW_MODES = [
-  // { mode: 'grid' as ViewMode, label: 'Grid View', icon: Users },
-  // { mode: 'hierarchy' as ViewMode, label: 'Tree View', icon: Target },
-  { mode: 'visual' as ViewMode, label: 'Org Chart', icon: Network }
+  { mode: 'grid' as ViewMode, label: 'Team Grid', icon: Users },
+  { mode: 'hierarchy' as ViewMode, label: 'Hierarchy Tree', icon: Target },
+  { mode: 'visual' as ViewMode, label: 'Visual Org Chart', icon: Network }
 ];
 
 export function ViewModeSelector({ viewMode, onViewModeChange, className = "" }: ViewModeSelectorProps) {
@@ -26,7 +26,7 @@ export function ViewModeSelector({ viewMode, onViewModeChange, className = "" }:
           variant={viewMode === mode ? 'default' : 'outline'}
           size="sm"
           onClick={() => onViewModeChange(mode)}
-          className="flex items-center gap-2"
+          className={`flex items-center gap-2 ${viewMode === mode ? 'bg-teams-icon-hover border-teams-icon-hover' : ''}`}
         >
           <Icon className="w-4 h-4" />
           {label}
