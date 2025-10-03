@@ -21,7 +21,7 @@ const environment = import.meta.env.PROD
 
 // Use environment-specific versioning to prevent conflicts between environments
 const appVersion: AppVersion = {
-  version: `1.1.6-${environment}`, // Environment-specific version
+  version: `1.1.7-${environment}`, // Environment-specific version
   buildDate: getBuildDate(),
   environment: environment
 };
