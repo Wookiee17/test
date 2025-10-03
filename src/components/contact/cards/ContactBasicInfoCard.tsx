@@ -21,14 +21,16 @@ function getOutreachPriorityColor(outreachCooldown?: string): string | null {
   const diffTime = cooldownDate.getTime() - today.getTime();
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-  if (diffDays === 0) {
+  if (diffDays > 0) {
+    // Due date is in the future (not past) - green
     return "#10B981"; // green
-  } else if (diffDays < 0 && diffDays >= -3) {
-    return "#F59E0B"; // amber
-  } else if (diffDays < -3) {
+  } else if (diffDays === 0) {
+    // Due date is today - yellow
+    return "#F59E0B"; // yellow/amber
+  } else {
+    // Due date is in the past - red
     return "#EF4444"; // red
   }
-  return null; // future -> no dot
 }
 
 export default function ContactBasicInfoCard({ data, outreachCooldown }: ContactBasicInfoCardProps) {

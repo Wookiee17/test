@@ -41,19 +41,16 @@ function getOutreachPriorityColor(outreachCooldown?: string): string | null {
   const diffTime = cooldownDate.getTime() - today.getTime();
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   
-  if (diffDays === 0) {
-    // Due today - green
+  if (diffDays > 0) {
+    // Due date is in the future (not past) - green
     return '#10B981'; // green-500
-  } else if (diffDays < 0 && diffDays >= -3) {
-    // Past due but less than 3 days - orange
-    return '#F59E0B'; // amber-500
-  } else if (diffDays < -3) {
-    // More than 3 days past due - red
+  } else if (diffDays === 0) {
+    // Due date is today - yellow
+    return '#F59E0B'; // yellow/amber-500
+  } else {
+    // Due date is in the past - red
     return '#EF4444'; // red-500
   }
-  
-  // Future date or no priority - no color
-  return null;
 }
 
 // Read outreach cooldown date from a contact record (supports both casing variants)
