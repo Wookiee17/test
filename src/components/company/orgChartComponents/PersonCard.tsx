@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
-import { ExternalLink, User } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { ExternalLink, User, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Person, BuyerRole, PersonaType, OrgChartPosition } from './types';
+import { ContactResponse } from './OrgChart';
 import { getRoleColor } from './utils';
 
 // Role color function that uses theme-compatible colors
@@ -79,6 +80,11 @@ interface PersonCardProps {
   onClick: () => void;
   isHighlighted?: boolean;
   isMatching?: boolean;
+  handleCreateContact?: (
+    personId: string,
+    personName: string,
+    personLinkedinUrl?: string
+  ) => Promise<ContactResponse | null>;
 }
 
 export function PersonCard({ 
@@ -87,8 +93,13 @@ export function PersonCard({
   persona, 
   onClick, 
   isHighlighted = false,
-  isMatching = true 
+  isMatching = true,
+  handleCreateContact
 }: PersonCardProps) {
+  const [isNavigating, setIsNavigating] = useState(false);
+  // Guard against duplicate navigations (state updates are async)
+  const navigatingRef = useRef(false);
+
   // Normalize role/persona to avoid showing "None" with different cases/spaces
   const roleValue = typeof role === 'string' ? role.trim() : role;
   const personaValue = typeof persona === 'string' ? persona.trim() : persona;
@@ -98,6 +109,21 @@ export function PersonCard({
   const isAlumni = person.isAlumni;
   const cardOpacity = isAlumni ? 'opacity-60' : '';
   const additionalDimming = !isMatching ? 'opacity-30 grayscale hover:opacity-50' : '';
+
+  // Single place to trigger contact navigation safely
+  const navigateToContact = async () => {
+    if (navigatingRef.current || !handleCreateContact) return;
+    navigatingRef.current = true;
+    try {
+      setIsNavigating(true);
+      await handleCreateContact(person.id, person.fullName, person.linkedInUrl);
+    } catch (error) {
+      console.error('Error navigating to contact:', error);
+    } finally {
+      setIsNavigating(false);
+      navigatingRef.current = false;
+    }
+  };
 
   return (
     <Card 
@@ -163,27 +189,37 @@ export function PersonCard({
             <Button
               variant="ghost"
               size="sm"
-              // onClick={(e) => {
-              //   e.stopPropagation();
-              //   window.open(`/company/contacts?contactId=${person.id}`, '_blank');
-              // }}
-              className={`p-1 h-auto ${!isMatching ? 'opacity-50' : ''}`}
+              disabled={isNavigating}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!isNavigating) navigateToContact();
+              }}
+              className={`p-1 h-auto ${!isMatching ? 'opacity-50' : ''} ${isNavigating ? 'cursor-wait pointer-events-none' : ''}`}
               title="Open in new tab"
             >
-              <User className="w-4 h-4 text-muted-foreground hover:text-primary" />
+              {isNavigating ? (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              ) : (
+                <User className="w-4 h-4 text-muted-foreground hover:text-primary" />
+              )}
             </Button>
             {person.linkedInUrl && (
               <Button
                 variant="ghost"
                 size="sm"
-                // onClick={(e) => {
-                //   e.stopPropagation();
-                //   window.open(person.linkedInUrl, '_blank');
-                // }}
-                className={`p-1 h-auto ${!isMatching ? 'opacity-50' : ''}`}
-                title="Open LinkedIn profile"
+                disabled={isNavigating}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!isNavigating) navigateToContact();
+                }}
+                className={`p-1 h-auto ${!isMatching ? 'opacity-50' : ''} ${isNavigating ? 'cursor-wait pointer-events-none' : ''}`}
+                title="Open contact details"
               >
-                <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary" />
+                {isNavigating ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                ) : (
+                  <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary" />
+                )}
               </Button>
             )}
           </div>
