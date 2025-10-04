@@ -1568,10 +1568,10 @@ export default function CompanyTabularView({
           <div key="org-chart" className={`${isOrgChartFullScreen ? 'fixed inset-0 z-50 bg-teams p-4 flex flex-col' : 'w-full h-full bg-teams shadow'}`}>
             <div className="relative">
               {/* Fullscreen button moved to OrgChart component */}
-              <div className={`${isOrgChartFullScreen ? 'h-[calc(100vh)] flex flex-col flex-grow' : 'h-full'} overflow-hidden p-0`}>
+              <div className={`${isOrgChartFullScreen ? 'h-[100vh] flex flex-col flex-grow min-h-0 overflow-auto' : 'h-full overflow-hidden'} p-0`}>
                 <OrgChart 
                   domain={selectedCompanyDomain}// Pass your organization data here
-                  className={`${isOrgChartFullScreen ? 'h-full flex-grow' : 'h-full'} w-full`}
+                  className={`${isOrgChartFullScreen ? 'h-full flex-grow min-h-0' : 'h-full'} w-full`}
                   onContactClick={onContactClick2}
                   isFullScreen={isOrgChartFullScreen}
                   onToggleFullScreen={toggleOrgChartFullScreen}
