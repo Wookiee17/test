@@ -1581,6 +1581,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 highlightPersona={selectedPersona}
                 isPersonMatching={isPersonMatching}
                 searchTerm={searchTerm}
+                handleCreateContact={handleCreateContact}
               />
             </div>
           </div>
@@ -1607,6 +1608,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                     false
                   }
                   isMatching={true}
+                  handleCreateContact={handleCreateContact}
                 />
               ))}
             </div>

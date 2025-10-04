@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
-import { ChevronDown, ChevronRight, Filter, User, ExternalLink } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { ChevronDown, ChevronRight, Filter, User, ExternalLink, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { BuyerRole, OrgChartPosition, PersonaType } from './types';
+import { ContactResponse } from './OrgChart';
 
 interface HierarchyTreeProps {
   data: OrgChartPosition[];
@@ -15,6 +16,11 @@ interface HierarchyTreeProps {
   highlightPersona?: PersonaType | null;
   isPersonMatching?: (person: OrgChartPosition) => boolean;
   searchTerm?: string;
+  handleCreateContact?: (
+    personId: string,
+    personName: string,
+    personLinkedinUrl?: string
+  ) => Promise<ContactResponse | null>;
 }
 
 interface TreeNodeProps {
@@ -30,6 +36,11 @@ interface TreeNodeProps {
   searchTerm?: string;
   isDirectMatch: boolean;
   hasActiveFilters: boolean;
+  handleCreateContact?: (
+    personId: string,
+    personName: string,
+    personLinkedinUrl?: string
+  ) => Promise<ContactResponse | null>;
 }
 
 function TreeNode({ 
@@ -44,9 +55,14 @@ function TreeNode({
   isPersonMatching = () => true,
   searchTerm,
   isDirectMatch = false,
-  hasActiveFilters = false
+  hasActiveFilters = false,
+  handleCreateContact
 }: TreeNodeProps) {
   const [expanded, setExpanded] = React.useState(isExpanded);
+  const [isNavigating, setIsNavigating] = useState(false);
+  // Guard against duplicate navigations (state updates are async)
+  const navigatingRef = useRef(false);
+  
   const role = getPersonRole(node.id);
   const persona = getPersonPersona(node.id);
   
@@ -73,6 +89,21 @@ function TreeNode({
   const handlePersonClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onPersonClick(node);
+  };
+
+  // Single place to trigger contact navigation safely
+  const navigateToContact = async () => {
+    if (navigatingRef.current || !handleCreateContact) return;
+    navigatingRef.current = true;
+    try {
+      setIsNavigating(true);
+      await handleCreateContact(node.id, node.fullName, node.linkedInUrl);
+    } catch (error) {
+      console.error('Error navigating to contact:', error);
+    } finally {
+      setIsNavigating(false);
+      navigatingRef.current = false;
+    }
   };
 
   // Determine visual styling based on filtering
@@ -164,27 +195,37 @@ function TreeNode({
             <Button
               variant="ghost"
               size="sm"
-              // onClick={(e) => {
-              //   e.stopPropagation();
-              //   window.open(`/company/contacts?contactId=${node.id}`, '_blank');
-              // }}
-              className={`p-1 h-auto ${!isDirectMatch ? 'opacity-50' : ''}`}
+              disabled={isNavigating}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!isNavigating) navigateToContact();
+              }}
+              className={`p-1 h-auto ${!isDirectMatch ? 'opacity-50' : ''} ${isNavigating ? 'cursor-wait pointer-events-none' : ''}`}
               title="Open in new tab"
             >
-              <User className="w-4 h-4 text-muted-foreground hover:text-primary" />
+              {isNavigating ? (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              ) : (
+                <User className="w-4 h-4 text-muted-foreground hover:text-primary" />
+              )}
             </Button>
             {node.linkedInUrl && (
               <Button
                 variant="ghost"
                 size="sm"
-                // onClick={(e) => {
-                //   e.stopPropagation();
-                //   window.open(node.linkedInUrl, '_blank');
-                // }}
-                className={`p-1 h-auto ${!isDirectMatch ? 'opacity-50' : ''}`}
-                title="Open LinkedIn profile"
+                disabled={isNavigating}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!isNavigating) navigateToContact();
+                }}
+                className={`p-1 h-auto ${!isDirectMatch ? 'opacity-50' : ''} ${isNavigating ? 'cursor-wait pointer-events-none' : ''}`}
+                title="Open contact details"
               >
-                <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary" />
+                {isNavigating ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                ) : (
+                  <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary" />
+                )}
               </Button>
             )}
           </div>
@@ -209,6 +250,7 @@ function TreeNode({
                 searchTerm={searchTerm}
                 isDirectMatch={childMatches}
                 hasActiveFilters={hasActiveFilters}
+                handleCreateContact={handleCreateContact}
               />
             );
           })}
@@ -254,7 +296,8 @@ export function HierarchyTree({
   highlightRole, 
   highlightPersona,
   isPersonMatching = () => true,
-  searchTerm
+  searchTerm,
+  handleCreateContact
 }: HierarchyTreeProps) {
   const hasActiveFilters = !!(highlightRole || highlightPersona || searchTerm);
 
@@ -320,6 +363,7 @@ export function HierarchyTree({
             searchTerm={searchTerm}
             isDirectMatch={nodeMatches}
             hasActiveFilters={hasActiveFilters}
+            handleCreateContact={handleCreateContact}
           />
         );
       })}
