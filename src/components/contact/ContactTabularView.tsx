@@ -736,7 +736,7 @@ export default function ContactTabularView({
       selectedContactId,
       contactDataId: contactData?.data?.id,
       effectiveContactId,
-      willRenderDMsCard: hasDMsCard && (selectedContactId || contactData?.data?.id),
+      willRenderDMsCard: hasDMsCard && (selectedContactId || contactData?.data?.id) && !!(contactData?.data?.linkedin_url || linkedinFromList),
       contactData: contactData ? "exists" : "null/undefined",
       linkedinFromList,
       contactDataLinkedin: contactData?.data?.linkedin_url,
@@ -793,8 +793,8 @@ export default function ContactTabularView({
         />
       ),
 
-      // DMs (LinkedIn outreach) card
-      contactCards.some((card) => card.name === "DMs") && (selectedContactId || contactData?.data?.id) && (
+      // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
+      contactCards.some((card) => card.name === "DMs") && (selectedContactId || contactData?.data?.id) && (contactData?.data?.linkedin_url || linkedinFromList) && (
         <ContactDMsCard
           key="contact-dms"
           contactId={selectedContactId || contactData?.data?.id || ""}
@@ -1083,8 +1083,8 @@ export default function ContactTabularView({
                   isEditable={!contactData}
                 />
               </div>
-              {/* DMs card for new contacts */}
-              {contactCards.some((card) => card.name === "DMs") && selectedContactId && (
+              {/* DMs card for new contacts (only if LinkedIn URL exists) */}
+              {contactCards.some((card) => card.name === "DMs") && selectedContactId && (defaultContactData.linkedin_url || linkedinFromList) && (
                 <div className="mb-4">
                   <ContactDMsCard
                     contactId={selectedContactId}
