@@ -2578,6 +2578,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         currentContactIdRef.current = contactId;
         console.log(`Setting current contact ID to: ${contactId}`);
 
+        // Clear previous contact data immediately to prevent showing stale data
+        // This is especially important when opening contacts without LinkedIn URLs
+        setContactApiResponse(null);
+        setPersonalityInsightsApiResponse(null);
+        setContactApiResponseKeyPersonnel(null);
+        setLinkedInPostsApiResponse(null);
+        setError("");
+        setNotification(null);
+
         // Ensure IndexedDB is initialized
         await initDB();
 
@@ -2622,7 +2631,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setLoading(true);
         }
 
-        // Step 2: Always fetch fresh data in background (unless we have cache and not forcing refresh)
+        // Step 2: Check if we have sufficient data to make API calls
+        // If contact has no email and no LinkedIn URL, we can't fetch meaningful data
+        if (!email && !linkedin) {
+          console.log('Contact has no email or LinkedIn URL, showing default empty state');
+          setLoading(false);
+          // Keep the cleared state from above - don't try to fetch data
+          return;
+        }
+
+        // Step 3: Always fetch fresh data in background (unless we have cache and not forcing refresh)
         if (!cachedApiData || refreshData) {
           // If no cache or forcing refresh, show loading
           setLoading(true);
@@ -2631,10 +2649,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Construct API URLs
         let contactApiUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
         if (contactData.email) {
-          contactApiUrl += `email=${contactData.email}&`;
+          contactApiUrl += `email=${encodeURIComponent(contactData.email)}&`;
         }
         if (contactData.linkedin) {
-          contactApiUrl += `linkedin_url=${contactData.linkedin}&`;
+          contactApiUrl += `linkedin_url=${encodeURIComponent(contactData.linkedin)}&`;
         }
         contactApiUrl += `new=${refreshData ? "true" : "false"}&contact_id=${
           contactData.id
