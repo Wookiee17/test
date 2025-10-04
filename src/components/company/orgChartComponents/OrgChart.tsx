@@ -1353,7 +1353,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   }
 
   return (
-    <div className="w-full bg-teams shadow-md">
+    <div className={`w-full bg-teams shadow-md ${isFullScreen ? 'flex flex-col min-h-0 h-screen' : ''}`}>
       {/* Header */}
      {/* <div className="flex flex-col space-y-4">
         <div className="flex items-center justify-between">
@@ -1515,7 +1515,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       />
 
       {/* Content */}
-      <div className={`mt-2 flex flex-col ${isFullScreen ? `h-[calc(100vh-${100 + filterRowHeight + searchSummaryHeight}px)]` : 'min-h-[50px]'}`}>
+      <div className={`mt-2 flex flex-col ${isFullScreen ? `h-[calc(100vh-${100 + filterRowHeight + searchSummaryHeight}px)] overflow-auto min-h-0` : 'min-h-[50px]'}`}>
         {filteredPeople.length === 0 && activeFilters ? (
           <EmptyState
             hasSearchTerm={!!searchTerm}
@@ -1524,14 +1524,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             onClearFilters={clearFilters}
           />
         ) : viewMode === 'visual' ? (
-          <div className="space-y-1 flex flex-col flex-grow h-full">
+          <div className={`space-y-1 flex flex-col flex-grow h-full ${isFullScreen ? 'min-h-0' : ''}`}>
             {/* <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-foreground ">Visual Organization Chart</h2>
               <div className="text-sm text-muted-foreground">
                 {filteredPeople.length} of {orgData.length} people {activeFilters ? 'match filters' : 'shown'}
               </div>
             </div> */}
-            <div className="bg-card h-full flex-1">
+            <div className={isFullScreen ? 'min-h-0 overflow-auto pr-2 bg-card h-full flex-1' : 'bg-card h-full flex-1'}>
               <VisualOrgChart
                 key={`org-chart-${refreshKey}-${filterRowHeight}-${searchSummaryHeight}`} /* Add key prop to force complete re-render when filter or search summary height changes */
                 data={displayData}
@@ -1558,7 +1558,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             </div>
           </div>
         ) : viewMode === 'hierarchy' ? (
-          <div className="space-y-2">
+          <div className={`space-y-2 ${isFullScreen ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-foreground">Organizational Hierarchy</h2>
               <div className="text-sm text-muted-foreground">
@@ -1566,21 +1566,23 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 {activeFilters && ' • Tree shows matching nodes and their organizational paths'}
               </div>
             </div>
-            <HierarchyTree
-              data={displayData}
-              onPersonClick={handlePersonClick}
-              getPersonRole={(id: string) => {
-                const roleFromAssignment = assignments[id]?.role;
-                if (roleFromAssignment) return roleFromAssignment;
-                const p = orgData.find((x) => x.id === id);
-                return (p && ('role' in p) ? (p as unknown as { role?: BuyerRole }).role : undefined);
-              }}
-              getPersonPersona={getPersonPersona}
-              highlightRole={selectedRole}
-              highlightPersona={selectedPersona}
-              isPersonMatching={isPersonMatching}
-              searchTerm={searchTerm}
-            />
+            <div className={isFullScreen ? 'min-h-0 overflow-auto pr-2' : ''}>
+              <HierarchyTree
+                data={displayData}
+                onPersonClick={handlePersonClick}
+                getPersonRole={(id: string) => {
+                  const roleFromAssignment = assignments[id]?.role;
+                  if (roleFromAssignment) return roleFromAssignment;
+                  const p = orgData.find((x) => x.id === id);
+                  return (p && ('role' in p) ? (p as unknown as { role?: BuyerRole }).role : undefined);
+                }}
+                getPersonPersona={getPersonPersona}
+                highlightRole={selectedRole}
+                highlightPersona={selectedPersona}
+                isPersonMatching={isPersonMatching}
+                searchTerm={searchTerm}
+              />
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
