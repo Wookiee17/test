@@ -883,15 +883,15 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   
   // Function to create a contact when clicking on external link
   const handleCreateContact = useCallback(async (personId: string, personName: string, personLinkedinUrl?: string): Promise<ContactResponse | null> => {
-    if (!personLinkedinUrl) {
-      toast({
-        title: "Error",
-        description:
-          "No LinkedIn URL found for this person. Please try again.",
-        variant: "destructive",
-      });
-      return null;
-    }
+    // if (!personLinkedinUrl) {
+    //   toast({
+    //     title: "Error",
+    //     description:
+    //       "No LinkedIn URL found for this person. Please try again.",
+    //     variant: "destructive",
+    //   });
+    //   return null;
+    // }
 
     try {
       setIsCreatingContact(true);
