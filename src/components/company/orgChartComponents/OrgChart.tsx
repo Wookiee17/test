@@ -883,15 +883,15 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   
   // Function to create a contact when clicking on external link
   const handleCreateContact = useCallback(async (personId: string, personName: string, personLinkedinUrl?: string): Promise<ContactResponse | null> => {
-    if (!personLinkedinUrl) {
-      toast({
-        title: "Error",
-        description:
-          "No LinkedIn URL found for this person. Please try again.",
-        variant: "destructive",
-      });
-      return null;
-    }
+    // if (!personLinkedinUrl) {
+    //   toast({
+    //     title: "Error",
+    //     description:
+    //       "No LinkedIn URL found for this person. Please try again.",
+    //     variant: "destructive",
+    //   });
+    //   return null;
+    // }
 
     try {
       setIsCreatingContact(true);
@@ -1353,7 +1353,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   }
 
   return (
-    <div className="w-full bg-teams shadow-md">
+    <div className={`w-full bg-teams shadow-md ${isFullScreen ? 'flex flex-col min-h-0 h-screen' : ''}`}>
       {/* Header */}
      {/* <div className="flex flex-col space-y-4">
         <div className="flex items-center justify-between">
@@ -1442,6 +1442,11 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           </SelectContent>
         </Select>
 
+        {/* View Mode Selector */}
+        <div className="order-8 flex items-center">
+          <ViewModeSelector viewMode={viewMode} onViewModeChange={setViewMode} />
+        </div>
+
         {/* Clear Filters Button */}
         {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
           <Button 
@@ -1456,13 +1461,13 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         )}
 
         {/* Add Person Button - Row Spanning */}
-        <div className="order-8 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
+        <div className="order-9 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
           <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
         </div>
         
         {/* Fullscreen Button - Row Spanning */}
         {onToggleFullScreen && (
-          <div className="order-9 flex items-center shrink-0 w-auto row-span-2">
+          <div className="order-10 flex items-center shrink-0 w-auto row-span-2">
             <button 
               onClick={onToggleFullScreen}
               className="bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
@@ -1510,7 +1515,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       />
 
       {/* Content */}
-      <div className={`mt-2 flex flex-col ${isFullScreen ? `h-[calc(100vh-${100 + filterRowHeight + searchSummaryHeight}px)]` : 'min-h-[50px]'}`}>
+      <div className={`mt-2 flex flex-col ${isFullScreen ? `h-[calc(100vh-${100 + filterRowHeight + searchSummaryHeight}px)] overflow-auto min-h-0` : 'min-h-[50px]'}`}>
         {filteredPeople.length === 0 && activeFilters ? (
           <EmptyState
             hasSearchTerm={!!searchTerm}
@@ -1519,14 +1524,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             onClearFilters={clearFilters}
           />
         ) : viewMode === 'visual' ? (
-          <div className="space-y-1 flex flex-col flex-grow h-full">
+          <div className={`space-y-1 flex flex-col flex-grow h-full ${isFullScreen ? 'min-h-0' : ''}`}>
             {/* <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-foreground ">Visual Organization Chart</h2>
               <div className="text-sm text-muted-foreground">
                 {filteredPeople.length} of {orgData.length} people {activeFilters ? 'match filters' : 'shown'}
               </div>
             </div> */}
-            <div className="bg-card h-full flex-1">
+            <div className={isFullScreen ? 'min-h-0 overflow-auto pr-2 bg-card h-full flex-1' : 'bg-card h-full flex-1'}>
               <VisualOrgChart
                 key={`org-chart-${refreshKey}-${filterRowHeight}-${searchSummaryHeight}`} /* Add key prop to force complete re-render when filter or search summary height changes */
                 data={displayData}
@@ -1553,7 +1558,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             </div>
           </div>
         ) : viewMode === 'hierarchy' ? (
-          <div className="space-y-2">
+          <div className={`space-y-2 ${isFullScreen ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-foreground">Organizational Hierarchy</h2>
               <div className="text-sm text-muted-foreground">
@@ -1561,21 +1566,24 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 {activeFilters && ' • Tree shows matching nodes and their organizational paths'}
               </div>
             </div>
-            <HierarchyTree
-              data={displayData}
-              onPersonClick={handlePersonClick}
-              getPersonRole={(id: string) => {
-                const roleFromAssignment = assignments[id]?.role;
-                if (roleFromAssignment) return roleFromAssignment;
-                const p = orgData.find((x) => x.id === id);
-                return (p && ('role' in p) ? (p as unknown as { role?: BuyerRole }).role : undefined);
-              }}
-              getPersonPersona={getPersonPersona}
-              highlightRole={selectedRole}
-              highlightPersona={selectedPersona}
-              isPersonMatching={isPersonMatching}
-              searchTerm={searchTerm}
-            />
+            <div className={isFullScreen ? 'min-h-0 overflow-auto pr-2' : ''}>
+              <HierarchyTree
+                data={displayData}
+                onPersonClick={handlePersonClick}
+                getPersonRole={(id: string) => {
+                  const roleFromAssignment = assignments[id]?.role;
+                  if (roleFromAssignment) return roleFromAssignment;
+                  const p = orgData.find((x) => x.id === id);
+                  return (p && ('role' in p) ? (p as unknown as { role?: BuyerRole }).role : undefined);
+                }}
+                getPersonPersona={getPersonPersona}
+                highlightRole={selectedRole}
+                highlightPersona={selectedPersona}
+                isPersonMatching={isPersonMatching}
+                searchTerm={searchTerm}
+                handleCreateContact={handleCreateContact}
+              />
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
@@ -1600,6 +1608,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                     false
                   }
                   isMatching={true}
+                  handleCreateContact={handleCreateContact}
                 />
               ))}
             </div>
