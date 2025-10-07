@@ -9,7 +9,7 @@ import {
   Trash2,
   Copy,
 } from "lucide-react";
-import { cn, customer } from "@/lib/utils";
+import { cn, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
 
@@ -145,7 +145,7 @@ export function AskViviContact({
         localStorage.getItem("authToken") ||
         "bef101cd-4eeb-4418-ae6f-660a51f6407d";
       const response = await fetch(
-        `${customer}/api/v2/E3449D18?x-client=saleslife&session_id=${sessionId}`,
+        `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/E3449D18?x-client=saleslife&session_id=${sessionId}`,
         {
           method: "GET",
           headers: {
@@ -186,7 +186,7 @@ export function AskViviContact({
           "bef101cd-4eeb-4418-ae6f-660a51f6407d";
 
         const response = await fetch(
-          `${customer}/api/v2/1552FDE4?x-client=saleslife&contact_id=${contactId}`,
+          `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/1552FDE4?x-client=saleslife&contact_id=${contactId}`,
           {
             method: "GET",
             headers: {
@@ -343,7 +343,7 @@ export function AskViviContact({
       const currentSessionId = sessionId || Date.now().toString();
 
       // Make the main API call with the session ID
-      const apiUrl = `${customer}/api/v2/C5305E35?x-client=saleslife`;
+      const apiUrl = `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/C5305E35?x-client=saleslife`;
 
       // Prepare the request body with the session ID
       const requestBody = {
@@ -476,7 +476,7 @@ export function AskViviContact({
       }
 
       const response = await fetch(
-        `${customer}/api/v2/1552FDE4?x-client=saleslife&contact_id=${contactId}`,
+        `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/1552FDE4?x-client=saleslife&contact_id=${contactId}`,
         {
           method: "GET",
           headers: {

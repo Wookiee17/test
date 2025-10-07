@@ -10,7 +10,6 @@ interface EnvConfig {
   VITE_GOLANG_API_BASE_URL: string;
   VITE_PERSON_ENRICHMENT_API_BASE_URL: string;
   VITE_GOOGLE_AI_API_BASE_URL: string;
-  VITE_CUSTOMER_API_BASE_URL: string;
   VITE_NEO4J_API_BASE_URL: string;
   VITE_ROLEPLAY_API_BASE_URL: string;
   
@@ -50,7 +49,6 @@ const requiredEnvVars: (keyof EnvConfig)[] = [
   'VITE_GOLANG_API_BASE_URL',
   'VITE_PERSON_ENRICHMENT_API_BASE_URL',
   'VITE_GOOGLE_AI_API_BASE_URL',
-  'VITE_CUSTOMER_API_BASE_URL',
   'VITE_NEO4J_API_BASE_URL',
   'VITE_ROLEPLAY_API_BASE_URL',
   // Add other required environment variables here
@@ -127,7 +125,6 @@ export const config = {
     personEnrichment: env.VITE_PERSON_ENRICHMENT_API_BASE_URL,
     googleAI: env.VITE_GOOGLE_AI_API_BASE_URL,
     neo4j: env.VITE_NEO4J_API_BASE_URL,
-    customer: env.VITE_CUSTOMER_API_BASE_URL,
     roleplay: env.VITE_ROLEPLAY_API_BASE_URL,
   },
   
