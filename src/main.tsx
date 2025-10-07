@@ -6,7 +6,7 @@ import { TagsProvider } from './contexts/TagsContext'
 import * as Sentry from "@sentry/react";
 
 Sentry.init({
-  dsn: "https://86e6c9e1af9d1d036e954dc23d8a21f3@o4509881998245888.ingest.us.sentry.io/4509882001588224",
+  dsn: "https://0c8b2aca400530b68310ed8c376602c5@o4510140665823232.ingest.de.sentry.io/4510146274132049",
   sendDefaultPii: true,
   environment: process.env.NODE_ENV,
   tracesSampler: (samplingContext) => {
