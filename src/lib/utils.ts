@@ -70,7 +70,12 @@ export const {
   GetCompanies: config.api.endpoints.companies.list,
   SearchCompanies: config.api.endpoints.companies.search,
 } as const;
+
+// Additional API endpoints for pagination
 export const SearchContacts = '0DD9175F';
+export const GetContactsPaginated = 'D19EDEBA';
+export const GetCompaniesPaginated = '9067620A';
+export const SearchCompaniesPaginated = 'CC70ADA0';
 
 /**
  * Capitalizes the first letter of a string
