@@ -172,6 +172,106 @@ export function AskVivi() {
       console.debug('trackEvent failed (AskVivi Open)', e);
     }
 
+    // Function to fetch all pages for a given API endpoint until hasMore = false
+    const fetchAllPagesForAPI = async (endpoint: string, forceRefresh: boolean, authToken: string) => {
+      let page = 1;
+      const pageSize = 30;
+      const filter = 'alphabetical';
+      let hasMore = true;
+      let totalRecords = 0;
+      let serverTotalCount = null;
+
+      console.log(`[${endpoint}] Starting paginated fetch with forceRefresh=${forceRefresh}`);
+
+      try {
+        while (hasMore) {
+          const url = `${API_BASE_URL}${endpoint}?page=${page}&pageSize=${pageSize}&filter=${filter}&forceRefresh=${forceRefresh}`;
+          console.log(`[${endpoint}] Fetching page ${page}: ${url}`);
+
+          const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+              'authToken': authToken,
+              'Content-Type': 'application/json'
+            }
+          });
+
+          if (!response.ok) {
+            console.error(`[${endpoint}] API call failed for page ${page}: ${response.status}`);
+            break;
+          }
+
+          const data = await response.json();
+          console.log(`[${endpoint}] Page ${page} response:`, data);
+
+          // Handle different response formats
+          let currentPageRecords = 0;
+          let totalCount = null;
+          let cached = null;
+          
+          if (Array.isArray(data)) {
+            // Legacy format - direct array
+            currentPageRecords = data.length;
+            hasMore = data.length === pageSize;
+            console.log(`[${endpoint}] Page ${page}: Legacy format, ${currentPageRecords} records, hasMore estimated: ${hasMore}`);
+          } else if (data && typeof data === 'object') {
+            // Extract common fields
+            totalCount = data.TotalCount || data.totalCount || null;
+            cached = data.Cached !== undefined ? data.Cached : (data.cached !== undefined ? data.cached : null);
+            
+            // Store server total count for final logging (only update if we get a valid value)
+            if (totalCount !== null && serverTotalCount === null) {
+              serverTotalCount = totalCount;
+            }
+            
+            // New format - object with data and HasMore properties
+            if (data.Contacts && Array.isArray(data.Contacts)) {
+              currentPageRecords = data.Contacts.length;
+              hasMore = data.HasMore === true;
+              console.log(`[${endpoint}] Page ${page}: Contacts format, ${currentPageRecords} records, hasMore: ${hasMore}, totalCount: ${totalCount}, cached: ${cached}`);
+            } else if (data.contacts && Array.isArray(data.contacts)) {
+              // Alternative casing (lowercase)
+              currentPageRecords = data.contacts.length;
+              hasMore = data.hasMore === true || data.HasMore === true;
+              console.log(`[${endpoint}] Page ${page}: contacts format, ${currentPageRecords} records, hasMore: ${hasMore}, totalCount: ${totalCount}, cached: ${cached}`);
+            } else if (data.Companies && Array.isArray(data.Companies)) {
+              currentPageRecords = data.Companies.length;
+              hasMore = data.HasMore === true;
+              console.log(`[${endpoint}] Page ${page}: Companies format, ${currentPageRecords} records, hasMore: ${hasMore}, totalCount: ${totalCount}, cached: ${cached}`);
+            } else if (data.companies && Array.isArray(data.companies)) {
+              // Alternative casing (lowercase)
+              currentPageRecords = data.companies.length;
+              hasMore = data.hasMore === true || data.HasMore === true;
+              console.log(`[${endpoint}] Page ${page}: companies format, ${currentPageRecords} records, hasMore: ${hasMore}, totalCount: ${totalCount}, cached: ${cached}`);
+            } else {
+              console.error(`[${endpoint}] Unexpected response format for page ${page}:`, data);
+              hasMore = false;
+            }
+          } else {
+            console.error(`[${endpoint}] Invalid response for page ${page}:`, data);
+            hasMore = false;
+          }
+
+          totalRecords += currentPageRecords;
+          
+          // Only increment page if we have more data to fetch
+          if (hasMore) {
+            page++;
+          }
+
+          // Safety check to prevent infinite loops
+          if (page > 1000) {
+            console.warn(`[${endpoint}] Safety limit reached at page ${page}, stopping pagination`);
+            break;
+          }
+        }
+
+        console.log(`[${endpoint}] Pagination complete. Total pages: ${page}, Total records fetched: ${totalRecords}${serverTotalCount !== null ? `, Server total count: ${serverTotalCount}` : ''}`);
+      } catch (error) {
+        console.error(`[${endpoint}] Error during paginated fetch:`, error);
+      }
+    };
+
     // Silent API calls to /47D7D715 and /F4012DB6
     // Guard to ensure we only invoke once per component mount
     const hasInvokedRef = { current: false } as { current: boolean };
@@ -188,25 +288,13 @@ export function AskVivi() {
         if (hasInvokedRef.current) return;
         hasInvokedRef.current = true;
         
-        // Call /47D7D715 endpoint silently with daily refresh logic
+        // Call /47D7D715 endpoint silently with daily refresh logic and pagination
         const shouldRefresh47D7D715 = shouldForceRefresh('/47D7D715');
-        fetch(`${API_BASE_URL}/47D7D715?forceRefresh=${shouldRefresh47D7D715}`, {
-          method: 'GET',
-          headers: {
-            'authToken': authToken,
-            'Content-Type': 'application/json'
-          }
-        }).catch(err => console.error('Silent API call to /47D7D715 failed:', err));
+        fetchAllPagesForAPI('/47D7D715', shouldRefresh47D7D715, authToken);
         
-        // Call /F4012DB6 endpoint silently with daily refresh logic
+        // Call /F4012DB6 endpoint silently with daily refresh logic and pagination
         const shouldRefreshF4012DB6 = shouldForceRefresh('/F4012DB6');
-        fetch(`${API_BASE_URL}/F4012DB6?forceRefresh=${shouldRefreshF4012DB6}`, {
-          method: 'GET',
-          headers: {
-            'authToken': authToken,
-            'Content-Type': 'application/json'
-          }
-        }).catch(err => console.error('Silent API call to /F4012DB6 failed:', err));
+        fetchAllPagesForAPI('/F4012DB6', shouldRefreshF4012DB6, authToken);
 
         try {
           trackEventObj({
