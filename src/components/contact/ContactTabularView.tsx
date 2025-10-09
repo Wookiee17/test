@@ -997,6 +997,7 @@ export default function ContactTabularView({
   }
 
   // Show the Edit Contact button if contactData is null and not loading
+  // Now that Dashboard sets loading=true immediately when contact is clicked, this should work correctly
   if (contactData === null && !externalLoading) {
     console.log("ContactTabularView: Taking DEFAULT CONTACT DATA path");
     console.log("contactCards: ", contactCards);
