@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown } from "lucide-react";
 import { format, parseISO, compareDesc } from "date-fns";
-import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies, SearchCompanies } from "@/lib/utils";
+import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies, SearchCompanies, GetCompaniesPaginated, SearchCompaniesPaginated } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Company } from "@/types";
 import { SyncLoader } from "react-spinners";

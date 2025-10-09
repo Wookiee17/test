@@ -40,6 +40,10 @@ import {
   GoLang_Company_Url,
   GoLang_Stock_Url,
   Person_enrichment_GoLang_API_BASE_URL,
+  SearchContacts,
+  GetContactsPaginated,
+  SearchCompaniesPaginated,
+  GetCompaniesPaginated,
 } from "@/lib/utils";
 
 // Helper function to get auth token from localStorage
@@ -3510,7 +3514,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   //   }
   // };
 
-  const fetchCompanies = async (
+  const fetchCompanies = useCallback(async (
     pageNum: number = 1,
     isInitialLoad: boolean = false
   ) => {
@@ -3520,10 +3524,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const token = localStorage.getItem("authToken");
       const url =
         companiesIsSearching && companiesSearchValue.trim()
-          ? `${API_BASE_URL}/CC70ADA0?query=${encodeURIComponent(
+          ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(
               companiesSearchValue
             )}&page=${pageNum}&pageSize=${companiesPageSize}`
-          : `${API_BASE_URL}/9067620A?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
+          : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
       // Fetching companies
 
@@ -3589,7 +3593,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } finally {
       setCompaniesIsLoading(false);
     }
-  };
+  }, [companiesIsSearching, companiesSearchValue, companiesPageSize, companiesFilter]);
 
   const fetchContacts = useCallback(
     async (pageNum: number = 1, isInitialLoad: boolean = false) => {
@@ -3608,10 +3612,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Check if search is active - only use contactsIsSearching state to determine API
         const isSearchActive = contactsIsSearching;
         const url = isSearchActive
-          ? `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+          ? `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(
               contactsSearchValue
             )}&page=${pageNum}&pageSize=${contactsPageSize}`
-          : `${API_BASE_URL}/D19EDEBA?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+          : `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
 
         console.log(`[fetchContacts] Making API call to: ${url}`);
 
