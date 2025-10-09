@@ -472,8 +472,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     useState<RoleFeatureModel[]>([]);
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(false);
 
-  // Ref to track the current contact ID being fetched to prevent race conditions
+  // Refs to track the current contact/company ID being fetched to prevent race conditions
   const currentContactIdRef = useRef<string | null>(null);
+  const currentCompanyIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const init = async () => {
@@ -617,17 +618,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           fetchCompanyData(company.website, company.id, isNewCompanyRoute, true);
           console.log("company website", company.website);
         } else {
-          // Company not found for the provided ID in URL - show error and reset state
-          toast({
-            description: "Company not found for the provided ID",
-            variant: "destructive",
-          });
+          // Company not found for the provided ID in URL - reset state but don't show error toast
+          // This prevents error toasts during rapid navigation when clicking multiple companies
+          console.log(`Company not found for ID: ${id}, silently resetting state`);
           setSelectedCompany(null);
-          setSelectedCompanyObject(null);
-          setSelectedCompanyDomain(null);
           setSelectedCompanyId(null);
+          setSelectedCompanyObject(null);
           setSelectedSecondaryItem(null);
-          navigate("/a");
         }
       } else if (contactId || isNewContactRoute) {
         // Set the menu to contacts
@@ -676,17 +673,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             fetchContacts(1, true);
           }
         } else {
-          // Contact not found for the provided ID in URL - show error and reset state
-          toast({
-            description: "Contact not found for the provided ID",
-            variant: "destructive",
-          });
+          // Contact not found for the provided ID in URL - reset state but don't show error toast
+          // This prevents error toasts during rapid navigation when clicking multiple contacts
+          console.log(`Contact not found for ID: ${id}, silently resetting state`);
           setSelectedContact(null);
           setSelectedContactId(null);
           setSelectedContactEmail(null);
           setSelectedContactPhone(null);
           setSelectedSecondaryItem(null);
-          navigate("/c");
+          
+          // Don't navigate away as this could be a race condition during rapid clicking
+          // The user is likely already clicking on another contact
+          // navigate("/c");
         }
       } else if (meetingId || isNewMeetingRoute) {
         console.log("Dashboard - Handling meeting route");
@@ -2227,6 +2225,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setSelectedSecondaryItem("edit");
   };
 
+  // Refs to track last selected contact and company to prevent duplicate processing
+  const lastSelectedContactRef = useRef<string | null>(null);
+  const lastSelectedCompanyRef = useRef<string | null>(null);
+  const contactSelectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const companySelectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   const handleMenuItemClick = async (itemName: string) => {
     setSelectedSecondaryItem(itemName);
     if (selectedMenu === "Integrations" && itemName === "All Integrations") {
@@ -2252,69 +2256,110 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           break;
       }
     } else if (selectedMenu === "companies") {
-      const company = companies.find((c) => c.id === itemName);
-      console.log("company", company);
+      // Debounce company selection to prevent multiple rapid clicks
+      if (lastSelectedCompanyRef.current === itemName) {
+        console.log(`Company ${itemName} already being processed, ignoring duplicate click`);
+        return;
+      }
+      
+      // Clear any pending company selection timeout
+      if (companySelectionTimeoutRef.current) {
+        clearTimeout(companySelectionTimeoutRef.current);
+      }
+      
+      // Set this as the last selected company
+      lastSelectedCompanyRef.current = itemName;
+      
+      // Process the company selection after a short delay
+      companySelectionTimeoutRef.current = setTimeout(() => {
+        const company = companies.find((c) => c.id === itemName);
+        console.log("company", company);
+        
+        // Reset last selected company after processing
+        lastSelectedCompanyRef.current = null;
+        
+        // Check if company exists and has valid properties
+        if (company) {
+          // Ensure company has an id before proceeding
+          const companyId = company.id;
+          console.log("company id", companyId);
 
-      // Check if company exists and has valid properties
-      if (company) {
-        // Ensure company has an id before proceeding
-        const companyId = company.id;
-        console.log("company id", companyId);
+          if (companyId) {
+            // Update URL to reflect the selected company using the new route structure
+            navigate(`/a/${companyId}`);
 
-        if (companyId) {
-          // Update URL to reflect the selected company using the new route structure
-          navigate(`/a/${companyId}`);
+            // Reset previous company data
+            setCompanyApiResponse(null);
+            setCompanyApiResponseB(null);
+            setCompanyApiResponseC(null);
+            setCompanyApiResponseD(null);
+            setCompanyApiResponseE(null);
+            setCompanyApiResponseF(null);
 
-          // Reset previous company data
-          setCompanyApiResponse(null);
-          setCompanyApiResponseB(null);
-          setCompanyApiResponseC(null);
-          setCompanyApiResponseD(null);
-          setCompanyApiResponseE(null);
-          setCompanyApiResponseF(null);
+            // Set company information
+            setSelectedCompany(company.name || "Unknown Company");
+            setSelectedCompanyObject(company);
+            console.log("company name", company.name);
 
-          // Set company information
-          setSelectedCompany(company.name || "Unknown Company");
-          setSelectedCompanyObject(company);
-          console.log("company name", company.name);
+            // Handle website domain extraction safely
+            const website = company.website || company.domain || "";
+            let domain = website;
 
-          // Handle website domain extraction safely
-          const website = company.website || company.domain || "";
-          let domain = website;
-
-          if (website) {
-            try {
-              // Try to extract domain safely
-              if (website.includes("www.")) {
-                const afterWww = website.split("www.")[1] || website;
-                domain = afterWww.split("/")[0];
-              } else if (website.includes("://")) {
-                domain = website.split("://")[1].split("/")[0];
-              } else {
-                domain = website.split("/")[0];
+            if (website) {
+              try {
+                // Try to extract domain safely
+                if (website.includes("www.")) {
+                  const afterWww = website.split("www.")[1] || website;
+                  domain = afterWww.split("/")[0];
+                } else if (website.includes("://")) {
+                  domain = website.split("://")[1].split("/")[0];
+                } else {
+                  domain = website.split("/")[0];
+                }
+              } catch (error) {
+                console.error("Error parsing domain:", error);
+                domain = website;
               }
-            } catch (error) {
-              console.error("Error parsing domain:", error);
-              domain = website;
+            }
+
+            setSelectedCompanyDomain(domain);
+            console.log("company domain", domain);
+            setSelectedCompanyId(companyId);
+
+            // Fetch company data if website is available - force refresh for selected companies
+            if (website) {
+              fetchCompanyData(website, companyId, false, true);
+              console.log("company website", website);
             }
           }
-
-          setSelectedCompanyDomain(domain);
-          console.log("company domain", domain);
-          setSelectedCompanyId(companyId);
-
-          // Fetch company data if website is available - force refresh for selected companies
-          if (website) {
-            await fetchCompanyData(website, companyId, false, true);
-            console.log("company website", website);
-          }
         }
-      }
+      }, 100);
+
+      // Company handling moved inside the timeout callback
     } else if (selectedMenu === "contacts") {
-      setContactApiResponse(null);
-      setPersonalityInsightsApiResponse(null);
-      setLinkedInPostsApiResponse(null);
-      const contact = contacts.find((c) => c.id === itemName);
+      // Debounce contact selection to prevent multiple rapid clicks
+      if (lastSelectedContactRef.current === itemName) {
+        console.log(`Contact ${itemName} already being processed, ignoring duplicate click`);
+        return;
+      }
+      
+      // Clear any pending contact selection timeout
+      if (contactSelectionTimeoutRef.current) {
+        clearTimeout(contactSelectionTimeoutRef.current);
+      }
+      
+      // Set this as the last selected contact
+      lastSelectedContactRef.current = itemName;
+      
+      // Process the contact selection after a short delay
+      contactSelectionTimeoutRef.current = setTimeout(() => {
+        setContactApiResponse(null);
+        setPersonalityInsightsApiResponse(null);
+        setLinkedInPostsApiResponse(null);
+        const contact = contacts.find((c) => c.id === itemName);
+        
+        // Reset last selected contact after processing
+        lastSelectedContactRef.current = null;
       if (contact) {
         // Update URL to reflect the selected contact using the new route structure
         navigate(`/c/${contact.id}`);
@@ -2342,6 +2387,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Contact not found in current list, fetch it by ID
         fetchContactById(itemName);
       }
+      }, 100);
     } else if (selectedMenu === "deals") {
       const deal = deals.find((d) => d.id === itemName);
       if (deal) {
@@ -2691,7 +2737,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               });
 
               if (currentContactIdRef.current !== fetchingForContactId) {
-                console.log('Contact changed during API call, aborting');
+                console.log('Contact changed during API call, aborting without error');
                 return;
               }
 
@@ -2745,7 +2791,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 });
 
                 if (currentContactIdRef.current !== fetchingForContactId) {
-                  console.log('Contact changed during personality API call, aborting');
+                  console.log('Contact changed during personality API call, aborting without error');
                   return;
                 }
 
@@ -2782,7 +2828,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 });
 
                 if (currentContactIdRef.current !== fetchingForContactId) {
-                  console.log('Contact changed during LinkedIn API call, aborting');
+                  console.log('Contact changed during LinkedIn API call, aborting without error');
                   return;
                 }
 
@@ -2866,11 +2912,48 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     
     // Reset page and fetch contacts based on filter
     setContactsPage(1);
+    
     if (industry) {
+      // If industry filter is applied, use industry filter API
       fetchContactsByIndustry(industry, 1, true);
     } else {
-      // If no industry filter, fetch regular contacts
-      fetchContacts(1, true);
+      // If industry filter is cleared, explicitly call the regular contacts API
+      const token = localStorage.getItem("authToken");
+      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+      
+      console.log(`Dashboard - Industry filter cleared, explicitly calling regular contacts API: ${url}`);
+      
+      setContactsIsLoading(true);
+      
+      fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Error fetching contacts: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((data) => {
+          // Process the data similar to fetchContacts
+          const contactsArray = Array.isArray(data) ? data : [];
+          const activeContacts = contactsArray.filter((c) => c?.isActive === true);
+          
+          setContacts(activeContacts);
+          setContactsHasMore(contactsArray.length === contactsPageSize);
+        })
+        .catch((error) => {
+          console.error("Error fetching contacts after clearing industry filter:", error);
+          setContacts([]);
+          setContactsHasMore(false);
+        })
+        .finally(() => {
+          setContactsIsLoading(false);
+        });
     }
   };
 
@@ -2907,6 +2990,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false, forceRefresh = false) => {
+    // Set the current company ID to track which company we're fetching data for
+    currentCompanyIdRef.current = company_id;
+    console.log(`Setting current company ID to: ${company_id}`);
     console.log('fetchCompanyData called with isNewCompany:', isNewCompany, 'forceRefresh:', forceRefresh);
     const controller = new AbortController();
     const signal = controller.signal;
@@ -3011,10 +3097,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
+        // Check if company ID has changed during the fetch
+        if (currentCompanyIdRef.current !== company_id) {
+          console.log('Company changed during Set A API call, aborting without error');
+          return null;
+        }
+        
         if (!response.ok)
           throw new Error(`Set A HTTP error! status: ${response.status}`);
         const data = await response.json();
-        setCompanyApiResponse(data);
+        
+        // Check again if company ID has changed
+        if (currentCompanyIdRef.current === company_id) {
+          setCompanyApiResponse(data);
+        } else {
+          console.log('Company changed after Set A API call, not updating state');
+        }
         return data;
       });
 
@@ -3035,10 +3133,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }),
         }
       ).then(async (response) => {
+        // Check if company ID has changed during the fetch
+        if (currentCompanyIdRef.current !== company_id) {
+          console.log('Company changed during Set B API call, aborting without error');
+          return null;
+        }
+        
         if (!response.ok)
           throw new Error(`Set B HTTP error! status: ${response.status}`);
         const data = await response.json();
-        setCompanyApiResponseB(data);
+        
+        // Check again if company ID has changed
+        if (currentCompanyIdRef.current === company_id) {
+          setCompanyApiResponseB(data);
+        } else {
+          console.log('Company changed after Set B API call, not updating state');
+        }
         return data;
       });
 
@@ -3722,11 +3832,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Check if search is active - only use contactsIsSearching state to determine API
         const isSearchActive = contactsIsSearching;
-        const url = isSearchActive
-          ? `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(
-              contactsSearchValue
-            )}&page=${pageNum}&pageSize=${contactsPageSize}`
-          : `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+        let url;
+        if (isSearchActive) {
+          // For search, include industry filter if it exists
+          url = `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(
+            contactsSearchValue
+          )}&page=${pageNum}&pageSize=${contactsPageSize}`;
+          if (contactsIndustryFilter) {
+            url += `&industry=${encodeURIComponent(contactsIndustryFilter)}`;
+          }
+        } else if (contactsIndustryFilter) {
+          // If no search but industry filter is active, use industry filter API
+          url = `${API_BASE_URL}/236492DD?industry=${encodeURIComponent(contactsIndustryFilter)}&page=${pageNum}&pageSize=${contactsPageSize}`;
+        } else {
+          // Default to regular contacts API
+          url = `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+        }
 
         console.log(`[fetchContacts] Making API call to: ${url}`);
 
@@ -3824,7 +3945,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setContactsIsLoading(false);
       }
     },
-    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter]
+    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter, contactsIndustryFilter]
   );
 
   // New function to fetch contacts filtered by industry using API 236492DD
@@ -4358,9 +4479,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Force the search to be active by directly setting the state
         // This ensures the correct API endpoint is used
         const token = localStorage.getItem("authToken");
-        const searchUrl = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+        let searchUrl = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
           searchTerm
         )}&page=1&pageSize=${contactsPageSize}`;
+        if (contactsIndustryFilter) {
+          searchUrl += `&industry=${encodeURIComponent(contactsIndustryFilter)}`;
+        }
 
         console.log(
           `Dashboard - Directly fetching contacts with search: ${searchUrl}`
@@ -4809,9 +4933,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
               // Fetch contacts with the search query
               const token = localStorage.getItem("authToken");
-              const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+              let url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
                 contactEmail || fetchedContact.email
               )}&page=1&pageSize=${contactsPageSize}`;
+              if (contactsIndustryFilter) {
+                url += `&industry=${encodeURIComponent(contactsIndustryFilter)}`;
+              }
 
               fetch(url, {
                 headers: {
@@ -4997,9 +5124,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Use direct fetch instead of setTimeout to avoid race conditions
       // Only call the search API with the current search value
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+      let url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
         value
       )}&page=1&pageSize=${contactsPageSize}`;
+      if (contactsIndustryFilter) {
+        url += `&industry=${encodeURIComponent(contactsIndustryFilter)}`;
+      }
 
       console.log(`Dashboard - Searching contacts directly: ${url}`);
 
@@ -5073,11 +5203,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setContactsSearchValue("");
 
     // Use direct fetch instead of setTimeout to avoid race conditions
-    // Only call the regular API, not the search API
     const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
-
-    console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
+    let url;
+    
+    // Check if industry filter is active
+    if (contactsIndustryFilter) {
+      // If industry filter is active, use industry filter API
+      url = `${API_BASE_URL}/236492DD?industry=${encodeURIComponent(contactsIndustryFilter)}&page=1&pageSize=${contactsPageSize}`;
+      console.log(`Dashboard - Clearing search with active industry filter, using industry API: ${url}`);
+    } else {
+      // If no industry filter, use regular contacts API
+      url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+      console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
+    }
 
     setContactsIsLoading(true);
 
@@ -5464,9 +5602,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Use direct fetch to search for the contact
     const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+    let url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
       contactName
     )}&page=1&pageSize=${contactsPageSize}`;
+    if (contactsIndustryFilter) {
+      url += `&industry=${encodeURIComponent(contactsIndustryFilter)}`;
+    }
 
     console.log(
       `Dashboard - Searching contacts directly for newly added contact: ${url}`
