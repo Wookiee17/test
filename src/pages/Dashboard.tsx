@@ -2321,6 +2321,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           `Setting current contact ID to: ${contact.id} (handleMenuItemClick)`
         );
 
+        // Set loading immediately when contact is selected
+        setLoading(true);
+
         setTimeout(() => {
           // Only proceed if this is still the current contact
           if (currentContactIdRef.current === contact.id) {

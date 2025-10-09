@@ -372,6 +372,14 @@ interface IndustryApiItem {
     orgId: "",
   });
 
+  // Stable callback for intersection observer
+  const handleIntersection = useCallback((entries: IntersectionObserverEntry[]) => {
+    const [entry] = entries;
+    if (entry.isIntersecting && hasMore && !isLoading) {
+      onLoadMore();
+    }
+  }, [hasMore, isLoading, onLoadMore]);
+
   // Initialize intersection observer for infinite scrolling
   useEffect(() => {
     // Disconnect previous observer if exists
@@ -381,12 +389,7 @@ interface IndustryApiItem {
 
     // Create new observer
     observerRef.current = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries;
-        if (entry.isIntersecting && hasMore && !isLoading) {
-          onLoadMore();
-        }
-      },
+      handleIntersection,
       {
         threshold: 0.1,
         rootMargin: "100px"
@@ -403,7 +406,7 @@ interface IndustryApiItem {
         observerRef.current.disconnect();
       }
     };
-  }, [onLoadMore, hasMore, isLoading]);
+  }, [handleIntersection]);
 
   const validateForm = () => {
     if (!newContact.firstName && !newContact.lastName && !newContact.email && !newContact.linkedin) {
