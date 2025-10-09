@@ -4,7 +4,7 @@ import { API_BASE_URL, cn, GoLang_Company_Url, GoLang_Person_Url } from "@/lib/u
 import { trackEvent } from "@/utils/analytics";
 import { trackEvent as trackEventObj } from "@/utils/tracking";
 import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
-import { shouldForceRefresh } from "@/utils/dailyRefresh";
+import { shouldForceRefresh } from "@/utils/weeklyRefresh";
 import { useNavigate } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
 import { MeetingModel } from "@/types";
