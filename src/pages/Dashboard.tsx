@@ -2256,137 +2256,135 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           break;
       }
     } else if (selectedMenu === "companies") {
-      // Debounce company selection to prevent multiple rapid clicks
-      if (lastSelectedCompanyRef.current === itemName) {
-        console.log(`Company ${itemName} already being processed, ignoring duplicate click`);
-        return;
-      }
+      // Track the most recent company click
+      const mostRecentCompanyId = itemName;
       
-      // Clear any pending company selection timeout
+      // Clear any pending company selection timeout to prioritize the most recent click
       if (companySelectionTimeoutRef.current) {
         clearTimeout(companySelectionTimeoutRef.current);
       }
       
-      // Set this as the last selected company
-      lastSelectedCompanyRef.current = itemName;
+      // Always process the click, even if it's the same company
+      // This ensures data is loaded when clicking on the last clicked item
       
       // Process the company selection after a short delay
       companySelectionTimeoutRef.current = setTimeout(() => {
-        const company = companies.find((c) => c.id === itemName);
-        console.log("company", company);
-        
-        // Reset last selected company after processing
-        lastSelectedCompanyRef.current = null;
-        
-        // Check if company exists and has valid properties
-        if (company) {
-          // Ensure company has an id before proceeding
-          const companyId = company.id;
-          console.log("company id", companyId);
+        // Only process if this is still the most recent click
+        if (mostRecentCompanyId === itemName) {
+          console.log(`Processing company selection for: ${itemName}`);
+          
+          const company = companies.find((c) => c.id === itemName);
+          console.log("company", company);
+          
+          // Check if company exists and has valid properties
+          if (company) {
+            // Ensure company has an id before proceeding
+            const companyId = company.id;
+            console.log("company id", companyId);
 
-          if (companyId) {
-            // Update URL to reflect the selected company using the new route structure
-            navigate(`/a/${companyId}`);
+            if (companyId) {
+              // Update URL to reflect the selected company using the new route structure
+              navigate(`/a/${companyId}`);
 
-            // Reset previous company data
-            setCompanyApiResponse(null);
-            setCompanyApiResponseB(null);
-            setCompanyApiResponseC(null);
-            setCompanyApiResponseD(null);
-            setCompanyApiResponseE(null);
-            setCompanyApiResponseF(null);
+              // Reset previous company data
+              setCompanyApiResponse(null);
+              setCompanyApiResponseB(null);
+              setCompanyApiResponseC(null);
+              setCompanyApiResponseD(null);
+              setCompanyApiResponseE(null);
+              setCompanyApiResponseF(null);
 
-            // Set company information
-            setSelectedCompany(company.name || "Unknown Company");
-            setSelectedCompanyObject(company);
-            console.log("company name", company.name);
+              // Set company information
+              setSelectedCompany(company.name || "Unknown Company");
+              setSelectedCompanyObject(company);
+              console.log("company name", company.name);
 
-            // Handle website domain extraction safely
-            const website = company.website || company.domain || "";
-            let domain = website;
+              // Handle website domain extraction safely
+              const website = company.website || company.domain || "";
+              let domain = website;
 
-            if (website) {
-              try {
-                // Try to extract domain safely
-                if (website.includes("www.")) {
-                  const afterWww = website.split("www.")[1] || website;
-                  domain = afterWww.split("/")[0];
-                } else if (website.includes("://")) {
-                  domain = website.split("://")[1].split("/")[0];
-                } else {
-                  domain = website.split("/")[0];
+              if (website) {
+                try {
+                  // Try to extract domain safely
+                  if (website.includes("www.")) {
+                    const afterWww = website.split("www.")[1] || website;
+                    domain = afterWww.split("/")[0];
+                  } else if (website.includes("://")) {
+                    domain = website.split("://")[1].split("/")[0];
+                  } else {
+                    domain = website.split("/")[0];
+                  }
+                } catch (error) {
+                  console.error("Error parsing domain:", error);
+                  domain = website;
                 }
-              } catch (error) {
-                console.error("Error parsing domain:", error);
-                domain = website;
               }
-            }
 
-            setSelectedCompanyDomain(domain);
-            console.log("company domain", domain);
-            setSelectedCompanyId(companyId);
+              setSelectedCompanyDomain(domain);
+              console.log("company domain", domain);
+              setSelectedCompanyId(companyId);
 
-            // Fetch company data if website is available - force refresh for selected companies
-            if (website) {
-              fetchCompanyData(website, companyId, false, true);
-              console.log("company website", website);
+              // Fetch company data if website is available - force refresh for selected companies
+              if (website) {
+                fetchCompanyData(website, companyId, false, true);
+                console.log("company website", website);
+              }
             }
           }
         }
       }, 100);
-
-      // Company handling moved inside the timeout callback
     } else if (selectedMenu === "contacts") {
-      // Debounce contact selection to prevent multiple rapid clicks
-      if (lastSelectedContactRef.current === itemName) {
-        console.log(`Contact ${itemName} already being processed, ignoring duplicate click`);
-        return;
-      }
+      // Track the most recent contact click
+      const mostRecentContactId = itemName;
       
-      // Clear any pending contact selection timeout
+      // Clear any pending contact selection timeout to prioritize the most recent click
       if (contactSelectionTimeoutRef.current) {
         clearTimeout(contactSelectionTimeoutRef.current);
       }
       
-      // Set this as the last selected contact
-      lastSelectedContactRef.current = itemName;
+      // Always process the click, even if it's the same contact
+      // This ensures data is loaded when clicking on the last clicked item
       
       // Process the contact selection after a short delay
       contactSelectionTimeoutRef.current = setTimeout(() => {
-        setContactApiResponse(null);
-        setPersonalityInsightsApiResponse(null);
-        setLinkedInPostsApiResponse(null);
-        const contact = contacts.find((c) => c.id === itemName);
-        
-        // Reset last selected contact after processing
-        lastSelectedContactRef.current = null;
-      if (contact) {
-        // Update URL to reflect the selected contact using the new route structure
-        navigate(`/c/${contact.id}`);
+        // Only process if this is still the most recent click
+        if (mostRecentContactId === itemName) {
+          console.log(`Processing contact selection for: ${itemName}`);
+          
+          // Clear previous data to show loading state
+          setContactApiResponse(null);
+          setPersonalityInsightsApiResponse(null);
+          setLinkedInPostsApiResponse(null);
+          const contact = contacts.find((c) => c.id === itemName);
+          
+          if (contact) {
+            // Update URL to reflect the selected contact using the new route structure
+            navigate(`/c/${contact.id}`);
 
-        // Set the current contact ID to track which contact we're fetching data for
-        currentContactIdRef.current = contact.id;
-        console.log(
-          `Setting current contact ID to: ${contact.id} (handleMenuItemClick)`
-        );
+            // Set the current contact ID to track which contact we're fetching data for
+            currentContactIdRef.current = contact.id;
+            console.log(
+              `Setting current contact ID to: ${contact.id} (handleMenuItemClick)`
+            );
 
-        // Set loading immediately when contact is selected
-        setLoading(true);
+            // Set loading immediately when contact is selected
+            setLoading(true);
 
-        setTimeout(() => {
-          // Only proceed if this is still the current contact
-          if (currentContactIdRef.current === contact.id) {
-            setSelectedContact(contact.firstName + " " + contact.lastName);
-            setSelectedContactEmail(contact.email);
-            setSelectedContactPhone(contact.phone);
-            setSelectedContactId(contact.id);
-            fetchContactData(contact);
+            setTimeout(() => {
+              // Only proceed if this is still the current contact
+              if (currentContactIdRef.current === contact.id) {
+                setSelectedContact(contact.firstName + " " + contact.lastName);
+                setSelectedContactEmail(contact.email);
+                setSelectedContactPhone(contact.phone);
+                setSelectedContactId(contact.id);
+                fetchContactData(contact);
+              }
+            }, 0);
+          } else if (itemName) {
+            // Contact not found in current list, fetch it by ID
+            fetchContactById(itemName);
           }
-        }, 0);
-      } else if (itemName) {
-        // Contact not found in current list, fetch it by ID
-        fetchContactById(itemName);
-      }
+        }
       }, 100);
     } else if (selectedMenu === "deals") {
       const deal = deals.find((d) => d.id === itemName);
