@@ -2866,11 +2866,48 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     
     // Reset page and fetch contacts based on filter
     setContactsPage(1);
+    
     if (industry) {
+      // If industry filter is applied, use industry filter API
       fetchContactsByIndustry(industry, 1, true);
     } else {
-      // If no industry filter, fetch regular contacts
-      fetchContacts(1, true);
+      // If industry filter is cleared, explicitly call the regular contacts API
+      const token = localStorage.getItem("authToken");
+      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+      
+      console.log(`Dashboard - Industry filter cleared, explicitly calling regular contacts API: ${url}`);
+      
+      setContactsIsLoading(true);
+      
+      fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Error fetching contacts: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((data) => {
+          // Process the data similar to fetchContacts
+          const contactsArray = Array.isArray(data) ? data : [];
+          const activeContacts = contactsArray.filter((c) => c?.isActive === true);
+          
+          setContacts(activeContacts);
+          setContactsHasMore(contactsArray.length === contactsPageSize);
+        })
+        .catch((error) => {
+          console.error("Error fetching contacts after clearing industry filter:", error);
+          setContacts([]);
+          setContactsHasMore(false);
+        })
+        .finally(() => {
+          setContactsIsLoading(false);
+        });
     }
   };
 
