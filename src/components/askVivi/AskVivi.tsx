@@ -4,6 +4,7 @@ import { API_BASE_URL, cn, GoLang_Company_Url, GoLang_Person_Url } from "@/lib/u
 import { trackEvent } from "@/utils/analytics";
 import { trackEvent as trackEventObj } from "@/utils/tracking";
 import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
+import { shouldForceRefresh } from "@/utils/dailyRefresh";
 import { useNavigate } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
 import { MeetingModel } from "@/types";
@@ -187,8 +188,9 @@ export function AskVivi() {
         if (hasInvokedRef.current) return;
         hasInvokedRef.current = true;
         
-        // Call /47D7D715 endpoint silently
-        fetch(`${API_BASE_URL}/47D7D715`, {
+        // Call /47D7D715 endpoint silently with daily refresh logic
+        const shouldRefresh47D7D715 = shouldForceRefresh('/47D7D715');
+        fetch(`${API_BASE_URL}/47D7D715?forceRefresh=${shouldRefresh47D7D715}`, {
           method: 'GET',
           headers: {
             'authToken': authToken,
@@ -196,14 +198,15 @@ export function AskVivi() {
           }
         }).catch(err => console.error('Silent API call to /47D7D715 failed:', err));
         
-        // Call /F4012DB6 endpoint silently
-        // fetch(`${API_BASE_URL}/F4012DB6`, {
-        //   method: 'GET',
-        //   headers: {
-        //     'authToken': authToken,
-        //     'Content-Type': 'application/json'
-        //   }
-        // }).catch(err => console.error('Silent API call to /F4012DB6 failed:', err));
+        // Call /F4012DB6 endpoint silently with daily refresh logic
+        const shouldRefreshF4012DB6 = shouldForceRefresh('/F4012DB6');
+        fetch(`${API_BASE_URL}/F4012DB6?forceRefresh=${shouldRefreshF4012DB6}`, {
+          method: 'GET',
+          headers: {
+            'authToken': authToken,
+            'Content-Type': 'application/json'
+          }
+        }).catch(err => console.error('Silent API call to /F4012DB6 failed:', err));
 
         try {
           trackEventObj({
