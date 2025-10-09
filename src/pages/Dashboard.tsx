@@ -3736,29 +3736,35 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       const data = await response.json();
 
-      // Process API response
+      // Handle new API response format: { Companies: [...], HasMore: boolean }
       let companiesArray: Company[] = [];
       let hasMoreResults = false;
 
-      if (companiesIsSearching) {
-        // Search API response format
-        companiesArray = Array.isArray(data) ? data : data.companies || [];
-        hasMoreResults = Array.isArray(data)
-          ? companiesArray.length === companiesPageSize
-          : data.hasMore || false;
-      } else {
-        // Regular companies API response format - handle both array and object with companies array
-        if (Array.isArray(data)) {
-          companiesArray = data;
-          hasMoreResults = data.length === companiesPageSize;
-        } else if (data && Array.isArray(data.companies)) {
+      if (Array.isArray(data)) {
+        // Legacy format - direct array (fallback for older APIs)
+        companiesArray = data;
+        hasMoreResults = data.length === companiesPageSize;
+        console.log(`[fetchCompanies] Using legacy array format, ${companiesArray.length} companies`);
+      } else if (data && typeof data === 'object') {
+        // New format - object with Companies and HasMore properties
+        if (data.Companies && Array.isArray(data.Companies)) {
+          companiesArray = data.Companies;
+          hasMoreResults = data.HasMore === true;
+          console.log(`[fetchCompanies] Using new object format, ${companiesArray.length} companies, hasMore: ${hasMoreResults}`);
+        } else if (data.companies && Array.isArray(data.companies)) {
+          // Alternative casing (lowercase)
           companiesArray = data.companies;
-          hasMoreResults = data.hasMore === true;
+          hasMoreResults = data.hasMore === true || data.HasMore === true;
+          console.log(`[fetchCompanies] Using lowercase object format, ${companiesArray.length} companies, hasMore: ${hasMoreResults}`);
         } else {
-          console.warn('Unexpected API response format:', data);
+          console.error("Unexpected companies response format:", data);
           companiesArray = [];
           hasMoreResults = false;
         }
+      } else {
+        console.error("Invalid companies response:", data);
+        companiesArray = [];
+        hasMoreResults = false;
       }
 
       // Update state with received companies
@@ -3813,8 +3819,36 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const data = await response.json();
         console.log(`Sorted companies data received:`, data);
 
-        const companiesArray: Company[] = Array.isArray(data) ? data : [];
-        const hasMoreResults = companiesArray.length === companiesPageSize;
+        // Handle new API response format: { Companies: [...], HasMore: boolean }
+        let companiesArray: Company[] = [];
+        let hasMoreResults = false;
+
+        if (Array.isArray(data)) {
+          // Legacy format - direct array
+          companiesArray = data;
+          hasMoreResults = data.length === companiesPageSize;
+          console.log(`[fetchSortedCompanies] Using legacy array format, ${companiesArray.length} companies`);
+        } else if (data && typeof data === 'object') {
+          // New format - object with Companies and HasMore properties
+          if (data.Companies && Array.isArray(data.Companies)) {
+            companiesArray = data.Companies;
+            hasMoreResults = data.HasMore === true;
+            console.log(`[fetchSortedCompanies] Using new object format, ${companiesArray.length} companies, hasMore: ${hasMoreResults}`);
+          } else if (data.companies && Array.isArray(data.companies)) {
+            // Alternative casing (lowercase)
+            companiesArray = data.companies;
+            hasMoreResults = data.hasMore === true || data.HasMore === true;
+            console.log(`[fetchSortedCompanies] Using lowercase object format, ${companiesArray.length} companies, hasMore: ${hasMoreResults}`);
+          } else {
+            console.error("Unexpected sorted companies response format:", data);
+            companiesArray = [];
+            hasMoreResults = false;
+          }
+        } else {
+          console.error("Invalid sorted companies response:", data);
+          companiesArray = [];
+          hasMoreResults = false;
+        }
 
         // Filter to only active companies
         const activeCompanies = companiesArray.filter((c) => c?.isActive === true);
@@ -3910,29 +3944,35 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Process API response
 
-        // Handle different response formats
+        // Handle new API response format: { Contacts: [...], HasMore: boolean }
         let contactsArray: Contact[] = [];
         let hasMoreResults = false;
 
-        if (isSearchActive) {
-          // Search API response format - ensure we handle all possible response formats
-          if (Array.isArray(data)) {
-            contactsArray = data;
-            hasMoreResults = data.length === contactsPageSize;
+        if (Array.isArray(data)) {
+          // Legacy format - direct array (fallback for older APIs)
+          contactsArray = data;
+          hasMoreResults = data.length === contactsPageSize;
+          console.log(`[fetchContacts] Using legacy array format, ${contactsArray.length} contacts`);
+        } else if (data && typeof data === 'object') {
+          // New format - object with Contacts and HasMore properties
+          if (data.Contacts && Array.isArray(data.Contacts)) {
+            contactsArray = data.Contacts;
+            hasMoreResults = data.HasMore === true;
+            console.log(`[fetchContacts] Using new object format, ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
           } else if (data.contacts && Array.isArray(data.contacts)) {
+            // Alternative casing (lowercase)
             contactsArray = data.contacts;
-            hasMoreResults =
-              data.hasMore || contactsArray.length === contactsPageSize;
+            hasMoreResults = data.hasMore === true || data.HasMore === true;
+            console.log(`[fetchContacts] Using lowercase object format, ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
           } else {
-            console.error(
-              "Dashboard - Unexpected search response format:",
-              data
-            );
+            console.error("Dashboard - Unexpected contacts response format:", data);
+            contactsArray = [];
+            hasMoreResults = false;
           }
         } else {
-          // Regular contacts API response format - direct array in this API
-          contactsArray = Array.isArray(data) ? data : [];
-          hasMoreResults = contactsArray.length === contactsPageSize;
+          console.error("Dashboard - Invalid contacts response:", data);
+          contactsArray = [];
+          hasMoreResults = false;
         }
         
         // Filter to only active contacts for search results
@@ -4008,8 +4048,36 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const data = await response.json();
         console.log(`Contacts filtered by industry data received:`, data);
 
-        const contactsArray: Contact[] = Array.isArray(data) ? data : [];
-        const hasMoreResults = contactsArray.length === contactsPageSize;
+        // Handle new API response format: { Contacts: [...], HasMore: boolean }
+        let contactsArray: Contact[] = [];
+        let hasMoreResults = false;
+
+        if (Array.isArray(data)) {
+          // Legacy format - direct array
+          contactsArray = data;
+          hasMoreResults = data.length === contactsPageSize;
+          console.log(`[fetchContactsByIndustry] Using legacy array format, ${contactsArray.length} contacts`);
+        } else if (data && typeof data === 'object') {
+          // New format - object with Contacts and HasMore properties
+          if (data.Contacts && Array.isArray(data.Contacts)) {
+            contactsArray = data.Contacts;
+            hasMoreResults = data.HasMore === true;
+            console.log(`[fetchContactsByIndustry] Using new object format, ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
+          } else if (data.contacts && Array.isArray(data.contacts)) {
+            // Alternative casing (lowercase)
+            contactsArray = data.contacts;
+            hasMoreResults = data.hasMore === true || data.HasMore === true;
+            console.log(`[fetchContactsByIndustry] Using lowercase object format, ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
+          } else {
+            console.error("Unexpected contacts by industry response format:", data);
+            contactsArray = [];
+            hasMoreResults = false;
+          }
+        } else {
+          console.error("Invalid contacts by industry response:", data);
+          contactsArray = [];
+          hasMoreResults = false;
+        }
 
         // Filter to only active contacts
         const activeContacts = contactsArray.filter((c) => c?.isActive === true);
@@ -4071,8 +4139,36 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const data = await response.json();
         console.log(`Sorted contacts data received:`, data);
 
-        const contactsArray: Contact[] = Array.isArray(data) ? data : [];
-        const hasMoreResults = contactsArray.length === contactsPageSize;
+        // Handle new API response format: { Contacts: [...], HasMore: boolean }
+        let contactsArray: Contact[] = [];
+        let hasMoreResults = false;
+
+        if (Array.isArray(data)) {
+          // Legacy format - direct array
+          contactsArray = data;
+          hasMoreResults = data.length === contactsPageSize;
+          console.log(`[fetchSortedContacts] Using legacy array format, ${contactsArray.length} contacts`);
+        } else if (data && typeof data === 'object') {
+          // New format - object with Contacts and HasMore properties
+          if (data.Contacts && Array.isArray(data.Contacts)) {
+            contactsArray = data.Contacts;
+            hasMoreResults = data.HasMore === true;
+            console.log(`[fetchSortedContacts] Using new object format, ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
+          } else if (data.contacts && Array.isArray(data.contacts)) {
+            // Alternative casing (lowercase)
+            contactsArray = data.contacts;
+            hasMoreResults = data.hasMore === true || data.HasMore === true;
+            console.log(`[fetchSortedContacts] Using lowercase object format, ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
+          } else {
+            console.error("Unexpected sorted contacts response format:", data);
+            contactsArray = [];
+            hasMoreResults = false;
+          }
+        } else {
+          console.error("Invalid sorted contacts response:", data);
+          contactsArray = [];
+          hasMoreResults = false;
+        }
 
         // Filter to only active contacts
         const activeContacts = contactsArray.filter((c) => c?.isActive === true);
