@@ -78,7 +78,8 @@ type SecondaryNavProps = {
   onContactAdded?: (contactName: string) => void;
   onContactUpdated?: (updatedContact: Contact) => void;
   onContactDeleted?: (contactId: string) => void;
-  onIndustryFilterChange?: (industry: string | null) => void; // New prop for industry filter
+  onIndustryFilterChange?: (industry: string | null) => void;
+  onSortChange?: (sortBy: 'name' | 'date', order: 'asc' | 'desc') => void; // New prop for sorting
 };
 
 export default function ContactListSimple({
@@ -101,7 +102,8 @@ export default function ContactListSimple({
   onContactAdded,
   onContactUpdated,
   onContactDeleted,
-  onIndustryFilterChange
+  onIndustryFilterChange,
+  onSortChange
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -519,29 +521,16 @@ interface IndustryApiItem {
     }
   };
 
-  // Filter and sort contacts
-  const filteredContacts = contacts.filter(contact => {
-    if (!selectedIndustry) return true;
-    return contact.industry === selectedIndustry;
-  });
-
-  const sortedContacts = [...filteredContacts]
-    .sort((a, b) => {
-      if (sortBy === 'name') {
-        const nameA = `${a.firstName} ${a.lastName}`.toLowerCase();
-        const nameB = `${b.firstName} ${b.lastName}`.toLowerCase();
-        return sortOrder === 'asc'
-          ? nameA.localeCompare(nameB)
-          : nameB.localeCompare(nameA);
-      } else {
-        return sortOrder === 'asc'
-          ? new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime()
-          : new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
-      }
-    });
+  // Contacts are now filtered and sorted via API calls in Dashboard
+  // No local filtering/sorting needed - just use the contacts array as-is
+  const displayContacts = contacts;
 
   const toggleSortOrder = () => {
-    setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    const newOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+    setSortOrder(newOrder);
+    if (onSortChange) {
+      onSortChange(sortBy, newOrder);
+    }
   };
 
   const handleSortByChange = (newSortBy: 'name' | 'date') => {
@@ -550,6 +539,9 @@ interface IndustryApiItem {
     } else {
       setSortBy(newSortBy);
       setSortOrder('asc');
+      if (onSortChange) {
+        onSortChange(newSortBy, 'asc');
+      }
     }
   };
 
@@ -753,7 +745,7 @@ interface IndustryApiItem {
         ref={containerRef}
         className="flex-1 overflow-y-auto"
       >
-        {sortedContacts.map((contact, index) => (
+        {displayContacts.map((contact, index) => (
           <div
             key={`${contact.id}-${index}`}
             onClick={async () => {
@@ -892,12 +884,12 @@ interface IndustryApiItem {
               )}
             </div>
           )}
-          {!isLoading && hasMore && filteredContacts.length > 0 && !className?.includes('w-20') && (
+          {!isLoading && hasMore && displayContacts.length > 0 && !className?.includes('w-20') && (
             <div className="text-xs text-muted-foreground">
               Scroll for more
             </div>
           )}
-          {!hasMore && filteredContacts.length > 0 && !className?.includes('w-20') && (
+          {!hasMore && displayContacts.length > 0 && !className?.includes('w-20') && (
             <div className="text-xs text-muted-foreground">
               {isSearching ? "No more search results" : "No more contacts"}
             </div>

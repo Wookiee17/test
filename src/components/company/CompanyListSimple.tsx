@@ -45,8 +45,9 @@ type SecondaryNavProps = {
   hasMore: boolean;
   onLoadMore: () => void;
   isSearching: boolean;
-  onCompanyAdded?: (companyName: string) => void; // New prop to notify parent of added company
-  onCompanyDeleted?: (companyId: string) => void; // New prop to notify parent of deleted company
+  onCompanyAdded?: (companyName: string) => void;
+  onCompanyDeleted?: (companyId: string) => void;
+  onSortChange?: (sortBy: 'name' | 'date', order: 'asc' | 'desc') => void; // New prop for sorting
 };
 
 export default function CompanyListSimple({
@@ -67,7 +68,8 @@ export default function CompanyListSimple({
   onLoadMore,
   isSearching,
   onCompanyAdded,
-  onCompanyDeleted
+  onCompanyDeleted,
+  onSortChange
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -333,24 +335,16 @@ export default function CompanyListSimple({
     }
   };
 
-  // Filter and sort companies
-  const sortedCompanies = [...companies]
-    .sort((a, b) => {
-      if (sortBy === 'name') {
-        const nameA = a.name.toLowerCase();
-        const nameB = b.name.toLowerCase();
-        return sortOrder === 'asc'
-          ? nameA.localeCompare(nameB)
-          : nameB.localeCompare(nameA);
-      } else {
-        return sortOrder === 'asc'
-          ? new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime()
-          : new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
-      }
-    });
+  // Companies are now sorted via API calls in Dashboard
+  // No local sorting needed - just use the companies array as-is
+  const displayCompanies = companies;
 
   const toggleSortOrder = () => {
-    setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    const newOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+    setSortOrder(newOrder);
+    if (onSortChange) {
+      onSortChange(sortBy, newOrder);
+    }
   };
 
   const handleSortByChange = (newSortBy: 'name' | 'date') => {
@@ -359,6 +353,9 @@ export default function CompanyListSimple({
     } else {
       setSortBy(newSortBy);
       setSortOrder('asc');
+      if (onSortChange) {
+        onSortChange(newSortBy, 'asc');
+      }
     }
   };
 
@@ -449,7 +446,7 @@ export default function CompanyListSimple({
         ref={containerRef} 
         className="flex-1 overflow-y-auto"
       >
-        {sortedCompanies.map((company, index) => (
+        {displayCompanies.map((company, index) => (
           <div
             key={`${company.id}-${index}`}
             onClick={async () => {
