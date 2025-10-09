@@ -3722,11 +3722,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Check if search is active - only use contactsIsSearching state to determine API
         const isSearchActive = contactsIsSearching;
-        const url = isSearchActive
-          ? `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(
-              contactsSearchValue
-            )}&page=${pageNum}&pageSize=${contactsPageSize}`
-          : `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+        let url;
+        if (isSearchActive) {
+          // For search, include industry filter if it exists
+          url = `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(
+            contactsSearchValue
+          )}&page=${pageNum}&pageSize=${contactsPageSize}`;
+          if (contactsIndustryFilter) {
+            url += `&industry=${encodeURIComponent(contactsIndustryFilter)}`;
+          }
+        } else if (contactsIndustryFilter) {
+          // If no search but industry filter is active, use industry filter API
+          url = `${API_BASE_URL}/236492DD?industry=${encodeURIComponent(contactsIndustryFilter)}&page=${pageNum}&pageSize=${contactsPageSize}`;
+        } else {
+          // Default to regular contacts API
+          url = `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+        }
 
         console.log(`[fetchContacts] Making API call to: ${url}`);
 
@@ -3824,7 +3835,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setContactsIsLoading(false);
       }
     },
-    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter]
+    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter, contactsIndustryFilter]
   );
 
   // New function to fetch contacts filtered by industry using API 236492DD
@@ -4358,9 +4369,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Force the search to be active by directly setting the state
         // This ensures the correct API endpoint is used
         const token = localStorage.getItem("authToken");
-        const searchUrl = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+        let searchUrl = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
           searchTerm
         )}&page=1&pageSize=${contactsPageSize}`;
+        if (contactsIndustryFilter) {
+          searchUrl += `&industry=${encodeURIComponent(contactsIndustryFilter)}`;
+        }
 
         console.log(
           `Dashboard - Directly fetching contacts with search: ${searchUrl}`
@@ -4809,9 +4823,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
               // Fetch contacts with the search query
               const token = localStorage.getItem("authToken");
-              const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+              let url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
                 contactEmail || fetchedContact.email
               )}&page=1&pageSize=${contactsPageSize}`;
+              if (contactsIndustryFilter) {
+                url += `&industry=${encodeURIComponent(contactsIndustryFilter)}`;
+              }
 
               fetch(url, {
                 headers: {
@@ -4997,9 +5014,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Use direct fetch instead of setTimeout to avoid race conditions
       // Only call the search API with the current search value
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+      let url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
         value
       )}&page=1&pageSize=${contactsPageSize}`;
+      if (contactsIndustryFilter) {
+        url += `&industry=${encodeURIComponent(contactsIndustryFilter)}`;
+      }
 
       console.log(`Dashboard - Searching contacts directly: ${url}`);
 
@@ -5073,11 +5093,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setContactsSearchValue("");
 
     // Use direct fetch instead of setTimeout to avoid race conditions
-    // Only call the regular API, not the search API
     const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
-
-    console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
+    let url;
+    
+    // Check if industry filter is active
+    if (contactsIndustryFilter) {
+      // If industry filter is active, use industry filter API
+      url = `${API_BASE_URL}/236492DD?industry=${encodeURIComponent(contactsIndustryFilter)}&page=1&pageSize=${contactsPageSize}`;
+      console.log(`Dashboard - Clearing search with active industry filter, using industry API: ${url}`);
+    } else {
+      // If no industry filter, use regular contacts API
+      url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+      console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
+    }
 
     setContactsIsLoading(true);
 
@@ -5464,9 +5492,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Use direct fetch to search for the contact
     const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
+    let url = `${API_BASE_URL}/0DD9175F?query=${encodeURIComponent(
       contactName
     )}&page=1&pageSize=${contactsPageSize}`;
+    if (contactsIndustryFilter) {
+      url += `&industry=${encodeURIComponent(contactsIndustryFilter)}`;
+    }
 
     console.log(
       `Dashboard - Searching contacts directly for newly added contact: ${url}`
