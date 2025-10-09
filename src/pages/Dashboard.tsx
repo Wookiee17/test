@@ -584,12 +584,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return;
         }
 
-        // Fetch companies and find the one with matching ID using the returned array
-        const fetchedCompanies = await fetchCompanies(1, true);
-        const companiesList = Array.isArray(fetchedCompanies)
-          ? fetchedCompanies
-          : companies;
-        const company = companiesList.find((c) => c.id === id);
+        // First try to find the company in the existing companies state
+        // This prevents race conditions during rapid clicking
+        let company = companies.find((c) => c.id === id);
+        
+        // If not found in current state, fetch fresh data and try again
+        if (!company) {
+          console.log(`Company ${id} not found in current state, fetching fresh data...`);
+          const fetchedCompanies = await fetchCompanies(1, true);
+          const companiesList = Array.isArray(fetchedCompanies)
+            ? fetchedCompanies
+            : companies;
+          company = companiesList.find((c) => c.id === id);
+        }
         if (company) {
           setSelectedCompany(company.name);
           setSelectedCompanyObject(company);
@@ -618,9 +625,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           fetchCompanyData(company.website, company.id, isNewCompanyRoute, true);
           console.log("company website", company.website);
         } else {
-          // Company not found for the provided ID in URL - reset state but don't show error toast
-          // This prevents error toasts during rapid navigation when clicking multiple companies
-          console.log(`Company not found for ID: ${id}, silently resetting state`);
+          // Company not found even after fresh fetch - this should rarely happen when clicking from list
+          // This might occur if:
+          // 1. Company was deleted by another user
+          // 2. User doesn't have permission to view this company
+          // 3. There's a pagination issue (company is on a different page)
+          console.warn(`Company ${id} not found even after fresh fetch. This is unexpected when clicking from list view.`);
+          
+          // Reset state but don't show error toast during rapid navigation
+          console.log(`All attempts to find company ${id} failed, resetting state`);
           setSelectedCompany(null);
           setSelectedCompanyId(null);
           setSelectedCompanyObject(null);
@@ -633,12 +646,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Get the ID from either the old or new route structure
         const id = isNewContactRoute ? path.split("/")[2] : contactId;
 
-        // Fetch contacts and find the one with matching ID using the returned array
-        const fetchedContacts = await fetchContacts(1, true);
-        const contactsList = Array.isArray(fetchedContacts)
-          ? fetchedContacts
-          : contacts;
-        const contact = contactsList.find((c) => c.id === id);
+        // First try to find the contact in the existing contacts state
+        // This prevents race conditions during rapid clicking
+        let contact = contacts.find((c) => c.id === id);
+        
+        // If not found in current state, fetch fresh data and try again
+        if (!contact) {
+          console.log(`Contact ${id} not found in current state, fetching fresh data...`);
+          const fetchedContacts = await fetchContacts(1, true);
+          const contactsList = Array.isArray(fetchedContacts)
+            ? fetchedContacts
+            : contacts;
+          contact = contactsList.find((c) => c.id === id);
+        }
 
         // Set the selected contact ID regardless of whether we found the contact
         // This ensures the ContactView knows which contact to display
@@ -673,18 +693,30 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             fetchContacts(1, true);
           }
         } else {
-          // Contact not found for the provided ID in URL - reset state but don't show error toast
-          // This prevents error toasts during rapid navigation when clicking multiple contacts
-          console.log(`Contact not found for ID: ${id}, silently resetting state`);
+          // Contact not found even after fresh fetch - this should rarely happen when clicking from list
+          // This might occur if:
+          // 1. Contact was deleted by another user
+          // 2. User doesn't have permission to view this contact
+          // 3. There's a pagination issue (contact is on a different page)
+          console.warn(`Contact ${id} not found even after fresh fetch. This is unexpected when clicking from list view.`);
+          
+          // Try to fetch the contact by ID directly as a last resort
+          try {
+            await fetchContactById(id);
+            console.log(`Attempted to fetch contact ${id} by direct ID lookup`);
+            // The fetchContactById function should handle setting the contact state if successful
+            return;
+          } catch (error) {
+            console.error(`Failed to fetch contact ${id} by ID:`, error);
+          }
+          
+          // If all attempts fail, reset state but don't show error toast during rapid navigation
+          console.log(`All attempts to find contact ${id} failed, resetting state`);
           setSelectedContact(null);
           setSelectedContactId(null);
           setSelectedContactEmail(null);
           setSelectedContactPhone(null);
           setSelectedSecondaryItem(null);
-          
-          // Don't navigate away as this could be a race condition during rapid clicking
-          // The user is likely already clicking on another contact
-          // navigate("/c");
         }
       } else if (meetingId || isNewMeetingRoute) {
         console.log("Dashboard - Handling meeting route");
