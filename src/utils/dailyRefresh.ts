@@ -1,87 +1,90 @@
 /**
- * Utility functions for managing daily refresh logic for specific APIs
- * This ensures that certain APIs are called with forceRefresh=true only once per day
+ * Utility functions for managing weekly refresh logic for specific APIs
+ * This ensures that certain APIs are called with forceRefresh=true only once per week
  */
 
-const DAILY_REFRESH_STORAGE_KEY = 'dailyRefreshTracker';
+const WEEKLY_REFRESH_STORAGE_KEY = 'weeklyRefreshTracker';
 
-interface DailyRefreshTracker {
-  [apiEndpoint: string]: string; // Store the last refresh date as ISO string
+interface WeeklyRefreshTracker {
+  [apiEndpoint: string]: string; // Store the last refresh week as ISO string (YYYY-WW format)
 }
 
 /**
- * Get the current date as a string in YYYY-MM-DD format
+ * Get the current week as a string in YYYY-WW format (ISO week)
  */
-function getCurrentDateString(): string {
+function getCurrentWeekString(): string {
   const now = new Date();
-  return now.toISOString().split('T')[0]; // Get just the date part (YYYY-MM-DD)
+  const startOfYear = new Date(now.getFullYear(), 0, 1);
+  const pastDaysOfYear = (now.getTime() - startOfYear.getTime()) / 86400000;
+  const weekNumber = Math.ceil((pastDaysOfYear + startOfYear.getDay() + 1) / 7);
+  return `${now.getFullYear()}-W${weekNumber.toString().padStart(2, '0')}`;
 }
 
 /**
- * Check if a specific API endpoint should use forceRefresh=true today
- * Returns true if this is the first call today, false otherwise
+ * Check if a specific API endpoint should use forceRefresh=true this week
+ * Returns true if this is the first call this week, false otherwise
  */
 export function shouldForceRefresh(apiEndpoint: string): boolean {
   try {
-    const currentDate = getCurrentDateString();
-    const storedData = localStorage.getItem(DAILY_REFRESH_STORAGE_KEY);
+    const currentWeek = getCurrentWeekString();
+    const storedData = localStorage.getItem(WEEKLY_REFRESH_STORAGE_KEY);
     
-    let tracker: DailyRefreshTracker = {};
+    let tracker: WeeklyRefreshTracker = {};
     if (storedData) {
       tracker = JSON.parse(storedData);
     }
     
-    // Check if we've already refreshed this API today
-    const lastRefreshDate = tracker[apiEndpoint];
+    // Check if we've already refreshed this API this week
+    const lastRefreshWeek = tracker[apiEndpoint];
     
-    if (lastRefreshDate === currentDate) {
-      // Already refreshed today, use forceRefresh=false
-      console.log(`[DailyRefresh] ${apiEndpoint}: Already refreshed today (${currentDate}), using forceRefresh=false`);
+    if (lastRefreshWeek === currentWeek) {
+      // Already refreshed this week, use forceRefresh=false
+      console.log(`[WeeklyRefresh] ${apiEndpoint}: Already refreshed this week (${currentWeek}), using forceRefresh=false`);
       return false;
     } else {
-      // First refresh today, use forceRefresh=true and update tracker
-      tracker[apiEndpoint] = currentDate;
-      localStorage.setItem(DAILY_REFRESH_STORAGE_KEY, JSON.stringify(tracker));
-      console.log(`[DailyRefresh] ${apiEndpoint}: First refresh today (${currentDate}), using forceRefresh=true`);
+      // First refresh this week, use forceRefresh=true and update tracker
+      tracker[apiEndpoint] = currentWeek;
+      localStorage.setItem(WEEKLY_REFRESH_STORAGE_KEY, JSON.stringify(tracker));
+      console.log(`[WeeklyRefresh] ${apiEndpoint}: First refresh this week (${currentWeek}), using forceRefresh=true`);
       return true;
     }
   } catch (error) {
-    console.error(`[DailyRefresh] Error checking refresh status for ${apiEndpoint}:`, error);
+    console.error(`[WeeklyRefresh] Error checking refresh status for ${apiEndpoint}:`, error);
     // On error, default to forceRefresh=false to be safe
     return false;
   }
 }
 
 /**
- * Manually mark an API as refreshed today (useful for testing or manual resets)
+ * Manually mark an API as refreshed this week (useful for testing or manual resets)
  */
-export function markAsRefreshedToday(apiEndpoint: string): void {
+export function markAsRefreshedThisWeek(apiEndpoint: string): void {
   try {
-    const currentDate = getCurrentDateString();
-    const storedData = localStorage.getItem(DAILY_REFRESH_STORAGE_KEY);
+    const currentWeek = getCurrentWeekString();
+    const storedData = localStorage.getItem(WEEKLY_REFRESH_STORAGE_KEY);
     
-    let tracker: DailyRefreshTracker = {};
+    let tracker: WeeklyRefreshTracker = {};
     if (storedData) {
       tracker = JSON.parse(storedData);
     }
     
-    tracker[apiEndpoint] = currentDate;
-    localStorage.setItem(DAILY_REFRESH_STORAGE_KEY, JSON.stringify(tracker));
-    console.log(`[DailyRefresh] Manually marked ${apiEndpoint} as refreshed today (${currentDate})`);
+    tracker[apiEndpoint] = currentWeek;
+    localStorage.setItem(WEEKLY_REFRESH_STORAGE_KEY, JSON.stringify(tracker));
+    console.log(`[WeeklyRefresh] Manually marked ${apiEndpoint} as refreshed this week (${currentWeek})`);
   } catch (error) {
-    console.error(`[DailyRefresh] Error marking ${apiEndpoint} as refreshed:`, error);
+    console.error(`[WeeklyRefresh] Error marking ${apiEndpoint} as refreshed:`, error);
   }
 }
 
 /**
  * Get the refresh status for all tracked APIs (useful for debugging)
  */
-export function getRefreshStatus(): DailyRefreshTracker {
+export function getRefreshStatus(): WeeklyRefreshTracker {
   try {
-    const storedData = localStorage.getItem(DAILY_REFRESH_STORAGE_KEY);
+    const storedData = localStorage.getItem(WEEKLY_REFRESH_STORAGE_KEY);
     return storedData ? JSON.parse(storedData) : {};
   } catch (error) {
-    console.error('[DailyRefresh] Error getting refresh status:', error);
+    console.error('[WeeklyRefresh] Error getting refresh status:', error);
     return {};
   }
 }
@@ -91,9 +94,17 @@ export function getRefreshStatus(): DailyRefreshTracker {
  */
 export function clearRefreshTracking(): void {
   try {
-    localStorage.removeItem(DAILY_REFRESH_STORAGE_KEY);
-    console.log('[DailyRefresh] Cleared all refresh tracking data');
+    localStorage.removeItem(WEEKLY_REFRESH_STORAGE_KEY);
+    console.log('[WeeklyRefresh] Cleared all refresh tracking data');
   } catch (error) {
-    console.error('[DailyRefresh] Error clearing refresh tracking:', error);
+    console.error('[WeeklyRefresh] Error clearing refresh tracking:', error);
   }
+}
+
+/**
+ * Legacy function name for backward compatibility
+ * @deprecated Use markAsRefreshedThisWeek instead
+ */
+export function markAsRefreshedToday(apiEndpoint: string): void {
+  markAsRefreshedThisWeek(apiEndpoint);
 }
