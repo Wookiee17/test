@@ -25,32 +25,52 @@ export default function ContactEducationCard({
   const visibleEducation = data.education_list.slice(0, 5);
   const hasMore = data.education_list.length > 5;
 
-  const EducationItem = ({ edu }: { edu: (typeof data.education_list)[0] }) => (
-    <div key={edu.id} className="border-l-2 border-teams-divider pl-3">
-      <p className="text-sm font-medium">{toTitleCase(edu.school_name)}</p>
-      <p className="text-xs text-muted-foreground">{toTitleCase(edu.study)}</p>
-      {(edu.from || edu.to || edu.is_current) && (
-        <p className="text-xs text-muted-foreground flex items-center gap-1">
-          <Calendar className="w-3 h-3" />
-          {edu.from || "Unknown"} -{" "}
-          {edu.is_current ? "Present" : edu.to || "Unknown"}
-        </p>
-      )}
-      {edu.domain && (
-        <p className="text-xs text-muted-foreground mt-1">
-          <strong>School Website:</strong>{" "}
-          <a
-            href={`https://${edu.domain}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-teams-link hover:underline"
-          >
-            {edu.domain}
-          </a>
-        </p>
-      )}
-    </div>
-  );
+  const EducationItem = ({ edu }: { edu: (typeof data.education_list)[0] }) => {
+    const normalize = (v: unknown) => {
+      if (v == null) return "";
+      if (typeof v === "number") return v === 0 ? "" : String(v);
+      if (typeof v === "string") return v.trim() === "" || v.trim() === "0" ? "" : v.trim();
+      return "";
+    };
+
+    const fromVal = normalize(edu.from as unknown);
+    const toVal = normalize(edu.to as unknown);
+    const hasValidFrom = fromVal !== "";
+    const hasValidTo = toVal !== "";
+
+    let dateLabel = "";
+    if (hasValidFrom) dateLabel += fromVal;
+    if (hasValidTo || edu.is_current) {
+      if (dateLabel) dateLabel += " - ";
+      dateLabel += edu.is_current ? "" : toVal;
+    }
+
+    return (
+      <div key={edu.id} className="border-l-2 border-teams-divider pl-3">
+        <p className="text-sm font-medium">{toTitleCase(edu.school_name)}</p>
+        <p className="text-xs text-muted-foreground">{toTitleCase(edu.study)}</p>
+        {dateLabel && (
+          <p className="text-xs text-muted-foreground flex items-center gap-1">
+            <Calendar className="w-3 h-3" />
+            {dateLabel}
+          </p>
+        )}
+        {edu.domain && (
+          <p className="text-xs text-muted-foreground mt-1">
+            <strong>School Website:</strong>{" "}
+            <a
+              href={`https://${edu.domain}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-teams-link hover:underline"
+            >
+              {edu.domain}
+            </a>
+          </p>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
