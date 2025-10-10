@@ -1591,11 +1591,13 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               <h2 className="text-xl font-semibold text-foreground">Team Grid View</h2>
               <div className="text-sm text-muted-foreground">
                 {filteredPeople.length} of {orgData.length} people {activeFilters ? 'match filters' : 'shown'}
-                {searchTerm && ' • Sorted by relevance'}
+                {searchTerm ? ' • Sorted by relevance' : ' • Sorted alphabetically'}
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredPeople.map((person) => (
+              {[...filteredPeople]
+                .sort((a, b) => a.fullName.localeCompare(b.fullName))
+                .map((person) => (
                 <PersonCard
                   key={person.id}
                   person={person}
