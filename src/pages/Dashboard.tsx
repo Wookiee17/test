@@ -7438,6 +7438,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 />
               </div>
             )}
+            {/* Empty state when nothing selected */}
+            {!selectedSecondaryItem && (
+              <div className="flex-1 overflow-hidden">
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center text-muted-foreground">
+                    <p className="text-sm">No selection yet.</p>
+                    <p className="text-xs mt-1">Choose an integration type from the left to get started.</p>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         ) : selectedMenu === "my-integrations" ? (
           <>
@@ -7495,6 +7506,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   onSubmit={handleApiKeySubmit}
                   isEditing={editMode}
                 />
+              </div>
+            )}
+            {/* Empty state when nothing selected */}
+            {!selectedSecondaryItem && (
+              <div className="flex-1 overflow-hidden">
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center text-muted-foreground">
+                    <p className="text-sm">No selection yet.</p>
+                    <p className="text-xs mt-1">Choose an integration type from the left to get started.</p>
+                  </div>
+                </div>
               </div>
             )}
           </>
