@@ -1,12 +1,18 @@
 const DB_NAME = "saleslife";
-const DB_VERSION = 4; // Increment version to trigger upgrade
+const DB_VERSION = 6; // Increment version to trigger upgrade
 const CONTACT_STORE = "contacts";
 const COMPANY_STORE = "companies";
 const KEY_PERSONNEL_STORE = "key_personnel";
 const CONTACT_API_CACHE_STORE = "contact_api_cache"; // New store for API caching
+const CONTACT_LIST_CACHE_STORE = "contact_list_cache"; // New store for contact list pagination caching
+const COMPANY_LIST_CACHE_STORE = "company_list_cache"; // New store for company list pagination caching
 
 // Cache expiry duration: 1 month in milliseconds
 const CACHE_EXPIRY_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days
+// Contact list cache expiry: 1 hour in milliseconds
+const CONTACT_LIST_CACHE_EXPIRY = 60 * 60 * 1000; // 1 hour
+// Company list cache expiry: 1 hour in milliseconds
+const COMPANY_LIST_CACHE_EXPIRY = 60 * 60 * 1000; // 1 hour
 
 import {
   ContactApiResponse,
@@ -20,6 +26,8 @@ import {
   KeyPersonnelResponse,
   PeopleYouKnowResponse,
   LinkedInPostsResponse,
+  Contact,
+  Company,
 } from "@/types";
 import { LinkedInPost } from "@/types/linkedin";
 
@@ -28,6 +36,13 @@ interface ContactCache {
   personalityData: PersonalityInsightsApiResponse;
   keyPersonnel: KeyPersonnelResponse;
   linkedInPosts: LinkedInPost[];
+}
+
+// Interface for storing individual Contact objects
+interface DBContact {
+  id: string;
+  data: Contact;
+  timestamp: number;
 }
 
 // Enhanced contact cache with expiry and API-specific data
@@ -43,6 +58,43 @@ interface ContactApiCache {
 interface DBContactApiCache {
   id: string;
   data: ContactApiCache;
+  timestamp: number;
+}
+
+// Contact list cache interfaces
+interface ContactListCacheData {
+  contacts: Contact[];
+  hasMore: boolean;
+  totalCount?: number;
+  timestamp: number;
+  expiryDate: number; // 1 hour expiry for list data
+  searchQuery?: string;
+  industryFilter?: string;
+  sortBy?: string;
+  sortOrder?: string;
+}
+
+interface DBContactListCache {
+  id: string; // Cache key: "page_{pageNum}_{searchQuery}_{industryFilter}_{sortBy}_{sortOrder}"
+  data: ContactListCacheData;
+  timestamp: number;
+}
+
+// Company list cache interfaces
+interface CompanyListCacheData {
+  companies: Company[];
+  hasMore: boolean;
+  totalCount?: number;
+  timestamp: number;
+  expiryDate: number; // 1 hour expiry for list data
+  searchQuery?: string;
+  sortBy?: string;
+  sortOrder?: string;
+}
+
+interface DBCompanyListCache {
+  id: string; // Cache key: "page_{pageNum}_{searchQuery}_{sortBy}_{sortOrder}"
+  data: CompanyListCacheData;
   timestamp: number;
 }
 
@@ -235,6 +287,20 @@ export const initDB = (): Promise<void> => {
         store.createIndex("timestamp", "timestamp");
         store.createIndex("expiryDate", "data.expiryDate");
       }
+      if (!db.objectStoreNames.contains(CONTACT_LIST_CACHE_STORE)) {
+        const store = db.createObjectStore(CONTACT_LIST_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+        store.createIndex("expiryDate", "data.expiryDate");
+      }
+      if (!db.objectStoreNames.contains(COMPANY_LIST_CACHE_STORE)) {
+        const store = db.createObjectStore(COMPANY_LIST_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+        store.createIndex("expiryDate", "data.expiryDate");
+      }
     };
   });
 };
@@ -278,6 +344,20 @@ export const getDB = (): Promise<IDBDatabase> => {
         store.createIndex("timestamp", "timestamp");
         store.createIndex("expiryDate", "data.expiryDate");
       }
+      if (!db.objectStoreNames.contains(CONTACT_LIST_CACHE_STORE)) {
+        const store = db.createObjectStore(CONTACT_LIST_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+        store.createIndex("expiryDate", "data.expiryDate");
+      }
+      if (!db.objectStoreNames.contains(COMPANY_LIST_CACHE_STORE)) {
+        const store = db.createObjectStore(COMPANY_LIST_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+        store.createIndex("expiryDate", "data.expiryDate");
+      }
     };
   });
 };
@@ -311,6 +391,150 @@ export const getContact = async (id: string): Promise<DBContact | null> => {
     request.onerror = () => reject(request.error);
     request.onsuccess = () => resolve(request.result || null);
   });
+};
+
+// ===== INDIVIDUAL CONTACT STORAGE FUNCTIONS =====
+
+/**
+ * Save individual Contact object to local storage
+ */
+export const saveContactObject = async (contact: Contact): Promise<void> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_STORE);
+      const request = store.put({
+        id: `contact_${contact.id}`,
+        data: contact,
+        timestamp: Date.now(),
+      });
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        console.log(`[IndexedDB] Saved contact object: ${contact.firstName} ${contact.lastName}`);
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error saving contact object:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get individual Contact object from local storage
+ */
+export const getContactObject = async (contactId: string): Promise<Contact | null> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_STORE], "readonly");
+      const store = transaction.objectStore(CONTACT_STORE);
+      const request = store.get(`contact_${contactId}`);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBContact | undefined;
+        if (result && result.data) {
+          console.log(`[IndexedDB] Retrieved contact object: ${result.data.firstName} ${result.data.lastName}`);
+          resolve(result.data);
+        } else {
+          resolve(null);
+        }
+      };
+    });
+  } catch (error) {
+    console.error('Error getting contact object:', error);
+    return null;
+  }
+};
+
+/**
+ * Update individual Contact object in local storage
+ */
+export const updateContactObject = async (contact: Contact): Promise<void> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_STORE);
+      const request = store.put({
+        id: `contact_${contact.id}`,
+        data: {
+          ...contact,
+          modifiedDate: new Date().toISOString(),
+        },
+        timestamp: Date.now(),
+      });
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        console.log(`[IndexedDB] Updated contact object: ${contact.firstName} ${contact.lastName}`);
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error updating contact object:', error);
+    throw error;
+  }
+};
+
+/**
+ * Delete individual Contact object from local storage
+ */
+export const deleteContactObject = async (contactId: string): Promise<void> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_STORE);
+      const request = store.delete(`contact_${contactId}`);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        console.log(`[IndexedDB] Deleted contact object: ${contactId}`);
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error deleting contact object:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get all Contact objects from local storage
+ */
+export const getAllContactObjects = async (): Promise<Contact[]> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_STORE], "readonly");
+      const store = transaction.objectStore(CONTACT_STORE);
+      const request = store.getAll();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const results = request.result as DBContact[];
+        const contacts = results
+          .filter(item => item.id.startsWith('contact_') && item.data)
+          .map(item => item.data)
+          .filter((contact): contact is Contact => contact !== null);
+        
+        console.log(`[IndexedDB] Retrieved ${contacts.length} contact objects`);
+        resolve(contacts);
+      };
+    });
+  } catch (error) {
+    console.error('Error getting all contact objects:', error);
+    return [];
+  }
 };
 
 export const saveCompany = async (
@@ -506,6 +730,704 @@ export const clearExpiredContactApiCache = async (): Promise<void> => {
     });
   } catch (error) {
     console.error('Error clearing expired contact API cache:', error);
+    throw error;
+  }
+};
+
+// ===== CONTACT LIST CACHE FUNCTIONS =====
+
+/**
+ * Generate cache key for contact list pagination
+ */
+const generateContactListCacheKey = (
+  pageNum: number,
+  searchQuery?: string,
+  industryFilter?: string,
+  sortBy?: string,
+  sortOrder?: string
+): string => {
+  const parts = [
+    `page_${pageNum}`,
+    searchQuery ? `search_${encodeURIComponent(searchQuery)}` : '',
+    industryFilter ? `industry_${encodeURIComponent(industryFilter)}` : '',
+    sortBy ? `sort_${sortBy}` : '',
+    sortOrder ? `order_${sortOrder}` : ''
+  ].filter(Boolean);
+  
+  return parts.join('_');
+};
+
+/**
+ * Check if contact list cache is still valid (not expired)
+ */
+const isContactListCacheValid = (timestamp: number, expiryDate: number): boolean => {
+  const now = Date.now();
+  return now < expiryDate;
+};
+
+/**
+ * Save contact list cache with 1-hour expiry
+ */
+export const saveContactListCache = async (
+  pageNum: number,
+  contacts: Contact[],
+  hasMore: boolean,
+  totalCount?: number,
+  searchQuery?: string,
+  industryFilter?: string,
+  sortBy?: string,
+  sortOrder?: string
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    const expiryDate = now + CONTACT_LIST_CACHE_EXPIRY;
+    const cacheKey = generateContactListCacheKey(pageNum, searchQuery, industryFilter, sortBy, sortOrder);
+
+    const cacheData: ContactListCacheData = {
+      contacts,
+      hasMore,
+      totalCount,
+      timestamp: now,
+      expiryDate,
+      searchQuery,
+      industryFilter,
+      sortBy,
+      sortOrder,
+    };
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_LIST_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_LIST_CACHE_STORE);
+      const request = store.put({
+        id: cacheKey,
+        data: cacheData,
+        timestamp: now,
+      });
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        console.log(`Contact list cache saved for page ${pageNum}, expires: ${new Date(expiryDate).toISOString()}`);
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error saving contact list cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get contact list cache if valid (not expired)
+ */
+export const getContactListCache = async (
+  pageNum: number,
+  searchQuery?: string,
+  industryFilter?: string,
+  sortBy?: string,
+  sortOrder?: string
+): Promise<DBContactListCache | null> => {
+  try {
+    const db = await getDB();
+    const cacheKey = generateContactListCacheKey(pageNum, searchQuery, industryFilter, sortBy, sortOrder);
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_LIST_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(CONTACT_LIST_CACHE_STORE);
+      const request = store.get(cacheKey);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBContactListCache | undefined;
+        
+        if (!result) {
+          console.log(`No contact list cache found for page ${pageNum}`);
+          resolve(null);
+          return;
+        }
+
+        // Check if cache is still valid
+        if (!isContactListCacheValid(result.data.timestamp, result.data.expiryDate)) {
+          console.log(`Contact list cache expired for page ${pageNum}, removing...`);
+          // Remove expired cache
+          const deleteTransaction = db.transaction([CONTACT_LIST_CACHE_STORE], "readwrite");
+          const deleteStore = deleteTransaction.objectStore(CONTACT_LIST_CACHE_STORE);
+          deleteStore.delete(cacheKey);
+          resolve(null);
+          return;
+        }
+
+        console.log(`Valid contact list cache found for page ${pageNum}, expires: ${new Date(result.data.expiryDate).toISOString()}`);
+        resolve(result);
+      };
+    });
+  } catch (error) {
+    console.error('Error getting contact list cache:', error);
+    return null;
+  }
+};
+
+/**
+ * Get all cached contact pages (for assembling complete list)
+ */
+export const getAllContactListCache = async (
+  searchQuery?: string,
+  industryFilter?: string,
+  sortBy?: string,
+  sortOrder?: string
+): Promise<Contact[]> => {
+  try {
+    const db = await getDB();
+    const allContacts: Contact[] = [];
+    let pageNum = 1;
+    let hasMore = true;
+
+    while (hasMore) {
+      const cached = await getContactListCache(pageNum, searchQuery, industryFilter, sortBy, sortOrder);
+      if (cached && cached.data.contacts.length > 0) {
+        allContacts.push(...cached.data.contacts);
+        hasMore = cached.data.hasMore;
+        pageNum++;
+      } else {
+        hasMore = false;
+      }
+    }
+
+    console.log(`Retrieved ${allContacts.length} contacts from cache across ${pageNum - 1} pages`);
+    return allContacts;
+  } catch (error) {
+    console.error('Error getting all contact list cache:', error);
+    return [];
+  }
+};
+
+/**
+ * Update contact in all cached pages (for edit operations)
+ */
+export const updateContactInCache = async (updatedContact: Contact): Promise<void> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_LIST_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_LIST_CACHE_STORE);
+      const request = store.getAll();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const allCacheEntries = request.result as DBContactListCache[];
+        let updateCount = 0;
+
+        // Update contact in each cached page where it exists
+        allCacheEntries.forEach((cacheEntry) => {
+          const contactIndex = cacheEntry.data.contacts.findIndex(c => c.id === updatedContact.id);
+          if (contactIndex !== -1) {
+            cacheEntry.data.contacts[contactIndex] = updatedContact;
+            cacheEntry.data.timestamp = Date.now(); // Update timestamp
+            
+            // Save updated cache entry
+            const updateTransaction = db.transaction([CONTACT_LIST_CACHE_STORE], "readwrite");
+            const updateStore = updateTransaction.objectStore(CONTACT_LIST_CACHE_STORE);
+            updateStore.put(cacheEntry);
+            updateCount++;
+          }
+        });
+
+        console.log(`Updated contact ${updatedContact.id} in ${updateCount} cached pages`);
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error updating contact in cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Remove contact from all cached pages (for delete operations)
+ */
+export const removeContactFromCache = async (contactId: string): Promise<void> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_LIST_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_LIST_CACHE_STORE);
+      const request = store.getAll();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const allCacheEntries = request.result as DBContactListCache[];
+        let removeCount = 0;
+
+        // Remove contact from each cached page where it exists
+        allCacheEntries.forEach((cacheEntry) => {
+          const originalLength = cacheEntry.data.contacts.length;
+          cacheEntry.data.contacts = cacheEntry.data.contacts.filter(c => c.id !== contactId);
+          
+          if (cacheEntry.data.contacts.length < originalLength) {
+            cacheEntry.data.timestamp = Date.now(); // Update timestamp
+            
+            // Save updated cache entry
+            const updateTransaction = db.transaction([CONTACT_LIST_CACHE_STORE], "readwrite");
+            const updateStore = updateTransaction.objectStore(CONTACT_LIST_CACHE_STORE);
+            updateStore.put(cacheEntry);
+            removeCount++;
+          }
+        });
+
+        console.log(`Removed contact ${contactId} from ${removeCount} cached pages`);
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error removing contact from cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Add new contact to first page cache (for add operations)
+ */
+export const addContactToCache = async (
+  newContact: Contact,
+  searchQuery?: string,
+  industryFilter?: string,
+  sortBy?: string,
+  sortOrder?: string
+): Promise<void> => {
+  try {
+    // Get first page cache
+    const firstPageCache = await getContactListCache(1, searchQuery, industryFilter, sortBy, sortOrder);
+    
+    if (firstPageCache) {
+      // Add contact to beginning of first page
+      firstPageCache.data.contacts.unshift(newContact);
+      firstPageCache.data.timestamp = Date.now();
+      
+      // Save updated first page
+      await saveContactListCache(
+        1,
+        firstPageCache.data.contacts,
+        firstPageCache.data.hasMore,
+        firstPageCache.data.totalCount ? firstPageCache.data.totalCount + 1 : undefined,
+        searchQuery,
+        industryFilter,
+        sortBy,
+        sortOrder
+      );
+      
+      console.log(`Added new contact ${newContact.id} to first page cache`);
+    }
+  } catch (error) {
+    console.error('Error adding contact to cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Clear all contact list cache entries
+ */
+export const clearContactListCache = async (): Promise<void> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_LIST_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_LIST_CACHE_STORE);
+      const request = store.clear();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        console.log('Cleared all contact list cache entries');
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error clearing contact list cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Clear expired contact list cache entries (cleanup utility)
+ */
+export const clearExpiredContactListCache = async (): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_LIST_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_LIST_CACHE_STORE);
+      const index = store.index("expiryDate");
+      
+      // Get all entries that have expired
+      const range = IDBKeyRange.upperBound(now);
+      const request = index.openCursor(range);
+      
+      let deletedCount = 0;
+      
+      request.onerror = () => reject(request.error);
+      request.onsuccess = (event) => {
+        const cursor = (event.target as IDBRequest).result;
+        if (cursor) {
+          cursor.delete();
+          deletedCount++;
+          cursor.continue();
+        } else {
+          console.log(`Cleared ${deletedCount} expired contact list cache entries`);
+          resolve();
+        }
+      };
+    });
+  } catch (error) {
+    console.error('Error clearing expired contact list cache:', error);
+    throw error;
+  }
+};
+
+// ===== COMPANY LIST CACHE FUNCTIONS =====
+
+/**
+ * Generate cache key for company list pagination
+ */
+const generateCompanyListCacheKey = (
+  pageNum: number,
+  searchQuery?: string,
+  sortBy?: string,
+  sortOrder?: string
+): string => {
+  const parts = [
+    `page_${pageNum}`,
+    searchQuery ? `search_${encodeURIComponent(searchQuery)}` : '',
+    sortBy ? `sort_${sortBy}` : '',
+    sortOrder ? `order_${sortOrder}` : ''
+  ].filter(Boolean);
+  
+  return parts.join('_');
+};
+
+/**
+ * Check if company list cache is still valid (not expired)
+ */
+const isCompanyListCacheValid = (timestamp: number, expiryDate: number): boolean => {
+  const now = Date.now();
+  return now < expiryDate;
+};
+
+/**
+ * Save company list cache with 1-hour expiry
+ */
+export const saveCompanyListCache = async (
+  pageNum: number,
+  companies: Company[],
+  hasMore: boolean,
+  totalCount?: number,
+  searchQuery?: string,
+  sortBy?: string,
+  sortOrder?: string
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    const expiryDate = now + COMPANY_LIST_CACHE_EXPIRY;
+    const cacheKey = generateCompanyListCacheKey(pageNum, searchQuery, sortBy, sortOrder);
+
+    const cacheData: CompanyListCacheData = {
+      companies,
+      hasMore,
+      totalCount,
+      timestamp: now,
+      expiryDate,
+      searchQuery,
+      sortBy,
+      sortOrder,
+    };
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([COMPANY_LIST_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(COMPANY_LIST_CACHE_STORE);
+      const request = store.put({
+        id: cacheKey,
+        data: cacheData,
+        timestamp: now,
+      });
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        console.log(`Company list cache saved for page ${pageNum}, expires: ${new Date(expiryDate).toISOString()}`);
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error saving company list cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get company list cache if valid (not expired)
+ */
+export const getCompanyListCache = async (
+  pageNum: number,
+  searchQuery?: string,
+  sortBy?: string,
+  sortOrder?: string
+): Promise<DBCompanyListCache | null> => {
+  try {
+    const db = await getDB();
+    const cacheKey = generateCompanyListCacheKey(pageNum, searchQuery, sortBy, sortOrder);
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([COMPANY_LIST_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(COMPANY_LIST_CACHE_STORE);
+      const request = store.get(cacheKey);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBCompanyListCache | undefined;
+        
+        if (!result) {
+          console.log(`No company list cache found for page ${pageNum}`);
+          resolve(null);
+          return;
+        }
+
+        // Check if cache is still valid
+        if (!isCompanyListCacheValid(result.data.timestamp, result.data.expiryDate)) {
+          console.log(`Company list cache expired for page ${pageNum}, removing...`);
+          // Remove expired cache
+          const deleteTransaction = db.transaction([COMPANY_LIST_CACHE_STORE], "readwrite");
+          const deleteStore = deleteTransaction.objectStore(COMPANY_LIST_CACHE_STORE);
+          deleteStore.delete(cacheKey);
+          resolve(null);
+          return;
+        }
+
+        console.log(`Valid company list cache found for page ${pageNum}, expires: ${new Date(result.data.expiryDate).toISOString()}`);
+        resolve(result);
+      };
+    });
+  } catch (error) {
+    console.error('Error getting company list cache:', error);
+    return null;
+  }
+};
+
+/**
+ * Get all cached company pages (for assembling complete list)
+ */
+export const getAllCompanyListCache = async (
+  searchQuery?: string,
+  sortBy?: string,
+  sortOrder?: string
+): Promise<Company[]> => {
+  try {
+    const db = await getDB();
+    const allCompanies: Company[] = [];
+    let pageNum = 1;
+    let hasMore = true;
+
+    while (hasMore) {
+      const cached = await getCompanyListCache(pageNum, searchQuery, sortBy, sortOrder);
+      if (cached && cached.data.companies.length > 0) {
+        allCompanies.push(...cached.data.companies);
+        hasMore = cached.data.hasMore;
+        pageNum++;
+      } else {
+        hasMore = false;
+      }
+    }
+
+    console.log(`Retrieved ${allCompanies.length} companies from cache across ${pageNum - 1} pages`);
+    return allCompanies;
+  } catch (error) {
+    console.error('Error getting all company list cache:', error);
+    return [];
+  }
+};
+
+/**
+ * Update company in all cached pages (for edit operations)
+ */
+export const updateCompanyInCache = async (updatedCompany: Company): Promise<void> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([COMPANY_LIST_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(COMPANY_LIST_CACHE_STORE);
+      const request = store.getAll();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const allCacheEntries = request.result as DBCompanyListCache[];
+        let updateCount = 0;
+
+        // Update company in each cached page where it exists
+        allCacheEntries.forEach((cacheEntry) => {
+          const companyIndex = cacheEntry.data.companies.findIndex(c => c.id === updatedCompany.id);
+          if (companyIndex !== -1) {
+            cacheEntry.data.companies[companyIndex] = updatedCompany;
+            cacheEntry.data.timestamp = Date.now(); // Update timestamp
+            
+            // Save updated cache entry
+            const updateTransaction = db.transaction([COMPANY_LIST_CACHE_STORE], "readwrite");
+            const updateStore = updateTransaction.objectStore(COMPANY_LIST_CACHE_STORE);
+            updateStore.put(cacheEntry);
+            updateCount++;
+          }
+        });
+
+        console.log(`Updated company ${updatedCompany.id} in ${updateCount} cached pages`);
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error updating company in cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Remove company from all cached pages (for delete operations)
+ */
+export const removeCompanyFromCache = async (companyId: string): Promise<void> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([COMPANY_LIST_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(COMPANY_LIST_CACHE_STORE);
+      const request = store.getAll();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const allCacheEntries = request.result as DBCompanyListCache[];
+        let removeCount = 0;
+
+        // Remove company from each cached page where it exists
+        allCacheEntries.forEach((cacheEntry) => {
+          const originalLength = cacheEntry.data.companies.length;
+          cacheEntry.data.companies = cacheEntry.data.companies.filter(c => c.id !== companyId);
+          
+          if (cacheEntry.data.companies.length < originalLength) {
+            cacheEntry.data.timestamp = Date.now(); // Update timestamp
+            
+            // Save updated cache entry
+            const updateTransaction = db.transaction([COMPANY_LIST_CACHE_STORE], "readwrite");
+            const updateStore = updateTransaction.objectStore(COMPANY_LIST_CACHE_STORE);
+            updateStore.put(cacheEntry);
+            removeCount++;
+          }
+        });
+
+        console.log(`Removed company ${companyId} from ${removeCount} cached pages`);
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error removing company from cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Add new company to first page cache (for add operations)
+ */
+export const addCompanyToCache = async (
+  newCompany: Company,
+  searchQuery?: string,
+  sortBy?: string,
+  sortOrder?: string
+): Promise<void> => {
+  try {
+    // Get first page cache
+    const firstPageCache = await getCompanyListCache(1, searchQuery, sortBy, sortOrder);
+    
+    if (firstPageCache) {
+      // Add company to beginning of first page
+      firstPageCache.data.companies.unshift(newCompany);
+      firstPageCache.data.timestamp = Date.now();
+      
+      // Save updated first page
+      await saveCompanyListCache(
+        1,
+        firstPageCache.data.companies,
+        firstPageCache.data.hasMore,
+        firstPageCache.data.totalCount ? firstPageCache.data.totalCount + 1 : undefined,
+        searchQuery,
+        sortBy,
+        sortOrder
+      );
+      
+      console.log(`Added new company ${newCompany.id} to first page cache`);
+    }
+  } catch (error) {
+    console.error('Error adding company to cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Clear all company list cache entries
+ */
+export const clearCompanyListCache = async (): Promise<void> => {
+  try {
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([COMPANY_LIST_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(COMPANY_LIST_CACHE_STORE);
+      const request = store.clear();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        console.log('Cleared all company list cache entries');
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('Error clearing company list cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Clear expired company list cache entries (cleanup utility)
+ */
+export const clearExpiredCompanyListCache = async (): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([COMPANY_LIST_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(COMPANY_LIST_CACHE_STORE);
+      const index = store.index("expiryDate");
+      
+      // Get all entries that have expired
+      const range = IDBKeyRange.upperBound(now);
+      const request = index.openCursor(range);
+      
+      let deletedCount = 0;
+      
+      request.onerror = () => reject(request.error);
+      request.onsuccess = (event) => {
+        const cursor = (event.target as IDBRequest).result;
+        if (cursor) {
+          cursor.delete();
+          deletedCount++;
+          cursor.continue();
+        } else {
+          console.log(`Cleared ${deletedCount} expired company list cache entries`);
+          resolve();
+        }
+      };
+    });
+  } catch (error) {
+    console.error('Error clearing expired company list cache:', error);
     throw error;
   }
 };

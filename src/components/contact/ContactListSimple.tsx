@@ -3,6 +3,7 @@ import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, Chevr
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated } from "@/lib/utils";
+import { addContactToCache, updateContactInCache, removeContactFromCache, saveContactObject, updateContactObject, deleteContactObject } from "@/utils/indexedDB";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
@@ -479,6 +480,25 @@ interface IndustryApiItem {
         description: `Contact "${newContact.firstName} ${newContact.lastName}" created successfully`,
         variant: "default",
       });
+
+      // Update cache and local storage with new contact
+      try {
+        const createdContact: Contact = {
+          ...newContact,
+          createdDate: new Date().toISOString(),
+          modifiedDate: new Date().toISOString(),
+        };
+        
+        // Add to list cache
+        await addContactToCache(createdContact);
+        console.log('[ContactListSimple] Added new contact to cache');
+        
+        // Save to local storage
+        await saveContactObject(createdContact);
+        console.log('[ContactListSimple] Saved new contact to local storage');
+      } catch (error) {
+        console.error('[ContactListSimple] Failed to add contact to cache/storage:', error);
+      }
 
       if (refreshContacts) {
         await refreshContacts(1, true);
@@ -1144,21 +1164,35 @@ interface IndustryApiItem {
                   variant: "default",
                 });
 
+                // Create updated contact object with fresh data
+                const updatedContact: Contact = {
+                  ...selectedContactForAction,
+                  firstName: selectedContactForAction.firstName,
+                  lastName: selectedContactForAction.lastName,
+                  email: selectedContactForAction.email,
+                  phone: selectedContactForAction.phone,
+                  linkedin: selectedContactForAction.linkedin,
+                  designation: selectedContactForAction.designation,
+                  modifiedDate: new Date().toISOString(),
+                };
+
+                // Update cache and local storage with modified contact
+                try {
+                  // Update in list cache
+                  await updateContactInCache(updatedContact);
+                  console.log('[ContactListSimple] Updated contact in cache');
+                  
+                  // Update in local storage
+                  await updateContactObject(updatedContact);
+                  console.log('[ContactListSimple] Updated contact in local storage');
+                } catch (error) {
+                  console.error('[ContactListSimple] Failed to update contact in cache/storage:', error);
+                }
+
                 if (refreshContacts) await refreshContacts(1, true);
                 
                 // Trigger ContactTabularView refresh if contact is currently selected
                 if (onContactUpdated) {
-                  // Create updated contact object with fresh data
-                  const updatedContact: Contact = {
-                    ...selectedContactForAction,
-                    firstName: selectedContactForAction.firstName,
-                    lastName: selectedContactForAction.lastName,
-                    email: selectedContactForAction.email,
-                    phone: selectedContactForAction.phone,
-                    linkedin: selectedContactForAction.linkedin,
-                    designation: selectedContactForAction.designation,
-                    modifiedDate: new Date().toISOString(),
-                  };
                   onContactUpdated(updatedContact);
                 }
               } catch (err) {
@@ -1439,6 +1473,19 @@ interface IndustryApiItem {
                       description: `Contact "${selectedContactForAction.firstName} ${selectedContactForAction.lastName}" deleted successfully`,
                       variant: "default",
                     });
+
+                    // Remove contact from cache and local storage
+                    try {
+                      // Remove from list cache
+                      await removeContactFromCache(selectedContactForAction.id);
+                      console.log('[ContactListSimple] Removed contact from cache');
+                      
+                      // Remove from local storage
+                      await deleteContactObject(selectedContactForAction.id);
+                      console.log('[ContactListSimple] Removed contact from local storage');
+                    } catch (error) {
+                      console.error('[ContactListSimple] Failed to remove contact from cache/storage:', error);
+                    }
 
                     // Notify parent component about the deletion
                     if (onContactDeleted) {

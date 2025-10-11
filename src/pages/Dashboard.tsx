@@ -15,6 +15,27 @@ import {
   saveContactApiCache,
   getContactApiCache,
   clearExpiredContactApiCache,
+  saveContactListCache,
+  getContactListCache,
+  getAllContactListCache,
+  updateContactInCache,
+  removeContactFromCache,
+  addContactToCache,
+  clearContactListCache,
+  clearExpiredContactListCache,
+  saveCompanyListCache,
+  getCompanyListCache,
+  getAllCompanyListCache,
+  updateCompanyInCache,
+  removeCompanyFromCache,
+  addCompanyToCache,
+  clearCompanyListCache,
+  clearExpiredCompanyListCache,
+  saveContactObject,
+  getContactObject,
+  updateContactObject,
+  deleteContactObject,
+  getAllContactObjects,
   YahooFinanceStockData,
   YahooFinanceNewsData,
 } from "@/utils/indexedDB";
@@ -3740,8 +3761,55 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     isInitialLoad: boolean = false
   ) => {
     try {
-      setCompaniesIsLoading(true);
+      console.log(
+        `[fetchCompanies] Starting cache-first fetch - page: ${pageNum}, isInitialLoad: ${isInitialLoad}`
+      );
+      console.log(
+        `[fetchCompanies] Current search state - isSearching: ${companiesIsSearching}, searchValue: "${companiesSearchValue}"`
+      );
 
+      // Determine search parameters for cache key
+      const searchQuery = companiesIsSearching ? companiesSearchValue : undefined;
+      const sortBy = 'name'; // Default sort
+      const sortOrder = 'asc'; // Default order
+
+      // STEP 1: Check cache first
+      let cachedData: any = null;
+      let showLoadingIndicator = true;
+
+      try {
+        cachedData = await getCompanyListCache(pageNum, searchQuery, sortBy, sortOrder);
+        if (cachedData && cachedData.data.companies.length > 0) {
+          console.log(`[fetchCompanies] Found cached data for page ${pageNum}, ${cachedData.data.companies.length} companies`);
+          
+          // Show cached data immediately
+          setCompanies((prev) => {
+            if (isInitialLoad || pageNum === 1) {
+              return cachedData.data.companies;
+            }
+            
+            // For pagination, merge with existing
+            const existingCompaniesMap = new Map(prev.map((company) => [company.id, company]));
+            const newCompanies = cachedData.data.companies.filter(
+              (company) => !existingCompaniesMap.has(company.id)
+            );
+            return newCompanies.length > 0 ? [...prev, ...newCompanies] : prev;
+          });
+          
+          setCompaniesHasMore(cachedData.data.hasMore);
+          setCompaniesPage(pageNum);
+          showLoadingIndicator = false; // Don't show loading since we have cached data
+        }
+      } catch (cacheError) {
+        console.log('[fetchCompanies] Cache check failed, proceeding with API call:', cacheError);
+      }
+
+      // Only show loading indicator if no cached data
+      if (showLoadingIndicator) {
+        setCompaniesIsLoading(true);
+      }
+
+      // STEP 2: Always fetch fresh data in background
       const token = localStorage.getItem("authToken");
       const url =
         companiesIsSearching && companiesSearchValue.trim()
@@ -3750,8 +3818,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             )}&page=${pageNum}&pageSize=${companiesPageSize}`
           : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
-      // Fetching companies
+      console.log(`[fetchCompanies] Making background API call to: ${url}`);
 
+      // Fetching companies from API
       const response = await fetch(url, {
         method: "GET",
         headers: {
@@ -3761,15 +3830,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
 
       if (!response.ok) {
-        // Handle companies HTTP error
-        setCompanies([]);
-        setCompaniesHasMore(false);
-        return [] as Company[];
+        console.error(`Dashboard - Error fetching companies: ${response.status}`);
+        
+        // If we have cached data, keep using it; otherwise show error
+        if (!cachedData) {
+          setCompanies([]);
+          setCompaniesHasMore(false);
+          return [] as Company[];
+        } else {
+          console.log('[fetchCompanies] API failed but using cached data');
+          return cachedData.data.companies;
+        }
       }
 
       const data = await response.json();
+      console.log(`Dashboard - Fresh companies data received:`, data);
 
-      // Handle new API response format: { Companies: [...], HasMore: boolean }
+      // Process API response
       let companiesArray: Company[] = [];
       let hasMoreResults = false;
 
@@ -3800,9 +3877,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         hasMoreResults = false;
       }
 
-      // Update state with received companies
+      console.log(`Dashboard - Processed ${companiesArray.length} fresh companies, hasMore: ${hasMoreResults}`);
 
-      // Update companies state
+      // STEP 3: Update cache with fresh data
+      try {
+        await saveCompanyListCache(
+          pageNum,
+          companiesArray,
+          hasMoreResults,
+          undefined, // totalCount not available
+          searchQuery,
+          sortBy,
+          sortOrder
+        );
+        console.log(`[fetchCompanies] Updated cache for page ${pageNum}`);
+      } catch (cacheError) {
+        console.error('[fetchCompanies] Failed to update cache:', cacheError);
+      }
+
+      // STEP 4: Update UI with fresh data (silently if we had cached data)
       setCompanies((prev) =>
         isInitialLoad || pageNum === 1
           ? companiesArray
@@ -3810,11 +3903,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       );
       setCompaniesHasMore(hasMoreResults);
       setCompaniesPage(pageNum);
-      // Return the fetched companies so callers can use the fresh array immediately
+      
       return companiesArray;
     } catch (error) {
-      // Handle error fetching companies
-      setCompanies([]); // Fallback to empty array
+      console.error("Dashboard - Error in fetchCompanies:", error);
+      
+      // Try to use cached data as fallback
+      try {
+        const searchQuery = companiesIsSearching ? companiesSearchValue : undefined;
+        const fallbackCache = await getCompanyListCache(pageNum, searchQuery);
+        
+        if (fallbackCache && fallbackCache.data.companies.length > 0) {
+          console.log('[fetchCompanies] Using cached data as error fallback');
+          setCompanies(fallbackCache.data.companies);
+          setCompaniesHasMore(fallbackCache.data.hasMore);
+          return fallbackCache.data.companies;
+        }
+      } catch (cacheError) {
+        console.log('[fetchCompanies] Cache fallback also failed');
+      }
+      
+      // Final fallback
+      setCompanies([]);
       setCompaniesHasMore(false);
       return [] as Company[];
     } finally {
@@ -3822,17 +3932,50 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [companiesIsSearching, companiesSearchValue, companiesPageSize, companiesFilter]);
 
-  // New function to fetch sorted companies using API 3557AB0B
+  // New function to fetch sorted companies using API 3557AB0B with cache-first strategy
   const fetchSortedCompanies = useCallback(
     async (sortBy: 'name' | 'date', order: 'asc' | 'desc', pageNum: number = 1, isInitialLoad: boolean = false) => {
       try {
-        console.log(`[fetchSortedCompanies] Starting fetch - sortBy: ${sortBy}, order: ${order}, page: ${pageNum}`);
-        setCompaniesIsLoading(true);
+        console.log(`[fetchSortedCompanies] Starting cache-first fetch - sortBy: ${sortBy}, order: ${order}, page: ${pageNum}`);
 
+        // STEP 1: Check cache first
+        let cachedData: any = null;
+        let showLoadingIndicator = true;
+
+        try {
+          cachedData = await getCompanyListCache(pageNum, undefined, sortBy, order);
+          if (cachedData && cachedData.data.companies.length > 0) {
+            console.log(`[fetchSortedCompanies] Found cached data for page ${pageNum}, ${cachedData.data.companies.length} companies`);
+            
+            // Show cached data immediately
+            setCompanies((prev) => {
+              if (isInitialLoad || pageNum === 1) {
+                return cachedData.data.companies;
+              }
+              
+              const existingCompaniesMap = new Map(prev.map((company) => [company.id, company]));
+              const newCompanies = cachedData.data.companies.filter((company) => !existingCompaniesMap.has(company.id));
+              return newCompanies.length > 0 ? [...prev, ...newCompanies] : prev;
+            });
+            
+            setCompaniesHasMore(cachedData.data.hasMore);
+            setCompaniesPage(pageNum);
+            showLoadingIndicator = false;
+          }
+        } catch (cacheError) {
+          console.log('[fetchSortedCompanies] Cache check failed, proceeding with API call:', cacheError);
+        }
+
+        // Only show loading indicator if no cached data
+        if (showLoadingIndicator) {
+          setCompaniesIsLoading(true);
+        }
+
+        // STEP 2: Always fetch fresh data in background
         const token = localStorage.getItem("authToken");
         const url = `${API_BASE_URL}/3557AB0B?sortBy=${sortBy}&order=${order}&page=${pageNum}&pageSize=${companiesPageSize}`;
 
-        console.log(`[fetchSortedCompanies] Making API call to: ${url}`);
+        console.log(`[fetchSortedCompanies] Making background API call to: ${url}`);
 
         const response = await fetch(url, {
           method: "GET",
@@ -3844,9 +3987,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         if (!response.ok) {
           console.error(`Error sorting companies: ${response.status}`);
-          setCompanies([]);
-          setCompaniesHasMore(false);
-          return [] as Company[];
+          
+          // If we have cached data, keep using it; otherwise show error
+          if (!cachedData) {
+            setCompanies([]);
+            setCompaniesHasMore(false);
+            return [] as Company[];
+          } else {
+            console.log('[fetchSortedCompanies] API failed but using cached data');
+            return cachedData.data.companies;
+          }
         }
 
         const data = await response.json();
@@ -3886,7 +4036,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Filter to only active companies
         const activeCompanies = companiesArray.filter((c) => c?.isActive === true);
 
-        // Update state
+        // STEP 3: Update cache with fresh data
+        try {
+          await saveCompanyListCache(
+            pageNum,
+            activeCompanies,
+            hasMoreResults,
+            undefined,
+            undefined, // no search query for sorted
+            sortBy,
+            order
+          );
+          console.log(`[fetchSortedCompanies] Updated cache for page ${pageNum}`);
+        } catch (cacheError) {
+          console.error('[fetchSortedCompanies] Failed to update cache:', cacheError);
+        }
+
+        // STEP 4: Update UI with fresh data (silently if we had cached data)
         setCompanies((prev) => {
           if (isInitialLoad || pageNum === 1) {
             return activeCompanies;
@@ -3903,6 +4069,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         return activeCompanies;
       } catch (error) {
         console.error("Error in fetchSortedCompanies:", error);
+        
+        // Try to use cached data as fallback
+        try {
+          const fallbackCache = await getCompanyListCache(pageNum, undefined, sortBy, order);
+          
+          if (fallbackCache && fallbackCache.data.companies.length > 0) {
+            console.log('[fetchSortedCompanies] Using cached data as error fallback');
+            setCompanies(fallbackCache.data.companies);
+            setCompaniesHasMore(fallbackCache.data.hasMore);
+            return fallbackCache.data.companies;
+          }
+        } catch (cacheError) {
+          console.log('[fetchSortedCompanies] Cache fallback also failed');
+        }
+        
         setCompanies([]);
         setCompaniesHasMore(false);
         return [] as Company[];
@@ -3917,19 +4098,59 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     async (pageNum: number = 1, isInitialLoad: boolean = false) => {
       try {
         console.log(
-          `[fetchContacts] Starting fetch - page: ${pageNum}, isInitialLoad: ${isInitialLoad}`
+          `[fetchContacts] Starting cache-first fetch - page: ${pageNum}, isInitialLoad: ${isInitialLoad}`
         );
         console.log(
           `[fetchContacts] Current search state - isSearching: ${contactsIsSearching}, searchValue: "${contactsSearchValue}"`
         );
 
-        setContactsIsLoading(true);
+        // Determine search parameters for cache key
+        const searchQuery = contactsIsSearching ? contactsSearchValue : undefined;
+        const industryFilter = contactsIndustryFilter || undefined;
+        const sortBy = 'name'; // Default sort
+        const sortOrder = 'asc'; // Default order
 
+        // STEP 1: Check cache first
+        let cachedData: any = null;
+        let showLoadingIndicator = true;
+
+        try {
+          cachedData = await getContactListCache(pageNum, searchQuery, industryFilter, sortBy, sortOrder);
+          if (cachedData && cachedData.data.contacts.length > 0) {
+            console.log(`[fetchContacts] Found cached data for page ${pageNum}, ${cachedData.data.contacts.length} contacts`);
+            
+            // Show cached data immediately
+            setContacts((prev) => {
+              if (isInitialLoad || pageNum === 1) {
+                return cachedData.data.contacts;
+              }
+              
+              // For pagination, merge with existing
+              const existingContactsMap = new Map(prev.map((contact) => [contact.id, contact]));
+              const newContacts = cachedData.data.contacts.filter(
+                (contact) => !existingContactsMap.has(contact.id)
+              );
+              return newContacts.length > 0 ? [...prev, ...newContacts] : prev;
+            });
+            
+            setContactsHasMore(cachedData.data.hasMore);
+            setContactsPage(pageNum);
+            showLoadingIndicator = false; // Don't show loading since we have cached data
+          }
+        } catch (cacheError) {
+          console.log('[fetchContacts] Cache check failed, proceeding with API call:', cacheError);
+        }
+
+        // Only show loading indicator if no cached data
+        if (showLoadingIndicator) {
+          setContactsIsLoading(true);
+        }
+
+        // STEP 2: Always fetch fresh data in background
         const token = localStorage.getItem("authToken");
-
-        // Check if search is active - only use contactsIsSearching state to determine API
         const isSearchActive = contactsIsSearching;
         let url;
+        
         if (isSearchActive) {
           // For search, include industry filter if it exists
           url = `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(
@@ -3946,14 +4167,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           url = `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
         }
 
-        console.log(`[fetchContacts] Making API call to: ${url}`);
+        console.log(`[fetchContacts] Making background API call to: ${url}`);
 
-        console.log(`Dashboard - Fetching contacts: ${url}`);
-        console.log(
-          `Dashboard - Search active: ${isSearchActive}, Search value: ${contactsSearchValue}`
-        );
-
-        // Fetching contacts
+        // Fetching contacts from API
         const response = await fetch(url, {
           method: "GET",
           headers: {
@@ -3963,21 +4179,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         });
 
         if (!response.ok) {
-          console.error(
-            `Dashboard - Error fetching contacts: ${response.status}`
-          );
-          // Handle contacts HTTP error
-          setContacts([]);
-          setContactsHasMore(false);
-          return [] as Contact[];
+          console.error(`Dashboard - Error fetching contacts: ${response.status}`);
+          
+          // If we have cached data, keep using it; otherwise show error
+          if (!cachedData) {
+            setContacts([]);
+            setContactsHasMore(false);
+            return [] as Contact[];
+          } else {
+            console.log('[fetchContacts] API failed but using cached data');
+            return cachedData.data.contacts;
+          }
         }
 
         const data = await response.json();
-        console.log(`Dashboard - Contacts data received:`, data);
+        console.log(`Dashboard - Fresh contacts data received:`, data);
 
         // Process API response
-
-        // Handle new API response format: { Contacts: [...], HasMore: boolean }
         let contactsArray: Contact[] = [];
         let hasMoreResults = false;
 
@@ -4008,13 +4226,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           hasMoreResults = false;
         }
         
-        // Filter to only active contacts for search results
+        // Filter to only active contacts
         contactsArray = contactsArray.filter((c) => c?.isActive === true);
-        console.log(
-          `Dashboard - Processed ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`
-        );
+        console.log(`Dashboard - Processed ${contactsArray.length} fresh contacts, hasMore: ${hasMoreResults}`);
 
-        // Update state with received contacts, ensuring no duplicates by contact ID
+        // STEP 3: Update cache with fresh data
+        try {
+          await saveContactListCache(
+            pageNum,
+            contactsArray,
+            hasMoreResults,
+            undefined, // totalCount not available
+            searchQuery,
+            industryFilter,
+            sortBy,
+            sortOrder
+          );
+          console.log(`[fetchContacts] Updated cache for page ${pageNum}`);
+        } catch (cacheError) {
+          console.error('[fetchContacts] Failed to update cache:', cacheError);
+        }
+
+        // STEP 4: Update UI with fresh data (silently if we had cached data)
         setContacts((prev) => {
           if (isInitialLoad || pageNum === 1) {
             return contactsArray;
@@ -4036,12 +4269,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         setContactsHasMore(hasMoreResults);
         setContactsPage(pageNum);
-        // Return the fetched contacts so callers can use the fresh array immediately
+        
         return contactsArray;
       } catch (error) {
         console.error("Dashboard - Error in fetchContacts:", error);
-        // Handle error fetching contacts
-        setContacts([]); // Fallback to empty array
+        
+        // Try to use cached data as fallback
+        try {
+          const searchQuery = contactsIsSearching ? contactsSearchValue : undefined;
+          const industryFilter = contactsIndustryFilter || undefined;
+          const fallbackCache = await getContactListCache(pageNum, searchQuery, industryFilter);
+          
+          if (fallbackCache && fallbackCache.data.contacts.length > 0) {
+            console.log('[fetchContacts] Using cached data as error fallback');
+            setContacts(fallbackCache.data.contacts);
+            setContactsHasMore(fallbackCache.data.hasMore);
+            return fallbackCache.data.contacts;
+          }
+        } catch (cacheError) {
+          console.log('[fetchContacts] Cache fallback also failed');
+        }
+        
+        // Final fallback
+        setContacts([]);
         setContactsHasMore(false);
         return [] as Contact[];
       } finally {
