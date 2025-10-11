@@ -25,6 +25,23 @@ export default function IntegrationList({
       : providers;
 
   const installedProviders = installedIntegrations.flatMap((i) => i.providers);
+  const hasInstalled =
+    installedIntegrations.length > 0 &&
+    filterProviders(
+      installedIntegrations
+        .flatMap((integration) => integration.providers)
+        .filter((provider) => provider.isActive && provider.isVisible)
+    ).length > 0;
+  const hasAvailable =
+    filterProviders(
+      allIntegrations
+        .flatMap((integration) => integration.providers)
+        .filter((provider) => provider.isActive && provider.isVisible)
+        .filter(
+          (provider) =>
+            !installedProviders.some((installed) => installed.id === provider.id)
+        )
+    ).length > 0;
 
   return (
     <div className="flex flex-col h-full">
@@ -67,15 +84,7 @@ export default function IntegrationList({
           </div>
         )}
         {/* Only show Available Integrations section if there are integrations to display */}
-        {filterProviders(
-          allIntegrations
-            .flatMap((integration) => integration.providers)
-            .filter((provider) => provider.isActive && provider.isVisible)
-            .filter(
-              (provider) =>
-                !installedProviders.some((installed) => installed.id === provider.id)
-            )
-        ).length > 0 && (
+        {hasAvailable && (
           <div className="space-y-4">
             <h3 className="text-sm font-semibold text-muted-foreground border-b border-teams-border pb-2">
               Available Integrations
@@ -100,6 +109,15 @@ export default function IntegrationList({
                     onApiKeyInstall={onApiKeyInstall}
                   />
                 ))}
+            </div>
+          </div>
+        )}
+        {/* Empty state when nothing to show */}
+        {!hasInstalled && !hasAvailable && (
+          <div className="flex items-center justify-center h-[60vh]">
+            <div className="text-center text-muted-foreground">
+              <p className="text-sm">No integrations to display.</p>
+              <p className="text-xs mt-1">Choose an integration type from the left to get started.</p>
             </div>
           </div>
         )}
