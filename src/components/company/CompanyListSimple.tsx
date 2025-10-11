@@ -233,8 +233,13 @@ export default function CompanyListSimple({
       if (!response.ok) {
         throw new Error('Failed to create company');
       }
-
-    //  const data = await response.json();
+      let cid;
+      try {
+        const data = await response.json();
+        cid = data;
+      } catch (error) {
+        console.error('Failed to parse response:', error);
+      }
 
       if (onAddCompany) {
         onAddCompany({
@@ -263,6 +268,7 @@ export default function CompanyListSimple({
       try {
         const createdCompany: Company = {
           ...newCompany,
+          id: cid,
           createdDate: new Date().toISOString(),
           modifiedDate: new Date().toISOString(),
         };
@@ -713,6 +719,18 @@ export default function CompanyListSimple({
                   description: `Company "${selectedCompanyForAction.name}" updated successfully`,
                   variant: "default",
                 });
+
+                // Update company in cache
+                try {
+                  const updatedCompany: Company = {
+                    ...selectedCompanyForAction,
+                    modifiedDate: new Date().toISOString(),
+                  };
+                  await updateCompanyInCache(updatedCompany);
+                  console.log('[CompanyListSimple] Updated company in cache');
+                } catch (cacheError) {
+                  console.error('[CompanyListSimple] Failed to update company in cache:', cacheError);
+                }
                 
                 setShowEditModal(false);
                 setSelectedCompanyForAction(null);

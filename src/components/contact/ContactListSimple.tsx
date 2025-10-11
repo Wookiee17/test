@@ -458,6 +458,17 @@ interface IndustryApiItem {
         await response.json();
       }
 
+      let cid = "";
+      try
+      {
+        const data = await response.json();
+        cid = data.id;
+      }
+      catch (error)
+      {
+        console.error('Error creating contact:', error);
+      }
+
       if (onAddContact) {
         onAddContact({
           ...newContact,
@@ -485,6 +496,7 @@ interface IndustryApiItem {
       try {
         const createdContact: Contact = {
           ...newContact,
+          id: cid,
           createdDate: new Date().toISOString(),
           modifiedDate: new Date().toISOString(),
         };

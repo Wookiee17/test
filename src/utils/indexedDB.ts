@@ -39,7 +39,7 @@ interface ContactCache {
 }
 
 // Interface for storing individual Contact objects
-interface DBContact {
+interface DBContactObject {
   id: string;
   data: Contact;
   timestamp: number;
@@ -437,7 +437,7 @@ export const getContactObject = async (contactId: string): Promise<Contact | nul
 
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
-        const result = request.result as DBContact | undefined;
+        const result = request.result as DBContactObject | undefined;
         if (result && result.data) {
           console.log(`[IndexedDB] Retrieved contact object: ${result.data.firstName} ${result.data.lastName}`);
           resolve(result.data);
@@ -521,11 +521,11 @@ export const getAllContactObjects = async (): Promise<Contact[]> => {
 
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
-        const results = request.result as DBContact[];
+        const results = request.result as (DBContact | DBContactObject)[];
         const contacts = results
           .filter(item => item.id.startsWith('contact_') && item.data)
-          .map(item => item.data)
-          .filter((contact): contact is Contact => contact !== null);
+          .map(item => item.data as Contact)
+          .filter((contact): contact is Contact => contact !== null && 'firstName' in contact);
         
         console.log(`[IndexedDB] Retrieved ${contacts.length} contact objects`);
         resolve(contacts);
@@ -569,23 +569,47 @@ export const getCompany = async (id: string): Promise<DBCompany | null> => {
 };
 
 export const clearDB = async (): Promise<void> => {
-  const db = await getDB();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(
-      [CONTACT_STORE, COMPANY_STORE, CONTACT_API_CACHE_STORE],
-      "readwrite"
-    );
-    const contactStore = transaction.objectStore(CONTACT_STORE);
-    const companyStore = transaction.objectStore(COMPANY_STORE);
-    const contactApiCacheStore = transaction.objectStore(CONTACT_API_CACHE_STORE);
+  try {
+    console.log('[IndexedDB] Starting database cleanup...');
+    const db = await getDB();
+    
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(
+        [
+          CONTACT_STORE,
+          COMPANY_STORE,
+          KEY_PERSONNEL_STORE,
+          CONTACT_API_CACHE_STORE,
+          CONTACT_LIST_CACHE_STORE,
+          COMPANY_LIST_CACHE_STORE
+        ],
+        "readwrite"
+      );
+      
+      const contactStore = transaction.objectStore(CONTACT_STORE);
+      const companyStore = transaction.objectStore(COMPANY_STORE);
+      const keyPersonnelStore = transaction.objectStore(KEY_PERSONNEL_STORE);
+      const contactApiCacheStore = transaction.objectStore(CONTACT_API_CACHE_STORE);
+      const contactListCacheStore = transaction.objectStore(CONTACT_LIST_CACHE_STORE);
+      const companyListCacheStore = transaction.objectStore(COMPANY_LIST_CACHE_STORE);
 
-    const contactClearRequest = contactStore.clear();
-    const companyClearRequest = companyStore.clear();
-    const contactApiCacheClearRequest = contactApiCacheStore.clear();
+      contactStore.clear();
+      companyStore.clear();
+      keyPersonnelStore.clear();
+      contactApiCacheStore.clear();
+      contactListCacheStore.clear();
+      companyListCacheStore.clear();
 
-    transaction.onerror = () => reject(transaction.error);
-    transaction.oncomplete = () => resolve();
-  });
+      transaction.onerror = () => reject(transaction.error);
+      transaction.oncomplete = () => {
+        console.log('[IndexedDB] All stores cleared successfully');
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error('[IndexedDB] Error clearing database:', error);
+    throw error;
+  }
 };
 
 // New caching functions for contact API responses with 1-month expiry
@@ -1428,6 +1452,43 @@ export const clearExpiredCompanyListCache = async (): Promise<void> => {
     });
   } catch (error) {
     console.error('Error clearing expired company list cache:', error);
+    throw error;
+  }
+};
+
+/**
+ * Clear all user data on logout (IndexedDB, localStorage, sessionStorage)
+ */
+export const clearAllUserData = async (): Promise<void> => {
+  try {
+    console.log('[IndexedDB] Starting complete user data cleanup on logout...');
+    
+    // Clear all IndexedDB stores
+    await clearDB();
+    
+    // Clear localStorage items
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('userEmail');
+    localStorage.removeItem('userName');
+    localStorage.removeItem('email');
+    localStorage.removeItem('userId');
+    localStorage.removeItem('orgId');
+    localStorage.removeItem('isOnboardingDone');
+    localStorage.removeItem('isEnrichmentDone');
+    
+    // Clear sessionStorage
+    sessionStorage.clear();
+    
+    console.log('[IndexedDB] Complete user data cleanup finished successfully');
+  } catch (error) {
+    console.error('[IndexedDB] Error during user data cleanup:', error);
+    // Even if there's an error, try to clear storage manually
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch (storageError) {
+      console.error('[IndexedDB] Error clearing storage manually:', storageError);
+    }
     throw error;
   }
 };

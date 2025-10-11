@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
-import { clearDB } from '@/utils/indexedDB';
+import { clearAllUserData } from '@/utils/indexedDB';
 import { trackEvent } from '@/utils/tracking';
 
 const AppHeader = () => {
@@ -32,12 +32,18 @@ const AppHeader = () => {
         pageAction: 'Logout'
       });
       
-      await clearDB(); // Clear IndexedDB
-      localStorage.clear();
+      // Clear all user data (IndexedDB, localStorage, sessionStorage)
+      await clearAllUserData();
       window.location.href = '/auth/login';
     } catch (error) {
-      console.error('Error clearing IndexedDB:', error);
-      localStorage.clear();
+      console.error('Error clearing user data on logout:', error);
+      // Fallback: clear localStorage and sessionStorage manually if clearAllUserData fails
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+      } catch (storageError) {
+        console.error('Error clearing storage manually:', storageError);
+      }
       window.location.href = '/auth/login';
     }
   };
