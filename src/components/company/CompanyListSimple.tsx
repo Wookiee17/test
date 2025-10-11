@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown } from "lucide-react";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies, SearchCompanies, GetCompaniesPaginated, SearchCompaniesPaginated } from "@/lib/utils";
+import { addCompanyToCache, updateCompanyInCache, removeCompanyFromCache } from "@/utils/indexedDB";
 import { toast } from "@/components/ui/use-toast";
 import { Company } from "@/types";
 import { SyncLoader } from "react-spinners";
@@ -232,8 +233,13 @@ export default function CompanyListSimple({
       if (!response.ok) {
         throw new Error('Failed to create company');
       }
-
-    //  const data = await response.json();
+      let cid;
+      try {
+        const data = await response.json();
+        cid = data;
+      } catch (error) {
+        console.error('Failed to parse response:', error);
+      }
 
       if (onAddCompany) {
         onAddCompany({
@@ -257,6 +263,20 @@ export default function CompanyListSimple({
         description: `Company "${newCompany.name}" created successfully`,
         variant: "default",
       });
+
+      // Update cache with new company
+      try {
+        const createdCompany: Company = {
+          ...newCompany,
+          id: cid,
+          createdDate: new Date().toISOString(),
+          modifiedDate: new Date().toISOString(),
+        };
+        await addCompanyToCache(createdCompany);
+        console.log('[CompanyListSimple] Added new company to cache');
+      } catch (cacheError) {
+        console.error('[CompanyListSimple] Failed to add company to cache:', cacheError);
+      }
 
       // Refresh companies list
       await refreshCompanies(1, true);
@@ -699,6 +719,18 @@ export default function CompanyListSimple({
                   description: `Company "${selectedCompanyForAction.name}" updated successfully`,
                   variant: "default",
                 });
+
+                // Update company in cache
+                try {
+                  const updatedCompany: Company = {
+                    ...selectedCompanyForAction,
+                    modifiedDate: new Date().toISOString(),
+                  };
+                  await updateCompanyInCache(updatedCompany);
+                  console.log('[CompanyListSimple] Updated company in cache');
+                } catch (cacheError) {
+                  console.error('[CompanyListSimple] Failed to update company in cache:', cacheError);
+                }
                 
                 setShowEditModal(false);
                 setSelectedCompanyForAction(null);
@@ -858,6 +890,14 @@ export default function CompanyListSimple({
                       description: `Company "${selectedCompanyForAction.name}" deleted successfully`,
                       variant: "default",
                     });
+
+                    // Remove company from cache
+                    try {
+                      await removeCompanyFromCache(selectedCompanyForAction.id);
+                      console.log('[CompanyListSimple] Removed company from cache');
+                    } catch (cacheError) {
+                      console.error('[CompanyListSimple] Failed to remove company from cache:', cacheError);
+                    }
 
                     // Notify parent component about the deletion
                     if (onCompanyDeleted) {
