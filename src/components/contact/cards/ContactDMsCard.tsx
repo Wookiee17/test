@@ -13,6 +13,7 @@ export interface LinkedinOutreach {
   userId: string;
   outreachTypeId: string;
   message: string;
+  selectedTemplateName: string;
   sentOn?: string | null;
   isSentByUser?: boolean;
 }
@@ -34,6 +35,7 @@ function normalizeOutreachResponse(raw: unknown): LinkedinOutreach[] {
       userId: String(obj.userId ?? obj.UserId ?? ""),
       outreachTypeId: String(obj.outreachTypeId ?? obj.OutreachTypeId ?? ""),
       message: String(obj.message ?? obj.Message ?? ""),
+      selectedTemplateName: String(obj.selectedTemplateName ?? obj.SelectedTemplateName ?? ""),
       sentOn: (obj.sentOn as string | undefined) ?? (obj.SentOn as string | undefined) ?? null,
       isSentByUser: (obj.isSentByUser as boolean | undefined) ?? (obj.IsSentByUser as boolean | undefined) ?? undefined,
     };
@@ -126,9 +128,9 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
     try {
       const base = linkedinUrl.startsWith('http') ? linkedinUrl : `https://${linkedinUrl}`;
       const url = new URL(base);
-      if (!url.searchParams.has('respond')) {
-        url.searchParams.append('respond', 'true');
-      }
+      // if (!url.searchParams.has('respond')) {
+      //   url.searchParams.append('respond', 'true');
+      // }
       window.open(url.toString(), '_blank', 'noopener,noreferrer');
     } catch (e) {
       const sep = linkedinUrl.includes('?') ? '&' : '?';
@@ -186,7 +188,7 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
                     : "bg-teams-surface text-teams-foreground border-teams-divider"
                   }`}>
                     <div className="text-sm whitespace-pre-wrap leading-relaxed">
-                      {m.message}
+                      {m.selectedTemplateName}
                     </div>
                   </div>
                   {/* Timestamp */}
