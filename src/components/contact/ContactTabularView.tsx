@@ -625,10 +625,21 @@ export default function ContactTabularView({
         />
       ),
 
+
+      // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
+      contactCards.some((card) => card.name === "DMs") && (selectedContactId || contactData?.data?.id) && (contactData?.data?.linkedin_url || linkedinFromList) && (
+        <ContactDMsCard
+          key="contact-dms"
+          contactId={selectedContactId || contactData?.data?.id || ""}
+          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+        />
+      ),
+
       // Locations card
       contactCards.some((card) => card.name === "Locations") && (
         <ContactLocationsCard key="locations" data={contactData.data} />
       ),
+
 
       // Interests card
       personalityInsightsData?.data &&
@@ -793,14 +804,7 @@ export default function ContactTabularView({
         />
       ),
 
-      // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
-      contactCards.some((card) => card.name === "DMs") && (selectedContactId || contactData?.data?.id) && (contactData?.data?.linkedin_url || linkedinFromList) && (
-        <ContactDMsCard
-          key="contact-dms"
-          contactId={selectedContactId || contactData?.data?.id || ""}
-          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-        />
-      ),
+      
     ].filter(Boolean);
   };
 
