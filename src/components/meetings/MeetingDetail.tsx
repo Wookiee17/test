@@ -44,6 +44,7 @@ import ChatHeader from "../ChatHeader";
 import MeetingPlaybookView from "./MeetingPlaybookView";
 import { API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
+import config from "@/config/env";
 import {
   Dialog,
   DialogContent,
@@ -1636,9 +1637,12 @@ export function MeetingDetail({
             await fetchPlaybookData(selectedPlaybook.id);
           }
 
-          const url = `saleslife://start?email=${localStorage.getItem(
+          const authToken = localStorage.getItem("authToken");
+          const envCode = config.app.env === 'production' ? 'P' : config.app.env === 'staging' ? 'S' : 'D';
+          
+          const url = `salesliferec://start?email=${localStorage.getItem(
             "email"
-          )}`;
+          )}&token=${authToken}&env=${envCode}`;
           try {
             window.open(url, "_blank");
             const link = document.createElement("a");
@@ -1654,7 +1658,7 @@ export function MeetingDetail({
         }
       } else {
         try {
-          const url = "saleslife://stop";
+          const url = "salesliferec://stop";
           window.open(url, "_blank");
           const link = document.createElement("a");
           link.href = url;
@@ -2870,7 +2874,7 @@ export function MeetingDetail({
                           </div>
                         )}
                       </div>
-                      {/* {selectedPlaybook && (
+                      {selectedPlaybook && (
                         <div className="mt-4 space-y-4">
                           <button
                             onClick={handleRecordClick}
@@ -2886,7 +2890,7 @@ export function MeetingDetail({
                             </span>
                           </button>
                         </div>
-                      )} */}
+                      )}
                     </div>
                   )}
 
