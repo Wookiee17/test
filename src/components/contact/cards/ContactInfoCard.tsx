@@ -1,4 +1,4 @@
-import { Linkedin, Twitter, Globe, Facebook, Edit, Phone } from "lucide-react";
+import { Linkedin, Twitter, Globe, Facebook, Edit, Phone, Mail } from "lucide-react";
 import { ContactData, CurrentWork } from "@/types";
 import CardActions from "@/components/ui/CardActions";
 
@@ -7,6 +7,8 @@ const openWithoutReferrer = (url: string) => {
   const newWindow = window.open(url, '_blank', 'noreferrer');
   if (newWindow) newWindow.opener = null; // extra security
 };
+
+
 
 interface ContactInfoCardProps {
   data: Partial<ContactData>;
@@ -64,6 +66,25 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
           <div className="flex items-center gap-2">
             {/* <span className="text-sm font-medium text-teams-foreground/80">Email:</span> */}
             <span className="text-sm text-teams-foreground">{data.email}</span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Email button clicked!', data.email);
+                const addr = data.email as string;
+                const mailto = `mailto:${addr}`;
+                console.log('Generated mailto:', mailto);
+                
+                // Use top-level window location to avoid browser interference
+                window.top!.location.href = mailto;
+              }}
+              className="ml-1 p-1 rounded hover:bg-teams-hover text-teams-link hover:text-teams-link-hover transition-colors"
+              title="Open in Mail App"
+              aria-label="Open in Mail App"
+            >
+              <Mail className="w-4 h-4" />
+            </button>
           </div>
         )}
 
@@ -84,6 +105,25 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
                 {filteredAdditionalEmails.map((email) => (
                   <div key={email.id} className="flex items-center gap-2">
                     <span className="text-sm text-teams-foreground">{email.email_address}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log('Additional email button clicked!', email.email_address);
+                        const addr = email.email_address;
+                        const mailto = `mailto:${addr}`;
+                        console.log('Generated mailto:', mailto);
+                        
+                        // Use top-level window location to avoid browser interference
+                        window.top!.location.href = mailto;
+                      }}
+                      className="ml-1 p-1 rounded hover:bg-teams-hover text-teams-link hover:text-teams-link-hover transition-colors"
+                      title="Open in Mail App"
+                      aria-label="Open in Mail App"
+                    >
+                      <Mail className="w-3 h-3" />
+                    </button>
                     {(email.is_personal || !email.is_active) && (
                       <span className="text-xs text-teams-foreground/60">
                         ({[email.is_personal && 'Personal', !email.is_active && 'Inactive'].filter(Boolean).join(', ')})
