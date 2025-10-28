@@ -135,6 +135,7 @@ interface IndustryApiItem {
   
   const [industries, setIndustries] = useState<Industry[]>([]);
   const [selectedIndustry, setSelectedIndustry] = useState<string | null>(null);
+  const [industryFilterSearch, setIndustryFilterSearch] = useState('');
   
   // Add state for industry dropdown (for add/edit forms)
   const [selectedIndustryForAdd, setSelectedIndustryForAdd] = useState<Industry | null>(null);
@@ -683,11 +684,26 @@ interface IndustryApiItem {
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">Filter by Industry ({industries.length} available)</div>
             <button
-              onClick={() => setShowFilters(false)}
+              onClick={() => {
+                setShowFilters(false);
+                setIndustryFilterSearch('');
+              }}
               className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
             >
               <X className="w-4 h-4 text-foreground" />
             </button>
+          </div>
+          <div className="mb-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-teams-foreground/50" />
+              <input
+                type="text"
+                placeholder="Search industries..."
+                value={industryFilterSearch}
+                onChange={(e) => setIndustryFilterSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 bg-teams-secondary border border-teams-border rounded-md text-sm text-teams-foreground placeholder-teams-foreground/50 focus:outline-none focus:ring-2 focus:ring-teams-accent"
+              />
+            </div>
           </div>
           <div className="max-h-40 overflow-y-auto">
             <button
@@ -707,8 +723,20 @@ interface IndustryApiItem {
               <div className="px-3 py-2 text-xs text-muted-foreground italic">
                 Loading industries...
               </div>
-            ) : (
-              industries.map((industry) => (
+            ) : (() => {
+              const filteredIndustries = industries.filter(industry => 
+                industry.name.toLowerCase().includes(industryFilterSearch.toLowerCase())
+              );
+              
+              if (filteredIndustries.length === 0) {
+                return (
+                  <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                    No industries found matching "{industryFilterSearch}"
+                  </div>
+                );
+              }
+              
+              return filteredIndustries.map((industry) => (
                 <button
                   key={industry.id}
                   onClick={() => {
@@ -723,8 +751,8 @@ interface IndustryApiItem {
                   <span className="truncate" title={industry.name}>{industry.name}</span>
                   {selectedIndustry === industry.name && <Check className="w-4 h-4 flex-shrink-0" />}
                 </button>
-              ))
-            )}
+              ));
+            })()}
           </div>
         </div>
       )}
@@ -931,8 +959,8 @@ interface IndustryApiItem {
 
       {/* Add Contact Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
+          <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Add New Contact</h3>
               <button
@@ -1111,8 +1139,8 @@ interface IndustryApiItem {
 
       {/* Edit Contact Modal */}
       {showEditModal && selectedContactForAction && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
+          <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Edit Contact</h3>
               <button
@@ -1417,8 +1445,8 @@ interface IndustryApiItem {
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && selectedContactForAction && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
+          <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Delete Contact</h3>
               <button
