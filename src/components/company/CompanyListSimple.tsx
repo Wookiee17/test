@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown, Check, ChevronsUpDown } from "lucide-react";
 import { format, parseISO, compareDesc } from "date-fns";
-import { API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies, SearchCompanies, GetCompaniesPaginated, SearchCompaniesPaginated } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL, cn, CreateCompany, EditCompany, DeleteCompany, GetCompanies, SearchCompanies, GetCompaniesPaginated, SearchCompaniesPaginated } from "@/lib/utils";
 import { addCompanyToCache, updateCompanyInCache, removeCompanyFromCache } from "@/utils/indexedDB";
 import { toast } from "@/components/ui/use-toast";
 import { Company } from "@/types";
 import { SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 // Helper function to generate UUID in browser
 function generateUUID() {
@@ -48,6 +50,8 @@ type SecondaryNavProps = {
   isSearching: boolean;
   onCompanyAdded?: (companyName: string) => void;
   onCompanyDeleted?: (companyId: string) => void;
+  onIndustryFilterChange?: (industry: string | null) => void;
+  selectedIndustryFilter?: string | null;
   onSortChange?: (sortBy: 'name' | 'date', order: 'asc' | 'desc') => void; // New prop for sorting
 };
 
@@ -70,6 +74,8 @@ export default function CompanyListSimple({
   isSearching,
   onCompanyAdded,
   onCompanyDeleted,
+  onIndustryFilterChange,
+  selectedIndustryFilter,
   onSortChange
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
@@ -78,14 +84,222 @@ export default function CompanyListSimple({
   const [selectedCompanyForAction, setSelectedCompanyForAction] = useState<Company | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
   const [showSorting, setShowSorting] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  
+  // Industry interfaces
+  interface Industry {
+    id: string;   // This will be the 'code' from API
+    name: string; // This will be the 'title' from API
+  }
+
+  // Interface for the raw industry data from API
+  interface IndustryApiItem {
+    code: string;
+    title: string;
+  }
+  
+  const [industries, setIndustries] = useState<Industry[]>([]);
+  const [selectedIndustry, setSelectedIndustry] = useState<string | null>(selectedIndustryFilter || null);
+  const [industryFilterSearch, setIndustryFilterSearch] = useState('');
+  const [industriesFetched, setIndustriesFetched] = useState(false);
+
+  // Sync selectedIndustry with prop from parent
+  useEffect(() => {
+    setSelectedIndustry(selectedIndustryFilter || null);
+  }, [selectedIndustryFilter]);
+
+  // Add state for industry dropdown (for add/edit forms)
+  const [selectedIndustryForAdd, setSelectedIndustryForAdd] = useState<Industry | null>(null);
+  const [selectedIndustryForEdit, setSelectedIndustryForEdit] = useState<Industry | null>(null);
+  const [industrySearchAdd, setIndustrySearchAdd] = useState('');
+  const [industrySearchEdit, setIndustrySearchEdit] = useState('');
+  const [industryPopoverAddOpen, setIndustryPopoverAddOpen] = useState(false);
+  const [industryPopoverEditOpen, setIndustryPopoverEditOpen] = useState(false);
+  const [filteredIndustriesAdd, setFilteredIndustriesAdd] = useState<Industry[]>([]);
+  const [filteredIndustriesEdit, setFilteredIndustriesEdit] = useState<Industry[]>([]);
   
   // Local refs for infinite scrolling
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadingRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Fetch industries only once when component mounts
+  useEffect(() => {
+    if (industriesFetched) return; // Prevent multiple calls
+    
+    const fetchIndustries = async () => {
+      try {
+        // Use the same GoLang API endpoint as ContactListSimple
+        const industryEndpoint = `${GoLang_API_BASE_URL}/C3DDE147`;
+        console.log('[CompanyListSimple] Fetching industries from GoLang API:', industryEndpoint);
+        
+        const response = await fetch(industryEndpoint, {
+          method: 'GET',
+          headers: {
+            'accept': 'application/json',
+            'authToken': localStorage.getItem('authToken') || ''
+          },
+        });
+        
+        console.log('[CompanyListSimple] Industries API response status:', response.status);
+        
+        if (response.ok) {
+          const data = await response.json();
+          
+          // Handle the GoLang API response structure { data: [{ code, title }] }
+          if (data.data && Array.isArray(data.data)) {
+            console.log('[CompanyListSimple] Setting industries:', data.data.length, 'items');
+            
+            // Map the API response to our expected structure (id, name)
+            const formattedIndustries = data.data.map((industry: IndustryApiItem) => ({
+              id: industry.code || `industry-${industry.title.toLowerCase().replace(/\s+/g, '-')}`,
+              name: industry.title
+            }));
+            
+            setIndustries(formattedIndustries);
+            setFilteredIndustriesAdd(formattedIndustries);
+            setFilteredIndustriesEdit(formattedIndustries);
+            setIndustriesFetched(true);
+          } else {
+            console.log('[CompanyListSimple] Unexpected API response structure:', data);
+            setFallbackIndustries();
+          }
+        } else {
+          console.error('[CompanyListSimple] Industries API failed with status:', response.status);
+          setFallbackIndustries();
+        }
+      } catch (error) {
+        console.error('[CompanyListSimple] Error fetching industries:', error);
+        setFallbackIndustries();
+      }
+    };
+
+    const setFallbackIndustries = () => {
+      // Use test industries as fallback
+      const testIndustriesData = [
+        "Artificial Intelligence",
+        "Automotive",
+        "B2B E-commerce",
+        "Banking",
+        "Environmental Services",
+        "Finance",
+        "Financial Services",
+        "Food & Beverages",
+        "Hospital & Health Care",
+        "Hospitality",
+        "Information Technology & Services",
+        "Logistics",
+        "Machinery",
+        "Management Consulting",
+        "Package/Freight Delivery",
+        "Pharmaceuticals",
+        "Professional, Scientific, and Technical Services",
+        "Research",
+        "Software",
+        "Technology",
+        "Transportation/Trucking/Railroad",
+        "Utilities"
+      ];
+      
+      const testIndustries = testIndustriesData.map((industryName, index) => ({
+        id: `test-${index}-${industryName.toLowerCase().replace(/\s+/g, '-')}`,
+        name: industryName
+      }));
+      
+      console.log('[CompanyListSimple] Using test industries as fallback:', testIndustries.length);
+      setIndustries(testIndustries);
+      setFilteredIndustriesAdd(testIndustries);
+      setFilteredIndustriesEdit(testIndustries);
+      setIndustriesFetched(true);
+    };
+
+    fetchIndustries();
+  }, []); // Empty dependency array to run only once
+
+  // Handle industry search for Add form
+  const handleIndustrySearchAdd = useCallback((searchTerm: string) => {
+    setIndustrySearchAdd(searchTerm);
+    if (!searchTerm.trim()) {
+      setFilteredIndustriesAdd(industries);
+      return;
+    }
+    
+    const filtered = industries.filter(industry => 
+      industry.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    setFilteredIndustriesAdd(filtered);
+  }, [industries]);
+
+  // Handle industry search for Edit form
+  const handleIndustrySearchEdit = useCallback((searchTerm: string) => {
+    setIndustrySearchEdit(searchTerm);
+    if (!searchTerm.trim()) {
+      setFilteredIndustriesEdit(industries);
+      return;
+    }
+    
+    const filtered = industries.filter(industry => 
+      industry.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    setFilteredIndustriesEdit(filtered);
+  }, [industries]);
+
+  // Handle selecting an industry from Add form search results
+  const handleSelectIndustryAdd = (industry: Industry) => {
+    setSelectedIndustryForAdd(industry);
+    setIndustrySearchAdd(industry.name);
+    setIndustryPopoverAddOpen(false);
+    // Note: Company doesn't have direct industry field, this would need API support
+  };
+
+  // Handle selecting an industry from Edit form search results
+  const handleSelectIndustryEdit = (industry: Industry) => {
+    setSelectedIndustryForEdit(industry);
+    setIndustrySearchEdit(industry.name);
+    setIndustryPopoverEditOpen(false);
+    // Note: Company doesn't have direct industry field, this would need API support
+  };
+
+  // Handle creating custom industry for Add form if not found
+  const handleCreateCustomIndustryAdd = () => {
+    if (!industrySearchAdd.trim()) return;
+    
+    const customIndustry: Industry = {
+      id: crypto.randomUUID(),
+      name: industrySearchAdd.trim()
+    };
+    
+    // Add to industries list
+    setIndustries(prev => [...prev, customIndustry]);
+    setFilteredIndustriesAdd(prev => [...prev, customIndustry]);
+    setFilteredIndustriesEdit(prev => [...prev, customIndustry]);
+    
+    // Select this industry
+    setSelectedIndustryForAdd(customIndustry);
+    setIndustryPopoverAddOpen(false);
+  };
+
+  // Handle creating custom industry for Edit form if not found
+  const handleCreateCustomIndustryEdit = () => {
+    if (!industrySearchEdit.trim()) return;
+    
+    const customIndustry: Industry = {
+      id: crypto.randomUUID(),
+      name: industrySearchEdit.trim()
+    };
+    
+    // Add to industries list
+    setIndustries(prev => [...prev, customIndustry]);
+    setFilteredIndustriesAdd(prev => [...prev, customIndustry]);
+    setFilteredIndustriesEdit(prev => [...prev, customIndustry]);
+    
+    // Select this industry
+    setSelectedIndustryForEdit(customIndustry);
+    setIndustryPopoverEditOpen(false);
+  };
   
   const [newCompany, setNewCompany] = useState<Omit<Company, 'id'>>({
     name: "",
@@ -391,6 +605,18 @@ export default function CompanyListSimple({
           >
             <ArrowUpDown className="w-5 h-5 text-foreground" />
           </button>
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${
+              selectedIndustry ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'
+            }`}
+            title="Filter companies"
+          >
+            <Filter className="w-5 h-5" />
+            {selectedIndustry && (
+              <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border border-white" />
+            )}
+          </button>
           <button 
             onClick={async () => {
               await trackEvent({
@@ -398,6 +624,11 @@ export default function CompanyListSimple({
                 element: 'AddCompanyButton',
                 pageAction: 'ListViewed'
               });
+              
+              // Reset industry selection for Add Company modal
+              setSelectedIndustryForAdd(null);
+              setIndustrySearchAdd('');
+              
               setShowAddModal(true);
             }}
             className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -441,6 +672,84 @@ export default function CompanyListSimple({
         </div>
       )}
 
+      {showFilters && (
+        <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
+          <div className="flex justify-between items-center mb-2">
+            <div className="text-sm font-medium">Filter by Industry ({industries.length} available)</div>
+            <button
+              onClick={() => {
+                setShowFilters(false);
+                setIndustryFilterSearch('');
+              }}
+              className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
+            >
+              <X className="w-4 h-4 text-foreground" />
+            </button>
+          </div>
+          <div className="mb-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-teams-foreground/50" />
+              <input
+                type="text"
+                placeholder="Search industries..."
+                value={industryFilterSearch}
+                onChange={(e) => setIndustryFilterSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 bg-teams-secondary border border-teams-border rounded-md text-sm text-teams-foreground placeholder-teams-foreground/50 focus:outline-none focus:ring-2 focus:ring-teams-accent"
+              />
+            </div>
+          </div>
+          <div className="max-h-40 overflow-y-auto">
+            <button
+              onClick={() => {
+                console.log('All Industries selected');
+                setSelectedIndustry(null);
+                if (onIndustryFilterChange) {
+                  onIndustryFilterChange(null);
+                }
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+            >
+              <span>All Industries</span>
+              {!selectedIndustry && <Check className="w-4 h-4" />}
+            </button>
+            {industries.length === 0 ? (
+              <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                Loading industries...
+              </div>
+            ) : (() => {
+              const filteredIndustries = industries.filter(industry => 
+                industry.name.toLowerCase().includes(industryFilterSearch.toLowerCase())
+              );
+              
+              if (filteredIndustries.length === 0) {
+                return (
+                  <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                    No industries found matching "{industryFilterSearch}"
+                  </div>
+                );
+              }
+              
+              return filteredIndustries.map((industry) => (
+                <button
+                  key={industry.id}
+                  onClick={() => {
+                    console.log('Industry selected:', industry.name);
+                    setSelectedIndustry(industry.name);
+                    if (onIndustryFilterChange) {
+                      onIndustryFilterChange(industry.name);
+                    }
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${selectedIndustry === industry.name ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+                >
+                  <span className="truncate" title={industry.name}>{industry.name}</span>
+                  {selectedIndustry === industry.name && <Check className="w-4 h-4 flex-shrink-0" />}
+                </button>
+              ));
+            })()}
+          </div>
+        </div>
+      )}
+
       <div className="px-4 mb-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -460,6 +769,27 @@ export default function CompanyListSimple({
             </button>
           )}
         </div>
+        {selectedIndustry && (
+          <div className="mt-2 flex items-center justify-between">
+            <div className="flex items-center gap-1">
+              <span className="text-xs text-muted-foreground">Filtered by:</span>
+              <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                {selectedIndustry}
+              </span>
+            </div>
+            <button
+              onClick={() => {
+                setSelectedIndustry(null);
+                if (onIndustryFilterChange) {
+                  onIndustryFilterChange(null);
+                }
+              }}
+              className="text-xs text-muted-foreground hover:text-foreground teams-transition"
+            >
+              Clear filter
+            </button>
+          </div>
+        )}
       </div>
 
       <div 
@@ -509,6 +839,15 @@ export default function CompanyListSimple({
                           companyId: company.id
                         });
                         setSelectedCompanyForAction(company);
+                        
+                        // Reset and set the industry dropdown to match the company's current industry
+                        if (company.data?.company_overview?.industry_type) {
+                          const matchingIndustry = industries.find(ind => ind.name === company.data.company_overview.industry_type);
+                          setSelectedIndustryForEdit(matchingIndustry || null);
+                        } else {
+                          setSelectedIndustryForEdit(null);
+                        }
+                        
                         setShowEditModal(true);
                       }}
                       className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
@@ -536,6 +875,11 @@ export default function CompanyListSimple({
                 </div>
                 <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
                   {company.website || company.domain}
+                  {company.data?.company_overview?.industry_type && (
+                    <span className="text-xs text-muted-foreground block truncate">
+                      {company.data.company_overview.industry_type}
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
@@ -631,6 +975,76 @@ export default function CompanyListSimple({
                     disabled={isSubmitting}
                     placeholder="Comma separated list of domains"
                   />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Industry (Optional)</label>
+                  <Popover open={industryPopoverAddOpen} onOpenChange={(open) => {
+                    setIndustryPopoverAddOpen(open);
+                    if (open) {
+                      setIndustrySearchAdd('');
+                      setFilteredIndustriesAdd(industries);
+                    }
+                  }}>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        className={cn(
+                          "w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 flex items-center justify-between",
+                          !selectedIndustryForAdd && "text-muted-foreground"
+                        )}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          {selectedIndustryForAdd ? selectedIndustryForAdd.name : "Select industry..."}
+                        </div>
+                        <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command className="w-full">
+                        <CommandInput 
+                          placeholder="Search industries..." 
+                          className="h-9"
+                          value={industrySearchAdd}
+                          onValueChange={handleIndustrySearchAdd}
+                        />
+                        <CommandList>
+                          <CommandEmpty>
+                            <div className="py-2 px-4 text-sm text-muted-foreground">
+                              <div>No matching industries found</div>
+                              {industrySearchAdd.trim() && (
+                                <button
+                                  type="button"
+                                  onClick={handleCreateCustomIndustryAdd}
+                                  className="mt-2 text-primary hover:underline text-xs"
+                                >
+                                  Create "{industrySearchAdd.trim()}"
+                                </button>
+                              )}
+                            </div>
+                          </CommandEmpty>
+                          <CommandGroup>
+                            {filteredIndustriesAdd.map((industry) => (
+                              <CommandItem
+                                key={industry.id}
+                                value={industry.name}
+                                onSelect={() => handleSelectIndustryAdd(industry)}
+                                className="cursor-pointer"
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    selectedIndustryForAdd?.id === industry.id ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {industry.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
@@ -791,6 +1205,76 @@ export default function CompanyListSimple({
                     placeholder="domain1.com, domain2.com"
                     disabled={isSubmitting}
                   />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Industry (Optional)</label>
+                  <Popover open={industryPopoverEditOpen} onOpenChange={(open) => {
+                    setIndustryPopoverEditOpen(open);
+                    if (open) {
+                      setIndustrySearchEdit(selectedCompanyForAction.data?.company_overview?.industry_type || '');
+                      setFilteredIndustriesEdit(industries);
+                    }
+                  }}>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        className={cn(
+                          "w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 flex items-center justify-between",
+                          !selectedIndustryForEdit && !selectedCompanyForAction.data?.company_overview?.industry_type && "text-muted-foreground"
+                        )}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          {selectedIndustryForEdit ? selectedIndustryForEdit.name : selectedCompanyForAction.data?.company_overview?.industry_type || "Select industry..."}
+                        </div>
+                        <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command className="w-full">
+                        <CommandInput 
+                          placeholder="Search industries..." 
+                          className="h-9"
+                          value={industrySearchEdit}
+                          onValueChange={handleIndustrySearchEdit}
+                        />
+                        <CommandList>
+                          <CommandEmpty>
+                            <div className="py-2 px-4 text-sm text-muted-foreground">
+                              <div>No matching industries found</div>
+                              {industrySearchEdit.trim() && (
+                                <button
+                                  type="button"
+                                  onClick={handleCreateCustomIndustryEdit}
+                                  className="mt-2 text-primary hover:underline text-xs"
+                                >
+                                  Create "{industrySearchEdit.trim()}"
+                                </button>
+                              )}
+                            </div>
+                          </CommandEmpty>
+                          <CommandGroup>
+                            {filteredIndustriesEdit.map((industry) => (
+                              <CommandItem
+                                key={industry.id}
+                                value={industry.name}
+                                onSelect={() => handleSelectIndustryEdit(industry)}
+                                className="cursor-pointer"
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    (selectedIndustryForEdit?.id === industry.id || selectedCompanyForAction.data?.company_overview?.industry_type === industry.name) ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {industry.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
