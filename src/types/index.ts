@@ -734,6 +734,7 @@ export type Company = {
   isActive: boolean;
   userId: string; // Guid as string
   otherDomains?: string; // Comma-separated domains, optional
+  industry?: string; // Industry field from API response
   createdDate: string; // DateTime as ISO string
   modifiedDate: string; // DateTime as ISO string
 
