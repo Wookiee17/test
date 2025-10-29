@@ -355,6 +355,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesIsLoading, setCompaniesIsLoading] = useState(false);
   const [companiesSortBy, setCompaniesSortBy] = useState<'name' | 'date'>('name');
   const [companiesSortOrder, setCompaniesSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [companiesIndustryFilter, setCompaniesIndustryFilter] = useState<string | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsPage, setContactsPage] = useState(1);
   const [contactsPageSize] = useState(30);
@@ -3068,9 +3069,35 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setCompaniesSortOrder(order);
     console.log(`Dashboard - Company sort changed to: ${sortBy} ${order}`);
     
+    // If industry filter is active, we need to combine filtering and sorting
+    // For now, we'll use the sorting API and note that we may need a combined API endpoint
+    if (companiesIndustryFilter) {
+      // If industry filter is active, we should ideally have a combined API
+      // For now, we'll use the sort API and lose the industry filter
+      console.warn('Industry filter will be cleared when sorting is applied - combined API needed');
+      setCompaniesIndustryFilter(null);
+    }
+    
     // Reset page and fetch sorted companies
     setCompaniesPage(1);
     fetchSortedCompanies(sortBy, order, 1, true);
+  };
+
+  // Handle company industry filter change
+  const handleCompanyIndustryFilterChange = (industry: string | null) => {
+    setCompaniesIndustryFilter(industry);
+    console.log(`Dashboard - Company industry filter changed to: ${industry}`);
+    
+    // Reset page and fetch filtered companies
+    setCompaniesPage(1);
+    
+    if (industry) {
+      // If industry filter is applied, use industry filter API
+      fetchCompaniesByIndustry(industry, 1, true);
+    } else {
+      // If industry filter is cleared, use regular companies API
+      fetchCompanies(1, true);
+    }
   };
 
   const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false, forceRefresh = false) => {
@@ -4084,6 +4111,88 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.log('[fetchSortedCompanies] Cache fallback also failed');
         }
         
+        setCompanies([]);
+        setCompaniesHasMore(false);
+        return [] as Company[];
+      } finally {
+        setCompaniesIsLoading(false);
+      }
+    },
+    [companiesPageSize]
+  );
+
+  // New function to fetch companies filtered by industry using API 96EC1C09
+  const fetchCompaniesByIndustry = useCallback(
+    async (industry: string, pageNum: number = 1, isInitialLoad: boolean = false) => {
+      try {
+        console.log(`[fetchCompaniesByIndustry] Starting fetch - industry: ${industry}, page: ${pageNum}`);
+        setCompaniesIsLoading(true);
+
+        const url = `${API_BASE_URL}/96EC1C09?industry=${encodeURIComponent(industry)}&page=${pageNum}&pageSize=${companiesPageSize}`;
+        console.log(`[fetchCompaniesByIndustry] Making API call to: ${url}`);
+
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            authToken: localStorage.getItem("authToken") || "",
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`Error fetching companies by industry: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log(`[fetchCompaniesByIndustry] API response received:`, data);
+
+        // Handle API response format
+        let companiesArray: Company[] = [];
+        let hasMoreResults = false;
+
+        if (Array.isArray(data)) {
+          // Legacy format - direct array
+          companiesArray = data;
+          hasMoreResults = data.length === companiesPageSize;
+          console.log(`[fetchCompaniesByIndustry] Using legacy array format, ${companiesArray.length} companies`);
+        } else if (data && typeof data === 'object') {
+          // New format - object with companies and hasMore properties
+          if (data.companies && Array.isArray(data.companies)) {
+            companiesArray = data.companies;
+            hasMoreResults = data.hasMore === true || data.HasMore === true;
+            console.log(`[fetchCompaniesByIndustry] Using object format, ${companiesArray.length} companies, hasMore: ${hasMoreResults}`);
+          } else {
+            console.error("Unexpected companies by industry response format:", data);
+            companiesArray = [];
+            hasMoreResults = false;
+          }
+        } else {
+          console.error("Invalid companies by industry response:", data);
+          companiesArray = [];
+          hasMoreResults = false;
+        }
+
+        // Filter to only active companies
+        const activeCompanies = companiesArray.filter((c) => c?.isActive === true);
+        console.log(`[fetchCompaniesByIndustry] Processed ${activeCompanies.length} active companies for industry: ${industry}`);
+
+        if (isInitialLoad) {
+          setCompanies(activeCompanies);
+        } else {
+          // For pagination, merge with existing
+          setCompanies(prev => {
+            const existingCompaniesMap = new Map(prev.map((company) => [company.id, company]));
+            const newCompanies = activeCompanies.filter((company) => !existingCompaniesMap.has(company.id));
+            return [...prev, ...newCompanies];
+          });
+        }
+
+        setCompaniesHasMore(hasMoreResults);
+        setCompaniesPage(pageNum);
+
+        return activeCompanies;
+      } catch (error) {
+        console.error("Error in fetchCompaniesByIndustry:", error);
         setCompanies([]);
         setCompaniesHasMore(false);
         return [] as Company[];
@@ -6271,6 +6380,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     if (companiesIsSearching) {
       // Use search API
       fetchCompanies(nextPage, false);
+    } else if (companiesIndustryFilter) {
+      // Use industry filter API
+      fetchCompaniesByIndustry(companiesIndustryFilter, nextPage, false);
     } else if (companiesSortBy !== 'name' || companiesSortOrder !== 'asc') {
       // Use sorting API if not default sort
       fetchSortedCompanies(companiesSortBy, companiesSortOrder, nextPage, false);
@@ -7161,6 +7273,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 isSearching={companiesIsSearching}
                 onCompanyAdded={handleCompanyAdded}
                 onCompanyDeleted={handleCompanyDeleted}
+                onIndustryFilterChange={handleCompanyIndustryFilterChange}
+                selectedIndustryFilter={companiesIndustryFilter}
                 onSortChange={handleCompanySortChange}
               />
             </div>
