@@ -9,7 +9,7 @@ interface InfluencersCardProps {
         name: string;
         role: string;
         influence: string;
-        citations: string[];
+        citations: string[] | null;
       }>
     | null
     | undefined;
@@ -37,7 +37,7 @@ export default function InfluencersCard({ data }: InfluencersCardProps) {
                 <h3 className="font-semibold">{influencer.name}</h3>
                 <p className="text-sm text-teams-foreground">{influencer.role}</p>
                 <p className="text-sm text-teams-foreground">{influencer.influence}</p>
-                {influencer.citations.length > 0 && (
+                {influencer.citations && influencer.citations.length > 0 && (
                   <div className="text-xs text-gray-500 mt-1">
                     <div>Source:</div>
                     <div className="flex flex-wrap gap-2 mt-1">
