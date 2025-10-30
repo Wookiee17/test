@@ -219,6 +219,8 @@ export default function Sidebar({
                           navigate("/myintegrations");
                         } else if (normalized === "dms") {
                           navigate("/dms");
+                        } else if (normalized === "playbooks") {
+                          navigate("/playbooks");
                         }
                       }}
                     />
