@@ -784,85 +784,83 @@ export function AskVivi() {
       ref={mainContainerRef}
       className="flex-1 h-screen max-h-screen bg-background text-foreground flex flex-col items-center overflow-hidden"
     >
-      <div className="flex flex-col w-full max-w-2xl px-3 sm:px-4 py-4 sm:py-6 h-full overflow-y-auto">
-        <div
-          ref={chatContainerRef}
-          className="w-full mb-3 sm:mb-4 flex flex-col-reverse flex-1 overflow-y-auto min-h-0"
-        >
-          <div className="space-y-4 sm:space-y-6">
-            {messages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center text-muted-foreground py-8 sm:py-16 min-h-[200px]">
-                <img
-                  src={viviLogo}
-                  alt="Vivi"
-                  className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
-                />
-                <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
-                  Hello from Vivi
-                </h2>
-                <p className="text-base sm:text-lg text-center">
-                  Designed by Closers. Powered by AI.
-                </p>
-              </div>
-            ) : (
-              <>
-                {messages.map((message) => (
+      <div className="flex flex-col w-full max-w-2xl px-3 sm:px-4 py-4 sm:py-6 h-full">
+        {messages.length === 0 ? (
+          <div className="flex flex-col items-center justify-center text-muted-foreground flex-1 mb-3 sm:mb-4">
+            <img
+              src={viviLogo}
+              alt="Vivi"
+              className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
+            />
+            <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
+              Hello from Vivi
+            </h2>
+            <p className="text-base sm:text-lg text-center">
+              Designed by Closers. Powered by AI.
+            </p>
+          </div>
+        ) : (
+          <div
+            ref={chatContainerRef}
+            className="w-full mb-3 sm:mb-4 flex flex-col-reverse flex-1 overflow-y-auto min-h-0"
+          >
+            <div className="space-y-4 sm:space-y-6">
+              {messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={cn(
+                    "flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full",
+                    message.isUser ? "flex-row-reverse" : "flex-row"
+                  )}
+                >
                   <div
-                    key={message.id}
                     className={cn(
-                      "flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full",
-                      message.isUser ? "flex-row-reverse" : "flex-row"
+                      "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0",
+                      message.isUser ? "bg-teams-icon-DEFAULT" : "bg-muted"
                     )}
                   >
-                    <div
-                      className={cn(
-                        "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0",
-                        message.isUser ? "bg-teams-icon-DEFAULT" : "bg-muted"
-                      )}
-                    >
-                      {message.isUser ? (
-                        "U"
-                      ) : (
-                        <img
-                          src={viviLogo}
-                          alt="Vivi"
-                          className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
-                        />
-                      )}
-                    </div>
-                    <div
-                      className={cn(
-                        "rounded-lg p-3 sm:p-4 flex-1 min-w-0",
-                        message.isUser
-                          ? "bg-teams-icon-DEFAULT text-white"
-                          : "bg-muted text-foreground"
-                      )}
-                    >
-                      <p className="text-sm mb-1 break-words">{message.text}</p>
-                      <p className="text-xs opacity-70">
-                        {formatTimestamp(message.timestamp)}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-                {isLoading && (
-                  <div className="flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full">
-                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                    {message.isUser ? (
+                      "U"
+                    ) : (
                       <img
                         src={viviLogo}
                         alt="Vivi"
                         className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
                       />
-                    </div>
-                    <div className="flex-1 rounded-lg p-3 sm:p-4 bg-muted">
-                      <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-foreground" />
-                    </div>
+                    )}
                   </div>
-                )}
-              </>
-            )}
+                  <div
+                    className={cn(
+                      "rounded-lg p-3 sm:p-4 flex-1 min-w-0",
+                      message.isUser
+                        ? "bg-teams-icon-DEFAULT text-white"
+                        : "bg-muted text-foreground"
+                    )}
+                  >
+                    <p className="text-sm mb-1 break-words">{message.text}</p>
+                    <p className="text-xs opacity-70">
+                      {formatTimestamp(message.timestamp)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+              {isLoading && (
+                <div className="flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                    <img
+                      src={viviLogo}
+                      alt="Vivi"
+                      className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
+                    />
+                  </div>
+                  <div className="flex-1 rounded-lg p-3 sm:p-4 bg-muted">
+                    <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-foreground" />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="w-full flex-shrink-0 pb-4">
           <div className="mb-3 sm:mb-4">
