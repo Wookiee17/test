@@ -600,10 +600,13 @@ export type PlaybookHeadingModel = {
   id: string;
   name: string;
   isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: string | null;
+  updatedAt: string | null;
   showSequence: number;
   questions: HeadingQuestionModel[];
+  stageId?: string | null;
+  stageName?: string | null;
+  description?: string | null;
 };
 
 export type HeadingQuestionModel = {
@@ -611,11 +614,18 @@ export type HeadingQuestionModel = {
   question: string;
   showSequence: number;
   answer: string | null;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: string | null;
+  updatedAt: string | null;
   isActive: boolean;
   isQuestionAsked: boolean;
   isAnswerFound: boolean;
+};
+
+export type PlaybookStage = {
+  id: string;
+  stage: string;
+  isActive: boolean;
+  showSequence: number;
 };
 
 export type BattleCardResponseModel = {

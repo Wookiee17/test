@@ -664,7 +664,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       console.log("Using callId for API call:", callIdRef.current);
       
       const response = await fetch(
-        `${API_BASE_URL}/78097086/${playbookId}`,
+        `${API_BASE_URL}/DFF73F59/${playbookId}`,
         {
           headers: {
             authToken: localStorage.getItem("authToken") || "",
