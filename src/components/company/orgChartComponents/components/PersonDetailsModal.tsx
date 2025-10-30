@@ -101,10 +101,10 @@ export function PersonDetailsModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-2xl bg-card">
+      <DialogContent className="max-w-2xl bg-card max-h-[90vh] overflow-y-auto">
         {/* Top-right action aligned with default Dialog close (X) which sits at top-4 right-4 */}
         {onNavigateToContact && person && (
-          <div className="absolute top-4 right-10 z-50">{/* leave space for the X at right-4 */}
+          <div className="absolute top-4 right-10 z-50 sm:right-10 right-2">{/* Responsive positioning: right-2 on mobile, right-10 on sm+ */}
             <Button
               variant="outline"
               size="sm"
@@ -122,12 +122,13 @@ export function PersonDetailsModal({
                 }
               }}
               disabled={isNavigatingToContact}
-              className="h-7 px-2 py-0 bg-teams-icon-hover text-xs inline-flex items-center gap-1"
+              className="h-7 px-1 sm:px-2 py-0 bg-teams-icon-hover text-xs inline-flex items-center gap-1"
               title="Open in contact view"
               aria-label="Open in contact view"
             >
               {isNavigatingToContact && <Loader2 className="w-3 h-3 animate-spin" />}
-              {isNavigatingToContact ? 'Opening...' : 'Open in contact view'}
+              <span className="hidden sm:inline">{isNavigatingToContact ? 'Opening...' : 'Open in contact view'}</span>
+              <span className="sm:hidden">{isNavigatingToContact ? '...' : 'Open'}</span>
             </Button>
           </div>
         )}
@@ -137,11 +138,11 @@ export function PersonDetailsModal({
         
         {person && (
         <div className="space-y-6">
-          <div className="flex items-start space-x-4">
-            <div className="w-16 h-16 bg-teams-icon-hover rounded-full flex items-center justify-center text-foreground font-semibold text-lg border border-border shadow-sm">
+          <div className="flex items-start space-x-3 sm:space-x-4">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-teams-icon-hover rounded-full flex items-center justify-center text-foreground font-semibold text-sm sm:text-lg border border-border shadow-sm flex-shrink-0">
               {person.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <div className="flex items-start gap-2 justify-between">
                 <div className="flex items-center gap-2">
                   <h3 className="text-xl font-semibold text-foreground flex items-center gap-1">
@@ -185,14 +186,15 @@ export function PersonDetailsModal({
                   )}
                 </div>
                 {onAddToMyOrgChart && (
-                  <div className="flex flex-col gap-2 items-start">
+                  <div className="flex flex-col gap-2 items-start sm:items-end">
                     {isInMyOrg || !!person.isInMyOrgChart ? (
                       <Badge
                         variant="secondary"
                         className="bg-green-600/20 text-green-500 border-green-600/30 h-7 px-2 py-0 text-[11px] font-medium"
                         title="Already in my org chart"
                       >
-                        Already in my org chart
+                        <span className="hidden sm:inline">Already in my org chart</span>
+                        <span className="sm:hidden">In org chart</span>
                       </Badge>
                     ) : (
                       <Button
@@ -203,7 +205,8 @@ export function PersonDetailsModal({
                         className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
                         title="Add to My Org Chart"
                       >
-                        {isAddingToOrg ? 'Adding…' : 'Add to My Org Chart'}
+                        <span className="hidden sm:inline">{isAddingToOrg ? 'Adding…' : 'Add to My Org Chart'}</span>
+                        <span className="sm:hidden">{isAddingToOrg ? 'Adding…' : 'Add to Org'}</span>
                       </Button>
                     )}
                     {/*
@@ -269,7 +272,7 @@ export function PersonDetailsModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <Label className="text-sm font-medium text-foreground">Current Buyer Role</Label>
               <div className="mt-1">
@@ -292,7 +295,7 @@ export function PersonDetailsModal({
             </div>
           </div>
 
-          <div className="flex space-x-2">
+          <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
             <Button
               onClick={onAssignRole}
               className="flex-1 bg-teams-icon-hover"
@@ -312,7 +315,8 @@ export function PersonDetailsModal({
               className="flex-1 items-center gap-2 bg-teams-icon-hover"
             >
               <GraduationCap className="w-4 h-4" />
-              {person.isAlumni ? 'Alumni Status' : 'Mark Alumni'}
+              <span className="hidden sm:inline">{person.isAlumni ? 'Alumni Status' : 'Mark Alumni'}</span>
+              <span className="sm:hidden">Alumni</span>
             </Button>
           </div>
 
