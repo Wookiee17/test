@@ -364,17 +364,17 @@ export function AskVivi() {
   
   // Skeleton loader for calendar cards in three columns
   const SkeletonLoader = () => (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
       {[1, 2, 3].map((i) => (
-        <div key={i} className="p-4 border rounded-lg dark:border-gray-700 h-full">
-          <div className="flex justify-between items-start">
-            <div className="w-3/4 h-6 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
-            <div className="w-16 h-5 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+        <div key={i} className="p-3 border rounded-lg dark:border-gray-700 h-full">
+          <div className="flex justify-between items-start gap-2">
+            <div className="w-3/4 h-5 sm:h-6 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+            <div className="w-12 sm:w-16 h-4 sm:h-5 bg-gray-200 dark:bg-gray-700 rounded animate-pulse flex-shrink-0"></div>
           </div>
-          <div className="mt-2 h-4 w-1/2 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+          <div className="mt-2 h-3 sm:h-4 w-1/2 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
           <div className="mt-3 flex items-center space-x-2">
-            <div className="h-3 w-3 bg-gray-200 dark:bg-gray-700 rounded-full animate-pulse"></div>
-            <div className="h-3 w-20 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+            <div className="h-3 w-3 bg-gray-200 dark:bg-gray-700 rounded-full animate-pulse flex-shrink-0"></div>
+            <div className="h-3 w-16 sm:w-20 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
           </div>
         </div>
       ))}
@@ -696,18 +696,18 @@ export function AskVivi() {
   };
 
   return (
-    <div ref={mainContainerRef} className="flex-1 h-full bg-background text-foreground flex flex-col items-center justify-center">
-      <div className="flex flex-col items-center justify-center w-full max-w-2xl px-4 py-6">
+    <div ref={mainContainerRef} className="flex-1 h-full bg-background text-foreground flex flex-col items-center justify-center overflow-hidden">
+      <div className="flex flex-col items-center justify-center w-full max-w-2xl px-3 sm:px-4 py-4 sm:py-6 h-full overflow-y-auto">
         <div
           ref={chatContainerRef}
-          className="w-full mb-4 flex flex-col-reverse"
+          className="w-full mb-3 sm:mb-4 flex flex-col-reverse flex-1 overflow-y-auto"
         >
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {messages.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-muted-foreground py-16">
-                <img src={viviLogo} alt="Vivi" className="w-32 h-32 mb-8 object-contain" />
-                <h2 className="text-3xl font-semibold mb-4 text-foreground">Hello from Vivi</h2>
-                <p className="text-lg">Designed by Closers. Powered by AI.</p>
+              <div className="h-full flex flex-col items-center justify-center text-muted-foreground py-8 sm:py-16">
+                <img src={viviLogo} alt="Vivi" className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain" />
+                <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">Hello from Vivi</h2>
+                <p className="text-base sm:text-lg text-center">Designed by Closers. Powered by AI.</p>
               </div>
             ) : (
               <>
@@ -715,32 +715,32 @@ export function AskVivi() {
                   <div
                     key={message.id}
                     className={cn(
-                      "flex gap-4 items-start max-w-2xl mx-auto w-full",
+                      "flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full",
                       message.isUser ? "flex-row-reverse" : "flex-row"
                     )}
                   >
                     <div className={cn(
-                      "w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0",
+                      "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0",
                       message.isUser ? "bg-teams-icon-DEFAULT" : "bg-muted"
                     )}>
-                      {message.isUser ? "U" : <img src={viviLogo} alt="Vivi" className="w-8 h-8 object-contain" />}
+                      {message.isUser ? "U" : <img src={viviLogo} alt="Vivi" className="w-6 h-6 sm:w-8 sm:h-8 object-contain" />}
                     </div>
                     <div className={cn(
-                      "rounded-lg p-4 flex-1",
+                      "rounded-lg p-3 sm:p-4 flex-1 min-w-0",
                       message.isUser ? "bg-teams-icon-DEFAULT text-white" : "bg-muted text-foreground"
                     )}>
-                      <p className="text-sm mb-1">{message.text}</p>
+                      <p className="text-sm mb-1 break-words">{message.text}</p>
                       <p className="text-xs opacity-70">{formatTimestamp(message.timestamp)}</p>
                     </div>
                   </div>
                 ))}
                 {isLoading && (
-                  <div className="flex gap-4 items-start max-w-2xl mx-auto w-full">
-                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
-                      <img src={viviLogo} alt="Vivi" className="w-8 h-8 object-contain" />
+                  <div className="flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                      <img src={viviLogo} alt="Vivi" className="w-6 h-6 sm:w-8 sm:h-8 object-contain" />
                     </div>
-                    <div className="flex-1 rounded-lg p-4 bg-muted">
-                      <Loader2 className="w-6 h-6 animate-spin text-foreground" />
+                    <div className="flex-1 rounded-lg p-3 sm:p-4 bg-muted">
+                      <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-foreground" />
                     </div>
                   </div>
                 )}
@@ -749,58 +749,59 @@ export function AskVivi() {
           </div>
         </div>
 
-        <div className="w-full">
-          <div className="mb-4">
-            <h3 className="text-lg font-semibold mb-3">Upcoming Meetings</h3>
+        <div className="w-full flex-shrink-0">
+          <div className="mb-3 sm:mb-4">
+            <h3 className="text-base sm:text-lg font-semibold mb-2 sm:mb-3">Upcoming Meetings</h3>
             {isLoadingEvents ? (
               <div className="w-full">
-                <div className="flex items-center space-x-2 mb-4">
-                  <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
-                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                <div className="flex items-center space-x-2 mb-3 sm:mb-4">
+                  <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin text-blue-500 flex-shrink-0" />
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
                     {loadingMessages[loadingMessageIndex]}
                   </p>
                 </div>
                 <SkeletonLoader />
                 {isFetchingOnline && (
-                  <p className="mt-3 text-xs text-gray-500 dark:text-gray-400 text-center">
+                  <p className="mt-2 sm:mt-3 text-xs text-gray-500 dark:text-gray-400 text-center px-2">
                     This may take up to a minute while we sync with your calendar...
                   </p>
                 )}
               </div>
             ) : eventsError ? (
-              <div className="p-3 text-sm text-red-500 bg-red-50 rounded-lg">
+              <div className="p-3 text-xs sm:text-sm text-red-500 bg-red-50 rounded-lg">
                 {eventsError}
               </div>
             ) : displayEvents.length === 0 ? (
-              <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-lg text-center">
+              <div className="p-3 text-xs sm:text-sm text-muted-foreground bg-muted/30 rounded-lg text-center">
                 No upcoming meetings found.
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
                 {displayEvents.map((event) => (
                   <button
                     key={event.id}
                     onClick={() => handleMeetingClick(event)}
-                    className="bg-muted/50 rounded-lg p-3 text-left teams-transition hover:bg-muted"
+                    className="bg-muted/50 rounded-lg p-3 text-left teams-transition hover:bg-muted w-full"
                   >
-                    <div className="flex items-start justify-between mb-2">
-                      <h4 className="font-medium text-sm line-clamp-2">{event.subject || 'Untitled Meeting'}</h4>
-                      <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50">
-                        {event.isorganizer ? 'Organizer' : 'Attendee'}
+                    <div className="flex items-start justify-between mb-2 gap-2">
+                      <h4 className="font-medium text-sm line-clamp-2 flex-1 min-w-0">{event.subject || 'Untitled Meeting'}</h4>
+                      <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50 flex-shrink-0">
+                        <span className="hidden sm:inline">{event.isorganizer ? 'Organizer' : 'Attendee'}</span>
+                        <span className="sm:hidden">{event.isorganizer ? 'Org' : 'Att'}</span>
                       </span>
                     </div>
-                    <div className="space-y-1 text-sm text-muted-foreground">
+                    <div className="space-y-1 text-xs sm:text-sm text-muted-foreground">
                       <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4" />
-                        <span>{formatDate(event.start)}</span>
+                        <Calendar className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                        <span className="truncate">{formatDate(event.start)}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Clock className="w-4 h-4" />
-                        <span>{formatTime(event.start)}</span>
+                        <Clock className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                        <span className="truncate">{formatTime(event.start)}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Users className="w-4 h-4" />
-                        <span>{event.eventAttendees?.length || 0} attendees</span>
+                        <Users className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                        <span className="truncate">{event.eventAttendees?.length || 0} attendees</span>
                       </div>
                     </div>
                   </button>
