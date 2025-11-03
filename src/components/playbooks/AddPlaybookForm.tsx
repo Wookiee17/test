@@ -56,6 +56,7 @@ export function AddPlaybookForm({
     template?: SampleTemplateModel;
   } | null>(null);
   const [dragOverStage, setDragOverStage] = useState<string | null>(null);
+  const [dragOverHeading, setDragOverHeading] = useState<string | null>(null);
   const { toast } = useToast();
 
   // Fetch playbook stages
@@ -426,7 +427,7 @@ export function AddPlaybookForm({
 
   const handleDragOver = (e: React.DragEvent, stageId?: string) => {
     e.preventDefault();
-    if (stageId && draggedItem) {
+    if (stageId && draggedItem && !dragOverHeading) {
       setDragOverStage(stageId);
     }
   };
@@ -491,48 +492,20 @@ export function AddPlaybookForm({
             return stage;
           })
         );
-      } else {
-        // Drop question into stage (create new heading)
-        const targetStage = stages.find(s => s.id === stageId);
-        const newHeading: PlaybookHeadingModel = {
-          id: crypto.randomUUID(),
-          name: draggedItem.headingName,
-          isActive: true,
-          showSequence: 1,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          stageId: stageId === "default-stage" ? null : stageId,
-          stageName: targetStage?.stage || null,
-          description: null,
-          questions: [
-            {
-              id: crypto.randomUUID(),
-              question: draggedItem.question,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              isActive: true,
-              showSequence: 1,
-              answer: "",
-              isQuestionAsked: false,
-              isAnswerFound: false,
-            },
-          ],
-        };
 
-        setStages(
-          stages.map((stage) => {
-            if (stage.id === stageId) {
-              return {
-                ...stage,
-                headings: [
-                  ...stage.headings,
-                  { ...newHeading, showSequence: stage.headings.length + 1 },
-                ],
-              };
-            }
-            return stage;
-          })
-        );
+        toast({
+          title: "Question Added",
+          description: `Question has been added to the heading.`,
+        });
+      } else {
+        // Don't allow dropping individual questions directly into stages
+        // Show a message to guide the user
+        toast({
+          variant: "destructive",
+          title: "Cannot drop question here",
+          description: "Please drop questions into existing headings or drag the entire template instead.",
+        });
+        return;
       }
     } else if (draggedItem.type === "template" && draggedItem.template) {
       // Drop complete template into stage
@@ -734,8 +707,10 @@ export function AddPlaybookForm({
                   <div
                     key={stage.id}
                     className={`bg-teams rounded-lg border transition-colors ${
-                      dragOverStage === stage.id && draggedItem
+                      dragOverStage === stage.id && draggedItem?.type === "template"
                         ? "border-primary bg-primary/5"
+                        : dragOverStage === stage.id && draggedItem?.type === "question"
+                        ? "border-red-500 bg-red-50"
                         : "border-teams-divider"
                     }`}
                     onDragOver={(e) => handleDragOver(e, stage.id)}
@@ -791,9 +766,32 @@ export function AddPlaybookForm({
                         {stage.headings.map((heading) => (
                           <div
                             key={heading.id}
-                            className="bg-teams-hover rounded-lg border border-teams-divider"
-                            onDragOver={(e) => handleDragOver(e)}
-                            onDrop={(e) => handleDrop(e, stage.id, heading.id)}
+                            className={`bg-teams-hover rounded-lg border transition-colors ${
+                              dragOverHeading === heading.id && draggedItem?.type === "question"
+                                ? "border-primary bg-primary/10" 
+                                : draggedItem?.type === "question" 
+                                ? "border-primary/50 hover:border-primary hover:bg-primary/5" 
+                                : "border-teams-divider"
+                            }`}
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              if (draggedItem?.type === "question") {
+                                setDragOverHeading(heading.id);
+                              }
+                            }}
+                            onDragLeave={(e) => {
+                              e.preventDefault();
+                              if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                                setDragOverHeading(null);
+                              }
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleDrop(e, stage.id, heading.id);
+                              setDragOverHeading(null);
+                            }}
                           >
                             <div className="p-3 border-b border-teams-divider">
                               <div className="flex gap-3 items-center">
@@ -836,7 +834,11 @@ export function AddPlaybookForm({
                               </div>
                             </div>
 
-                            <div className="p-3 space-y-2">
+                            <div className={`p-3 space-y-2 ${
+                              dragOverHeading === heading.id && draggedItem?.type === "question"
+                                ? "bg-primary/5 border-t border-primary/20"
+                                : ""
+                            }`}>
                               {heading.questions.map((question) => (
                                 <div
                                   key={question.id}
@@ -875,6 +877,12 @@ export function AddPlaybookForm({
                                   </button>
                                 </div>
                               ))}
+                              
+                              {dragOverHeading === heading.id && draggedItem?.type === "question" && (
+                                <div className="text-center py-2 text-primary text-xs font-medium border border-primary/30 bg-primary/10 rounded">
+                                  Drop question here
+                                </div>
+                              )}
                             </div>
                           </div>
                         ))}
@@ -885,11 +893,17 @@ export function AddPlaybookForm({
                               dragOverStage === stage.id &&
                               draggedItem?.type === "template"
                                 ? "border-primary bg-primary/5"
+                                : dragOverStage === stage.id &&
+                                  draggedItem?.type === "question"
+                                ? "border-red-500 bg-red-50"
                                 : "border-teams-divider"
                             }`}
                           >
                             <p className="text-sm">
-                              Drop questions or complete templates here
+                              Drop complete templates here
+                            </p>
+                            <p className="text-xs mt-1">
+                              Individual questions must be dropped into existing headings
                             </p>
                             <p className="text-xs mt-1">
                               You can also add headings manually
@@ -909,6 +923,12 @@ export function AddPlaybookForm({
                                     ? "s"
                                     : ""}{" "}
                                   from "{draggedItem.template.templateName}"
+                                </p>
+                              )}
+                            {dragOverStage === stage.id &&
+                              draggedItem?.type === "question" && (
+                                <p className="text-xs mt-2 text-red-600 font-medium">
+                                  Cannot drop individual questions here. Please drop into an existing heading.
                                 </p>
                               )}
                           </div>
@@ -1043,7 +1063,7 @@ export function AddPlaybookForm({
                     stage
                   </p>
                   <p>
-                    • Click to expand templates and drag individual questions
+                    • Drag individual questions into existing headings only
                   </p>
                   <p>
                     • You can also add custom headings and questions manually
