@@ -215,6 +215,12 @@ const App = () => {
                 </AuthWrapper>
               } />
 
+              <Route path="/playbooks" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="playbooks" />
+                </AuthWrapper>
+              } />
+
               <Route path="*" element={<NotFound />} />
             </Routes>
                 </BrowserRouter>

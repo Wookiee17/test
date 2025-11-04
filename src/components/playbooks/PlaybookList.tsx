@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { trackEvent } from "@/utils/analytics";
-import { Search, Filter, Plus } from "lucide-react";
+import { Search, Filter, Plus, X, Loader2 } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -8,7 +8,6 @@ import { Pencil, Trash } from "lucide-react";
 import {
   PlaybookHeadingModel,
   PlaybookModel,
-  SampleTemplateModel,
 } from "@/types";
 import { AddPlaybookForm } from "./AddPlaybookForm";
 
@@ -17,17 +16,22 @@ interface PlaybookListProps {
   selectedMenu: string;
   handlePlaybookClick: (playbook: PlaybookModel) => void;
   handleEditClick: (playbook: PlaybookModel) => void;
-  handleDeleteClick: (playbookId: string) => void;
+  handleDeleteClick: (playbook: PlaybookModel) => void;
   selectedPlaybook: PlaybookModel | null;
   playbooks?: PlaybookModel[];
   className?: string;
   selectedSecondaryItem: string | null;
   onAddPlaybook?: (playbookData: {
     playbookName: string;
-    headings: PlaybookHeadingModel[];
+    stages: Array<{
+      id: string;
+      stage: string;
+      isActive: boolean;
+      showSequence: number;
+      headings: PlaybookHeadingModel[];
+    }>;
   }) => void;
   setSelectedSecondaryItem: (item: string | null) => void;
-  sampleTemplates: SampleTemplateModel[];
   isLoading?: boolean;
 }
 
@@ -42,20 +46,21 @@ export function PlaybookList({
   className,
   onAddPlaybook,
   setSelectedSecondaryItem,
-  sampleTemplates = [],
   isLoading = false,
 }: PlaybookListProps) {
   const [searchValue, setSearchValue] = useState("");
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [selectedPlaybookForDelete, setSelectedPlaybookForDelete] = useState<PlaybookModel | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { toast } = useToast();
   
   // Track playbooks page view
   useEffect(() => {
     trackEvent('playbooks_page_viewed', {
       playbooks_count: playbooks.length,
-      sample_templates_count: sampleTemplates.length,
       timestamp: new Date().toISOString()
     });
-  }, [playbooks.length, sampleTemplates.length]);
+  }, [playbooks.length]);
 
   const filteredPlaybooks = playbooks?.filter((playbook) =>
     (playbook?.name || "").toLowerCase().includes(searchValue.toLowerCase())
@@ -185,7 +190,8 @@ export function PlaybookList({
                           playbook_name: playbook.name,
                           timestamp: new Date().toISOString()
                         });
-                        handleDeleteClick(playbook?.id || "");
+                        setSelectedPlaybookForDelete(playbook);
+                        setShowDeleteConfirm(true);
                       }}
                       className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
                     >
@@ -215,8 +221,67 @@ export function PlaybookList({
               }
               setSelectedSecondaryItem(null);
             }}
-            sampleTemplates={sampleTemplates}
           />
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && selectedPlaybookForDelete && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
+          <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Delete Playbook</h3>
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setSelectedPlaybookForDelete(null);
+                }}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                disabled={isDeleting}
+              >
+                <X className="w-5 h-5 text-foreground" />
+              </button>
+            </div>
+            <p className="text-sm mb-6">
+              Are you sure you want to delete the playbook <strong>"{selectedPlaybookForDelete.name}"</strong>? 
+              <br /><br />
+              This action cannot be undone and will permanently remove all headings and questions associated with this playbook.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setSelectedPlaybookForDelete(null);
+                }}
+                className="px-4 py-2 rounded-md bg-teams-hover teams-transition"
+                disabled={isDeleting}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  if (!selectedPlaybookForDelete) return;
+
+                  setIsDeleting(true);
+
+                  try {
+                    await handleDeleteClick(selectedPlaybookForDelete);
+                    setShowDeleteConfirm(false);
+                    setSelectedPlaybookForDelete(null);
+                  } catch (error) {
+                    console.error("Error deleting playbook:", error);
+                  } finally {
+                    setIsDeleting(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-md bg-red-500 text-white teams-transition flex items-center gap-2"
+                disabled={isDeleting}
+              >
+                {isDeleting && <Loader2 className="w-4 h-4 animate-spin" />}
+                Delete Playbook
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>

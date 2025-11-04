@@ -1,10 +1,10 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return twMerge(clsx(inputs));
 }
-import { config } from '@/config/env';
+import { config } from "@/config/env";
 
 // Export API base URLs from environment config
 export const {
@@ -72,10 +72,10 @@ export const {
 } as const;
 
 // Additional API endpoints for pagination
-export const SearchContacts = '0DD9175F';
-export const GetContactsPaginated = 'D19EDEBA';
-export const GetCompaniesPaginated = '9067620A';
-export const SearchCompaniesPaginated = 'CC70ADA0';
+export const SearchContacts = "0DD9175F";
+export const GetContactsPaginated = "D19EDEBA";
+export const GetCompaniesPaginated = "9067620A";
+export const SearchCompaniesPaginated = "CC70ADA0";
 
 /**
  * Capitalizes the first letter of a string
@@ -83,7 +83,7 @@ export const SearchCompaniesPaginated = 'CC70ADA0';
  * @returns The text with the first letter capitalized
  */
 export function capitalizeFirstLetter(text: string | null | undefined): string {
-  if (!text) return '';
+  if (!text) return "";
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -93,12 +93,12 @@ export function capitalizeFirstLetter(text: string | null | undefined): string {
  * @returns The text in Title Case format
  */
 export function toTitleCase(text: string | null | undefined): string {
-  if (!text) return '';
+  if (!text) return "";
   return text
     .toLowerCase()
-    .split(' ')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+    .split(" ")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 export const API_ENDPOINTS = {
@@ -112,15 +112,15 @@ export const API_ENDPOINTS = {
   GET_COMPANIES: "companies",
   GET_ROLES: "roles",
   GET_KNOWLEDGE_GROUPS: "knowledge-groups",
-  SAVE_PLAYBOOK: "FCDFA30F",
+  SAVE_PLAYBOOK: "642E7B8D",
   // SAVE_PLAYBOOK: "C4CA83CF",
-  EDIT_PLAYBOOK: "61CAAB7E",
+  EDIT_PLAYBOOK: "EB1A2B07",
   // EDIT_PLAYBOOK: "01143310",
   GET_BATTLE_CARDS: "916636EC",
   CREATE_BATTLE_CARD: "0BE35DBE",
   // GET_PLAYBOOKS: "2D0540EA",
-  GET_PLAYBOOKS: "78097086",
-  DELETE_PLAYBOOK: "D4E8A9F3",
+  GET_PLAYBOOKS: "DFF73F59",
+  DELETE_PLAYBOOK: "829D7CA9",
   DELETE_BATTLE_CARD: "8CE8759A",
   EDIT_BATTLE_CARD: "8F478704",
   GET_SUCCESS_ENTRIES: "HubSpotExporter/8D568D87",

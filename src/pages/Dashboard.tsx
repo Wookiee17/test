@@ -136,6 +136,7 @@ import { BattleCardView } from "@/components/battleCards/battleCardView";
 import KnowledgeChatView from "@/components/knowledge/KnowledgeChatView";
 import { PlaybookList } from "@/components/playbooks/PlaybookList";
 import { PlaybookDetailView } from "@/components/playbooks/PlaybookDetailView";
+import { AddPlaybookForm } from "@/components/playbooks/AddPlaybookForm";
 import { DMManager } from "@/components/dms/DMManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
@@ -430,9 +431,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   );
   const [isBattleCardsLoading, setIsBattleCardsLoading] = useState(false);
   const [managePlaybooks, setManagePlaybooks] = useState<PlaybookModel[]>([]);
-  const [manageSampleTemplates, setManageSampleTemplates] = useState<
-    SampleTemplateModel[]
-  >([]);
+
   const [manageMeetings, setManageMeetings] = useState<MeetingModel[]>([]);
   const [groups, setGroups] = useState<GroupQuestionModel[]>([]);
   const [allIntegrations, setAllIntegrations] = useState<Integration[]>([]);
@@ -896,6 +895,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (path.startsWith("/dms")) {
       // Ensure DM templates route selects the correct menu
       setSelectedMenu("dms");
+    } else if (path.startsWith("/playbooks")) {
+      // Ensure playbooks route selects the correct menu
+      setSelectedMenu("playbooks");
     } else if (path === "/d" || path.startsWith("/d/")) {
       setSelectedMenu("deals");
     } else if (path.startsWith("/m")) {
@@ -927,7 +929,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       fetchManageBattleCards();
     } else if (selectedMenu === "playbooks") {
       fetchPlaybooks();
-      fetchSamplePlaybooks();
     } else if (selectedMenu === "meetings") {
       fetchPlaybooks();
       // Only fetch meetings if we don't already have them
@@ -6487,7 +6488,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const response = await fetch(
         `${API_BASE_URL}/${API_ENDPOINTS.GET_PLAYBOOKS}`,
         {
-          method: "POST",
+          method: "GET",
           headers: {
             authToken: token || "",
             "Content-Type": "application/json",
@@ -6511,29 +6512,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const fetchSamplePlaybooks = async () => {
-    try {
-      const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/5B4E530E`, {
-        method: "POST",
-        headers: {
-          authToken: token || "",
-          "Content-Type": "application/json",
-        },
-      });
-      if (!response.ok) {
-        console.error(
-          `Sample Templates HTTP error! status: ${response.status}`
-        );
-        return [];
-      }
-      const data: SampleTemplateModel[] = await response.json();
-      setManageSampleTemplates(data);
-    } catch (error) {
-      console.error("Error fetching sample templates:", error);
-      setManageSampleTemplates([]); // Fallback to empty array
-    }
-  };
+
 
   const fetchMeetings = async () => {
     try {
@@ -6892,22 +6871,41 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const handleAddPlaybook = async (playbookData: {
     playbookName: string;
-    headings: PlaybookHeadingModel[];
+    stages: Array<{
+      id: string;
+      stage: string;
+      isActive: boolean;
+      showSequence: number;
+      headings: PlaybookHeadingModel[];
+    }>;
   }) => {
     try {
       const token = localStorage.getItem("authToken");
+      
+      // Create headings with stage information for the new API structure
+      const allHeadingPayloads: any[] = [];
+      let globalHeadingSequence = 1;
+      
+      playbookData.stages.forEach((stage) => {
+        stage.headings.forEach((heading) => {
+          allHeadingPayloads.push({
+            Id: null, // Use null for new headings
+            PlaybookStageId: stage.id,
+            PlaybookStageName: stage.stage,
+            HeadingName: heading.name,
+            ShowSequence: globalHeadingSequence++,
+            QuestionPayloads: heading.questions.map((question) => ({
+              Id: null, // Use null for new questions
+              Question: question.question,
+              ShowSequence: question.showSequence,
+            })),
+          });
+        });
+      });
+
       const payload = {
         PlaybookName: playbookData.playbookName,
-        HeadingPayloads: playbookData.headings.map((heading) => ({
-          Id: "00000000-0000-0000-0000-000000000000",
-          HeadingName: heading.name,
-          ShowSequence: heading.showSequence,
-          QuestionPayloads: heading.questions.map((question) => ({
-            Id: "00000000-0000-0000-0000-000000000000",
-            Question: question.question,
-            ShowSequence: question.showSequence,
-          })),
-        })),
+        HeadingPayloads: allHeadingPayloads,
       };
 
       const response = await fetch(
@@ -6946,6 +6944,97 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Show error toast
       toast({
         description: "Failed to create playbook. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleEditPlaybook = async (playbookData: {
+    playbookName: string;
+    stages: Array<{
+      id: string;
+      stage: string;
+      isActive: boolean;
+      showSequence: number;
+      headings: PlaybookHeadingModel[];
+    }>;
+  }) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      
+      if (!selectedManagePlaybook) {
+        throw new Error("No playbook selected for editing");
+      }
+      
+      // Create headings with stage information for the new API structure
+      const allHeadingPayloads: any[] = [];
+      let globalHeadingSequence = 1;
+      
+      playbookData.stages.forEach((stage) => {
+        stage.headings.forEach((heading) => {
+          allHeadingPayloads.push({
+            Id: heading.id, // Keep existing ID for updates
+            PlaybookStageId: stage.id === "default-stage" ? null : stage.id, // Handle default stage
+            PlaybookStageName: stage.id === "default-stage" ? null : stage.stage,
+            HeadingName: heading.name,
+            ShowSequence: globalHeadingSequence++,
+            QuestionPayloads: heading.questions.map((question) => ({
+              Id: question.id, // Keep existing ID for updates
+              Question: question.question,
+              ShowSequence: question.showSequence,
+            })),
+          });
+        });
+      });
+
+      const payload = {
+        PlaybookName: playbookData.playbookName,
+        HeadingPayloads: allHeadingPayloads,
+      };
+
+      const response = await fetch(
+        `${API_BASE_URL}/${API_ENDPOINTS.EDIT_PLAYBOOK}/${selectedManagePlaybook.id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: token || "",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      // Fetch updated playbooks list
+      const updatedPlaybooks = await fetchPlaybooks();
+
+      // Update the state with the latest data from the server
+      setManagePlaybooks(updatedPlaybooks);
+
+      // Update the selected playbook with the latest data
+      const updatedPlaybook = updatedPlaybooks.find(
+        (p) => p.id === selectedManagePlaybook.id
+      );
+      if (updatedPlaybook) {
+        setSelectedManagePlaybook(updatedPlaybook);
+      }
+
+      // Show success toast
+      toast({
+        description: `Playbook "${playbookData.playbookName}" has been updated successfully`,
+        variant: "default",
+      });
+
+      // Reset the UI state
+      setSelectedSecondaryItem("details");
+    } catch (error) {
+      console.error("Error updating playbook:", error);
+      // Show error toast
+      toast({
+        description: "Failed to update playbook. Please try again.",
         variant: "destructive",
       });
     }
@@ -7107,12 +7196,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const handleDeletePlaybook = async (playbookId: string) => {
+  const handleDeletePlaybook = async (playbook: PlaybookModel) => {
     setLoadingRoleAction("delete");
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(
-        `${API_BASE_URL}/${API_ENDPOINTS.DELETE_PLAYBOOK}/${playbookId}`,
+        `${API_BASE_URL}/${API_ENDPOINTS.DELETE_PLAYBOOK}/${playbook.id}`,
         {
           method: "DELETE",
           headers: {
@@ -7128,13 +7217,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       await fetchPlaybooks();
 
       // Reset selected playbook if the deleted one was selected
-      if (selectedManagePlaybook?.id === playbookId) {
+      if (selectedManagePlaybook?.id === playbook.id) {
         setSelectedManagePlaybook(null);
       }
 
       // Show success toast
       toast({
-        description: "Playbook deleted successfully",
+        description: `Playbook "${playbook.name}" deleted successfully`,
         variant: "default",
       });
 
@@ -7144,9 +7233,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.error("Error deleting playbook:", error);
       // Show error toast
       toast({
-        description: "Failed to delete playbook. Please try again.",
+        description: `Failed to delete playbook "${playbook.name}". Please try again.`,
         variant: "destructive",
       });
+      throw error; // Re-throw to let PlaybookList handle the error state
     } finally {
       setLoadingRoleAction(null);
     }
@@ -7165,6 +7255,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         PlaybookName: playbook.name,
         HeadingPayloads: playbook.headings.map((heading) => ({
           Id: heading.id,
+          PlaybookStageId: null, // For existing playbooks, stage info might not be available
+          PlaybookStageName: null, // For existing playbooks, stage info might not be available
           HeadingName: heading.name,
           ShowSequence: heading.showSequence,
           QuestionPayloads: heading.questions.map((question) => ({
@@ -8110,13 +8202,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               handleDeleteClick={handleDeletePlaybook}
               onAddPlaybook={handleAddPlaybook}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
-              sampleTemplates={manageSampleTemplates}
               isLoading={isPlaybooksLoading}
             />
-            {selectedSecondaryItem !== "add" && (
+            {selectedSecondaryItem === "edit" && (
+              <div className="flex-1">
+                <AddPlaybookForm
+                  onClose={() => setSelectedSecondaryItem("details")}
+                  onSubmit={handleEditPlaybook}
+                  editingPlaybook={selectedManagePlaybook}
+                  isEditing={true}
+                />
+              </div>
+            )}
+            {selectedSecondaryItem !== "add" && selectedSecondaryItem !== "edit" && (
               <PlaybookDetailView
                 selectedPlaybook={selectedManagePlaybook}
-                isEditing={selectedSecondaryItem === "edit"}
+                isEditing={false}
                 onEdit={handleSavePlaybook}
                 onEditCancel={() => setSelectedSecondaryItem("details")}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
