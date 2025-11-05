@@ -26,9 +26,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
     return new Intl.DateTimeFormat('en-US', { 
       month: 'short',
       day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+      year: 'numeric'
     }).format(date);
   };
 
