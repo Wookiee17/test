@@ -835,8 +835,8 @@ export function VisualOrgChart({
         const containerCenterX = containerRect.width / 2;
         const containerCenterY = containerRect.height / 2;
 
-        // Reset zoom to 100%
-        setZoom(1);
+        // Reset zoom to 70%
+        setZoom(0.7);
 
         // Calculate the center of the root nodes
         const rootNode = rootNodes[0]; // Get the first root node (CEO)
@@ -850,8 +850,8 @@ export function VisualOrgChart({
             nodeRect.top + nodeRect.height / 2 - containerRect.top;
 
           // Calculate the pan needed to center the root node
-          const newPanX = (containerCenterX - nodeCenterX) / 1; // Divide by zoom (1.0)
-          const newPanY = (containerCenterY - nodeCenterY) / 1; // Divide by zoom (1.0)
+          const newPanX = (containerCenterX - nodeCenterX) / 0.7; // Divide by zoom (0.7)
+          const newPanY = (containerCenterY - nodeCenterY) / 0.7; // Divide by zoom (0.7)
 
           // Apply the pan
           setPan({ x: newPanX, y: newPanY });
@@ -873,7 +873,7 @@ export function VisualOrgChart({
   useEffect(() => {
     if (!isFiltered) {
       // Reset zoom/pan and allow the initial centering effect to run again
-      setZoom(1);
+      setZoom(0.7);
       setPan({ x: 0, y: 0 });
       setIsCentered(false);
     }
@@ -885,7 +885,7 @@ export function VisualOrgChart({
     const prevCount = prevDataCountRef.current;
     // Trigger recenter when data size changes in either direction
     if (currentCount > 0 && currentCount !== prevCount) {
-      setZoom(1);
+      setZoom(0.7);
       setPan({ x: 0, y: 0 });
       setIsCentered(false);
     }
@@ -895,7 +895,7 @@ export function VisualOrgChart({
   // Also reset center when the composition of nodes changes (same count but different ids)
   useEffect(() => {
     if (data && data.length > 0) {
-      setZoom(1);
+      setZoom(0.7);
       setPan({ x: 0, y: 0 });
       setIsCentered(false);
     }
@@ -977,7 +977,7 @@ export function VisualOrgChart({
         const newPanX = containerCenterX - nodeCenterX;
         const newPanY = containerCenterY - nodeCenterY;
         setPan({ x: newPanX, y: newPanY });
-        setZoom(1);
+        setZoom(0.7);
         setIsCentered(true);
       } else {
         // Fallback to DOM lookup if position not yet recorded
@@ -989,7 +989,7 @@ export function VisualOrgChart({
           const newPanX = containerCenterX - nodeCenterX;
           const newPanY = containerCenterY - nodeCenterY;
           setPan({ x: newPanX, y: newPanY });
-          setZoom(1);
+          setZoom(0.7);
           setIsCentered(true);
         }
       }
@@ -1008,16 +1008,16 @@ export function VisualOrgChart({
   }, [focusNodeId, nodePositions, parentMap]);
 
   const handleZoomIn = useCallback(() => {
-    setZoom((prev) => Math.min(prev * 1.2, 3));
+    setZoom((prev) => Math.min(prev * 1.15, 3));
   }, []);
 
   const handleZoomOut = useCallback(() => {
-    setZoom((prev) => Math.max(prev / 1.2, 0.3));
+    setZoom((prev) => Math.max(prev / 1.15, 0.3));
   }, []);
 
   const handleReset = useCallback(() => {
     // Reset zoom and center on the top hierarchy (root) person
-    setZoom(1);
+    setZoom(0.7);
     // Reset pan first to ensure consistent measurement baseline
     setPan({ x: 0, y: 0 });
     const centerOnRoot = () => {
@@ -1402,7 +1402,7 @@ export function VisualOrgChart({
 
   const handleWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    const delta = e.deltaY > 0 ? 0.95 : 1.05;
     setZoom((prev) => Math.max(0.3, Math.min(3, prev * delta)));
   }, []);
 
