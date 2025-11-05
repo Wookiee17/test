@@ -75,7 +75,7 @@ export default function ContactLocationsCard({ data }: ContactLocationsCardProps
           const city = place.city || "";
           const weatherForCity = city && weatherData ? weatherData[city] : undefined;
           const temp = weatherForCity?.temp_celsius;
-          const feels = weatherForCity?.feels_like_celsius;
+          const tempF = weatherForCity?.temp_fahrenheit;
 
           return (
             <div key={place.id} className="text-sm flex items-center justify-between gap-3">
@@ -89,8 +89,12 @@ export default function ContactLocationsCard({ data }: ContactLocationsCardProps
               {weatherForCity && (
                 <div className="flex items-center gap-2 text-xs text-teams-foreground/80">
                   {getIconFor(weatherForCity.icon)}
-                  {typeof temp === "number" && (
-                    <span>{`${temp.toFixed(1)}°C`}</span>
+                  {(typeof temp === "number" || typeof tempF === "number") && (
+                    <span>
+                      {typeof temp === "number" && `${temp.toFixed(1)}°C`}
+                      {typeof temp === "number" && typeof tempF === "number" && " / "}
+                      {typeof tempF === "number" && `${tempF.toFixed(1)}°F`}
+                    </span>
                   )}
                 </div>
               )}
