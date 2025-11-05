@@ -773,6 +773,7 @@ export function VisualOrgChart({
     new Map()
   );
   const [showMiniMap, setShowMiniMap] = useState(true);
+  const [containerWidth, setContainerWidth] = useState<number>(1200);
   // Use dedicated refs: outer for size measurements; inner for scroll/drag interactions
   const outerContainerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -1226,7 +1227,7 @@ export function VisualOrgChart({
     [expandedNodes]
   );
 
-  const layout = calculateLayout(data, 100, 50);
+  const layout = calculateLayout(data, 0, 50);
 
   // Calculate content bounds based on actual node positions
   // Set of node ids shown as top ribbon to avoid duplicate rendering in main layout

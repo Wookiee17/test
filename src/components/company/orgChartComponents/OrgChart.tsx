@@ -1395,11 +1395,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
           className="order-1 w-56 sm:w-64 md:w-72 lg:w-80 xl:w-96 shrink-0"
         />
-        <GroupFilterMultiSelect
-            selectedGroups={selectedGroups}
-            onSelectionChange={setSelectedGroups}
-            className="order-2 w-auto"
-          />
         {/* Org View Dropdown (Buying committee hidden) */}
         <Select value={orgView} onValueChange={(v) => setOrgView(v as 'default' | 'my' | 'buying')}>
           <SelectTrigger className="order-3 w-auto min-w-[180px] h-9 text-sm">
@@ -1410,33 +1405,25 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             <SelectItem value="my">My org chart</SelectItem>
           </SelectContent>
         </Select>
-        <div className="order-8 flex items-center">
-          <Select value={viewMode} onValueChange={(value) => setViewMode(value as 'grid' | 'hierarchy' | 'visual')}>
-            <SelectTrigger className="w-auto min-w-[160px] h-9 text-sm">
-              <SelectValue placeholder="Chart views" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="visual">
-                <div className="flex items-center gap-2">
-                  <Network className="w-4 h-4" />
-                  <span>Visual Org Chart</span>
-                </div>
-              </SelectItem>
-              <SelectItem value="grid">
-                <div className="flex items-center gap-2">
-                  <Grid className="w-4 h-4" />
-                  <span>Team Grid</span>
-                </div>
-              </SelectItem>
-              <SelectItem value="hierarchy">
-                <div className="flex items-center gap-2">
-                  <Workflow className="w-4 h-4" />
-                  <span>Hierarchy Tree</span>
-                </div>
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+
+        {/* Buyer Roles Filter - Moved out of More button */}
+        <Select 
+          value={selectedRole || 'all'} 
+          onValueChange={(value) => setSelectedRole(value === 'all' ? null : value as BuyerRole)}
+        >
+          <SelectTrigger className="order-6 w-auto min-w-[180px] h-9 text-sm">
+            <SelectValue placeholder="All Buyer Roles" />
+          </SelectTrigger>
+          <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+            <SelectItem value="all">All Buyer Roles</SelectItem>
+            {['Decision Maker', 'Influencer', 'Champion', 'Detractor', 'Gatekeeper', 
+              'User', 'Economic Buyer', 'Technical Buyer', 'Coach', 'Blocker', 
+              'Sponsor', 'Procurement', 'Evaluator', 'End User', 'Initiator', 
+              'Approver', 'Recommender'].map(role => (
+              <SelectItem key={role} value={role}>{role}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {/* More/Less Button */}
         <div className="order-9 flex items-center">
@@ -1452,6 +1439,42 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         {/* Additional Filters - Hidden by default, shown when showMoreFilters is true */}
         {showMoreFilters && (
           <>
+            {/* All Groups Filter - Moved into More button */}
+            <GroupFilterMultiSelect
+              selectedGroups={selectedGroups}
+              onSelectionChange={setSelectedGroups}
+              className="order-2 w-auto"
+            />
+
+            {/* Visual Org Chart Dropdown - Moved into More button */}
+            <div className="order-8 flex items-center">
+              <Select value={viewMode} onValueChange={(value) => setViewMode(value as 'grid' | 'hierarchy' | 'visual')}>
+                <SelectTrigger className="w-auto min-w-[160px] h-9 text-sm">
+                  <SelectValue placeholder="Chart views" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="visual">
+                    <div className="flex items-center gap-2">
+                      <Network className="w-4 h-4" />
+                      <span>Visual Org Chart</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="grid">
+                    <div className="flex items-center gap-2">
+                      <Grid className="w-4 h-4" />
+                      <span>Team Grid</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="hierarchy">
+                    <div className="flex items-center gap-2">
+                      <Workflow className="w-4 h-4" />
+                      <span>Hierarchy Tree</span>
+                    </div>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
             {/* Alumni Switch */}
             <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
               <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
@@ -1463,25 +1486,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
               <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={handleMatchedToggle} />
             </div>
-
-            {/* Buyer Roles Filter */}
-            <Select 
-              value={selectedRole || 'all'} 
-              onValueChange={(value) => setSelectedRole(value === 'all' ? null : value as BuyerRole)}
-            >
-              <SelectTrigger className="order-6 w-auto min-w-[180px] h-9 text-sm">
-                <SelectValue placeholder="All Buyer Roles" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
-                <SelectItem value="all">All Buyer Roles</SelectItem>
-                {['Decision Maker', 'Influencer', 'Champion', 'Detractor', 'Gatekeeper', 
-                  'User', 'Economic Buyer', 'Technical Buyer', 'Coach', 'Blocker', 
-                  'Sponsor', 'Procurement', 'Evaluator', 'End User', 'Initiator', 
-                  'Approver', 'Recommender'].map(role => (
-                  <SelectItem key={role} value={role}>{role}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
 
             {/* Personas Filter */}
             <Select 
