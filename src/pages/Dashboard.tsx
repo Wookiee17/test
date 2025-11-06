@@ -356,7 +356,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesIsLoading, setCompaniesIsLoading] = useState(false);
   const [companiesSortBy, setCompaniesSortBy] = useState<'name' | 'date'>('name');
   const [companiesSortOrder, setCompaniesSortOrder] = useState<'asc' | 'desc'>('asc');
-  const [companiesIndustryFilter, setCompaniesIndustryFilter] = useState<string | null>(null);
+  const [companiesIndustryFilter, setCompaniesIndustryFilter] = useState<string | null>(null); // industry NAME
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsPage, setContactsPage] = useState(1);
   const [contactsPageSize] = useState(30);
@@ -3084,10 +3084,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     fetchSortedCompanies(sortBy, order, 1, true);
   };
 
-  // Handle company industry filter change
+  // Handle company industry filter change (NAME-based, like contacts)
   const handleCompanyIndustryFilterChange = (industry: string | null) => {
     setCompaniesIndustryFilter(industry);
-    console.log(`Dashboard - Company industry filter changed to: ${industry}`);
+    console.log(`Dashboard - Company industry filter changed to: ${industry || 'all'}`);
     
     // Reset page and fetch filtered companies
     setCompaniesPage(1);

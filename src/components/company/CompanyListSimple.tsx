@@ -152,7 +152,7 @@ export default function CompanyListSimple({
   const [industryFilterSearch, setIndustryFilterSearch] = useState("");
   const [industriesFetched, setIndustriesFetched] = useState(false);
 
-  // Sync selectedIndustry with prop from parent
+  // Sync selectedIndustry with prop from parent (parent passes name)
   useEffect(() => {
     setSelectedIndustry(selectedIndustryFilter || null);
   }, [selectedIndustryFilter]);
@@ -813,9 +813,7 @@ export default function CompanyListSimple({
               onClick={() => {
                 console.log("All Industries selected");
                 setSelectedIndustry(null);
-                if (onIndustryFilterChange) {
-                  onIndustryFilterChange(null);
-                }
+                if (onIndustryFilterChange) onIndustryFilterChange(null);
               }}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
                 !selectedIndustry
@@ -852,9 +850,7 @@ export default function CompanyListSimple({
                     onClick={() => {
                       console.log("Industry selected:", industry.name);
                       setSelectedIndustry(industry.name);
-                      if (onIndustryFilterChange) {
-                        onIndustryFilterChange(industry.name);
-                      }
+                      if (onIndustryFilterChange) onIndustryFilterChange(industry.name);
                     }}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${
                       selectedIndustry === industry.name
