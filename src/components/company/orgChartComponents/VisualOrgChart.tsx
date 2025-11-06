@@ -761,7 +761,7 @@ export function VisualOrgChart({
       }
     }
   }, [data]);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(0.7);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [isCentered, setIsCentered] = useState(false);
@@ -779,6 +779,8 @@ export function VisualOrgChart({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const prevDataCountRef = useRef<number>(0);
   const focusingRef = useRef<string | null>(null);
+  const CONTENT_PADDING_LEFT = 24; // px, matches style padding-left: 1.5rem
+  const CONTENT_PADDING_TOP = 16;  // px, matches style padding-top: 1rem
   
   // Helpers to determine global expand/collapse state
   const rootNodeIds = useMemo(() => data.map((n) => n.id), [data]);
@@ -824,51 +826,8 @@ export function VisualOrgChart({
     [isPersonMatching]
   );
 
-  // Auto-focus on top-level hierarchy on initial load
-  useEffect(() => {
-    if (data && data.length > 0 && outerContainerRef.current && !isCentered) {
-      const centerView = () => {
-        const rootNodes = data.filter((node) => node.level === 0);
-        if (rootNodes.length === 0 || !outerContainerRef.current) return;
-
-        const container = outerContainerRef.current;
-        const containerRect = container.getBoundingClientRect();
-        const containerCenterX = containerRect.width / 2;
-        const containerCenterY = containerRect.height / 2;
-
-        // Reset zoom to 70%
-        setZoom(0.7);
-
-        // Calculate the center of the root nodes
-        const rootNode = rootNodes[0]; // Get the first root node (CEO)
-        const nodeElement = document.getElementById(`node-${rootNode.id}`);
-
-        if (nodeElement) {
-          const nodeRect = nodeElement.getBoundingClientRect();
-          const nodeCenterX =
-            nodeRect.left + nodeRect.width / 2 - containerRect.left;
-          const nodeCenterY =
-            nodeRect.top + nodeRect.height / 2 - containerRect.top;
-
-          // Calculate the pan needed to center the root node
-          const newPanX = (containerCenterX - nodeCenterX) / 0.7; // Divide by zoom (0.7)
-          const newPanY = (containerCenterY - nodeCenterY) / 0.7; // Divide by zoom (0.7)
-
-          // Apply the pan
-          setPan({ x: newPanX, y: newPanY });
-          setIsCentered(true);
-        }
-      };
-
-      // Use requestAnimationFrame to ensure the DOM is ready
-      const animationFrame = requestAnimationFrame(() => {
-        // Small delay to ensure all nodes are rendered
-        setTimeout(centerView, 50);
-      });
-
-      return () => cancelAnimationFrame(animationFrame);
-    }
-  }, [data, isCentered]);
+  // Auto-focus on CEO (root node) on initial load with proper positioning
+  // This will be moved after layout calculation
 
   // When filters are cleared, reset view so chart is visible without user interaction
   useEffect(() => {
@@ -973,13 +932,13 @@ export function VisualOrgChart({
 
       const pos = nodePositions.get(focusNodeId);
       if (pos) {
-        const nodeCenterX = pos.x + pos.width / 2;
-        const nodeCenterY = pos.y + pos.height / 2;
-        const newPanX = containerCenterX - nodeCenterX;
-        const newPanY = containerCenterY - nodeCenterY;
+        const nodeCenterX = pos.x + pos.width / 2 + CONTENT_PADDING_LEFT;
+        const nodeCenterY = pos.y + pos.height / 2 + CONTENT_PADDING_TOP;
+        const targetZoom = 0.7;
+        const newPanX = containerCenterX - nodeCenterX * targetZoom;
+        const newPanY = containerCenterY - nodeCenterY * targetZoom;
         setPan({ x: newPanX, y: newPanY });
-        setZoom(0.7);
-        setIsCentered(true);
+        setZoom(targetZoom);
       } else {
         // Fallback to DOM lookup if position not yet recorded
         const el = document.getElementById(`node-${focusNodeId}`);
@@ -987,10 +946,11 @@ export function VisualOrgChart({
           const rect = el.getBoundingClientRect();
           const nodeCenterX = rect.left + rect.width / 2 - containerRect.left;
           const nodeCenterY = rect.top + rect.height / 2 - containerRect.top;
-          const newPanX = containerCenterX - nodeCenterX;
-          const newPanY = containerCenterY - nodeCenterY;
+          const targetZoom = 0.7;
+          const newPanX = containerCenterX - nodeCenterX * targetZoom;
+          const newPanY = containerCenterY - nodeCenterY * targetZoom;
           setPan({ x: newPanX, y: newPanY });
-          setZoom(0.7);
+          setZoom(targetZoom);
           setIsCentered(true);
         }
       }
@@ -1016,46 +976,7 @@ export function VisualOrgChart({
     setZoom((prev) => Math.max(prev / 1.15, 0.3));
   }, []);
 
-  const handleReset = useCallback(() => {
-    // Reset zoom and center on the top hierarchy (root) person
-    setZoom(0.7);
-    // Reset pan first to ensure consistent measurement baseline
-    setPan({ x: 0, y: 0 });
-    const centerOnRoot = () => {
-      if (!outerContainerRef.current || !data || data.length === 0) return;
-      const rootNodes = data.filter((node) => node.level === 0);
-      const rootNode = rootNodes.length > 0 ? rootNodes[0] : data[0];
-      const container = outerContainerRef.current;
-      const containerRect = container.getBoundingClientRect();
-      const containerCenterX = containerRect.width / 2;
-      const containerCenterY = containerRect.height / 2;
-
-      // Prefer using stored node positions to avoid measuring transformed DOM
-      const pos = nodePositions.get(rootNode.id);
-      if (pos) {
-        const nodeCenterX = pos.x + pos.width / 2;
-        const nodeCenterY = pos.y + pos.height / 2;
-        const newPanX = containerCenterX - nodeCenterX;
-        const newPanY = containerCenterY - nodeCenterY;
-        setPan({ x: newPanX, y: newPanY });
-      } else {
-        // Fallback to DOM measurement if positions are not yet available
-        const nodeElement = document.getElementById(`node-${rootNode.id}`);
-        if (!nodeElement) return;
-        const nodeRect = nodeElement.getBoundingClientRect();
-        const nodeCenterX = nodeRect.left + nodeRect.width / 2 - containerRect.left;
-        const nodeCenterY = nodeRect.top + nodeRect.height / 2 - containerRect.top;
-        const newPanX = containerCenterX - nodeCenterX;
-        const newPanY = containerCenterY - nodeCenterY;
-        setPan({ x: newPanX, y: newPanY });
-      }
-      setIsCentered(true);
-    };
-    // Use two rAFs to ensure zoom/pan re-render has applied before measuring
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setTimeout(centerOnRoot, 30));
-    });
-  }, [data, nodePositions]);
+  // handleReset will be moved after layout calculation
 
   const handlePanTo = useCallback((x: number, y: number) => {
     setPan({ x, y });
@@ -1228,6 +1149,101 @@ export function VisualOrgChart({
   );
 
   const layout = calculateLayout(data, 0, 50);
+
+  // Auto-focus on CEO (root node) on initial load with proper positioning
+  useEffect(() => {
+    if (data && data.length > 0 && outerContainerRef.current && !isCentered && layout.nodes.length > 0) {
+      const centerOnCEO = () => {
+        const rootNodes = data.filter((node) => node.level === 0);
+        if (rootNodes.length === 0 || !outerContainerRef.current) return;
+
+        const container = outerContainerRef.current;
+        const containerRect = container.getBoundingClientRect();
+        const containerCenterX = containerRect.width / 2;
+        const containerCenterY = containerRect.height / 2;
+
+        // Set zoom to 70% first and use it in pan calculations
+        const targetZoom = 0.7;
+        setZoom(targetZoom);
+
+        // Find the CEO node in the layout
+        const ceoNode = rootNodes[0]; // Get the first root node (CEO)
+        const ceoLayoutNode = layout.nodes.find(({ node }) => node.id === ceoNode.id);
+        
+        if (ceoLayoutNode) {
+          // Use the calculated layout position
+          const nodeCenterX = ceoLayoutNode.x + 110 + CONTENT_PADDING_LEFT;
+          const nodeCenterY = ceoLayoutNode.y + 90 + CONTENT_PADDING_TOP;
+
+          // Calculate the pan needed to center the CEO node
+          const newPanX = containerCenterX - nodeCenterX * targetZoom;
+          const newPanY = containerCenterY - nodeCenterY * targetZoom;
+
+          // Apply the pan
+          setPan({ x: newPanX, y: newPanY });
+          setIsCentered(true);
+        }
+      };
+
+      // Use multiple animation frames to ensure layout is complete
+      const animationFrame = requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setTimeout(centerOnCEO, 100);
+        });
+      });
+
+      return () => cancelAnimationFrame(animationFrame);
+    }
+  }, [data, isCentered, layout.nodes]);
+
+  // Reset function to center on CEO with 70% zoom
+  const handleReset = useCallback(() => {
+    // Reset zoom to 70% and center on the CEO (root) person
+    const targetZoom = 0.7;
+    setZoom(targetZoom);
+    
+    const centerOnCEO = () => {
+      if (!outerContainerRef.current || !data || data.length === 0) return;
+      
+      const rootNodes = data.filter((node) => node.level === 0);
+      const ceoNode = rootNodes.length > 0 ? rootNodes[0] : data[0];
+      const container = outerContainerRef.current;
+      const containerRect = container.getBoundingClientRect();
+      const containerCenterX = containerRect.width / 2;
+      const containerCenterY = containerRect.height / 2;
+
+      // Find the CEO node in the layout
+      const ceoLayoutNode = layout.nodes.find(({ node }) => node.id === ceoNode.id);
+      
+      if (ceoLayoutNode) {
+        // Use the calculated layout position
+        const nodeCenterX = ceoLayoutNode.x + 110 + CONTENT_PADDING_LEFT;
+        const nodeCenterY = ceoLayoutNode.y + 90 + CONTENT_PADDING_TOP;
+
+        // Calculate the pan needed to center the CEO node
+        const newPanX = containerCenterX - nodeCenterX * targetZoom;
+        const newPanY = containerCenterY - nodeCenterY * targetZoom;
+
+        setPan({ x: newPanX, y: newPanY });
+      } else {
+        // Fallback to using stored node positions
+        const pos = nodePositions.get(ceoNode.id);
+        if (pos) {
+          const nodeCenterX = pos.x + pos.width / 2 + CONTENT_PADDING_LEFT;
+          const nodeCenterY = pos.y + pos.height / 2 + CONTENT_PADDING_TOP;
+          const newPanX = containerCenterX - nodeCenterX * targetZoom;
+          const newPanY = containerCenterY - nodeCenterY * targetZoom;
+          setPan({ x: newPanX, y: newPanY });
+        }
+      }
+      setIsCentered(true);
+    };
+    
+    // Use animation frames to ensure layout is ready
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setTimeout(centerOnCEO, 50));
+    });
+  }, [data, nodePositions, layout.nodes]);
 
   // Calculate content bounds based on actual node positions
   // Set of node ids shown as top ribbon to avoid duplicate rendering in main layout
