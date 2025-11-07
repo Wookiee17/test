@@ -192,6 +192,7 @@ import DealView from "@/components/deal/DealView";
 import DealTabWrapper from "@/components/deal/DealTabWrapper";
 import ContactListSimple from "@/components/contact/ContactListSimple";
 import CompanyTabWrapper from "@/components/company/CompanyTabWrapper";
+import ReportsPage from "@/components/reports/ReportsPage";
 
 // Define the HubSpot success entry interface
 interface TagType {
@@ -8416,6 +8417,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "dashboard" ? (
           <DashboardView />
+        ) : selectedMenu === "reports" ? (
+          <ReportsPage />
         ) : (
           <>
             <ChatList />
