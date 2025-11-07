@@ -21,14 +21,15 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
     return null;
   }
 
+  // Get currency from API response
+  const currency = stockData.data.meta.currency || '$';
+
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp * 1000);
     return new Intl.DateTimeFormat('en-US', { 
       month: 'short',
       day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+      year: 'numeric'
     }).format(date);
   };
 
@@ -105,7 +106,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                         fill="#c8c8c8"
                         style={{ fontSize: '11px' }}
                       >
-                        ${Number(payload.value).toFixed(2)}
+                        {currency}{Number(payload.value).toFixed(2)}
                       </text>
                     </g>
                   );
@@ -122,7 +123,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                   }
                   return label;
                 }}
-                formatter={(value: number) => [`$${value.toFixed(2)}`, 'Price']}
+                formatter={(value: number) => [`${currency}${value.toFixed(2)}`, 'Price']}
               />
               <CartesianGrid stroke="#404040" strokeDasharray="3 3" />
               <Line

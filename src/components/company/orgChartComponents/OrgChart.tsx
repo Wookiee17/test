@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { PersonCard } from './PersonCard';
-import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter } from 'lucide-react';
+import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter, Grid, Workflow, Network } from 'lucide-react';
 import { HierarchyTree } from './HierarchyTree';
 import { VisualOrgChart } from './VisualOrgChart';
 import { PersonaModal } from './PersonaModal';
@@ -18,7 +18,6 @@ import { useSearch, useFilters } from './hooks';
 import { 
   SearchBar, 
   FilterControls, 
-  ViewModeSelector, 
   StatsCards, 
   SearchResultsSummary,
   ActiveFiltersIndicator,
@@ -59,7 +58,7 @@ interface OrgChartProps {
   onToggleFullScreen?: () => void;
 }
 
-export function OrgChart({ domain = '', className = '', isFullScreen = false, onContactClick, onToggleFullScreen }: OrgChartProps) {
+export function OrgChart({ domain = '', className = '', isFullScreen = true, onContactClick, onToggleFullScreen }: OrgChartProps) {
     // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
   // Use a ref for start time to avoid stale state in cleanup handlers
@@ -71,6 +70,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const [topConnections, setTopConnections] = useState<OrgChartPosition[]>([]); // Board/Investors ribbon
   const [topTargetId, setTopTargetId] = useState<string | null>(null); // CEO id to connect to
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState<OrgChartPosition | null>(null);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
   const [isAlumniLoading, setIsAlumniLoading] = useState(false);
@@ -1353,7 +1353,23 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   }
 
   return (
-    <div className={`w-full bg-teams shadow-md ${isFullScreen ? 'flex flex-col min-h-0 h-screen' : ''}`}>
+    <div className={`w-full bg-teams shadow-md ${isFullScreen ? 'flex flex-col min-h-0 h-screen' : ''} relative`}>
+      {/* Fullscreen Button - Fixed to right side */}
+      {onToggleFullScreen && (
+        <div className="absolute top-2 right-2 z-10">
+          <button 
+            onClick={onToggleFullScreen}
+            className="bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
+            title={isFullScreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+          >
+            {isFullScreen ? (
+              <Minimize className="w-5 h-5" />
+            ) : (
+              <Maximize className="w-5 h-5" />
+            )}
+          </button>
+        </div>
+      )}
       {/* Header */}
      {/* <div className="flex flex-col space-y-4">
         <div className="flex items-center justify-between">
@@ -1379,11 +1395,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
           className="order-1 w-56 sm:w-64 md:w-72 lg:w-80 xl:w-96 shrink-0"
         />
-        <GroupFilterMultiSelect
-            selectedGroups={selectedGroups}
-            onSelectionChange={setSelectedGroups}
-            className="order-2 w-auto"
-          />
         {/* Org View Dropdown (Buying committee hidden) */}
         <Select value={orgView} onValueChange={(v) => setOrgView(v as 'default' | 'my' | 'buying')}>
           <SelectTrigger className="order-3 w-auto min-w-[180px] h-9 text-sm">
@@ -1394,20 +1405,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             <SelectItem value="my">My org chart</SelectItem>
           </SelectContent>
         </Select>
-        
-        {/* Alumni Switch */}
-        <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
-          <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
-          <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={handleAlumniToggle} />
-        </div>
-        
-        {/* Matched contacts only Switch */}
-        <div className="order-5 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
-          <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
-          <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={handleMatchedToggle} />
-        </div>
 
-        {/* Buyer Roles Filter */}
+        {/* Buyer Roles Filter - Moved out of More button */}
         <Select 
           value={selectedRole || 'all'} 
           onValueChange={(value) => setSelectedRole(value === 'all' ? null : value as BuyerRole)}
@@ -1426,60 +1425,103 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           </SelectContent>
         </Select>
 
-        {/* Personas Filter */}
-        <Select 
-          value={selectedPersona || 'all'} 
-          onValueChange={(value) => setSelectedPersona(value === 'all' ? null : value as PersonaType)}
-        >
-          <SelectTrigger className="order-7 w-auto min-w-[140px] h-9 text-sm">
-            <SelectValue placeholder="All Personas" />
-          </SelectTrigger>
-          <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
-            <SelectItem value="all">All Personas</SelectItem>
-            {['Target Buyer', 'User Persona'].map(persona => (
-              <SelectItem key={persona} value={persona}>{persona}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* View Mode Selector */}
-        <div className="order-8 flex items-center">
-          <ViewModeSelector viewMode={viewMode} onViewModeChange={setViewMode} />
-        </div>
-
-        {/* Clear Filters Button */}
-        {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
-          <Button 
-            variant="outline" 
-            onClick={clearFilters} 
-            className="order-7 flex items-center gap-2 h-9 text-sm whitespace-nowrap"
+        {/* More/Less Button */}
+        <div className="order-9 flex items-center">
+          <Button
+            variant="outline"
+            onClick={() => setShowMoreFilters(!showMoreFilters)}
+            className="h-9 text-sm whitespace-nowrap"
           >
-            <Filter className="w-4 h-4" />
-            <span className="sm:inline hidden">Clear Filters</span>
-            <span className="sm:hidden inline">Clear</span>
+            {showMoreFilters ? 'Less' : 'More'}
           </Button>
-        )}
-
-        {/* Add Person Button - Row Spanning */}
-        <div className="order-9 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
-          <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
         </div>
-        
-        {/* Fullscreen Button - Row Spanning */}
-        {onToggleFullScreen && (
-          <div className="order-10 flex items-center shrink-0 w-auto row-span-2">
-            <button 
-              onClick={onToggleFullScreen}
-              className="bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
-              title={isFullScreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+
+        {/* Additional Filters - Hidden by default, shown when showMoreFilters is true */}
+        {showMoreFilters && (
+          <>
+            {/* All Groups Filter - Moved into More button */}
+            <GroupFilterMultiSelect
+              selectedGroups={selectedGroups}
+              onSelectionChange={setSelectedGroups}
+              className="order-2 w-auto"
+            />
+
+            {/* Visual Org Chart Dropdown - Moved into More button */}
+            <div className="order-8 flex items-center">
+              <Select value={viewMode} onValueChange={(value) => setViewMode(value as 'grid' | 'hierarchy' | 'visual')}>
+                <SelectTrigger className="w-auto min-w-[160px] h-9 text-sm">
+                  <SelectValue placeholder="Chart views" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="visual">
+                    <div className="flex items-center gap-2">
+                      <Network className="w-4 h-4" />
+                      <span>Visual Org Chart</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="grid">
+                    <div className="flex items-center gap-2">
+                      <Grid className="w-4 h-4" />
+                      <span>Team Grid</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="hierarchy">
+                    <div className="flex items-center gap-2">
+                      <Workflow className="w-4 h-4" />
+                      <span>Hierarchy Tree</span>
+                    </div>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Alumni Switch */}
+            <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+              <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
+              <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={handleAlumniToggle} />
+            </div>
+            
+            {/* Matched contacts only Switch */}
+            <div className="order-5 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+              <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
+              <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={handleMatchedToggle} />
+            </div>
+
+            {/* Personas Filter */}
+            <Select 
+              value={selectedPersona || 'all'} 
+              onValueChange={(value) => setSelectedPersona(value === 'all' ? null : value as PersonaType)}
             >
-              {isFullScreen ? (
-                <Minimize className="w-5 h-5" />
-              ) : (
-                <Maximize className="w-5 h-5" />
-              )}
-            </button>
-          </div>
+              <SelectTrigger className="order-7 w-auto min-w-[140px] h-9 text-sm">
+                <SelectValue placeholder="All Personas" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+                <SelectItem value="all">All Personas</SelectItem>
+                {['Target Buyer', 'User Persona'].map(persona => (
+                  <SelectItem key={persona} value={persona}>{persona}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Clear Filters Button */}
+            {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
+              <Button 
+                variant="outline" 
+                onClick={clearFilters} 
+                className="order-7 flex items-center gap-2 h-9 text-sm whitespace-nowrap"
+              >
+                <Filter className="w-4 h-4" />
+                <span className="sm:inline hidden">Clear Filters</span>
+                <span className="sm:hidden inline">Clear</span>
+              </Button>
+            )}
+
+            {/* Add Person Button - Row Spanning */}
+            <div className="order-10 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
+              <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
+            </div>
+            
+          </>
         )}
       </div>
 
