@@ -130,8 +130,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         fullName: p.fullName || '',
         linkedInUrl: p.linkedInUrl || '',
         managerId: '',
-        title: p.title || '',
-        companyId: companyId || ''
+        title: p.title || ''
       };
 
       const resp = await fetch(`${GoLang_Company_Url}/api/v1/CD6C61EF?x-client=${clientEnv}`, {
@@ -1683,14 +1682,16 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               const token = localStorage.getItem('authToken') || '';
               const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
 
-              const payload = {
+              const payload: Record<string, string> = {
                 domain: cleanedDomain,
                 fullName: personData.fullName || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
-                title: personData.title || '',
-                companyId: companyId || ''
+                title: personData.title || ''
               };
+              if (companyId) {
+                payload.companyId = companyId;
+              }
 
               const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
                 method: 'POST',
