@@ -56,9 +56,10 @@ interface OrgChartProps {
     linkedinUrl?: string
   ) => void;
   onToggleFullScreen?: () => void;
+  companyId?: string;
 }
 
-export function OrgChart({ domain = '', className = '', isFullScreen = true, onContactClick, onToggleFullScreen }: OrgChartProps) {
+export function OrgChart({ domain = '', className = '', isFullScreen = true, onContactClick, onToggleFullScreen, companyId }: OrgChartProps) {
     // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
   // Use a ref for start time to avoid stale state in cleanup handlers
@@ -129,7 +130,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         fullName: p.fullName || '',
         linkedInUrl: p.linkedInUrl || '',
         managerId: '',
-        title: p.title || ''
+        title: p.title || '',
+        companyId: companyId || ''
       };
 
       const resp = await fetch(`${GoLang_Company_Url}/api/v1/CD6C61EF?x-client=${clientEnv}`, {
@@ -1000,7 +1002,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         fullName: p.fullName || '',
         linkedInUrl: p.linkedInUrl || '',
         managerId: '',
-        title: p.title || ''
+        title: p.title || '',
+        companyId: companyId || ''
       };
       const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
         method: 'POST',
@@ -1047,7 +1050,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       console.error('Error adding to My Org Chart:', e);
       toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
     }
-  }, [domain, fetchOrgChartData]);
+  }, [domain, fetchOrgChartData, companyId]);
 
   // Delete from My Org Chart
   const handleDeleteFromMyOrgChart = useCallback(async (p: OrgChartPosition) => {
@@ -1685,7 +1688,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 fullName: personData.fullName || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
-                title: personData.title || ''
+                title: personData.title || '',
+                companyId: companyId || ''
               };
 
               const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {

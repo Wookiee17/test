@@ -1575,6 +1575,7 @@ export default function CompanyTabularView({
                   onContactClick={onContactClick2}
                   isFullScreen={isOrgChartFullScreen}
                   onToggleFullScreen={toggleOrgChartFullScreen}
+                  companyId={selectedCompanyId || undefined}
                 />
               </div>
             </div>
