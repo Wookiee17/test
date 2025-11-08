@@ -1,0 +1,168 @@
+import React, { useMemo, useState } from "react";
+import { type DateRange, type DateRangePreset } from "@/lib/reportsApi";
+import TotalDMsCard from "@/components/reports/cards/TotalDMsCard";
+import DmsPerAccountCard from "@/components/reports/cards/DmsPerAccountCard";
+import DmsByTitleCard from "@/components/reports/cards/DmsByTitleCard";
+import ContactsPerStageCard from "@/components/reports/cards/ContactsPerStageCard";
+import AccountsWithOrgChartBuiltCard from "@/components/reports/cards/AccountsWithOrgChartBuiltCard";
+import OrgChartContactsPerAccountCard from "@/components/reports/cards/OrgChartContactsPerAccountCard";
+import ProspectingStatusPerAccountCard from "@/components/reports/cards/ProspectingStatusPerAccountCard";
+
+const presetOptions: { value: DateRangePreset; label: string }[] = [
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+  { value: "custom", label: "Custom" },
+];
+
+const ReportsPage: React.FC = () => {
+  const [preset, setPreset] = useState<DateRangePreset>("weekly");
+  const [customStart, setCustomStart] = useState<string>("");
+  const [customEnd, setCustomEnd] = useState<string>("");
+
+  // Helper: format a UTC date to input[type=date] value (YYYY-MM-DD)
+  const toInputDateUtc = (d: Date) => {
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
+  // When user clicks a preset, handle defaulting of custom dates
+  const handlePresetClick = (value: DateRangePreset) => {
+    if (value === "custom") {
+      // If no custom dates selected yet, default to last 7 days
+      if (!customStart || !customEnd) {
+        const todayUtc = new Date();
+        const startUtc = new Date(Date.UTC(
+          todayUtc.getUTCFullYear(),
+          todayUtc.getUTCMonth(),
+          todayUtc.getUTCDate() - 6, // inclusive last 7 days
+          0, 0, 0
+        ));
+        const endUtc = new Date(Date.UTC(
+          todayUtc.getUTCFullYear(),
+          todayUtc.getUTCMonth(),
+          todayUtc.getUTCDate(),
+          23, 59, 59
+        ));
+        setCustomStart(toInputDateUtc(startUtc));
+        setCustomEnd(toInputDateUtc(endUtc));
+      }
+    }
+    setPreset(value);
+  };
+
+  const toUtcIso = (dateStr: string, endOfDay = false) => {
+    if (!dateStr) return undefined;
+    const d = new Date(dateStr + "T00:00:00Z");
+    if (Number.isNaN(d.getTime())) return undefined;
+    const year = d.getUTCFullYear();
+    const month = d.getUTCMonth();
+    const day = d.getUTCDate();
+    const h = endOfDay ? 23 : 0;
+    const m = endOfDay ? 59 : 0;
+    const s = endOfDay ? 59 : 0;
+    return new Date(Date.UTC(year, month, day, h, m, s)).toISOString();
+  };
+
+  const dateRange: DateRange = useMemo(() => {
+    if (preset !== "custom") return { preset };
+    const startUtc = toUtcIso(customStart, false);
+    const endUtc = toUtcIso(customEnd, true);
+    return { preset: "custom", startUtc, endUtc };
+  }, [preset, customStart, customEnd]);
+
+  const enabledCards = useMemo(
+    () => [
+      { id: "TotalDMs", title: "Total DMs" },
+      { id: "DMsPerAccount", title: "DMs per Account" },
+      { id: "DMsByTitle", title: "DMs by Title" },
+      { id: "ContactsPerStage", title: "Contacts per Stage" },
+      { id: "AccountsWithOrgChartBuilt", title: "Accounts with Org Chart Built" },
+      { id: "OrgChartContactsPerAccount", title: "Org Chart Contacts per Account" },
+      { id: "ProspectingStatusPerAccount", title: "Prospecting Status per Account" },
+    ],
+    []
+  );
+
+  return (
+    <div className="flex h-full w-full bg-gradient-to-br from-teams-background via-teams-background to-teams-surface text-teams-foreground">
+      <div className="flex-1 overflow-auto">
+        <div className="flex items-center justify-between border-b border-teams-border/50 bg-teams-surface/50 backdrop-blur-sm px-6 py-4 shadow-sm">
+          <div>
+            <div className="text-xl font-bold bg-gradient-to-r from-teams-accent to-purple-500 bg-clip-text text-transparent">Reports Overview</div>
+            <div className="text-xs text-teams-muted mt-0.5">Analytics and insights for your sales activities</div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="inline-flex rounded-lg border border-teams-border/50 bg-teams-surface/80 p-1 shadow-sm">
+              {presetOptions.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  className={
+                    "px-3 py-1.5 text-xs rounded-md font-medium transition-all duration-200 " +
+                    (preset === o.value
+                      ? "bg-teams-accent text-white shadow-sm"
+                      : "bg-transparent hover:bg-teams-hover text-teams-muted hover:text-teams-foreground")
+                  }
+                  aria-pressed={preset === o.value}
+                  onClick={() => handlePresetClick(o.value)}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            {preset === "custom" && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  className="rounded-lg border border-teams-border/50 bg-teams-surface/80 px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teams-accent focus:border-teams-accent transition-all"
+                  value={customStart}
+                  onChange={(e) => setCustomStart(e.target.value)}
+                  aria-label="Custom start date (UTC)"
+                />
+                <span className="text-xs text-teams-muted font-medium">to</span>
+                <input
+                  type="date"
+                  className="rounded-lg border border-teams-border/50 bg-teams-surface/80 px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teams-accent focus:border-teams-accent transition-all"
+                  value={customEnd}
+                  onChange={(e) => setCustomEnd(e.target.value)}
+                  aria-label="Custom end date (UTC)"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="p-6">
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {enabledCards.map((c) => (
+              c.id === "TotalDMs" ? (
+                <TotalDMsCard key={c.id} dateRange={dateRange} />
+              ) : c.id === "DMsPerAccount" ? (
+                <DmsPerAccountCard key={c.id} dateRange={dateRange} />
+              ) : c.id === "DMsByTitle" ? (
+                <DmsByTitleCard key={c.id} dateRange={dateRange} />
+              ) : c.id === "ContactsPerStage" ? (
+                <ContactsPerStageCard key={c.id} dateRange={dateRange} />
+              ) : c.id === "AccountsWithOrgChartBuilt" ? (
+                <AccountsWithOrgChartBuiltCard key={c.id} dateRange={dateRange} />
+              ) : c.id === "OrgChartContactsPerAccount" ? (
+                <OrgChartContactsPerAccountCard key={c.id} dateRange={dateRange} />
+              ) : c.id === "ProspectingStatusPerAccount" ? (
+                <ProspectingStatusPerAccountCard key={c.id} dateRange={dateRange} />
+              ) : (
+                <div key={c.id} className="h-40 rounded-lg border border-teams-border bg-teams-surface p-4">
+                  <div className="text-sm font-semibold">{c.title || c.id}</div>
+                  <div className="mt-2 text-xs text-teams-muted">Placeholder</div>
+                </div>
+              )
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ReportsPage;
