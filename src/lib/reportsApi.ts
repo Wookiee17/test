@@ -85,11 +85,39 @@ export async function fetchTotalDMsKpi(range: DateRange): Promise<TotalDMsKpiRes
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
-  return apiGet<TotalDMsKpiResponse>("4659CA33", params);
+  type RawKpi = {
+    Range?: string; range?: string;
+    From?: string; from?: string;
+    To?: string; to?: string;
+    Count?: number; count?: number;
+  };
+  const raw = await apiGet<RawKpi>("4659CA33", params);
+  // Normalize casing from backend (range/from/to/count) to expected (Range/From/To/Count)
+  return {
+    Range: raw?.Range ?? raw?.range ?? String(range.preset),
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Count: raw?.Count ?? raw?.count ?? 0,
+  };
 }
 
 export async function fetchTotalDMsTrend(): Promise<TotalDMsTrendResponse> {
-  return apiGet<TotalDMsTrendResponse>("4659CA33");
+  type RawTrend = Partial<Record<string, number>> & {
+    Yesterday?: number; yesterday?: number; yDay?: number;
+    "7Days"?: number; sevenDays?: number; seven_days?: number; "7days"?: number;
+    "14Days"?: number; fourteenDays?: number; fourteen_days?: number; "14days"?: number;
+    "30Days"?: number; thirtyDays?: number; thirty_days?: number; "30days"?: number;
+    "90Days"?: number; ninetyDays?: number; ninety_days?: number; "90days"?: number;
+  };
+  const raw = await apiGet<RawTrend>("4659CA33");
+  // Support both exact keys and lowercase fallbacks if backend changes casing
+  return {
+    Yesterday: raw?.Yesterday ?? raw?.yesterday ?? raw?.yDay ?? 0,
+    "7Days": raw?.["7Days"] ?? raw?.sevenDays ?? raw?.seven_days ?? raw?.["7days"],
+    "14Days": raw?.["14Days"] ?? raw?.fourteenDays ?? raw?.fourteen_days ?? raw?.["14days"],
+    "30Days": raw?.["30Days"] ?? raw?.thirtyDays ?? raw?.thirty_days ?? raw?.["30days"],
+    "90Days": raw?.["90Days"] ?? raw?.ninetyDays ?? raw?.ninety_days ?? raw?.["90days"],
+  } as TotalDMsTrendResponse;
 }
 
 export type DmsPerAccountItem = {
@@ -109,7 +137,19 @@ export async function fetchDmsPerAccount(range: DateRange): Promise<DmsPerAccoun
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
-  return apiGet<DmsPerAccountResponse>("9F3C21A8", params);
+  type RawItem = { Account?: string; account?: string; Count?: number; count?: number };
+  type RawRes = { From?: string; from?: string; To?: string; to?: string; Items?: RawItem[]; items?: RawItem[] };
+  const raw = await apiGet<RawRes>("9F3C21A8", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items = list.map((it) => ({
+    Account: it?.Account ?? it?.account ?? "Unknown",
+    Count: it?.Count ?? it?.count ?? 0,
+  }));
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  } as DmsPerAccountResponse;
 }
 
 export type DmsByTitleResponse = {
@@ -127,7 +167,23 @@ export async function fetchDmsByTitle(range: DateRange): Promise<DmsByTitleRespo
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
-  return apiGet<DmsByTitleResponse>("7A52E3F9", params);
+  type RawRes = {
+    From?: string; from?: string;
+    To?: string; to?: string;
+    CLevel?: number; cLevel?: number; clevel?: number;
+    Director?: number; director?: number;
+    Manager?: number; manager?: number;
+    Other?: number; other?: number;
+  };
+  const raw = await apiGet<RawRes>("7A52E3F9", params);
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    CLevel: raw?.CLevel ?? raw?.cLevel ?? raw?.clevel ?? 0,
+    Director: raw?.Director ?? raw?.director ?? 0,
+    Manager: raw?.Manager ?? raw?.manager ?? 0,
+    Other: raw?.Other ?? raw?.other ?? 0,
+  } as DmsByTitleResponse;
 }
 
 export type ContactsPerStageItem = {
@@ -150,7 +206,22 @@ export async function fetchContactsPerStage(range: DateRange): Promise<ContactsP
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
-  return apiGet<ContactsPerStageResponse>("8C4D2A17", params);
+  type RawItem = { userId?: string; UserId?: string; Name?: string; name?: string; Green?: number; green?: number; Yellow?: number; yellow?: number; Red?: number; red?: number };
+  type RawRes = { From?: string; from?: string; To?: string; to?: string; Items?: RawItem[]; items?: RawItem[] };
+  const raw = await apiGet<RawRes>("8C4D2A17", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items = list.map((it) => ({
+    UserId: it?.UserId ?? it?.userId,
+    Name: it?.Name ?? it?.name ?? "—",
+    Green: it?.Green ?? it?.green ?? 0,
+    Yellow: it?.Yellow ?? it?.yellow ?? 0,
+    Red: it?.Red ?? it?.red ?? 0,
+  }));
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  } as ContactsPerStageResponse;
 }
 
 export type AccountsWithOrgChartBuiltItem = {

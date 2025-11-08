@@ -20,6 +20,39 @@ const ReportsPage: React.FC = () => {
   const [customStart, setCustomStart] = useState<string>("");
   const [customEnd, setCustomEnd] = useState<string>("");
 
+  // Helper: format a UTC date to input[type=date] value (YYYY-MM-DD)
+  const toInputDateUtc = (d: Date) => {
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
+  // When user clicks a preset, handle defaulting of custom dates
+  const handlePresetClick = (value: DateRangePreset) => {
+    if (value === "custom") {
+      // If no custom dates selected yet, default to last 7 days
+      if (!customStart || !customEnd) {
+        const todayUtc = new Date();
+        const startUtc = new Date(Date.UTC(
+          todayUtc.getUTCFullYear(),
+          todayUtc.getUTCMonth(),
+          todayUtc.getUTCDate() - 6, // inclusive last 7 days
+          0, 0, 0
+        ));
+        const endUtc = new Date(Date.UTC(
+          todayUtc.getUTCFullYear(),
+          todayUtc.getUTCMonth(),
+          todayUtc.getUTCDate(),
+          23, 59, 59
+        ));
+        setCustomStart(toInputDateUtc(startUtc));
+        setCustomEnd(toInputDateUtc(endUtc));
+      }
+    }
+    setPreset(value);
+  };
+
   const toUtcIso = (dateStr: string, endOfDay = false) => {
     if (!dateStr) return undefined;
     const d = new Date(dateStr + "T00:00:00Z");
@@ -54,24 +87,27 @@ const ReportsPage: React.FC = () => {
   );
 
   return (
-    <div className="flex h-full w-full bg-teams-background text-teams-foreground">
+    <div className="flex h-full w-full bg-gradient-to-br from-teams-background via-teams-background to-teams-surface text-teams-foreground">
       <div className="flex-1 overflow-auto">
-        <div className="flex items-center justify-between border-b border-teams-border px-4 py-3">
-          <div className="text-base font-semibold">Reports Overview</div>
-          <div className="flex items-center gap-2">
-            <div className="inline-flex rounded-md border border-teams-border p-0.5">
+        <div className="flex items-center justify-between border-b border-teams-border/50 bg-teams-surface/50 backdrop-blur-sm px-6 py-4 shadow-sm">
+          <div>
+            <div className="text-xl font-bold bg-gradient-to-r from-teams-accent to-purple-500 bg-clip-text text-transparent">Reports Overview</div>
+            <div className="text-xs text-teams-muted mt-0.5">Analytics and insights for your sales activities</div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="inline-flex rounded-lg border border-teams-border/50 bg-teams-surface/80 p-1 shadow-sm">
               {presetOptions.map((o) => (
                 <button
                   key={o.value}
                   type="button"
                   className={
-                    "px-3 py-1 text-xs rounded " +
+                    "px-3 py-1.5 text-xs rounded-md font-medium transition-all duration-200 " +
                     (preset === o.value
-                      ? "bg-teams-hover"
-                      : "bg-teams-surface hover:bg-teams-hover")
+                      ? "bg-teams-accent text-white shadow-sm"
+                      : "bg-transparent hover:bg-teams-hover text-teams-muted hover:text-teams-foreground")
                   }
                   aria-pressed={preset === o.value}
-                  onClick={() => setPreset(o.value)}
+                  onClick={() => handlePresetClick(o.value)}
                 >
                   {o.label}
                 </button>
@@ -81,15 +117,15 @@ const ReportsPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <input
                   type="date"
-                  className="rounded-md border border-teams-border bg-teams-surface px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-teams-accent"
+                  className="rounded-lg border border-teams-border/50 bg-teams-surface/80 px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teams-accent focus:border-teams-accent transition-all"
                   value={customStart}
                   onChange={(e) => setCustomStart(e.target.value)}
                   aria-label="Custom start date (UTC)"
                 />
-                <span className="text-xs text-teams-muted">to</span>
+                <span className="text-xs text-teams-muted font-medium">to</span>
                 <input
                   type="date"
-                  className="rounded-md border border-teams-border bg-teams-surface px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-teams-accent"
+                  className="rounded-lg border border-teams-border/50 bg-teams-surface/80 px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teams-accent focus:border-teams-accent transition-all"
                   value={customEnd}
                   onChange={(e) => setCustomEnd(e.target.value)}
                   aria-label="Custom end date (UTC)"
@@ -98,8 +134,8 @@ const ReportsPage: React.FC = () => {
             )}
           </div>
         </div>
-        <div className="p-4">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="p-6">
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {enabledCards.map((c) => (
               c.id === "TotalDMs" ? (
                 <TotalDMsCard key={c.id} dateRange={dateRange} />
