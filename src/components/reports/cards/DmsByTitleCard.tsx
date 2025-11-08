@@ -60,7 +60,7 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
         ) : (
           <div className="h-64" role="img" aria-label="DMs by Title bar chart">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 48, top: 8, bottom: 8 }}>
+              <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 48, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
                 <defs>
                   <linearGradient id="titleGradient" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor="#10b981" stopOpacity={0.8}/>

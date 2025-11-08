@@ -54,7 +54,7 @@ const OrgChartContactsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
         ) : (
           <div className="h-64" role="img" aria-label="Org Chart Contacts per Account bar chart">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 8, top: 8, bottom: 8 }}>
+              <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 8, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
                 <defs>
                   <linearGradient id="orgChartGradient" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.8}/>

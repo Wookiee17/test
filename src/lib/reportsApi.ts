@@ -241,7 +241,20 @@ export async function fetchAccountsWithOrgChartBuilt(range: DateRange): Promise<
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
-  return apiGet<AccountsWithOrgChartBuiltResponse>("A1B2C3D4", params);
+  type RawItem = { companyId?: string; companyName?: string; lastUpdated?: string; CompanyId?: string; CompanyName?: string; LastUpdated?: string };
+  type RawRes = { from?: string; to?: string; From?: string; To?: string; items?: RawItem[]; Items?: RawItem[] };
+  const raw = await apiGet<RawRes>("A1B2C3D4", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: AccountsWithOrgChartBuiltItem[] = list.map((it) => ({
+    // Prefer human-friendly companyName, fallback to id
+    CompanyId: it?.companyName ?? it?.CompanyName ?? it?.companyId ?? it?.CompanyId ?? "—",
+    LastUpdated: it?.lastUpdated ?? it?.LastUpdated,
+  }));
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  } as AccountsWithOrgChartBuiltResponse;
 }
 
 export type OrgChartContactsPerAccountItem = {
@@ -261,7 +274,19 @@ export async function fetchOrgChartContactsPerAccount(range: DateRange): Promise
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
-  return apiGet<OrgChartContactsPerAccountResponse>("B2C3D4E5", params);
+  type RawItem = { companyId?: string; companyName?: string; contactCount?: number; CompanyId?: string; CompanyName?: string; ContactCount?: number };
+  type RawRes = { from?: string; to?: string; From?: string; To?: string; items?: RawItem[]; Items?: RawItem[] };
+  const raw = await apiGet<RawRes>("B2C3D4E5", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: OrgChartContactsPerAccountItem[] = list.map((it) => ({
+    CompanyId: it?.companyName ?? it?.CompanyName ?? it?.companyId ?? it?.CompanyId ?? "—",
+    ContactCount: it?.contactCount ?? it?.ContactCount ?? 0,
+  }));
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  } as OrgChartContactsPerAccountResponse;
 }
 
 export type ProspectingStatusContact = {

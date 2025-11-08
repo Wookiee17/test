@@ -60,7 +60,7 @@ const ContactsPerStageCard: React.FC<Props> = ({ dateRange }) => {
         ) : (
           <div className="h-72" role="img" aria-label="Contacts per Stage stacked bar chart">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 8, top: 8, bottom: 32 }}>
+              <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 8, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
                 <XAxis type="number" hide />
                 <YAxis 
                   type="category" 
@@ -89,14 +89,14 @@ const ContactsPerStageCard: React.FC<Props> = ({ dateRange }) => {
                   dataKey="Green" 
                   stackId="a" 
                   fill="#10b981" 
-                  radius={[0, 4, 4, 0]} 
+                  radius={[0, 6, 6, 0]} 
                   animationDuration={1000}
                 />
                 <Bar 
                   dataKey="Yellow" 
                   stackId="a" 
                   fill="#f59e0b" 
-                  radius={[0, 0, 0, 0]} 
+                  radius={[0, 6, 6, 0]} 
                   animationDuration={1000}
                   animationBegin={200}
                 />
@@ -104,7 +104,7 @@ const ContactsPerStageCard: React.FC<Props> = ({ dateRange }) => {
                   dataKey="Red" 
                   stackId="a" 
                   fill="#ef4444" 
-                  radius={[0, 0, 0, 0]} 
+                  radius={[0, 6, 6, 0]} 
                   animationDuration={1000}
                   animationBegin={400}
                 />
