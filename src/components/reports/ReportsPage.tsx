@@ -20,6 +20,7 @@ const ReportsPage: React.FC = () => {
   const [preset, setPreset] = useState<DateRangePreset>("weekly");
   const [customStart, setCustomStart] = useState<string>("");
   const [customEnd, setCustomEnd] = useState<string>("");
+  const [customError, setCustomError] = useState<string>("");
 
   // Helper: format a UTC date to input[type=date] value (YYYY-MM-DD)
   const toInputDateUtc = (d: Date) => {
@@ -69,6 +70,19 @@ const ReportsPage: React.FC = () => {
 
   const dateRange: DateRange = useMemo(() => {
     if (preset !== "custom") return { preset };
+    // Validate custom dates
+    let err = "";
+    if ((customStart && !customEnd) || (!customStart && customEnd)) {
+      err = "Please select both start and end dates";
+    } else if (customStart && customEnd) {
+      const s = new Date(customStart + "T00:00:00Z");
+      const e = new Date(customEnd + "T00:00:00Z");
+      if (s.getTime() > e.getTime()) {
+        err = "Start date must be before or equal to end date";
+      }
+    }
+    setCustomError(err);
+    if (err) return { preset: "custom" };
     const startUtc = toUtcIso(customStart, false);
     const endUtc = toUtcIso(customEnd, true);
     return { preset: "custom", startUtc, endUtc };
@@ -123,6 +137,8 @@ const ReportsPage: React.FC = () => {
                   value={customStart}
                   onChange={(e) => setCustomStart(e.target.value)}
                   aria-label="Custom start date (UTC)"
+                  aria-invalid={!!customError}
+                  max={customEnd || undefined}
                 />
                 <span className="text-xs text-teams-muted font-medium">to</span>
                 <input
@@ -131,7 +147,12 @@ const ReportsPage: React.FC = () => {
                   value={customEnd}
                   onChange={(e) => setCustomEnd(e.target.value)}
                   aria-label="Custom end date (UTC)"
+                  aria-invalid={!!customError}
+                  min={customStart || undefined}
                 />
+                {customError && (
+                  <span className="ml-2 text-[11px] text-red-500 bg-red-500/10 px-2 py-1 rounded-md">{customError}</span>
+                )}
               </div>
             )}
           </div>
