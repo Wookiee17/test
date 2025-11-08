@@ -1,6 +1,6 @@
 import config from "@/config/env";
 
-export type DateRangePreset = "daily" | "weekly" | "monthly" | "custom";
+export type DateRangePreset = "daily" | "weekly" | "monthly" | "lifetime" | "custom";
 
 export type DateRange = {
   preset: DateRangePreset;
