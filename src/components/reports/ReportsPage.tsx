@@ -8,10 +8,11 @@ import AccountsWithOrgChartBuiltCard from "@/components/reports/cards/AccountsWi
 import OrgChartContactsPerAccountCard from "@/components/reports/cards/OrgChartContactsPerAccountCard";
 import ProspectingStatusPerAccountCard from "@/components/reports/cards/ProspectingStatusPerAccountCard";
 
-const presetOptions: { value: DateRangePreset; label: string }[] = [
+const presetOptions: Array<{ value: DateRangePreset; label: string }> = [
   { value: "daily", label: "Daily" },
   { value: "weekly", label: "Weekly" },
   { value: "monthly", label: "Monthly" },
+  { value: "lifetime", label: "Lifetime" },
   { value: "custom", label: "Custom" },
 ];
 
@@ -95,18 +96,19 @@ const ReportsPage: React.FC = () => {
             <div className="text-xs text-teams-muted mt-0.5">Analytics and insights for your sales activities</div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="inline-flex rounded-lg border border-teams-border/50 bg-teams-surface/80 p-1 shadow-sm">
+            <div className="flex items-center gap-2 rounded-full border border-teams-border/60 bg-teams-surface/40 p-1 shadow-sm">
               {presetOptions.map((o) => (
                 <button
                   key={o.value}
                   type="button"
                   className={
-                    "px-3 py-1.5 text-xs rounded-md font-medium transition-all duration-200 " +
+                    "px-3 py-1.5 text-xs rounded-full font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 " +
                     (preset === o.value
-                      ? "bg-teams-accent text-white shadow-sm"
-                      : "bg-transparent hover:bg-teams-hover text-teams-muted hover:text-teams-foreground")
+                      ? "bg-teams-accent/20 text-teams-accent border border-teams-accent/40 shadow-sm"
+                      : "text-teams-muted hover:text-teams-foreground hover:bg-teams-hover/60")
                   }
                   aria-pressed={preset === o.value}
+                  aria-current={preset === o.value ? "true" : undefined}
                   onClick={() => handlePresetClick(o.value)}
                 >
                   {o.label}

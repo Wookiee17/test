@@ -89,14 +89,14 @@ const ContactsPerStageCard: React.FC<Props> = ({ dateRange }) => {
                   dataKey="Green" 
                   stackId="a" 
                   fill="#10b981" 
-                  radius={[0, 6, 6, 0]} 
+                  radius={[0, 0, 0, 0]} 
                   animationDuration={1000}
                 />
                 <Bar 
                   dataKey="Yellow" 
                   stackId="a" 
                   fill="#f59e0b" 
-                  radius={[0, 6, 6, 0]} 
+                  radius={[0, 0, 0, 0]} 
                   animationDuration={1000}
                   animationBegin={200}
                 />
@@ -104,7 +104,7 @@ const ContactsPerStageCard: React.FC<Props> = ({ dateRange }) => {
                   dataKey="Red" 
                   stackId="a" 
                   fill="#ef4444" 
-                  radius={[0, 6, 6, 0]} 
+                  radius={[0, 0, 0, 0]} 
                   animationDuration={1000}
                   animationBegin={400}
                 />
