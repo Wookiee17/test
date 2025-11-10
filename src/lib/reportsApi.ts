@@ -305,6 +305,8 @@ export type ProspectingStatusPerAccountItem = {
 export type ProspectingStatusPerAccountResponse = {
   From?: string;
   To?: string;
+  // Some implementations may return only an aggregate Count instead of Items[]
+  Count?: number;
   Items: ProspectingStatusPerAccountItem[];
 };
 
@@ -314,5 +316,36 @@ export async function fetchProspectingStatusPerAccount(range: DateRange): Promis
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
-  return apiGet<ProspectingStatusPerAccountResponse>("C3D4E5F6", params);
+  type RawContact = { ContactId?: string; contactId?: string; LastDmSentOn?: string | null; lastDmSentOn?: string | null };
+  type RawItem = {
+    companyId?: string; CompanyId?: string;
+    totalContacts?: number; TotalContacts?: number;
+    prospectedCount?: number; ProspectedCount?: number;
+    allProspected?: boolean; AllProspected?: boolean;
+    contacts?: RawContact[]; Contacts?: RawContact[];
+  };
+  type RawRes = {
+    From?: string; from?: string;
+    To?: string; to?: string;
+    Count?: number; count?: number;
+    Items?: RawItem[]; items?: RawItem[];
+  };
+  const raw = await apiGet<RawRes>("E1F2A3B4", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: ProspectingStatusPerAccountItem[] = list.map((it) => ({
+    CompanyId: it?.CompanyId ?? it?.companyId ?? "—",
+    TotalContacts: it?.TotalContacts ?? it?.totalContacts ?? 0,
+    ProspectedCount: it?.ProspectedCount ?? it?.prospectedCount ?? 0,
+    AllProspected: it?.AllProspected ?? it?.allProspected,
+    Contacts: (it?.Contacts ?? it?.contacts ?? []).map((c) => ({
+      ContactId: c?.ContactId ?? c?.contactId ?? "",
+      LastDmSentOn: c?.LastDmSentOn ?? c?.lastDmSentOn ?? null,
+    })),
+  }));
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Count: raw?.Count ?? raw?.count,
+    Items: items,
+  } as ProspectingStatusPerAccountResponse;
 }
