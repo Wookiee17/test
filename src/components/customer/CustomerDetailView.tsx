@@ -7,6 +7,7 @@ import ChatHeader from "../ChatHeader";
 import { API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import CustomerAnalyticsModal from "./CustomerAnalyticsModal";
+import CustomerAnalyticsCardsManagerModal from "./CustomerAnalyticsCardsManagerModal";
 
 interface CustomerDetailViewProps {
   customer: GetCustomerModel;
@@ -72,6 +73,7 @@ export default function CustomerDetailView({
   const [sendingOnboardingEmailTo, setSendingOnboardingEmailTo] = useState<string | null>(null);
   const [showPermissionsPopup, setShowPermissionsPopup] = useState<boolean>(false);
   const [showAnalyticsModal, setShowAnalyticsModal] = useState<boolean>(false);
+  const [showAnalyticsCardsManager, setShowAnalyticsCardsManager] = useState<boolean>(false);
   const [customerFeatures, setCustomerFeatures] = useState<CustomerFeature[]>([]);
   const [featureViewTypes, setFeatureViewTypes] = useState<FeatureViewType[]>([]);
   const [isLoadingFeatures, setIsLoadingFeatures] = useState<boolean>(false);
@@ -911,6 +913,16 @@ export default function CustomerDetailView({
           onClose={() => setShowAnalyticsModal(false)}
         />
       )}
+
+      {/* Analytics Cards Manager Modal */}
+      {showAnalyticsCardsManager && selectedUserForActions && (
+        <CustomerAnalyticsCardsManagerModal
+          customerId={customer.id}
+          customerName={customer.name}
+          userId={selectedUserForActions.userId}
+          onClose={() => setShowAnalyticsCardsManager(false)}
+        />
+      )}
       
       {/* User Actions Modal */}
       {showUserActionsModal && selectedUserForActions && (
@@ -962,8 +974,9 @@ export default function CustomerDetailView({
               </button>
               <button
                 onClick={() => {
-                  closeUserActions();
-                  setShowAnalyticsModal(true);
+                  // Close the actions modal but preserve selectedUserForActions so we can pass userId
+                  setShowUserActionsModal(false);
+                  setShowAnalyticsCardsManager(true);
                 }}
                 className="w-full inline-flex items-center justify-center px-3 py-2 rounded-md text-sm border border-teams-border hover:bg-teams-hover teams-transition"
               >
