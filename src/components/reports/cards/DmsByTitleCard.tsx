@@ -58,7 +58,7 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
         ) : error ? (
           <div className="text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</div>
         ) : (
-          <div className="h-64" role="img" aria-label="DMs by Title bar chart">
+          <div className="h-64 overflow-auto" role="img" aria-label="DMs by Title bar chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
                 <defs>
