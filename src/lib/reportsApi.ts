@@ -24,6 +24,76 @@ function getBaseUrl(): string {
   return config.api.baseUrl || "";
 }
 
+export async function fetchAccountsWithOrgChartBuiltByUser(range: DateRange): Promise<AccountsWithOrgChartBuiltByUserResponse> {
+  const params: Record<string, string> = { range: range.preset };
+  if (range.preset === "custom" && range.startUtc && range.endUtc) {
+    params.from = range.startUtc;
+    params.to = range.endUtc;
+  }
+  type RawItem = {
+    userId?: string;
+    UserId?: string;
+    name?: string;
+    Name?: string;
+    hasBuilt?: boolean;
+    HasBuilt?: boolean;
+    accountId?: string | null;
+    AccountId?: string | null;
+    accountName?: string | null;
+    AccountName?: string | null;
+    lastUpdated?: string | null;
+    LastUpdated?: string | null;
+  };
+  type RawRes = { from?: string; to?: string; From?: string; To?: string; items?: RawItem[]; Items?: RawItem[] };
+  const raw = await apiGet<RawRes>("A1B2C3D4", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+
+  // Group only built accounts by user
+  const byUser = new Map<string, { name: string; accounts: Map<string, AccountsWithOrgChartBuiltByUserAccount> }>();
+  for (const it of list) {
+    const built = (it.hasBuilt ?? it.HasBuilt) === true;
+    if (!built) continue;
+    const userId = (it.userId ?? it.UserId ?? "").toString();
+    const name = (it.name ?? it.Name ?? "—").toString();
+    if (!userId) continue;
+    const accountKey = (it.accountId ?? it.AccountId ?? it.accountName ?? it.AccountName ?? "").toString();
+    if (!accountKey) continue;
+    const accountName = (it.accountName ?? it.AccountName ?? undefined) ?? undefined;
+    const accountId = (it.accountId ?? it.AccountId ?? undefined) ?? undefined;
+    const updated = it.lastUpdated ?? it.LastUpdated ?? undefined;
+
+    if (!byUser.has(userId)) byUser.set(userId, { name, accounts: new Map() });
+    const u = byUser.get(userId)!;
+    const existing = u.accounts.get(accountKey);
+    if (!existing) {
+      u.accounts.set(accountKey, { AccountId: accountId ?? accountKey, AccountName: accountName ?? accountKey, LastUpdated: updated ?? undefined });
+    } else {
+      const prev = existing.LastUpdated ? Date.parse(existing.LastUpdated) : 0;
+      const cur = updated ? Date.parse(updated) : 0;
+      if (cur > prev) existing.LastUpdated = updated ?? undefined;
+    }
+  }
+
+  const items: AccountsWithOrgChartBuiltByUserItem[] = Array.from(byUser.entries()).map(([userId, v]) => ({
+    UserId: userId,
+    Name: v.name,
+    Accounts: Array.from(v.accounts.values()).sort((a, b) => (b.LastUpdated ? Date.parse(b.LastUpdated) : 0) - (a.LastUpdated ? Date.parse(a.LastUpdated) : 0)),
+  }));
+
+  // Sort users by most recent account update desc
+  items.sort((a, b) => {
+    const aTop = a.Accounts[0]?.LastUpdated ? Date.parse(a.Accounts[0].LastUpdated) : 0;
+    const bTop = b.Accounts[0]?.LastUpdated ? Date.parse(b.Accounts[0].LastUpdated) : 0;
+    return bTop - aTop;
+  });
+
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  } as AccountsWithOrgChartBuiltByUserResponse;
+}
+
 function getAuthToken(): string {
   if (typeof window !== "undefined") {
     return localStorage.getItem("authToken") || "";
@@ -235,21 +305,95 @@ export type AccountsWithOrgChartBuiltResponse = {
   Items: AccountsWithOrgChartBuiltItem[];
 };
 
+export type AccountsWithOrgChartBuiltByUserAccount = {
+  AccountId?: string;
+  AccountName?: string;
+  LastUpdated?: string;
+};
+
+export type AccountsWithOrgChartBuiltByUserItem = {
+  UserId: string;
+  Name: string;
+  Accounts: AccountsWithOrgChartBuiltByUserAccount[];
+};
+
+export type AccountsWithOrgChartBuiltByUserResponse = {
+  From?: string;
+  To?: string;
+  Items: AccountsWithOrgChartBuiltByUserItem[];
+};
+
 export async function fetchAccountsWithOrgChartBuilt(range: DateRange): Promise<AccountsWithOrgChartBuiltResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
-  type RawItem = { companyId?: string; companyName?: string; lastUpdated?: string; CompanyId?: string; CompanyName?: string; LastUpdated?: string };
+  // Support both old (company-centric) and new (user-centric) shapes
+  type RawItem = {
+    // Old shape
+    companyId?: string;
+    companyName?: string;
+    lastUpdated?: string;
+    CompanyId?: string;
+    CompanyName?: string;
+    LastUpdated?: string;
+    // New shape
+    userId?: string;
+    UserId?: string;
+    name?: string;
+    Name?: string;
+    hasBuilt?: boolean;
+    HasBuilt?: boolean;
+    accountId?: string | null;
+    AccountId?: string | null;
+    accountName?: string | null;
+    AccountName?: string | null;
+  };
   type RawRes = { from?: string; to?: string; From?: string; To?: string; items?: RawItem[]; Items?: RawItem[] };
   const raw = await apiGet<RawRes>("A1B2C3D4", params);
   const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
-  const items: AccountsWithOrgChartBuiltItem[] = list.map((it) => ({
-    // Prefer human-friendly companyName, fallback to id
-    CompanyId: it?.companyName ?? it?.CompanyName ?? it?.companyId ?? it?.CompanyId ?? "—",
-    LastUpdated: it?.lastUpdated ?? it?.LastUpdated,
-  }));
+  // Determine if this looks like the new user-centric response
+  const looksNewShape = list.some((it) =>
+    typeof (it.hasBuilt ?? it.HasBuilt) !== "undefined" ||
+    typeof (it.accountId ?? it.AccountId) !== "undefined" ||
+    typeof (it.accountName ?? it.AccountName) !== "undefined"
+  );
+
+  let items: AccountsWithOrgChartBuiltItem[];
+  if (looksNewShape) {
+    // New response: aggregate by account (only where hasBuilt === true)
+    const byAccount = new Map<string, { name: string; lastUpdated?: string }>();
+    for (const it of list) {
+      const built = (it.hasBuilt ?? it.HasBuilt) === true;
+      if (!built) continue;
+      // Prefer accountId as key when present; fallback to accountName
+      const key = (it.accountId ?? it.AccountId ?? it.accountName ?? it.AccountName ?? "").toString();
+      if (!key) continue;
+      const displayName = (it.accountName ?? it.AccountName ?? it.accountId ?? it.AccountId ?? "—").toString();
+      const updated = it.lastUpdated ?? it.LastUpdated ?? undefined;
+      const existing = byAccount.get(key);
+      if (!existing) {
+        byAccount.set(key, { name: displayName, lastUpdated: updated });
+      } else {
+        // Keep the most recent lastUpdated
+        const prev = existing.lastUpdated ? Date.parse(existing.lastUpdated) : 0;
+        const cur = updated ? Date.parse(updated) : 0;
+        if (cur > prev) existing.lastUpdated = updated;
+      }
+    }
+    items = Array.from(byAccount.values()).map((v) => ({
+      CompanyId: v.name || "—",
+      LastUpdated: v.lastUpdated,
+    }));
+  } else {
+    // Backward compatibility: old company-centric response
+    items = list.map((it) => ({
+      // Prefer human-friendly companyName, fallback to id
+      CompanyId: it?.companyName ?? it?.CompanyName ?? it?.companyId ?? it?.CompanyId ?? "—",
+      LastUpdated: it?.lastUpdated ?? it?.LastUpdated,
+    }));
+  }
   return {
     From: raw?.From ?? raw?.from,
     To: raw?.To ?? raw?.to,
