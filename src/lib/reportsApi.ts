@@ -401,9 +401,16 @@ export async function fetchAccountsWithOrgChartBuilt(range: DateRange): Promise<
   } as AccountsWithOrgChartBuiltResponse;
 }
 
+export type OrgChartContactsPerAccountUser = {
+  UserId: string;
+  Name: string;
+  ContactCount: number;
+};
+
 export type OrgChartContactsPerAccountItem = {
   CompanyId: string;
   ContactCount: number;
+  Users?: OrgChartContactsPerAccountUser[];
 };
 
 export type OrgChartContactsPerAccountResponse = {
@@ -418,13 +425,19 @@ export async function fetchOrgChartContactsPerAccount(range: DateRange): Promise
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
-  type RawItem = { companyId?: string; companyName?: string; contactCount?: number; CompanyId?: string; CompanyName?: string; ContactCount?: number };
+  type RawUser = { userId?: string; UserId?: string; name?: string; Name?: string; contactCount?: number; ContactCount?: number };
+  type RawItem = { companyId?: string; companyName?: string; contactCount?: number; CompanyId?: string; CompanyName?: string; ContactCount?: number; users?: RawUser[]; Users?: RawUser[] };
   type RawRes = { from?: string; to?: string; From?: string; To?: string; items?: RawItem[]; Items?: RawItem[] };
   const raw = await apiGet<RawRes>("B2C3D4E5", params);
   const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
   const items: OrgChartContactsPerAccountItem[] = list.map((it) => ({
     CompanyId: it?.companyName ?? it?.CompanyName ?? it?.companyId ?? it?.CompanyId ?? "—",
     ContactCount: it?.contactCount ?? it?.ContactCount ?? 0,
+    Users: (it?.users ?? it?.Users ?? []).map((u) => ({
+      UserId: u?.UserId ?? u?.userId ?? "",
+      Name: u?.Name ?? u?.name ?? "—",
+      ContactCount: u?.ContactCount ?? u?.contactCount ?? 0,
+    })),
   }));
   return {
     From: raw?.From ?? raw?.from,
