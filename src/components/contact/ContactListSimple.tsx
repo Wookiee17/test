@@ -852,8 +852,16 @@ interface IndustryApiItem {
                             <div className="relative flex-shrink-0">
                               <Linkedin className="w-4 h-4 text-blue-600" />
                               <div
-                                className="absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white"
-                                style={{ backgroundColor: priorityColor }}
+                                className={cn(
+                                  "absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white",
+                                  priorityColor === '#F59E0B' ? "animate-pulse" : ""
+                                )}
+                                style={{
+                                  backgroundColor: priorityColor,
+                                  boxShadow: priorityColor === '#F59E0B'
+                                    ? '0 0 0 1px #ffffff, 0 0 6px 1.5px rgba(245, 158, 11, 0.85)'
+                                    : undefined
+                                }}
                               />
                             </div>
                           );

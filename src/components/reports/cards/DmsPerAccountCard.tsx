@@ -54,7 +54,7 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
         ) : chartData.length === 0 ? (
           <div className="text-xs text-teams-muted bg-teams-hover/30 px-3 py-2 rounded-lg">No data available</div>
         ) : (
-          <div className="h-64" role="img" aria-label="DMs per Account bar chart">
+          <div className="h-64 overflow-auto" role="img" aria-label="DMs per Account bar chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
                 <defs>
