@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from "recharts";
+import type { ValueType, NameType } from "recharts/types/component/DefaultTooltipContent";
 import { fetchOrgChartContactsPerAccount, type DateRange, type OrgChartContactsPerAccountResponse } from "@/lib/reportsApi";
 
 type Props = { dateRange: DateRange };
@@ -31,11 +32,34 @@ const OrgChartContactsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
     };
   }, [dateRange]);
 
-  const chartData = useMemo(() => {
+  type ChartDatum = { name: string; value: number; users: Array<{ Name: string; ContactCount: number }> };
+
+  const chartData = useMemo<ChartDatum[]>(() => {
     const items = data?.Items || [];
     const sorted = [...items].sort((a, b) => b.ContactCount - a.ContactCount).slice(0, 10);
-    return sorted.map((x) => ({ name: x.CompanyId, value: x.ContactCount }));
+    return sorted.map((x) => ({ name: x.CompanyId, value: x.ContactCount, users: x.Users || [] }));
   }, [data]);
+
+  const CustomTooltip = ({ active, payload }: TooltipProps<ValueType, NameType>) => {
+    if (!active || !payload || payload.length === 0) return null;
+    const d = payload[0]?.payload as ChartDatum;
+    return (
+      <div className="rounded-lg border border-violet-500/30 bg-teams-surface/90 px-3 py-2 text-xs shadow-lg">
+        <div className="font-semibold text-teams-muted mb-1">{d?.name}</div>
+        <div className="text-[11px] text-violet-300">Total: {d?.value}</div>
+        {d?.users && d.users.length > 0 && (
+          <div className="mt-1 max-h-40 overflow-auto pr-1">
+            {d.users.map((u, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-4 text-[11px]">
+                <span className="text-teams-muted truncate max-w-[160px]">{u.Name}</span>
+                <span className="text-violet-300 font-semibold">{u.ContactCount}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="group relative rounded-xl border border-teams-border/50 bg-gradient-to-br from-teams-surface to-teams-surface/50 p-5 shadow-lg hover:shadow-xl transition-all duration-300 hover:border-teams-accent/30" aria-live="polite">
@@ -69,18 +93,9 @@ const OrgChartContactsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
                   tick={{ fontSize: 11, fill: '#9ca3af' }} 
                 />
                 <Tooltip 
-                  wrapperClassName="text-xs" 
-                  contentStyle={{ 
-                    borderRadius: 8, 
-                    border: '1px solid rgba(99, 102, 241, 0.3)',
-                    backgroundColor: 'transparent',
-                    backdropFilter: 'none',
-                    boxShadow: 'none',
-                    padding: '6px 10px'
-                  }}
-                  labelStyle={{ color: '#9ca3af', fontSize: 10, fontWeight: 600 }}
-                  itemStyle={{ color: '#6366f1', fontSize: 11, fontWeight: 700 }}
+                  wrapperClassName="text-xs"
                   cursor={{ fill: 'rgba(99, 102, 241, 0.1)' }}
+                  content={<CustomTooltip />}
                 />
                 <Bar 
                   dataKey="value" 
