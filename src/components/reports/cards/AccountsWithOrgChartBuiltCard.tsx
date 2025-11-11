@@ -80,7 +80,8 @@ const AccountsWithOrgChartBuiltCard: React.FC<Props> = ({ dateRange }) => {
               </div>
             </div>
             <div className="mt-4 text-xs font-medium text-teams-muted">Users with built org charts</div>
-            <ul className="mt-2 space-y-2 text-xs">
+            <div className="mt-2 max-h-64 overflow-auto pr-1">
+            <ul className="space-y-2 text-xs">
               {users.map((u) => {
                 const isOpen = !!expanded[u.UserId];
                 const latest = u.Accounts[0]?.LastUpdated ? new Date(u.Accounts[0].LastUpdated) : null;
@@ -122,6 +123,7 @@ const AccountsWithOrgChartBuiltCard: React.FC<Props> = ({ dateRange }) => {
                 );
               })}
             </ul>
+            </div>
           </>
         )}
       </div>

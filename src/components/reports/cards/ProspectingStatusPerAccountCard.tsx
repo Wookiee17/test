@@ -71,6 +71,7 @@ const ProspectingStatusPerAccountCard: React.FC<Props> = ({ dateRange }) => {
         ) : items.length === 0 ? (
           <div className="text-xs text-teams-muted bg-teams-hover/30 px-3 py-2 rounded-lg">No data available</div>
         ) : (
+          <div className="max-h-64 overflow-auto pr-1">
           <ul className="space-y-3">
             {items.map((x, idx) => {
               const pct = x.total > 0 ? Math.round((x.prospected / x.total) * 100) : 0;
@@ -106,6 +107,7 @@ const ProspectingStatusPerAccountCard: React.FC<Props> = ({ dateRange }) => {
               );
             })}
           </ul>
+          </div>
         )}
       </div>
     </div>
