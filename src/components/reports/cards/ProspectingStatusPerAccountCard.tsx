@@ -63,6 +63,11 @@ const ProspectingStatusPerAccountCard: React.FC<Props> = ({ dateRange }) => {
           </ul>
         ) : error ? (
           <div className="text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</div>
+        ) : (items.length === 0 && typeof data?.Count === 'number') ? (
+          <div className="flex items-center justify-between rounded-lg bg-teams-hover/30 px-3 py-2 text-xs">
+            <span className="text-teams-muted">Total accounts prospected</span>
+            <span className="font-semibold text-teams-foreground bg-teams-hover/60 px-2 py-0.5 rounded-md">{data?.Count}</span>
+          </div>
         ) : items.length === 0 ? (
           <div className="text-xs text-teams-muted bg-teams-hover/30 px-3 py-2 rounded-lg">No data available</div>
         ) : (

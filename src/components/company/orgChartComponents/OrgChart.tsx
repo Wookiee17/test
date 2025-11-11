@@ -113,7 +113,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     return () => {
       resizeObserver.disconnect();
     };
-  }, []);
+  }, [companyId]);
 
   // Add to Buying Committee
   const handleAddToBuyingCommittee = useCallback(async (p: OrgChartPosition) => {
@@ -1061,7 +1061,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const token = localStorage.getItem('authToken') || '';
       const id = p.id;
-      const url = `${GoLang_Company_Url}/api/v1/D1237EC4?x-client=${clientEnv}&id=${encodeURIComponent(id)}`;
+      let url = `${GoLang_Company_Url}/api/v1/D1237EC4?x-client=${clientEnv}&id=${encodeURIComponent(id)}`;
+      if (companyId) {
+        url += `&companyId=${encodeURIComponent(companyId)}`;
+      }
       const resp = await fetch(url, {
         method: 'DELETE',
         headers: {
