@@ -1,7 +1,7 @@
-import { GetCustomerModel, Feature, FeaturePermission, FeatureWithPermission } from "@/types";
+import { GetCustomerModel, Feature, FeaturePermission, FeatureWithPermission, CustomerUserModel } from "@/types";
 import { cn, GoLang_Company_Url } from "@/lib/utils";
 import { format } from "date-fns";
-import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard, BarChart, Send, Info } from "lucide-react";
+import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard, BarChart, Send, Info, MoreHorizontal, Settings } from "lucide-react";
 import { useState, useEffect } from "react";
 import ChatHeader from "../ChatHeader";
 import { API_BASE_URL } from "@/lib/utils";
@@ -78,6 +78,8 @@ export default function CustomerDetailView({
   const [featuresWithViewTypes, setFeaturesWithViewTypes] = useState<FeatureWithViewTypes[]>([]);
   const [editedViewTypes, setEditedViewTypes] = useState<EditableViewType[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [showUserActionsModal, setShowUserActionsModal] = useState<boolean>(false);
+  const [selectedUserForActions, setSelectedUserForActions] = useState<CustomerUserModel | null>(null);
   
   // Card creation states
   const [showCardPopup, setShowCardPopup] = useState<boolean>(false);
@@ -151,6 +153,16 @@ export default function CustomerDetailView({
     } finally {
       setIsSendingEmail(false);
     }
+  };
+  
+  const openUserActions = (user: CustomerUserModel) => {
+    setSelectedUserForActions(user);
+    setShowUserActionsModal(true);
+  };
+  
+  const closeUserActions = () => {
+    setShowUserActionsModal(false);
+    setSelectedUserForActions(null);
   };
 
   // Sort users by access status and last access time
@@ -642,15 +654,14 @@ export default function CustomerDetailView({
               <h3 className="text-sm font-medium text-muted-foreground mb-4">
                 Users
               </h3>
-              <div className="bg-teams rounded-lg overflow-hidden w-full">
-                <table className="w-full table-fixed">
+              <div className="bg-teams rounded-lg w-full overflow-x-auto max-h-[60vh] overflow-y-auto">
+                <table className="w-full min-w-[900px] table-fixed">
                   <colgroup>
+                    <col style={{ width: "14%" }} />
+                    <col style={{ width: "22%" }} />
                     <col style={{ width: "12%" }} />
-                    <col style={{ width: "18%" }} />
-                    <col style={{ width: "10%" }} />
-                    <col style={{ width: "10%" }} />
-                    <col style={{ width: "15%" }} />
-                    <col style={{ width: "15%" }} />
+                    <col style={{ width: "12%" }} />
+                    <col style={{ width: "20%" }} />
                     <col style={{ width: "10%" }} />
                     <col style={{ width: "10%" }} />
                   </colgroup>
@@ -672,13 +683,10 @@ export default function CustomerDetailView({
                         Last Access
                       </th>
                       <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
+                        Welcome
+                      </th>
+                      <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
                         Actions
-                      </th>
-                      <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
-                        Welcome Email
-                      </th>
-                      <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
-                        Onboarding Email
                       </th>
                     </tr>
                   </thead>
@@ -710,61 +718,23 @@ export default function CustomerDetailView({
                           {format(new Date(user.lastAccessTime), "PPp")}
                         </td>
                         <td className="py-2 px-4 text-sm">
-                          <span
-                            className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
-                              user.isWelcomeEmailSent
-                                ? "bg-green-100 text-green-700"
-                                : "bg-yellow-100 text-yellow-700"
-                            }`}
-                          >
-                            {user.isWelcomeEmailSent ? "Sent" : "Not Sent"}
-                          </span>
-                        </td>
-                        <td className="py-2 px-4 text-sm">
-                          {!user.isWelcomeEmailSent && (
-                            <button
-                              onClick={() => handleSendWelcomeEmail(user.userId, user.email)}
-                              disabled={sendingEmailTo === user.userId}
-                              className="inline-flex items-center px-2 py-1 rounded-md text-xs bg-teams-icon-hover text-white disabled:opacity-50 disabled:cursor-not-allowed mr-2"
-                            >
-                              {sendingEmailTo === user.userId ? (
-                                <>
-                                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                                  Sending...
-                                </>
-                              ) : (
-                                <>
-                                  <Mail className="w-3 h-3 mr-1" />
-                                  Welcome Email
-                                </>
-                              )}
-                            </button>
-                          )}
-                          {user.isWelcomeEmailSent && (
-                            <span className="inline-flex items-center text-green-600 text-xs mr-2">
+                          {user.isWelcomeEmailSent ? (
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-700">
                               <Check className="w-3 h-3 mr-1" />
                               Welcome Sent
                             </span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">Not Sent</span>
                           )}
                         </td>
                         <td className="py-2 px-4 text-sm">
-                            <button
-                              onClick={() => handleSendOnboardingEmail(user.userId, user.email)}
-                              disabled={sendingOnboardingEmailTo === user.userId}
-                              className="inline-flex items-center px-2 py-1 rounded-md text-xs bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                              {sendingOnboardingEmailTo === user.userId ? (
-                                <>
-                                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                                  Sending...
-                                </>
-                              ) : (
-                                <>
-                                  <Mail className="w-3 h-3 mr-1" />
-                                  Send Onboarding Email
-                                </>
-                              )}
-                            </button>
+                          <button
+                            onClick={() => openUserActions(user)}
+                            className="inline-flex items-center px-3 py-1.5 rounded-md text-xs bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90"
+                          >
+                            <MoreHorizontal className="w-3.5 h-3.5 mr-1.5" />
+                            Actions
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -940,6 +910,71 @@ export default function CustomerDetailView({
           customerName={customer.name}
           onClose={() => setShowAnalyticsModal(false)}
         />
+      )}
+      
+      {/* User Actions Modal */}
+      {showUserActionsModal && selectedUserForActions && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg shadow-lg w-full max-w-md overflow-hidden flex flex-col border border-teams-border" style={{ backgroundColor: '#292929' }}>
+            <div className="flex items-center justify-between p-4 border-b border-teams-border">
+              <h2 className="text-lg font-medium">Actions for {selectedUserForActions.name}</h2>
+              <button
+                onClick={closeUserActions}
+                className="p-1 rounded-full hover:bg-teams-hover teams-transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-4 space-y-3">
+              <button
+                onClick={async () => {
+                  await handleSendWelcomeEmail(selectedUserForActions.userId, selectedUserForActions.email);
+                }}
+                disabled={sendingEmailTo === selectedUserForActions.userId}
+                className="w-full inline-flex items-center justify-center px-3 py-2 rounded-md text-sm bg-teams-icon-hover text-white disabled:opacity-50"
+              >
+                {sendingEmailTo === selectedUserForActions.userId ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending welcome...
+                  </>
+                ) : (
+                  <>
+                    <Mail className="w-4 h-4 mr-2" /> Send Welcome Email
+                  </>
+                )}
+              </button>
+              <button
+                onClick={async () => {
+                  await handleSendOnboardingEmail(selectedUserForActions.userId, selectedUserForActions.email);
+                }}
+                disabled={sendingOnboardingEmailTo === selectedUserForActions.userId}
+                className="w-full inline-flex items-center justify-center px-3 py-2 rounded-md text-sm bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {sendingOnboardingEmailTo === selectedUserForActions.userId ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending onboarding...
+                  </>
+                ) : (
+                  <>
+                    <Mail className="w-4 h-4 mr-2" /> Send Onboarding Email
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => {
+                  closeUserActions();
+                  setShowAnalyticsModal(true);
+                }}
+                className="w-full inline-flex items-center justify-center px-3 py-2 rounded-md text-sm border border-teams-border hover:bg-teams-hover teams-transition"
+              >
+                <BarChart className="w-4 h-4 mr-2" /> Manage Analytics Cards
+              </button>
+            </div>
+            <div className="border-t border-teams-border p-3 flex justify-end">
+              <button onClick={closeUserActions} className="px-4 py-2 rounded-md border border-teams-border hover:bg-teams-hover teams-transition">Close</button>
+            </div>
+          </div>
+        </div>
       )}
       
       {/* Permissions Popup */}

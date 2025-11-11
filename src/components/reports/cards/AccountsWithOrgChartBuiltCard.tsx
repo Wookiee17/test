@@ -1,19 +1,25 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Building2 } from "lucide-react";
-import { type DateRange, fetchAccountsWithOrgChartBuilt, type AccountsWithOrgChartBuiltResponse } from "@/lib/reportsApi";
+import React, { useEffect, useState } from "react";
+import { Building2, ChevronDown, ChevronRight } from "lucide-react";
+import {
+  type DateRange,
+  fetchAccountsWithOrgChartBuiltByUser,
+  type AccountsWithOrgChartBuiltByUserResponse,
+  type AccountsWithOrgChartBuiltByUserItem,
+} from "@/lib/reportsApi";
 
 type Props = { dateRange: DateRange };
 
 const AccountsWithOrgChartBuiltCard: React.FC<Props> = ({ dateRange }) => {
-  const [data, setData] = useState<AccountsWithOrgChartBuiltResponse | null>(null);
+  const [data, setData] = useState<AccountsWithOrgChartBuiltByUserResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    fetchAccountsWithOrgChartBuilt(dateRange)
+    fetchAccountsWithOrgChartBuiltByUser(dateRange)
       .then((res) => {
         if (!mounted) return;
         setData(res);
@@ -31,14 +37,12 @@ const AccountsWithOrgChartBuiltCard: React.FC<Props> = ({ dateRange }) => {
     };
   }, [dateRange]);
 
-  const recent = useMemo(() => {
-    const items = data?.Items || [];
-    return [...items]
-      .sort((a, b) => (b.LastUpdated ? Date.parse(b.LastUpdated) : 0) - (a.LastUpdated ? Date.parse(a.LastUpdated) : 0))
-      .slice(0, 5);
-  }, [data]);
+  const users: AccountsWithOrgChartBuiltByUserItem[] = data?.Items ?? [];
+  const count = users.length;
 
-  const count = data?.Items?.length ?? 0;
+  const toggle = (userId: string) => {
+    setExpanded((prev) => ({ ...prev, [userId]: !prev[userId] }));
+  };
 
   return (
     <div className="group relative rounded-xl border border-teams-border/50 bg-gradient-to-br from-teams-surface to-teams-surface/50 p-5 shadow-lg hover:shadow-xl transition-all duration-300 hover:border-teams-accent/30" aria-live="polite">
@@ -72,23 +76,51 @@ const AccountsWithOrgChartBuiltCard: React.FC<Props> = ({ dateRange }) => {
                 <div className="text-3xl font-bold bg-gradient-to-br from-teams-foreground to-teams-muted bg-clip-text text-transparent">
                   {count}
                 </div>
-                <div className="text-xs text-teams-muted mt-0.5">accounts</div>
+                <div className="text-xs text-teams-muted mt-0.5">users</div>
               </div>
             </div>
-            <div className="mt-4 text-xs font-medium text-teams-muted">Most recently updated</div>
+            <div className="mt-4 text-xs font-medium text-teams-muted">Users with built org charts</div>
             <ul className="mt-2 space-y-2 text-xs">
-              {recent.map((x, idx) => (
-                <li 
-                  key={x.CompanyId} 
-                  className="flex items-center justify-between p-2.5 rounded-lg bg-teams-hover/30 hover:bg-teams-hover/50 transition-colors border border-teams-border/30"
-                  style={{ animationDelay: `${idx * 50}ms` }}
-                >
-                  <span className="truncate font-medium text-teams-foreground">{x.CompanyId}</span>
-                  <span className="text-teams-muted text-[10px] ml-2">
-                    {x.LastUpdated ? new Date(x.LastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ""}
-                  </span>
-                </li>
-              ))}
+              {users.map((u) => {
+                const isOpen = !!expanded[u.UserId];
+                const latest = u.Accounts[0]?.LastUpdated ? new Date(u.Accounts[0].LastUpdated) : null;
+                return (
+                  <li key={u.UserId} className="rounded-lg border border-teams-border/30 overflow-hidden">
+                    <button
+                      onClick={() => toggle(u.UserId)}
+                      className="w-full flex items-center justify-between p-2.5 bg-teams-hover/30 hover:bg-teams-hover/50 transition-colors"
+                    >
+                      <div className="flex items-center gap-2 text-teams-foreground">
+                        {isOpen ? (
+                          <ChevronDown className="h-4 w-4 text-teams-muted" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4 text-teams-muted" />
+                        )}
+                        <span className="font-medium truncate">{u.Name}</span>
+                        <span className="ml-2 text-[10px] text-teams-muted">{u.Accounts.length} accounts</span>
+                      </div>
+                      <div className="text-teams-muted text-[10px]">
+                        {latest ? latest.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}
+                      </div>
+                    </button>
+                    {isOpen && (
+                      <div className="bg-teams-surface p-2 border-t border-teams-border/30">
+                        <ul className="space-y-1">
+                          {u.Accounts.map((a) => (
+                            <li key={`${a.AccountId ?? a.AccountName}`}
+                                className="flex items-center justify-between p-2 rounded-md hover:bg-teams-hover/30">
+                              <span className="truncate text-teams-foreground">{a.AccountName ?? a.AccountId}</span>
+                              <span className="text-teams-muted text-[10px]">
+                                {a.LastUpdated ? new Date(a.LastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </>
         )}
