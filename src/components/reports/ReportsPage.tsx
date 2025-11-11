@@ -7,6 +7,7 @@ import ContactsPerStageCard from "@/components/reports/cards/ContactsPerStageCar
 import AccountsWithOrgChartBuiltCard from "@/components/reports/cards/AccountsWithOrgChartBuiltCard";
 import OrgChartContactsPerAccountCard from "@/components/reports/cards/OrgChartContactsPerAccountCard";
 import ProspectingStatusPerAccountCard from "@/components/reports/cards/ProspectingStatusPerAccountCard";
+import MeetingsBetweenOrgAndContactsCard from "@/components/reports/cards/MeetingsBetweenOrgAndContactsCard";
 
 const presetOptions: Array<{ value: DateRangePreset; label: string }> = [
   { value: "daily", label: "Daily" },
@@ -97,6 +98,7 @@ const ReportsPage: React.FC = () => {
       { id: "AccountsWithOrgChartBuilt", title: "Accounts with Org Chart Built" },
       { id: "OrgChartContactsPerAccount", title: "Org Chart Contacts per Account" },
       { id: "ProspectingStatusPerAccount", title: "Prospecting Status per Account" },
+      { id: "MeetingsBetweenOrgAndContacts", title: "Meetings between Org and Contacts" },
     ],
     []
   );
@@ -174,8 +176,10 @@ const ReportsPage: React.FC = () => {
                 <OrgChartContactsPerAccountCard key={c.id} dateRange={dateRange} />
               ) : c.id === "ProspectingStatusPerAccount" ? (
                 <ProspectingStatusPerAccountCard key={c.id} dateRange={dateRange} />
+              ) : c.id === "MeetingsBetweenOrgAndContacts" ? (
+                <MeetingsBetweenOrgAndContactsCard key={c.id} dateRange={dateRange} />
               ) : (
-                <div key={c.id} className="h-40 rounded-lg border border-teams-border bg-teams-surface p-4">
+                <div key={c.id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
                   <div className="text-sm font-semibold">{c.title || c.id}</div>
                   <div className="mt-2 text-xs text-teams-muted">Placeholder</div>
                 </div>
