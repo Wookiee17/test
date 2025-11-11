@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { type DateRange, type DateRangePreset } from "@/lib/reportsApi";
+import { API_BASE_URL } from "@/lib/utils";
 import TotalDMsCard from "@/components/reports/cards/TotalDMsCard";
 import DmsPerAccountCard from "@/components/reports/cards/DmsPerAccountCard";
 import DmsByTitleCard from "@/components/reports/cards/DmsByTitleCard";
@@ -89,19 +90,57 @@ const ReportsPage: React.FC = () => {
     return { preset: "custom", startUtc, endUtc };
   }, [preset, customStart, customEnd]);
 
-  const enabledCards = useMemo(
-    () => [
-      { id: "TotalDMs", title: "Total DMs" },
-      { id: "DMsPerAccount", title: "DMs per Account" },
-      { id: "DMsByTitle", title: "DMs by Title" },
-      { id: "ContactsPerStage", title: "Contacts per Stage" },
-      { id: "AccountsWithOrgChartBuilt", title: "Accounts with Org Chart Built" },
-      { id: "OrgChartContactsPerAccount", title: "Org Chart Contacts per Account" },
-      { id: "ProspectingStatusPerAccount", title: "Prospecting Status per Account" },
-      { id: "MeetingsBetweenOrgAndContacts", title: "Meetings between Org and Contacts" },
-    ],
-    []
-  );
+  type CardsApiItem = { id: string; name?: string; title?: string; description?: string; cardType?: string; CardType?: string };
+  const [availableCards, setAvailableCards] = useState<CardsApiItem[]>([]);
+  const [isLoadingCards, setIsLoadingCards] = useState<boolean>(false);
+
+  // Normalize string to compare names robustly
+  const norm = (s?: string) => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "").trim();
+
+  // Map normalized names to internal component IDs
+  const nameToId = useMemo<Record<string, string>>(() => ({
+    [norm("Total DMs")]: "TotalDMs",
+    [norm("Total Dms")]: "TotalDMs",
+    [norm("DMs per Account")]: "DMsPerAccount",
+    [norm("DMs by Title")]: "DMsByTitle",
+    [norm("Contacts per Stage")]: "ContactsPerStage",
+    [norm("Accounts with Org Chart Built")]: "AccountsWithOrgChartBuilt",
+    [norm("Org Chart Contacts per Account")]: "OrgChartContactsPerAccount",
+    [norm("Prospecting Status per Account")]: "ProspectingStatusPerAccount",
+    [norm("Meetings between Org and Contacts")]: "MeetingsBetweenOrgAndContacts",
+    [norm("Meetings between Org chart Contacts")]: "MeetingsBetweenOrgAndContacts",
+  }), []);
+
+  useEffect(() => {
+    const fetchCards = async () => {
+      setIsLoadingCards(true);
+      try {
+        const token = localStorage.getItem("authToken") || "";
+        // We can pass the same range preset to align with reports period
+        const res = await fetch(`${API_BASE_URL}/2EAE28A9?range=${encodeURIComponent(preset)}`, {
+          method: "GET",
+          headers: { "Content-Type": "application/json", authToken: token },
+        });
+        if (!res.ok) throw new Error(`Cards fetch failed: ${res.status}`);
+        const data = await res.json();
+        const list: CardsApiItem[] = Array.isArray(data) ? data : (data?.cards ?? data?.Cards ?? []);
+        setAvailableCards(list);
+      } catch (e) {
+        console.warn("Failed to fetch cards for ReportsPage", e);
+        setAvailableCards([]);
+      } finally {
+        setIsLoadingCards(false);
+      }
+    };
+    fetchCards();
+  }, [preset]);
+
+  const analyticsCardIds = useMemo(() => {
+    return availableCards
+      .filter((c) => ((c.CardType ?? c.cardType ?? "").toString().toLowerCase() === "analytics"))
+      .map((c) => nameToId[norm(c.name || c.title)] )
+      .filter((id): id is string => Boolean(id));
+  }, [availableCards, nameToId]);
 
   return (
     <div className="flex h-full w-full bg-gradient-to-br from-teams-background via-teams-background to-teams-surface text-teams-foreground">
@@ -161,27 +200,27 @@ const ReportsPage: React.FC = () => {
         </div>
         <div className="p-6">
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {enabledCards.map((c) => (
-              c.id === "TotalDMs" ? (
-                <TotalDMsCard key={c.id} dateRange={dateRange} />
-              ) : c.id === "DMsPerAccount" ? (
-                <DmsPerAccountCard key={c.id} dateRange={dateRange} />
-              ) : c.id === "DMsByTitle" ? (
-                <DmsByTitleCard key={c.id} dateRange={dateRange} />
-              ) : c.id === "ContactsPerStage" ? (
-                <ContactsPerStageCard key={c.id} dateRange={dateRange} />
-              ) : c.id === "AccountsWithOrgChartBuilt" ? (
-                <AccountsWithOrgChartBuiltCard key={c.id} dateRange={dateRange} />
-              ) : c.id === "OrgChartContactsPerAccount" ? (
-                <OrgChartContactsPerAccountCard key={c.id} dateRange={dateRange} />
-              ) : c.id === "ProspectingStatusPerAccount" ? (
-                <ProspectingStatusPerAccountCard key={c.id} dateRange={dateRange} />
-              ) : c.id === "MeetingsBetweenOrgAndContacts" ? (
-                <MeetingsBetweenOrgAndContactsCard key={c.id} dateRange={dateRange} />
+            {(isLoadingCards ? [] : analyticsCardIds).map((id) => (
+              id === "TotalDMs" ? (
+                <TotalDMsCard key={id} dateRange={dateRange} />
+              ) : id === "DMsPerAccount" ? (
+                <DmsPerAccountCard key={id} dateRange={dateRange} />
+              ) : id === "DMsByTitle" ? (
+                <DmsByTitleCard key={id} dateRange={dateRange} />
+              ) : id === "ContactsPerStage" ? (
+                <ContactsPerStageCard key={id} dateRange={dateRange} />
+              ) : id === "AccountsWithOrgChartBuilt" ? (
+                <AccountsWithOrgChartBuiltCard key={id} dateRange={dateRange} />
+              ) : id === "OrgChartContactsPerAccount" ? (
+                <OrgChartContactsPerAccountCard key={id} dateRange={dateRange} />
+              ) : id === "ProspectingStatusPerAccount" ? (
+                <ProspectingStatusPerAccountCard key={id} dateRange={dateRange} />
+              ) : id === "MeetingsBetweenOrgAndContacts" ? (
+                <MeetingsBetweenOrgAndContactsCard key={id} dateRange={dateRange} />
               ) : (
-                <div key={c.id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
-                  <div className="text-sm font-semibold">{c.title || c.id}</div>
-                  <div className="mt-2 text-xs text-teams-muted">Placeholder</div>
+                <div key={id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
+                  <div className="text-sm font-semibold">{id}</div>
+                  <div className="mt-2 text-xs text-teams-muted">Not configured</div>
                 </div>
               )
             ))}
