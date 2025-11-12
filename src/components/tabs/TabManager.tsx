@@ -355,49 +355,8 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
             companyData
               ? {
                   ...companyData,
-                  // Transform stock graph data to match YahooFinanceStockData
-                  stockGraphApiResponse: companyData.stockGraphApiResponse
-                    ? {
-                      success: true,
-                      status_code: 200,
-                      message: "Success",
-                      data: {
-                        meta: {
-                          processedTime: new Date().toISOString(),
-                          currency: "USD",
-                          symbol: companyData.selectedItemName || "UNKNOWN",
-                          exchangeName: "N/A",
-                          fullExchangeName: "N/A",
-                          instrumentType: "EQUITY",
-                          firstTradeDate: 0,
-                          regularMarketTime: Date.now() / 1000,
-                          hasPrePostMarketData: false,
-                          gmtoffset: 0,
-                          timezone: "UTC",
-                          exchangeTimezoneName: "UTC",
-                          regularMarketPrice: 0,
-                          regularMarketDayHigh: 0,
-                          regularMarketDayLow: 0,
-                          fiftyTwoWeekHigh: 0,
-                          fiftyTwoWeekLow: 0,
-                          regularMarketVolume: 0,
-                          longName:
-                            companyData.selectedItemName || "Unknown Company",
-                          shortName: companyData.selectedItemName || "UNKNOWN",
-                          chartPreviousClose: 0,
-                          previousClose: 0,
-                          scale: 1,
-                          priceHint: 2,
-                          dataGranularity: "1d",
-                          range: "",
-                          version: "1.0",
-                          status: 200,
-                          copywrite: "Yahoo Finance",
-                        },
-                        body: companyData.stockGraphApiResponse?.data?.body || {}
-                      }
-                      } as const
-                    : null,
+                  // Pass through stock graph data without transformation - API already returns correct format
+                  stockGraphApiResponse: companyData.stockGraphApiResponse,
                   // Transform ticker news data to match YahooFinanceNewsData
                   tickerNewsResponse: companyData.tickerNewsResponse
                     ? {

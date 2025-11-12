@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from "recharts";
 import type { ValueType, NameType } from "recharts/types/component/DefaultTooltipContent";
-import { fetchProspectingStatusPerAccount, type DateRange, type ProspectingStatusPerAccountResponse } from "@/lib/reportsApi";
+import { fetchMeetingsBetweenOrgAndContacts, type DateRange, type ProspectingStatusPerAccountResponse } from "@/lib/reportsApi";
 
 type Props = { dateRange: DateRange };
 
@@ -22,7 +22,7 @@ const MeetingsBetweenOrgAndContactsCard: React.FC<Props> = ({ dateRange }) => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    fetchProspectingStatusPerAccount(dateRange)
+    fetchMeetingsBetweenOrgAndContacts(dateRange)
       .then((res) => {
         if (!mounted) return;
         setData(res);
