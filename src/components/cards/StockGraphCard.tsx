@@ -1,5 +1,5 @@
 import { YahooFinanceStockData } from "@/utils/indexedDB";
-import { DollarSign } from "lucide-react";
+import { DollarSign, IndianRupee, Euro, PoundSterling, JapaneseYen } from "lucide-react";
 import {
   LineChart,
   Line,
@@ -22,7 +22,38 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
   }
 
   // Get currency from API response
-  const currency = stockData.data.meta.currency || '$';
+  const currencyCode = (stockData.data.meta.currency || "USD").toUpperCase();
+  const currencySymbolMap: Record<string, string> = {
+    USD: "$",
+    INR: "₹",
+    EUR: "€",
+    GBP: "£",
+    JPY: "¥",
+    AUD: "A$",
+    CAD: "C$",
+    CNY: "¥",
+    HKD: "HK$",
+    SGD: "S$",
+    CHF: "CHF",
+  };
+  const currencySymbol = currencySymbolMap[currencyCode] || currencyCode;
+
+  // Choose a currency icon for the header
+  const CurrencyIcon = (() => {
+    switch (currencyCode) {
+      case "INR":
+        return IndianRupee;
+      case "EUR":
+        return Euro;
+      case "GBP":
+        return PoundSterling;
+      case "JPY":
+        return JapaneseYen;
+      case "USD":
+      default:
+        return DollarSign;
+    }
+  })();
 
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp * 1000);
@@ -57,7 +88,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
       <div className="flex justify-between items-center mb-3">
         <h2 className="text-lg font-semibold flex items-center text-teams-foreground">
-          <DollarSign className="w-4 h-4 mr-2 text-teams-accent" />
+          <CurrencyIcon className="w-4 h-4 mr-2 text-teams-accent" />
           Stock Price
         </h2>
       </div>
@@ -106,7 +137,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                         fill="#c8c8c8"
                         style={{ fontSize: '11px' }}
                       >
-                        {currency}{Number(payload.value).toFixed(2)}
+                        {currencySymbol}{Number(payload.value).toFixed(2)}
                       </text>
                     </g>
                   );
@@ -123,7 +154,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                   }
                   return label;
                 }}
-                formatter={(value: number) => [`${currency}${value.toFixed(2)}`, 'Price']}
+                formatter={(value: number) => [`${currencySymbol}${value.toFixed(2)}`, 'Price']}
               />
               <CartesianGrid stroke="#404040" strokeDasharray="3 3" />
               <Line
