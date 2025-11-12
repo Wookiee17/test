@@ -24,13 +24,85 @@ function getBaseUrl(): string {
   return config.api.baseUrl || "";
 }
 
+// Meetings between Org chart Contacts
+// We return the same response shape as ProspectingStatusPerAccountResponse so the UI can reuse it.
+export async function fetchMeetingsBetweenOrgAndContacts(range: DateRange): Promise<ProspectingStatusPerAccountResponse> {
+  const params: Record<string, string> = { range: range.preset };
+  if (range.preset === "custom" && range.startUtc && range.endUtc) {
+    params.from = range.startUtc;
+    params.to = range.endUtc;
+  }
+  type RawContact = {
+    ContactId?: string; contactId?: string;
+    LastDmSentOn?: string | null; lastDmSentOn?: string | null;
+    contactName?: string; ContactName?: string;
+    dmSent?: boolean; DmSent?: boolean;
+    sentOn?: string | null; SentOn?: string | null;
+  };
+  type RawItem = {
+    companyId?: string; CompanyId?: string;
+    companyName?: string; CompanyName?: string;
+    // meetings count from API
+    meetings?: number; Meetings?: number;
+    totalContacts?: number; TotalContacts?: number;
+    contacts?: RawContact[]; Contacts?: RawContact[];
+    latestDmSentOn?: string | null; LatestDmSentOn?: string | null;
+  };
+  type RawRes = {
+    From?: string; from?: string;
+    To?: string; to?: string;
+    Count?: number; count?: number;
+    Items?: RawItem[]; items?: RawItem[];
+  };
+  const raw = await apiGet<RawRes>("E1F2A3B4", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: ProspectingStatusPerAccountItem[] = list.map((it) => {
+    const contacts = (it?.Contacts ?? it?.contacts ?? []).map((c) => ({
+      ContactId: c?.ContactId ?? c?.contactId ?? "",
+      LastDmSentOn: (
+        c?.LastDmSentOn ?? c?.lastDmSentOn ?? c?.SentOn ?? c?.sentOn ?? null
+      ) as string | null,
+      ContactName: c?.ContactName ?? c?.contactName ?? undefined,
+      DmSent: c?.DmSent ?? c?.dmSent ?? undefined,
+      SentOn: c?.SentOn ?? c?.sentOn ?? undefined,
+    }));
+    return {
+      CompanyId: it?.CompanyId ?? it?.companyId ?? "—",
+      CompanyName: it?.CompanyName ?? it?.companyName ?? undefined,
+      // Map meetings to ProspectedCount field for chart reuse
+      ProspectedCount: (it?.Meetings ?? it?.meetings ?? 0) as number,
+      TotalContacts: it?.TotalContacts ?? it?.totalContacts ?? 0,
+      LatestDmSentOn: it?.LatestDmSentOn ?? it?.latestDmSentOn ?? null,
+      Contacts: contacts,
+    } as ProspectingStatusPerAccountItem;
+  });
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Count: raw?.Count ?? raw?.count,
+    Items: items,
+  } as ProspectingStatusPerAccountResponse;
+}
+
 export async function fetchAccountsWithOrgChartBuiltByUser(range: DateRange): Promise<AccountsWithOrgChartBuiltByUserResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  // Support both old flat item shape and new nested per-user shape with accounts[]
+  type RawAccount = {
+    id?: string | null;
+    Id?: string | null;
+    accountId?: string | null;
+    AccountId?: string | null;
+    name?: string | null;
+    Name?: string | null;
+    accountName?: string | null;
+    AccountName?: string | null;
+  };
   type RawItem = {
+    // Flat fields (legacy or mixed)
     userId?: string;
     UserId?: string;
     name?: string;
@@ -43,41 +115,93 @@ export async function fetchAccountsWithOrgChartBuiltByUser(range: DateRange): Pr
     AccountName?: string | null;
     lastUpdated?: string | null;
     LastUpdated?: string | null;
+    // New nested accounts per user
+    accounts?: RawAccount[];
+    Accounts?: RawAccount[];
   };
   type RawRes = { from?: string; to?: string; From?: string; To?: string; items?: RawItem[]; Items?: RawItem[] };
   const raw = await apiGet<RawRes>("A1B2C3D4", params);
-  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const rawList = (raw as any)?.Items ?? (raw as any)?.items ?? [];
 
-  // Group only built accounts by user
+  // If new shape: items are per-user objects containing accounts[]
+  const isNestedPerUser = Array.isArray(rawList) && rawList.some((x: any) => Array.isArray(x?.accounts) || Array.isArray(x?.Accounts));
+
   const byUser = new Map<string, { name: string; accounts: Map<string, AccountsWithOrgChartBuiltByUserAccount> }>();
-  for (const it of list) {
-    const built = (it.hasBuilt ?? it.HasBuilt) === true;
-    if (!built) continue;
-    const userId = (it.userId ?? it.UserId ?? "").toString();
-    const name = (it.name ?? it.Name ?? "—").toString();
-    if (!userId) continue;
-    const accountKey = (it.accountId ?? it.AccountId ?? it.accountName ?? it.AccountName ?? "").toString();
-    if (!accountKey) continue;
-    const accountName = (it.accountName ?? it.AccountName ?? undefined) ?? undefined;
-    const accountId = (it.accountId ?? it.AccountId ?? undefined) ?? undefined;
-    const updated = it.lastUpdated ?? it.LastUpdated ?? undefined;
 
-    if (!byUser.has(userId)) byUser.set(userId, { name, accounts: new Map() });
-    const u = byUser.get(userId)!;
-    const existing = u.accounts.get(accountKey);
-    if (!existing) {
-      u.accounts.set(accountKey, { AccountId: accountId ?? accountKey, AccountName: accountName ?? accountKey, LastUpdated: updated ?? undefined });
-    } else {
-      const prev = existing.LastUpdated ? Date.parse(existing.LastUpdated) : 0;
-      const cur = updated ? Date.parse(updated) : 0;
-      if (cur > prev) existing.LastUpdated = updated ?? undefined;
+  if (isNestedPerUser) {
+    const users = rawList as RawItem[];
+    for (const u of users) {
+      const built = (u.hasBuilt ?? u.HasBuilt) === true;
+      // We only care about users who have built at least one account
+      if (!built) continue;
+      const userId = (u.userId ?? u.UserId ?? "").toString();
+      if (!userId) continue;
+      const name = (u.name ?? u.Name ?? "—").toString();
+      const last = (u.lastUpdated ?? u.LastUpdated ?? undefined) ?? undefined;
+      const accs = (u.accounts ?? u.Accounts ?? []) as RawAccount[];
+      if (!Array.isArray(accs) || accs.length === 0) continue;
+
+      if (!byUser.has(userId)) byUser.set(userId, { name, accounts: new Map() });
+      const bucket = byUser.get(userId)!;
+
+      for (const a of accs) {
+        const key = (
+          a.id ?? a.Id ?? a.accountId ?? a.AccountId ?? a.name ?? a.Name ?? a.accountName ?? a.AccountName ?? ""
+        ) as string | null;
+        if (!key) continue;
+
+        const accountId = (a.id ?? a.Id ?? a.accountId ?? a.AccountId ?? undefined) as string | undefined;
+        const accountName = (a.name ?? a.Name ?? a.accountName ?? a.AccountName ?? undefined) as string | undefined;
+
+        const existing = bucket.accounts.get(key);
+        if (!existing) {
+          bucket.accounts.set(key, {
+            AccountId: accountId ?? key,
+            AccountName: accountName ?? accountId ?? key,
+            LastUpdated: last,
+          });
+        } else {
+          // Keep most recent lastUpdated across duplicates
+          const prev = existing.LastUpdated ? Date.parse(existing.LastUpdated) : 0;
+          const cur = last ? Date.parse(last) : 0;
+          if (cur > prev) existing.LastUpdated = last;
+        }
+      }
+    }
+  } else {
+    // Legacy/flat list: each row indicates a user-account built event
+    const list: RawItem[] = rawList as RawItem[];
+    for (const it of list) {
+      const built = (it.hasBuilt ?? it.HasBuilt) === true;
+      if (!built) continue;
+      const userId = (it.userId ?? it.UserId ?? "").toString();
+      const name = (it.name ?? it.Name ?? "—").toString();
+      if (!userId) continue;
+      const accountKey = (it.accountId ?? it.AccountId ?? it.accountName ?? it.AccountName ?? "").toString();
+      if (!accountKey) continue;
+      const accountName = (it.accountName ?? it.AccountName ?? undefined) ?? undefined;
+      const accountId = (it.accountId ?? it.AccountId ?? undefined) ?? undefined;
+      const updated = it.lastUpdated ?? it.LastUpdated ?? undefined;
+
+      if (!byUser.has(userId)) byUser.set(userId, { name, accounts: new Map() });
+      const u = byUser.get(userId)!;
+      const existing = u.accounts.get(accountKey);
+      if (!existing) {
+        u.accounts.set(accountKey, { AccountId: accountId ?? accountKey, AccountName: accountName ?? accountKey, LastUpdated: updated ?? undefined });
+      } else {
+        const prev = existing.LastUpdated ? Date.parse(existing.LastUpdated) : 0;
+        const cur = updated ? Date.parse(updated) : 0;
+        if (cur > prev) existing.LastUpdated = updated ?? undefined;
+      }
     }
   }
 
   const items: AccountsWithOrgChartBuiltByUserItem[] = Array.from(byUser.entries()).map(([userId, v]) => ({
     UserId: userId,
     Name: v.name,
-    Accounts: Array.from(v.accounts.values()).sort((a, b) => (b.LastUpdated ? Date.parse(b.LastUpdated) : 0) - (a.LastUpdated ? Date.parse(a.LastUpdated) : 0)),
+    Accounts: Array.from(v.accounts.values()).sort(
+      (a, b) => (b.LastUpdated ? Date.parse(b.LastUpdated) : 0) - (a.LastUpdated ? Date.parse(a.LastUpdated) : 0)
+    ),
   }));
 
   // Sort users by most recent account update desc
@@ -88,8 +212,8 @@ export async function fetchAccountsWithOrgChartBuiltByUser(range: DateRange): Pr
   });
 
   return {
-    From: raw?.From ?? raw?.from,
-    To: raw?.To ?? raw?.to,
+    From: (raw as any)?.From ?? (raw as any)?.from,
+    To: (raw as any)?.To ?? (raw as any)?.to,
     Items: items,
   } as AccountsWithOrgChartBuiltByUserResponse;
 }
@@ -449,6 +573,10 @@ export async function fetchOrgChartContactsPerAccount(range: DateRange): Promise
 export type ProspectingStatusContact = {
   ContactId: string;
   LastDmSentOn: string | null;
+  // New fields (optional) from updated response
+  ContactName?: string;
+  DmSent?: boolean;
+  SentOn?: string | null;
 };
 
 export type ProspectingStatusPerAccountItem = {
@@ -457,6 +585,9 @@ export type ProspectingStatusPerAccountItem = {
   ProspectedCount: number;
   AllProspected?: boolean;
   Contacts?: ProspectingStatusContact[];
+  // New optional fields from updated response
+  CompanyName?: string;
+  LatestDmSentOn?: string | null;
 };
 
 export type ProspectingStatusPerAccountResponse = {
@@ -473,12 +604,20 @@ export async function fetchProspectingStatusPerAccount(range: DateRange): Promis
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
-  type RawContact = { ContactId?: string; contactId?: string; LastDmSentOn?: string | null; lastDmSentOn?: string | null };
+  type RawContact = {
+    ContactId?: string; contactId?: string;
+    LastDmSentOn?: string | null; lastDmSentOn?: string | null;
+    contactName?: string; ContactName?: string;
+    dmSent?: boolean; DmSent?: boolean;
+    sentOn?: string | null; SentOn?: string | null;
+  };
   type RawItem = {
     companyId?: string; CompanyId?: string;
+    companyName?: string; CompanyName?: string;
     totalContacts?: number; TotalContacts?: number;
     prospectedCount?: number; ProspectedCount?: number;
     allProspected?: boolean; AllProspected?: boolean;
+    latestDmSentOn?: string | null; LatestDmSentOn?: string | null;
     contacts?: RawContact[]; Contacts?: RawContact[];
   };
   type RawRes = {
@@ -490,16 +629,26 @@ export async function fetchProspectingStatusPerAccount(range: DateRange): Promis
   console.log("[Reports] Calling C3D4E5F6 with", params);
   const raw = await apiGet<RawRes>("C3D4E5F6", params);
   const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
-  const items: ProspectingStatusPerAccountItem[] = list.map((it) => ({
-    CompanyId: it?.CompanyId ?? it?.companyId ?? "—",
-    TotalContacts: it?.TotalContacts ?? it?.totalContacts ?? 0,
-    ProspectedCount: it?.ProspectedCount ?? it?.prospectedCount ?? 0,
-    AllProspected: it?.AllProspected ?? it?.allProspected,
-    Contacts: (it?.Contacts ?? it?.contacts ?? []).map((c) => ({
+  const items: ProspectingStatusPerAccountItem[] = list.map((it) => {
+    const contacts = (it?.Contacts ?? it?.contacts ?? []).map((c) => ({
       ContactId: c?.ContactId ?? c?.contactId ?? "",
-      LastDmSentOn: c?.LastDmSentOn ?? c?.lastDmSentOn ?? null,
-    })),
-  }));
+      LastDmSentOn: (
+        c?.LastDmSentOn ?? c?.lastDmSentOn ?? c?.SentOn ?? c?.sentOn ?? null
+      ) as string | null,
+      ContactName: c?.ContactName ?? c?.contactName ?? undefined,
+      DmSent: c?.DmSent ?? c?.dmSent ?? undefined,
+      SentOn: c?.SentOn ?? c?.sentOn ?? undefined,
+    }));
+    return {
+      CompanyId: it?.CompanyId ?? it?.companyId ?? "—",
+      CompanyName: it?.CompanyName ?? it?.companyName ?? undefined,
+      TotalContacts: it?.TotalContacts ?? it?.totalContacts ?? 0,
+      ProspectedCount: it?.ProspectedCount ?? it?.prospectedCount ?? 0,
+      AllProspected: it?.AllProspected ?? it?.allProspected,
+      LatestDmSentOn: it?.LatestDmSentOn ?? it?.latestDmSentOn ?? null,
+      Contacts: contacts,
+    } as ProspectingStatusPerAccountItem;
+  });
   return {
     From: raw?.From ?? raw?.from,
     To: raw?.To ?? raw?.to,

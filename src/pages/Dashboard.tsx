@@ -6881,6 +6881,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }>;
   }) => {
     try {
+      // Preserve current selection to avoid jumping to the latest playbook after refresh
+      const prevSelectedPlaybookId = selectedManagePlaybook?.id || null;
+      const prevSecondaryItem = selectedSecondaryItem;
       const token = localStorage.getItem("authToken");
       
       // Create headings with stage information for the new API structure
@@ -6925,12 +6928,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      // const result = await response.json();
       // Fetch updated playbooks list
       const updatedPlaybooks = await fetchPlaybooks();
 
       // Update the state with the latest data from the server
       setManagePlaybooks(updatedPlaybooks);
+
+      // Restore previous selection if it still exists to prevent switching to latest
+      if (prevSelectedPlaybookId) {
+        const restored = updatedPlaybooks.find(p => p.id === prevSelectedPlaybookId) || null;
+        setSelectedManagePlaybook(restored);
+        // If user was on details before add, keep them there
+        if (prevSecondaryItem === "details") {
+          setSelectedSecondaryItem("details");
+        }
+      }
 
       // Show success toast
       toast({

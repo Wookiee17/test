@@ -23,6 +23,7 @@ const ReportsPage: React.FC = () => {
   const [customStart, setCustomStart] = useState<string>("");
   const [customEnd, setCustomEnd] = useState<string>("");
   const [customError, setCustomError] = useState<string>("");
+  const [isChartsRefreshing, setIsChartsRefreshing] = useState<boolean>(false);
 
   // Helper: format a UTC date to input[type=date] value (YYYY-MM-DD)
   const toInputDateUtc = (d: Date) => {
@@ -89,6 +90,13 @@ const ReportsPage: React.FC = () => {
     const endUtc = toUtcIso(customEnd, true);
     return { preset: "custom", startUtc, endUtc };
   }, [preset, customStart, customEnd]);
+
+  // Visual top progress indicator whenever the charts are refreshing based on dateRange changes
+  useEffect(() => {
+    setIsChartsRefreshing(true);
+    const t = setTimeout(() => setIsChartsRefreshing(false), 1200);
+    return () => clearTimeout(t);
+  }, [dateRange.preset, dateRange.startUtc, dateRange.endUtc]);
 
   type CardsApiItem = { id: string; name?: string; title?: string; description?: string; cardType?: string; CardType?: string };
   const [availableCards, setAvailableCards] = useState<CardsApiItem[]>([]);
@@ -199,37 +207,51 @@ const ReportsPage: React.FC = () => {
           </div>
         </div>
         <div className="p-6">
+          {isChartsRefreshing && (
+            <div className="mb-4 h-1 w-full overflow-hidden rounded bg-teams-border/40">
+              <div className="h-full w-1/3 animate-[progress_1.2s_ease_infinite] bg-gradient-to-r from-teams-accent/60 via-purple-500/60 to-teams-accent/60" />
+            </div>
+          )}
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {(() => {
-              const ids = isLoadingCards ? [] : [...analyticsCardIds];
-              if (!ids.includes("ProspectingStatusPerAccount")) {
-                ids.push("ProspectingStatusPerAccount");
-              }
-              return ids;
-            })().map((id) => (
-              id === "TotalDMs" ? (
-                <TotalDMsCard key={id} dateRange={dateRange} />
-              ) : id === "DMsPerAccount" ? (
-                <DmsPerAccountCard key={id} dateRange={dateRange} />
-              ) : id === "DMsByTitle" ? (
-                <DmsByTitleCard key={id} dateRange={dateRange} />
-              ) : id === "ContactsPerStage" ? (
-                <ContactsPerStageCard key={id} dateRange={dateRange} />
-              ) : id === "AccountsWithOrgChartBuilt" ? (
-                <AccountsWithOrgChartBuiltCard key={id} dateRange={dateRange} />
-              ) : id === "OrgChartContactsPerAccount" ? (
-                <OrgChartContactsPerAccountCard key={id} dateRange={dateRange} />
-              ) : id === "ProspectingStatusPerAccount" ? (
-                <ProspectingStatusPerAccountCard key={id} dateRange={dateRange} />
-              ) : id === "MeetingsBetweenOrgAndContacts" ? (
-                <MeetingsBetweenOrgAndContactsCard key={id} dateRange={dateRange} />
-              ) : (
-                <div key={id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
-                  <div className="text-sm font-semibold">{id}</div>
-                  <div className="mt-2 text-xs text-teams-muted">Not configured</div>
+            {isLoadingCards ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <div key={`s-${i}`} className="group relative rounded-xl border border-teams-border/50 bg-teams-surface/60 p-5 shadow-sm">
+                  <div className="h-4 w-40 animate-pulse rounded bg-teams-hover/60" />
+                  <div className="mt-4 h-36 w-full animate-pulse rounded-lg bg-teams-hover/40" />
                 </div>
-              )
-            ))}
+              ))
+            ) : (
+              (() => {
+                const ids = [...analyticsCardIds];
+                if (!ids.includes("ProspectingStatusPerAccount")) {
+                  ids.push("ProspectingStatusPerAccount");
+                }
+                return ids;
+              })().map((id) => (
+                id === "TotalDMs" ? (
+                  <TotalDMsCard key={id} dateRange={dateRange} />
+                ) : id === "DMsPerAccount" ? (
+                  <DmsPerAccountCard key={id} dateRange={dateRange} />
+                ) : id === "DMsByTitle" ? (
+                  <DmsByTitleCard key={id} dateRange={dateRange} />
+                ) : id === "ContactsPerStage" ? (
+                  <ContactsPerStageCard key={id} dateRange={dateRange} />
+                ) : id === "AccountsWithOrgChartBuilt" ? (
+                  <AccountsWithOrgChartBuiltCard key={id} dateRange={dateRange} />
+                ) : id === "OrgChartContactsPerAccount" ? (
+                  <OrgChartContactsPerAccountCard key={id} dateRange={dateRange} />
+                ) : id === "ProspectingStatusPerAccount" ? (
+                  <ProspectingStatusPerAccountCard key={id} dateRange={dateRange} />
+                ) : id === "MeetingsBetweenOrgAndContacts" ? (
+                  <MeetingsBetweenOrgAndContactsCard key={id} dateRange={dateRange} />
+                ) : (
+                  <div key={id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
+                    <div className="text-sm font-semibold">{id}</div>
+                    <div className="mt-2 text-xs text-teams-muted">Not configured</div>
+                  </div>
+                )
+              ))
+            )}
           </div>
         </div>
       </div>
