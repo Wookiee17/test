@@ -941,7 +941,7 @@ export default function CompanyTabularView({
   // Define cards for each category
 
   const getCorporateIntelligenceCards = () => {
-    return [
+    const cards = [
       companyCards &&
         companyCards.some((card) => card.name === "Company Overview") &&
         setAData?.company_overview && (
@@ -1064,10 +1064,17 @@ export default function CompanyTabularView({
           />
         ),
     ].filter(Boolean);
+    
+    return cards.map((card, index) => {
+      if (card && !card.key) {
+        return <React.Fragment key={`corporate-${index}`}>{card}</React.Fragment>;
+      }
+      return card;
+    });
   };
 
   const getFinancialIntelligenceCards = () => {
-    return [
+    const cards = [
       companyCards &&
         companyCards.some((card) => card.name === "Stock Price") &&
         stockGraphData &&
@@ -1165,6 +1172,13 @@ export default function CompanyTabularView({
         companyCards.some((card) => card.name === "M&A") &&
         setEData?.m_and_a && <MAndACard key="ma" data={setEData.m_and_a} />,
     ].filter(Boolean);
+    
+    return cards.map((card, index) => {
+      if (card && !card.key) {
+        return <React.Fragment key={`financial-${index}`}>{card}</React.Fragment>;
+      }
+      return card;
+    });
   };
 
   // Interface for the custom PeopleYouKnowCard props, matching CustomKeyPersonnelCard props structure
@@ -1288,7 +1302,7 @@ export default function CompanyTabularView({
   };
 
   const getPersonnelCards = () => {
-    return [
+    const cards = [
       companyCards &&
         companyCards.some(
           (card) => card.name === "Key Persona Identification"
@@ -1389,10 +1403,17 @@ export default function CompanyTabularView({
           </div>
         ),
     ].filter(Boolean);
+    
+    return cards.map((card, index) => {
+      if (card && !card.key) {
+        return <React.Fragment key={`personnel-${index}`}>{card}</React.Fragment>;
+      }
+      return card;
+    });
   };
 
   const getSocialCards = () => {
-    return [
+    const cards = [
       companyCards &&
         companyCards.some((card) => card.name === "Digital Presence") &&
         setBData?.digital_presence && (
@@ -1437,6 +1458,13 @@ export default function CompanyTabularView({
           />
         ),
     ].filter(Boolean);
+    
+    return cards.map((card, index) => {
+      if (card && !card.key) {
+        return <React.Fragment key={`social-${index}`}>{card}</React.Fragment>;
+      }
+      return card;
+    });
   };
 
   // Check which sales intelligence cards are enabled based on backend configuration
@@ -1477,11 +1505,17 @@ export default function CompanyTabularView({
     }
     
     // Otherwise return all enabled cards to be displayed in the Masonry grid
-    return enabledCards;
+    // Add keys to elements that don't have them
+    return enabledCards.map((card, index) => {
+      if (card && !card.key) {
+        return <React.Fragment key={`sales-intel-${index}`}>{card}</React.Fragment>;
+      }
+      return card;
+    });
   };
 
   const getIndustryLandscapeCards = () => {
-    return [
+    const cards = [
       companyCards &&
         companyCards.some((card) => card.name === "Industry insights") &&
         setCData?.market_analysis &&
@@ -1527,6 +1561,14 @@ export default function CompanyTabularView({
           <InfluencersCard key="influencers" data={setFData.influencers} />
         ),
     ].filter(Boolean);
+    
+    // Ensure all cards have keys
+    return cards.map((card, index) => {
+      if (card && !card.key) {
+        return <React.Fragment key={`industry-${index}`}>{card}</React.Fragment>;
+      }
+      return card;
+    });
   };
 
   // Get all cards
