@@ -487,7 +487,8 @@ export async function fetchProspectingStatusPerAccount(range: DateRange): Promis
     Count?: number; count?: number;
     Items?: RawItem[]; items?: RawItem[];
   };
-  const raw = await apiGet<RawRes>("E1F2A3B4", params);
+  console.log("[Reports] Calling C3D4E5F6 with", params);
+  const raw = await apiGet<RawRes>("C3D4E5F6", params);
   const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
   const items: ProspectingStatusPerAccountItem[] = list.map((it) => ({
     CompanyId: it?.CompanyId ?? it?.companyId ?? "—",

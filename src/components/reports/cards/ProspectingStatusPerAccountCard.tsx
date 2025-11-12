@@ -10,16 +10,19 @@ const ProspectingStatusPerAccountCard: React.FC<Props> = ({ dateRange }) => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    console.log('[Reports] ProspectingStatusPerAccountCard effect start', dateRange);
     let mounted = true;
     setLoading(true);
     setError(null);
     fetchProspectingStatusPerAccount(dateRange)
       .then((res) => {
         if (!mounted) return;
+        console.log('[Reports] ProspectingStatusPerAccountCard data received', res?.Items?.length ?? 0);
         setData(res);
       })
       .catch((e: unknown) => {
         if (!mounted) return;
+        console.warn('[Reports] ProspectingStatusPerAccountCard error', e);
         setError(e instanceof Error ? e.message : "Failed to load");
       })
       .finally(() => {

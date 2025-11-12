@@ -200,7 +200,13 @@ const ReportsPage: React.FC = () => {
         </div>
         <div className="p-6">
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {(isLoadingCards ? [] : analyticsCardIds).map((id) => (
+            {(() => {
+              const ids = isLoadingCards ? [] : [...analyticsCardIds];
+              if (!ids.includes("ProspectingStatusPerAccount")) {
+                ids.push("ProspectingStatusPerAccount");
+              }
+              return ids;
+            })().map((id) => (
               id === "TotalDMs" ? (
                 <TotalDMsCard key={id} dateRange={dateRange} />
               ) : id === "DMsPerAccount" ? (
