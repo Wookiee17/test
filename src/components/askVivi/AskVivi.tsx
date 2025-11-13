@@ -14,6 +14,7 @@ import {
   GoLang_Company_Url,
   GoLang_Person_Url,
 } from "@/lib/utils";
+import { DateTime } from "luxon";
 import { trackEvent } from "@/utils/analytics";
 import { trackEvent as trackEventObj } from "@/utils/tracking";
 import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
@@ -21,6 +22,8 @@ import { shouldForceRefresh } from "@/utils/weeklyRefresh";
 import { useNavigate } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
 import { MeetingModel } from "@/types";
+import { useTimezoneCheck } from "@/hooks/useTimezoneCheck";
+import { TimezoneUpdateModal } from "@/components/common/TimezoneUpdateModal";
 
 interface Message {
   id: string;
@@ -167,6 +170,15 @@ export function AskVivi() {
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+  
+  // Timezone check hook
+  const {
+    showTimezoneModal,
+    timezoneData,
+    isUpdating: isUpdatingTimezone,
+    handleTimezoneUpdate,
+    handleDismiss: handleTimezoneDismiss,
+  } = useTimezoneCheck();
 
   // Track component mount and make silent API calls
   useEffect(() => {
@@ -973,6 +985,16 @@ export function AskVivi() {
           </form> */}
         </div>
       </div>
+
+      {/* Timezone Update Modal */}
+      <TimezoneUpdateModal
+        isOpen={showTimezoneModal}
+        storedTimezone={timezoneData?.stored || ""}
+        currentTimezone={timezoneData?.current || ""}
+        isUpdating={isUpdatingTimezone}
+        onUpdate={handleTimezoneUpdate}
+        onDismiss={handleTimezoneDismiss}
+      />
     </div>
   );
 }
