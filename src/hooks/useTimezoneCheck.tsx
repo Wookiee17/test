@@ -18,6 +18,13 @@ export function useTimezoneCheck() {
         const authToken = localStorage.getItem("authToken");
         if (!authToken) return;
 
+        // If user previously chose to keep their current profile timezone for this login,
+        // don't show the modal again until they log out (logout clears localStorage).
+        const timezoneDismissed = localStorage.getItem("timezoneDismissed");
+        if (timezoneDismissed === "true") {
+          return;
+        }
+
         const settingId = "019642f3-12a7-797f-a9fa-a05bf03bf60e";
 
         // Fetch stored timezone(s)
@@ -94,7 +101,7 @@ export function useTimezoneCheck() {
       const postRes = await fetch(
         `${API_BASE_URL}/8D4196C7?settingId=${settingId}&settingValue=${encodeURIComponent(
           timezoneData.current
-        )}`,
+        )}&isForced=true`,
         {
           method: "POST",
           headers: {
@@ -118,6 +125,12 @@ export function useTimezoneCheck() {
   };
 
   const handleDismiss = () => {
+    // Remember the user's choice to keep current profile timezone for this login session
+    try {
+      localStorage.setItem("timezoneDismissed", "true");
+    } catch (err) {
+      console.debug("Failed to persist timezone dismissal flag", err);
+    }
     setShowTimezoneModal(false);
     setTimezoneData(null);
   };
