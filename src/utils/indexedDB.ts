@@ -1466,15 +1466,9 @@ export const clearAllUserData = async (): Promise<void> => {
     // Clear all IndexedDB stores
     await clearDB();
     
-    // Clear localStorage items
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('userEmail');
-    localStorage.removeItem('userName');
-    localStorage.removeItem('email');
-    localStorage.removeItem('userId');
-    localStorage.removeItem('orgId');
-    localStorage.removeItem('isOnboardingDone');
-    localStorage.removeItem('isEnrichmentDone');
+    // Clear all localStorage items (tokens, flags, cached metadata, etc.)
+    // This ensures keys like timezoneDismissed, askViviCards, weeklyRefreshTracker, etc. are removed.
+    localStorage.clear();
     
     // Clear sessionStorage
     sessionStorage.clear();

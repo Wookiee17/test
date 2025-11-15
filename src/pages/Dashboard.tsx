@@ -2,6 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { trackEvent, trackDashboardPage } from "@/utils/analytics";
 import AppHeader from "@/components/AppHeader";
+import { useTimezoneCheck } from "@/hooks/useTimezoneCheck";
+import { TimezoneUpdateModal } from "@/components/common/TimezoneUpdateModal";
 import OrgChartPopup from "@/components/OrgChartPopup";
 import {
   initDB,
@@ -245,6 +247,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+
+  // Timezone check hook
+  const {
+    showTimezoneModal,
+    timezoneData,
+    isUpdating: isUpdatingTimezone,
+    handleTimezoneUpdate,
+    handleDismiss: handleTimezoneDismiss,
+  } = useTimezoneCheck();
 
   // Parse query parameters
   const queryParams = new URLSearchParams(location.search);
@@ -8439,6 +8450,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         )}
       </div>
+
+      {/* Timezone Update Modal */}
+      <TimezoneUpdateModal
+        isOpen={showTimezoneModal}
+        storedTimezone={timezoneData?.stored || ""}
+        currentTimezone={timezoneData?.current || ""}
+        isUpdating={isUpdatingTimezone}
+        onUpdate={handleTimezoneUpdate}
+        onDismiss={handleTimezoneDismiss}
+      />
     </div>
   );
 };

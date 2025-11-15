@@ -167,7 +167,6 @@ export function AskVivi() {
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
-
   // Track component mount and make silent API calls
   useEffect(() => {
     trackEvent("ask_vivi_opened", {
