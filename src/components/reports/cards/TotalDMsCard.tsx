@@ -17,6 +17,23 @@ const labelMap: Record<keyof TotalDMsTrendResponse, string> = {
   "Yesterday": "1d"
 };
 
+const getComparisonLabel = (dateRange: DateRange, trendDirection: { change: number; percentChange: string; isPositive: boolean } | null) => {
+  switch (dateRange.preset) {
+    case "daily":
+      return trendDirection ? `vs yesterday (${trendDirection.percentChange}%)` : "vs yesterday";
+    case "weekly":
+      return trendDirection ? `vs last week (${trendDirection.percentChange}%)` : "vs last week";
+    case "monthly":
+      return trendDirection ? `vs last month (${trendDirection.percentChange}%)` : "vs last month";
+    case "lifetime":
+      return trendDirection ? `vs last 7 days (${trendDirection.percentChange}%)` : "vs last 7 days";
+    case "custom":
+      return trendDirection ? `vs last 7 days (${trendDirection.percentChange}%)` : "vs last 7 days";
+    default:
+      return trendDirection ? `vs last 7 days (${trendDirection.percentChange}%)` : "vs last 7 days";
+  }
+};
+
 const TotalDMsCard: React.FC<Props> = ({ dateRange }) => {
   const [kpi, setKpi] = useState<TotalDMsKpiResponse | null>(null);
   const [trend, setTrend] = useState<TotalDMsTrendResponse | null>(null);
@@ -59,11 +76,46 @@ const TotalDMsCard: React.FC<Props> = ({ dateRange }) => {
   }, [trend]);
 
   const trendDirection = useMemo(() => {
-    if (!trend || !trend.Yesterday || !trend["7Days"]) return null;
-    const change = trend.Yesterday - trend["7Days"];
-    const percentChange = trend["7Days"] > 0 ? ((change / trend["7Days"]) * 100).toFixed(1) : 0;
+    if (!trend) return null;
+
+    let current: number | undefined;
+    let previous: number | undefined;
+
+    switch (dateRange.preset) {
+      case "daily":
+        current = trend.Yesterday;
+        previous = trend["7Days"];
+        break;
+      case "weekly":
+        current = trend["7Days"];
+        previous = trend["14Days"];
+        break;
+      case "monthly":
+      case "lifetime":
+      case "custom":
+        current = trend["30Days"];
+        previous = trend["90Days"];
+        break;
+      default:
+        current = trend.Yesterday;
+        previous = trend["7Days"];
+        break;
+    }
+
+    if (
+      typeof current !== "number" ||
+      typeof previous !== "number" ||
+      !isFinite(current) ||
+      !isFinite(previous) ||
+      previous === 0
+    ) {
+      return null;
+    }
+
+    const change = current - previous;
+    const percentChange = ((change / previous) * 100).toFixed(1);
     return { change, percentChange, isPositive: change >= 0 };
-  }, [trend]);
+  }, [trend, dateRange.preset]);
 
   const formatUtc = (iso?: string) => {
     if (!iso) return "";
@@ -112,7 +164,7 @@ const TotalDMsCard: React.FC<Props> = ({ dateRange }) => {
                     }`}>
                       <span className="font-semibold">{trendDirection.isPositive ? '+' : ''}{trendDirection.percentChange}%</span>
                     </div>
-                    <span className="text-teams-muted">vs 7 days ago</span>
+                    <span className="text-teams-muted">overall change vs last 7 days</span>
                   </div>
                 )}
               </div>
