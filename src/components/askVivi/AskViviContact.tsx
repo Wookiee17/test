@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Loader2,
   Send,
@@ -7,8 +7,9 @@ import {
   ChevronRight,
   MessageSquare,
   Trash2,
+  Copy,
 } from "lucide-react";
-import { cn, GoLang_Company_Url } from "@/lib/utils";
+import { cn, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
 
@@ -65,6 +66,7 @@ interface Message {
   text: string;
   isUser: boolean;
   timestamp: Date;
+  citations?: string[];
 }
 
 interface Conversation {
@@ -82,6 +84,23 @@ interface ChatSession {
   is_active: boolean;
   created_date: string;
   modified_date: string;
+}
+
+interface ChatHistoryMessage {
+  role: "user" | "assistant";
+  content: string;
+  timestamp: string;
+}
+
+interface ChatHistoryResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    messages: ChatHistoryMessage[];
+    created_at: string;
+    updated_at: string;
+  };
 }
 
 interface ChatSessionsResponse {
@@ -119,15 +138,55 @@ export function AskViviContact({
     useState<string>("default");
   const [sessionId, setSessionId] = useState<string>("");
 
-  // Fetch sessions and create a new session when component mounts or when company changes
+  // Fetch chat history function
+  const fetchChatHistory = useCallback(async (sessionId: string) => {
+    try {
+      const authToken =
+        localStorage.getItem("authToken") ||
+        "bef101cd-4eeb-4418-ae6f-660a51f6407d";
+      const response = await fetch(
+        `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/E3449D18?x-client=saleslife&session_id=${sessionId}`,
+        {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch chat history: ${response.status}`);
+      }
+
+      const data: ChatHistoryResponse = await response.json();
+      if (data.data && Array.isArray(data.data.messages)) {
+        return data.data.messages.map((msg) => ({
+          id: Date.now() + Math.random().toString(),
+          text: msg.content,
+          isUser: msg.role === "user",
+          timestamp: new Date(msg.timestamp),
+        }));
+      }
+      return [];
+    } catch (error) {
+      console.error("Error fetching chat history:", error);
+      return [];
+    }
+  }, []);
+
+  // Get or create a chat session when the component mounts or contactId changes
   useEffect(() => {
-    const fetchSessions = async (authToken: string) => {
+    const getOrCreateChatSession = async () => {
+      if (!contactId) return;
+
       try {
-        const user_id = localStorage.getItem("userId");
+        const authToken =
+          localStorage.getItem("authToken") ||
+          "bef101cd-4eeb-4418-ae6f-660a51f6407d";
+
         const response = await fetch(
-          `${GoLang_Company_Url}/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${
-            contactId || "unknown"
-          }`,
+          `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/1552FDE4?x-client=saleslife&contact_id=${contactId}`,
           {
             method: "GET",
             headers: {
@@ -137,86 +196,24 @@ export function AskViviContact({
           }
         );
 
-        if (response.ok) {
-          const data: ChatSessionsResponse = await response.json();
-          console.log("Fetched sessions:", data);
-
-          // Transform API response to conversations format
-          if (data.data && Array.isArray(data.data)) {
-            const sessionConversations = data.data.map(
-              (session: ChatSession) => ({
-                id: session.id || Date.now().toString(),
-                title:
-                  session.id ||
-                  `Chat - ${new Date(
-                    session.created_date || Date.now()
-                  ).toLocaleString()}`,
-                messages: [],
-                timestamp: new Date(session.created_date || Date.now()),
-              })
-            );
-
-            // setConversations(prev => {
-            //   // Merge existing conversations with fetched sessions, avoiding duplicates
-            //   const existingIds = new Set(prev.map(c => c.id));
-            //   const newSessions = sessionConversations.filter((c: any) => !existingIds.has(c.id));
-            //   return [...newSessions, ...prev];
-            // });
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching sessions:", error);
-      }
-    };
-
-    const createChatSession = async () => {
-      try {
-        const authToken =
-          localStorage.getItem("authToken") ||
-          "bef101cd-4eeb-4418-ae6f-660a51f6407d";
-
-        // First, fetch existing sessions
-        await fetchSessions(authToken);
-        const user_id = localStorage.getItem("userId");
-        // Then create a new session if needed
-        const response = await fetch(
-          `${GoLang_Company_Url}/api/v1/A7B9C3D5?x-client=saleslife&user_id=${user_id}&company_id=${
-            contactId || "unknown"
-          }`,
-          {
-            method: "POST",
-            headers: {
-              accept: "application/json",
-              authToken: authToken,
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
         if (!response.ok) {
-          throw new Error("Failed to create chat session");
+          throw new Error("Failed to get/create chat session");
         }
 
         const sessionData = await response.json();
         const newSessionId = sessionData.data;
         setSessionId(newSessionId);
-        console.log("New chat session created:", newSessionId);
+        console.log("Chat session ID:", newSessionId);
 
-        // Add the new session to conversations if it doesn't exist
-        setConversations((prev) => {
-          if (!prev.some((c) => c.id === newSessionId)) {
-            return [
-              {
-                id: newSessionId,
-                title: `New chat - ${new Date().toLocaleTimeString()}`,
-                messages: [],
-                timestamp: new Date(),
-              },
-              ...prev,
-            ];
-          }
-          return prev;
-        });
+        const history = await fetchChatHistory(newSessionId);
+        const newConversation: Conversation = {
+          id: newSessionId,
+          title: `Chat about ${contactName}`,
+          messages: history,
+          timestamp: new Date(),
+        };
+        setConversations([newConversation]);
+        setActiveConversationId(newSessionId);
       } catch (error) {
         console.error("Error in chat session setup:", error);
         // Fallback to a generated session ID if API call fails
@@ -231,8 +228,8 @@ export function AskViviContact({
       }
     };
 
-    createChatSession();
-  }, [contactId]);
+    getOrCreateChatSession();
+  }, [contactId, contactName, fetchChatHistory]);
 
   // Get active conversation messages
   const activeConversation =
@@ -346,12 +343,11 @@ export function AskViviContact({
       const currentSessionId = sessionId || Date.now().toString();
 
       // Make the main API call with the session ID
-      const apiUrl =
-        `${GoLang_Company_Url}/api/v1/3DCF6AFA?x-client=saleslife`;
+      const apiUrl = `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/C5305E35?x-client=saleslife`;
 
       // Prepare the request body with the session ID
       const requestBody = {
-        domain: contactId || "unknown.com",
+        person_id: contactId,
         query: question.trim(),
         session_id: currentSessionId,
       };
@@ -384,19 +380,23 @@ export function AskViviContact({
 
       // Extract the message from the response structure
       let responseText = "I'm sorry, I couldn't find an answer to that.";
+      let citations: string[] = [];
 
       if (data.success && data.data && data.data.message) {
         responseText = data.data.message;
+        if (data.data.citations) {
+          citations = data.data.citations;
+        }
       } else if (data.answer) {
         responseText = data.answer;
       } else if (data.response) {
         responseText = data.response;
       }
-
       const aiMessage: Message = {
         id: Date.now().toString(),
         text: responseText,
         isUser: false,
+        citations: citations.length > 0 ? citations : undefined,
         timestamp: new Date(),
       };
 
@@ -471,31 +471,28 @@ export function AskViviContact({
         "bef101cd-4eeb-4418-ae6f-660a51f6407d";
 
       if (!contactId) {
-        console.error("Contact ID is required");
+        console.error("Contact ID is required to start a new chat session");
         return null;
       }
 
       const response = await fetch(
-        `${GoLang_Company_Url}/api/v1/A7B9C3D5?x-client=saleslife&user_id=${
-          userId || "unknown"
-        }&company_id=${contactId || "unknown"}`,
+        `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/1552FDE4?x-client=saleslife&contact_id=${contactId}`,
         {
-          method: "POST",
+          method: "GET",
           headers: {
             accept: "application/json",
             authToken: authToken,
-            "Content-Type": "application/json",
           },
         }
       );
 
       if (!response.ok) {
-        throw new Error(`Failed to start chat session: ${response.status}`);
+        throw new Error(`Failed to get/create chat session: ${response.status}`);
       }
 
       const data = await response.json();
       const newSessionId =
-        data.data || data.session_id || Date.now().toString();
+        data.data.session_id || Date.now().toString();
       setSessionId(newSessionId);
       console.log("New chat session started:", newSessionId);
       return newSessionId;
@@ -509,10 +506,11 @@ export function AskViviContact({
 
   const handleNewChat = async () => {
     const newSessionId = await startNewChatSession();
+    if (!newSessionId) return;
 
     const newConversation: Conversation = {
-      id: newSessionId || Date.now().toString(),
-      title: `New chat - ${new Date().toLocaleTimeString()}`,
+      id: newSessionId,
+      title: `Chat about ${contactName} - ${new Date().toLocaleDateString()}`,
       messages: [],
       timestamp: new Date(),
     };
@@ -557,8 +555,8 @@ export function AskViviContact({
     `Out-of-box Outreach 1`,
     `Out-of-box Outreach 2`,
     `Ghosting Outreach`,
-    `List the latest 3 LinkedIn posts of this person`,
-    `List the top 3 highest commented posts of this person`
+    `List the latest 3 LinkedIn posts of this person`, // This might need a specific API
+    `List the top 3 highest commented posts of this person`, // This might need a specific API
   ];
 
   return (
@@ -642,7 +640,7 @@ export function AskViviContact({
               WebkitOverflowScrolling: "touch",
             }}
           >
-            <div className="max-w-3xl mx-auto p-4">
+            <div className=" p-4">
               {messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-teams-foreground-muted py-16">
                   <h2 className="text-2xl font-semibold mb-4 text-teams-foreground">
@@ -662,7 +660,7 @@ export function AskViviContact({
                         message.isUser ? "flex-row-reverse" : "flex-row"
                       )}
                     >
-                      <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider">
+                      <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider max-w-[60%]">
                         <div className="flex items-start">
                           <div
                             className={cn(
@@ -684,7 +682,7 @@ export function AskViviContact({
                           </div>
                           <div
                             className={cn(
-                              "p-4 flex-1 max-w-[80%]",
+                              "p-4 flex-1 max-w-[90%]",
                               message.isUser
                                 ? "bg-teams-primary text-white"
                                 : "bg-teams-card text-teams-foreground"
@@ -700,9 +698,24 @@ export function AskViviContact({
                                 }}
                               />
                             )}
-                            <p className="text-xs opacity-70">
-                              {formatTimestamp(message.timestamp)}
-                            </p>
+                            <div className="flex items-center justify-between mt-2">
+                              <p className="text-xs opacity-70">
+                                {formatTimestamp(message.timestamp)}
+                              </p>
+                              {!message.isUser && (
+                                <button
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(message.text);
+                                    // You can add a toast notification here
+                                  }}
+                                  className="p-1 rounded-md hover:bg-teams-card-hover"
+                                  title="Copy response"
+                                >
+                                  <Copy size={14} className="text-teams-foreground-muted" />
+                                </button>
+                              )}
+                            </div>
+
                           </div>
                         </div>
                       </div>
@@ -719,7 +732,7 @@ export function AskViviContact({
                               className="w-8 h-8 object-contain"
                             />
                           </div>
-                          <div className="flex-1 p-4 bg-teams-card max-w-[80%]">
+                          <div className="flex-1 p-4 bg-teams-card max-w-[60%]">
                             <Loader2 className="w-6 h-6 animate-spin text-teams-foreground" />
                           </div>
                         </div>
@@ -758,13 +771,12 @@ export function AskViviContact({
                 ))}
               </div>
             </div>
-            <div className="max-w-3xl mx-auto">
+            <div className="">
               {/* Input form */}
               <form onSubmit={handleSubmit} className="relative">
                 <textarea
                   ref={textareaRef}
                   value={question}
-                  disabled
                   onChange={(e) => {
                     setQuestion(e.target.value);
                     adjustTextareaHeight();
@@ -778,14 +790,15 @@ export function AskViviContact({
                     }
                   }}
                   placeholder="Ask me anything about this contact..."
-                  className="w-full rounded-lg pl-4 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground"
+                  className="w-full rounded-lg pl-4 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground disabled:opacity-50"
                   rows={1}
                   style={{ minHeight: "44px", maxHeight: "120px" }}
+                  disabled={isLoading}
                 />
                 <button
                   type="submit"
                   disabled={isLoading || !question.trim()}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-teams-card disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
