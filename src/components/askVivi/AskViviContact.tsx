@@ -186,7 +186,7 @@ export function AskViviContact({
           "bef101cd-4eeb-4418-ae6f-660a51f6407d";
 
         const response = await fetch(
-          `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/1552FDE4?x-client=saleslife&contact_id=${contactId}`,
+          `${Person_enrichment_GoLang_API_BASE_URL}/1552FDE4?x-client=saleslife&contact_id=${contactId}`,
           {
             method: "GET",
             headers: {
@@ -476,7 +476,7 @@ export function AskViviContact({
       }
 
       const response = await fetch(
-        `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/1552FDE4?x-client=saleslife&contact_id=${contactId}`,
+        `${Person_enrichment_GoLang_API_BASE_URL}/1552FDE4?x-client=saleslife&contact_id=${contactId}`,
         {
           method: "GET",
           headers: {
