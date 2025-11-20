@@ -9,6 +9,8 @@ import AccountsWithOrgChartBuiltCard from "@/components/reports/cards/AccountsWi
 import OrgChartContactsPerAccountCard from "@/components/reports/cards/OrgChartContactsPerAccountCard";
 import ProspectingStatusPerAccountCard from "@/components/reports/cards/ProspectingStatusPerAccountCard";
 import MeetingsBetweenOrgAndContactsCard from "@/components/reports/cards/MeetingsBetweenOrgAndContactsCard";
+import VoiceNotesPerUserCard from "@/components/reports/cards/VoiceNotesPerUserCard";
+import VideoNotesPerUserCard from "@/components/reports/cards/VideoNotesPerUserCard";
 
 const presetOptions: Array<{ value: DateRangePreset; label: string }> = [
   { value: "daily", label: "Daily" },
@@ -117,6 +119,10 @@ const ReportsPage: React.FC = () => {
     [norm("Prospecting Status per Account")]: "ProspectingStatusPerAccount",
     [norm("Meetings between Org and Contacts")]: "MeetingsBetweenOrgAndContacts",
     [norm("Meetings between Org chart Contacts")]: "MeetingsBetweenOrgAndContacts",
+    [norm("Voice Notes per User")]: "VoiceNotesPerUser",
+    [norm("Video Notes per User")]: "VideoNotesPerUser",
+    [norm("Total voice notes")]: "TotalVoiceNotes",
+    [norm("Total video notes")]: "TotalVideoNotes",
   }), []);
 
   useEffect(() => {
@@ -244,6 +250,10 @@ const ReportsPage: React.FC = () => {
                   <ProspectingStatusPerAccountCard key={id} dateRange={dateRange} />
                 ) : id === "MeetingsBetweenOrgAndContacts" ? (
                   <MeetingsBetweenOrgAndContactsCard key={id} dateRange={dateRange} />
+                ) : id === "TotalVoiceNotes" ? (
+                  <VoiceNotesPerUserCard key={id} dateRange={dateRange} />
+                ) : id === "TotalVideoNotes" ? (
+                  <VideoNotesPerUserCard key={id} dateRange={dateRange} />
                 ) : (
                   <div key={id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
                     <div className="text-sm font-semibold">{id}</div>
