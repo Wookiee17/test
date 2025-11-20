@@ -343,7 +343,7 @@ export function AskViviContact({
       const currentSessionId = sessionId || Date.now().toString();
 
       // Make the main API call with the session ID
-      const apiUrl = `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/C5305E35?x-client=saleslife`;
+      const apiUrl = `${Person_enrichment_GoLang_API_BASE_URL}/C5305E35?x-client=saleslife`;
 
       // Prepare the request body with the session ID
       const requestBody = {
