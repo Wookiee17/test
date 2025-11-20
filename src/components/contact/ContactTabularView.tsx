@@ -116,7 +116,7 @@ interface Card {
 }
 
 // Define tab categories
-type TabCategory = "prospect intelligence";
+type TabCategory = "ask vivi" | "prospect intelligence" ;
 
 interface ContactTabularViewProps {
   onToggleDetails: () => void;
@@ -968,12 +968,18 @@ export default function ContactTabularView({
 
   // Get cards based on active tab
   const getActiveTabCards = () => {
+    if (activeTab === "ask vivi") {
+      return (
+        <AskViviContact
+          contactId={contactData?.data?.id}
+          contactName={contactData?.data?.display_name}
+          contactEmail={contactData?.data?.email}
+        />
+      );
+    }
     switch (activeTab) {
-      // ... (rest of the code remains the same)
       case "prospect intelligence":
         return getAllCards();
-      // case "ask-vivi":
-      //   return [];
       default:
         return getAllCards();
     }
@@ -1436,7 +1442,7 @@ export default function ContactTabularView({
 
       {/* Tabs with styling similar to CompanyTabularView */}
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
-        {["prospect intelligence"].filter(Boolean).map((tab) => (
+        {["ask vivi", "prospect intelligence"].filter(Boolean).map((tab) => (
           <button
             key={tab}
             className={`
@@ -1487,15 +1493,21 @@ export default function ContactTabularView({
           className="transition-opacity duration-300 ease-in-out"
           style={{ opacity: loading ? 0.5 : 1 }}
         >
-          <div>
-            <Masonry
-              breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
-              className="flex w-auto -ml-4"
-              columnClassName="pl-4"
-            >
+          {activeTab === "prospect intelligence" ? (
+            <div>
+              <Masonry
+                breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
+                className="flex w-auto -ml-4"
+                columnClassName="pl-4"
+              >
+                {getActiveTabCards()}
+              </Masonry>
+            </div>
+          ) : (
+            <div className="h-full">
               {getActiveTabCards()}
-            </Masonry>
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
