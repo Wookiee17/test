@@ -556,7 +556,7 @@ export function AskViviContact({
     `Out-of-box Outreach 2`,
     `Ghosting Outreach`,
     `List the latest 3 LinkedIn posts of this person`, // This might need a specific API
-    `List the top 3 highest commented posts of this person`, // This might need a specific API
+   // `List the top 3 highest commented posts of this person`, // This might need a specific API
   ];
 
   return (
