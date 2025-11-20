@@ -656,3 +656,93 @@ export async function fetchProspectingStatusPerAccount(range: DateRange): Promis
     Items: items,
   } as ProspectingStatusPerAccountResponse;
 }
+
+// Voice Notes Per User
+export type VoiceNotesPerUserItem = {
+  UserId: string;
+  UserName: string;
+  Count: number;
+};
+
+export type VoiceNotesPerUserResponse = {
+  From?: string;
+  To?: string;
+  Items: VoiceNotesPerUserItem[];
+};
+
+export async function fetchVoiceNotesPerUser(range: DateRange): Promise<VoiceNotesPerUserResponse> {
+  const params: Record<string, string> = { range: range.preset, type: "voice" };
+  if (range.preset === "custom" && range.startUtc && range.endUtc) {
+    params.from = range.startUtc;
+    params.to = range.endUtc;
+  }
+  type RawItem = {
+    userId?: string; UserId?: string;
+    userName?: string; UserName?: string; name?: string; Name?: string;
+    totalVoiceNotes?: number; TotalVoiceNotes?: number;
+    totalVideoNotes?: number; TotalVideoNotes?: number;
+    totalOther?: number; TotalOther?: number;
+  };
+  type RawRes = {
+    from?: string; From?: string;
+    to?: string; To?: string;
+    items?: RawItem[]; Items?: RawItem[];
+  };
+  const raw = await apiGet<RawRes>("D4E5F6A7", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: VoiceNotesPerUserItem[] = list.map((it) => ({
+    UserId: (it?.UserId ?? it?.userId ?? "").toString(),
+    UserName: (it?.UserName ?? it?.userName ?? it?.Name ?? it?.name ?? "Unknown").toString(),
+    Count: (it?.TotalVoiceNotes ?? it?.totalVoiceNotes ?? 0) as number,
+  }));
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  };
+}
+
+// Video Notes Per User
+export type VideoNotesPerUserItem = {
+  UserId: string;
+  UserName: string;
+  Count: number;
+};
+
+export type VideoNotesPerUserResponse = {
+  From?: string;
+  To?: string;
+  Items: VideoNotesPerUserItem[];
+};
+
+export async function fetchVideoNotesPerUser(range: DateRange): Promise<VideoNotesPerUserResponse> {
+  const params: Record<string, string> = { range: range.preset, type: "video" };
+  if (range.preset === "custom" && range.startUtc && range.endUtc) {
+    params.from = range.startUtc;
+    params.to = range.endUtc;
+  }
+  type RawItem = {
+    userId?: string; UserId?: string;
+    userName?: string; UserName?: string; name?: string; Name?: string;
+    totalVoiceNotes?: number; TotalVoiceNotes?: number;
+    totalVideoNotes?: number; TotalVideoNotes?: number;
+    totalOther?: number; TotalOther?: number;
+  };
+  type RawRes = {
+    from?: string; From?: string;
+    to?: string; To?: string;
+    items?: RawItem[]; Items?: RawItem[];
+  };
+  const raw = await apiGet<RawRes>("D4E5F6A7", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: VideoNotesPerUserItem[] = list.map((it) => ({
+    UserId: (it?.UserId ?? it?.userId ?? "").toString(),
+    UserName: (it?.UserName ?? it?.userName ?? it?.Name ?? it?.name ?? "Unknown").toString(),
+    Count: (it?.TotalVideoNotes ?? it?.totalVideoNotes ?? 0) as number,
+  }));
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  };
+}
