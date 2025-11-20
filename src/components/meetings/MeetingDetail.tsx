@@ -44,6 +44,7 @@ import ChatHeader from "../ChatHeader";
 import MeetingPlaybookView from "./MeetingPlaybookView";
 import { API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
+import config from "@/config/env";
 import {
   Dialog,
   DialogContent,
@@ -1636,9 +1637,12 @@ export function MeetingDetail({
             await fetchPlaybookData(selectedPlaybook.id);
           }
 
-          const url = `saleslife://start?email=${localStorage.getItem(
+          const authToken = localStorage.getItem("authToken");
+          const envCode = config.app.env === 'production' ? 'P' : config.app.env === 'staging' ? 'S' : 'D';
+          
+          const url = `salesliferec://start?email=${localStorage.getItem(
             "email"
-          )}`;
+          )}&token=${authToken}&env=${envCode}`;
           try {
             window.open(url, "_blank");
             const link = document.createElement("a");
@@ -1654,7 +1658,7 @@ export function MeetingDetail({
         }
       } else {
         try {
-          const url = "saleslife://stop";
+          const url = "salesliferec://stop";
           window.open(url, "_blank");
           const link = document.createElement("a");
           link.href = url;
@@ -2870,7 +2874,7 @@ export function MeetingDetail({
                           </div>
                         )}
                       </div>
-                      {/* {selectedPlaybook && (
+                      {selectedPlaybook && (
                         <div className="mt-4 space-y-4">
                           <button
                             onClick={handleRecordClick}
@@ -2886,7 +2890,7 @@ export function MeetingDetail({
                             </span>
                           </button>
                         </div>
-                      )} */}
+                      )}
                     </div>
                   )}
 
@@ -3955,28 +3959,25 @@ export function MeetingDetail({
               </div> */}
 
               {/* Success Stories Card */}
-              {meetingCards &&
-                meetingCards.some((card) => card.name === "Success Stories") && (
-                  <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
-                    <h2 className="text-sm font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
-                      <Building2 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                      Success Stories
-                    </h2>
-                    <div className="space-y-4">
-                      {companies && companies.length > 0 ? (
-                        <SuccessStoriesCard
-                          companies={companies}
-                          className="p-0 border-0 shadow-none bg-transparent"
-                        />
-                      ) : (
-                        <div className="text-sm text-teams-foreground/70 text-center py-4">
-                          <Building2 className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" />
-                          <p>No success stories available for this meeting</p>
-                        </div>
-                      )}
+              <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
+                <h2 className="text-sm font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
+                  <Building2 className="w-4 h-4 text-teams-icon-DEFAULT" />
+                  Success Stories
+                </h2>
+                <div className="space-y-4">
+                  {companies && companies.length > 0 ? (
+                    <SuccessStoriesCard
+                      companies={companies}
+                      className="p-0 border-0 shadow-none bg-transparent"
+                    />
+                  ) : (
+                    <div className="text-sm text-teams-foreground/70 text-center py-4">
+                      <Building2 className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" />
+                      <p>No success stories available for this meeting</p>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
+              </div>
 
               {/* Sound Bites Card */}
               {/* <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">

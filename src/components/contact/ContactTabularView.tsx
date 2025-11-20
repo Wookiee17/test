@@ -3,9 +3,25 @@ import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
 import { X, User2, ChevronsUpDown, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { getContact, saveContact, getContactApiCache, saveContactApiCache } from "@/utils/indexedDB";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  getContact,
+  saveContact,
+  getContactApiCache,
+  saveContactApiCache,
+} from "@/utils/indexedDB";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 // Import components and types
 import {
@@ -35,7 +51,12 @@ import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
-import { API_BASE_URL, EditContact, GoLang_API_BASE_URL, cn } from "@/lib/utils";
+import {
+  API_BASE_URL,
+  EditContact,
+  GoLang_API_BASE_URL,
+  cn,
+} from "@/lib/utils";
 import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
@@ -105,7 +126,10 @@ interface ContactTabularViewProps {
   personalityInsightsData?: PersonalityInsightsApiResponse;
   linkedInPostsData?: LinkedInPost[];
   onAddContact?: (person: Personnel) => Promise<void>;
-  onRefreshContact?: (refreshData: boolean, updatedContact?: Partial<Contact>) => void;
+  onRefreshContact?: (
+    refreshData: boolean,
+    updatedContact?: Partial<Contact>
+  ) => void;
   onUpdateContactInList?: (updatedContact: Partial<Contact>) => void; // Callback to update contact in the contacts list
   onToggleContactList?: () => void;
   isContactListCollapsed?: boolean;
@@ -146,11 +170,13 @@ export default function ContactTabularView({
   const [showEditContactPopup, setShowEditContactPopup] = useState(false);
   const { toast } = useToast();
   // Outreach cooldown from OutreachTask.FollowUpOn
-  const [outreachCooldown, setOutreachCooldown] = useState<string | undefined>(undefined);
+  const [outreachCooldown, setOutreachCooldown] = useState<string | undefined>(
+    undefined
+  );
 
   // Industry interface to match API response
   interface Industry {
-    id: string;   // This will be the 'code' from API
+    id: string; // This will be the 'code' from API
     name: string; // This will be the 'title' from API
   }
 
@@ -159,11 +185,13 @@ export default function ContactTabularView({
     code: string;
     title: string;
   }
-  
+
   // Industry state for searchable dropdown
   const [industries, setIndustries] = useState<Industry[]>([]);
-  const [selectedIndustry, setSelectedIndustry] = useState<Industry | null>(null);
-  const [industrySearch, setIndustrySearch] = useState('');
+  const [selectedIndustry, setSelectedIndustry] = useState<Industry | null>(
+    null
+  );
+  const [industrySearch, setIndustrySearch] = useState("");
   const [industryPopoverOpen, setIndustryPopoverOpen] = useState(false);
   const [filteredIndustries, setFilteredIndustries] = useState<Industry[]>([]);
   const [isLoadingIndustries, setIsLoadingIndustries] = useState(false);
@@ -218,28 +246,34 @@ export default function ContactTabularView({
       setIsLoadingIndustries(true);
       try {
         const response = await fetch(`${GoLang_API_BASE_URL}/C3DDE147`, {
-          method: 'GET',
+          method: "GET",
           headers: {
-            'accept': 'application/json',
-            'authToken': localStorage.getItem('authToken') || ''
-          }
+            accept: "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
         });
 
         if (response.ok) {
           const data = await response.json();
           if (data.data && Array.isArray(data.data)) {
-            const formattedIndustries = data.data.map((industry: IndustryApiItem) => ({
-              id: industry.code || `industry-${industry.title.toLowerCase().replace(/\s+/g, '-')}`,
-              name: industry.title
-            }));
+            const formattedIndustries = data.data.map(
+              (industry: IndustryApiItem) => ({
+                id:
+                  industry.code ||
+                  `industry-${industry.title
+                    .toLowerCase()
+                    .replace(/\s+/g, "-")}`,
+                name: industry.title,
+              })
+            );
             setIndustries(formattedIndustries);
             setFilteredIndustries(formattedIndustries);
           }
         } else {
-          console.error('Failed to fetch industries:', response.status);
+          console.error("Failed to fetch industries:", response.status);
         }
       } catch (error) {
-        console.error('Error fetching industries:', error);
+        console.error("Error fetching industries:", error);
       } finally {
         setIsLoadingIndustries(false);
       }
@@ -257,13 +291,15 @@ export default function ContactTabularView({
           setOutreachCooldown(undefined);
           return;
         }
-        const authToken = localStorage.getItem('authToken') || '';
-        const url = `${API_BASE_URL}/0116A665?contactId=${encodeURIComponent(selectedContactId)}`;
+        const authToken = localStorage.getItem("authToken") || "";
+        const url = `${API_BASE_URL}/0116A665?contactId=${encodeURIComponent(
+          selectedContactId
+        )}`;
         const resp = await fetch(url, {
-          method: 'GET',
+          method: "GET",
           headers: {
-            'accept': 'application/json',
-            'authToken': authToken,
+            accept: "application/json",
+            authToken: authToken,
           },
           signal: controller.signal,
         });
@@ -290,7 +326,7 @@ export default function ContactTabularView({
         setOutreachCooldown(followUpOn || undefined);
       } catch (e) {
         const err = e as { name?: string };
-        if (err?.name !== 'AbortError') {
+        if (err?.name !== "AbortError") {
           setOutreachCooldown(undefined);
         }
       }
@@ -300,18 +336,21 @@ export default function ContactTabularView({
   }, [selectedContactId]);
 
   // Handle industry search
-  const handleIndustrySearch = useCallback((searchTerm: string) => {
-    setIndustrySearch(searchTerm);
-    if (!searchTerm.trim()) {
-      setFilteredIndustries(industries);
-      return;
-    }
-    
-    const filtered = industries.filter(industry => 
-      industry.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    setFilteredIndustries(filtered);
-  }, [industries]);
+  const handleIndustrySearch = useCallback(
+    (searchTerm: string) => {
+      setIndustrySearch(searchTerm);
+      if (!searchTerm.trim()) {
+        setFilteredIndustries(industries);
+        return;
+      }
+
+      const filtered = industries.filter((industry) =>
+        industry.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredIndustries(filtered);
+    },
+    [industries]
+  );
 
   // Handle selecting an industry from search results
   const handleSelectIndustry = (industry: Industry) => {
@@ -323,16 +362,16 @@ export default function ContactTabularView({
   // Handle creating custom industry if not found
   const handleCreateCustomIndustry = () => {
     if (!industrySearch.trim()) return;
-    
+
     const customIndustry: Industry = {
       id: crypto.randomUUID(),
-      name: industrySearch.trim()
+      name: industrySearch.trim(),
     };
-    
+
     // Add to industries list
-    setIndustries(prev => [...prev, customIndustry]);
-    setFilteredIndustries(prev => [...prev, customIndustry]);
-    
+    setIndustries((prev) => [...prev, customIndustry]);
+    setFilteredIndustries((prev) => [...prev, customIndustry]);
+
     // Select this industry
     setSelectedIndustry(customIndustry);
     setIndustryPopoverOpen(false);
@@ -353,17 +392,19 @@ export default function ContactTabularView({
   // Functions to handle edit contact popup
   const handleOpenEditContact = () => {
     console.log("handleOpenEditContact");
-    
+
     // Reset all form fields to empty values
-    const form = document.getElementById('edit-contact-form') as HTMLFormElement;
+    const form = document.getElementById(
+      "edit-contact-form"
+    ) as HTMLFormElement;
     if (form) {
       form.reset();
     }
-    
+
     // Reset industry selection when opening edit modal
     setSelectedIndustry(null);
-    setIndustrySearch('');
-    
+    setIndustrySearch("");
+
     setShowEditContactPopup(true);
   };
 
@@ -375,11 +416,16 @@ export default function ContactTabularView({
   const handleSubmitContactEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     const form = e.target as HTMLFormElement;
-    const firstName = (form.elements.namedItem("firstName") as HTMLInputElement).value;
-    const lastName = (form.elements.namedItem("lastName") as HTMLInputElement).value;
+    const firstName = (form.elements.namedItem("firstName") as HTMLInputElement)
+      .value;
+    const lastName = (form.elements.namedItem("lastName") as HTMLInputElement)
+      .value;
     const email = (form.elements.namedItem("email") as HTMLInputElement).value;
-    const linkedin = (form.elements.namedItem("linkedin") as HTMLInputElement).value;
-    const designation = (form.elements.namedItem("designation") as HTMLInputElement).value;
+    const linkedin = (form.elements.namedItem("linkedin") as HTMLInputElement)
+      .value;
+    const designation = (
+      form.elements.namedItem("designation") as HTMLInputElement
+    ).value;
 
     if (!selectedContactId) {
       toast({
@@ -405,27 +451,32 @@ export default function ContactTabularView({
     try {
       // Save the contact data to the API
       const authToken = localStorage.getItem("authToken") || "";
-      const response = await fetch(`${API_BASE_URL}/${EditContact}/${selectedContactId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "authToken": authToken,
-        },
-        body: JSON.stringify({
-          firstName,
-          lastName,
-          email,
-          linkedin,
-          designation,
-          industry: selectedIndustry?.name || '',
-        }),
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/${EditContact}/${selectedContactId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            authToken: authToken,
+          },
+          body: JSON.stringify({
+            firstName,
+            lastName,
+            email,
+            linkedin,
+            designation,
+            industry: selectedIndustry?.name || "",
+          }),
+        }
+      );
 
       // Check if the response is OK (status 200-299)
       if (!response.ok) {
         const errorText = await response.text();
         console.error("API Error Response:", errorText);
-        throw new Error(`Failed to update contact: ${response.status} ${response.statusText}`);
+        throw new Error(
+          `Failed to update contact: ${response.status} ${response.statusText}`
+        );
       }
 
       // Close the edit popup
@@ -434,19 +485,21 @@ export default function ContactTabularView({
       // Try to parse the response as JSON, but don't fail if it's empty or not JSON
       let updatedContactData = null;
       const responseText = await response.text();
-      
+
       if (responseText) {
         try {
           updatedContactData = JSON.parse(responseText);
         } catch (parseError) {
-          console.warn("Response is not valid JSON, continuing with empty data");
+          console.warn(
+            "Response is not valid JSON, continuing with empty data"
+          );
         }
       }
-      
+
       try {
         // Update the new API cache with edited contact data
         const existingApiCache = await getContactApiCache(selectedContactId);
-        
+
         if (existingApiCache && existingApiCache.data.contactApiData) {
           // Create updated contact API data
           const updatedContactApiData = {
@@ -458,12 +511,13 @@ export default function ContactTabularView({
               email: email,
               linkedin_url: linkedin,
               current_work: {
-                ...(existingApiCache.data.contactApiData.data.current_work || {}),
-                title: designation
-              }
-            }
+                ...(existingApiCache.data.contactApiData.data.current_work ||
+                  {}),
+                title: designation,
+              },
+            },
           };
-          
+
           // Save the updated contact API data to cache
           await saveContactApiCache(
             selectedContactId,
@@ -472,13 +526,13 @@ export default function ContactTabularView({
             existingApiCache.data.keyPersonnelData,
             existingApiCache.data.linkedInPostsData
           );
-          
+
           console.log("Updated contact API cache with edited data");
         }
 
         // Also update the old cache format for backward compatibility
         const existingContact = await getContact(selectedContactId);
-        
+
         if (existingContact) {
           // Update the contact data with the new values
           const updatedData = {
@@ -493,12 +547,12 @@ export default function ContactTabularView({
                 linkedin_url: linkedin,
                 current_work: {
                   ...(existingContact.data.contactData.data.current_work || {}),
-                  title: designation
-                }
-              }
-            }
+                  title: designation,
+                },
+              },
+            },
           };
-          
+
           // Save the updated contact data to IndexedDB
           await saveContact(selectedContactId, updatedData);
         }
@@ -516,7 +570,7 @@ export default function ContactTabularView({
           email: email,
           linkedin: linkedin,
           designation: designation,
-          industry: selectedIndustry?.name || '',
+          industry: selectedIndustry?.name || "",
         };
         onUpdateContactInList(updatedContactData);
       }
@@ -537,7 +591,7 @@ export default function ContactTabularView({
           email: email,
           linkedin: linkedin,
           designation: designation,
-          industry: selectedIndustry?.name || '',
+          industry: selectedIndustry?.name || "",
         };
         onRefreshContact(true, updatedContactForRefresh); // Pass true to force refresh from API and updated contact data
       }
@@ -545,7 +599,10 @@ export default function ContactTabularView({
       console.error("Error updating contact:", error);
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to update contact. Please try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to update contact. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -611,7 +668,11 @@ export default function ContactTabularView({
     return [
       // Basic info card
       contactCards.some((card) => card.name === "Basic Information") && (
-        <ContactBasicInfoCard key="basic-info" data={contactData.data} outreachCooldown={outreachCooldown} />
+        <ContactBasicInfoCard
+          key="basic-info"
+          data={contactData.data}
+          outreachCooldown={outreachCooldown}
+        />
       ),
 
       // Contact info card
@@ -625,9 +686,27 @@ export default function ContactTabularView({
         />
       ),
 
+      // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
+      contactCards.some((card) => card.name === "DMs") &&
+        (selectedContactId || contactData?.data?.id) &&
+        (contactData?.data?.linkedin_url || linkedinFromList) && (
+          <ContactDMsCard
+            key="contact-dms"
+            contactId={selectedContactId || contactData?.data?.id || ""}
+            linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+          />
+        ),
+
       // Locations card
       contactCards.some((card) => card.name === "Locations") && (
         <ContactLocationsCard key="locations" data={contactData.data} />
+      ),
+
+      contactCards.some((card) => card.name === "Email Personalization") && (
+        <EmailPersonalizationCard
+          key="email-personalization"
+          contactId={contactData?.data?.id}
+        />
       ),
 
       // Interests card
@@ -736,16 +815,22 @@ export default function ContactTabularView({
       selectedContactId,
       contactDataId: contactData?.data?.id,
       effectiveContactId,
-      willRenderDMsCard: hasDMsCard && (selectedContactId || contactData?.data?.id) && !!(contactData?.data?.linkedin_url || linkedinFromList),
+      willRenderDMsCard:
+        hasDMsCard &&
+        (selectedContactId || contactData?.data?.id) &&
+        !!(contactData?.data?.linkedin_url || linkedinFromList),
       contactData: contactData ? "exists" : "null/undefined",
       linkedinFromList,
       contactDataLinkedin: contactData?.data?.linkedin_url,
-      personalityInsightsData: personalityInsightsData?.data ? "exists" : "null/undefined",
-      hasIcebreakersCard
+      personalityInsightsData: personalityInsightsData?.data
+        ? "exists"
+        : "null/undefined",
+      hasIcebreakersCard,
     });
 
     // If personality insights are not available and no icebreakers card and no DMs card, return empty
-    if (!personalityInsightsData?.data && !hasIcebreakersCard && !hasDMsCard) return [];
+    if (!personalityInsightsData?.data && !hasIcebreakersCard && !hasDMsCard)
+      return [];
 
     return [
       // Icebreakers card - combines fun facts (city/college) and conversation starters
@@ -785,51 +870,43 @@ export default function ContactTabularView({
           />
         ),
 
-      // Email personalization card
-      contactCards.some((card) => card.name === "Email Personalization") && (
-        <EmailPersonalizationCard
-          key="email-personalization"
-          contactId={contactData?.data?.id}
-        />
-      ),
-
-      // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
-      contactCards.some((card) => card.name === "DMs") && (selectedContactId || contactData?.data?.id) && (contactData?.data?.linkedin_url || linkedinFromList) && (
-        <ContactDMsCard
-          key="contact-dms"
-          contactId={selectedContactId || contactData?.data?.id || ""}
-          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-        />
-      ),
+      // // Email personalization card
+      // contactCards.some((card) => card.name === "Email Personalization") && (
+      //   <EmailPersonalizationCard
+      //     key="email-personalization"
+      //     contactId={contactData?.data?.id}
+      //   />
+      // ),
     ].filter(Boolean);
   };
 
   // Get all cards
   const getAllCards = () => {
     // Check if we need to show a skeleton card for personality insights
-    const showPersonalitySkeleton = !personalityInsightsData?.data && contactData?.data;
-    
+    const showPersonalitySkeleton =
+      !personalityInsightsData?.data && contactData?.data;
+
     // Create card arrays
     const personalInfoCards = getPersonalInfoCards();
     const professionalInfoCards = getProfessionalInfoCards();
     const personalityCards = getPersonalityInsightsCards();
     const communicationCards = getCommunicationCards();
     const socialMediaCards = getSocialMediaCards();
-    
+
     // Final cards array - we'll construct this carefully to control column placement
     const allCards = [];
-    
+
     // Force column distribution by adding placeholder cards
     // The Masonry layout fills columns from top to bottom, not left to right
-    
+
     // Add cards that should appear in the first column
     if (personalInfoCards.length > 0) {
       allCards.push(...personalInfoCards);
-      
+
       // Add a placeholder card to ensure the skeleton card appears in the second column
       if (showPersonalitySkeleton) {
         allCards.push(
-          <div 
+          <div
             key="placeholder-1"
             className="h-0 w-0"
             style={{ order: personalInfoCards.length + 1 }}
@@ -837,15 +914,15 @@ export default function ContactTabularView({
         );
       }
     }
-    
+
     // Add cards that should appear in the second column
     if (professionalInfoCards.length > 0) {
       allCards.push(...professionalInfoCards);
-      
+
       // If we have a skeleton card, place it in the second column
       if (showPersonalitySkeleton) {
         allCards.push(
-          <div 
+          <div
             key="personality-loading"
             className="bg-teams-hover rounded-lg shadow-sm p-4 border border-teams-divider flex flex-col animate-pulse"
             style={{ order: professionalInfoCards.length + 50 }} // Use CSS order to help control placement
@@ -866,15 +943,15 @@ export default function ContactTabularView({
         );
       }
     }
-    
+
     // Add remaining cards
     if (personalityCards.length > 0) allCards.push(...personalityCards);
     if (communicationCards.length > 0) allCards.push(...communicationCards);
     if (socialMediaCards.length > 0) allCards.push(...socialMediaCards);
-    
+
     return allCards;
   };
-  
+
   // Get social media cards
   const getSocialMediaCards = () => {
     return [
@@ -920,7 +997,7 @@ export default function ContactTabularView({
         setLoading(false);
         return;
       }
-      
+
       // Check if we have a contact ID to fetch data for
       if (!selectedContactId) {
         setLoading(false);
@@ -930,41 +1007,48 @@ export default function ContactTabularView({
       try {
         // Check for cached API data first using contact ID
         const cachedApiData = await getContactApiCache(selectedContactId);
-        
+
         if (cachedApiData) {
-          console.log(`ContactTabularView: Found cached API data for contact ID ${selectedContactId}, notifying parent to use cache`);
-          
+          console.log(
+            `ContactTabularView: Found cached API data for contact ID ${selectedContactId}, notifying parent to use cache`
+          );
+
           // We have cached data - let the parent component know it can use cached data
           if (onRefreshContact) {
             // Pass false to indicate we don't need to force refresh from API
             onRefreshContact(false);
           }
-          
+
           // Don't show loading since parent will load cached data immediately
           setLoading(false);
         } else {
-          console.log(`ContactTabularView: No cached API data found for contact ID ${selectedContactId}, requesting fresh data`);
-          
+          console.log(
+            `ContactTabularView: No cached API data found for contact ID ${selectedContactId}, requesting fresh data`
+          );
+
           // No cached data - show loading and request fresh data
           setLoading(true);
-          
+
           if (onRefreshContact) {
             // Pass true to indicate we need to fetch from API
             onRefreshContact(true);
           }
         }
       } catch (error) {
-        console.error(`ContactTabularView: Error checking API cache for contact ID ${selectedContactId}:`, error);
-        
+        console.error(
+          `ContactTabularView: Error checking API cache for contact ID ${selectedContactId}:`,
+          error
+        );
+
         // If error occurs while checking cache, show loading and fetch from API
         setLoading(true);
-        
+
         if (onRefreshContact) {
           onRefreshContact(true);
         }
       }
     };
-    
+
     handleInitialLoad();
   }, [contactData, selectedContactId, onRefreshContact]);
 
@@ -994,7 +1078,9 @@ export default function ContactTabularView({
               {isSubmittingEdit ? "Updating Contact" : "Loading Contact"}
             </h3>
             <p className="text-sm text-muted-foreground">
-              {isSubmittingEdit ? "Saving changes and refreshing contact data..." : getLoadingMessage()}
+              {isSubmittingEdit
+                ? "Saving changes and refreshing contact data..."
+                : getLoadingMessage()}
             </p>
           </div>
         </div>
@@ -1003,6 +1089,7 @@ export default function ContactTabularView({
   }
 
   // Show the Edit Contact button if contactData is null and not loading
+  // Now that Dashboard sets loading=true immediately when contact is clicked, this should work correctly
   if (contactData === null && !externalLoading) {
     console.log("ContactTabularView: Taking DEFAULT CONTACT DATA path");
     console.log("contactCards: ", contactCards);
@@ -1080,7 +1167,10 @@ export default function ContactTabularView({
               columnClassName="pl-4 bg-clip-padding"
             >
               <div className="mb-4">
-                <ContactBasicInfoCard data={contactBasicInfoData} outreachCooldown={outreachCooldown} />
+                <ContactBasicInfoCard
+                  data={contactBasicInfoData}
+                  outreachCooldown={outreachCooldown}
+                />
               </div>
               <div className="mb-4">
                 <ContactInfoCard
@@ -1090,13 +1180,26 @@ export default function ContactTabularView({
                 />
               </div>
               {/* DMs card for new contacts (only if LinkedIn URL exists) */}
-              {contactCards.some((card) => card.name === "DMs") && selectedContactId && (defaultContactData.linkedin_url || linkedinFromList) && (
-                <div className="mb-4">
-                  <ContactDMsCard
-                    contactId={selectedContactId}
-                    linkedinUrl={defaultContactData.linkedin_url || linkedinFromList}
-                  />
-                </div>
+              {contactCards.some((card) => card.name === "DMs") &&
+                selectedContactId &&
+                (defaultContactData.linkedin_url || linkedinFromList) && (
+                  <div className="mb-4">
+                    <ContactDMsCard
+                      contactId={selectedContactId}
+                      linkedinUrl={
+                        defaultContactData.linkedin_url || linkedinFromList
+                      }
+                    />
+                  </div>
+                )}
+
+              {contactCards.some(
+                (card) => card.name === "Email Personalization"
+              ) && (
+                <EmailPersonalizationCard
+                  key="email-personalization"
+                  contactId={contactData?.data?.id}
+                />
               )}
             </Masonry>
           </div>
@@ -1173,7 +1276,9 @@ export default function ContactTabularView({
                     type="text"
                     id="linkedin"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                    defaultValue={contactBasicInfoData?.data?.linkedin_url || ""}
+                    defaultValue={
+                      contactBasicInfoData?.data?.linkedin_url || ""
+                    }
                     required
                     disabled={isSubmittingEdit}
                   />
@@ -1199,13 +1304,16 @@ export default function ContactTabularView({
 
                 <div className="space-y-2">
                   <label className="block text-sm font-medium">Industry</label>
-                  <Popover open={industryPopoverOpen} onOpenChange={(open) => {
-                    setIndustryPopoverOpen(open);
-                    if (open) {
-                      setIndustrySearch('');
-                      setFilteredIndustries(industries);
-                    }
-                  }}>
+                  <Popover
+                    open={industryPopoverOpen}
+                    onOpenChange={(open) => {
+                      setIndustryPopoverOpen(open);
+                      if (open) {
+                        setIndustrySearch("");
+                        setFilteredIndustries(industries);
+                      }
+                    }}
+                  >
                     <PopoverTrigger asChild>
                       <button
                         type="button"
@@ -1216,7 +1324,9 @@ export default function ContactTabularView({
                         )}
                       >
                         <div className="flex items-center gap-2 truncate">
-                          {selectedIndustry ? selectedIndustry.name : "Select industry..."}
+                          {selectedIndustry
+                            ? selectedIndustry.name
+                            : "Select industry..."}
                         </div>
                         <div className="flex self-center">
                           {isLoadingIndustries ? (
@@ -1229,8 +1339,8 @@ export default function ContactTabularView({
                     </PopoverTrigger>
                     <PopoverContent className="w-full p-0" align="start">
                       <Command className="w-full">
-                        <CommandInput 
-                          placeholder="Search industries..." 
+                        <CommandInput
+                          placeholder="Search industries..."
                           className="h-9"
                           value={industrySearch}
                           onValueChange={handleIndustrySearch}
@@ -1267,7 +1377,9 @@ export default function ContactTabularView({
                                 <Check
                                   className={cn(
                                     "mr-2 h-4 w-4",
-                                    selectedIndustry?.id === industry.id ? "opacity-100" : "opacity-0"
+                                    selectedIndustry?.id === industry.id
+                                      ? "opacity-100"
+                                      : "opacity-0"
                                   )}
                                 />
                                 {industry.name}
@@ -1488,13 +1600,16 @@ export default function ContactTabularView({
 
               <div className="space-y-2">
                 <label className="block text-sm font-medium">Industry</label>
-                <Popover open={industryPopoverOpen} onOpenChange={(open) => {
-                  setIndustryPopoverOpen(open);
-                  if (open) {
-                    setIndustrySearch('');
-                    setFilteredIndustries(industries);
-                  }
-                }}>
+                <Popover
+                  open={industryPopoverOpen}
+                  onOpenChange={(open) => {
+                    setIndustryPopoverOpen(open);
+                    if (open) {
+                      setIndustrySearch("");
+                      setFilteredIndustries(industries);
+                    }
+                  }}
+                >
                   <PopoverTrigger asChild>
                     <button
                       type="button"
@@ -1505,7 +1620,9 @@ export default function ContactTabularView({
                       )}
                     >
                       <div className="flex items-center gap-2 truncate">
-                        {selectedIndustry ? selectedIndustry.name : "Select industry..."}
+                        {selectedIndustry
+                          ? selectedIndustry.name
+                          : "Select industry..."}
                       </div>
                       <div className="flex self-center">
                         {isLoadingIndustries ? (
@@ -1518,8 +1635,8 @@ export default function ContactTabularView({
                   </PopoverTrigger>
                   <PopoverContent className="w-full p-0" align="start">
                     <Command className="w-full">
-                      <CommandInput 
-                        placeholder="Search industries..." 
+                      <CommandInput
+                        placeholder="Search industries..."
                         className="h-9"
                         value={industrySearch}
                         onValueChange={handleIndustrySearch}
@@ -1556,7 +1673,9 @@ export default function ContactTabularView({
                               <Check
                                 className={cn(
                                   "mr-2 h-4 w-4",
-                                  selectedIndustry?.id === industry.id ? "opacity-100" : "opacity-0"
+                                  selectedIndustry?.id === industry.id
+                                    ? "opacity-100"
+                                    : "opacity-0"
                                 )}
                               />
                               {industry.name}

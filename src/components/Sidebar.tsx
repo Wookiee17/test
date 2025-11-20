@@ -66,7 +66,8 @@ const iconMap: Record<string, LucideIcon> = {
   Actions: Play,
   Success: CheckCircle2,
   SoundBites: AudioLines,
-  DM: MessageSquare
+  DM: MessageSquare,
+  Reports: LayoutDashboard
 };
 
 // Robust icon resolver to handle casing/pluralization/whitespace
@@ -219,6 +220,10 @@ export default function Sidebar({
                           navigate("/myintegrations");
                         } else if (normalized === "dms") {
                           navigate("/dms");
+                        } else if (normalized === "playbooks") {
+                          navigate("/playbooks");
+                        } else if (normalized === "reports") {
+                          navigate("/reports");
                         }
                       }}
                     />

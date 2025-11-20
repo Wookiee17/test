@@ -2,7 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown, Linkedin } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
-import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated } from "@/lib/utils";
+import { addContactToCache, updateContactInCache, removeContactFromCache, saveContactObject, updateContactObject, deleteContactObject } from "@/utils/indexedDB";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
@@ -78,7 +79,8 @@ type SecondaryNavProps = {
   onContactAdded?: (contactName: string) => void;
   onContactUpdated?: (updatedContact: Contact) => void;
   onContactDeleted?: (contactId: string) => void;
-  onIndustryFilterChange?: (industry: string | null) => void; // New prop for industry filter
+  onIndustryFilterChange?: (industry: string | null) => void;
+  onSortChange?: (sortBy: 'name' | 'date', order: 'asc' | 'desc') => void; // New prop for sorting
 };
 
 export default function ContactListSimple({
@@ -101,7 +103,8 @@ export default function ContactListSimple({
   onContactAdded,
   onContactUpdated,
   onContactDeleted,
-  onIndustryFilterChange
+  onIndustryFilterChange,
+  onSortChange
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -132,6 +135,7 @@ interface IndustryApiItem {
   
   const [industries, setIndustries] = useState<Industry[]>([]);
   const [selectedIndustry, setSelectedIndustry] = useState<string | null>(null);
+  const [industryFilterSearch, setIndustryFilterSearch] = useState('');
   
   // Add state for industry dropdown (for add/edit forms)
   const [selectedIndustryForAdd, setSelectedIndustryForAdd] = useState<Industry | null>(null);
@@ -372,6 +376,14 @@ interface IndustryApiItem {
     orgId: "",
   });
 
+  // Stable callback for intersection observer
+  const handleIntersection = useCallback((entries: IntersectionObserverEntry[]) => {
+    const [entry] = entries;
+    if (entry.isIntersecting && hasMore && !isLoading) {
+      onLoadMore();
+    }
+  }, [hasMore, isLoading, onLoadMore]);
+
   // Initialize intersection observer for infinite scrolling
   useEffect(() => {
     // Disconnect previous observer if exists
@@ -381,12 +393,7 @@ interface IndustryApiItem {
 
     // Create new observer
     observerRef.current = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries;
-        if (entry.isIntersecting && hasMore && !isLoading) {
-          onLoadMore();
-        }
-      },
+      handleIntersection,
       {
         threshold: 0.1,
         rootMargin: "100px"
@@ -403,7 +410,7 @@ interface IndustryApiItem {
         observerRef.current.disconnect();
       }
     };
-  }, [onLoadMore, hasMore, isLoading]);
+  }, [handleIntersection]);
 
   const validateForm = () => {
     if (!newContact.firstName && !newContact.lastName && !newContact.email && !newContact.linkedin) {
@@ -452,6 +459,17 @@ interface IndustryApiItem {
         await response.json();
       }
 
+      let cid = "";
+      try
+      {
+        const data = await response.json();
+        cid = data.id;
+      }
+      catch (error)
+      {
+        console.error('Error creating contact:', error);
+      }
+
       if (onAddContact) {
         onAddContact({
           ...newContact,
@@ -474,6 +492,26 @@ interface IndustryApiItem {
         description: `Contact "${newContact.firstName} ${newContact.lastName}" created successfully`,
         variant: "default",
       });
+
+      // Update cache and local storage with new contact
+      try {
+        const createdContact: Contact = {
+          ...newContact,
+          id: cid,
+          createdDate: new Date().toISOString(),
+          modifiedDate: new Date().toISOString(),
+        };
+        
+        // Add to list cache
+        await addContactToCache(createdContact);
+        console.log('[ContactListSimple] Added new contact to cache');
+        
+        // Save to local storage
+        await saveContactObject(createdContact);
+        console.log('[ContactListSimple] Saved new contact to local storage');
+      } catch (error) {
+        console.error('[ContactListSimple] Failed to add contact to cache/storage:', error);
+      }
 
       if (refreshContacts) {
         await refreshContacts(1, true);
@@ -516,29 +554,16 @@ interface IndustryApiItem {
     }
   };
 
-  // Filter and sort contacts
-  const filteredContacts = contacts.filter(contact => {
-    if (!selectedIndustry) return true;
-    return contact.industry === selectedIndustry;
-  });
-
-  const sortedContacts = [...filteredContacts]
-    .sort((a, b) => {
-      if (sortBy === 'name') {
-        const nameA = `${a.firstName} ${a.lastName}`.toLowerCase();
-        const nameB = `${b.firstName} ${b.lastName}`.toLowerCase();
-        return sortOrder === 'asc'
-          ? nameA.localeCompare(nameB)
-          : nameB.localeCompare(nameA);
-      } else {
-        return sortOrder === 'asc'
-          ? new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime()
-          : new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
-      }
-    });
+  // Contacts are now filtered and sorted via API calls in Dashboard
+  // No local filtering/sorting needed - just use the contacts array as-is
+  const displayContacts = contacts;
 
   const toggleSortOrder = () => {
-    setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    const newOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+    setSortOrder(newOrder);
+    if (onSortChange) {
+      onSortChange(sortBy, newOrder);
+    }
   };
 
   const handleSortByChange = (newSortBy: 'name' | 'date') => {
@@ -547,6 +572,9 @@ interface IndustryApiItem {
     } else {
       setSortBy(newSortBy);
       setSortOrder('asc');
+      if (onSortChange) {
+        onSortChange(newSortBy, 'asc');
+      }
     }
   };
 
@@ -656,11 +684,26 @@ interface IndustryApiItem {
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">Filter by Industry ({industries.length} available)</div>
             <button
-              onClick={() => setShowFilters(false)}
+              onClick={() => {
+                setShowFilters(false);
+                setIndustryFilterSearch('');
+              }}
               className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
             >
               <X className="w-4 h-4 text-foreground" />
             </button>
+          </div>
+          <div className="mb-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-teams-foreground/50" />
+              <input
+                type="text"
+                placeholder="Search industries..."
+                value={industryFilterSearch}
+                onChange={(e) => setIndustryFilterSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 bg-teams-secondary border border-teams-border rounded-md text-sm text-teams-foreground placeholder-teams-foreground/50 focus:outline-none focus:ring-2 focus:ring-teams-accent"
+              />
+            </div>
           </div>
           <div className="max-h-40 overflow-y-auto">
             <button
@@ -680,8 +723,20 @@ interface IndustryApiItem {
               <div className="px-3 py-2 text-xs text-muted-foreground italic">
                 Loading industries...
               </div>
-            ) : (
-              industries.map((industry) => (
+            ) : (() => {
+              const filteredIndustries = industries.filter(industry => 
+                industry.name.toLowerCase().includes(industryFilterSearch.toLowerCase())
+              );
+              
+              if (filteredIndustries.length === 0) {
+                return (
+                  <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                    No industries found matching "{industryFilterSearch}"
+                  </div>
+                );
+              }
+              
+              return filteredIndustries.map((industry) => (
                 <button
                   key={industry.id}
                   onClick={() => {
@@ -696,8 +751,8 @@ interface IndustryApiItem {
                   <span className="truncate" title={industry.name}>{industry.name}</span>
                   {selectedIndustry === industry.name && <Check className="w-4 h-4 flex-shrink-0" />}
                 </button>
-              ))
-            )}
+              ));
+            })()}
           </div>
         </div>
       )}
@@ -750,7 +805,7 @@ interface IndustryApiItem {
         ref={containerRef}
         className="flex-1 overflow-y-auto"
       >
-        {sortedContacts.map((contact, index) => (
+        {displayContacts.map((contact, index) => (
           <div
             key={`${contact.id}-${index}`}
             onClick={async () => {
@@ -797,8 +852,16 @@ interface IndustryApiItem {
                             <div className="relative flex-shrink-0">
                               <Linkedin className="w-4 h-4 text-blue-600" />
                               <div
-                                className="absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white"
-                                style={{ backgroundColor: priorityColor }}
+                                className={cn(
+                                  "absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white",
+                                  priorityColor === '#F59E0B' ? "animate-pulse" : ""
+                                )}
+                                style={{
+                                  backgroundColor: priorityColor,
+                                  boxShadow: priorityColor === '#F59E0B'
+                                    ? '0 0 0 1px #ffffff, 0 0 6px 1.5px rgba(245, 158, 11, 0.85)'
+                                    : undefined
+                                }}
                               />
                             </div>
                           );
@@ -889,12 +952,12 @@ interface IndustryApiItem {
               )}
             </div>
           )}
-          {!isLoading && hasMore && filteredContacts.length > 0 && !className?.includes('w-20') && (
+          {!isLoading && hasMore && displayContacts.length > 0 && !className?.includes('w-20') && (
             <div className="text-xs text-muted-foreground">
               Scroll for more
             </div>
           )}
-          {!hasMore && filteredContacts.length > 0 && !className?.includes('w-20') && (
+          {!hasMore && displayContacts.length > 0 && !className?.includes('w-20') && (
             <div className="text-xs text-muted-foreground">
               {isSearching ? "No more search results" : "No more contacts"}
             </div>
@@ -904,8 +967,8 @@ interface IndustryApiItem {
 
       {/* Add Contact Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
+          <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Add New Contact</h3>
               <button
@@ -1084,8 +1147,8 @@ interface IndustryApiItem {
 
       {/* Edit Contact Modal */}
       {showEditModal && selectedContactForAction && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
+          <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Edit Contact</h3>
               <button
@@ -1149,21 +1212,35 @@ interface IndustryApiItem {
                   variant: "default",
                 });
 
+                // Create updated contact object with fresh data
+                const updatedContact: Contact = {
+                  ...selectedContactForAction,
+                  firstName: selectedContactForAction.firstName,
+                  lastName: selectedContactForAction.lastName,
+                  email: selectedContactForAction.email,
+                  phone: selectedContactForAction.phone,
+                  linkedin: selectedContactForAction.linkedin,
+                  designation: selectedContactForAction.designation,
+                  modifiedDate: new Date().toISOString(),
+                };
+
+                // Update cache and local storage with modified contact
+                try {
+                  // Update in list cache
+                  await updateContactInCache(updatedContact);
+                  console.log('[ContactListSimple] Updated contact in cache');
+                  
+                  // Update in local storage
+                  await updateContactObject(updatedContact);
+                  console.log('[ContactListSimple] Updated contact in local storage');
+                } catch (error) {
+                  console.error('[ContactListSimple] Failed to update contact in cache/storage:', error);
+                }
+
                 if (refreshContacts) await refreshContacts(1, true);
                 
                 // Trigger ContactTabularView refresh if contact is currently selected
                 if (onContactUpdated) {
-                  // Create updated contact object with fresh data
-                  const updatedContact: Contact = {
-                    ...selectedContactForAction,
-                    firstName: selectedContactForAction.firstName,
-                    lastName: selectedContactForAction.lastName,
-                    email: selectedContactForAction.email,
-                    phone: selectedContactForAction.phone,
-                    linkedin: selectedContactForAction.linkedin,
-                    designation: selectedContactForAction.designation,
-                    modifiedDate: new Date().toISOString(),
-                  };
                   onContactUpdated(updatedContact);
                 }
               } catch (err) {
@@ -1376,8 +1453,8 @@ interface IndustryApiItem {
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && selectedContactForAction && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
+          <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Delete Contact</h3>
               <button
@@ -1444,6 +1521,19 @@ interface IndustryApiItem {
                       description: `Contact "${selectedContactForAction.firstName} ${selectedContactForAction.lastName}" deleted successfully`,
                       variant: "default",
                     });
+
+                    // Remove contact from cache and local storage
+                    try {
+                      // Remove from list cache
+                      await removeContactFromCache(selectedContactForAction.id);
+                      console.log('[ContactListSimple] Removed contact from cache');
+                      
+                      // Remove from local storage
+                      await deleteContactObject(selectedContactForAction.id);
+                      console.log('[ContactListSimple] Removed contact from local storage');
+                    } catch (error) {
+                      console.error('[ContactListSimple] Failed to remove contact from cache/storage:', error);
+                    }
 
                     // Notify parent component about the deletion
                     if (onContactDeleted) {

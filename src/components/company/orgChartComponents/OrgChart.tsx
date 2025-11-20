@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { PersonCard } from './PersonCard';
-import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter } from 'lucide-react';
+import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter, Grid, Workflow, Network } from 'lucide-react';
 import { HierarchyTree } from './HierarchyTree';
 import { VisualOrgChart } from './VisualOrgChart';
 import { PersonaModal } from './PersonaModal';
@@ -18,7 +18,6 @@ import { useSearch, useFilters } from './hooks';
 import { 
   SearchBar, 
   FilterControls, 
-  ViewModeSelector, 
   StatsCards, 
   SearchResultsSummary,
   ActiveFiltersIndicator,
@@ -57,9 +56,10 @@ interface OrgChartProps {
     linkedinUrl?: string
   ) => void;
   onToggleFullScreen?: () => void;
+  companyId?: string;
 }
 
-export function OrgChart({ domain = '', className = '', isFullScreen = false, onContactClick, onToggleFullScreen }: OrgChartProps) {
+export function OrgChart({ domain = '', className = '', isFullScreen = true, onContactClick, onToggleFullScreen, companyId }: OrgChartProps) {
     // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
   // Use a ref for start time to avoid stale state in cleanup handlers
@@ -71,6 +71,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   const [topConnections, setTopConnections] = useState<OrgChartPosition[]>([]); // Board/Investors ribbon
   const [topTargetId, setTopTargetId] = useState<string | null>(null); // CEO id to connect to
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState<OrgChartPosition | null>(null);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
   const [isAlumniLoading, setIsAlumniLoading] = useState(false);
@@ -112,7 +113,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
     return () => {
       resizeObserver.disconnect();
     };
-  }, []);
+  }, [companyId]);
 
   // Add to Buying Committee
   const handleAddToBuyingCommittee = useCallback(async (p: OrgChartPosition) => {
@@ -129,7 +130,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         fullName: p.fullName || '',
         linkedInUrl: p.linkedInUrl || '',
         managerId: '',
-        title: p.title || ''
+        title: p.title || '',
+        companyId: companyId || ''
       };
 
       const resp = await fetch(`${GoLang_Company_Url}/api/v1/CD6C61EF?x-client=${clientEnv}`, {
@@ -1000,7 +1002,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
         fullName: p.fullName || '',
         linkedInUrl: p.linkedInUrl || '',
         managerId: '',
-        title: p.title || ''
+        title: p.title || '',
+        companyId: companyId || ''
       };
       const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
         method: 'POST',
@@ -1047,7 +1050,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
       console.error('Error adding to My Org Chart:', e);
       toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
     }
-  }, [domain, fetchOrgChartData]);
+  }, [domain, fetchOrgChartData, companyId]);
 
   // Delete from My Org Chart
   const handleDeleteFromMyOrgChart = useCallback(async (p: OrgChartPosition) => {
@@ -1058,7 +1061,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const token = localStorage.getItem('authToken') || '';
       const id = p.id;
-      const url = `${GoLang_Company_Url}/api/v1/D1237EC4?x-client=${clientEnv}&id=${encodeURIComponent(id)}`;
+      let url = `${GoLang_Company_Url}/api/v1/D1237EC4?x-client=${clientEnv}&id=${encodeURIComponent(id)}`;
+      if (companyId) {
+        url += `&companyId=${encodeURIComponent(companyId)}`;
+      }
       const resp = await fetch(url, {
         method: 'DELETE',
         headers: {
@@ -1353,7 +1359,23 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
   }
 
   return (
-    <div className={`w-full bg-teams shadow-md ${isFullScreen ? 'flex flex-col min-h-0 h-screen' : ''}`}>
+    <div className={`w-full bg-teams shadow-md ${isFullScreen ? 'flex flex-col min-h-0 h-screen' : ''} relative`}>
+      {/* Fullscreen Button - Fixed to right side */}
+      {onToggleFullScreen && (
+        <div className="absolute top-2 right-2 z-10">
+          <button 
+            onClick={onToggleFullScreen}
+            className="bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
+            title={isFullScreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+          >
+            {isFullScreen ? (
+              <Minimize className="w-5 h-5" />
+            ) : (
+              <Maximize className="w-5 h-5" />
+            )}
+          </button>
+        </div>
+      )}
       {/* Header */}
      {/* <div className="flex flex-col space-y-4">
         <div className="flex items-center justify-between">
@@ -1379,11 +1401,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
           className="order-1 w-56 sm:w-64 md:w-72 lg:w-80 xl:w-96 shrink-0"
         />
-        <GroupFilterMultiSelect
-            selectedGroups={selectedGroups}
-            onSelectionChange={setSelectedGroups}
-            className="order-2 w-auto"
-          />
         {/* Org View Dropdown (Buying committee hidden) */}
         <Select value={orgView} onValueChange={(v) => setOrgView(v as 'default' | 'my' | 'buying')}>
           <SelectTrigger className="order-3 w-auto min-w-[180px] h-9 text-sm">
@@ -1394,20 +1411,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
             <SelectItem value="my">My org chart</SelectItem>
           </SelectContent>
         </Select>
-        
-        {/* Alumni Switch */}
-        <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
-          <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
-          <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={handleAlumniToggle} />
-        </div>
-        
-        {/* Matched contacts only Switch */}
-        <div className="order-5 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
-          <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
-          <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={handleMatchedToggle} />
-        </div>
 
-        {/* Buyer Roles Filter */}
+        {/* Buyer Roles Filter - Moved out of More button */}
         <Select 
           value={selectedRole || 'all'} 
           onValueChange={(value) => setSelectedRole(value === 'all' ? null : value as BuyerRole)}
@@ -1426,60 +1431,103 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
           </SelectContent>
         </Select>
 
-        {/* Personas Filter */}
-        <Select 
-          value={selectedPersona || 'all'} 
-          onValueChange={(value) => setSelectedPersona(value === 'all' ? null : value as PersonaType)}
-        >
-          <SelectTrigger className="order-7 w-auto min-w-[140px] h-9 text-sm">
-            <SelectValue placeholder="All Personas" />
-          </SelectTrigger>
-          <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
-            <SelectItem value="all">All Personas</SelectItem>
-            {['Target Buyer', 'User Persona'].map(persona => (
-              <SelectItem key={persona} value={persona}>{persona}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* View Mode Selector */}
-        <div className="order-8 flex items-center">
-          <ViewModeSelector viewMode={viewMode} onViewModeChange={setViewMode} />
-        </div>
-
-        {/* Clear Filters Button */}
-        {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
-          <Button 
-            variant="outline" 
-            onClick={clearFilters} 
-            className="order-7 flex items-center gap-2 h-9 text-sm whitespace-nowrap"
+        {/* More/Less Button */}
+        <div className="order-9 flex items-center">
+          <Button
+            variant="outline"
+            onClick={() => setShowMoreFilters(!showMoreFilters)}
+            className="h-9 text-sm whitespace-nowrap"
           >
-            <Filter className="w-4 h-4" />
-            <span className="sm:inline hidden">Clear Filters</span>
-            <span className="sm:hidden inline">Clear</span>
+            {showMoreFilters ? 'Less' : 'More'}
           </Button>
-        )}
-
-        {/* Add Person Button - Row Spanning */}
-        <div className="order-9 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
-          <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
         </div>
-        
-        {/* Fullscreen Button - Row Spanning */}
-        {onToggleFullScreen && (
-          <div className="order-10 flex items-center shrink-0 w-auto row-span-2">
-            <button 
-              onClick={onToggleFullScreen}
-              className="bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
-              title={isFullScreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+
+        {/* Additional Filters - Hidden by default, shown when showMoreFilters is true */}
+        {showMoreFilters && (
+          <>
+            {/* All Groups Filter - Moved into More button */}
+            <GroupFilterMultiSelect
+              selectedGroups={selectedGroups}
+              onSelectionChange={setSelectedGroups}
+              className="order-2 w-auto"
+            />
+
+            {/* Visual Org Chart Dropdown - Moved into More button */}
+            <div className="order-8 flex items-center">
+              <Select value={viewMode} onValueChange={(value) => setViewMode(value as 'grid' | 'hierarchy' | 'visual')}>
+                <SelectTrigger className="w-auto min-w-[160px] h-9 text-sm">
+                  <SelectValue placeholder="Chart views" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="visual">
+                    <div className="flex items-center gap-2">
+                      <Network className="w-4 h-4" />
+                      <span>Visual Org Chart</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="grid">
+                    <div className="flex items-center gap-2">
+                      <Grid className="w-4 h-4" />
+                      <span>Team Grid</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="hierarchy">
+                    <div className="flex items-center gap-2">
+                      <Workflow className="w-4 h-4" />
+                      <span>Hierarchy Tree</span>
+                    </div>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Alumni Switch */}
+            <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+              <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
+              <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={handleAlumniToggle} />
+            </div>
+            
+            {/* Matched contacts only Switch */}
+            <div className="order-5 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+              <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
+              <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={handleMatchedToggle} />
+            </div>
+
+            {/* Personas Filter */}
+            <Select 
+              value={selectedPersona || 'all'} 
+              onValueChange={(value) => setSelectedPersona(value === 'all' ? null : value as PersonaType)}
             >
-              {isFullScreen ? (
-                <Minimize className="w-5 h-5" />
-              ) : (
-                <Maximize className="w-5 h-5" />
-              )}
-            </button>
-          </div>
+              <SelectTrigger className="order-7 w-auto min-w-[140px] h-9 text-sm">
+                <SelectValue placeholder="All Personas" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+                <SelectItem value="all">All Personas</SelectItem>
+                {['Target Buyer', 'User Persona'].map(persona => (
+                  <SelectItem key={persona} value={persona}>{persona}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Clear Filters Button */}
+            {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
+              <Button 
+                variant="outline" 
+                onClick={clearFilters} 
+                className="order-7 flex items-center gap-2 h-9 text-sm whitespace-nowrap"
+              >
+                <Filter className="w-4 h-4" />
+                <span className="sm:inline hidden">Clear Filters</span>
+                <span className="sm:hidden inline">Clear</span>
+              </Button>
+            )}
+
+            {/* Add Person Button - Row Spanning */}
+            <div className="order-10 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
+              <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
+            </div>
+            
+          </>
         )}
       </div>
 
@@ -1591,11 +1639,13 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
               <h2 className="text-xl font-semibold text-foreground">Team Grid View</h2>
               <div className="text-sm text-muted-foreground">
                 {filteredPeople.length} of {orgData.length} people {activeFilters ? 'match filters' : 'shown'}
-                {searchTerm && ' • Sorted by relevance'}
+                {searchTerm ? ' • Sorted by relevance' : ' • Sorted alphabetically'}
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredPeople.map((person) => (
+              {[...filteredPeople]
+                .sort((a, b) => a.fullName.localeCompare(b.fullName))
+                .map((person) => (
                 <PersonCard
                   key={person.id}
                   person={person}
@@ -1641,7 +1691,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = false, on
                 fullName: personData.fullName || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
-                title: personData.title || ''
+                title: personData.title || '',
+                companyId: companyId || ''
               };
 
               const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {

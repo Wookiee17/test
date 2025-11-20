@@ -182,6 +182,11 @@ const App = () => {
                   <Dashboard initialMenu="success" />
                 </AuthWrapper>
               } />
+              <Route path="/reports" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="reports" />
+                </AuthWrapper>
+              } />
               <Route path="/s/:successId" element={
                 <AuthWrapper>
                   <Dashboard initialMenu="success" />
@@ -212,6 +217,12 @@ const App = () => {
               <Route path="/dms" element={
                 <AuthWrapper>
                   <Dashboard initialMenu="dms" />
+                </AuthWrapper>
+              } />
+
+              <Route path="/playbooks" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="playbooks" />
                 </AuthWrapper>
               } />
 
