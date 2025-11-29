@@ -48,6 +48,7 @@ import ContactInterestsCard from "./cards/ContactInterestsCard";
 import ContactFollowUpActionsCard from "./cards/ContactFollowUpActionsCard";
 import EmailPersonalizationCard from "./cards/EmailPersonalizationCard";
 import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
+import ContactEventsCard from "./cards/ContactEventsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
@@ -870,13 +871,41 @@ export default function ContactTabularView({
           />
         ),
 
-      // // Email personalization card
-      // contactCards.some((card) => card.name === "Email Personalization") && (
-      //   <EmailPersonalizationCard
-      //     key="email-personalization"
-      //     contactId={contactData?.data?.id}
-      //   />
-      // ),
+    ].filter(Boolean);
+  };
+
+  // Get email-related cards
+  const getEmailCards = () => {
+    if (!contactData?.data) return [];
+
+    const effectiveEmail = email || contactData.data.email || "";
+
+    return [
+      // Email personalization card
+      contactCards.some((card) => card.name === "Email Personalization") && (
+        <EmailPersonalizationCard
+          key="email-personalization"
+          contactId={contactData?.data?.id}
+        />
+      ),
+
+      // Events card
+      effectiveEmail &&
+        contactCards.some((card) => card.name === "Events") && (
+          <ContactEventsCard
+            key="events"
+            email={effectiveEmail}
+          />
+        ),
+
+      // Past Meetings card
+      contactData?.data?.email &&
+        contactCards.some((card) => card.name === "Past Meetings") && (
+          <ContactPastMeetingsCard
+            key="past-meetings"
+            emailId={contactData.data.email}
+          />
+        ),
     ].filter(Boolean);
   };
 

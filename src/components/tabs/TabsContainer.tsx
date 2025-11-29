@@ -4,8 +4,8 @@ import { X } from 'lucide-react';
 export interface Tab {
   id: string;
   title: string;
-  type: 'deal' | 'company' | 'contact' | 'other';
-  data: Record<string, unknown>; // This will store the data needed for the tab content (dealId, companyId, etc.)
+  type: 'deal' | 'company' | 'contact' | 'meeting' | 'other';
+  data: Record<string, unknown>; // This will store the data needed for the tab content (dealId, companyId, meetingId, etc.)
   icon?: React.ReactNode;
 }
 

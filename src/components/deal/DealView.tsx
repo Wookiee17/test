@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Masonry from "react-masonry-css";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { format, parse, parseISO, isValid } from "date-fns";
 import {
   CalendarIcon,
@@ -16,6 +16,7 @@ import {
   Linkedin,
   Mail,
   Globe,
+  MessageSquare,
 } from "lucide-react";
 import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/tracking";
@@ -35,6 +36,44 @@ import { toast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import DealHeader from "./DealHeader";
+
+// Helper function to get initials from a name or email
+const getInitials = (name: string): string => {
+  if (!name) return "?";
+
+  if (name.includes("@")) {
+    name = name.split("@")[0];
+  }
+
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) {
+    return parts[0].charAt(0).toUpperCase();
+  }
+
+  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+};
+
+// Helper function to generate a consistent avatar color based on name
+const getAvatarColor = (name: string): string => {
+  const colors = [
+    "bg-blue-500",
+    "bg-green-500",
+    "bg-yellow-500",
+    "bg-red-500",
+    "bg-purple-500",
+    "bg-pink-500",
+    "bg-indigo-500",
+    "bg-teal-500",
+  ];
+
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+
+  const index = Math.abs(hash) % colors.length;
+  return colors[index];
+};
 
 interface PeopleYouKnowPerson {
   name: string;
@@ -68,6 +107,17 @@ interface DealActivity {
   };
 }
 
+interface DealEvent {
+  id?: string;
+  subject?: string;
+  start?: string;
+  end?: string;
+  location?: string;
+  description?: string;
+  link?: string | null;
+  htmlbody?: string | null;
+}
+
 interface DealViewProps {
   deal?: Deal | null;
   dealId?: string;
@@ -82,6 +132,14 @@ interface DealViewProps {
     contactEmail?: string,
     linkedinUrl?: string
   ) => void;
+  onMeetingClick?: (meeting: {
+    id: string;
+    subject?: string;
+    start?: string;
+    end?: string;
+    location?: string;
+    description?: string;
+  }) => void;
 }
 
 const DealView = ({
@@ -89,8 +147,10 @@ const DealView = ({
   dealId: propDealId,
   onCompanyClick,
   onContactClick,
+  onMeetingClick,
 }: DealViewProps) => {
   const { dealId: paramDealId } = useParams<{ dealId: string }>();
+  const navigate = useNavigate();
   const dealId = propDealId || paramDealId;
 
   const [deal, setDeal] = useState<Deal | null>(initialDeal || null);
@@ -110,6 +170,30 @@ const DealView = ({
   const [selectedActivity, setSelectedActivity] = useState<DealActivity | null>(null);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
 
+  const [dealEvents, setDealEvents] = useState<DealEvent[]>([]);
+  const [isDealEventsLoading, setIsDealEventsLoading] = useState(false);
+  const [dealEventsError, setDealEventsError] = useState<string | null>(null);
+  const [dealEventsCount, setDealEventsCount] = useState<number>(0);
+  const [dealEventsPageIndex, setDealEventsPageIndex] = useState<number>(0);
+
+  const [contactActivities, setContactActivities] = useState<
+    Record<
+      string,
+      {
+        email_count?: number;
+        incoming_email_count?: number;
+        dm_sent?: number;
+      }
+    >
+  >({});
+  const [isContactActivitiesLoading, setIsContactActivitiesLoading] =
+    useState(false);
+  const [contactActivitiesError, setContactActivitiesError] = useState<
+    string | null
+  >(null);
+  const [showAllContactActivities, setShowAllContactActivities] =
+    useState(false);
+
   // State for People You Should Know
   interface KeyPersonnel {
     id: string;
@@ -121,6 +205,8 @@ const DealView = ({
     is_contact?: boolean;
   }
 
+  type SuggestedPerson = KeyPersonnel;
+
   const [peopleYouShouldKnow, setPeopleYouShouldKnow] = useState<
     KeyPersonnel[]
   >([]);
@@ -131,6 +217,19 @@ const DealView = ({
   >(null);
   const [showAllPeople, setShowAllPeople] = useState(false);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
+
+  const [suggestedPeopleFromOrg, setSuggestedPeopleFromOrg] = useState<
+    SuggestedPerson[]
+  >([]);
+  const [
+    isSuggestedPeopleFromOrgLoading,
+    setIsSuggestedPeopleFromOrgLoading,
+  ] = useState(false);
+  const [
+    suggestedPeopleFromOrgError,
+    setSuggestedPeopleFromOrgError,
+  ] = useState<string | null>(null);
+  const [showAllSuggestedPeople, setShowAllSuggestedPeople] = useState(false);
 
   // Function to handle click on a person in People You Should Know card
   const handlePersonClick = async (person: KeyPersonnel) => {
@@ -306,6 +405,140 @@ const DealView = ({
     },
     [dealId]
   );
+
+  const fetchDealEvents = useCallback(async () => {
+    if (!deal) {
+      return;
+    }
+
+    const localEmail = (localStorage.getItem("email") || "").trim();
+    const primaryEmail =
+      deal.contacts?.[0]?.contactEmail ||
+      deal.Contacts?.[0]?.ContactEmail ||
+      localEmail;
+
+    console.log("DealView: fetchDealEvents called", {
+      dealId: deal.id,
+      primaryEmail,
+      localEmail,
+      contacts: deal.contacts,
+      Contacts: deal.Contacts,
+    });
+
+    // Always clear state but only call API if we have an email
+    setIsDealEventsLoading(true);
+    setDealEventsError(null);
+
+    if (!primaryEmail) {
+      setDealEvents([]);
+      setDealEventsCount(0);
+      setIsDealEventsLoading(false);
+      console.log("DealView: No primary email found for deal events", {
+        dealId: deal.id,
+      });
+      return;
+    }
+
+    try {
+      const authToken = localStorage.getItem("authToken") || "";
+      const url = `${GoLang_API_BASE_URL}/44F2B16A?x-client=saleslife&email=${encodeURIComponent(
+        primaryEmail
+      )}`;
+
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          authToken,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch events: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const events: DealEvent[] = data?.data?.events || [];
+      const count: number =
+        typeof data?.data?.count === "number" ? data.data.count : events.length;
+
+      setDealEvents(events);
+      setDealEventsCount(count);
+      setDealEventsPageIndex(0);
+
+      console.log("DealView: Deal events fetched", {
+        dealId: deal.id,
+        primaryEmail,
+        count,
+        eventsLength: events.length,
+      });
+    } catch (err) {
+      console.error("Error fetching deal events:", err);
+      setDealEventsError(
+        err instanceof Error ? err.message : "Failed to load meetings"
+      );
+    } finally {
+      setIsDealEventsLoading(false);
+    }
+  }, [deal]);
+
+  const fetchDealContactActivities = useCallback(async () => {
+    if (!deal) {
+      return;
+    }
+
+    const contactIds: string[] = [
+      ...(deal.contacts?.map((c) => c.contactId).filter(Boolean) || []),
+      ...(deal.Contacts?.map((c) => c.ContactId).filter(Boolean) || []),
+    ];
+
+    if (contactIds.length === 0) {
+      setContactActivities({});
+      setIsContactActivitiesLoading(false);
+      return;
+    }
+
+    try {
+      setIsContactActivitiesLoading(true);
+      setContactActivitiesError(null);
+
+      const authToken = localStorage.getItem("authToken") || "";
+      const url = `${GoLang_API_BASE_URL}/E15F0749?x-client=saleslife`;
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "Content-Type": "application/json",
+          authToken,
+        },
+        body: JSON.stringify({ contact_ids: contactIds }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch contact activities: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const activities = (data?.data?.activities || {}) as Record<
+        string,
+        {
+          email_count?: number;
+          incoming_email_count?: number;
+          dm_sent?: number;
+        }
+      >;
+
+      setContactActivities(activities || {});
+    } catch (err) {
+      console.error("Error fetching contact activities:", err);
+      setContactActivitiesError(
+        err instanceof Error ? err.message : "Failed to load contact activity"
+      );
+    } finally {
+      setIsContactActivitiesLoading(false);
+    }
+  }, [deal]);
 
   // Function to fetch people you know
   const fetchPeopleYouKnow = useCallback(async () => {
@@ -495,6 +728,18 @@ const DealView = ({
     }
   }, [dealId, fetchDealActivities]);
 
+  useEffect(() => {
+    if (deal) {
+      fetchDealEvents();
+    }
+  }, [deal, fetchDealEvents]);
+
+  useEffect(() => {
+    if (deal) {
+      fetchDealContactActivities();
+    }
+  }, [deal, fetchDealContactActivities]);
+
   // Fetch people you know when deal is loaded
   useEffect(() => {
     if (deal?.id) {
@@ -629,6 +874,89 @@ const DealView = ({
     setPeopleYouShouldKnowError,
   ]);
 
+  const fetchSuggestedPeopleFromOrg = useCallback(async () => {
+    if (!deal) {
+      return;
+    }
+
+    console.log("Fetching suggested people from org for deal:", deal);
+
+    setIsSuggestedPeopleFromOrgLoading(true);
+    setSuggestedPeopleFromOrgError(null);
+
+    try {
+      const authToken = localStorage.getItem("authToken");
+      if (!authToken) {
+        throw new Error("No authentication token found");
+      }
+
+      let domains: string[] = [];
+
+      if (deal.companies && deal.companies.length > 0) {
+        domains = deal.companies
+          .map((company) => company.companyDomain || "")
+          .filter((domain) => domain && domain.trim() !== "");
+      } else if (deal.Companies && deal.Companies.length > 0) {
+        domains = deal.Companies
+          .map((company) => company.CompanyDomain || "")
+          .filter((domain) => domain && domain.trim() !== "");
+      }
+
+      console.log("Suggested people from org domains:", domains);
+
+      if (domains.length === 0) {
+        setSuggestedPeopleFromOrg([]);
+        setIsSuggestedPeopleFromOrgLoading(false);
+        return;
+      }
+
+      const primaryDomain = domains[0];
+
+      const response = await fetch(
+        `${GoLang_API_BASE_URL}/746D8EEF?x-client=saleslife&domain=${encodeURIComponent(
+          primaryDomain
+        )}`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+            "Content-Type": "application/json",
+          },
+          body: "",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          `Suggested people HTTP error! status: ${response.status}`
+        );
+      }
+
+      const data = await response.json();
+
+      let personnel = data?.data?.personnel;
+      if (!Array.isArray(personnel)) {
+        personnel = data?.personnel;
+      }
+
+      if (Array.isArray(personnel)) {
+        setSuggestedPeopleFromOrg(personnel);
+      } else {
+        setSuggestedPeopleFromOrg([]);
+      }
+    } catch (err) {
+      console.error("Error fetching suggested people from org:", err);
+      setSuggestedPeopleFromOrgError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load suggested people"
+      );
+    } finally {
+      setIsSuggestedPeopleFromOrgLoading(false);
+    }
+  }, [deal]);
+
   // Fetch people you should know when deal is loaded
   useEffect(() => {
     if (deal) {
@@ -636,6 +964,12 @@ const DealView = ({
       forceFetchPeopleYouShouldKnow();
     }
   }, [deal, forceFetchPeopleYouShouldKnow]); // Include forceFetchPeopleYouShouldKnow to fix dependency warning
+
+  useEffect(() => {
+    if (deal) {
+      fetchSuggestedPeopleFromOrg();
+    }
+  }, [deal, fetchSuggestedPeopleFromOrg]);
 
   // Format currency
   const formatCurrency = (amount: string | number) => {
@@ -922,6 +1256,163 @@ const DealView = ({
             </CardContent>
           </Card>
 
+          <Card>
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-sm font-medium flex items-center">
+                <CalendarIcon className="w-4 h-4 mr-2 text-teams-accent" />
+                Events
+                {!isDealEventsLoading && !dealEventsError && dealEventsCount > 0 && (
+                  <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
+                    {dealEventsCount} {dealEventsCount === 1 ? "meeting" : "meetings"}
+                  </span>
+                )}
+              </h3>
+            </CardHeader>
+            <CardContent>
+              {isDealEventsLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : dealEventsError ? (
+                <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
+                  <XCircle className="w-4 h-4 mr-2 text-destructive" />
+                  Unable to load meetings. Please try again later.
+                </div>
+              ) : dealEvents.length === 0 ? (
+                <div className="flex flex-col items-center justify-center p-6 text-center">
+                  <p className="text-sm font-medium text-muted-foreground mb-1">
+                    No meetings found
+                  </p>
+                  <p className="text-xs text-muted-foreground/70">
+                    We couldn't find any meetings for the primary contact on this deal
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {dealEvents
+                    .slice(dealEventsPageIndex * 3, dealEventsPageIndex * 3 + 3)
+                    .map((event, index) => {
+                    const rawDate = event.start || event.timestamp || event.date;
+                    let subtitle = "";
+                    if (rawDate) {
+                      const d = new Date(String(rawDate));
+                      if (!isNaN(d.getTime())) {
+                        const datePart = d.toLocaleDateString();
+                        const timePart = d.toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        });
+                        subtitle = `${datePart} • ${timePart}`;
+                      }
+                    }
+
+                    const rawLocation = event.location || event.description || "";
+                    let location = "";
+                    if (rawLocation) {
+                      const text = String(rawLocation)
+                        .replace(/<[^>]+>/g, " ")
+                        .replace(/\s+/g, " ")
+                        .trim();
+                      location =
+                        text.length > 120 ? `${text.slice(0, 117)}...` : text;
+                    }
+                    const url = (event.link as string | undefined) || (event.htmlbody as string | undefined);
+
+                    const handleClick = () => {
+                      const meetingId = event.id;
+
+                      // Preferred: open in-tab meeting view if handler is provided
+                      if (meetingId && onMeetingClick) {
+                        onMeetingClick({
+                          id: meetingId,
+                          subject: event.subject,
+                          start: event.start,
+                          end: event.end,
+                          location: event.location,
+                          description: event.description || (typeof rawLocation === 'string' ? rawLocation : undefined),
+                        });
+                        return;
+                      }
+
+                      // Fallback: use existing meeting route
+                      if (meetingId) {
+                        navigate(`/m/${meetingId}`);
+                        return;
+                      }
+
+                      // Last resort: open raw URL/htmlbody in a new tab as before
+                      if (!url || typeof window === "undefined") return;
+                      try {
+                        window.open(url, "_blank", "noopener,noreferrer");
+                      } catch (err) {
+                        console.error("Failed to open meeting link:", err);
+                      }
+                    };
+
+                    return (
+                      <div
+                        key={event.id || index}
+                        className="p-3 bg-muted/40 hover:bg-muted/70 transition-colors rounded-md border border-teams-border cursor-pointer"
+                        onClick={handleClick}
+                      >
+                        <p className="text-sm font-medium text-teams-foreground line-clamp-1">
+                          {event.subject || "Meeting"}
+                        </p>
+                        {subtitle && (
+                          <div className="mt-1 flex items-center text-xs text-muted-foreground">
+                            <Clock className="w-3 h-3 mr-1" />
+                            <span className="truncate">{subtitle}</span>
+                          </div>
+                        )}
+                        {location && (
+                          <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
+                            {location}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {dealEvents.length > 3 && (
+                    <div className="mt-2 flex justify-between text-xs text-teams-link">
+                      {dealEventsPageIndex > 0 ? (
+                        <button
+                          type="button"
+                          className="hover:text-teams-link-hover"
+                          onClick={() =>
+                            setDealEventsPageIndex((prev) =>
+                              prev > 0 ? prev - 1 : prev
+                            )
+                          }
+                        >
+                          Previous 3
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+
+                      {(dealEventsPageIndex + 1) * 3 < dealEvents.length && (
+                        <button
+                          type="button"
+                          className="ml-auto hover:text-teams-link-hover"
+                          onClick={() =>
+                            setDealEventsPageIndex((prev) =>
+                              (prev + 1) * 3 < dealEvents.length ? prev + 1 : prev
+                            )
+                          }
+                        >
+                          Next 3
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Company Information */}
           <Card>
             <CardHeader className="p-2 pb-4">
@@ -1116,7 +1607,7 @@ const DealView = ({
                     ) => (
                       <div
                         key={contact.contactId || `new-contact-${index}`}
-                        className="flex items-start p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
+                        className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
                         style={{ cursor: "pointer" }}
                         onClick={() =>
                           onContactClick &&
@@ -1129,10 +1620,21 @@ const DealView = ({
                           )
                         }
                       >
-                        <div className="w-10 h-10 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
-                          <User className="w-5 h-5" />
-                        </div>
-                        <div className="flex-1">
+                        {(() => {
+                          const displayName =
+                            contact.contactName || contact.contactEmail || "?";
+                          const initials = getInitials(displayName);
+                          const colorClass = getAvatarColor(displayName);
+
+                          return (
+                            <div
+                              className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                            >
+                              {initials}
+                            </div>
+                          );
+                        })()}
+                        <div className="flex-1 ml-3">
                           <p className="text-sm font-medium">
                             {contact.contactName}
                           </p>
@@ -1159,9 +1661,20 @@ const DealView = ({
                           )
                         }
                       >
-                        <div className="w-10 h-10 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
-                          <User className="w-5 h-5" />
-                        </div>
+                        {(() => {
+                          const displayName =
+                            contact.ContactName || contact.ContactEmail || "?";
+                          const initials = getInitials(displayName);
+                          const colorClass = getAvatarColor(displayName);
+
+                          return (
+                            <div
+                              className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                            >
+                              {initials}
+                            </div>
+                          );
+                        })()}
                         <div className="flex-1">
                           <p className="text-sm font-medium">
                             {contact.ContactName}
@@ -1187,6 +1700,126 @@ const DealView = ({
                   </p>
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-sm font-medium flex items-center">
+                <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" />
+                Conversation Count
+              </h3>
+            </CardHeader>
+            <CardContent>
+              {isContactActivitiesLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : contactActivitiesError ? (
+                <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
+                  <XCircle className="w-4 h-4 mr-2 text-destructive" />
+                  Unable to load contact activity. Please try again later.
+                </div>
+              ) : (() => {
+                const contactList = [
+                  ...(deal?.contacts?.map((c) => ({
+                    id: c.contactId,
+                    name: c.contactName,
+                    email: c.contactEmail,
+                  })) || []),
+                  ...(deal?.Contacts?.map((c) => ({
+                    id: c.ContactId,
+                    name: c.ContactName,
+                    email: c.ContactEmail,
+                  })) || []),
+                ];
+
+                if (contactList.length === 0) {
+                  return (
+                    <div className="text-center py-4">
+                      <User className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
+                      <p className="text-sm text-muted-foreground">
+                        No contacts associated with this deal
+                      </p>
+                    </div>
+                  );
+                }
+
+                const visibleContacts = showAllContactActivities
+                  ? contactList
+                  : contactList.slice(0, 4);
+
+                return (
+                  <div className="space-y-3">
+                    {visibleContacts.map((contact) => {
+                      const stats = contactActivities[contact.id] || {};
+                      const emailCount = stats.email_count ?? 0;
+                      const incomingEmailCount =
+                        stats.incoming_email_count ?? 0;
+                      const dmSent = stats.dm_sent ?? 0;
+
+                      return (
+                        <div
+                          key={contact.id}
+                          className="flex items-start p-3 border border-teams-border rounded-md bg-muted/20"
+                        >
+                          <div className="w-8 h-8 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent mr-3">
+                            <User className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium">
+                              {contact.name || "Contact"}
+                            </p>
+                            {contact.email && (
+                              <p className="text-xs text-muted-foreground truncate">
+                                {contact.email}
+                              </p>
+                            )}
+                            <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+                              <div
+                                className="flex items-center gap-1"
+                                title="Emails sent"
+                              >
+                                <span className="font-medium">{emailCount}</span>
+                                <Mail className="w-4 h-4 text-blue-500" />
+                              </div>
+                              <div
+                                className="flex items-center gap-1"
+                                title="Emails received"
+                              >
+                                <span className="font-medium">{incomingEmailCount}</span>
+                                <Mail className="w-4 h-4 text-emerald-500" />
+                              </div>
+                              <div
+                                className="flex items-center gap-1"
+                                title="DMs sent"
+                              >
+                                <span className="font-medium">{dmSent}</span>
+                                <MessageSquare className="w-4 h-4 text-purple-500" />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {contactList.length > 4 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full text-xs text-teams-link hover:text-teams-link-hover mt-1"
+                        onClick={() =>
+                          setShowAllContactActivities((prev) => !prev)
+                        }
+                      >
+                        {showAllContactActivities
+                          ? "Show less"
+                          : `View ${contactList.length - 4} more contacts`}
+                      </Button>
+                    )}
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
 
@@ -1228,9 +1861,20 @@ const DealView = ({
                             className="w-8 h-8 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-teams-accent/20 flex items-center justify-center text-teams-accent">
-                            <User className="w-4 h-4" />
-                          </div>
+                          (() => {
+                            const displayName =
+                              person.name || person.email || "Unknown";
+                            const initials = getInitials(displayName);
+                            const colorClass = getAvatarColor(displayName);
+
+                            return (
+                              <div
+                                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                              >
+                                {initials}
+                              </div>
+                            );
+                          })()
                         )}
                         <div className="flex-1">
                           <p className="text-sm font-medium">
@@ -1275,6 +1919,117 @@ const DealView = ({
                   {/* <User className="w-10 h-10 text-muted-foreground/50 mb-2" /> */}
                   <p className="text-sm font-medium text-muted-foreground mb-1">No people to show</p>
                   <p className="text-xs text-muted-foreground/70">We couldn't find any people for this deal</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-sm font-medium flex items-center">
+                <User className="w-4 h-4 mr-2 text-teams-accent" /> Suggested
+                people from org
+              </h3>
+            </CardHeader>
+            <CardContent>
+              {isSuggestedPeopleFromOrgLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : suggestedPeopleFromOrgError ? (
+                <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
+                  <XCircle className="w-4 h-4 mr-2 text-destructive" />
+                  Unable to load suggested people. Please try again later.
+                </div>
+              ) : suggestedPeopleFromOrg.length > 0 ? (
+                <div className="space-y-3">
+                  {suggestedPeopleFromOrg
+                    .slice(
+                      0,
+                      showAllSuggestedPeople
+                        ? suggestedPeopleFromOrg.length
+                        : 5
+                    )
+                    .map((person, index) => (
+                      <div
+                        key={person.id || index}
+                        className="flex items-start space-x-3 group hover:bg-muted/50 p-1 rounded-md transition-colors cursor-pointer"
+                        onClick={() => handlePersonClick(person)}
+                      >
+                        {person.profile_pic ? (
+                          <img
+                            src={person.profile_pic}
+                            alt={person.name || "Profile"}
+                            className="w-8 h-8 rounded-full object-cover"
+                          />
+                        ) : (
+                          (() => {
+                            const displayName =
+                              person.name || person.email || "Unknown";
+                            const initials = getInitials(displayName);
+                            const colorClass = getAvatarColor(displayName);
+
+                            return (
+                              <div
+                                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                              >
+                                {initials}
+                              </div>
+                            );
+                          })()
+                        )}
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">
+                            {person.name || "Unknown"}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {person.title || "No title"}
+                          </p>
+                          {person.email && (
+                            <p className="text-xs text-teams-link mt-1">
+                              {person.email}
+                            </p>
+                          )}
+                        </div>
+                        {person.linked_in && (
+                          <a
+                            href={person.linked_in}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <Linkedin className="w-4 h-4 text-teams-link" />
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  {suggestedPeopleFromOrg.length > 5 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full text-xs text-teams-link hover:text-teams-link-hover"
+                      onClick={() =>
+                        setShowAllSuggestedPeople(!showAllSuggestedPeople)
+                      }
+                    >
+                      {showAllSuggestedPeople
+                        ? "Show less"
+                        : `View ${
+                            suggestedPeopleFromOrg.length - 5
+                          } more people`}
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center p-6 text-center">
+                  <p className="text-sm font-medium text-muted-foreground mb-1">
+                    No suggested people
+                  </p>
+                  <p className="text-xs text-muted-foreground/70">
+                    We couldn't find any additional people for this organisation
+                  </p>
                 </div>
               )}
             </CardContent>
