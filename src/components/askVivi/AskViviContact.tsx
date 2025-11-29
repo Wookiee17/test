@@ -145,7 +145,7 @@ export function AskViviContact({
         localStorage.getItem("authToken") ||
         "bef101cd-4eeb-4418-ae6f-660a51f6407d";
       const response = await fetch(
-        `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/E3449D18?x-client=saleslife&session_id=${sessionId}`,
+        `${Person_enrichment_GoLang_API_BASE_URL}/E3449D18?x-client=saleslife&session_id=${sessionId}`,
         {
           method: "GET",
           headers: {

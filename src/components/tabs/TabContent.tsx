@@ -1,11 +1,12 @@
 import React from 'react';
-import { Tab } from './TabsContainer';
+import type { Tab } from './TabsContainer';
 import DealView from '../deal/DealView';
 import CompanyTabularView from '../company/CompanyTabularView';
 import { Deal, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, ContactApiResponse, PersonalityInsightsApiResponse, Contact } from '@/types';
 import { YahooFinanceNewsData, YahooFinanceStockData } from '@/utils/indexedDB';
 import ContactTabularView from '../contact/ContactTabularView';
 import { LinkedInPost } from '@/types/linkedin';
+import { MeetingDetail } from '../meetings/MeetingDetail';
 
 type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 
@@ -42,6 +43,14 @@ interface TabContentProps {
     contactName: string,
     contactEmail?: string,
     linkedinUrl?: string) => void;
+  onMeetingClick?: (meeting: {
+    id: string;
+    subject?: string;
+    start?: string;
+    end?: string;
+    location?: string;
+    description?: string;
+  }) => void;
   contactData?: {
     contactData: ContactApiResponse | null;
     contactApiResponseKeyPersonnel: KeyPersonnelResponse | null;
@@ -58,7 +67,7 @@ interface TabContentProps {
   };
 }
 
-const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick }) => {
+const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick }) => {
   if (!tab) return null;
 
   switch (tab.type) {
@@ -69,7 +78,12 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       }
       return (
         <div className="flex-1 overflow-auto w-full">
-          <DealView dealId={dealId} onCompanyClick={onCompanyClick} onContactClick={onContactClick} />
+          <DealView
+            dealId={dealId}
+            onCompanyClick={onCompanyClick}
+            onContactClick={onContactClick}
+            onMeetingClick={onMeetingClick}
+          />
         </div>
       );
     }
@@ -125,7 +139,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             contactData={contactData.contactData}
             contactApiResponseKeyPersonnel={contactData.contactApiResponseKeyPersonnel}
             personalityInsightsData={contactData.personalityInsightsData}
-            linkedInPostsData={contactData.linkedInPostsData}
+            linkedInPostsData={contactData.linkedInPostsData || undefined}
             selectedItemName={tab.title || contactData.selectedItemName || ''}
             onToggleDetails={contactData.onToggleDetails}
             onAddContact={contactData.onAddContact}
@@ -135,6 +149,28 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             showContactDetailsPanel={contactData.showContactDetailsPanel}
             isLoading={contactData.isLoading}
             selectedContactId={contactId}
+          />
+        </div>
+      );
+    }
+    case 'meeting': {
+      const meetingId = tab.data?.meetingId as string | undefined;
+
+      if (!meetingId) {
+        return <div className="p-4">Error: Meeting ID is missing</div>;
+      }
+
+      return (
+        <div className="flex-1 overflow-auto w-full">
+          <MeetingDetail
+            selectedMeeting={undefined}
+            onToggleDetails={() => {}}
+            playbooks={[]}
+            setSelectedSecondaryItem={() => {}}
+            onToggleMeetingList={() => {}}
+            isMeetingListCollapsed={false}
+            isPlaybooksLoading={false}
+            meetingIdOverride={meetingId}
           />
         </div>
       );
