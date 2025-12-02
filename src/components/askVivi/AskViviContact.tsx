@@ -114,12 +114,14 @@ interface AskViviContactProps {
   contactName?: string;
   contactEmail?: string;
   contactId?: string;
+  personId?: string;
 }
 
 export function AskViviContact({
   contactName,
   contactEmail,
   contactId,
+  personId,
 }: AskViviContactProps) {
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -347,7 +349,7 @@ export function AskViviContact({
 
       // Prepare the request body with the session ID
       const requestBody = {
-        person_id: contactId,
+        person_id: personId,
         query: question.trim(),
         session_id: currentSessionId,
       };
