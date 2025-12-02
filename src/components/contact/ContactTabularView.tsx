@@ -1033,7 +1033,8 @@ export default function ContactTabularView({
     if (activeTab === "ask vivi") {
       return (
         <AskViviContact
-          contactId={contactData?.data?.id}
+          contactId={selectedContactId || ""}
+          personId={contactData?.data?.id}
           contactName={contactData?.data?.display_name}
           contactEmail={contactData?.data?.email}
         />
