@@ -14,7 +14,6 @@ interface RawEmail {
 function normalizeEmailResponse(raw: unknown): RawEmail[] {
   if (!raw) return [];
 
-  // Try common wrappers first
   if (Array.isArray(raw)) return raw as RawEmail[];
 
   const obj = raw as { data?: unknown; emails?: unknown; items?: unknown };
@@ -37,7 +36,6 @@ function normalizeAttachmentsResponse(raw: unknown): any[] {
   if (Array.isArray(obj.attachments)) return obj.attachments;
   if (Array.isArray(obj.items)) return obj.items;
 
-  // Fallback – wrap single object
   return [obj];
 }
 
@@ -63,6 +61,33 @@ function getEmailFrom(email: RawEmail): string {
   );
 }
 
+function getEmailPreview(email: RawEmail): string | null {
+  const rawBody =
+    email.bodyPreview ||
+    email.BodyPreview ||
+    email.preview ||
+    email.snippet ||
+    email.textBody ||
+    email.text ||
+    email.body ||
+    email.Body ||
+    email.content ||
+    null;
+
+  if (!rawBody || typeof rawBody !== "string") return null;
+
+  // Strip basic HTML tags and collapse whitespace
+  const withoutHtml = rawBody.replace(/<[^>]+>/g, " ");
+  const normalized = withoutHtml.replace(/\s+/g, " ").trim();
+
+  if (!normalized) return null;
+
+  const maxLength = 220;
+  if (normalized.length <= maxLength) return normalized;
+
+  return normalized.slice(0, maxLength).trimEnd() + "…";
+}
+
 function getEmailDate(email: RawEmail): string | null {
   const value =
     email.receivedAt ||
@@ -78,7 +103,22 @@ function getEmailDate(email: RawEmail): string | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
 
-  return date.toLocaleString();
+  const now = new Date();
+  const sameYear = date.getFullYear() === now.getFullYear();
+
+  const datePart = date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+
+  const timePart = date.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+  return `${datePart} · ${timePart}`;
 }
 
 function getEmailProviderIconUrl(email: RawEmail): string | null {
@@ -149,7 +189,6 @@ export default function ContactEmailsCard({
 
   const hasEmails = emails && emails.length > 0;
 
-  // Load attachments for a specific email using its id from F9F0A1B2
   const loadAttachments = async (emailKey: string, emailId: string) => {
     if (!emailId) return;
 
@@ -270,11 +309,12 @@ export default function ContactEmailsCard({
       )}
 
       {!loading && !error && hasEmails && (
-        <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+        <div className="space-y-2 max-h-[440px] overflow-y-auto pr-1">
           {emails!.map((email, index) => {
             const subject = getEmailSubject(email);
             const from = getEmailFrom(email);
             const dateStr = getEmailDate(email);
+            const preview = getEmailPreview(email);
             const emailKey = String(email.id ?? index);
             const attachmentState = attachmentsByEmail[emailKey];
             const emailIdForApi = String(email.id ?? "");
@@ -283,7 +323,7 @@ export default function ContactEmailsCard({
             return (
               <div
                 key={email.id ?? email.microsoft_mail_id ?? index}
-                className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider"
+                className="p-3 bg-teams-card hover:bg-teams-card-hover transition-all duration-150 rounded-lg border border-teams-divider/70 shadow-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0">
@@ -309,10 +349,18 @@ export default function ContactEmailsCard({
                           From: {from}
                         </p>
                       )}
+                      {preview && (
+                        <p
+                          className="mt-0.5 text-xs text-teams-foreground-muted line-clamp-3"
+                          title={preview}
+                        >
+                          {preview}
+                        </p>
+                      )}
                     </div>
                   </div>
                   {dateStr && (
-                    <span className="text-[11px] text-teams-foreground-muted whitespace-nowrap ml-2 flex-shrink-0">
+                    <span className="text-[11px] text-teams-foreground-muted whitespace-nowrap ml-2 flex-shrink-0 px-2 py-0.5 rounded-full bg-teams-hover/70">
                       {dateStr}
                     </span>
                   )}
@@ -366,16 +414,6 @@ export default function ContactEmailsCard({
                     )}
                   </div>
                 )}
-
-                {/* Until we know the exact API shape, show a tiny JSON preview for debugging */}
-                <details className="mt-2 group text-xs text-teams-foreground-muted">
-                  <summary className="cursor-pointer select-none text-teams-link group-hover:text-teams-link-hover">
-                    View raw data
-                  </summary>
-                  <pre className="mt-1 p-2 bg-teams-card text-[10px] rounded overflow-x-auto max-h-32">
-                    {JSON.stringify(email, null, 2)}
-                  </pre>
-                </details>
               </div>
             );
           })}
