@@ -80,6 +80,27 @@ function getEmailPreview(email: RawEmail): string | null {
   const withoutHtml = rawBody.replace(/<[^>]+>/g, " ");
   const normalized = withoutHtml.replace(/\s+/g, " ").trim();
 
+  const messageIndex = normalized.indexOf("Message:");
+  if (messageIndex !== -1) {
+    const afterMessage = normalized
+      .slice(messageIndex + "Message:".length)
+      .trim();
+    const endMarkers = [" Failures:", "Failures:", " ID:", " Data:"];
+    let cutIndex = afterMessage.length;
+    for (const marker of endMarkers) {
+      const idx = afterMessage.indexOf(marker);
+      if (idx !== -1 && idx < cutIndex) {
+        cutIndex = idx;
+      }
+    }
+    const messageOnly = afterMessage.slice(0, cutIndex).trim();
+    if (messageOnly) {
+      const maxMessageLength = 220;
+      if (messageOnly.length <= maxMessageLength) return messageOnly;
+      return messageOnly.slice(0, maxMessageLength).trimEnd() + "…";
+    }
+  }
+
   if (!normalized) return null;
 
   const maxLength = 220;
@@ -325,45 +346,45 @@ export default function ContactEmailsCard({
                 key={email.id ?? email.microsoft_mail_id ?? index}
                 className="p-3 bg-teams-card hover:bg-teams-card-hover transition-all duration-150 rounded-lg border border-teams-divider/70 shadow-xs"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2 min-w-0">
-                    {providerIconUrl && (
-                      <img
-                        src={providerIconUrl}
-                        alt=""
-                        className="w-4 h-4 mt-0.5 rounded-sm object-contain flex-shrink-0"
-                      />
-                    )}
-                    <div className="min-w-0">
+                <div className="flex items-start gap-2">
+                  {providerIconUrl && (
+                    <img
+                      src={providerIconUrl}
+                      alt=""
+                      className="w-4 h-4 mt-0.5 rounded-sm object-contain flex-shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
                       <h3
                         className="font-medium text-sm text-teams-foreground line-clamp-1"
                         title={subject}
                       >
                         {subject}
                       </h3>
-                      {from && (
-                        <p
-                          className="text-xs text-teams-foreground-muted truncate"
-                          title={from}
-                        >
-                          From: {from}
-                        </p>
-                      )}
-                      {preview && (
-                        <p
-                          className="mt-0.5 text-xs text-teams-foreground-muted line-clamp-3"
-                          title={preview}
-                        >
-                          {preview}
-                        </p>
+                      {dateStr && (
+                        <span className="text-[11px] text-teams-foreground-muted whitespace-nowrap ml-2 flex-shrink-0 px-2 py-0.5 rounded-full bg-teams-hover/70">
+                          {dateStr}
+                        </span>
                       )}
                     </div>
+                    {from && (
+                      <p
+                        className="text-xs text-teams-foreground-muted truncate"
+                        title={from}
+                      >
+                        From: {from}
+                      </p>
+                    )}
+                    {preview && (
+                      <p
+                        className="mt-0.5 text-xs text-teams-foreground-muted line-clamp-3"
+                        title={preview}
+                      >
+                        {preview}
+                      </p>
+                    )}
                   </div>
-                  {dateStr && (
-                    <span className="text-[11px] text-teams-foreground-muted whitespace-nowrap ml-2 flex-shrink-0 px-2 py-0.5 rounded-full bg-teams-hover/70">
-                      {dateStr}
-                    </span>
-                  )}
                 </div>
 
                 {email.hasAttachments && (
