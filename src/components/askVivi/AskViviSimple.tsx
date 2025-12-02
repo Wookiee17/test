@@ -228,6 +228,8 @@ interface ChatHistoryMessage {
   role: "user" | "assistant";
   content: string;
   timestamp: string;
+  mentioned_people?: MentionedPerson[];
+  citations?: string[];
 }
 
 interface ChatHistoryResponse {
@@ -364,11 +366,16 @@ export function AskViviSimple({
         
         // Convert the API response format to our Message format
         const messages: Message[] = data.data.messages.map((msg) => {
-          const message = {
+          const message: Message = {
             id: Date.now() + Math.random().toString(),
             text: msg.content,
             isUser: msg.role === "user",
             timestamp: new Date(msg.timestamp),
+            mentioned_people: msg.mentioned_people,
+            citations:
+              msg.citations && msg.citations.length > 0
+                ? msg.citations
+                : undefined,
           };
           return message;
         });
