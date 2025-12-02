@@ -82,7 +82,7 @@ function getEmailPreview(email: RawEmail): string | null {
 
   if (!normalized) return null;
 
-  const maxLength = 140;
+  const maxLength = 220;
   if (normalized.length <= maxLength) return normalized;
 
   return normalized.slice(0, maxLength).trimEnd() + "…";
@@ -309,7 +309,7 @@ export default function ContactEmailsCard({
       )}
 
       {!loading && !error && hasEmails && (
-        <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+        <div className="space-y-2 max-h-[440px] overflow-y-auto pr-1">
           {emails!.map((email, index) => {
             const subject = getEmailSubject(email);
             const from = getEmailFrom(email);
@@ -351,7 +351,7 @@ export default function ContactEmailsCard({
                       )}
                       {preview && (
                         <p
-                          className="mt-0.5 text-xs text-teams-foreground-muted line-clamp-2"
+                          className="mt-0.5 text-xs text-teams-foreground-muted line-clamp-3"
                           title={preview}
                         >
                           {preview}
