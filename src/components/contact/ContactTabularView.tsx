@@ -709,12 +709,7 @@ export default function ContactTabularView({
         <ContactLocationsCard key="locations" data={contactData.data} />
       ),
 
-      effectiveEmail && (
-        <ContactEmailsCard
-          key="contact-emails"
-          contactEmail={effectiveEmail}
-        />
-      ),
+
 
       contactCards.some((card) => card.name === "Email Personalization") && (
         <EmailPersonalizationCard
