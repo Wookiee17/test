@@ -1,9 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useTeamsTheme } from '@/hooks/useTeamsTheme';
-import { clearAllUserData } from '@/utils/indexedDB';
+import { clearDB } from '@/utils/indexedDB';
 import { trackEvent } from '@/utils/tracking';
 
 const AppHeader = () => {
@@ -12,7 +11,6 @@ const AppHeader = () => {
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const profileButtonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const { isDark, toggleTheme } = useTeamsTheme();
   
   const handleGoBack = () => {
     navigate(-1); // Navigate back in history
@@ -99,26 +97,6 @@ const AppHeader = () => {
       </div>
       
       <div className="flex items-center gap-4">
-        <button 
-          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition"
-          onClick={toggleTheme}
-          title={isDark ? "Switch to light theme" : "Switch to dark theme"}
-        >
-          {isDark ? (
-            <Sun className="w-5 h-5 text-muted-foreground" />
-          ) : (
-            <Moon className="w-5 h-5 text-muted-foreground" />
-          )}
-        </button>
-        {/* <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
-          <Video className="w-5 h-5 text-muted-foreground" />
-        </button>
-        <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
-          <Users className="w-5 h-5 text-muted-foreground" />
-        </button>
-        <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
-          <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
-        </button> */}
         <div className="relative">
           <div 
             ref={profileButtonRef}

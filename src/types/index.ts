@@ -195,6 +195,7 @@ export interface Place {
   city: string;
   country: string;
   state: string;
+  is_current?: boolean;
 }
 
 export interface EmailIds {

@@ -145,7 +145,7 @@ export function AskViviContact({
         localStorage.getItem("authToken") ||
         "bef101cd-4eeb-4418-ae6f-660a51f6407d";
       const response = await fetch(
-        `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/E3449D18?x-client=saleslife&session_id=${sessionId}`,
+        `${Person_enrichment_GoLang_API_BASE_URL}/E3449D18?x-client=saleslife&session_id=${sessionId}`,
         {
           method: "GET",
           headers: {
@@ -552,9 +552,8 @@ export function AskViviContact({
 
   // Sample prompts related to company research
   const samplePrompts = [
-    `Out-of-box Outreach 1`,
-    `Out-of-box Outreach 2`,
-    `Ghosting Outreach`,
+    `Out-of-box Quote-Based Outreach`,
+    `Out-of-box Book-Based Outreach`,
     `List the latest 3 LinkedIn posts of this person`, // This might need a specific API
    // `List the top 3 highest commented posts of this person`, // This might need a specific API
   ];
