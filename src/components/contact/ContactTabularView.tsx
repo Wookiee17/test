@@ -711,12 +711,12 @@ export default function ContactTabularView({
 
 
 
-      contactCards.some((card) => card.name === "Email Personalization") && (
-        <EmailPersonalizationCard
-          key="email-personalization"
-          contactId={contactData?.data?.id}
-        />
-      ),
+      // contactCards.some((card) => card.name === "Email Personalization") && (
+      //   <EmailPersonalizationCard
+      //     key="email-personalization"
+      //     contactId={contactData?.data?.id}
+      //   />
+      // ),
 
       // Interests card
       personalityInsightsData?.data &&
