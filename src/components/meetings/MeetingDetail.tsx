@@ -1733,7 +1733,7 @@ export function MeetingDetail({
           const authToken = localStorage.getItem("authToken");
           const envCode = config.app.env === 'production' ? 'P' : config.app.env === 'staging' ? 'S' : 'D';
           
-          const url = `salesliferec://start?email=${localStorage.getItem(
+          const url = `saleslifeai://start?email=${localStorage.getItem(
             "email"
           )}&token=${authToken}&env=${envCode}`;
           try {
@@ -1751,7 +1751,7 @@ export function MeetingDetail({
         }
       } else {
         try {
-          const url = "salesliferec://stop";
+          const url = "saleslifeai://stop";
           window.open(url, "_blank");
           const link = document.createElement("a");
           link.href = url;

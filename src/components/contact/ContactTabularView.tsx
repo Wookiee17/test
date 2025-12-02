@@ -949,20 +949,19 @@ export default function ContactTabularView({
         allCards.push(
           <div
             key="personality-loading"
-            className="bg-teams-hover rounded-lg shadow-sm p-4 border border-teams-divider flex flex-col animate-pulse"
+            className="bg-teams-hover rounded-lg shadow-sm p-3 border border-teams-divider flex flex-col animate-pulse"
             style={{ order: professionalInfoCards.length + 50 }} // Use CSS order to help control placement
           >
-            <div className="flex items-center mb-4">
-              <div className="h-6 w-6 bg-teams-skeleton rounded-md mr-2"></div>
-              <div className="h-5 w-1/3 bg-teams-skeleton rounded"></div>
+            <div className="flex items-center mb-2">
+              <div className="h-4 w-5 bg-teams-skeleton rounded-md mr-2"></div>
+              <div className="h-3 w-1/4 bg-teams-skeleton rounded"></div>
             </div>
-            <div className="text-sm text-teams-foreground mb-4">
-              Personality data is loading, this may take a few more minutes
+            <div className="text-xs text-teams-foreground mb-2">
+              Personality data is loading, this may take a few moments
             </div>
-            <div className="space-y-2">
-              <div className="h-4 w-full bg-teams-skeleton rounded"></div>
-              <div className="h-4 w-3/4 bg-teams-skeleton rounded"></div>
-              <div className="h-4 w-5/6 bg-teams-skeleton rounded"></div>
+            <div className="space-y-1.5">
+              <div className="h-2 w-4/5 bg-teams-skeleton rounded"></div>
+              <div className="h-2 w-2/3 bg-teams-skeleton rounded"></div>
             </div>
           </div>
         );
