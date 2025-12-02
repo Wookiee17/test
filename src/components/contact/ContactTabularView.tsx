@@ -49,6 +49,7 @@ import ContactFollowUpActionsCard from "./cards/ContactFollowUpActionsCard";
 import EmailPersonalizationCard from "./cards/EmailPersonalizationCard";
 import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
 import ContactEventsCard from "./cards/ContactEventsCard";
+import ContactEmailsCard from "./cards/ContactEmailsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
@@ -666,6 +667,8 @@ export default function ContactTabularView({
       return [];
     }
 
+    const effectiveEmail = email || contactData.data.email || "";
+
     return [
       // Basic info card
       contactCards.some((card) => card.name === "Basic Information") && (
@@ -701,6 +704,13 @@ export default function ContactTabularView({
       // Locations card
       contactCards.some((card) => card.name === "Locations") && (
         <ContactLocationsCard key="locations" data={contactData.data} />
+      ),
+
+      effectiveEmail && (
+        <ContactEmailsCard
+          key="contact-emails"
+          contactEmail={effectiveEmail}
+        />
       ),
 
       contactCards.some((card) => card.name === "Email Personalization") && (
