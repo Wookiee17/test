@@ -49,6 +49,7 @@ import ContactFollowUpActionsCard from "./cards/ContactFollowUpActionsCard";
 import EmailPersonalizationCard from "./cards/EmailPersonalizationCard";
 import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
 import ContactEventsCard from "./cards/ContactEventsCard";
+import ContactEmailsCard from "./cards/ContactEmailsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
@@ -117,7 +118,10 @@ interface Card {
 }
 
 // Define tab categories
-type TabCategory = "ask vivi" | "prospect intelligence" ;
+type TabCategory =
+  | "ask vivi"
+  | "personal intelligence"
+  | "behavioral intelligence";
 
 interface ContactTabularViewProps {
   onToggleDetails: () => void;
@@ -166,7 +170,7 @@ export default function ContactTabularView({
   const [loading, setLoading] = useState(false);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const [activeTab, setActiveTab] = useState<TabCategory>(
-    "prospect intelligence"
+    "personal intelligence"
   );
   const [showEditContactPopup, setShowEditContactPopup] = useState(false);
   const { toast } = useToast();
@@ -666,6 +670,8 @@ export default function ContactTabularView({
       return [];
     }
 
+    const effectiveEmail = email || contactData.data.email || "";
+
     return [
       // Basic info card
       contactCards.some((card) => card.name === "Basic Information") && (
@@ -703,12 +709,14 @@ export default function ContactTabularView({
         <ContactLocationsCard key="locations" data={contactData.data} />
       ),
 
-      contactCards.some((card) => card.name === "Email Personalization") && (
-        <EmailPersonalizationCard
-          key="email-personalization"
-          contactId={contactData?.data?.id}
-        />
-      ),
+
+
+      // contactCards.some((card) => card.name === "Email Personalization") && (
+      //   <EmailPersonalizationCard
+      //     key="email-personalization"
+      //     contactId={contactData?.data?.id}
+      //   />
+      // ),
 
       // Interests card
       personalityInsightsData?.data &&
@@ -753,14 +761,6 @@ export default function ContactTabularView({
           />
         ),
 
-      // Past Meetings card
-      contactData?.data?.email &&
-        contactCards.some((card) => card.name === "Past Meetings") && (
-          <ContactPastMeetingsCard
-            key="past-meetings"
-            emailId={contactData.data.email}
-          />
-        ),
     ].filter(Boolean);
   };
 
@@ -803,6 +803,15 @@ export default function ContactTabularView({
       //       data={personalityInsightsData.data}
       //     />
       //   ),
+
+      // Interests card
+      personalityInsightsData?.data &&
+        contactCards.some((card) => card.name === "Interests") && (
+          <ContactInterestsCard
+            key="interests"
+            data={personalityInsightsData.data}
+          />
+        ),
     ].filter(Boolean);
   };
 
@@ -834,16 +843,6 @@ export default function ContactTabularView({
       return [];
 
     return [
-      // Icebreakers card - combines fun facts (city/college) and conversation starters
-      contactCards.some((card) => card.name === "Icebreakers") &&
-        contactData?.data && (
-          <ContactIcebreakersCard
-            key="icebreakers"
-            data={contactData.data}
-            contactId={selectedContactId}
-          />
-        ),
-
       // Communication style card
       personalityInsightsData?.data &&
         contactCards.some((card) => card.name === "Communication Style") && (
@@ -878,9 +877,15 @@ export default function ContactTabularView({
   const getEmailCards = () => {
     if (!contactData?.data) return [];
 
-    const effectiveEmail = email || contactData.data.email || "";
-
     return [
+      // Raw emails list (from mail provider)
+      contactData?.data?.email && (
+        <ContactEmailsCard
+          key="contact-emails"
+          contactEmail={contactData.data.email}
+        />
+      ),
+
       // Email personalization card
       contactCards.some((card) => card.name === "Email Personalization") && (
         <EmailPersonalizationCard
@@ -888,15 +893,6 @@ export default function ContactTabularView({
           contactId={contactData?.data?.id}
         />
       ),
-
-      // Events card
-      effectiveEmail &&
-        contactCards.some((card) => card.name === "Events") && (
-          <ContactEventsCard
-            key="events"
-            email={effectiveEmail}
-          />
-        ),
 
       // Past Meetings card
       contactData?.data?.email &&
@@ -909,7 +905,7 @@ export default function ContactTabularView({
     ].filter(Boolean);
   };
 
-  // Get all cards
+  // Get all cards (used for previous layouts; now only used for fallback views)
   const getAllCards = () => {
     // Check if we need to show a skeleton card for personality insights
     const showPersonalitySkeleton =
@@ -953,20 +949,19 @@ export default function ContactTabularView({
         allCards.push(
           <div
             key="personality-loading"
-            className="bg-teams-hover rounded-lg shadow-sm p-4 border border-teams-divider flex flex-col animate-pulse"
+            className="bg-teams-hover rounded-lg shadow-sm p-3 border border-teams-divider flex flex-col animate-pulse"
             style={{ order: professionalInfoCards.length + 50 }} // Use CSS order to help control placement
           >
-            <div className="flex items-center mb-4">
-              <div className="h-6 w-6 bg-teams-skeleton rounded-md mr-2"></div>
-              <div className="h-5 w-1/3 bg-teams-skeleton rounded"></div>
+            <div className="flex items-center mb-2">
+              <div className="h-4 w-5 bg-teams-skeleton rounded-md mr-2"></div>
+              <div className="h-3 w-1/4 bg-teams-skeleton rounded"></div>
             </div>
-            <div className="text-sm text-teams-foreground mb-4">
-              Personality data is loading, this may take a few more minutes
+            <div className="text-xs text-teams-foreground mb-2">
+              Personality data is loading, this may take a few moments
             </div>
-            <div className="space-y-2">
-              <div className="h-4 w-full bg-teams-skeleton rounded"></div>
-              <div className="h-4 w-3/4 bg-teams-skeleton rounded"></div>
-              <div className="h-4 w-5/6 bg-teams-skeleton rounded"></div>
+            <div className="space-y-1.5">
+              <div className="h-2 w-4/5 bg-teams-skeleton rounded"></div>
+              <div className="h-2 w-2/3 bg-teams-skeleton rounded"></div>
             </div>
           </div>
         );
@@ -974,8 +969,6 @@ export default function ContactTabularView({
     }
 
     // Add remaining cards
-    if (personalityCards.length > 0) allCards.push(...personalityCards);
-    if (communicationCards.length > 0) allCards.push(...communicationCards);
     if (socialMediaCards.length > 0) allCards.push(...socialMediaCards);
 
     return allCards;
@@ -995,22 +988,65 @@ export default function ContactTabularView({
     ].filter(Boolean);
   };
 
-  // Get cards based on active tab
+  // Get Icebreakers card (used in Personal intelligence)
+  const getIcebreakersCard = () => {
+    return [
+      contactCards.some((card) => card.name === "Icebreakers") &&
+        contactData?.data && (
+          <ContactIcebreakersCard
+            key="icebreakers"
+            data={contactData.data}
+            contactId={selectedContactId}
+          />
+        ),
+    ].filter(Boolean);
+  };
+
+  // Aggregate cards for Personal intelligence tab
+  const getPersonalIntelligenceCards = () => {
+    const personalInfoCards = getPersonalInfoCards();
+    const professionalInfoCards = getProfessionalInfoCards();
+    const emailCards = getEmailCards();
+    const socialMediaCards = getSocialMediaCards();
+    const icebreakersCards = getIcebreakersCard();
+
+    return [
+      ...personalInfoCards,
+      ...emailCards,
+      ...professionalInfoCards,
+      ...icebreakersCards,
+      ...socialMediaCards,
+    ];
+  };
+
+  // Aggregate cards for Behavioral intelligence tab
+  const getBehavioralIntelligenceCards = () => {
+    const personalityCards = getPersonalityInsightsCards();
+    const communicationCards = getCommunicationCards();
+
+    return [...personalityCards, ...communicationCards];
+  };
+
+  // Get cards/content based on active tab
   const getActiveTabCards = () => {
     if (activeTab === "ask vivi") {
       return (
         <AskViviContact
-          contactId={contactData?.data?.id}
+          contactId={selectedContactId || ""}
+          personId={contactData?.data?.id}
           contactName={contactData?.data?.display_name}
           contactEmail={contactData?.data?.email}
         />
       );
     }
+
     switch (activeTab) {
-      case "prospect intelligence":
-        return getAllCards();
+      case "personal intelligence":
+        return getPersonalIntelligenceCards();
+      case "behavioral intelligence":
+        return getBehavioralIntelligenceCards();
       default:
-        return getAllCards();
+        return getPersonalIntelligenceCards();
     }
   };
 
@@ -1471,7 +1507,13 @@ export default function ContactTabularView({
 
       {/* Tabs with styling similar to CompanyTabularView */}
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
-        {["ask vivi", "prospect intelligence"].filter(Boolean).map((tab) => (
+        {[
+          "ask vivi",
+          "personal intelligence",
+          "behavioral intelligence",
+        ]
+          .filter(Boolean)
+          .map((tab) => (
           <button
             key={tab}
             className={`
@@ -1517,12 +1559,21 @@ export default function ContactTabularView({
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4">
-        <div
-          className="transition-opacity duration-300 ease-in-out"
-          style={{ opacity: loading ? 0.5 : 1 }}
-        >
-          {activeTab === "prospect intelligence" ? (
+      {activeTab === "ask vivi" ? (
+        <div className="w-full h-[calc(100vh-180px)] flex flex-col">
+          <div
+            className="h-full transition-opacity duration-300 ease-in-out"
+            style={{ opacity: loading ? 0.5 : 1 }}
+          >
+            {getActiveTabCards()}
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto p-4">
+          <div
+            className="transition-opacity duration-300 ease-in-out"
+            style={{ opacity: loading ? 0.5 : 1 }}
+          >
             <div>
               <Masonry
                 breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
@@ -1532,13 +1583,9 @@ export default function ContactTabularView({
                 {getActiveTabCards()}
               </Masonry>
             </div>
-          ) : (
-            <div className="h-full">
-              {getActiveTabCards()}
-            </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Edit Contact Popup */}
       {showEditContactPopup && (

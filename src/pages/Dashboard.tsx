@@ -162,6 +162,7 @@ import IntegrationHeader from "@/components/integrations/IntegrationHeader";
 import IntegrationList from "@/components/integrations/IntegrationList";
 import IntegrationTypeList from "@/components/integrations/IntegrationTypeList";
 import ApiToken from "@/components/integrations/ApiToken";
+import ClientCredentialsForm from "@/components/integrations/ClientCredentialsForm";
 // My Integrations components
 import MyIntegrationList from "@/components/myintegrations/MyIntegrationList";
 import MyIntegrationTypeList from "@/components/myintegrations/MyIntegrationTypeList";
@@ -416,6 +417,48 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         `Stock graph data HTTP error! status: ${response.status}`
       );
     return await response.json();
+  };
+
+  const handleClientCredentialsSubmit = async ({
+    clientId,
+    clientSecret,
+    providerId,
+  }: {
+    clientId: string;
+    clientSecret: string;
+    providerId: string;
+  }) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const orgId = localStorage.getItem("orgId");
+      const response = await fetch(`${API_BASE_URL}/7A1B23C4`, {
+        method: "POST",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          providerId,
+          orgId,
+          clientId,
+          clientSecret,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `HTTP error! status: ${response.status}, message: ${errorText}`
+        );
+      }
+
+      await fetchIntegrations();
+      setSelectedSecondaryItem("details");
+      setSelectedProvider(null);
+    } catch (error) {
+      console.error("Error saving client credentials:", error);
+      throw error;
+    }
   };
 
   const saveData = async (graphData: YahooFinanceStockData) => {
@@ -1917,6 +1960,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       } catch (error) {
         console.error("Error initiating OAuth flow:", error);
       }
+    } else if (provider.authType === 3) {
+      setSelectedProvider(provider);
+      setSelectedSecondaryItem("clientCredentials");
+      setEditMode(false);
     } else {
       setSelectedProvider(provider);
       setSelectedSecondaryItem("details");
@@ -1942,6 +1989,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     if (provider.authType === 4) {
       // API Key flow
       handleApiKeyInstall(provider);
+    } else if (provider.authType === 3) {
+      // Client credentials flow
+      setSelectedProvider(provider);
+      setSelectedSecondaryItem("clientCredentials");
+      setEditMode(true);
     } else if (provider.authType === 2) {
       // File upload flow
       setSelectedProvider(provider);
@@ -7908,6 +7960,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 )}
               </div>
             )}
+            {selectedSecondaryItem === "clientCredentials" && selectedProvider && (
+              <div className="flex-1 overflow-hidden">
+                <ClientCredentialsForm
+                  provider={selectedProvider}
+                  onBack={handleBackToIntegrations}
+                  onSubmit={handleClientCredentialsSubmit}
+                  isEditing={editMode}
+                />
+              </div>
+            )}
             {selectedSecondaryItem === "apiToken" && selectedProvider && (
               <div className="flex-1 overflow-hidden">
                 <ApiToken
@@ -7976,6 +8038,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     onEdit={handleEditIntegration}
                   />
                 )}
+              </div>
+            )}
+            {selectedSecondaryItem === "clientCredentials" && selectedProvider && (
+              <div className="flex-1 overflow-hidden">
+                <ClientCredentialsForm
+                  provider={selectedProvider}
+                  onBack={handleBackToIntegrations}
+                  onSubmit={handleClientCredentialsSubmit}
+                  isEditing={editMode}
+                />
               </div>
             )}
             {selectedSecondaryItem === "apiToken" && selectedProvider && (

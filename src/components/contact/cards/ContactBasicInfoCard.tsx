@@ -1,5 +1,18 @@
 import { ContactData, ContactApiResponse } from "@/types";
-import { User2, Linkedin } from "lucide-react";
+import {
+  User2,
+  Linkedin,
+  Sun,
+  Moon,
+  Cloud,
+  CloudSun,
+  CloudMoon,
+  CloudRain,
+  Snowflake,
+  CloudFog,
+  CloudDrizzle,
+  CloudLightning,
+} from "lucide-react";
 import { toTitleCase } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
 
@@ -33,15 +46,76 @@ function getOutreachPriorityColor(outreachCooldown?: string): string | null {
   }
 }
 
+function getWeatherIcon(icon?: string) {
+  switch ((icon || "").toLowerCase()) {
+    case "clear-day":
+      return <Sun className="h-3.5 w-3.5 text-yellow-400" />;
+    case "clear-night":
+      return <Moon className="h-3.5 w-3.5 text-indigo-300" />;
+    case "partly-cloudy-day":
+      return <CloudSun className="h-3.5 w-3.5 text-yellow-300" />;
+    case "partly-cloudy-night":
+      return <CloudMoon className="h-3.5 w-3.5 text-indigo-300" />;
+    case "cloudy":
+      return <Cloud className="h-3.5 w-3.5 text-slate-300" />;
+    case "rain":
+      return <CloudRain className="h-3.5 w-3.5 text-blue-300" />;
+    case "drizzle":
+      return <CloudDrizzle className="h-3.5 w-3.5 text-blue-300" />;
+    case "thunderstorm":
+      return <CloudLightning className="h-3.5 w-3.5 text-yellow-300" />;
+    case "snow":
+      return <Snowflake className="h-3.5 w-3.5 text-cyan-200" />;
+    case "fog":
+    case "mist":
+      return <CloudFog className="h-3.5 w-3.5 text-slate-300" />;
+    default:
+      return <Cloud className="h-3.5 w-3.5 text-slate-300" />;
+  }
+}
+
 export default function ContactBasicInfoCard({ data, outreachCooldown }: ContactBasicInfoCardProps) {
   const contactData = 'data' in data ? data.data : data;
   const profilePic = contactData.profile_pic;
   const priorityColor = getOutreachPriorityColor(outreachCooldown);
+
+  const currentPlace = Array.isArray(contactData.place_list)
+    ? contactData.place_list.find((place) => place.is_current)
+    : undefined;
+
+  const currentLocationLabel = currentPlace
+    ? [currentPlace.city, currentPlace.state, currentPlace.country]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+
+  let currentWeatherTempLabel = "";
+  let currentWeatherIcon: JSX.Element | null = null;
+  if (currentPlace && contactData.weather && currentPlace.city) {
+    const weatherForCity = contactData.weather[currentPlace.city];
+    if (weatherForCity) {
+      const tempC = weatherForCity.temp_celsius;
+      const tempF = weatherForCity.temp_fahrenheit;
+
+      currentWeatherIcon = getWeatherIcon(weatherForCity.icon);
+
+      const tempParts: string[] = [];
+      if (typeof tempC === "number") {
+        tempParts.push(`${tempC.toFixed(1)}°C`);
+      }
+      if (typeof tempF === "number") {
+        tempParts.push(`${tempF.toFixed(1)}°F`);
+      }
+
+      const tempLabel = tempParts.join(" / ");
+      currentWeatherTempLabel = tempLabel;
+    }
+  }
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       {/* <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Basic Information</h2> */}
-      <div className="flex gap-6 mb-4">
-        <div className="flex-shrink-0">
+      <div className="flex gap-6 mb-4 items-center">
+        <div className="flex-shrink-0 flex items-center justify-center">
           {profilePic ? (
             <img
               src={profilePic}
@@ -54,7 +128,7 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
             </div>
           )}
         </div>
-        <div className="flex-grow space-y-2 pt-2 min-w-0">
+        <div className="flex-grow space-y-2 min-w-0">
           {contactData.display_name && (
             <div className="flex items-center gap-2">
               <p className="text-sm">
@@ -74,6 +148,17 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
           {(contactData.email || contactData.email_ids?.length > 0) && (
             <p className="text-sm">
               {contactData.current_work?.company_name} {contactData.current_work?.position} 
+            </p>
+          )}
+          {currentLocationLabel && (
+            <p className="text-xs text-teams-foreground/80">
+              {currentLocationLabel}
+            </p>
+          )}
+          {(currentWeatherIcon || currentWeatherTempLabel) && (
+            <p className="text-xs text-teams-foreground/80 flex items-center gap-1">
+              {currentWeatherIcon && <span>{currentWeatherIcon}</span>}
+              {currentWeatherTempLabel && <span>{currentWeatherTempLabel}</span>}
             </p>
           )}
           {/* {data.gender && (
