@@ -341,7 +341,7 @@ export function AskViviSimple({
       const authToken = localStorage.getItem("authToken") || "bef101cd-4eeb-4418-ae6f-660a51f6407d";
       
       const response = await fetch(
-        `${GoLang_Company_Url}/api/v2/E3449D18?x-client=saleslife&session_id=${sessionId}`,
+        `${GoLang_Company_Url}/api/v1/AB4C96F0?x-client=saleslife&session_id=${sessionId}`,
         {
           method: "GET",
           headers: {
