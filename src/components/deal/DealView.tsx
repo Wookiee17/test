@@ -879,7 +879,7 @@ const DealView = ({
       return;
     }
 
-    console.log("Fetching suggested people from org for deal:", deal);
+    console.log("Fetching Suggested People From Org for deal:", deal);
 
     setIsSuggestedPeopleFromOrgLoading(true);
     setSuggestedPeopleFromOrgError(null);
@@ -902,7 +902,7 @@ const DealView = ({
           .filter((domain) => domain && domain.trim() !== "");
       }
 
-      console.log("Suggested people from org domains:", domains);
+      console.log("Suggested People From Org domains:", domains);
 
       if (domains.length === 0) {
         setSuggestedPeopleFromOrg([]);
@@ -946,7 +946,7 @@ const DealView = ({
         setSuggestedPeopleFromOrg([]);
       }
     } catch (err) {
-      console.error("Error fetching suggested people from org:", err);
+      console.error("Error fetching Suggested People From Org:", err);
       setSuggestedPeopleFromOrgError(
         err instanceof Error
           ? err.message
@@ -1928,7 +1928,7 @@ const DealView = ({
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
                 <User className="w-4 h-4 mr-2 text-teams-accent" /> Suggested
-                people from org
+                People From Org
               </h3>
             </CardHeader>
             <CardContent>
@@ -2037,9 +2037,9 @@ const DealView = ({
 
           {/* Deal Activities Timeline */}
           <Card className="w-full max-w-[400px]">
-            <CardHeader className="p-2 pb-0">
-              <h3 className="text-xs font-medium flex items-center">
-                <BarChart2 className="w-3 h-3 mr-1.5 text-teams-accent" /> Deal Activities
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-sm font-medium flex items-center">
+                <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal Activities
               </h3>
             </CardHeader>
             <CardContent className="p-2 overflow-hidden">
