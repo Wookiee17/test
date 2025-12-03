@@ -1526,7 +1526,7 @@ const DealView = ({
               <CardHeader className="p-2 pb-4">
                 <h3 className="text-sm font-medium flex items-center">
                   <Network className="w-4 h-4 mr-2 text-teams-accent" />
-                  Check out org chart
+                  Check Out Org Chart
                 </h3>
               </CardHeader>
               <CardContent className="space-y-2 text-sm text-muted-foreground">
