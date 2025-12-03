@@ -72,13 +72,14 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
 
   switch (tab.type) {
     case 'deal': {
-      const dealId = tab.data?.dealId?.toString();
+      const dealId = tab.data?.dealId?.toString() || dealData?.deal?.id;
       if (!dealId) {
         return <div className="p-4">Error: Deal ID is missing</div>;
       }
       return (
         <div className="flex-1 overflow-auto w-full">
           <DealView
+            deal={dealData?.deal || null}
             dealId={dealId}
             onCompanyClick={onCompanyClick}
             onContactClick={onContactClick}

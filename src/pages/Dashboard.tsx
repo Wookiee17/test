@@ -563,6 +563,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
       const searchParam = queryParams.get("search");
+      const orgDomainParam = queryParams.get("domain");
 
       if (searchParam) {
         console.log(
@@ -657,6 +658,42 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedSecondaryItem(company.website);
           fetchCompanyData(company.website, company.id, isNewCompanyRoute, true);
           console.log("company website", company.website);
+        } else if (orgDomainParam) {
+          // Fallback: use domain passed in query (e.g. from Deals org chart card)
+          const fallbackWebsite = orgDomainParam;
+          let parsedDomain = fallbackWebsite;
+          if (fallbackWebsite) {
+            try {
+              if (fallbackWebsite.includes("www.")) {
+                const afterWww = fallbackWebsite.split("www.")[1] || fallbackWebsite;
+                parsedDomain = afterWww.split("/")[0];
+              } else if (fallbackWebsite.includes("://")) {
+                parsedDomain = fallbackWebsite.split("://")[1].split("/")[0];
+              } else {
+                parsedDomain = fallbackWebsite.split("/")[0];
+              }
+            } catch (err) {
+              console.error("Error parsing fallback company domain:", err);
+              parsedDomain = fallbackWebsite;
+            }
+          }
+
+          const fallbackCompany = {
+            id,
+            name: parsedDomain || "Company",
+            website: fallbackWebsite,
+            domain: parsedDomain,
+          } as Company;
+
+          setSelectedCompany(fallbackCompany.name);
+          setSelectedCompanyObject(fallbackCompany);
+          setSelectedCompanyDomain(parsedDomain);
+          console.log("fallback company domain from query", parsedDomain);
+          setSelectedCompanyId(id || null);
+          setSelectedSecondaryItem(fallbackWebsite);
+          if (id) {
+            fetchCompanyData(fallbackWebsite, id, isNewCompanyRoute, true);
+          }
         } else {
           // Company not found even after fresh fetch - this should rarely happen when clicking from list
           // This might occur if:

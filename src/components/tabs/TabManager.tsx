@@ -412,6 +412,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
                 }
               : undefined
           }
+          dealData={selectedDeal ? { deal: selectedDeal } : undefined}
           activeCompanyId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'company' ? String(tabs.find((t) => t.id === activeTabId)?.data?.companyId) : undefined}
           activeContactId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'contact' ? String(tabs.find((t) => t.id === activeTabId)?.data?.contactId) : undefined}
           onCompanyClick={handleCompanyClick}

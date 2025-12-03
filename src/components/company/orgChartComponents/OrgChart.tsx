@@ -57,9 +57,10 @@ interface OrgChartProps {
   ) => void;
   onToggleFullScreen?: () => void;
   companyId?: string;
+  initialOrgView?: 'default' | 'my' | 'buying';
 }
 
-export function OrgChart({ domain = '', className = '', isFullScreen = true, onContactClick, onToggleFullScreen, companyId }: OrgChartProps) {
+export function OrgChart({ domain = '', className = '', isFullScreen = true, onContactClick, onToggleFullScreen, companyId, initialOrgView }: OrgChartProps) {
     // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
   // Use a ref for start time to avoid stale state in cleanup handlers
@@ -86,10 +87,27 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const [filterRowHeight, setFilterRowHeight] = useState<number>(0);
   const [searchSummaryHeight, setSearchSummaryHeight] = useState<number>(0);
   // Org view filter (UI only for now)
-  const [orgView, setOrgView] = useState<'default' | 'my' | 'buying'>('default');
+  const [orgView, setOrgView] = useState<'default' | 'my' | 'buying'>(() => initialOrgView ?? 'default');
   const filterRowRef = useRef<HTMLDivElement>(null);
   const searchSummaryRef = useRef<HTMLDivElement>(null);
-  
+
+  useEffect(() => {
+    if (initialOrgView) return;
+    try {
+      if (typeof window === 'undefined') return;
+      const params = new URLSearchParams(window.location.search);
+      const viewParam = params.get('view');
+
+      if (viewParam === 'my-org' || viewParam === 'my') {
+        setOrgView('my');
+      } else if (viewParam === 'default-org') {
+        setOrgView('default');
+      }
+    } catch (e) {
+      console.debug('OrgChart: failed to read view from URL', e);
+    }
+  }, [initialOrgView]);
+
   // Initialize hooks at the top level
   const { searchAndSortPeople } = useSearch();
   const { hasActiveFilters, applyFilters } = useFilters();

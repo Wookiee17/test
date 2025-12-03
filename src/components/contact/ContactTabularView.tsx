@@ -805,13 +805,6 @@ export default function ContactTabularView({
       //   ),
 
       // Interests card
-      personalityInsightsData?.data &&
-        contactCards.some((card) => card.name === "Interests") && (
-          <ContactInterestsCard
-            key="interests"
-            data={personalityInsightsData.data}
-          />
-        ),
     ].filter(Boolean);
   };
 

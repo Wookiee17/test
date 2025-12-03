@@ -94,6 +94,8 @@ export interface Deal {
   technology_used?: string | null;
   crmcontactid?: string;
   crmcompanyid?: string;
+  companyId?: string | null;
+  companyDomain?: string | null;
   isactive?: boolean;
   createddate?: string;
   modifieddate?: string;
