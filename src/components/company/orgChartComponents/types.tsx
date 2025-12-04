@@ -3,6 +3,7 @@ export interface Person {
     positionId: number;
     fullName: string;
     title: string;
+    email?: string;
     linkedInUrl?: string;
     managerId?: string;
     nodeType: string;
@@ -25,6 +26,7 @@ export interface Person {
     positionId: number;
     fullName: string;
     title: string;
+    email?: string;
     linkedInUrl?: string;
     managerId?: string;
     reportsTo?: string[]; // Optional: IDs this person reports to (e.g., CEO -> Board/Investors)
@@ -82,6 +84,7 @@ export interface Person {
   export interface NewPersonData {
     fullName: string;
     title: string;
+    email?: string;
     linkedInUrl?: string;
     managerId?: string;
     notes?: string;

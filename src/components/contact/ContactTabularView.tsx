@@ -121,6 +121,7 @@ interface Card {
 type TabCategory =
   | "ask vivi"
   | "personal intelligence"
+  | "outreach"
   | "behavioral intelligence";
 
 interface ContactTabularViewProps {
@@ -693,17 +694,6 @@ export default function ContactTabularView({
         />
       ),
 
-      // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
-      contactCards.some((card) => card.name === "DMs") &&
-        (selectedContactId || contactData?.data?.id) &&
-        (contactData?.data?.linkedin_url || linkedinFromList) && (
-          <ContactDMsCard
-            key="contact-dms"
-            contactId={selectedContactId || contactData?.data?.id || ""}
-            linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-          />
-        ),
-
       // Locations card
       contactCards.some((card) => card.name === "Locations") && (
         <ContactLocationsCard key="locations" data={contactData.data} />
@@ -898,6 +888,33 @@ export default function ContactTabularView({
     ].filter(Boolean);
   };
 
+  // Get outreach-related cards (DMs, emails, past meetings, email personalization)
+  const getOutreachCards = () => {
+    if (!contactData?.data && !selectedContactId) return [];
+
+    const outreachCards = [] as JSX.Element[];
+
+    // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
+    if (
+      contactCards.some((card) => card.name === "DMs") &&
+      (selectedContactId || contactData?.data?.id) &&
+      (contactData?.data?.linkedin_url || linkedinFromList)
+    ) {
+      outreachCards.push(
+        <ContactDMsCard
+          key="contact-dms"
+          contactId={selectedContactId || contactData?.data?.id || ""}
+          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+        />
+      );
+    }
+
+    // Email, email personalization, and past meetings cards
+    outreachCards.push(...getEmailCards());
+
+    return outreachCards;
+  };
+
   // Get all cards (used for previous layouts; now only used for fallback views)
   const getAllCards = () => {
     // Check if we need to show a skeleton card for personality insights
@@ -999,13 +1016,11 @@ export default function ContactTabularView({
   const getPersonalIntelligenceCards = () => {
     const personalInfoCards = getPersonalInfoCards();
     const professionalInfoCards = getProfessionalInfoCards();
-    const emailCards = getEmailCards();
     const socialMediaCards = getSocialMediaCards();
     const icebreakersCards = getIcebreakersCard();
 
     return [
       ...personalInfoCards,
-      ...emailCards,
       ...professionalInfoCards,
       ...icebreakersCards,
       ...socialMediaCards,
@@ -1038,6 +1053,8 @@ export default function ContactTabularView({
         return getPersonalIntelligenceCards();
       case "behavioral intelligence":
         return getBehavioralIntelligenceCards();
+      case "outreach":
+        return getOutreachCards();
       default:
         return getPersonalIntelligenceCards();
     }
@@ -1503,6 +1520,7 @@ export default function ContactTabularView({
         {[
           "ask vivi",
           "personal intelligence",
+          "outreach",
           "behavioral intelligence",
         ]
           .filter(Boolean)
