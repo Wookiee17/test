@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Masonry from "react-masonry-css";
 import { useParams, useNavigate } from "react-router-dom";
 import { format, parse, parseISO, isValid } from "date-fns";
@@ -17,6 +17,7 @@ import {
   Mail,
   Globe,
   MessageSquare,
+  Network,
 } from "lucide-react";
 import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/tracking";
@@ -153,6 +154,9 @@ const DealView = ({
   const navigate = useNavigate();
   const dealId = propDealId || paramDealId;
 
+  // Track the latest dealId to avoid applying stale API responses
+  const latestDealIdRef = useRef<string | null>(dealId || null);
+
   const [deal, setDeal] = useState<Deal | null>(initialDeal || null);
   const [isLoading, setIsLoading] = useState(!initialDeal);
   const [error, setError] = useState<string | null>(null);
@@ -203,6 +207,9 @@ const DealView = ({
     linked_in?: string; // API returns linked_in instead of linkedin
     profile_pic?: string;
     is_contact?: boolean;
+    role?: string;
+    persona?: string;
+    isAlumni?: boolean;
   }
 
   type SuggestedPerson = KeyPersonnel;
@@ -216,6 +223,21 @@ const DealView = ({
     string | null
   >(null);
   const [showAllPeople, setShowAllPeople] = useState(false);
+
+  // Keep local deal state in sync when the parent passes a new deal
+  useEffect(() => {
+    if (initialDeal) {
+      setDeal(initialDeal);
+      setIsLoading(false);
+    } else {
+      setDeal(null);
+    }
+  }, [initialDeal]);
+
+  // Keep track of the most recent dealId
+  useEffect(() => {
+    latestDealIdRef.current = dealId || null;
+  }, [dealId]);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
 
   const [suggestedPeopleFromOrg, setSuggestedPeopleFromOrg] = useState<
@@ -330,7 +352,35 @@ const DealView = ({
       }
 
       const data = await response.json();
-      setDeal(data);
+
+      // Merge new data with any existing deal so we:
+      // - Use detailed fields from the 59FB2AB1 response for rendering
+      // - Preserve companyId and companyDomain from the initial deal
+      //   when the detail response does not include them
+
+      // If this response is for an older dealId than the one currently
+      // selected, ignore it to avoid overwriting state with stale data.
+      if (!dealId || latestDealIdRef.current !== dealId) {
+        console.log("Ignoring stale deal details response", {
+          requestedId: dealId,
+          latestId: latestDealIdRef.current,
+        });
+        return;
+      }
+
+      setDeal((prev) => {
+        const detail = data as Deal;
+        if (!prev) {
+          return detail;
+        }
+
+        return {
+          ...prev,
+          ...detail,
+          companyId: detail.companyId ?? prev.companyId,
+          companyDomain: detail.companyDomain ?? prev.companyDomain,
+        };
+      });
 
       // Track the event
       await trackEvent({
@@ -716,10 +766,10 @@ const DealView = ({
 
   // Fetch deal details when dealId changes
   useEffect(() => {
-    if (!initialDeal && dealId) {
+    if (dealId) {
       fetchDealDetails();
     }
-  }, [dealId, initialDeal, fetchDealDetails]);
+  }, [dealId, fetchDealDetails]);
 
   // Fetch deal activities when deal is loaded
   useEffect(() => {
@@ -941,7 +991,32 @@ const DealView = ({
       }
 
       if (Array.isArray(personnel)) {
-        setSuggestedPeopleFromOrg(personnel);
+        const mappedPersonnel: SuggestedPerson[] = (personnel as any[]).map(
+          (p) => ({
+            id: p.id || p.personId || "",
+            name: p.fullName || p.name || "",
+            title: p.title || "",
+            email: p.email || "",
+            linked_in: p.linkedInUrl || p.linked_in || "",
+            profile_pic: p.profile_pic || p.profilePic || "",
+            is_contact:
+              typeof p.is_contact === "boolean"
+                ? p.is_contact
+                : typeof p.isContact === "boolean"
+                ? p.isContact
+                : undefined,
+            role: p.role || "",
+            persona: p.persona || "",
+            isAlumni:
+              typeof p.isAlumni === "boolean"
+                ? p.isAlumni
+                : typeof p.is_alumni === "boolean"
+                ? p.is_alumni
+                : false,
+          })
+        );
+
+        setSuggestedPeopleFromOrg(mappedPersonnel);
       } else {
         setSuggestedPeopleFromOrg([]);
       }
@@ -1022,6 +1097,36 @@ const DealView = ({
       default: // For EMAIL etc.
         return "bg-green-100 text-green-700 hover:bg-green-200/80 border border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800/50";
     }
+  };
+
+  const orgChartCompanyId =
+    deal?.companyId ||
+    deal?.Companies?.[0]?.CompanyId ||
+    deal?.companies?.[0]?.companyId ||
+    null;
+
+  const orgChartCompanyDomain =
+    deal?.companyDomain ||
+    deal?.Companies?.[0]?.CompanyDomain ||
+    deal?.companies?.[0]?.companyDomain ||
+    null;
+
+  console.log("DealView org chart debug", {
+    dealId: deal?.id,
+    orgChartCompanyId,
+    orgChartCompanyDomain,
+  });
+
+  const handleOrgChartClick = () => {
+    if (!orgChartCompanyId || !orgChartCompanyDomain) {
+      return;
+    }
+
+    navigate(
+      `/a/${orgChartCompanyId}/orgChart?view=my-org&domain=${encodeURIComponent(
+        orgChartCompanyDomain
+      )}`
+    );
   };
 
   // Early return for loading state
@@ -1412,6 +1517,29 @@ const DealView = ({
               )}
             </CardContent>
           </Card>
+
+          
+            <Card
+              className="cursor-pointer hover:bg-muted/40 transition-colors"
+              onClick={handleOrgChartClick}
+            >
+              <CardHeader className="p-2 pb-4">
+                <h3 className="text-sm font-medium flex items-center">
+                  <Network className="w-4 h-4 mr-2 text-teams-accent" />
+                  Check Out Org Chart
+                </h3>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm text-muted-foreground">
+                <p>
+                  Open the account&apos;s organization chart to explore key people
+                  and relationships.
+                </p>
+                <p className="text-xs text-teams-link">
+                  Opens the company view with <span className="font-semibold">My org chart</span> selected.
+                </p>
+              </CardContent>
+            </Card>
+
 
           {/* Company Information */}
           <Card>
@@ -1827,8 +1955,7 @@ const DealView = ({
           <Card>
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
-                <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
-                Should Know
+                <User className="w-4 h-4 mr-2 text-teams-accent" /> ELT
               </h3>
             </CardHeader>
             <CardContent>
@@ -1888,6 +2015,34 @@ const DealView = ({
                               {person.email}
                             </p>
                           )}
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {person.role &&
+                              person.role.toLowerCase() !== "none" && (
+                                <Badge
+                                  variant="secondary"
+                                  className="text-[10px] px-2 py-0 bg-blue-50 text-blue-700 border-blue-100"
+                                >
+                                  {person.role}
+                                </Badge>
+                              )}
+                            {person.persona &&
+                              person.persona.toLowerCase() !== "none" && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] px-2 py-0 bg-purple-50 text-purple-700 border-purple-100"
+                                >
+                                  {person.persona}
+                                </Badge>
+                              )}
+                            {person.isAlumni && (
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] px-2 py-0 bg-amber-50 text-amber-700 border-amber-100"
+                              >
+                                Alumni
+                              </Badge>
+                            )}
+                          </div>
                         </div>
                         {person.linked_in && (
                           <a
@@ -1927,8 +2082,7 @@ const DealView = ({
           <Card>
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
-                <User className="w-4 h-4 mr-2 text-teams-accent" /> Suggested
-                People From Org
+                <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Should Know
               </h3>
             </CardHeader>
             <CardContent>
@@ -1992,6 +2146,41 @@ const DealView = ({
                               {person.email}
                             </p>
                           )}
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {person.role &&
+                              person.role.toLowerCase() !== "none" && (
+                                <Badge
+                                  variant="secondary"
+                                  className="text-[10px] px-2 py-0 bg-blue-50 text-blue-700 border-blue-100"
+                                >
+                                  {person.role}
+                                </Badge>
+                              )}
+                            {person.persona &&
+                              person.persona.toLowerCase() !== "none" && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] px-2 py-0 bg-purple-50 text-purple-700 border-purple-100"
+                                >
+                                  {person.persona}
+                                </Badge>
+                              )}
+                            {person.isAlumni ? (
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] px-2 py-0 bg-green-50 text-green-700 border-green-100"
+                              >
+                                Alumni: Yes
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] px-2 py-0 bg-red-50 text-red-700 border-red-100"
+                              >
+                                Alumni: No
+                              </Badge>
+                            )}
+                          </div>
                         </div>
                         {person.linked_in && (
                           <a
