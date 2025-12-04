@@ -40,10 +40,10 @@ const renderMarkdown = (text: string) => {
       /`([^`]+)`/g,
       '<code class="bg-teams-card-hover px-1 rounded">$1</code>'
     )
-    // Links
+    // Links in [text](url) format - display full URL text
     .replace(
       /\[([^\]]+)\]\(([^)]+)\)/g,
-      '<a href="$2" target="_blank" rel="noreferrer">$1</a>'
+      '<a href="$2" target="_blank" rel="noreferrer">$2</a>'
     )
     // Line breaks
     .replace(/\n/g, "<br />");

@@ -121,8 +121,8 @@ interface Card {
 type TabCategory =
   | "ask vivi"
   | "personal intelligence"
-  | "outreach"
-  | "behavioral intelligence";
+  | "behavioral intelligence"
+  | "prospecting intelligence";
 
 interface ContactTabularViewProps {
   onToggleDetails: () => void;
@@ -1053,7 +1053,7 @@ export default function ContactTabularView({
         return getPersonalIntelligenceCards();
       case "behavioral intelligence":
         return getBehavioralIntelligenceCards();
-      case "outreach":
+      case "prospecting intelligence":
         return getOutreachCards();
       default:
         return getPersonalIntelligenceCards();
@@ -1520,8 +1520,8 @@ export default function ContactTabularView({
         {[
           "ask vivi",
           "personal intelligence",
-          "outreach",
           "behavioral intelligence",
+          "prospecting intelligence",
         ]
           .filter(Boolean)
           .map((tab) => (

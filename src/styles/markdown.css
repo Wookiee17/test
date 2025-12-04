@@ -59,7 +59,7 @@
 /* Links */
 .markdown-content a {
   color: var(--teams-icon-DEFAULT);
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .markdown-content a:hover {
