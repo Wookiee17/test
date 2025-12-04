@@ -193,7 +193,7 @@ export function PersonDetailsModal({
                         className="bg-green-600/20 text-green-500 border-green-600/30 h-7 px-2 py-0 text-[11px] font-medium"
                         title="Already in my org chart"
                       >
-                        <span className="hidden sm:inline">Already in my org chart</span>
+                        <span className="hidden sm:inline">Added to my org chart</span>
                         <span className="sm:hidden">In org chart</span>
                       </Badge>
                     ) : (

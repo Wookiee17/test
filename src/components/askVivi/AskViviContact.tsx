@@ -43,7 +43,7 @@ const renderMarkdown = (text: string) => {
     // Links
     .replace(
       /\[([^\]]+)\]\(([^)]+)\)/g,
-      '<a href="$2" class="text-teams-primary underline">$1</a>'
+      '<a href="$2" target="_blank" rel="noreferrer">$1</a>'
     )
     // Line breaks
     .replace(/\n/g, "<br />");

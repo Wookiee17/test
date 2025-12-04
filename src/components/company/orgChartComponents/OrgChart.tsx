@@ -146,6 +146,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       const payload = {
         domain: cleanedDomain,
         fullName: p.fullName || '',
+        email: p.email || '',
         linkedInUrl: p.linkedInUrl || '',
         managerId: '',
         title: p.title || '',
@@ -545,6 +546,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             positionId?: number;
             fullName?: string;
             title?: string;
+            email?: string;
             linkedInUrl?: string;
             managerId?: string;
             reportsTo?: string[];
@@ -572,6 +574,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               positionId: item.positionId || 0,
               fullName: item.fullName || 'Unknown',
               title: item.title || '',
+              email: item.email || '',
               linkedInUrl: item.linkedInUrl || '',
               managerId: item.managerId || '',
               reportsTo: Array.isArray(item.reportsTo) ? item.reportsTo : undefined,
@@ -1124,6 +1127,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     positionId?: number;
     fullName?: string;
     title?: string;
+    email?: string; // Add email support
     linkedInUrl?: string;
     managerId?: string;
     externalId?: string;
@@ -1865,6 +1869,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                   positionId: item.positionId || 0,
                   fullName: item.fullName || 'Unknown',
                   title: item.title || '',
+                  email: item.email || '',
                   linkedInUrl: item.linkedInUrl || '',
                   managerId: item.managerId || '',
                   externalId: item.externalId || '',
