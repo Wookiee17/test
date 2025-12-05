@@ -117,7 +117,7 @@ interface Card {
   orgId: string;
 }
 
-// Define tab categories - now dynamic from API
+// Define tab categories - fully dynamic from API
 type TabCategory = string;
 
 interface ContactTabularViewProps {
@@ -165,7 +165,6 @@ export default function ContactTabularView({
   // State for cards and tabs from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
   const [contactTabs, setContactTabs] = useState<Card[]>([]);
-  const [hiddenTabNames, setHiddenTabNames] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const [activeTab, setActiveTab] = useState<TabCategory>(
@@ -211,7 +210,7 @@ export default function ContactTabularView({
       if (storedCards) {
         const cards: Card[] = JSON.parse(storedCards);
 
-        // Filter tabs (entries with all-zero ID and belong to Contacts feature)
+        // Filter tabs (entries with all-zero ID belonging to Contacts feature)
         const allContactTabs = cards.filter(
           (card) =>
             card.id === "00000000-0000-0000-0000-000000000000" &&
@@ -219,13 +218,10 @@ export default function ContactTabularView({
         );
 
         // Separate active and inactive tabs
-        const activeTabs = allContactTabs
-          .filter((card) => card.isActive)
-          .sort((a, b) => a.showSequence - b.showSequence);
-        const inactiveTabs = allContactTabs.filter((card) => !card.isActive);
+        const activeTabs = allContactTabs.filter(card => card.isActive).sort((a, b) => a.showSequence - b.showSequence);
+        const inactiveTabs = allContactTabs.filter(card => !card.isActive);
 
         setContactTabs(activeTabs);
-        setHiddenTabNames(inactiveTabs.map((t) => t.name.toLowerCase()));
 
         // Log tab visibility status
         console.log("========== CONTACT TABS STATUS ==========");
@@ -233,13 +229,13 @@ export default function ContactTabularView({
         console.log(`❌ HIDDEN TABS (${inactiveTabs.length}):`, inactiveTabs.map(t => `"${t.name}"`));
         console.log("=========================================");
 
-        // Set default active tab to first tab if available
-        if (activeTabs.length > 0 && !activeTabs.some(t => t.name.toLowerCase() === activeTab.toLowerCase())) {
+        // Set default active tab to first available tab
+        if (activeTabs.length > 0) {
           setActiveTab(activeTabs[0].name.toLowerCase());
           console.log(`🎯 Default active tab set to: "${activeTabs[0].name}"`);
         }
 
-        // Filter cards that belong to Contacts feature (non-tab cards)
+        // Filter cards that belong to Contacts feature
         const filteredCards = cards.filter(
           (card) =>
             card.id !== "00000000-0000-0000-0000-000000000000" &&
@@ -722,6 +718,17 @@ export default function ContactTabularView({
         />
       ),
 
+      // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
+      contactCards.some((card) => card.name === "DMs") &&
+      (selectedContactId || contactData?.data?.id) &&
+      (contactData?.data?.linkedin_url || linkedinFromList) && (
+        <ContactDMsCard
+          key="contact-dms"
+          contactId={selectedContactId || contactData?.data?.id || ""}
+          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+        />
+      ),
+
       // Locations card
       contactCards.some((card) => card.name === "Locations") && (
         <ContactLocationsCard key="locations" data={contactData.data} />
@@ -779,6 +786,14 @@ export default function ContactTabularView({
         />
       ),
 
+      // Past Meetings card
+      contactData?.data?.email &&
+      contactCards.some((card) => card.name === "Past Meetings") && (
+        <ContactPastMeetingsCard
+          key="past-meetings"
+          emailId={contactData.data.email}
+        />
+      ),
     ].filter(Boolean);
   };
 
@@ -854,6 +869,16 @@ export default function ContactTabularView({
       return [];
 
     return [
+      // Icebreakers card - combines fun facts (city/college) and conversation starters
+      contactCards.some((card) => card.name === "Icebreakers") &&
+      contactData?.data && (
+        <ContactIcebreakersCard
+          key="icebreakers"
+          data={contactData.data}
+          contactId={selectedContactId}
+        />
+      ),
+
       // Communication style card
       personalityInsightsData?.data &&
       contactCards.some((card) => card.name === "Communication Style") && (
@@ -1542,102 +1567,52 @@ export default function ContactTabularView({
 
       {/* Tabs with styling similar to CompanyTabularView */}
       <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
-        {contactTabs.length > 0 ? (
-          contactTabs.map((tabCard) => {
-            const tabName = tabCard.name.toLowerCase();
-            return (
-              <button
-                key={tabCard.id}
-                className={`
+        {contactTabs.map((tabCard) => {
+          const tabName = tabCard.name.toLowerCase();
+          return (
+            <button
+              key={tabCard.id}
+              className={`
               px-3 py-2 font-medium text-sm relative overflow-visible
               transition-all duration-300 ease-in-out rounded-t-lg min-w-0
               ${activeTab === tabName
-                    ? "dark:text-white text-black bg-teams-selected font-semibold"
-                    : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
-                  }
+                  ? "dark:text-white text-black bg-teams-selected font-semibold"
+                  : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
+                }
               focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
             `}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setActiveTab(tabName as TabCategory);
-                }}
-              >
-                {/* Tab text with scale animation on active */}
-                <span
-                  className={`
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setActiveTab(tabName as TabCategory);
+              }}
+            >
+              {/* Tab text with scale animation on active */}
+              <span
+                className={`
                 relative z-10 capitalize block transition-transform duration-200
                 ${activeTab === tabName ? "transform scale-105" : ""}
               `}
-                >
-                  {tabCard.name}
-                </span>
+              >
+                {tabCard.name}
+              </span>
 
-                {/* Subtle glow effect for active tab */}
-                {activeTab === tabName && (
-                  <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
-                )}
+              {/* Subtle glow effect for active tab */}
+              {activeTab === tabName && (
+                <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
+              )}
 
-                {/* Ripple effect on click */}
-                <span
-                  className={`
+              {/* Ripple effect on click */}
+              <span
+                className={`
                 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
                 w-0 h-0 rounded-full bg-white opacity-20
                 ${activeTab === tabName ? "animate-ripple" : ""}
               `}
-                />
-              </button>
-            );
-          })
-        ) : (
-          // Fallback to hardcoded tabs if API data not loaded.
-          // Respect any hidden tabs we learned from configuration.
-          ["ask vivi", "personal intelligence", "behavioral intelligence", "prospecting intelligence"]
-            .filter((tab) => !hiddenTabNames.includes(tab))
-            .map((tab) => (
-              <button
-                key={tab}
-                className={`
-              px-3 py-2 font-medium text-sm relative overflow-visible
-              transition-all duration-300 ease-in-out rounded-t-lg min-w-0
-              ${activeTab === tab
-                    ? "dark:text-white text-black bg-teams-selected font-semibold"
-                    : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
-                  }
-              focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-            `}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setActiveTab(tab as TabCategory);
-                }}
-              >
-                {/* Tab text with scale animation on active */}
-                <span
-                  className={`
-                relative z-10 capitalize block transition-transform duration-200
-                ${activeTab === tab ? "transform scale-105" : ""}
-              `}
-                >
-                  {tab}
-                </span>
-
-                {/* Subtle glow effect for active tab */}
-                {activeTab === tab && (
-                  <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
-                )}
-
-                {/* Ripple effect on click */}
-                <span
-                  className={`
-                absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
-                w-0 h-0 rounded-full bg-white opacity-20
-                ${activeTab === tab ? "animate-ripple" : ""}
-              `}
-                />
-              </button>
-            ))
-        )}
+              />
+            </button>
+          );
+        })}
       </div>
 
       {activeTab === "ask vivi" ? (
