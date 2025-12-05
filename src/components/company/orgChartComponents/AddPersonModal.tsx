@@ -35,6 +35,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
   const [formData, setFormData] = useState<NewPersonData>({
     fullName: '',
     title: '',
+    email: '',
     linkedInUrl: '',
     managerId: '',
     notes: '',
@@ -57,6 +58,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
       setFormData({
         fullName: personToEdit.fullName || '',
         title: personToEdit.title || '',
+        email: personToEdit.email || '',
         linkedInUrl: personToEdit.linkedInUrl || '',
         managerId: personToEdit.managerId || '',
         notes: '',
@@ -122,6 +124,10 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
       newErrors.title = 'Job title is required';
     }
 
+    if (formData.email && !isValidEmail(formData.email)) {
+      newErrors.email = 'Please enter a valid email address';
+    }
+
     if (formData.linkedInUrl && !isValidLinkedInUrl(formData.linkedInUrl)) {
       newErrors.linkedInUrl = 'Please enter a valid LinkedIn URL';
     }
@@ -139,10 +145,16 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
     }
   };
 
+  const isValidEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
   const handleClose = () => {
     setFormData({
       fullName: '',
       title: '',
+      email: '',
       linkedInUrl: '',
       managerId: '',
       notes: '',
@@ -169,6 +181,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
         const finalFormData: NewPersonData = {
           ...formData,
           managerId: resolvedManagerId,
+          email: formData.email || undefined,
           linkedInUrl: formData.linkedInUrl || undefined,
           notes: formData.notes || undefined,
           manages: selectedManages.length > 0 ? selectedManages : undefined
@@ -261,6 +274,23 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                   <p className="text-xs text-destructive">{errors.title}</p>
                 )}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-foreground">
+                Email
+              </Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="name@company.com"
+                value={formData.email || ''}
+                onChange={(e) => handleInputChange('email', e.target.value)}
+                className={`teams-input ${errors.email ? 'border-destructive' : ''}`}
+              />
+              {errors.email && (
+                <p className="text-xs text-destructive">{errors.email}</p>
+              )}
             </div>
 
             <div className="space-y-2">

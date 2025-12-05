@@ -67,6 +67,7 @@ export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | '
           id: personId,
           fullName: personData.fullName,
           title: personData.title,
+          email: personData.email || '',
           linkedInUrl: personData.linkedInUrl || '',
           managerId: personData.managerId || '',
           notes: personData.notes || ''
@@ -99,6 +100,7 @@ export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | '
             ...p,
             fullName: personData.fullName || p.fullName,
             title: personData.title || p.title,
+            email: personData.email ?? p.email,
             linkedInUrl: personData.linkedInUrl ?? p.linkedInUrl,
             managerId: personData.managerId ?? p.managerId,
           };
@@ -114,6 +116,7 @@ export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | '
             positionId: 0,
             fullName: personData.fullName,
             title: personData.title,
+            email: personData.email,
             linkedInUrl: personData.linkedInUrl,
             managerId: personData.managerId,
             externalId: '',
@@ -203,6 +206,7 @@ export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | '
           body: JSON.stringify({
             fullName: personData.fullName,
             title: personData.title,
+            email: personData.email || '',
             linkedInUrl: personData.linkedInUrl || '',
             managerId: personData.managerId || '',
             notes: personData.notes || '',
@@ -230,6 +234,7 @@ export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | '
         isApproved: true,
         isInserted: true,
         title: personData.title,
+        email: personData.email,
         linkedInUrl: personData.linkedInUrl,
         managerId: personData.managerId,
         nodeType: 'person',
