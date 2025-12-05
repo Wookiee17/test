@@ -1615,30 +1615,39 @@ export default function ContactTabularView({
         })}
       </div>
 
-      {activeTab === "ask vivi" ? (
-        <div className="w-full h-[calc(100vh-180px)] flex flex-col">
-          <div
-            className="h-full transition-opacity duration-300 ease-in-out"
-            style={{ opacity: loading ? 0.5 : 1 }}
-          >
-            {getActiveTabCards()}
-          </div>
-        </div>
-      ) : (
-        <div className="flex-1 overflow-y-auto p-4">
-          <div
-            className="transition-opacity duration-300 ease-in-out"
-            style={{ opacity: loading ? 0.5 : 1 }}
-          >
-            <div>
-              <Masonry
-                breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
-                className="flex w-auto -ml-4"
-                columnClassName="pl-4"
-              >
-                {getActiveTabCards()}
-              </Masonry>
+      {contactTabs.length > 0 ? (
+        activeTab === "ask vivi" ? (
+          <div className="w-full h-[calc(100vh-180px)] flex flex-col">
+            <div
+              className="h-full transition-opacity duration-300 ease-in-out"
+              style={{ opacity: loading ? 0.5 : 1 }}
+            >
+              {getActiveTabCards()}
             </div>
+          </div>
+        ) : (
+          <div className="flex-1 overflow-y-auto p-4">
+            <div
+              className="transition-opacity duration-300 ease-in-out"
+              style={{ opacity: loading ? 0.5 : 1 }}
+            >
+              <div>
+                <Masonry
+                  breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
+                  className="flex w-auto -ml-4"
+                  columnClassName="pl-4"
+                >
+                  {getActiveTabCards()}
+                </Masonry>
+              </div>
+            </div>
+          </div>
+        )
+      ) : (
+        <div className="flex-1 flex items-center justify-center p-8">
+          <div className="text-center text-teams-foreground">
+            <p className="text-lg font-medium">No tabs available</p>
+            <p className="text-sm mt-2 opacity-70">All contact tabs are currently disabled</p>
           </div>
         </div>
       )}
