@@ -94,6 +94,8 @@ export interface Deal {
   technology_used?: string | null;
   crmcontactid?: string;
   crmcompanyid?: string;
+  companyId?: string | null;
+  companyDomain?: string | null;
   isactive?: boolean;
   createddate?: string;
   modifieddate?: string;
@@ -195,6 +197,7 @@ export interface Place {
   city: string;
   country: string;
   state: string;
+  is_current?: boolean;
 }
 
 export interface EmailIds {

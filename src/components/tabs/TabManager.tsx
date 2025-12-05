@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, FileText } from "lucide-react";
-import TabsContainer, { Tab } from "./TabsContainer";
+import { Building2, FileText, Calendar } from "lucide-react";
+import TabsContainer from "./TabsContainer";
+import type { Tab } from "./TabsContainer";
 import TabContent from "./TabContent";
 import DealList from "../deal/DealList";
 import { Deal, Company, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, PersonalityInsightsResponse, LinkedInPostsResponse, ContactApiResponse, Contact, PersonalityInsightsApiResponse } from '@/types';
@@ -234,6 +235,51 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     setTabs((prevTabs) => prevTabs.filter((t) => t.id !== tabId));
   };
 
+  // Handle meeting click from DealView Events card - open a meeting tab
+  const handleMeetingClick = async (
+    meeting: {
+      id: string;
+      subject?: string;
+      start?: string;
+      end?: string;
+      location?: string;
+      description?: string;
+    }
+  ) => {
+    if (!meeting.id) {
+      return;
+    }
+
+    const meetingTabId = `meeting-${meeting.id}`;
+
+    const newTab: Tab = {
+      id: meetingTabId,
+      title: meeting.subject || "Meeting",
+      type: "meeting",
+      data: {
+        meetingId: meeting.id,
+        subject: meeting.subject,
+        start: meeting.start,
+        end: meeting.end,
+        location: meeting.location,
+        description: meeting.description,
+      },
+      icon: <Calendar size={16} />,
+    };
+
+    const existingTabIndex = tabs.findIndex((tab) => tab.id === meetingTabId);
+
+    if (existingTabIndex === -1) {
+      setTabs((prevTabs) => [...prevTabs, newTab]);
+    } else {
+      setTabs((prevTabs) =>
+        prevTabs.map((tab) => (tab.id === meetingTabId ? newTab : tab))
+      );
+    }
+
+    setActiveTabId(meetingTabId);
+  };
+
   // Handle company click from DealView
   const handleCompanyClick = async (companyId: string, companyName: string, companyWebsite?: string) => {
     // Create a new tab for the company
@@ -366,11 +412,13 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
                 }
               : undefined
           }
+          dealData={selectedDeal ? { deal: selectedDeal } : undefined}
           activeCompanyId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'company' ? String(tabs.find((t) => t.id === activeTabId)?.data?.companyId) : undefined}
           activeContactId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'contact' ? String(tabs.find((t) => t.id === activeTabId)?.data?.contactId) : undefined}
           onCompanyClick={handleCompanyClick}
           onContactClick={handleContactClick}
-          contactData={contactData}
+          onMeetingClick={handleMeetingClick}
+          contactData={contactData || undefined}
         />
       ) : (
         <div className="flex flex-col items-center justify-center h-full p-6 bg-teams-bg text-teams-foreground-muted">

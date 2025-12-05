@@ -369,6 +369,20 @@ export default function CompanyTabularView({
     return !!companyId && path.startsWith("/a/");
   }, [location.pathname, companyId]);
 
+  const viewParam = useMemo(() => {
+    if (!location.search) return null;
+    const params = new URLSearchParams(location.search);
+    return params.get("view");
+  }, [location.search]);
+
+  const initialOrgView = useMemo<"default" | "my" | "buying" | undefined>(() => {
+    if (!viewParam) return undefined;
+    if (viewParam === "my-org" || viewParam === "my") return "my";
+    if (viewParam === "default-org") return "default";
+    if (viewParam === "buying") return "buying";
+    return undefined;
+  }, [viewParam]);
+
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory => {
     const pathSegments = location.pathname.split("/");
@@ -1618,6 +1632,7 @@ export default function CompanyTabularView({
                   isFullScreen={isOrgChartFullScreen}
                   onToggleFullScreen={toggleOrgChartFullScreen}
                   companyId={selectedCompanyId || undefined}
+                  initialOrgView={initialOrgView}
                 />
               </div>
             </div>
