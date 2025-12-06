@@ -722,15 +722,16 @@ export default function ContactTabularView({
       ),
 
       // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
-      contactCards.some((card) => card.name === "DMs") &&
-      (selectedContactId || contactData?.data?.id) &&
-      (contactData?.data?.linkedin_url || linkedinFromList) && (
-        <ContactDMsCard
-          key="contact-dms"
-          contactId={selectedContactId || contactData?.data?.id || ""}
-          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-        />
-      ),
+      false &&
+        contactCards.some((card) => card.name === "DMs") &&
+        (selectedContactId || contactData?.data?.id) &&
+        (contactData?.data?.linkedin_url || linkedinFromList) && (
+          <ContactDMsCard
+            key="contact-dms"
+            contactId={selectedContactId || contactData?.data?.id || ""}
+            linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+          />
+        ),
 
       // Locations card
       contactCards.some((card) => card.name === "Locations") && (
@@ -790,13 +791,14 @@ export default function ContactTabularView({
       ),
 
       // Past Meetings card
-      contactData?.data?.email &&
-      contactCards.some((card) => card.name === "Past Meetings") && (
-        <ContactPastMeetingsCard
-          key="past-meetings"
-          emailId={contactData.data.email}
-        />
-      ),
+      false &&
+        contactData?.data?.email &&
+        contactCards.some((card) => card.name === "Past Meetings") && (
+          <ContactPastMeetingsCard
+            key="past-meetings"
+            emailId={contactData.data.email}
+          />
+        ),
     ].filter(Boolean);
   };
 
@@ -873,14 +875,15 @@ export default function ContactTabularView({
 
     return [
       // Icebreakers card - combines fun facts (city/college) and conversation starters
-      contactCards.some((card) => card.name === "Icebreakers") &&
-      contactData?.data && (
-        <ContactIcebreakersCard
-          key="icebreakers"
-          data={contactData.data}
-          contactId={selectedContactId}
-        />
-      ),
+      false &&
+        contactCards.some((card) => card.name === "Icebreakers") &&
+        contactData?.data && (
+          <ContactIcebreakersCard
+            key="icebreakers"
+            data={contactData.data}
+            contactId={selectedContactId}
+          />
+        ),
 
       // Communication style card
       personalityInsightsData?.data &&
