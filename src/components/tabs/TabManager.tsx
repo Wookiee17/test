@@ -325,10 +325,18 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   };
 
   // Handle contact click from DealView
-  const handleContactClick = async (contactId: string,
+  const handleContactClick = async (
+    contactId: string,
     contactName: string,
     contactEmail?: string,
-    linkedinUrl?: string) => {
+    linkedinUrl?: string
+  ) => {
+    console.log("TabManager: handleContactClick invoked", {
+      contactId,
+      contactName,
+      contactEmail,
+      linkedinUrl,
+    });
     // Create a new tab for the contact
     const contactTabId = `contact-${contactId}`;
 
@@ -356,7 +364,12 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     // Load contact data if fetchContactData is available
     if (fetchContactData) {
       try {
-        console.log(`Loading contact data for ${contactName} (ID: ${contactId})`);
+        console.log("TabManager: Loading contact data", {
+          contactId,
+          contactName,
+          contactEmail,
+          linkedinUrl,
+        });
         // Create a Contact object with the available data
         const contactObject: Contact = {
           id: contactId,
@@ -373,7 +386,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           createdDate: new Date().toISOString(),
           modifiedDate: new Date().toISOString()
         };
-        console.log("from tab manager contact object: " + contactObject);
+        console.log("TabManager: Contact object for fetchContactData", contactObject);
         await fetchContactData(contactObject, false); // Pass true to refresh the data
       } catch (error) {
         console.error(`Error loading contact data:`, error);

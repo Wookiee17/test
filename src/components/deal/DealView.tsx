@@ -130,6 +130,7 @@ interface DealCard {
 }
 
 interface PeopleYouKnowPerson {
+  id?: string;
   name: string;
   email: string;
   title?: string;
@@ -243,6 +244,7 @@ const DealView = ({
         email_count?: number;
         incoming_email_count?: number;
         dm_sent?: number;
+        event_count?: number;
       }
     >
   >({});
@@ -539,30 +541,35 @@ const DealView = ({
     if (!deal) {
       return;
     }
+    // Resolve domain from deal companies (new and legacy shapes)
+    let domains: string[] = [];
+    if (Array.isArray((deal as any).companies) && (deal as any).companies.length > 0) {
+      domains = (deal as any).companies
+        .map((company: any) => company.companyDomain || company.domain || "")
+        .filter((d: string) => d && d.trim() !== "");
+    } else if (Array.isArray((deal as any).Companies) && (deal as any).Companies.length > 0) {
+      domains = (deal as any).Companies
+        .map((company: any) => company.companyDomain || company.CompanyDomain || "")
+        .filter((d: string) => d && d.trim() !== "");
+    }
 
-    const localEmail = (localStorage.getItem("email") || "").trim();
-    const primaryEmail =
-      deal.contacts?.[0]?.contactEmail ||
-      deal.Contacts?.[0]?.ContactEmail ||
-      localEmail;
+    const primaryDomain = domains[0];
 
     console.log("DealView: fetchDealEvents called", {
       dealId: deal.id,
-      primaryEmail,
-      localEmail,
-      contacts: deal.contacts,
-      Contacts: deal.Contacts,
+      primaryDomain,
+      domains,
     });
 
-    // Always clear state but only call API if we have an email
+    // Always clear state but only call API if we have a domain
     setIsDealEventsLoading(true);
     setDealEventsError(null);
 
-    if (!primaryEmail) {
+    if (!primaryDomain) {
       setDealEvents([]);
       setDealEventsCount(0);
       setIsDealEventsLoading(false);
-      console.log("DealView: No primary email found for deal events", {
+      console.log("DealView: No domain found for deal events", {
         dealId: deal.id,
       });
       return;
@@ -570,9 +577,11 @@ const DealView = ({
 
     try {
       const authToken = localStorage.getItem("authToken") || "";
-      const url = `${GoLang_API_BASE_URL}/44F2B16A?x-client=saleslife&email=${encodeURIComponent(
-        primaryEmail
+      const url = `${GoLang_API_BASE_URL}/9680E076?x-client=saleslife&domain=${encodeURIComponent(
+        primaryDomain
       )}`;
+
+      console.log("DealView: calling 9680E076 for events", { url, primaryDomain });
 
       const response = await fetch(url, {
         method: "GET",
@@ -582,7 +591,14 @@ const DealView = ({
         },
       });
 
+      console.log("DealView: 9680E076 response status", response.status);
+
       if (!response.ok) {
+        const errorText = await response.text().catch(() => "<no body>");
+        console.error("DealView: 9680E076 error response", {
+          status: response.status,
+          body: errorText,
+        });
         throw new Error(`Failed to fetch events: ${response.status}`);
       }
 
@@ -595,9 +611,9 @@ const DealView = ({
       setDealEventsCount(count);
       setDealEventsPageIndex(0);
 
-      console.log("DealView: Deal events fetched", {
+      console.log("DealView: Deal events fetched from 9680E076", {
         dealId: deal.id,
-        primaryEmail,
+        primaryDomain,
         count,
         eventsLength: events.length,
       });
@@ -616,10 +632,38 @@ const DealView = ({
       return;
     }
 
-    const contactIds: string[] = [
-      ...(deal.contacts?.map((c) => c.contactId).filter(Boolean) || []),
-      ...(deal.Contacts?.map((c) => c.ContactId).filter(Boolean) || []),
-    ];
+    // Build a unified list of contacts for activity tracking
+    const baseContacts: { id: string; email: string | null }[] = [
+      // Deal contacts (new shape)
+      ...(deal.contacts?.map((c) => ({
+        id: c.contactId,
+        email: c.contactEmail || null,
+      })) || []),
+      // Deal contacts (legacy shape)
+      ...(deal.Contacts?.map((c) => ({
+        id: c.ContactId,
+        email: c.ContactEmail || null,
+      })) || []),
+      // People You Know (from 43EDAF7F) - only include entries that have a real id
+      ...(peopleYouKnow
+        .filter((p) => !!p.id)
+        .map((p) => ({
+          id: p.id as string,
+          email: p.email || null,
+        })) || []),
+    ].filter((c) => !!c.id);
+
+    // Deduplicate by id
+    const uniqueByIdMap = new Map<string, { id: string; email: string | null }>();
+    for (const c of baseContacts) {
+      if (!uniqueByIdMap.has(c.id)) {
+        uniqueByIdMap.set(c.id, c);
+      }
+    }
+
+    const uniqueContacts = Array.from(uniqueByIdMap.values());
+
+    const contactIds: string[] = uniqueContacts.map((c) => c.id);
 
     if (contactIds.length === 0) {
       setContactActivities({});
@@ -641,7 +685,9 @@ const DealView = ({
           "Content-Type": "application/json",
           authToken,
         },
-        body: JSON.stringify({ contact_ids: contactIds }),
+        body: JSON.stringify({
+          contact_ids: contactIds,
+        }),
       });
 
       if (!response.ok) {
@@ -655,6 +701,7 @@ const DealView = ({
           email_count?: number;
           incoming_email_count?: number;
           dm_sent?: number;
+          event_count?: number;
         }
       >;
 
@@ -667,21 +714,38 @@ const DealView = ({
     } finally {
       setIsContactActivitiesLoading(false);
     }
-  }, [deal]);
+  }, [deal, peopleYouKnow]);
 
   // Function to fetch people you know
   const fetchPeopleYouKnow = useCallback(async () => {
-    if (!deal || !deal.Companies || deal.Companies.length === 0) return;
+    if (!deal) {
+      return;
+    }
+
+    console.log("fetchPeopleYouKnow: deal loaded, attempting to resolve domains", deal);
 
     setIsPeopleYouKnowLoading(true);
     setPeopleError(null);
 
-    // Get domains from companies
-    const domains = deal.Companies.map(
-      (company) => company.CompanyDomain
-    ).filter(Boolean);
+    // Get domains from companies (support both legacy `Companies` and new `companies` shapes)
+    let domains: string[] = [];
+
+    if (Array.isArray((deal as any).Companies) && (deal as any).Companies.length > 0) {
+      domains = (deal as any).Companies
+        .map((company: any) => company.CompanyDomain || "")
+        .filter((domain: string) => domain && domain.trim() !== "");
+    } else if (Array.isArray((deal as any).companies) && (deal as any).companies.length > 0) {
+      domains = (deal as any).companies
+        .map((company: any) => company.companyDomain || company.domain || "")
+        .filter((domain: string) => domain && domain.trim() !== "");
+    }
+
+    console.log("fetchPeopleYouKnow: resolved domains for 43EDAF7F", domains);
+
     if (domains.length === 0) {
+      console.warn("fetchPeopleYouKnow: no valid domains found, skipping 43EDAF7F call");
       setPeopleYouKnow([]);
+      setIsPeopleYouKnowLoading(false);
       return;
     }
 
@@ -690,11 +754,22 @@ const DealView = ({
 
     // Try to get data from local storage first
     const cachedData = getFromLocalStorage<PeopleYouKnowPerson[]>(cacheKey);
-    if (cachedData) {
-      console.log('Using cached people you know data');
-      setPeopleYouKnow(cachedData);
-      setIsPeopleYouKnowLoading(false);
-      return;
+    if (cachedData && Array.isArray(cachedData) && cachedData.length > 0) {
+      const hasValidIds = cachedData.some((p) => p.id && String(p.id).trim() !== "");
+      if (hasValidIds) {
+        console.log("Using cached people you know data", {
+          cacheKey,
+          count: cachedData.length,
+        });
+        setPeopleYouKnow(cachedData);
+        setIsPeopleYouKnowLoading(false);
+        return;
+      } else {
+        console.log("Ignoring stale people you know cache with missing ids", {
+          cacheKey,
+          count: cachedData.length,
+        });
+      }
     }
 
     // If not in cache, fetch from API
@@ -704,20 +779,20 @@ const DealView = ({
         throw new Error("No authentication token found");
       }
 
-      const response = await fetch(
-        `${GoLang_API_BASE_URL}/43EDAF7F?domain=${domains[0]}&x-client=saleslife`,
-        {
-          method: "POST",
-          headers: {
-            accept: "application/json",
-            authToken: authToken,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            domains: domains,
-          }),
-        }
-      );
+      const url = `${GoLang_API_BASE_URL}/43EDAF7F?domain=${encodeURIComponent(
+        domains[0]
+      )}&x-client=saleslife`;
+      console.log("fetchPeopleYouKnow: calling 43EDAF7F", { url, domains });
+
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          authToken: authToken,
+        },
+      });
+
+      console.log("fetchPeopleYouKnow: 43EDAF7F response status", response.status);
 
       if (!response.ok) {
         throw new Error(
@@ -726,33 +801,35 @@ const DealView = ({
       }
 
       const data = await response.json();
+      console.log("fetchPeopleYouKnow: 43EDAF7F response payload", {
+        hasData: !!data,
+        keys: data ? Object.keys(data) : [],
+        contactsCount: Array.isArray(data?.data?.contacts)
+          ? data.data.contacts.length
+          : 0,
+      });
 
-      // Process the response data to match our PeopleYouKnowPerson interface
-      const people = Array.isArray(data)
-        ? data.map(
-          (person: {
-            name?: string;
-            email?: string;
-            title?: string;
-            company?: string;
-            linkedin?: string;
-            twitter?: string;
-            phone?: string;
-            location?: string;
-            avatar?: string;
-          }) => ({
-            name: person.name || "Unknown",
-            email: person.email || "",
-            title: person.title,
-            company: person.company,
-            linkedin: person.linkedin,
-            twitter: person.twitter,
-            phone: person.phone,
-            location: person.location,
-            avatar: person.avatar,
-          })
-        )
+      const contacts = Array.isArray(data?.data?.contacts)
+        ? data.data.contacts
         : [];
+
+      const people: PeopleYouKnowPerson[] = contacts.map(
+        (person: {
+          id?: string;
+          name?: string;
+          email?: string;
+          linked_in?: string;
+          designation?: string;
+          profile_pic?: string;
+        }) => ({
+          id: person.id,
+          name: person.name || "Unknown",
+          email: person.email || "",
+          title: person.designation,
+          linkedin: person.linked_in,
+          avatar: person.profile_pic,
+        })
+      );
 
       // Save to local storage for future use
       saveToLocalStorage(cacheKey, people);
@@ -1796,119 +1873,87 @@ const DealView = ({
                 <h3 className="text-sm font-medium flex items-center">
                   <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
                   Know
-                  {(deal.contacts?.length > 0 || deal.Contacts?.length > 0) && (
+                  {!isPeopleYouKnowLoading && peopleYouKnow.length > 0 && (
                     <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                      {(deal.contacts?.length || 0) +
-                        (deal.Contacts?.length || 0)}
+                      {peopleYouKnow.length}
                     </span>
                   )}
                 </h3>
               </CardHeader>
               <CardContent>
-                {deal.contacts?.length > 0 || deal.Contacts?.length > 0 ? (
+                {isPeopleYouKnowLoading ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                  </div>
+                ) : peopleError ? (
+                  <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
+                    <XCircle className="w-4 h-4 mr-2 text-destructive" />
+                    Unable to load people you know. Please try again later.
+                  </div>
+                ) : peopleYouKnow.length > 0 ? (
                   <div className="space-y-3">
-                    {deal.contacts?.map(
-                      (
-                        contact: {
-                          contactName: string;
-                          contactEmail: string;
-                          contactId: string;
-                          linkedinUrl: string;
-                        },
-                        index: number
-                      ) => (
-                        <div
-                          key={contact.contactId || `new-contact-${index}`}
-                          className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
-                          style={{ cursor: "pointer" }}
-                          onClick={() =>
-                            onContactClick &&
-                            contact.contactId &&
+                    {peopleYouKnow.map((person, index) => (
+                      <div
+                        key={person.id || `person-${index}`}
+                        className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
+                        style={{ cursor: "pointer" }}
+                        onClick={() => {
+                          console.log("DealView: People You Know click", {
+                            id: person.id,
+                            name: person.name,
+                            email: person.email,
+                            linkedin: person.linkedin,
+                          });
+                          if (onContactClick) {
                             onContactClick(
-                              contact.contactId,
-                              contact.contactName,
-                              contact.contactEmail,
-                              contact.linkedinUrl
-                            )
-                          }
-                        >
-                          {(() => {
-                            const displayName =
-                              contact.contactName || contact.contactEmail || "?";
-                            const initials = getInitials(displayName);
-                            const colorClass = getAvatarColor(displayName);
-
-                            return (
-                              <div
-                                className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
-                              >
-                                {initials}
-                              </div>
+                              person.id || "",
+                              person.name,
+                              person.email,
+                              person.linkedin || ""
                             );
-                          })()}
-                          <div className="flex-1 ml-3">
-                            <p className="text-sm font-medium">
-                              {contact.contactName}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {contact.contactEmail}
-                            </p>
-                          </div>
-                        </div>
-                      )
-                    )}
-
-                    {deal.Contacts &&
-                      deal.Contacts.map((contact, index) => (
-                        <div
-                          key={contact.ContactId || `old-contact-${index}`}
-                          className="p-4 border border-gray-200 rounded-lg flex items-center space-x-2 cursor-pointer hover:bg-gray-50"
-                          onClick={() =>
-                            onContactClick &&
-                            onContactClick(
-                              contact.ContactId,
-                              contact.ContactName || "Contact",
-                              contact.ContactEmail,
-                              contact.LinkedinUrl
-                            )
                           }
-                        >
-                          {(() => {
-                            const displayName =
-                              contact.ContactName || contact.ContactEmail || "?";
-                            const initials = getInitials(displayName);
-                            const colorClass = getAvatarColor(displayName);
+                        }}
+                      >
+                        {(() => {
+                          const displayName = person.name || person.email || "?";
+                          const initials = getInitials(displayName);
+                          const colorClass = getAvatarColor(displayName);
 
-                            return (
-                              <div
-                                className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
-                              >
-                                {initials}
-                              </div>
-                            );
-                          })()}
-                          <div className="flex-1">
-                            <p className="text-sm font-medium">
-                              {contact.ContactName}
+                          return (
+                            <div
+                              className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                            >
+                              {initials}
+                            </div>
+                          );
+                        })()}
+                        <div className="flex-1 ml-3">
+                          <p className="text-sm font-medium">{person.name}</p>
+                          {person.email && (
+                            <a
+                              href={`mailto:${person.email}`}
+                              className="text-xs text-teams-link hover:underline flex items-center gap-1"
+                            >
+                              <Mail className="w-3 h-3" />
+                              {person.email}
+                            </a>
+                          )}
+                          {person.title && (
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              {person.title}
                             </p>
-                            {contact.ContactEmail && (
-                              <a
-                                href={`mailto:${contact.ContactEmail}`}
-                                className="text-xs text-teams-link hover:underline flex items-center gap-1"
-                              >
-                                <Mail className="w-3 h-3" />
-                                {contact.ContactEmail}
-                              </a>
-                            )}
-                          </div>
+                          )}
                         </div>
-                      ))}
+                      </div>
+                    ))}
                   </div>
                 ) : (
                   <div className="text-center py-4">
                     <User className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
                     <p className="text-sm text-muted-foreground">
-                      No contacts associated with this deal
+                      No people found for this company
                     </p>
                   </div>
                 )}
@@ -1937,7 +1982,8 @@ const DealView = ({
                     Unable to load contact activity. Please try again later.
                   </div>
                 ) : (() => {
-                  const contactList = [
+                  // Build contact list for display, including People You Know
+                  const baseList = [
                     ...(deal?.contacts?.map((c) => ({
                       id: c.contactId,
                       name: c.contactName,
@@ -1948,7 +1994,23 @@ const DealView = ({
                       name: c.ContactName,
                       email: c.ContactEmail,
                     })) || []),
+                    ...(peopleYouKnow.map((p) => ({
+                      id: p.id || p.email || p.name,
+                      name: p.name,
+                      email: p.email,
+                    })) || []),
                   ];
+
+                  // Deduplicate by id to avoid duplicates between deal contacts and People You Know
+                  const contactMap = new Map<string, { id: string; name: string; email?: string | null }>();
+                  for (const c of baseList) {
+                    if (!c.id) continue;
+                    if (!contactMap.has(c.id)) {
+                      contactMap.set(c.id, c);
+                    }
+                  }
+
+                  const contactList = Array.from(contactMap.values());
 
                   if (contactList.length === 0) {
                     return (
@@ -1973,6 +2035,7 @@ const DealView = ({
                         const incomingEmailCount =
                           stats.incoming_email_count ?? 0;
                         const dmSent = stats.dm_sent ?? 0;
+                        const eventCount = stats.event_count ?? 0;
 
                         return (
                           <div
@@ -2012,6 +2075,13 @@ const DealView = ({
                                 >
                                   <span className="font-medium">{dmSent}</span>
                                   <MessageSquare className="w-4 h-4 text-purple-500" />
+                                </div>
+                                <div
+                                  className="flex items-center gap-1"
+                                  title="Events"
+                                >
+                                  <span className="font-medium">{eventCount}</span>
+                                  <CalendarIcon className="w-4 h-4 text-orange-500" />
                                 </div>
                               </div>
                             </div>
@@ -2123,13 +2193,10 @@ const DealView = ({
                                     {person.persona}
                                   </Badge>
                                 )}
-                              {person.isAlumni && (
-                                <Badge
-                                  variant="secondary"
-                                  className="text-[10px] px-2 py-0 bg-amber-50 text-amber-700 border-amber-100"
-                                >
+                              {(person.isAlumni === true || person.isAlumni === "Yes" || person.isAlumni === "yes") && (
+                                <span className="text-[10px] text-amber-700">
                                   Alumni
-                                </Badge>
+                                </span>
                               )}
                             </div>
                           </div>
@@ -2257,20 +2324,10 @@ const DealView = ({
                                     {person.persona}
                                   </Badge>
                                 )}
-                              {person.isAlumni ? (
-                                <Badge
-                                  variant="secondary"
-                                  className="text-[10px] px-2 py-0 bg-green-50 text-green-700 border-green-100"
-                                >
-                                  Alumni: Yes
-                                </Badge>
-                              ) : (
-                                <Badge
-                                  variant="secondary"
-                                  className="text-[10px] px-2 py-0 bg-red-50 text-red-700 border-red-100"
-                                >
-                                  Alumni: No
-                                </Badge>
+                              {(person.isAlumni === true || person.isAlumni === "Yes" || person.isAlumni === "yes") && (
+                                <span className="text-[10px] text-amber-700">
+                                  Alumni
+                                </span>
                               )}
                             </div>
                           </div>

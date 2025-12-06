@@ -2856,7 +2856,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setLoading(true);
         }
 
-        // Construct API URLs
+        // Construct API URL for 74683A13
         let contactApiUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
         if (contactData.email) {
           contactApiUrl += `email=${encodeURIComponent(contactData.email)}&`;
@@ -2864,8 +2864,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         if (contactData.linkedin) {
           contactApiUrl += `linkedin_url=${encodeURIComponent(contactData.linkedin)}&`;
         }
-        contactApiUrl += `new=${refreshData ? "true" : "false"}&contact_id=${contactData.id
-          }&x-client=saleslife&ln=en`;
+        // Always include new/x-client/ln, but only send contact_id if we have a non-empty value
+        contactApiUrl += `new=${refreshData ? "true" : "false"}`;
+        if (contactData.id) {
+          contactApiUrl += `&contact_id=${encodeURIComponent(contactData.id)}`;
+        }
+        contactApiUrl += `&x-client=saleslife&ln=en`;
+
+        console.log("Dashboard.fetchContactData: constructed 74683A13 URL", {
+          contactId: contactData.id,
+          email: contactData.email,
+          linkedin: contactData.linkedin,
+          refreshData,
+          contactApiUrl,
+        });
 
         // Start background API calls
         const fetchFreshData = async () => {
@@ -2878,7 +2890,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
             // Fetch /74683A13 API
             try {
-              console.log('Fetching fresh contact data from /74683A13 API...');
+              console.log("Dashboard.fetchContactData: calling 74683A13", {
+                url: contactApiUrl,
+                contactId: contactData.id,
+                email: contactData.email,
+                linkedin: contactData.linkedin,
+              });
               const response = await fetch(contactApiUrl, {
                 method: "GET",
                 headers: {
