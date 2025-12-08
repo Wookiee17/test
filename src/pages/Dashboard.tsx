@@ -2994,9 +2994,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 const personalityUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${newContactApiData.data.id}/391ECA2F?new=${refreshData ? "true" : "false"
                   }&x-client=saleslife&ln=en`;
 
-                const personalityUrl = `${Person_enrichment_GoLang_API_BASE_URL}/${newContactApiData.data.id}/391ECA2F?new=${refreshData ? "true" : "false"
-                  }&x-client=saleslife&ln=en`;
-
                 const response = await fetch(personalityUrl, {
                   method: "GET",
                   headers: {
@@ -3395,10 +3392,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const domainMatch = website.match(/(?:https?:\/\/)?(?:www\.)?([^/]+)/i);
       const domain = domainMatch ? domainMatch[1] : website;
 
-
-      const clientEnv = typeof window !== 'undefined' ?
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
-          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
 
       const clientEnv = typeof window !== 'undefined' ?
         (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
@@ -4130,10 +4123,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const url =
         companiesIsSearching && companiesSearchValue.trim()
           ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(
-            companiesSearchValue
-          )}&page=${pageNum}&pageSize=${companiesPageSize}`
-            companiesSearchValue
-          )}&page=${pageNum}&pageSize=${companiesPageSize}`
+              companiesSearchValue
+            )}&page=${pageNum}&pageSize=${companiesPageSize}`
           : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
       console.log(`[fetchCompanies] Making background API call to: ${url}`);
