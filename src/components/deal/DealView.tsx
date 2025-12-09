@@ -2016,14 +2016,22 @@ const DealView = ({
                             if (!person.id) {
                               return null;
                             }
+
                             const stats = contactActivities[person.id] || {};
+                            const hasStats =
+                              "email_count" in stats ||
+                              "incoming_email_count" in stats ||
+                              "dm_sent" in stats ||
+                              "event_count" in stats;
+
+                            if (!hasStats) {
+                              return null;
+                            }
+
                             const emailCount = stats.email_count ?? 0;
                             const incomingEmailCount = stats.incoming_email_count ?? 0;
                             const dmSent = stats.dm_sent ?? 0;
-
-                            if (!emailCount && !incomingEmailCount && !dmSent) {
-                              return null;
-                            }
+                            const eventCount = stats.event_count ?? 0;
 
                             return (
                               <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
@@ -2038,6 +2046,10 @@ const DealView = ({
                                 <div className="flex items-center gap-1" title="DMs sent">
                                   <span className="font-medium">{dmSent}</span>
                                   <MessageSquare className="w-3 h-3 text-purple-500" />
+                                </div>
+                                <div className="flex items-center gap-1" title="Events">
+                                  <span className="font-medium">{eventCount}</span>
+                                  <CalendarIcon className="w-3 h-3 text-amber-500" />
                                 </div>
                               </div>
                             );
@@ -2085,13 +2097,20 @@ const DealView = ({
                           {/* Conversation Stats */}
                           {(() => {
                             const stats = contactActivities[contact.contactId] || {};
+                            const hasStats =
+                              "email_count" in stats ||
+                              "incoming_email_count" in stats ||
+                              "dm_sent" in stats ||
+                              "event_count" in stats;
+
+                            if (!hasStats) {
+                              return null;
+                            }
+
                             const emailCount = stats.email_count ?? 0;
                             const incomingEmailCount = stats.incoming_email_count ?? 0;
                             const dmSent = stats.dm_sent ?? 0;
-
-                            if (!emailCount && !incomingEmailCount && !dmSent) {
-                              return null;
-                            }
+                            const eventCount = stats.event_count ?? 0;
 
                             return (
                               <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
@@ -2106,6 +2125,10 @@ const DealView = ({
                                 <div className="flex items-center gap-1" title="DMs sent">
                                   <span className="font-medium">{dmSent}</span>
                                   <MessageSquare className="w-3 h-3 text-purple-500" />
+                                </div>
+                                <div className="flex items-center gap-1" title="Events">
+                                  <span className="font-medium">{eventCount}</span>
+                                  <CalendarIcon className="w-3 h-3 text-amber-500" />
                                 </div>
                               </div>
                             );
@@ -2152,13 +2175,20 @@ const DealView = ({
                             {/* Conversation Stats */}
                             {(() => {
                               const stats = contactActivities[contact.ContactId] || {};
+                              const hasStats =
+                                "email_count" in stats ||
+                                "incoming_email_count" in stats ||
+                                "dm_sent" in stats ||
+                                "event_count" in stats;
+
+                              if (!hasStats) {
+                                return null;
+                              }
+
                               const emailCount = stats.email_count ?? 0;
                               const incomingEmailCount = stats.incoming_email_count ?? 0;
                               const dmSent = stats.dm_sent ?? 0;
-
-                              if (!emailCount && !incomingEmailCount && !dmSent) {
-                                return null;
-                              }
+                              const eventCount = stats.event_count ?? 0;
 
                               return (
                                 <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
@@ -2173,6 +2203,10 @@ const DealView = ({
                                   <div className="flex items-center gap-1" title="DMs sent">
                                     <span className="font-medium">{dmSent}</span>
                                     <MessageSquare className="w-3 h-3 text-purple-500" />
+                                  </div>
+                                  <div className="flex items-center gap-1" title="Events">
+                                    <span className="font-medium">{eventCount}</span>
+                                    <CalendarIcon className="w-3 h-3 text-amber-500" />
                                   </div>
                                 </div>
                               );
