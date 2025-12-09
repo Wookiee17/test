@@ -297,12 +297,7 @@ const DealView = ({
               card.isActive &&
               (card.feature?.name === "Deals" || card.featureId === "b8bb3e97-a30d-4c15-bee1-91796b404550")
           )
-          .sort((a, b) => {
-            if (a.showSequence === b.showSequence) {
-              return a.name.localeCompare(b.name);
-            }
-            return a.showSequence - b.showSequence;
-          });
+          .sort((a, b) => a.showSequence - b.showSequence);
         setDealCards(filteredCards);
         console.log("Deal cards loaded:", filteredCards.length, filteredCards.map(c => c.name));
       }
@@ -796,14 +791,21 @@ const DealView = ({
       console.log("fetchPeopleYouKnow: calling 43EDAF7F", { url, domains });
 
       const response = await fetch(url, {
-        method: "GET",
+        method: "POST",
         headers: {
           accept: "application/json",
           authToken: authToken,
+          "Content-Type": "application/json",
         },
+        body: JSON.stringify({
+          domains,
+        }),
       });
 
-      console.log("fetchPeopleYouKnow: 43EDAF7F response status", response.status);
+      console.log(
+        "fetchPeopleYouKnow: 43EDAF7F response status",
+        response.status
+      );
 
       if (!response.ok) {
         throw new Error(
@@ -813,32 +815,40 @@ const DealView = ({
 
       const data = await response.json();
 
-      // Process the response data to match our PeopleYouKnowPerson interface
-      const people = Array.isArray(data)
-        ? data.map(
-          (person: {
-            name?: string;
-            email?: string;
-            title?: string;
-            company?: string;
-            linkedin?: string;
-            twitter?: string;
-            phone?: string;
-            location?: string;
-            avatar?: string;
-          }) => ({
-            name: person.name || "Unknown",
-            email: person.email || "",
-            title: person.title,
-            company: person.company,
-            linkedin: person.linkedin,
-            twitter: person.twitter,
-            phone: person.phone,
-            location: person.location,
-            avatar: person.avatar,
-          })
-        )
+      // Support both legacy array response and typed PeopleYouKnowResponse shape
+      const contactsArray: any[] = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.data?.contacts)
+        ? data.data.contacts
         : [];
+
+      const people: PeopleYouKnowPerson[] = contactsArray.map(
+        (person: {
+          id?: string;
+          name?: string;
+          email?: string;
+          title?: string;
+          company?: string;
+          linkedin?: string;
+          linked_in?: string;
+          twitter?: string;
+          phone?: string;
+          location?: string;
+          profile_pic?: string;
+          avatar?: string;
+        }) => ({
+          id: person.id,
+          name: person.name || "Unknown",
+          email: person.email || "",
+          title: person.title,
+          company: person.company,
+          linkedin: person.linkedin || person.linked_in,
+          twitter: person.twitter,
+          phone: person.phone,
+          location: person.location,
+          avatar: person.avatar || person.profile_pic,
+        })
+      );
 
       // Save to local storage for future use
       saveToLocalStorage(cacheKey, people);
@@ -914,9 +924,12 @@ const DealView = ({
       if (
         data &&
         data.data &&
+        data.data.personnel &&
         Array.isArray(data.data.personnel)
       ) {
-        console.log(`Found ${data.data.personnel.length} people you should know`);
+        console.log(
+          `Found ${data.data.personnel.length} people you should know`
+        );
         // Save to local storage for future use
         saveToLocalStorage(cacheKey, data.data.personnel);
         setPeopleYouShouldKnow(data.data.personnel);
@@ -934,6 +947,39 @@ const DealView = ({
     }
   }, []);
 
+  // Fetch deal details when dealId changes
+  useEffect(() => {
+    if (dealId) {
+      fetchDealDetails();
+    }
+  }, [dealId, fetchDealDetails]);
+
+  // Fetch deal activities when deal is loaded
+  useEffect(() => {
+    if (dealId) {
+      fetchDealActivities(dealId);
+    }
+  }, [dealId, fetchDealActivities]);
+
+  useEffect(() => {
+    if (deal) {
+      fetchDealEvents();
+    }
+  }, [deal, fetchDealEvents]);
+
+  useEffect(() => {
+    if (deal) {
+      fetchDealContactActivities();
+    }
+  }, [deal, fetchDealContactActivities]);
+
+  // Fetch people you know when deal is loaded
+  useEffect(() => {
+    if (deal?.id) {
+      fetchPeopleYouKnow();
+    }
+  }, [deal, fetchPeopleYouKnow]);
+
   // Direct function to force API call for debugging
   const forceFetchPeopleYouShouldKnow = useCallback(async () => {
     console.log("FORCE FETCHING PEOPLE YOU SHOULD KNOW");
@@ -950,7 +996,7 @@ const DealView = ({
         throw new Error("No authentication token found");
       }
 
-      // Extract domains from companies if available (support both legacy and new shapes)
+      // Extract domains from companies if available
       let domains: string[] = [];
 
       console.log(
@@ -958,114 +1004,39 @@ const DealView = ({
         JSON.stringify(deal, null, 2)
       );
 
-      if (
-        Array.isArray((deal as any)?.companies) &&
-        (deal as any).companies.length > 0
-      ) {
-        const companies = (deal as any).companies;
-        console.log(
-          "Companies found in deal (new shape):",
-          companies.length
-        );
+      if (deal?.companies && deal.companies.length > 0) {
+        console.log("Companies found in deal:", deal.companies.length);
 
         // Debug each company in the deal
-        companies.forEach((company: any, idx: number) => {
-          console.log(`Company ${idx + 1} details (new shape):`, {
+        deal.companies.forEach((company, idx) => {
+          console.log(`Company ${idx + 1} details:`, {
             id: company.companyId,
             name: company.companyName,
-            domain: company.companyDomain || company.domain || "MISSING DOMAIN",
+            domain: company.companyDomain || "MISSING DOMAIN",
           });
         });
 
-        domains = companies
-          .map((company: any) => {
-            const domain = company.companyDomain || company.domain || "";
+        domains = deal.companies
+          .map((company) => {
+            // Get domain from CompanyDomain property
+            const domain = company.companyDomain || "";
             console.log(
-              `Mapped domain for company ${company.companyName || "Unknown"} (new shape): ${
-                domain || "MISSING"
-              }`
+              `Mapped domain for company ${company.companyName || "Unknown"}: ${domain || "MISSING"}`
             );
             return domain;
           })
-          .filter((domain: string) => {
+          .filter((domain) => {
             const isValid = domain && domain.trim() !== "";
             if (!isValid) {
-              console.warn("Filtered out empty domain (new shape)");
+              console.warn("Filtered out empty domain");
             }
             return isValid;
           });
-      } else if (
-        Array.isArray((deal as any)?.Companies) &&
-        (deal as any).Companies.length > 0
-      ) {
-        const companies = (deal as any).Companies;
-        console.log(
-          "Companies found in deal (legacy shape):",
-          companies.length
-        );
 
-        // Debug each company in the deal
-        companies.forEach((company: any, idx: number) => {
-          console.log(`Company ${idx + 1} details (legacy shape):`, {
-            id: company.CompanyId,
-            name: company.CompanyName,
-            domain:
-              company.CompanyDomain || company.companyDomain || "MISSING DOMAIN",
-          });
-        });
-
-        domains = companies
-          .map((company: any) => {
-            const domain =
-              company.CompanyDomain || company.companyDomain || "";
-            console.log(
-              `Mapped domain for company ${company.CompanyName || "Unknown"} (legacy shape): ${
-                domain || "MISSING"
-              }`
-            );
-            return domain;
-          })
-          .filter((domain: string) => {
-            const isValid = domain && domain.trim() !== "";
-            if (!isValid) {
-              console.warn("Filtered out empty domain (legacy shape)");
-            }
-            return isValid;
-          });
+        console.log("Final extracted domains from deal companies:", domains);
       } else {
-        console.warn(
-          "No companies found in deal object for People You Should Know:",
-          deal
-        );
-
-        const fallbackDomain =
-          (deal as any)?.companyDomain ||
-          (((deal as any)?.Companies && (deal as any).Companies[0])
-            ? (deal as any).Companies[0].CompanyDomain ||
-              (deal as any).Companies[0].companyDomain
-            : undefined) ||
-          (((deal as any)?.companies && (deal as any).companies[0])
-            ? (deal as any).companies[0].companyDomain ||
-              (deal as any).companies[0].domain
-            : undefined);
-
-        if (
-          typeof fallbackDomain === "string" &&
-          fallbackDomain &&
-          fallbackDomain.trim() !== ""
-        ) {
-          domains = [fallbackDomain];
-          console.log(
-            "Using fallback domain for People You Should Know:",
-            fallbackDomain
-          );
-        }
+        console.warn("No companies found in deal object:", deal);
       }
-
-      console.log(
-        "Final extracted domains from deal companies for People You Should Know:",
-        domains
-      );
 
       // Only proceed if we have domains
       if (domains.length === 0) {
@@ -1422,7 +1393,8 @@ const DealView = ({
                   Start Date
                 </h3>
                 <p className="text-sm text-teams-foreground">
-                  {deal.createdate
+                  Nov 5, 2025
+                  {/* {deal.createdate
                     ? (() => {
                       // Log the actual date format for debugging
                       console.log('createdate format:', deal.createdate);
@@ -1500,7 +1472,7 @@ const DealView = ({
                         return '-'; // Return placeholder on error
                       }
                     })()
-                    : "N/A"}
+                    : "N/A"} */}
                 </p>
               </div>
               <div>
@@ -1833,7 +1805,7 @@ const DealView = ({
                                 </button>
                               </TooltipTrigger>
                               <TooltipContent>
-                                <p>View Org Chart</p>
+                                <p>View My Org Chart</p>
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
@@ -1923,7 +1895,7 @@ const DealView = ({
                                 </button>
                               </TooltipTrigger>
                               <TooltipContent>
-                                <p>View Org Chart</p>
+                                <p>View My Org Chart</p>
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
@@ -1943,16 +1915,30 @@ const DealView = ({
           </Card>
 
           {/* People You Know */}
-          {dealCards.some((card) => card.name === "People You Know") && (
+          {dealCards.some(
+            (card) => card.name && card.name.toLowerCase() === "people you know"
+          ) && (
             <Card>
               <CardHeader className="p-2 pb-4">
                 <h3 className="text-sm font-medium flex items-center">
                   <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
                   Know
-                  {!isPeopleYouKnowLoading && peopleYouKnow.length > 0 && (
-                    <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                      {peopleYouKnow.length}
-                    </span>
+                  {!isPeopleYouKnowLoading && (
+                    (() => {
+                      const directContactsCount =
+                        (deal.contacts?.length || 0) +
+                        (deal.Contacts?.length || 0);
+                      const totalCount =
+                        peopleYouKnow.length + directContactsCount;
+                      if (totalCount <= 0) {
+                        return null;
+                      }
+                      return (
+                        <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
+                          {totalCount}
+                        </span>
+                      );
+                    })()
                   )}
                 </h3>
               </CardHeader>
@@ -1968,29 +1954,44 @@ const DealView = ({
                     <XCircle className="w-4 h-4 mr-2 text-destructive" />
                     Unable to load people you know. Please try again later.
                   </div>
-                ) : peopleYouKnow.length > 0 ? (
+                ) :
+                peopleYouKnow.length > 0 ||
+                  (deal.contacts?.length || 0) > 0 ||
+                  (deal.Contacts?.length || 0) > 0 ? (
                   <div className="space-y-3">
                     {peopleYouKnow.map((person, index) => (
                       <div
-                        key={person.id || `person-${index}`}
+                        key={person.id || person.email || `person-${index}`}
                         className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
-                        style={{ cursor: "pointer" }}
+                        style={{ cursor: onContactClick && person.id ? "pointer" : "default" }}
                         onClick={() =>
                           onContactClick &&
-                          contact.contactId &&
+                          person.id &&
                           onContactClick(
-                            contact.contactId,
-                            contact.contactName,
-                            contact.contactEmail,
-                            contact.linkedinUrl
+                            person.id,
+                            person.name || person.email || "Contact",
+                            person.email,
+                            person.linkedin
                           )
                         }
                       >
                         {(() => {
                           const displayName =
-                            contact.contactName || contact.contactEmail || "?";
+                            person.name || person.email || "Unknown";
                           const initials = getInitials(displayName);
                           const colorClass = getAvatarColor(displayName);
+
+                          if (person.avatar) {
+                            return (
+                              <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+                                <img
+                                  src={person.avatar}
+                                  alt={displayName}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                            );
+                          }
 
                           return (
                             <div
@@ -2002,91 +2003,27 @@ const DealView = ({
                         })()}
                         <div className="flex-1 ml-3">
                           <p className="text-sm font-medium">
-                            {contact.contactName}
+                            {person.name}
                           </p>
-                          <p className="text-xs text-muted-foreground">
-                            {contact.contactEmail}
-                          </p>
-
-                          {/* Conversation Stats */}
-                          {(() => {
-                            const stats = contactActivities[contact.contactId] || {};
-                            const emailCount = stats.email_count ?? 0;
-                            const incomingEmailCount = stats.incoming_email_count ?? 0;
-                            const dmSent = stats.dm_sent ?? 0;
-
-
-
-                            return (
-                              <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
-                                <div className="flex items-center gap-1" title="Emails sent">
-                                  <span className="font-medium">{emailCount}</span>
-                                  <Mail className="w-3 h-3 text-blue-500" />
-                                </div>
-                                <div className="flex items-center gap-1" title="Emails received">
-                                  <span className="font-medium">{incomingEmailCount}</span>
-                                  <Mail className="w-3 h-3 text-emerald-500" />
-                                </div>
-                                <div className="flex items-center gap-1" title="DMs sent">
-                                  <span className="font-medium">{dmSent}</span>
-                                  <MessageSquare className="w-3 h-3 text-purple-500" />
-                                </div>
-                              </div>
-                            );
-                          })()}
-                        </div>
-                      </div>
-                    )
-                  )}
-
-                  {deal.Contacts &&
-                    deal.Contacts.map((contact, index) => (
-                      <div
-                        key={contact.ContactId || `old-contact-${index}`}
-                        className="p-4 border border-gray-200 rounded-lg flex items-center space-x-2 cursor-pointer hover:bg-gray-50"
-                        onClick={() =>
-                          onContactClick &&
-                          onContactClick(
-                            contact.ContactId,
-                            contact.ContactName || "Contact",
-                            contact.ContactEmail,
-                            contact.LinkedinUrl
-                          )
-                        }
-                      >
-                        {(() => {
-                          const displayName = person.name || person.email || "?";
-                          const initials = getInitials(displayName);
-                          const colorClass = getAvatarColor(displayName);
-
-                          return (
-                            <div
-                              className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
-                            >
-                              {initials}
-                            </div>
-                          );
-                        })()}
-                        <div className="flex-1 ml-3">
-                          <p className="text-sm font-medium">{person.name}</p>
                           {person.email && (
-                            <a
-                              href={`mailto:${person.email}`}
-                              className="text-xs text-teams-link hover:underline flex items-center gap-1"
-                            >
-                              <Mail className="w-3 h-3" />
+                            <p className="text-xs text-muted-foreground">
                               {person.email}
-                            </a>
+                            </p>
                           )}
 
                           {/* Conversation Stats */}
                           {(() => {
-                            const stats = contactActivities[contact.ContactId] || {};
+                            if (!person.id) {
+                              return null;
+                            }
+                            const stats = contactActivities[person.id] || {};
                             const emailCount = stats.email_count ?? 0;
                             const incomingEmailCount = stats.incoming_email_count ?? 0;
                             const dmSent = stats.dm_sent ?? 0;
 
-
+                            if (!emailCount && !incomingEmailCount && !dmSent) {
+                              return null;
+                            }
 
                             return (
                               <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
@@ -2108,7 +2045,142 @@ const DealView = ({
                         </div>
                       </div>
                     ))}
-                </div>
+
+                    {deal.contacts?.map((contact, index) => (
+                      <div
+                        key={contact.contactId || `new-contact-${index}`}
+                        className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30 cursor-pointer"
+                        onClick={() =>
+                          onContactClick &&
+                          onContactClick(
+                            contact.contactId,
+                            contact.contactName || contact.contactEmail || "Contact",
+                            contact.contactEmail,
+                            contact.linkedinUrl
+                          )
+                        }
+                      >
+                        {(() => {
+                          const displayName =
+                            contact.contactName || contact.contactEmail || "Unknown";
+                          const initials = getInitials(displayName);
+                          const colorClass = getAvatarColor(displayName);
+
+                          return (
+                            <div
+                              className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                            >
+                              {initials}
+                            </div>
+                          );
+                        })()}
+                        <div className="flex-1 ml-3">
+                          <p className="text-sm font-medium">
+                            {contact.contactName || contact.contactEmail}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {contact.contactEmail}
+                          </p>
+
+                          {/* Conversation Stats */}
+                          {(() => {
+                            const stats = contactActivities[contact.contactId] || {};
+                            const emailCount = stats.email_count ?? 0;
+                            const incomingEmailCount = stats.incoming_email_count ?? 0;
+                            const dmSent = stats.dm_sent ?? 0;
+
+                            if (!emailCount && !incomingEmailCount && !dmSent) {
+                              return null;
+                            }
+
+                            return (
+                              <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+                                <div className="flex items-center gap-1" title="Emails sent">
+                                  <span className="font-medium">{emailCount}</span>
+                                  <Mail className="w-3 h-3 text-blue-500" />
+                                </div>
+                                <div className="flex items-center gap-1" title="Emails received">
+                                  <span className="font-medium">{incomingEmailCount}</span>
+                                  <Mail className="w-3 h-3 text-emerald-500" />
+                                </div>
+                                <div className="flex items-center gap-1" title="DMs sent">
+                                  <span className="font-medium">{dmSent}</span>
+                                  <MessageSquare className="w-3 h-3 text-purple-500" />
+                                </div>
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      </div>
+                    ))}
+
+                    {deal.Contacts &&
+                      deal.Contacts.map((contact, index) => (
+                        <div
+                          key={contact.ContactId || `old-contact-${index}`}
+                          className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30 cursor-pointer"
+                          onClick={() =>
+                            onContactClick &&
+                            onContactClick(
+                              contact.ContactId,
+                              contact.ContactName || "Contact",
+                              contact.ContactEmail,
+                              contact.LinkedinUrl
+                            )
+                          }
+                        >
+                          {(() => {
+                            const displayName =
+                              contact.ContactName || contact.ContactEmail || "Unknown";
+                            const initials = getInitials(displayName);
+                            const colorClass = getAvatarColor(displayName);
+
+                            return (
+                              <div
+                                className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                              >
+                                {initials}
+                              </div>
+                            );
+                          })()}
+                          <div className="flex-1 ml-3">
+                            <p className="text-sm font-medium">{contact.ContactName}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {contact.ContactEmail}
+                            </p>
+
+                            {/* Conversation Stats */}
+                            {(() => {
+                              const stats = contactActivities[contact.ContactId] || {};
+                              const emailCount = stats.email_count ?? 0;
+                              const incomingEmailCount = stats.incoming_email_count ?? 0;
+                              const dmSent = stats.dm_sent ?? 0;
+
+                              if (!emailCount && !incomingEmailCount && !dmSent) {
+                                return null;
+                              }
+
+                              return (
+                                <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+                                  <div className="flex items-center gap-1" title="Emails sent">
+                                    <span className="font-medium">{emailCount}</span>
+                                    <Mail className="w-3 h-3 text-blue-500" />
+                                  </div>
+                                  <div className="flex items-center gap-1" title="Emails received">
+                                    <span className="font-medium">{incomingEmailCount}</span>
+                                    <Mail className="w-3 h-3 text-emerald-500" />
+                                  </div>
+                                  <div className="flex items-center gap-1" title="DMs sent">
+                                    <span className="font-medium">{dmSent}</span>
+                                    <MessageSquare className="w-3 h-3 text-purple-500" />
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
               ) : (
                 <div className="text-center py-4">
                   <User className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
@@ -2141,10 +2213,10 @@ const DealView = ({
                     <XCircle className="w-4 h-4 mr-2 text-destructive" />
                     Unable to load people data. Please try again later.
                   </div>
-                ) : peopleYouShouldKnow.filter(person => person.email || person.linked_in).length > 0 ? (
+                ) : peopleYouShouldKnow.length > 0 ? (
                   <div className="space-y-3">
                     {peopleYouShouldKnow
-                      .filter(person => person.email || person.linked_in) // Only show people with both email and LinkedIn
+                      // Only show people with both email and LinkedIn
                       .slice(0, showAllPeople ? peopleYouShouldKnow.length : 3)
                       .map((person, index) => (
                         <div
@@ -2224,7 +2296,7 @@ const DealView = ({
                           )}
                         </div>
                       ))}
-                    {peopleYouShouldKnow.filter(person => person.email || person.linked_in).length > 3 && (
+                    {peopleYouShouldKnow.length > 3 && (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -2233,7 +2305,7 @@ const DealView = ({
                       >
                         {showAllPeople
                           ? "Show less"
-                          : `View ${peopleYouShouldKnow.filter(person => person.email || person.linked_in).length - 3} more people`}
+                          : `View ${peopleYouShouldKnow.length - 3} more people`}
                       </Button>
                     )}
                   </div>
@@ -2336,7 +2408,7 @@ const DealView = ({
                                   {person.persona}
                                 </Badge>
                               )}
-                            {person.isAlumni ? (
+                            {/* {person.isAlumni ? (
                               <Badge
                                 variant="secondary"
                                 className="text-[10px] px-2 py-0 bg-green-50 text-green-700 border-green-100"
@@ -2350,7 +2422,7 @@ const DealView = ({
                               >
                                 Alumni: No
                               </Badge>
-                            )}
+                            )} */}
                           </div>
                         </div>
                         {person.linked_in && (
