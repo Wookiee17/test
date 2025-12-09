@@ -116,6 +116,20 @@ interface PlaybookAnalysisResponse {
   data: PlaybookAnalysisItem[];
 }
 
+// Meeting–Deal association types (local to MeetingDetail)
+interface MeetingDealInfo {
+  id: string;
+  name?: string | null;
+  crmDealId?: string | null;
+}
+
+interface MeetingDealAssociationResponse {
+  hasDeal: boolean;
+  hasMultipleDeals: boolean;
+  dealCrmIds: string[];
+  deals: MeetingDealInfo[];
+}
+
 // Meeting Summary interfaces
 interface MeetingPurpose {
   objective: string;
@@ -640,6 +654,10 @@ export function MeetingDetail({
   // State for past meeting summary loading
   const [pastMeetingSummaryLoading, setPastMeetingSummaryLoading] =
     useState(false);
+  // State for meeting–deal association
+  const [meetingDeals, setMeetingDeals] = useState<MeetingDealInfo[]>([]);
+  const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
+  const [meetingDealsLoading, setMeetingDealsLoading] = useState(false);
 
   // Function to fetch past meeting summary
   const fetchPastMeetingSummary = useCallback(async (meetingId: string) => {
@@ -735,6 +753,95 @@ export function MeetingDetail({
       setPastMeetingSummaryLoading(false);
     }
   }, []);
+
+  // Fetch deals associated with the current meeting
+  const fetchMeetingDeals = useCallback(async () => {
+    const meetingIdForApi = selectedMeeting?.id || meetingId;
+    if (!meetingIdForApi) {
+      return;
+    }
+
+    try {
+      setMeetingDealsLoading(true);
+
+      const authToken = localStorage.getItem("authToken") || "";
+      if (!authToken) {
+        console.warn("No auth token found when fetching meeting deals");
+        setMeetingDeals([]);
+        setSelectedDealId(null);
+        return;
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/9F4D1C23?meetingId=${encodeURIComponent(
+          meetingIdForApi
+        )}`,
+        {
+          method: "GET",
+          headers: {
+            authToken,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        console.error(
+          "Failed to fetch meeting–deal association:",
+          response.status,
+          response.statusText
+        );
+        setMeetingDeals([]);
+        setSelectedDealId(null);
+        return;
+      }
+
+      const raw = await response.json();
+      // Map API (C#) response shape to local camelCase types
+      const hasDeal: boolean = raw?.HasDeal ?? false;
+      const hasMultipleDeals: boolean = raw?.HasMultipleDeals ?? false;
+      const dealsRaw: any[] = Array.isArray(raw?.Deals) ? raw.Deals : [];
+
+      const deals: MeetingDealInfo[] = dealsRaw.map((d) => ({
+        id: d.Id,
+        name: d.Name,
+        crmDealId: d.CrmDealId,
+      }));
+
+      const association: MeetingDealAssociationResponse = {
+        hasDeal,
+        hasMultipleDeals,
+        dealCrmIds: Array.isArray(raw?.DealCrmIds) ? raw.DealCrmIds : [],
+        deals,
+      };
+
+      setMeetingDeals(association.deals || []);
+
+      if (association.hasDeal && association.deals.length > 0) {
+        if (association.hasMultipleDeals) {
+          // Multiple deals – require explicit user selection
+          setSelectedDealId(null);
+        } else {
+          // Single deal – auto-select it
+          setSelectedDealId(association.deals[0].id);
+        }
+      } else {
+        // No deals linked
+        setSelectedDealId(null);
+      }
+    } catch (error) {
+      console.error("Error fetching meeting–deal association:", error);
+      setMeetingDeals([]);
+      setSelectedDealId(null);
+    } finally {
+      setMeetingDealsLoading(false);
+    }
+  }, [selectedMeeting?.id, meetingId]);
+
+  // Load meeting–deal association whenever the meeting changes
+  useEffect(() => {
+    fetchMeetingDeals();
+  }, [fetchMeetingDeals]);
 
   // Function to fetch playbook data using the /11227086/{playbookId}/{meetingId} API
   const fetchPlaybookData = useCallback(
@@ -1633,6 +1740,32 @@ export function MeetingDetail({
   }, [selectedMeeting, fetchCompanyData]);
 
   const handleRecordClick = async () => {
+    // Enforce deal selection before starting recording
+    const hasDeals = meetingDeals.length > 0;
+
+    if (!isRecording) {
+      // User is trying to start recording
+      if (!hasDeals) {
+        toast({
+          title: "No deal linked",
+          description:
+            "This meeting is not linked to any deal. Create a deal from this meeting before starting listening.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!selectedDealId) {
+        toast({
+          title: "Select a deal",
+          description:
+            "Please select a deal associated with this meeting before starting listening.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     const newRecordingState = !isRecording;
     setIsRecording(newRecordingState);
 
@@ -2964,6 +3097,136 @@ export function MeetingDetail({
                                 </div>
                               </div>
                             )}
+                          </div>
+                        )}
+                      </div>
+                      {/* Deal selection / creation */}
+                      <div className="mt-4 space-y-2">
+                        {meetingDealsLoading ? (
+                          <div className="text-xs text-muted-foreground">
+                            Loading deals associated with this meeting...
+                          </div>
+                        ) : meetingDeals.length > 0 ? (
+                          <div className="space-y-1">
+                            <div className="text-xs font-medium text-muted-foreground">
+                              Deal
+                            </div>
+                            <select
+                              className="w-full text-sm p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-1 focus:ring-ring"
+                              value={selectedDealId || ""}
+                              onChange={(e) =>
+                                setSelectedDealId(
+                                  e.target.value ? e.target.value : null
+                                )
+                              }
+                            >
+                              <option value="" disabled>
+                                Select a deal for this meeting
+                              </option>
+                              {meetingDeals.map((deal) => (
+                                <option key={deal.id} value={deal.id}>
+                                  {deal.name || deal.crmDealId || deal.id}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        ) : (
+                          <div className="text-xs text-muted-foreground flex items-center gap-1">
+                            <span>This meeting has no linked deals.</span>
+                            <button
+                              type="button"
+                              className="text-teams-icon-DEFAULT hover:underline font-medium"
+                              onClick={async () => {
+                                const meetingIdForApi =
+                                  selectedMeeting?.id || meetingId;
+                                if (!meetingIdForApi) {
+                                  toast({
+                                    title: "Cannot create deal",
+                                    description:
+                                      "Meeting ID is missing. Please reload the meeting and try again.",
+                                    variant: "destructive",
+                                  });
+                                  return;
+                                }
+
+                                try {
+                                  const authToken =
+                                    localStorage.getItem("authToken") || "";
+                                  if (!authToken) {
+                                    toast({
+                                      title: "Auth error",
+                                      description:
+                                        "Auth token not found – please login again.",
+                                      variant: "destructive",
+                                    });
+                                    return;
+                                  }
+
+                                  const payload = {
+                                    MeetingId: meetingIdForApi,
+                                    Name:
+                                      selectedMeeting?.subject ||
+                                      meetingData?.subject ||
+                                      "New Deal from Meeting",
+                                    Amount: null,
+                                    Stage: null,
+                                    Description:
+                                      selectedMeeting?.description ||
+                                      meetingData?.description ||
+                                      null,
+                                  };
+
+                                  const response = await fetch(
+                                    `${API_BASE_URL}/B7C8D9E0`,
+                                    {
+                                      method: "POST",
+                                      headers: {
+                                        authToken,
+                                        "Content-Type": "application/json",
+                                      },
+                                      body: JSON.stringify(payload),
+                                    }
+                                  );
+
+                                  if (!response.ok) {
+                                    console.error(
+                                      "Failed to create deal from meeting:",
+                                      response.status,
+                                      response.statusText
+                                    );
+                                    toast({
+                                      title: "Failed to create deal",
+                                      description:
+                                        "Unable to create a deal from this meeting. Please try again.",
+                                      variant: "destructive",
+                                    });
+                                    return;
+                                  }
+
+                                  toast({
+                                    title: "Deal created",
+                                    description:
+                                      "A new deal has been created from this meeting.",
+                                  });
+
+                                  // Refresh meeting–deal association to include the new deal
+                                  fetchMeetingDeals();
+                                } catch (error) {
+                                  console.error(
+                                    "Error creating deal from meeting:",
+                                    error
+                                  );
+                                  toast({
+                                    title: "Error",
+                                    description:
+                                      "An error occurred while creating the deal. Please try again.",
+                                    variant: "destructive",
+                                  });
+                                }
+                              }}
+                            >
+                              Should I create a new deal?
+                            </button>
                           </div>
                         )}
                       </div>
