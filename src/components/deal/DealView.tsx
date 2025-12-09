@@ -1393,8 +1393,8 @@ const DealView = ({
                   Start Date
                 </h3>
                 <p className="text-sm text-teams-foreground">
-                  Nov 5, 2025
-                  {/* {deal.createdate
+                  
+                  {deal.createdate
                     ? (() => {
                       // Log the actual date format for debugging
                       console.log('createdate format:', deal.createdate);
@@ -1472,7 +1472,7 @@ const DealView = ({
                         return '-'; // Return placeholder on error
                       }
                     })()
-                    : "N/A"} */}
+                    : "N/A"}
                 </p>
               </div>
               <div>
