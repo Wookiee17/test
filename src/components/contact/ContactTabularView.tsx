@@ -214,7 +214,14 @@ export default function ContactTabularView({
         );
 
         // Separate active and inactive tabs
-        const activeTabs = allContactTabs.filter(card => card.isActive).sort((a, b) => a.showSequence - b.showSequence);
+        const activeTabs = allContactTabs
+          .filter(card => card.isActive)
+          .sort((a, b) => {
+            if (a.showSequence === b.showSequence) {
+              return a.name.localeCompare(b.name);
+            }
+            return a.showSequence - b.showSequence;
+          });
         const inactiveTabs = allContactTabs.filter(card => !card.isActive);
 
         setContactTabs(activeTabs);
@@ -231,13 +238,21 @@ export default function ContactTabularView({
           console.log(`🎯 Default active tab set to: "${activeTabs[0].name}"`);
         }
 
-        // Filter cards that belong to Contacts feature
-        const filteredCards = cards.filter(
-          (card) =>
-            card.id !== "00000000-0000-0000-0000-000000000000" &&
-            ((card.feature && card.feature.name === "Contacts") ||
-              card.name === "Role Play")
-        );
+        // Filter cards that belong to Contacts feature and sort them by showSequence
+        const filteredCards = cards
+          .filter(
+            (card) =>
+              card.id !== "00000000-0000-0000-0000-000000000000" &&
+              ((card.feature && card.feature.name === "Contacts") ||
+                card.name === "Role Play")
+          )
+          .sort((a, b) => {
+            if (a.showSequence === b.showSequence) {
+              return a.name.localeCompare(b.name);
+            }
+            return a.showSequence - b.showSequence;
+          });
+
         setContactCards(filteredCards);
         console.log("Contact cards loaded:", filteredCards.length);
       }
@@ -1187,12 +1202,13 @@ export default function ContactTabularView({
   }, [contactData, selectedContactId, onRefreshContact]);
 
   // Show loading state when loading is true (regardless of contactData value)
-  // Show loading spinner when either external or internal loading state is true
+  // Show a small loader + card-style skeletons when either external or internal loading state is true
   if (loading || externalLoading || isSubmittingEdit) {
     return (
       <div
-        className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? "w-full" : ""
-          }`}
+        className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${
+          showContactDetailsPanel ? "w-full" : ""
+        }`}
       >
         <ContactHeader
           title={selectedItemName}
@@ -1202,19 +1218,29 @@ export default function ContactTabularView({
           isContactListCollapsed={isContactListCollapsed}
           showRolePlayIcon={hasRolePlayCard}
         />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center p-8 max-w-md">
-            <div className="mb-4">
-              <SyncLoader color="#4F46E5" size={8} margin={2} />
+        <div className="flex-1 p-4 overflow-auto">
+          <div className="max-w-6xl mx-auto space-y-4">
+            <div className="flex items-center gap-3">
+              <SyncLoader color="#4F46E5" size={6} margin={2} />
+              <div>
+                <h3 className="text-base font-semibold text-teams-foreground">
+                  {isSubmittingEdit ? "Updating Contact" : "Loading Contact"}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {isSubmittingEdit
+                    ? "Saving changes and refreshing contact data..."
+                    : getLoadingMessage()}
+                </p>
+              </div>
             </div>
-            <h3 className="text-xl font-semibold mb-2 text-teams-foreground">
-              {isSubmittingEdit ? "Updating Contact" : "Loading Contact"}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {isSubmittingEdit
-                ? "Saving changes and refreshing contact data..."
-                : getLoadingMessage()}
-            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div
+                  key={i}
+                  className="h-40 rounded-lg border border-teams-divider bg-teams-skeleton animate-pulse"
+                />
+              ))}
+            </div>
           </div>
         </div>
       </div>

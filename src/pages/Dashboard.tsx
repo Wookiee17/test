@@ -304,6 +304,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Track loading state for new company creation
   const [isNewCompanyLoading, setIsNewCompanyLoading] = useState(false);
 
+
   // Callback to reset new company loading state when all APIs are loaded
   const handleNewCompanyLoadingComplete = useCallback(() => {
     console.log('Dashboard - New company loading complete, resetting state');
@@ -381,6 +382,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactsSearchValue, setContactsSearchValue] = useState("");
   const [contactsIsSearching, setContactsIsSearching] = useState(false);
   const [contactsIndustryFilter, setContactsIndustryFilter] = useState<string | null>(null);
+  const [contactsStageFilter, setContactsStageFilter] = useState<'green' | 'yellow' | 'red' | null>(null);
   const [contactsSortBy, setContactsSortBy] = useState<'name' | 'date'>('name');
   const [contactsSortOrder, setContactsSortOrder] = useState<'asc' | 'desc'>('asc');
   const [isContactListCollapsed, setIsContactListCollapsed] = useState(false);
@@ -665,6 +667,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // This prevents race conditions during rapid clicking
         let company = companies.find((c) => c.id === id);
 
+
         // If not found in current state, fetch fresh data and try again
         if (!company) {
           console.log(`Company ${id} not found in current state, fetching fresh data...`);
@@ -745,6 +748,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // 3. There's a pagination issue (company is on a different page)
           console.warn(`Company ${id} not found even after fresh fetch. This is unexpected when clicking from list view.`);
 
+
           // Reset state but don't show error toast during rapid navigation
           console.log(`All attempts to find company ${id} failed, resetting state`);
           setSelectedCompany(null);
@@ -762,6 +766,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // First try to find the contact in the existing contacts state
         // This prevents race conditions during rapid clicking
         let contact = contacts.find((c) => c.id === id);
+
 
         // If not found in current state, fetch fresh data and try again
         if (!contact) {
@@ -813,6 +818,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // 3. There's a pagination issue (contact is on a different page)
           console.warn(`Contact ${id} not found even after fresh fetch. This is unexpected when clicking from list view.`);
 
+
           // Try to fetch the contact by ID directly as a last resort
           try {
             await fetchContactById(id);
@@ -822,6 +828,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           } catch (error) {
             console.error(`Failed to fetch contact ${id} by ID:`, error);
           }
+
 
           // If all attempts fail, reset state but don't show error toast during rapid navigation
           console.log(`All attempts to find contact ${id} failed, resetting state`);
@@ -836,6 +843,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Set the menu to meetings
         setSelectedMenu("meetings");
+
 
         // Ensure MeetingList is expanded by default when loading meeting routes
         setIsMeetingListCollapsed(false);
@@ -1265,8 +1273,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const token = localStorage.getItem("authToken");
         const url = `${API_BASE_URL}/9A8C431B?searchTerm=${encodeURIComponent(successesSearchValue)}`;
 
+
         console.log(`[loadMoreSuccesses] Loading more search results: ${url}`);
         setIsSuccessesLoading(true);
+
 
         fetch(url, {
           method: "GET",
@@ -1287,11 +1297,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             console.log("[loadMoreSuccesses] Is array?", Array.isArray(data));
 
 
+
+
             let successesArray: SuccessModel[] = [];
 
             successesArray = data;
 
+
             // Process the search response
+
 
             // Append new successes to existing ones
             setSuccesses((prev) => [...prev, ...successesArray]);
@@ -1310,6 +1324,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
     }
   };
+
 
   const handleSuccessSearchChange = (value: string) => {
     console.log(`[handleSuccessSearchChange] Called with value: "${value}"`);
@@ -1330,6 +1345,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSuccessesPage(1);
       setSuccessesHasMore(true);
 
+
       // Fetch regular successes
       fetchSuccesses(undefined, 1, true);
       return;
@@ -1346,7 +1362,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const token = localStorage.getItem("authToken");
       const url = `${API_BASE_URL}/9A8C431B?searchTerm=${encodeURIComponent(value)}`;
 
+
       console.log(`[handleSuccessSearchChange] Calling search API: ${url}`);
+
 
       fetch(url, {
         method: "GET",
@@ -1366,7 +1384,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.log("[handleSuccessSearchChange] Response type:", typeof data);
           console.log("[handleSuccessSearchChange] Is array?", Array.isArray(data));
 
+
           let successesArray: SuccessModel[] = [];
+
 
           // Map the API response to the SuccessModel format
           successesArray = data.map((item: SuccessModel & { successTags?: Array<{ id: string; tag: string }> }) => ({
@@ -1609,7 +1629,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         console.log('Deals already loading, skipping duplicate call');
         return;
       }
+      if (dealsIsLoading) {
+        console.log('Deals already loading, skipping duplicate call');
+        return;
+      }
 
+      // If a previous attempt failed, avoid retrying repeatedly
+      if (dealsFetchFailed) {
+        console.warn('Previous deals fetch failed; skipping further calls to /368E0B86');
+        return;
+      }
       // If a previous attempt failed, avoid retrying repeatedly
       if (dealsFetchFailed) {
         console.warn('Previous deals fetch failed; skipping further calls to /368E0B86');
@@ -1953,6 +1982,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         let data = await response.text();
 
+
         // Determine environment based on current domain
         const hostname = window.location.hostname;
         let environment = "production"; // default
@@ -1963,8 +1993,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         } else if (hostname.includes("web.saleslife.ai")) {
           environment = "prod";
         } else if (hostname.includes("localhost")) {
+        } else if (hostname.includes("localhost")) {
           environment = "development";
         }
+
 
         data += "&state=" + localStorage.getItem("orgId") || "";
         data += "_" + localStorage.getItem("userId") || "";
@@ -2051,8 +2083,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         variant: "default",
       });
 
+
       // Refresh the integrations list to reflect the changes
       await fetchIntegrations();
+
 
       // Navigate back to the integrations list
       setSelectedProvider(null);
@@ -2067,6 +2101,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
     }
   };
+
 
   // const handleBackToIntegrations = () => {
   //   setSelectedSecondaryItem("details");
@@ -2123,12 +2158,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Refresh the integrations list first
         await fetchIntegrations();
 
+
         // Show success toast
         toast({
           title: 'Success',
           description: 'API key saved successfully',
           variant: 'default',
         });
+
 
         // Navigate back to integrations list
         setSelectedSecondaryItem('details');
@@ -2173,6 +2210,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setSelectedProvider(null);
     setSelectedSecondaryItem("details");
     setEditMode(false);
+
 
     // Refresh integrations in the background
     try {
@@ -2414,13 +2452,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Track the most recent company click
       const mostRecentCompanyId = itemName;
 
+
       // Clear any pending company selection timeout to prioritize the most recent click
       if (companySelectionTimeoutRef.current) {
         clearTimeout(companySelectionTimeoutRef.current);
       }
 
+
       // Always process the click, even if it's the same company
       // This ensures data is loaded when clicking on the last clicked item
+
 
       // Process the company selection after a short delay
       companySelectionTimeoutRef.current = setTimeout(() => {
@@ -2428,8 +2469,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         if (mostRecentCompanyId === itemName) {
           console.log(`Processing company selection for: ${itemName}`);
 
+
           const company = companies.find((c) => c.id === itemName);
           console.log("company", company);
+
 
           // Check if company exists and has valid properties
           if (company) {
@@ -2492,13 +2535,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Track the most recent contact click
       const mostRecentContactId = itemName;
 
+
       // Clear any pending contact selection timeout to prioritize the most recent click
       if (contactSelectionTimeoutRef.current) {
         clearTimeout(contactSelectionTimeoutRef.current);
       }
 
+
       // Always process the click, even if it's the same contact
       // This ensures data is loaded when clicking on the last clicked item
+
 
       // Process the contact selection after a short delay
       contactSelectionTimeoutRef.current = setTimeout(() => {
@@ -2506,11 +2552,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         if (mostRecentContactId === itemName) {
           console.log(`Processing contact selection for: ${itemName}`);
 
+
           // Clear previous data to show loading state
           setContactApiResponse(null);
           setPersonalityInsightsApiResponse(null);
           setLinkedInPostsApiResponse(null);
           const contact = contacts.find((c) => c.id === itemName);
+
 
           if (contact) {
             // Update URL to reflect the selected contact using the new route structure
@@ -2764,6 +2812,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     console.log("updatedContact: ", updatedContact);
     setLoading(true);
     fetchContactData(updatedContact, true);
+    fetchContactData(updatedContact, true);
     // setContacts(prevContacts => {
     //   return prevContacts.map(contact => {
     //     if (contact.id === updatedContact.id) {
@@ -2805,8 +2854,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         try {
           cachedApiData = await getContactApiCache(contactId);
 
+
           if (cachedApiData && !refreshData) {
             console.log('Using cached contact API data from IndexedDB');
+
 
             // Show cached data immediately
             if (currentContactIdRef.current === contactId) {
@@ -2823,8 +2874,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 setLinkedInPostsApiResponse(cachedApiData.data.linkedInPostsData);
               }
 
+
               // Don't show loading indicator since we have cached data
               setLoading(false);
+
 
               // Clear any previous errors
               setError("");
@@ -2864,20 +2917,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         if (contactData.linkedin) {
           contactApiUrl += `linkedin_url=${encodeURIComponent(contactData.linkedin)}&`;
         }
-        // Always include new/x-client/ln, but only send contact_id if we have a non-empty value
-        contactApiUrl += `new=${refreshData ? "true" : "false"}`;
-        if (contactData.id) {
-          contactApiUrl += `&contact_id=${encodeURIComponent(contactData.id)}`;
-        }
-        contactApiUrl += `&x-client=saleslife&ln=en`;
-
-        console.log("Dashboard.fetchContactData: constructed 74683A13 URL", {
-          contactId: contactData.id,
-          email: contactData.email,
-          linkedin: contactData.linkedin,
-          refreshData,
-          contactApiUrl,
-        });
+        contactApiUrl += `new=${refreshData ? "true" : "false"}&contact_id=${contactData.id
+          }&x-client=saleslife&ln=en`;
 
         // Start background API calls
         const fetchFreshData = async () => {
@@ -2913,6 +2954,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               if (response.ok) {
                 newContactApiData = await response.json();
                 console.log('Successfully fetched contact data from API');
+
 
                 // Update UI immediately with fresh contact data
                 if (currentContactIdRef.current === fetchingForContactId) {
@@ -2967,6 +3009,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   newPersonalityApiData = await response.json();
                   console.log('Successfully fetched personality insights from API');
 
+
                   // Update UI with personality data
                   if (currentContactIdRef.current === fetchingForContactId) {
                     setPersonalityInsightsApiResponse(newPersonalityApiData);
@@ -2986,6 +3029,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 console.log('Fetching LinkedIn posts...');
                 const linkedInUrl = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${newContactApiData.data.linkedin_url}`;
 
+
                 const response = await fetch(linkedInUrl, {
                   method: "GET",
                   headers: {
@@ -3004,6 +3048,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   const linkedInResponse = await response.json();
                   newLinkedInPostsData = Array.isArray(linkedInResponse.data) ? linkedInResponse.data : [];
                   console.log('Successfully fetched LinkedIn posts from API');
+
 
                   // Update UI with LinkedIn posts
                   if (currentContactIdRef.current === fetchingForContactId) {
@@ -3039,6 +3084,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           } catch (error) {
             console.error('Error in background API fetch:', error);
 
+
             // Only show error if we don't have cached data and this is still the current contact
             if (!cachedApiData && currentContactIdRef.current === contactId) {
               const errorMessage = error instanceof Error ? error.message : "An error occurred";
@@ -3058,6 +3104,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       } catch (error) {
         console.error("Error in fetchContactData:", error);
 
+
         // Only update state if this is still the current contact
         if (currentContactIdRef.current === contactId) {
           const errorMessage = error instanceof Error ? error.message : "An error occurred";
@@ -3073,13 +3120,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     []
   );
 
+
   // Handle contact industry filter change
   const handleContactIndustryFilterChange = (industry: string | null) => {
     setContactsIndustryFilter(industry);
     console.log(`Dashboard - Contact industry filter changed to: ${industry || 'all'}`);
 
+
     // Reset page and fetch contacts based on filter
     setContactsPage(1);
+
 
     if (industry) {
       // If industry filter is applied, use industry filter API
@@ -3089,9 +3139,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const token = localStorage.getItem("authToken");
       const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
 
+
       console.log(`Dashboard - Industry filter cleared, explicitly calling regular contacts API: ${url}`);
 
+
       setContactsIsLoading(true);
+
 
       fetch(url, {
         method: "GET",
@@ -3108,6 +3161,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         })
         .then((data) => {
           console.log(`Dashboard - Industry filter cleared, contacts data received:`, data);
+
 
           // Handle new API response format: { Contacts: [...], HasMore: boolean }
           let contactsArray: Contact[] = [];
@@ -3144,11 +3198,89 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           const activeContacts = contactsArray.filter((c) => c?.isActive === true);
           console.log(`Dashboard - Processed ${activeContacts.length} active contacts after clearing industry filter`);
 
+
           setContacts(activeContacts);
           setContactsHasMore(hasMoreResults);
         })
         .catch((error) => {
           console.error("Error fetching contacts after clearing industry filter:", error);
+          setContacts([]);
+          setContactsHasMore(false);
+        })
+        .finally(() => {
+          setContactsIsLoading(false);
+        });
+    }
+  };
+
+  // Handle contact stage filter change
+  const handleContactStageFilterChange = (stage: string | null) => {
+    setContactsStageFilter(stage as 'green' | 'yellow' | 'red' | null);
+    console.log(`Dashboard - Contact stage filter changed to: ${stage || 'all'}`);
+
+    // Clear industry filter when stage is set (mutual exclusivity)
+    if (stage && contactsIndustryFilter) {
+      setContactsIndustryFilter(null);
+    }
+
+    // Reset page and fetch contacts based on filter
+    setContactsPage(1);
+
+    if (stage) {
+      // If stage filter is applied, use stage filter API
+      fetchContactsByStage(stage, 1, true);
+    } else {
+      // If stage filter is cleared, explicitly call the regular contacts API
+      const token = localStorage.getItem("authToken");
+      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+
+      console.log(`Dashboard - Stage filter cleared, calling regular contacts API: ${url}`);
+
+      setContactsIsLoading(true);
+
+      fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Error fetching contacts: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((data) => {
+          console.log(`Dashboard - Stage filter cleared, contacts data received:`, data);
+
+          // Handle API response format
+          let contactsArray: Contact[] = [];
+          let hasMoreResults = false;
+
+          if (Array.isArray(data)) {
+            contactsArray = data;
+            hasMoreResults = data.length === contactsPageSize;
+          } else if (data && typeof data === 'object') {
+            if (data.Contacts && Array.isArray(data.Contacts)) {
+              contactsArray = data.Contacts;
+              hasMoreResults = data.HasMore === true;
+            } else if (data.contacts && Array.isArray(data.contacts)) {
+              contactsArray = data.contacts;
+              hasMoreResults = data.hasMore === true || data.HasMore === true;
+            } else {
+              console.error("Unexpected contacts response format:", data);
+              contactsArray = [];
+              hasMoreResults = false;
+            }
+          }
+
+          const activeContacts = contactsArray.filter((c) => c?.isActive === true);
+          setContacts(activeContacts);
+          setContactsHasMore(hasMoreResults);
+        })
+        .catch((error) => {
+          console.error("Error fetching contacts after clearing stage filter:", error);
           setContacts([]);
           setContactsHasMore(false);
         })
@@ -3164,8 +3296,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setContactsSortOrder(order);
     console.log(`Dashboard - Contact sort changed to: ${sortBy} ${order}`);
 
+
     // Reset page and fetch sorted contacts
     setContactsPage(1);
+
 
     // If industry filter is active, we need to combine filtering and sorting
     // For now, we'll use the sorting API and note that we may need a combined API endpoint
@@ -3176,6 +3310,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setContactsIndustryFilter(null);
     }
 
+
     fetchSortedContacts(sortBy, order, 1, true);
   };
 
@@ -3185,6 +3320,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setCompaniesSortOrder(order);
     console.log(`Dashboard - Company sort changed to: ${sortBy} ${order}`);
 
+
     // If industry filter is active, we need to combine filtering and sorting
     // For now, we'll use the sorting API and note that we may need a combined API endpoint
     if (companiesIndustryFilter) {
@@ -3193,6 +3329,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.warn('Industry filter will be cleared when sorting is applied - combined API needed');
       setCompaniesIndustryFilter(null);
     }
+
 
     // Reset page and fetch sorted companies
     setCompaniesPage(1);
@@ -3204,8 +3341,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setCompaniesIndustryFilter(industry);
     console.log(`Dashboard - Company industry filter changed to: ${industry || 'all'}`);
 
+
     // Reset page and fetch filtered companies
     setCompaniesPage(1);
+
 
     if (industry) {
       // If industry filter is applied, use industry filter API
@@ -3224,6 +3363,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const controller = new AbortController();
     const signal = controller.signal;
 
+
     // Set loading states
     setLoading(true);
     if (isNewCompany) {
@@ -3231,12 +3371,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setIsNewCompanyLoading(true);
     }
 
+
     // Cleanup function to handle component unmount
     const cleanup = () => {
       controller.abort();
       setLoading(false);
       // Don't reset isNewCompanyLoading here - let CompanyTabularView handle it
     };
+
 
     // Handle component unmount
     window.addEventListener('beforeunload', cleanup);
@@ -3305,6 +3447,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       }
 
+
       console.log("Fetching fresh company data from APIs");
 
       // Fetch Set A
@@ -3330,9 +3473,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return null;
         }
 
+
         if (!response.ok)
           throw new Error(`Set A HTTP error! status: ${response.status}`);
         const data = await response.json();
+
 
         // Check again if company ID has changed
         if (currentCompanyIdRef.current === company_id) {
@@ -3366,9 +3511,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return null;
         }
 
+
         if (!response.ok)
           throw new Error(`Set B HTTP error! status: ${response.status}`);
         const data = await response.json();
+
 
         // Check again if company ID has changed
         if (currentCompanyIdRef.current === company_id) {
@@ -3401,12 +3548,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return null;
         }
 
+
         // Check if response has content before parsing
         const text = await response.text();
         if (!text || text.trim() === '') {
           console.log('Set C response was empty');
           return null;
         }
+
 
         try {
           const data = JSON.parse(text);
@@ -3440,12 +3589,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return null;
         }
 
+
         // Check if response has content before parsing
         const text = await response.text();
         if (!text || text.trim() === '') {
           console.log('Set D response was empty');
           return null;
         }
+
 
         try {
           const data = JSON.parse(text);
@@ -3477,12 +3628,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return null;
         }
 
+
         // Check if response has content before parsing
         const text = await response.text();
         if (!text || text.trim() === '') {
           console.log('Key Personnel response was empty');
           return null;
         }
+
 
         try {
           const data = JSON.parse(text);
@@ -3514,12 +3667,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return null;
         }
 
+
         // Check if response has content before parsing
         const text = await response.text();
         if (!text || text.trim() === '') {
           console.log('People You Know response was empty');
           return null;
         }
+
 
         try {
           const data = JSON.parse(text);
@@ -3553,12 +3708,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return null; // Return null instead of trying to parse invalid JSON
         }
 
+
         // Check if response has content before parsing
         const text = await response.text();
         if (!text || text.trim() === '') {
           console.log('Set E response was empty');
           return null;
         }
+
 
         try {
           const data = JSON.parse(text);
@@ -3592,12 +3749,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return null; // Return null instead of trying to parse invalid JSON
         }
 
+
         // Check if response has content before parsing
         const text = await response.text();
         if (!text || text.trim() === '') {
           console.log('Set F response was empty');
           return null;
         }
+
 
         try {
           const data = JSON.parse(text);
@@ -3760,6 +3919,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } finally {
       // Clean up event listener
       window.removeEventListener('beforeunload', cleanup);
+
 
       // Reset loading states
       setLoading(false);
@@ -3925,11 +4085,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         if (cachedData && cachedData.data.companies.length > 0) {
           console.log(`[fetchCompanies] Found cached data for page ${pageNum}, ${cachedData.data.companies.length} companies`);
 
+
           // Show cached data immediately
           setCompanies((prev) => {
             if (isInitialLoad || pageNum === 1) {
               return cachedData.data.companies;
             }
+
 
             // For pagination, merge with existing
             const existingCompaniesMap = new Map(prev.map((company) => [company.id, company]));
@@ -3938,6 +4100,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             );
             return newCompanies.length > 0 ? [...prev, ...newCompanies] : prev;
           });
+
 
           setCompaniesHasMore(cachedData.data.hasMore);
           setCompaniesPage(pageNum);
@@ -3957,8 +4120,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const url =
         companiesIsSearching && companiesSearchValue.trim()
           ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(
-            companiesSearchValue
-          )}&page=${pageNum}&pageSize=${companiesPageSize}`
+              companiesSearchValue
+            )}&page=${pageNum}&pageSize=${companiesPageSize}`
           : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
       console.log(`[fetchCompanies] Making background API call to: ${url}`);
@@ -3974,6 +4137,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       if (!response.ok) {
         console.error(`Dashboard - Error fetching companies: ${response.status}`);
+
 
         // If we have cached data, keep using it; otherwise show error
         if (!cachedData) {
@@ -4047,14 +4211,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setCompaniesHasMore(hasMoreResults);
       setCompaniesPage(pageNum);
 
+
       return companiesArray;
     } catch (error) {
       console.error("Dashboard - Error in fetchCompanies:", error);
+
 
       // Try to use cached data as fallback
       try {
         const searchQuery = companiesIsSearching ? companiesSearchValue : undefined;
         const fallbackCache = await getCompanyListCache(pageNum, searchQuery);
+
 
         if (fallbackCache && fallbackCache.data.companies.length > 0) {
           console.log('[fetchCompanies] Using cached data as error fallback');
@@ -4065,6 +4232,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       } catch (cacheError) {
         console.log('[fetchCompanies] Cache fallback also failed');
       }
+
 
       // Final fallback
       setCompanies([]);
@@ -4090,16 +4258,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           if (cachedData && cachedData.data.companies.length > 0) {
             console.log(`[fetchSortedCompanies] Found cached data for page ${pageNum}, ${cachedData.data.companies.length} companies`);
 
+
             // Show cached data immediately
             setCompanies((prev) => {
               if (isInitialLoad || pageNum === 1) {
                 return cachedData.data.companies;
               }
 
+
               const existingCompaniesMap = new Map(prev.map((company) => [company.id, company]));
               const newCompanies = cachedData.data.companies.filter((company) => !existingCompaniesMap.has(company.id));
               return newCompanies.length > 0 ? [...prev, ...newCompanies] : prev;
             });
+
 
             setCompaniesHasMore(cachedData.data.hasMore);
             setCompaniesPage(pageNum);
@@ -4130,6 +4301,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         if (!response.ok) {
           console.error(`Error sorting companies: ${response.status}`);
+
 
           // If we have cached data, keep using it; otherwise show error
           if (!cachedData) {
@@ -4201,6 +4373,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             return activeCompanies;
           }
 
+
           const existingCompaniesMap = new Map(prev.map((company) => [company.id, company]));
           const newCompanies = activeCompanies.filter((company) => !existingCompaniesMap.has(company.id));
           return [...prev, ...newCompanies];
@@ -4213,9 +4386,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       } catch (error) {
         console.error("Error in fetchSortedCompanies:", error);
 
+
         // Try to use cached data as fallback
         try {
           const fallbackCache = await getCompanyListCache(pageNum, undefined, sortBy, order);
+
 
           if (fallbackCache && fallbackCache.data.companies.length > 0) {
             console.log('[fetchSortedCompanies] Using cached data as error fallback');
@@ -4226,6 +4401,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         } catch (cacheError) {
           console.log('[fetchSortedCompanies] Cache fallback also failed');
         }
+
 
         setCompanies([]);
         setCompaniesHasMore(false);
@@ -4344,11 +4520,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           if (cachedData && cachedData.data.contacts.length > 0) {
             console.log(`[fetchContacts] Found cached data for page ${pageNum}, ${cachedData.data.contacts.length} contacts`);
 
+
             // Show cached data immediately
             setContacts((prev) => {
               if (isInitialLoad || pageNum === 1) {
                 return cachedData.data.contacts;
               }
+
 
               // For pagination, merge with existing
               const existingContactsMap = new Map(prev.map((contact) => [contact.id, contact]));
@@ -4357,6 +4535,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               );
               return newContacts.length > 0 ? [...prev, ...newContacts] : prev;
             });
+
 
             setContactsHasMore(cachedData.data.hasMore);
             setContactsPage(pageNum);
@@ -4375,6 +4554,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const token = localStorage.getItem("authToken");
         const isSearchActive = contactsIsSearching;
         let url;
+
 
         if (isSearchActive) {
           // For search, include industry filter if it exists
@@ -4405,6 +4585,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         if (!response.ok) {
           console.error(`Dashboard - Error fetching contacts: ${response.status}`);
+
 
           // If we have cached data, keep using it; otherwise show error
           if (!cachedData) {
@@ -4451,6 +4632,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           hasMoreResults = false;
         }
 
+
         // Filter to only active contacts
         contactsArray = contactsArray.filter((c) => c?.isActive === true);
         console.log(`Dashboard - Processed ${contactsArray.length} fresh contacts, hasMore: ${hasMoreResults}`);
@@ -4495,15 +4677,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setContactsHasMore(hasMoreResults);
         setContactsPage(pageNum);
 
+
         return contactsArray;
       } catch (error) {
         console.error("Dashboard - Error in fetchContacts:", error);
+
 
         // Try to use cached data as fallback
         try {
           const searchQuery = contactsIsSearching ? contactsSearchValue : undefined;
           const industryFilter = contactsIndustryFilter || undefined;
           const fallbackCache = await getContactListCache(pageNum, searchQuery, industryFilter);
+
 
           if (fallbackCache && fallbackCache.data.contacts.length > 0) {
             console.log('[fetchContacts] Using cached data as error fallback');
@@ -4514,6 +4699,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         } catch (cacheError) {
           console.log('[fetchContacts] Cache fallback also failed');
         }
+
 
         // Final fallback
         setContacts([]);
@@ -4596,6 +4782,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             return activeContacts;
           }
 
+
           const existingContactsMap = new Map(prev.map((contact) => [contact.id, contact]));
           const newContacts = activeContacts.filter((contact) => !existingContactsMap.has(contact.id));
           return [...prev, ...newContacts];
@@ -4607,6 +4794,97 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         return activeContacts;
       } catch (error) {
         console.error("Error in fetchContactsByIndustry:", error);
+        setContacts([]);
+        setContactsHasMore(false);
+        return [] as Contact[];
+      } finally {
+        setContactsIsLoading(false);
+      }
+    },
+    [contactsPageSize]
+  );
+
+  // New function to fetch contacts filtered by stage using API DFE44EAD
+  const fetchContactsByStage = useCallback(
+    async (stage: string, pageNum: number = 1, isInitialLoad: boolean = false) => {
+      try {
+        console.log(`[fetchContactsByStage] Starting fetch - stage: ${stage}, page: ${pageNum}`);
+        setContactsIsLoading(true);
+
+        const token = localStorage.getItem("authToken");
+        const url = `${API_BASE_URL}/DFE44EAD?stage=${encodeURIComponent(stage)}&page=${pageNum}&pageSize=${contactsPageSize}`;
+
+        console.log(`[fetchContactsByStage] Making API call to: ${url}`);
+
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            authToken: token || "",
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          console.error(`Error filtering contacts by stage: ${response.status}`);
+          setContacts([]);
+          setContactsHasMore(false);
+          return [] as Contact[];
+        }
+
+        const data = await response.json();
+        console.log(`Contacts filtered by stage data received:`, data);
+
+        // Handle API response format: { Contacts: [...], HasMore: boolean }
+        let contactsArray: Contact[] = [];
+        let hasMoreResults = false;
+
+        if (Array.isArray(data)) {
+          // Legacy format - direct array
+          contactsArray = data;
+          hasMoreResults = data.length === contactsPageSize;
+          console.log(`[fetchContactsByStage] Using legacy array format, ${contactsArray.length} contacts`);
+        } else if (data && typeof data === 'object') {
+          // New format - object with Contacts and HasMore properties
+          if (data.Contacts && Array.isArray(data.Contacts)) {
+            contactsArray = data.Contacts;
+            hasMoreResults = data.HasMore === true;
+            console.log(`[fetchContactsByStage] Using new object format, ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
+          } else if (data.contacts && Array.isArray(data.contacts)) {
+            // Alternative casing (lowercase)
+            contactsArray = data.contacts;
+            hasMoreResults = data.hasMore === true || data.HasMore === true;
+            console.log(`[fetchContactsByStage] Using lowercase object format, ${contactsArray.length} contacts, hasMore: ${hasMoreResults}`);
+          } else {
+            console.error("Unexpected contacts by stage response format:", data);
+            contactsArray = [];
+            hasMoreResults = false;
+          }
+        } else {
+          console.error("Invalid contacts by stage response:", data);
+          contactsArray = [];
+          hasMoreResults = false;
+        }
+
+        // Filter to only active contacts
+        const activeContacts = contactsArray.filter((c) => c?.isActive === true);
+
+        // Update state
+        setContacts((prev) => {
+          if (isInitialLoad || pageNum === 1) {
+            return activeContacts;
+          }
+
+          const existingContactsMap = new Map(prev.map((contact) => [contact.id, contact]));
+          const newContacts = activeContacts.filter((contact) => !existingContactsMap.has(contact.id));
+          return [...prev, ...newContacts];
+        });
+
+        setContactsHasMore(hasMoreResults);
+        setContactsPage(pageNum);
+
+        return activeContacts;
+      } catch (error) {
+        console.error("Error in fetchContactsByStage:", error);
         setContacts([]);
         setContactsHasMore(false);
         return [] as Contact[];
@@ -4686,6 +4964,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           if (isInitialLoad || pageNum === 1) {
             return activeContacts;
           }
+
 
           const existingContactsMap = new Map(prev.map((contact) => [contact.id, contact]));
           const newContacts = activeContacts.filter((contact) => !existingContactsMap.has(contact.id));
@@ -4963,6 +5242,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedCompany(event.detail.name);
           setSelectedSecondaryItem(event.detail.id);
 
+
           // Create a Company object from the event data
           const companyObj: Company = {
             id: event.detail.id,
@@ -5029,9 +5309,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             }
           };
 
+
           // Set the selected company object
           console.log(`Dashboard - Setting selectedCompanyObject:`, companyObj);
           setSelectedCompanyObject(companyObj);
+
 
           // If website is provided, fetch company data
           if (event.detail.website) {
@@ -5684,13 +5966,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setContactsPage(1);
       setContactsHasMore(true);
 
+
       // Use the /D19EDEBA API endpoint for fetching all contacts instead of search API
       const token = localStorage.getItem("authToken");
       const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
 
+
       console.log(`Dashboard - Fetching all contacts using /D19EDEBA endpoint`);
 
+
       setContactsIsLoading(true);
+
 
       fetch(url, {
         method: "GET",
@@ -5707,6 +5993,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         })
         .then((data) => {
           console.log(`Dashboard - All contacts results received:`, data);
+
 
           // Handle new API response format: { Contacts: [...], HasMore: boolean }
           let contactsArray: Contact[] = [];
@@ -5743,6 +6030,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           const activeContacts = contactsArray.filter((c) => c?.isActive === true);
           console.log(`Dashboard - Processed ${activeContacts.length} active contacts when clearing search`);
 
+
           // Update state with results
           setContacts(activeContacts);
           setContactsHasMore(hasMoreResults);
@@ -5756,6 +6044,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setContacts([]);
           setContactsHasMore(false);
         });
+
 
       return;
     }
@@ -5855,6 +6144,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const token = localStorage.getItem("authToken");
     let url;
 
+
     // Check if industry filter is active
     if (contactsIndustryFilter) {
       // If industry filter is active, use industry filter API
@@ -5951,6 +6241,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     if (contactsIsSearching) {
       // Use search API
       fetchContacts(nextPage, false);
+    } else if (contactsStageFilter) {
+      // Use stage filter API
+      fetchContactsByStage(contactsStageFilter, nextPage, false);
     } else if (contactsIndustryFilter) {
       // Use industry filter API
       fetchContactsByIndustry(contactsIndustryFilter, nextPage, false);
@@ -5981,13 +6274,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setCompaniesPage(1);
       setCompaniesHasMore(true);
 
+
       // Use the /9067620A API endpoint for fetching all companies instead of search API
       const token = localStorage.getItem("authToken");
       const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}`;
 
+
       console.log(`Dashboard - Fetching all companies using /9067620A endpoint`);
 
+
       setCompaniesIsLoading(true);
+
 
       fetch(url, {
         method: "GET",
@@ -6005,9 +6302,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         .then((data) => {
           console.log(`Dashboard - All companies results received:`, data);
 
+
           // Process API response
           let companiesArray: Company[] = [];
           let hasMoreResults = false;
+
 
           if (Array.isArray(data)) {
             companiesArray = data;
@@ -6024,6 +6323,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             companiesArray = [];
           }
 
+
           // Update state with results
           setCompanies(companiesArray);
           setCompaniesHasMore(hasMoreResults);
@@ -6037,6 +6337,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setCompanies([]);
           setCompaniesHasMore(false);
         });
+
 
       return;
     }
@@ -6126,6 +6427,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setCompanyApiResponsePeopleYouKnow(null);
     setStockGraphApiResponse(null);
     setTickerNewsResponse(null);
+
 
     // Set loading state
     setIsNewCompanyLoading(true);
@@ -6235,12 +6537,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const handleCompanyDeleted = (deletedCompanyId: string) => {
     console.log(`Dashboard - Company deleted: ${deletedCompanyId}, clearing tabs and resetting state`);
 
+
     // Check if the deleted company is currently selected
     if (selectedCompanyObject && selectedCompanyObject.id === deletedCompanyId) {
       // Clear selected company state
       setSelectedCompany('');
       setSelectedCompanyObject(null);
       setSelectedCompanyId(null);
+
 
       // Reset all API response states
       setCompanyApiResponse(null);
@@ -6254,11 +6558,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setStockGraphApiResponse(null);
       setTickerNewsResponse(null);
 
+
       // Clear loading states
       setIsNewCompanyLoading(false);
 
+
       console.log('Dashboard - Cleared selected company state after deletion');
     }
+
 
     // The TabManager will automatically clear tabs when selectedCompanyObject becomes null
     // This mimics the behavior when route matches '/a'
@@ -6378,6 +6685,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const handleContactDeleted = (deletedContactId: string) => {
     console.log(`Dashboard - Contact deleted: ${deletedContactId}, clearing tabs and resetting state`);
 
+
     // Check if the deleted contact is currently selected
     if (selectedContactId === deletedContactId) {
       // Clear selected contact state
@@ -6386,17 +6694,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedContactEmail('');
       setSelectedContactPhone('');
 
+
       // Reset all contact API response states
       setContactApiResponse(null);
       setContactApiResponseKeyPersonnel(null);
       setPersonalityInsightsApiResponse(null);
       setLinkedInPostsApiResponse(null);
 
+
       // Clear loading states
       setLoading(false);
 
+
       console.log('Dashboard - Cleared selected contact state after deletion');
     }
+
 
     // The TabManager will automatically clear tabs when selectedContact becomes empty
     // This mimics the behavior when route matches '/c'
@@ -6449,6 +6761,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Process regular companies API response
         let companiesArray = [];
 
+
         // Handle different response formats
         if (Array.isArray(data)) {
           // Direct array response
@@ -6462,7 +6775,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           }
         }
 
+
         console.log(`Dashboard - Processed ${companiesArray.length} companies after clearing search`);
+
 
         const hasMoreResults = companiesArray.length === companiesPageSize;
 
@@ -6668,6 +6983,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const fetchIntegrations = async () => {
     try {
       const token = localStorage.getItem("authToken") || "";
+
 
       // Always fetch all integrations and provider types
       const allResponse = await fetch(`${API_BASE_URL}/${GetIntegrations}`, {
@@ -6999,9 +7315,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const prevSecondaryItem = selectedSecondaryItem;
       const token = localStorage.getItem("authToken");
 
+
       // Create headings with stage information for the new API structure
       const allHeadingPayloads: any[] = [];
       let globalHeadingSequence = 1;
+
 
       playbookData.stages.forEach((stage) => {
         stage.headings.forEach((heading) => {
@@ -7088,13 +7406,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     try {
       const token = localStorage.getItem("authToken");
 
+
       if (!selectedManagePlaybook) {
         throw new Error("No playbook selected for editing");
       }
 
+
       // Create headings with stage information for the new API structure
       const allHeadingPayloads: any[] = [];
       let globalHeadingSequence = 1;
+
 
       playbookData.stages.forEach((stage) => {
         stage.headings.forEach((heading) => {
@@ -7566,6 +7887,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         );
                       }
 
+
                       if (contactToUse) {
                         // Set the current contact ID to track which contact we're refreshing
                         currentContactIdRef.current = contactToUse.id;
@@ -7708,6 +8030,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         );
                       }
 
+
                       if (contactToUse) {
                         // Set the current contact ID to track which contact we're refreshing
                         currentContactIdRef.current = contactToUse.id;
@@ -7753,15 +8076,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 if (selectedContact === contactName) {
                   console.log(`Refreshing ContactTabularView for updated contact: ${contactName}`);
 
+
                   // Set loading state immediately
                   setLoading(true);
                   currentContactIdRef.current = updatedContact.id;
+
 
                   try {
                     // Refresh the contacts list in the background (don't wait for it)
                     fetchContacts(1, true).catch(error => {
                       console.error('Error refreshing contacts list:', error);
                     });
+
 
                     // Directly fetch the updated contact data from API with force refresh
                     // Use the updated contact object with fresh data (including LinkedIn, etc.)
@@ -7774,6 +8100,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               }}
               onContactDeleted={handleContactDeleted}
               onIndustryFilterChange={handleContactIndustryFilterChange}
+              onStageFilterChange={handleContactStageFilterChange}
               onSortChange={handleContactSortChange}
             />
             {selectedContact ? (
@@ -7811,6 +8138,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                             c.firstName + " " + c.lastName === selectedContact
                         );
                       }
+
 
                       if (contactToUse) {
                         // Set the current contact ID to track which contact we're refreshing
@@ -8139,8 +8467,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <UserDetailView
                 user={
                   selectedUser
-                    ? users?.find((u) => u.id === selectedUser.id) ||
-                    selectedUser
+                    ? users?.find((u) => u.id === selectedUser.id)
                     : null
                 }
                 onEdit={() => setSelectedSecondaryItem("edit")}
@@ -8584,6 +8911,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       />
     </div>
   );
-};
+  };
 
 export default Dashboard;
