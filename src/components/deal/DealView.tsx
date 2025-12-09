@@ -999,9 +999,7 @@ const DealView = ({
             // Get domain from CompanyDomain property
             const domain = company.companyDomain || "";
             console.log(
-              `Mapped domain for company ${company.companyName || "Unknown"}: ${domain || "MISSING"
-              `Mapped domain for company ${company.companyName || "Unknown"}: ${domain || "MISSING"
-              }`
+              `Mapped domain for company ${company.companyName || "Unknown"}: ${domain || "MISSING"}`
             );
             return domain;
           })
@@ -1166,16 +1164,12 @@ const DealView = ({
                 : typeof p.isContact === "boolean"
                   ? p.isContact
                   : undefined,
-                  ? p.isContact
-                  : undefined,
             role: p.role || "",
             persona: p.persona || "",
             isAlumni:
               typeof p.isAlumni === "boolean"
                 ? p.isAlumni
                 : typeof p.is_alumni === "boolean"
-                  ? p.is_alumni
-                  : false,
                   ? p.is_alumni
                   : false,
           })
@@ -2074,8 +2068,7 @@ const DealView = ({
               )}
             </CardContent>
           </Card>
-
-
+        )}
 
           {/* People You Should Know */}
           {dealCards.some((card) => card.name === "ELT" || card.name === "People You Should Know") && (
@@ -2349,6 +2342,7 @@ const DealView = ({
               )}
             </CardContent>
           </Card>
+        )}
 
           {/* Deal Activities Timeline */}
           {dealCards.some((card) => card.name === "Deal Activities") && (
@@ -2509,25 +2503,17 @@ const DealView = ({
                         <div
                           className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center
                           ${activity.engagement.type === "NOTE"
-                          ${activity.engagement.type === "NOTE"
-                              ? "bg-blue-100"
-                              : activity.engagement.type === "TASK"
-                                ? "bg-amber-100"
-                                : "bg-green-100"
-                            }`}
-                                ? "bg-amber-100"
-                                : "bg-green-100"
-                            }`}
+                            ? "bg-blue-100"
+                            : activity.engagement.type === "TASK"
+                              ? "bg-amber-100"
+                              : "bg-green-100"
+                          }`}
                         >
                           <div
                             className={`w-2 h-2 rounded-full 
-                            ${activity.engagement.type === "NOTE"
-                            ${activity.engagement.type === "NOTE"
+                              ${activity.engagement.type === "NOTE"
                                 ? "bg-blue-500"
                                 : activity.engagement.type === "TASK"
-                                  ? "bg-amber-500"
-                                  : "bg-green-500"
-                              }`}
                                   ? "bg-amber-500"
                                   : "bg-green-500"
                               }`}
@@ -2539,15 +2525,11 @@ const DealView = ({
                       <div
                         className={`bg-muted/30 p-4 rounded-md border-l-4 shadow-sm
                         ${activity.engagement.type === "NOTE"
-                        ${activity.engagement.type === "NOTE"
-                            ? "border-l-blue-400"
-                            : activity.engagement.type === "TASK"
-                              ? "border-l-amber-400"
-                              : "border-l-green-400"
-                          }`}
-                              ? "border-l-amber-400"
-                              : "border-l-green-400"
-                          }`}
+                          ? "border-l-blue-400"
+                          : activity.engagement.type === "TASK"
+                            ? "border-l-amber-400"
+                            : "border-l-green-400"
+                        }`}
                       >
                         <div className="flex justify-between items-start mb-2">
                           <Badge
@@ -2608,19 +2590,6 @@ const DealView = ({
                             )}
                           </div>
                         )}
-                        format(
-                          new Date(
-                            activities[index - 1].engagement.timestamp
-                          ),
-                          "yyyy-MM-dd"
-                        )) && (
-                          <div className="absolute -left-2 top-0 -mt-3 bg-white dark:bg-background px-1 text-xs text-muted-foreground z-10">
-                            {format(
-                              new Date(activity.engagement.timestamp),
-                              "MMM d, yyyy"
-                            )}
-                          </div>
-                        )}
                     </div>
                   ))}
                 </div>
@@ -2663,7 +2632,6 @@ const DealView = ({
                   <div>
                     <DialogTitle className="text-lg font-semibold text-foreground">
                       {selectedActivity.metadata.subject ||
-                      {selectedActivity.metadata.subject ||
                         (selectedActivity.engagement.type === "NOTE" ? "Note" : "Task")}
                     </DialogTitle>
                     <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
@@ -2689,7 +2657,6 @@ const DealView = ({
 
               <div className="flex-1 overflow-y-auto px-6 py-4">
                 <div
-                <div
                   className="prose prose-sm max-w-none dark:prose-invert prose-p:my-2 prose-p:leading-relaxed
                     prose-ul:my-1 prose-li:my-0 prose-headings:font-medium prose-a:text-primary
                     prose-strong:font-medium prose-code:bg-muted/50 prose-code:px-1 prose-code:rounded
@@ -2702,9 +2669,6 @@ const DealView = ({
 
 
               <div className="p-4 border-t flex justify-end space-x-2">
-                <Button
-                  variant="outline"
-                  size="sm"
                 <Button
                   variant="outline"
                   size="sm"
