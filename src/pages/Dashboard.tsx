@@ -1323,7 +1323,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         fetchSuccesses(undefined, successesPage + 1, false);
       }
     }
-    }
   };
 
 
@@ -1941,8 +1940,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.error("Error adding contact:", error);
       toast({
         title: "Error",
-        description: `Failed to add contact: ${error instanceof Error ? error.message : "Unknown error"
-          }`,
         description: `Failed to add contact: ${error instanceof Error ? error.message : "Unknown error"
           }`,
         variant: "destructive",
@@ -5139,8 +5136,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setNotification({
             message: `Failed to fetch contact: ${error instanceof Error ? error.message : "Unknown error"
               }`,
-            message: `Failed to fetch contact: ${error instanceof Error ? error.message : "Unknown error"
-              }`,
             type: "error",
           });
           setTimeout(() => setNotification(null), 3000);
@@ -7782,9 +7777,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       title: "Select an Item",
       description: "Click a navigation item to see details.",
     };
-      title: "Select an Item",
-      description: "Click a navigation item to see details.",
-    };
 
   return (
     <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
@@ -7948,8 +7940,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           <div className="flex w-full h-full">
             {/* Always show DealList in a collapsed or expanded state */}
             <div
-              className={`${isDealListCollapsed ? "w-20" : "w-[300px] min-w-[300px]"
-                }`}
               className={`${isDealListCollapsed ? "w-20" : "w-[300px] min-w-[300px]"
                 }`}
             >
@@ -8116,7 +8106,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             {selectedContact ? (
               <>
                 <ContactTabularView
-                  key={`contact-tabular-${contacts.find((c) => c.firstName + " " + c.lastName === selectedContact)?.id || 'default'}`}
                   key={`contact-tabular-${contacts.find((c) => c.firstName + " " + c.lastName === selectedContact)?.id || 'default'}`}
                   onToggleDetails={toggleContactDetailsPanel}
                   selectedItemName={selectedContact}
@@ -8478,9 +8467,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <UserDetailView
                 user={
                   selectedUser
-                    ? users?.find((u) => u.id === selectedUser.id) ||
-                    selectedUser
-                    selectedUser
+                    ? users?.find((u) => u.id === selectedUser.id)
                     : null
                 }
                 onEdit={() => setSelectedSecondaryItem("edit")}
@@ -8924,6 +8911,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       />
     </div>
   );
-};
+  };
 
 export default Dashboard;
