@@ -814,9 +814,16 @@ export function MeetingDetail({
     const storedCards = localStorage.getItem("askViviCards");
     if (storedCards) {
       const cards: Card[] = JSON.parse(storedCards);
-      const filteredCards = cards.filter(
-        (card) => card.feature && card.feature.name === "Meetings"
-      );
+      const filteredCards = cards
+        .filter(
+          (card) => card.feature && card.feature.name === "Meetings"
+        )
+        .sort((a, b) => {
+          if (a.showSequence === b.showSequence) {
+            return a.name.localeCompare(b.name);
+          }
+          return a.showSequence - b.showSequence;
+        });
       setMeetingCards(filteredCards);
       console.log("Meeting cards refreshed from localStorage", filteredCards);
     } else {

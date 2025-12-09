@@ -938,9 +938,16 @@ export default function CompanyTabularView({
     const storedCards = localStorage.getItem("askViviCards");
     if (storedCards) {
       const cards: Card[] = JSON.parse(storedCards);
-      const filteredCards = cards.filter(
-        (card) => card.feature && card.feature.name === "Companies"
-      );
+      const filteredCards = cards
+        .filter(
+          (card) => card.feature && card.feature.name === "Companies"
+        )
+        .sort((a, b) => {
+          if (a.showSequence === b.showSequence) {
+            return a.name.localeCompare(b.name);
+          }
+          return a.showSequence - b.showSequence;
+        });
       setCompanyCards(filteredCards);
     } else {
       // If no cards are found in localStorage, initialize with empty array
