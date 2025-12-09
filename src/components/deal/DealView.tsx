@@ -297,12 +297,7 @@ const DealView = ({
               card.isActive &&
               (card.feature?.name === "Deals" || card.featureId === "b8bb3e97-a30d-4c15-bee1-91796b404550")
           )
-          .sort((a, b) => {
-            if (a.showSequence === b.showSequence) {
-              return a.name.localeCompare(b.name);
-            }
-            return a.showSequence - b.showSequence;
-          });
+          .sort((a, b) => a.showSequence - b.showSequence);
         setDealCards(filteredCards);
         console.log("Deal cards loaded:", filteredCards.length, filteredCards.map(c => c.name));
       }
@@ -914,9 +909,12 @@ const DealView = ({
       if (
         data &&
         data.data &&
+        data.data.personnel &&
         Array.isArray(data.data.personnel)
       ) {
-        console.log(`Found ${data.data.personnel.length} people you should know`);
+        console.log(
+          `Found ${data.data.personnel.length} people you should know`
+        );
         // Save to local storage for future use
         saveToLocalStorage(cacheKey, data.data.personnel);
         setPeopleYouShouldKnow(data.data.personnel);
@@ -934,6 +932,39 @@ const DealView = ({
     }
   }, []);
 
+  // Fetch deal details when dealId changes
+  useEffect(() => {
+    if (dealId) {
+      fetchDealDetails();
+    }
+  }, [dealId, fetchDealDetails]);
+
+  // Fetch deal activities when deal is loaded
+  useEffect(() => {
+    if (dealId) {
+      fetchDealActivities(dealId);
+    }
+  }, [dealId, fetchDealActivities]);
+
+  useEffect(() => {
+    if (deal) {
+      fetchDealEvents();
+    }
+  }, [deal, fetchDealEvents]);
+
+  useEffect(() => {
+    if (deal) {
+      fetchDealContactActivities();
+    }
+  }, [deal, fetchDealContactActivities]);
+
+  // Fetch people you know when deal is loaded
+  useEffect(() => {
+    if (deal?.id) {
+      fetchPeopleYouKnow();
+    }
+  }, [deal, fetchPeopleYouKnow]);
+
   // Direct function to force API call for debugging
   const forceFetchPeopleYouShouldKnow = useCallback(async () => {
     console.log("FORCE FETCHING PEOPLE YOU SHOULD KNOW");
@@ -950,7 +981,7 @@ const DealView = ({
         throw new Error("No authentication token found");
       }
 
-      // Extract domains from companies if available (support both legacy and new shapes)
+      // Extract domains from companies if available
       let domains: string[] = [];
 
       console.log(
@@ -958,114 +989,39 @@ const DealView = ({
         JSON.stringify(deal, null, 2)
       );
 
-      if (
-        Array.isArray((deal as any)?.companies) &&
-        (deal as any).companies.length > 0
-      ) {
-        const companies = (deal as any).companies;
-        console.log(
-          "Companies found in deal (new shape):",
-          companies.length
-        );
+      if (deal?.companies && deal.companies.length > 0) {
+        console.log("Companies found in deal:", deal.companies.length);
 
         // Debug each company in the deal
-        companies.forEach((company: any, idx: number) => {
-          console.log(`Company ${idx + 1} details (new shape):`, {
+        deal.companies.forEach((company, idx) => {
+          console.log(`Company ${idx + 1} details:`, {
             id: company.companyId,
             name: company.companyName,
-            domain: company.companyDomain || company.domain || "MISSING DOMAIN",
+            domain: company.companyDomain || "MISSING DOMAIN",
           });
         });
 
-        domains = companies
-          .map((company: any) => {
-            const domain = company.companyDomain || company.domain || "";
+        domains = deal.companies
+          .map((company) => {
+            // Get domain from CompanyDomain property
+            const domain = company.companyDomain || "";
             console.log(
-              `Mapped domain for company ${company.companyName || "Unknown"} (new shape): ${
-                domain || "MISSING"
-              }`
+              `Mapped domain for company ${company.companyName || "Unknown"}: ${domain || "MISSING"}`
             );
             return domain;
           })
-          .filter((domain: string) => {
+          .filter((domain) => {
             const isValid = domain && domain.trim() !== "";
             if (!isValid) {
-              console.warn("Filtered out empty domain (new shape)");
+              console.warn("Filtered out empty domain");
             }
             return isValid;
           });
-      } else if (
-        Array.isArray((deal as any)?.Companies) &&
-        (deal as any).Companies.length > 0
-      ) {
-        const companies = (deal as any).Companies;
-        console.log(
-          "Companies found in deal (legacy shape):",
-          companies.length
-        );
 
-        // Debug each company in the deal
-        companies.forEach((company: any, idx: number) => {
-          console.log(`Company ${idx + 1} details (legacy shape):`, {
-            id: company.CompanyId,
-            name: company.CompanyName,
-            domain:
-              company.CompanyDomain || company.companyDomain || "MISSING DOMAIN",
-          });
-        });
-
-        domains = companies
-          .map((company: any) => {
-            const domain =
-              company.CompanyDomain || company.companyDomain || "";
-            console.log(
-              `Mapped domain for company ${company.CompanyName || "Unknown"} (legacy shape): ${
-                domain || "MISSING"
-              }`
-            );
-            return domain;
-          })
-          .filter((domain: string) => {
-            const isValid = domain && domain.trim() !== "";
-            if (!isValid) {
-              console.warn("Filtered out empty domain (legacy shape)");
-            }
-            return isValid;
-          });
+        console.log("Final extracted domains from deal companies:", domains);
       } else {
-        console.warn(
-          "No companies found in deal object for People You Should Know:",
-          deal
-        );
-
-        const fallbackDomain =
-          (deal as any)?.companyDomain ||
-          (((deal as any)?.Companies && (deal as any).Companies[0])
-            ? (deal as any).Companies[0].CompanyDomain ||
-              (deal as any).Companies[0].companyDomain
-            : undefined) ||
-          (((deal as any)?.companies && (deal as any).companies[0])
-            ? (deal as any).companies[0].companyDomain ||
-              (deal as any).companies[0].domain
-            : undefined);
-
-        if (
-          typeof fallbackDomain === "string" &&
-          fallbackDomain &&
-          fallbackDomain.trim() !== ""
-        ) {
-          domains = [fallbackDomain];
-          console.log(
-            "Using fallback domain for People You Should Know:",
-            fallbackDomain
-          );
-        }
+        console.warn("No companies found in deal object:", deal);
       }
-
-      console.log(
-        "Final extracted domains from deal companies for People You Should Know:",
-        domains
-      );
 
       // Only proceed if we have domains
       if (domains.length === 0) {
@@ -2141,10 +2097,10 @@ const DealView = ({
                     <XCircle className="w-4 h-4 mr-2 text-destructive" />
                     Unable to load people data. Please try again later.
                   </div>
-                ) : peopleYouShouldKnow.filter(person => person.email || person.linked_in).length > 0 ? (
+                ) : peopleYouShouldKnow.length > 0 ? (
                   <div className="space-y-3">
                     {peopleYouShouldKnow
-                      .filter(person => person.email || person.linked_in) // Only show people with both email and LinkedIn
+                      // Only show people with both email and LinkedIn
                       .slice(0, showAllPeople ? peopleYouShouldKnow.length : 3)
                       .map((person, index) => (
                         <div
@@ -2224,7 +2180,7 @@ const DealView = ({
                           )}
                         </div>
                       ))}
-                    {peopleYouShouldKnow.filter(person => person.email || person.linked_in).length > 3 && (
+                    {peopleYouShouldKnow.length > 3 && (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -2233,7 +2189,7 @@ const DealView = ({
                       >
                         {showAllPeople
                           ? "Show less"
-                          : `View ${peopleYouShouldKnow.filter(person => person.email || person.linked_in).length - 3} more people`}
+                          : `View ${peopleYouShouldKnow.length - 3} more people`}
                       </Button>
                     )}
                   </div>
