@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { type DateRange, fetchVideoNotesPerUser, type VideoNotesPerUserResponse } from "@/lib/reportsApi";
+import { type DateRange, fetchNotesPerAccount, type NotesPerAccountResponse } from "@/lib/reportsApi";
 
 type Props = {
   dateRange: DateRange;
 };
 
 const VideoNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
-  const [data, setData] = useState<VideoNotesPerUserResponse | null>(null);
+  const [data, setData] = useState<NotesPerAccountResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -15,7 +15,7 @@ const VideoNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    fetchVideoNotesPerUser(dateRange)
+    fetchNotesPerAccount(dateRange)
       .then((res) => {
         if (!mounted) return;
         setData(res);
@@ -34,18 +34,18 @@ const VideoNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
   }, [dateRange]);
 
   const chartData = useMemo(() => {
-    const items = (data?.Items ?? []).filter((item) => item.Count > 0);
+    const items = (data?.Items ?? []).filter((item) => item.TotalVideoNotes > 0);
     return items
-      .sort((a, b) => b.Count - a.Count)
+      .sort((a, b) => b.TotalVideoNotes - a.TotalVideoNotes)
       .slice(0, 10)
       .map((item) => ({
-        name: item.UserName || item.UserId,
-        value: item.Count,
+        name: item.Account,
+        value: item.TotalVideoNotes,
       }));
   }, [data]);
 
   const totalCount = useMemo(() => {
-    return (data?.Items ?? []).reduce((sum, item) => (item.Count > 0 ? sum + item.Count : sum), 0);
+    return (data?.Items ?? []).reduce((sum, item) => (item.TotalVideoNotes > 0 ? sum + item.TotalVideoNotes : sum), 0);
   }, [data]);
 
   return (
@@ -54,7 +54,7 @@ const VideoNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
       <div className="relative">
         <div className="mb-3 text-sm font-semibold text-teams-muted flex items-center gap-2">
           <div className="w-1 h-4 bg-gradient-to-b from-purple-500 to-pink-500 rounded-full" />
-          Video Notes Per User
+          Video Notes Per Account
         </div>
         {loading ? (
           <div className="h-64 w-full animate-pulse rounded-lg bg-teams-hover/50" />
@@ -69,7 +69,7 @@ const VideoNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
             <div className="mb-3 text-2xl font-bold bg-gradient-to-br from-teams-foreground to-teams-muted bg-clip-text text-transparent">
               {totalCount} <span className="text-sm font-normal text-teams-muted">total video notes</span>
             </div>
-            <div className="h-64 overflow-auto" role="img" aria-label="Video Notes Per User bar chart">
+            <div className="h-64 overflow-auto" role="img" aria-label="Video Notes Per Account bar chart">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
                   <defs>
