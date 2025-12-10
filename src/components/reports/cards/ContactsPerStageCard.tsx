@@ -61,6 +61,20 @@ const ContactsPerStageCard: React.FC<Props> = ({ dateRange }) => {
           <div className="h-72 overflow-auto" role="img" aria-label="Contacts per Stage stacked bar chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
+                <defs>
+                  <linearGradient id="contactsGreenGradient" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.85} />
+                    <stop offset="100%" stopColor="#22c55e" stopOpacity={1} />
+                  </linearGradient>
+                  <linearGradient id="contactsYellowGradient" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#fbbf24" stopOpacity={0.85} />
+                    <stop offset="100%" stopColor="#f59e0b" stopOpacity={1} />
+                  </linearGradient>
+                  <linearGradient id="contactsRedGradient" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#f97373" stopOpacity={0.85} />
+                    <stop offset="100%" stopColor="#ef4444" stopOpacity={1} />
+                  </linearGradient>
+                </defs>
                 <XAxis type="number" hide />
                 <YAxis 
                   type="category" 
@@ -88,27 +102,31 @@ const ContactsPerStageCard: React.FC<Props> = ({ dateRange }) => {
                 <Bar 
                   dataKey="Green" 
                   stackId="a" 
-                  fill="#10b981" 
+                  fill="url(#contactsGreenGradient)" 
                   radius={[0, 0, 0, 0]} 
                   animationDuration={1000}
-                />
+                >
+                  <LabelList dataKey="Green" position="insideRight" fill="#ffffff" fontSize={11} formatter={(v: number) => `${v}`} />
+                </Bar>
                 <Bar 
                   dataKey="Yellow" 
                   stackId="a" 
-                  fill="#f59e0b" 
+                  fill="url(#contactsYellowGradient)" 
                   radius={[0, 0, 0, 0]} 
                   animationDuration={1000}
                   animationBegin={200}
-                />
+                >
+                  <LabelList dataKey="Yellow" position="insideRight" fill="#ffffff" fontSize={11} formatter={(v: number) => `${v}`} />
+                </Bar>
                 <Bar 
                   dataKey="Red" 
                   stackId="a" 
-                  fill="#ef4444" 
-                  radius={[0, 0, 0, 0]} 
+                  fill="url(#contactsRedGradient)" 
+                  radius={[0, 6, 6, 0]} 
                   animationDuration={1000}
                   animationBegin={400}
                 >
-                  <LabelList dataKey="Total" position="insideRight" fill="#ffffff" fontSize={11} formatter={(v: number) => `${v}`} />
+                  <LabelList dataKey="Red" position="insideRight" fill="#ffffff" fontSize={11} formatter={(v: number) => `${v}`} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>

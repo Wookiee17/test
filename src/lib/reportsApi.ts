@@ -746,3 +746,297 @@ export async function fetchVideoNotesPerUser(range: DateRange): Promise<VideoNot
     Items: items,
   };
 }
+
+// Generic Notes Per Account (voice & video) - new endpoint E5F6A7B8
+export type NotesPerAccountItem = {
+  Account: string;
+  TotalVoiceNotes: number;
+  TotalVideoNotes: number;
+  TotalOther: number;
+};
+
+export type NotesPerAccountResponse = {
+  From?: string;
+  To?: string;
+  Items: NotesPerAccountItem[];
+};
+
+export async function fetchNotesPerAccount(range: DateRange): Promise<NotesPerAccountResponse> {
+  const params: Record<string, string> = { range: range.preset };
+  if (range.preset === "custom" && range.startUtc && range.endUtc) {
+    params.from = range.startUtc;
+    params.to = range.endUtc;
+  }
+  type RawItem = {
+    account?: string; Account?: string;
+    totalVoiceNotes?: number; TotalVoiceNotes?: number;
+    totalVideoNotes?: number; TotalVideoNotes?: number;
+    totalOther?: number; TotalOther?: number;
+  };
+  type RawRes = {
+    from?: string; From?: string;
+    to?: string; To?: string;
+    items?: RawItem[]; Items?: RawItem[];
+  };
+  const raw = await apiGet<RawRes>("E5F6A7B8", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: NotesPerAccountItem[] = list.map((it) => ({
+    Account: (it?.Account ?? it?.account ?? "—").toString(),
+    TotalVoiceNotes: (it?.TotalVoiceNotes ?? it?.totalVoiceNotes ?? 0) as number,
+    TotalVideoNotes: (it?.TotalVideoNotes ?? it?.totalVideoNotes ?? 0) as number,
+    TotalOther: (it?.TotalOther ?? it?.totalOther ?? 0) as number,
+  }));
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  };
+}
+
+// DMs Per Account - new detailed API A8F4D2E1, normalized into DmsPerAccountResponse
+export async function fetchDmsPerAccountV2(range: DateRange): Promise<DmsPerAccountResponse> {
+  const params: Record<string, string> = { range: range.preset };
+  if (range.preset === "custom" && range.startUtc && range.endUtc) {
+    params.from = range.startUtc;
+    params.to = range.endUtc;
+  }
+  type RawItem = {
+    account?: string; Account?: string;
+    totalDMsSent?: number; TotalDMsSent?: number;
+  };
+  type RawRes = {
+    from?: string; From?: string;
+    to?: string; To?: string;
+    items?: RawItem[]; Items?: RawItem[];
+  };
+  const raw = await apiGet<RawRes>("A8F4D2E1", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: DmsPerAccountItem[] = list.map((it) => ({
+    Account: (it?.Account ?? it?.account ?? "Unknown").toString(),
+    Count: (it?.TotalDMsSent ?? it?.totalDMsSent ?? 0) as number,
+  }));
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  };
+}
+
+export type DmsPerAccountContactDetail = {
+  ContactId: string;
+  Name?: string;
+  Title?: string;
+  Email?: string;
+  DmCount: number;
+};
+
+export type DmsPerAccountUserDetail = {
+  UserId: string;
+  UserName?: string;
+  DmCount: number;
+  Contacts: DmsPerAccountContactDetail[];
+};
+
+export type DmsPerAccountDetailsItem = {
+  Account: string;
+  Users: DmsPerAccountUserDetail[];
+};
+
+export type DmsPerAccountDetailsResponse = {
+  From?: string;
+  To?: string;
+  Items: DmsPerAccountDetailsItem[];
+};
+
+export async function fetchDmsPerAccountDetails(range: DateRange): Promise<DmsPerAccountDetailsResponse> {
+  const params: Record<string, string> = { range: range.preset };
+  if (range.preset === "custom" && range.startUtc && range.endUtc) {
+    params.from = range.startUtc;
+    params.to = range.endUtc;
+  }
+  type RawContact = {
+    contactId?: string; ContactId?: string;
+    name?: string; Name?: string;
+    title?: string; Title?: string;
+    email?: string; Email?: string;
+    dmCount?: number; DmCount?: number;
+  };
+  type RawUser = {
+    userId?: string; UserId?: string;
+    userName?: string; UserName?: string;
+    dmCount?: number; DmCount?: number;
+    contacts?: RawContact[]; Contacts?: RawContact[];
+  };
+  type RawItem = {
+    account?: string; Account?: string;
+    users?: RawUser[]; Users?: RawUser[];
+  };
+  type RawRes = {
+    from?: string; From?: string;
+    to?: string; To?: string;
+    items?: RawItem[]; Items?: RawItem[];
+  };
+  const raw = await apiGet<RawRes>("A8F4D2E1", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: DmsPerAccountDetailsItem[] = list.map((it) => {
+    const usersRaw = (it?.users ?? it?.Users ?? []) as RawUser[];
+    const users: DmsPerAccountUserDetail[] = usersRaw.map((u) => {
+      const contactsRaw = (u?.contacts ?? u?.Contacts ?? []) as RawContact[];
+      const contacts: DmsPerAccountContactDetail[] = contactsRaw.map((c) => ({
+        ContactId: (c?.ContactId ?? c?.contactId ?? "").toString(),
+        Name: (c?.Name ?? c?.name ?? undefined) as string | undefined,
+        Title: (c?.Title ?? c?.title ?? undefined) as string | undefined,
+        Email: (c?.Email ?? c?.email ?? undefined) as string | undefined,
+        DmCount: (c?.DmCount ?? c?.dmCount ?? 0) as number,
+      }));
+      return {
+        UserId: (u?.UserId ?? u?.userId ?? "").toString(),
+        UserName: (u?.UserName ?? u?.userName ?? undefined) as string | undefined,
+        DmCount: (u?.DmCount ?? u?.dmCount ?? 0) as number,
+        Contacts: contacts,
+      };
+    });
+    return {
+      Account: (it?.Account ?? it?.account ?? "—").toString(),
+      Users: users,
+    };
+  });
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  };
+}
+
+// DMs By Title detailed drilldown shapes (B7C3D9E1)
+export type DmsByTitleContactDetail = {
+  ContactId: string;
+  Name?: string;
+  Email?: string;
+  Linkedin?: string;
+  Title?: string;
+  DmCount: number;
+};
+
+export type DmsByTitleUserDetail = {
+  UserId: string;
+  UserName?: string;
+  DmCount: number;
+  Contacts: DmsByTitleContactDetail[];
+};
+
+export type DmsByTitleDetailsItem = {
+  TitleBucket: string;
+  TotalDMsSent: number;
+  Users: DmsByTitleUserDetail[];
+};
+
+export type DmsByTitleDetailsResponse = {
+  From?: string;
+  To?: string;
+  Items: DmsByTitleDetailsItem[];
+};
+
+export async function fetchDmsByTitleDetails(range: DateRange): Promise<DmsByTitleDetailsResponse> {
+  const params: Record<string, string> = { range: range.preset };
+  if (range.preset === "custom" && range.startUtc && range.endUtc) {
+    params.from = range.startUtc;
+    params.to = range.endUtc;
+  }
+  type RawContact = {
+    contactId?: string; ContactId?: string;
+    name?: string; Name?: string;
+    email?: string; Email?: string;
+    linkedin?: string; Linkedin?: string;
+    title?: string; Title?: string;
+    dmCount?: number; DmCount?: number;
+  };
+  type RawUser = {
+    userId?: string; UserId?: string;
+    userName?: string; UserName?: string;
+    dmCount?: number; DmCount?: number;
+    contacts?: RawContact[]; Contacts?: RawContact[];
+  };
+  type RawItem = {
+    titleBucket?: string; TitleBucket?: string;
+    totalDMsSent?: number; TotalDMsSent?: number;
+    users?: RawUser[]; Users?: RawUser[];
+  };
+  type RawRes = {
+    from?: string; From?: string;
+    to?: string; To?: string;
+    items?: RawItem[]; Items?: RawItem[];
+  };
+  const raw = await apiGet<RawRes>("B7C3D9E1", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: DmsByTitleDetailsItem[] = list.map((it) => {
+    const usersRaw = (it?.users ?? it?.Users ?? []) as RawUser[];
+    const users: DmsByTitleUserDetail[] = usersRaw.map((u) => {
+      const contactsRaw = (u?.contacts ?? u?.Contacts ?? []) as RawContact[];
+      const contacts: DmsByTitleContactDetail[] = contactsRaw.map((c) => ({
+        ContactId: (c?.ContactId ?? c?.contactId ?? "").toString(),
+        Name: (c?.Name ?? c?.name ?? undefined) as string | undefined,
+        Email: (c?.Email ?? c?.email ?? undefined) as string | undefined,
+        Linkedin: (c?.Linkedin ?? c?.linkedin ?? undefined) as string | undefined,
+        Title: (c?.Title ?? c?.title ?? undefined) as string | undefined,
+        DmCount: (c?.DmCount ?? c?.dmCount ?? 0) as number,
+      }));
+      return {
+        UserId: (u?.UserId ?? u?.userId ?? "").toString(),
+        UserName: (u?.UserName ?? u?.userName ?? undefined) as string | undefined,
+        DmCount: (u?.DmCount ?? u?.dmCount ?? 0) as number,
+        Contacts: contacts,
+      };
+    });
+    return {
+      TitleBucket: (it?.TitleBucket ?? it?.titleBucket ?? "Other").toString(),
+      TotalDMsSent: (it?.TotalDMsSent ?? it?.totalDMsSent ?? 0) as number,
+      Users: users,
+    };
+  });
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  };
+}
+
+// DMs By Title - new detailed API B7C3D9E1, normalized into DmsByTitleResponse
+export async function fetchDmsByTitleV2(range: DateRange): Promise<DmsByTitleResponse> {
+  const params: Record<string, string> = { range: range.preset };
+  if (range.preset === "custom" && range.startUtc && range.endUtc) {
+    params.from = range.startUtc;
+    params.to = range.endUtc;
+  }
+  type RawItem = {
+    titleBucket?: string; TitleBucket?: string;
+    totalDMsSent?: number; TotalDMsSent?: number;
+  };
+  type RawRes = {
+    from?: string; From?: string;
+    to?: string; To?: string;
+    items?: RawItem[]; Items?: RawItem[];
+  };
+  const raw = await apiGet<RawRes>("B7C3D9E1", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+
+  const norm = (s?: string) => (s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const sumFor = (bucketKey: string) =>
+    list
+      .filter((b) => norm(b.TitleBucket ?? b.titleBucket) === bucketKey)
+      .reduce((acc, b) => acc + ((b.TotalDMsSent ?? b.totalDMsSent ?? 0) as number), 0);
+
+  const cLevel = sumFor("clevel");
+  const director = sumFor("director");
+  const manager = sumFor("manager");
+  const other = sumFor("other");
+
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    CLevel: cLevel,
+    Director: director,
+    Manager: manager,
+    Other: other,
+  } as DmsByTitleResponse;
+}
