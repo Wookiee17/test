@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { type DateRange, type DateRangePreset } from "@/lib/reportsApi";
 import { API_BASE_URL } from "@/lib/utils";
+import { MessageSquare, BookCheck, Group, Handshake } from "lucide-react";
 import TotalDMsCard from "@/components/reports/cards/TotalDMsCard";
 import DmsPerAccountCard from "@/components/reports/cards/DmsPerAccountCard";
 import DmsByTitleCard from "@/components/reports/cards/DmsByTitleCard";
@@ -20,12 +21,22 @@ const presetOptions: Array<{ value: DateRangePreset; label: string }> = [
   { value: "custom", label: "Custom" },
 ];
 
+type ReportsTabKey = "DMs" | "Prospecting" | "OrgCharts" | "Deals";
+
+const reportTabs: Array<{ id: ReportsTabKey; label: string }> = [
+  { id: "DMs", label: "DMs" },
+  { id: "Prospecting", label: "Prospecting" },
+  { id: "OrgCharts", label: "Org Charts" },
+  { id: "Deals", label: "Deals" },
+];
+
 const ReportsPage: React.FC = () => {
   const [preset, setPreset] = useState<DateRangePreset>("weekly");
   const [customStart, setCustomStart] = useState<string>("");
   const [customEnd, setCustomEnd] = useState<string>("");
   const [customError, setCustomError] = useState<string>("");
   const [isChartsRefreshing, setIsChartsRefreshing] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<ReportsTabKey>("DMs");
 
   // Helper: format a UTC date to input[type=date] value (YYYY-MM-DD)
   const toInputDateUtc = (d: Date) => {
@@ -172,6 +183,43 @@ const ReportsPage: React.FC = () => {
       .filter((id): id is string => Boolean(id));
   }, [availableCards, nameToId]);
 
+  const getTabsForCard = (id: string): ReportsTabKey[] => {
+    switch (id) {
+      case "TotalDMs":
+      case "DMsPerAccount":
+      case "DMsByTitle":
+      case "TotalVoiceNotes":
+      case "VoiceNotesPerUser":
+      case "TotalVideoNotes":
+      case "VideoNotesPerUser":
+        return ["DMs"];
+      case "ContactsPerStage":
+      case "ProspectingStatusPerAccount":
+        return ["Prospecting"];
+      case "AccountsWithOrgChartBuilt":
+      case "OrgChartContactsPerAccount":
+        return ["OrgCharts"];
+      case "MeetingsBetweenOrgAndContacts":
+        return ["Deals"];
+      default:
+        return ["Deals"];
+    }
+  };
+
+  const getTabIcon = (tab: ReportsTabKey) => {
+    switch (tab) {
+      case "DMs":
+        return <MessageSquare className="h-3.5 w-3.5 text-teams-accent" />;
+      case "Prospecting":
+        return <BookCheck className="h-3.5 w-3.5 text-teams-accent" />;
+      case "OrgCharts":
+        return <Group className="h-3.5 w-3.5 text-teams-accent" />;
+      case "Deals":
+      default:
+        return <Handshake className="h-3.5 w-3.5 text-teams-accent" />;
+    }
+  };
+
   return (
     <div className="flex h-full w-full bg-gradient-to-br from-teams-background via-teams-background to-teams-surface text-teams-foreground">
       <div className="flex-1 overflow-auto">
@@ -234,6 +282,36 @@ const ReportsPage: React.FC = () => {
               <div className="h-full w-1/3 animate-[progress_1.2s_ease_infinite] bg-gradient-to-r from-teams-accent/60 via-purple-500/60 to-teams-accent/60" />
             </div>
           )}
+          <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-wrap items-center gap-2 rounded-full border border-teams-border/60 bg-teams-surface/60 p-1 shadow-sm">
+              {reportTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={
+                    "px-3 py-1.5 text-xs rounded-full font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 " +
+                    (activeTab === tab.id
+                      ? "bg-teams-accent/20 text-teams-accent border border-teams-accent/40 shadow-sm"
+                      : "text-teams-muted hover:text-teams-foreground hover:bg-teams-hover/60")
+                  }
+                  aria-pressed={activeTab === tab.id}
+                  aria-current={activeTab === tab.id ? "true" : undefined}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 text-[11px] text-teams-muted md:text-xs">
+              <span>View analytics grouped by</span>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-teams-border/60 bg-teams-surface/80 px-2.5 py-1 shadow-sm">
+                {getTabIcon(activeTab)}
+                <span className="text-[11px] font-semibold text-teams-foreground">
+                  {reportTabs.find((t) => t.id === activeTab)?.label ?? activeTab}
+                </span>
+              </div>
+            </div>
+          </div>
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {isLoadingCards ? (
               Array.from({ length: 6 }).map((_, i) => (
@@ -243,34 +321,48 @@ const ReportsPage: React.FC = () => {
                 </div>
               ))
             ) : (
-              analyticsCardIds.map((id) => (
-                id === "TotalDMs" ? (
-                  <TotalDMsCard key={id} dateRange={dateRange} />
-                ) : id === "DMsPerAccount" ? (
-                  <DmsPerAccountCard key={id} dateRange={dateRange} />
-                ) : id === "DMsByTitle" ? (
-                  <DmsByTitleCard key={id} dateRange={dateRange} />
-                ) : id === "ContactsPerStage" ? (
-                  <ContactsPerStageCard key={id} dateRange={dateRange} />
-                ) : id === "AccountsWithOrgChartBuilt" ? (
-                  <AccountsWithOrgChartBuiltCard key={id} dateRange={dateRange} />
-                ) : id === "OrgChartContactsPerAccount" ? (
-                  <OrgChartContactsPerAccountCard key={id} dateRange={dateRange} />
-                ) : id === "ProspectingStatusPerAccount" ? (
-                  <ProspectingStatusPerAccountCard key={id} dateRange={dateRange} />
-                ) : id === "MeetingsBetweenOrgAndContacts" ? (
-                  <MeetingsBetweenOrgAndContactsCard key={id} dateRange={dateRange} />
-                ) : id === "TotalVoiceNotes" ? (
-                  <VoiceNotesPerUserCard key={id} dateRange={dateRange} />
-                ) : id === "TotalVideoNotes" ? (
-                  <VideoNotesPerUserCard key={id} dateRange={dateRange} />
-                ) : (
-                  <div key={id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
-                    <div className="text-sm font-semibold">{id}</div>
-                    <div className="mt-2 text-xs text-teams-muted">Not configured</div>
-                  </div>
-                )
-              ))
+              (() => {
+                const baseIds = [...analyticsCardIds];
+                if (!baseIds.includes("ProspectingStatusPerAccount")) {
+                  baseIds.push("ProspectingStatusPerAccount");
+                }
+                const filteredIds = baseIds.filter((id) => getTabsForCard(id).includes(activeTab));
+                if (filteredIds.length === 0) {
+                  return (
+                    <div className="col-span-full rounded-xl border border-dashed border-teams-border/60 bg-teams-surface/40 p-6 text-center text-xs text-teams-muted">
+                      No analytics cards are available for this tab yet.
+                    </div>
+                  );
+                }
+                return filteredIds.map((id) => (
+                  id === "TotalDMs" ? (
+                    <TotalDMsCard key={id} dateRange={dateRange} />
+                  ) : id === "DMsPerAccount" ? (
+                    <DmsPerAccountCard key={id} dateRange={dateRange} />
+                  ) : id === "DMsByTitle" ? (
+                    <DmsByTitleCard key={id} dateRange={dateRange} />
+                  ) : id === "ContactsPerStage" ? (
+                    <ContactsPerStageCard key={id} dateRange={dateRange} />
+                  ) : id === "AccountsWithOrgChartBuilt" ? (
+                    <AccountsWithOrgChartBuiltCard key={id} dateRange={dateRange} />
+                  ) : id === "OrgChartContactsPerAccount" ? (
+                    <OrgChartContactsPerAccountCard key={id} dateRange={dateRange} />
+                  ) : id === "ProspectingStatusPerAccount" ? (
+                    <ProspectingStatusPerAccountCard key={id} dateRange={dateRange} />
+                  ) : id === "MeetingsBetweenOrgAndContacts" ? (
+                    <MeetingsBetweenOrgAndContactsCard key={id} dateRange={dateRange} />
+                  ) : id === "TotalVoiceNotes" ? (
+                    <VoiceNotesPerUserCard key={id} dateRange={dateRange} />
+                  ) : id === "TotalVideoNotes" ? (
+                    <VideoNotesPerUserCard key={id} dateRange={dateRange} />
+                  ) : (
+                    <div key={id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
+                      <div className="text-sm font-semibold">{id}</div>
+                      <div className="mt-2 text-xs text-teams-muted">Not configured</div>
+                    </div>
+                  )
+                ));
+              })()
             )}
           </div>
         </div>

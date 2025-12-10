@@ -134,7 +134,7 @@ const TotalDMsCard: React.FC<Props> = ({ dateRange }) => {
       <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-teams-accent/5 to-transparent rounded-full blur-2xl" />
       <div className="relative">
         <div className="mb-2 text-sm font-semibold text-teams-muted flex items-center gap-2">
-          <div className="w-1 h-4 bg-gradient-to-b from-teams-accent to-purple-500 rounded-full" />
+          <div className="w-1 h-4 bg-gradient-to-b from-cyan-500 to-blue-500 rounded-full" />
           Total DMs
         </div>
         {loading ? (

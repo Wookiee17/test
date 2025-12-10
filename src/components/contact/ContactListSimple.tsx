@@ -12,7 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 // Helper function to generate UUID in browser
 function generateUUID() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
     const r = Math.random() * 16 | 0;
     const v = c === 'x' ? r : (r & 0x3 | 0x8);
     return v.toString(16);
@@ -32,16 +32,16 @@ function toTitleCase(text: string): string {
 // Helper function to determine outreach priority color based on OutreachCooldown date
 function getOutreachPriorityColor(outreachCooldown?: string): string | null {
   if (!outreachCooldown) return null;
-  
+
   const today = new Date();
   today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
-  
+
   const cooldownDate = new Date(outreachCooldown);
   cooldownDate.setHours(0, 0, 0, 0); // Reset time to start of day
-  
+
   const diffTime = cooldownDate.getTime() - today.getTime();
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  
+
   if (diffDays > 0) {
     // Due date is in the future (not past) - green
     return '#10B981'; // green-500
@@ -80,6 +80,7 @@ type SecondaryNavProps = {
   onContactUpdated?: (updatedContact: Contact) => void;
   onContactDeleted?: (contactId: string) => void;
   onIndustryFilterChange?: (industry: string | null) => void;
+  onStageFilterChange?: (stage: string | null) => void; // New prop for stage filtering
   onSortChange?: (sortBy: 'name' | 'date', order: 'asc' | 'desc') => void; // New prop for sorting
 };
 
@@ -104,6 +105,7 @@ export default function ContactListSimple({
   onContactUpdated,
   onContactDeleted,
   onIndustryFilterChange,
+  onStageFilterChange,
   onSortChange
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
@@ -123,20 +125,21 @@ export default function ContactListSimple({
   }
 
   // Interface for the raw industry data from API
-interface Industry {
-  id: string;
-  name: string;
-}
+  interface Industry {
+    id: string;
+    name: string;
+  }
 
-interface IndustryApiItem {
-  code: string;
-  title: string;
-}
-  
+  interface IndustryApiItem {
+    code: string;
+    title: string;
+  }
+
   const [industries, setIndustries] = useState<Industry[]>([]);
   const [selectedIndustry, setSelectedIndustry] = useState<string | null>(null);
+  const [selectedStage, setSelectedStage] = useState<string | null>(null);
   const [industryFilterSearch, setIndustryFilterSearch] = useState('');
-  
+
   // Add state for industry dropdown (for add/edit forms)
   const [selectedIndustryForAdd, setSelectedIndustryForAdd] = useState<Industry | null>(null);
   const [selectedIndustryForEdit, setSelectedIndustryForEdit] = useState<Industry | null>(null);
@@ -146,7 +149,7 @@ interface IndustryApiItem {
   const [industryPopoverEditOpen, setIndustryPopoverEditOpen] = useState(false);
   const [filteredIndustriesAdd, setFilteredIndustriesAdd] = useState<Industry[]>([]);
   const [filteredIndustriesEdit, setFilteredIndustriesEdit] = useState<Industry[]>([]);
-  
+
   // Debug logging for industries state
   useEffect(() => {
     console.log('Industries state updated:', industries);
@@ -161,7 +164,7 @@ interface IndustryApiItem {
         const industryEndpoint = `${GoLang_API_BASE_URL}/C3DDE147`;
         console.log('Fetching industries from GoLang API:', industryEndpoint);
         console.log('Auth token exists:', !!localStorage.getItem('authToken'));
-        
+
         const response = await fetch(industryEndpoint, {
           method: 'GET',
           headers: {
@@ -169,26 +172,26 @@ interface IndustryApiItem {
             'authToken': localStorage.getItem('authToken') || ''
           },
         });
-        
+
         console.log('Industries API response status:', response.status);
-        
+
         if (response.ok) {
           const data = await response.json();
           console.log('Industries API response data:', data);
           console.log('Data type:', typeof data);
           console.log('Response structure:', Object.keys(data));
-          
+
           // Handle the GoLang API response structure { data: [{ code, title }] }
           if (data.data && Array.isArray(data.data)) {
             console.log('Setting industries:', data.data.length, 'items');
             console.log('First few industries:', data.data.slice(0, 3));
-            
+
             // Map the API response to our expected structure (id, name)
             const formattedIndustries = data.data.map((industry: IndustryApiItem) => ({
               id: industry.code || `industry-${industry.title.toLowerCase().replace(/\s+/g, '-')}`,
               name: industry.title
             }));
-            
+
             console.log('Formatted industries:', formattedIndustries.slice(0, 3)); // Log first 3 for debugging
             setIndustries(formattedIndustries);
             setFilteredIndustriesAdd(formattedIndustries);
@@ -217,7 +220,7 @@ interface IndustryApiItem {
           .filter(contact => contact.industry)
           .map(contact => contact.industry))]
           .map((industry, index) => ({ id: `contact-${index}`, name: industry! }));
-        
+
         if (contactIndustries.length > 0) {
           console.log('Using industries from contacts:', contactIndustries);
           setIndustries(contactIndustries);
@@ -226,7 +229,7 @@ interface IndustryApiItem {
           return;
         }
       }
-      
+
       // If no contact industries, use test industries that match the API format
       const testIndustriesData = [
         "Artificial Intelligence",
@@ -252,12 +255,12 @@ interface IndustryApiItem {
         "Transportation/Trucking/Railroad",
         "Utilities"
       ];
-      
+
       const testIndustries = testIndustriesData.map((industryName, index) => ({
         id: `test-${index}-${industryName.toLowerCase().replace(/\s+/g, '-')}`,
         name: industryName
       }));
-      
+
       console.log('Using test industries as fallback:', testIndustries);
       setIndustries(testIndustries);
       setFilteredIndustriesAdd(testIndustries);
@@ -274,8 +277,8 @@ interface IndustryApiItem {
       setFilteredIndustriesAdd(industries);
       return;
     }
-    
-    const filtered = industries.filter(industry => 
+
+    const filtered = industries.filter(industry =>
       industry.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
     setFilteredIndustriesAdd(filtered);
@@ -288,8 +291,8 @@ interface IndustryApiItem {
       setFilteredIndustriesEdit(industries);
       return;
     }
-    
-    const filtered = industries.filter(industry => 
+
+    const filtered = industries.filter(industry =>
       industry.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
     setFilteredIndustriesEdit(filtered);
@@ -300,7 +303,7 @@ interface IndustryApiItem {
     setSelectedIndustryForAdd(industry);
     setIndustrySearchAdd(industry.name);
     setIndustryPopoverAddOpen(false);
-    setNewContact({...newContact, industry: industry.name});
+    setNewContact({ ...newContact, industry: industry.name });
   };
 
   // Handle selecting an industry from Edit form search results
@@ -309,49 +312,49 @@ interface IndustryApiItem {
     setIndustrySearchEdit(industry.name);
     setIndustryPopoverEditOpen(false);
     if (selectedContactForAction) {
-      setSelectedContactForAction({...selectedContactForAction, industry: industry.name});
+      setSelectedContactForAction({ ...selectedContactForAction, industry: industry.name });
     }
   };
 
   // Handle creating custom industry for Add form if not found
   const handleCreateCustomIndustryAdd = () => {
     if (!industrySearchAdd.trim()) return;
-    
+
     const customIndustry: Industry = {
       id: crypto.randomUUID(),
       name: industrySearchAdd.trim()
     };
-    
+
     // Add to industries list
     setIndustries(prev => [...prev, customIndustry]);
     setFilteredIndustriesAdd(prev => [...prev, customIndustry]);
     setFilteredIndustriesEdit(prev => [...prev, customIndustry]);
-    
+
     // Select this industry
     setSelectedIndustryForAdd(customIndustry);
     setIndustryPopoverAddOpen(false);
-    setNewContact({...newContact, industry: customIndustry.name});
+    setNewContact({ ...newContact, industry: customIndustry.name });
   };
 
   // Handle creating custom industry for Edit form if not found
   const handleCreateCustomIndustryEdit = () => {
     if (!industrySearchEdit.trim()) return;
-    
+
     const customIndustry: Industry = {
       id: crypto.randomUUID(),
       name: industrySearchEdit.trim()
     };
-    
+
     // Add to industries list
     setIndustries(prev => [...prev, customIndustry]);
     setFilteredIndustriesAdd(prev => [...prev, customIndustry]);
     setFilteredIndustriesEdit(prev => [...prev, customIndustry]);
-    
+
     // Select this industry
     setSelectedIndustryForEdit(customIndustry);
     setIndustryPopoverEditOpen(false);
     if (selectedContactForAction) {
-      setSelectedContactForAction({...selectedContactForAction, industry: customIndustry.name});
+      setSelectedContactForAction({ ...selectedContactForAction, industry: customIndustry.name });
     }
   };
 
@@ -460,13 +463,11 @@ interface IndustryApiItem {
       }
 
       let cid = "";
-      try
-      {
+      try {
         const data = await response.json();
         cid = data.id;
       }
-      catch (error)
-      {
+      catch (error) {
         console.error('Error creating contact:', error);
       }
 
@@ -501,11 +502,11 @@ interface IndustryApiItem {
           createdDate: new Date().toISOString(),
           modifiedDate: new Date().toISOString(),
         };
-        
+
         // Add to list cache
         await addContactToCache(createdContact);
         console.log('[ContactListSimple] Added new contact to cache');
-        
+
         // Save to local storage
         await saveContactObject(createdContact);
         console.log('[ContactListSimple] Saved new contact to local storage');
@@ -594,14 +595,20 @@ interface IndustryApiItem {
               </button>
               <button
                 onClick={() => setShowFilters(!showFilters)}
-                className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${
-                  selectedIndustry ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'
-                }`}
+                className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${(selectedIndustry || selectedStage) ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'
+                  }`}
                 title="Filter contacts"
               >
                 <Filter className="w-5 h-5" />
-                {selectedIndustry && (
-                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border border-white" />
+                {(selectedIndustry || selectedStage) && (
+                  <div
+                    className="absolute -top-1 -right-1 w-3 h-3 rounded-full border border-white"
+                    style={{
+                      backgroundColor: selectedStage
+                        ? (selectedStage === 'green' ? '#10B981' : selectedStage === 'yellow' ? '#F59E0B' : '#EF4444')
+                        : '#EF4444'
+                    }}
+                  />
                 )}
               </button>
               <button
@@ -629,11 +636,11 @@ interface IndustryApiItem {
                     orgId: "",
                   });
                   setError(null);
-                  
+
                   // Reset industry selection for Add Contact modal
                   setSelectedIndustryForAdd(null);
                   setIndustrySearchAdd('');
-                  
+
                   setShowAddModal(true);
                 }}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -682,7 +689,7 @@ interface IndustryApiItem {
       {showFilters && !className?.includes('w-20') && (
         <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
-            <div className="text-sm font-medium">Filter by Industry ({industries.length} available)</div>
+            <div className="text-sm font-medium">Filter contacts</div>
             <button
               onClick={() => {
                 setShowFilters(false);
@@ -693,6 +700,52 @@ interface IndustryApiItem {
               <X className="w-4 h-4 text-foreground" />
             </button>
           </div>
+
+          {/* Stage Filter Section */}
+          <div className="mb-3">
+            <div className="text-xs text-muted-foreground mb-2">By Stage</div>
+            <div className="flex flex-col gap-1">
+              {[
+                { value: 'green', label: 'Green', color: '#10B981' },
+                { value: 'yellow', label: 'Yellow', color: '#F59E0B' },
+                { value: 'red', label: 'Red', color: '#EF4444' },
+              ].map((stage) => (
+                <button
+                  key={stage.value}
+                  onClick={() => {
+                    console.log('Stage selected:', stage.value);
+                    // Clear industry filter when selecting stage (mutual exclusivity)
+                    if (selectedIndustry) {
+                      setSelectedIndustry(null);
+                      if (onIndustryFilterChange) {
+                        onIndustryFilterChange(null);
+                      }
+                    }
+                    setSelectedStage(stage.value);
+                    if (onStageFilterChange) {
+                      onStageFilterChange(stage.value);
+                    }
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${selectedStage === stage.value ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="w-3 h-3 rounded-full"
+                      style={{ backgroundColor: stage.color }}
+                    />
+                    <span>{stage.label}</span>
+                  </div>
+                  {selectedStage === stage.value && <Check className="w-4 h-4 flex-shrink-0" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Divider */}
+          <div className="border-t border-teams-border my-3" />
+
+          {/* Industry Filter Section */}
+          <div className="text-xs text-muted-foreground mb-2">By Industry ({industries.length} available)</div>
           <div className="mb-2">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-teams-foreground/50" />
@@ -714,20 +767,20 @@ interface IndustryApiItem {
                   onIndustryFilterChange(null);
                 }
               }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry && !selectedStage ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
             >
               <span>All Industries</span>
-              {!selectedIndustry && <Check className="w-4 h-4" />}
+              {!selectedIndustry && !selectedStage && <Check className="w-4 h-4" />}
             </button>
             {industries.length === 0 ? (
               <div className="px-3 py-2 text-xs text-muted-foreground italic">
                 Loading industries...
               </div>
             ) : (() => {
-              const filteredIndustries = industries.filter(industry => 
+              const filteredIndustries = industries.filter(industry =>
                 industry.name.toLowerCase().includes(industryFilterSearch.toLowerCase())
               );
-              
+
               if (filteredIndustries.length === 0) {
                 return (
                   <div className="px-3 py-2 text-xs text-muted-foreground italic">
@@ -735,12 +788,19 @@ interface IndustryApiItem {
                   </div>
                 );
               }
-              
+
               return filteredIndustries.map((industry) => (
                 <button
                   key={industry.id}
                   onClick={() => {
                     console.log('Industry selected:', industry.name);
+                    // Clear stage filter when selecting industry (mutual exclusivity)
+                    if (selectedStage) {
+                      setSelectedStage(null);
+                      if (onStageFilterChange) {
+                        onStageFilterChange(null);
+                      }
+                    }
                     setSelectedIndustry(industry.name);
                     if (onIndustryFilterChange) {
                       onIndustryFilterChange(industry.name);
@@ -756,6 +816,7 @@ interface IndustryApiItem {
           </div>
         </div>
       )}
+
 
       {!className?.includes('w-20') && (
         <div className="px-4 mb-3">
@@ -777,19 +838,36 @@ interface IndustryApiItem {
               </button>
             )}
           </div>
-          {selectedIndustry && (
+          {(selectedIndustry || selectedStage) && (
             <div className="mt-2 flex items-center justify-between">
               <div className="flex items-center gap-1">
                 <span className="text-xs text-muted-foreground">Filtered by:</span>
-                <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
-                  {selectedIndustry}
-                </span>
+                {selectedIndustry && (
+                  <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                    {selectedIndustry}
+                  </span>
+                )}
+                {selectedStage && (
+                  <span className="px-2 py-1 text-white text-xs rounded-md flex items-center gap-1" style={{
+                    backgroundColor: selectedStage === 'green' ? '#10B981' : selectedStage === 'yellow' ? '#F59E0B' : '#EF4444'
+                  }}>
+                    Stage: {selectedStage.charAt(0).toUpperCase() + selectedStage.slice(1)}
+                  </span>
+                )}
               </div>
               <button
                 onClick={() => {
-                  setSelectedIndustry(null);
-                  if (onIndustryFilterChange) {
-                    onIndustryFilterChange(null);
+                  if (selectedIndustry) {
+                    setSelectedIndustry(null);
+                    if (onIndustryFilterChange) {
+                      onIndustryFilterChange(null);
+                    }
+                  }
+                  if (selectedStage) {
+                    setSelectedStage(null);
+                    if (onStageFilterChange) {
+                      onStageFilterChange(null);
+                    }
                   }
                 }}
                 className="text-xs text-muted-foreground hover:text-foreground teams-transition"
@@ -881,7 +959,7 @@ interface IndustryApiItem {
                             contactId: contact.id
                           });
                           setSelectedContactForAction(contact);
-                          
+
                           // Reset and set the industry dropdown to match the contact's current industry
                           if (contact.industry) {
                             const matchingIndustry = industries.find(ind => ind.name === contact.industry);
@@ -889,7 +967,7 @@ interface IndustryApiItem {
                           } else {
                             setSelectedIndustryForEdit(null);
                           }
-                          
+
                           setShowEditModal(true);
                         }}
                         className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
@@ -942,8 +1020,8 @@ interface IndustryApiItem {
         >
           {isLoading && (
             <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-              <SyncLoader 
-                color="#4F46E5" 
+              <SyncLoader
+                color="#4F46E5"
                 size={8}
                 margin={2}
               />
@@ -991,7 +1069,7 @@ interface IndustryApiItem {
                   <input
                     type="text"
                     value={newContact.firstName}
-                    onChange={(e) => setNewContact({...newContact, firstName: e.target.value})}
+                    onChange={(e) => setNewContact({ ...newContact, firstName: e.target.value })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     disabled={isSubmitting}
                   />
@@ -1001,7 +1079,7 @@ interface IndustryApiItem {
                   <input
                     type="text"
                     value={newContact.lastName}
-                    onChange={(e) => setNewContact({...newContact, lastName: e.target.value})}
+                    onChange={(e) => setNewContact({ ...newContact, lastName: e.target.value })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     disabled={isSubmitting}
                   />
@@ -1011,7 +1089,7 @@ interface IndustryApiItem {
                   <input
                     type="email"
                     value={newContact.email}
-                    onChange={(e) => setNewContact({...newContact, email: e.target.value})}
+                    onChange={(e) => setNewContact({ ...newContact, email: e.target.value })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     disabled={isSubmitting}
                   />
@@ -1021,7 +1099,7 @@ interface IndustryApiItem {
                   <input
                     type="tel"
                     value={newContact.phone || ''}
-                    onChange={(e) => setNewContact({...newContact, phone: e.target.value})}
+                    onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     placeholder="e.g., +1 555 123 4567"
                     disabled={isSubmitting}
@@ -1032,7 +1110,7 @@ interface IndustryApiItem {
                   <input
                     type="text"
                     value={newContact.designation}
-                    onChange={(e) => setNewContact({...newContact, designation: e.target.value})}
+                    onChange={(e) => setNewContact({ ...newContact, designation: e.target.value })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     disabled={isSubmitting}
                   />
@@ -1042,7 +1120,7 @@ interface IndustryApiItem {
                   <input
                     type="url"
                     value={newContact.linkedin}
-                    onChange={(e) => setNewContact({...newContact, linkedin: e.target.value})}
+                    onChange={(e) => setNewContact({ ...newContact, linkedin: e.target.value })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     placeholder="https://linkedin.com/in/username"
                     disabled={isSubmitting}
@@ -1074,8 +1152,8 @@ interface IndustryApiItem {
                     </PopoverTrigger>
                     <PopoverContent className="w-full p-0" align="start">
                       <Command className="w-full">
-                        <CommandInput 
-                          placeholder="Search industries..." 
+                        <CommandInput
+                          placeholder="Search industries..."
                           className="h-9"
                           value={industrySearchAdd}
                           onValueChange={handleIndustrySearchAdd}
@@ -1229,7 +1307,7 @@ interface IndustryApiItem {
                   // Update in list cache
                   await updateContactInCache(updatedContact);
                   console.log('[ContactListSimple] Updated contact in cache');
-                  
+
                   // Update in local storage
                   await updateContactObject(updatedContact);
                   console.log('[ContactListSimple] Updated contact in local storage');
@@ -1238,7 +1316,7 @@ interface IndustryApiItem {
                 }
 
                 if (refreshContacts) await refreshContacts(1, true);
-                
+
                 // Trigger ContactTabularView refresh if contact is currently selected
                 if (onContactUpdated) {
                   onContactUpdated(updatedContact);
@@ -1364,8 +1442,8 @@ interface IndustryApiItem {
                     </PopoverTrigger>
                     <PopoverContent className="w-full p-0" align="start">
                       <Command className="w-full">
-                        <CommandInput 
-                          placeholder="Search industries..." 
+                        <CommandInput
+                          placeholder="Search industries..."
                           className="h-9"
                           value={industrySearchEdit}
                           onValueChange={handleIndustrySearchEdit}
@@ -1527,7 +1605,7 @@ interface IndustryApiItem {
                       // Remove from list cache
                       await removeContactFromCache(selectedContactForAction.id);
                       console.log('[ContactListSimple] Removed contact from cache');
-                      
+
                       // Remove from local storage
                       await deleteContactObject(selectedContactForAction.id);
                       console.log('[ContactListSimple] Removed contact from local storage');
@@ -1542,13 +1620,13 @@ interface IndustryApiItem {
 
                     setShowDeleteConfirm(false);
                     setSelectedContactForAction(null);
-                    
+
                     // If the deleted contact was the selected one, clear the selection
                     if (selectedContact === `${selectedContactForAction.firstName} ${selectedContactForAction.lastName}`) {
                       handleGroupClick(""); // Clear the selected contact
                       setSelectedSecondaryItem(null); // Clear the secondary item
                     }
-                    
+
                     if (refreshContacts) await refreshContacts(1, true);
                   } catch (err) {
                     setError(err instanceof Error ? err.message : 'An error occurred');
