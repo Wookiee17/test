@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, FileText } from "lucide-react";
-import TabsContainer, { Tab } from "./TabsContainer";
+import { Building2, FileText, Calendar } from "lucide-react";
+import TabsContainer from "./TabsContainer";
+import type { Tab } from "./TabsContainer";
 import TabContent from "./TabContent";
 import DealList from "../deal/DealList";
 import { Deal, Company, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, PersonalityInsightsResponse, LinkedInPostsResponse, ContactApiResponse, Contact, PersonalityInsightsApiResponse } from '@/types';
@@ -89,7 +90,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
       // Clear all tabs and add the new deal tab
       setTabs([newTab]);
-      
+
       setActiveTabId(dealTabId);
     }
 
@@ -106,7 +107,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     // When on main companies route, we want to show "No tabs open"
     if (selectedCompany && selectedCompany.id && prevCompanyIdRef.current !== selectedCompany.id) {
       prevCompanyIdRef.current = selectedCompany.id;
-      
+
       // Check if we're on the main companies route (/a) or contacts route (/c)
       // If we are, don't create a tab EXCEPT when a new company is being loaded
       const onMainListRoute = window.location.pathname === '/a' || window.location.pathname === '/c';
@@ -116,7 +117,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         // This preserves a tab opened during new company load even after loading completes.
         return;
       }
-      
+
       const companyTabId = `company-${selectedCompany.id}`;
 
       // Create new tab
@@ -130,19 +131,19 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
       // Find if this company tab already exists
       const existingTab = tabs.find(tab => tab.id === companyTabId);
-      
+
       if (!existingTab) {
         // Add new company tab to existing tabs
-       // setTabs(prevTabs => [...prevTabs, newTab]);
-       setTabs([newTab]);
+        // setTabs(prevTabs => [...prevTabs, newTab]);
+        setTabs([newTab]);
 
       } else {
         // Update existing company tab while preserving other tabs
-        setTabs(prevTabs => 
+        setTabs(prevTabs =>
           prevTabs.map(tab => tab.id === companyTabId ? newTab : tab)
         );
       }
-      
+
       setActiveTabId(companyTabId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,7 +156,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     // Find the tab
     const tab = tabs.find((t) => t.id === tabId);
     if (!tab) return;
-    
+
     // Only update deal navigation - keep company tabs within tab interface
     if (tab.type === "deal") {
       navigate(`/d/${tab.data.dealId}`);
@@ -166,15 +167,15 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     // Handle contact tab refresh when switching to it
     if (tab.type === "contact" && fetchContactData) {
       // Get the contact data from the tab with proper typing
-      const { contactId, contactName, contactEmail, linkedinUrl } = tab.data as { 
+      const { contactId, contactName, contactEmail, linkedinUrl } = tab.data as {
         contactId: string;
         contactName: string;
         contactEmail?: string;
         linkedinUrl?: string;
       };
-      
+
       console.log(`Refreshing contact data for ${contactName} (ID: ${contactId})`);
-      
+
       // Create a Contact object with the available data
       const contactObject: Contact = {
         id: contactId,
@@ -190,7 +191,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         createdDate: new Date().toISOString(),
         modifiedDate: new Date().toISOString()
       };
-      
+
       // Fetch contact data with refresh=true to force a refresh
       fetchContactData(contactObject, false).catch(error => {
         console.error(`Error refreshing contact data:`, error);
@@ -207,10 +208,10 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       // Choose a new active tab
       if (tabs.length === 1) {
         setActiveTabId(null);
-        if(tab.type === "deal"){
+        if (tab.type === "deal") {
           navigate("/d");
         }
-        if(tab.type === "company"){
+        if (tab.type === "company") {
           navigate("/a");
         }
         return;
@@ -232,6 +233,51 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
     // Remove the tab
     setTabs((prevTabs) => prevTabs.filter((t) => t.id !== tabId));
+  };
+
+  // Handle meeting click from DealView Events card - open a meeting tab
+  const handleMeetingClick = async (
+    meeting: {
+      id: string;
+      subject?: string;
+      start?: string;
+      end?: string;
+      location?: string;
+      description?: string;
+    }
+  ) => {
+    if (!meeting.id) {
+      return;
+    }
+
+    const meetingTabId = `meeting-${meeting.id}`;
+
+    const newTab: Tab = {
+      id: meetingTabId,
+      title: meeting.subject || "Meeting",
+      type: "meeting",
+      data: {
+        meetingId: meeting.id,
+        subject: meeting.subject,
+        start: meeting.start,
+        end: meeting.end,
+        location: meeting.location,
+        description: meeting.description,
+      },
+      icon: <Calendar size={16} />,
+    };
+
+    const existingTabIndex = tabs.findIndex((tab) => tab.id === meetingTabId);
+
+    if (existingTabIndex === -1) {
+      setTabs((prevTabs) => [...prevTabs, newTab]);
+    } else {
+      setTabs((prevTabs) =>
+        prevTabs.map((tab) => (tab.id === meetingTabId ? newTab : tab))
+      );
+    }
+
+    setActiveTabId(meetingTabId);
   };
 
   // Handle company click from DealView
@@ -279,10 +325,18 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   };
 
   // Handle contact click from DealView
-  const handleContactClick = async (contactId: string,
+  const handleContactClick = async (
+    contactId: string,
     contactName: string,
     contactEmail?: string,
-    linkedinUrl?: string) => {
+    linkedinUrl?: string
+  ) => {
+    console.log("TabManager: handleContactClick invoked", {
+      contactId,
+      contactName,
+      contactEmail,
+      linkedinUrl,
+    });
     // Create a new tab for the contact
     const contactTabId = `contact-${contactId}`;
 
@@ -310,7 +364,12 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     // Load contact data if fetchContactData is available
     if (fetchContactData) {
       try {
-        console.log(`Loading contact data for ${contactName} (ID: ${contactId})`);
+        console.log("TabManager: Loading contact data", {
+          contactId,
+          contactName,
+          contactEmail,
+          linkedinUrl,
+        });
         // Create a Contact object with the available data
         const contactObject: Contact = {
           id: contactId,
@@ -327,10 +386,60 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           createdDate: new Date().toISOString(),
           modifiedDate: new Date().toISOString()
         };
-        console.log("from tab manager contact object: " + contactObject);
+        console.log("TabManager: Contact object for fetchContactData", contactObject);
         await fetchContactData(contactObject, false); // Pass true to refresh the data
       } catch (error) {
         console.error(`Error loading contact data:`, error);
+      }
+    }
+  };
+
+  // Handle org chart click from DealView - open company tab with org chart view
+  const handleOrgChartClick = async (companyId: string, companyName: string, companyWebsite?: string) => {
+    // Create a new tab for the company with org chart view
+    const companyTabId = `company-${companyId}`;
+
+    // Check if tab already exists
+    const existingTabIndex = tabs.findIndex((tab) => tab.id === companyTabId);
+
+    if (existingTabIndex === -1) {
+      // Create new tab with initialOrgView set to show "my" org chart
+      const newTab: Tab = {
+        id: companyTabId,
+        title: companyName || `Company ${companyId}`,
+        type: "company",
+        data: { companyId, companyName, companyWebsite, initialOrgView: "my" },
+        icon: <Building2 size={16} />,
+      };
+
+      setTabs((prevTabs) => [...prevTabs, newTab]);
+      setActiveTabId(companyTabId);
+    } else {
+      // Activate existing tab and update it to show org chart view
+      setTabs((prevTabs) =>
+        prevTabs.map((tab) =>
+          tab.id === companyTabId
+            ? { ...tab, data: { ...tab.data, initialOrgView: "my" } }
+            : tab
+        )
+      );
+      setActiveTabId(companyTabId);
+    }
+
+    // Load company data if fetchCompanyData is available
+    if (fetchCompanyData && companyWebsite) {
+      try {
+        console.log(`Loading company data for org chart: ${companyName} (ID: ${companyId})`);
+        await fetchCompanyData(companyWebsite, companyId);
+      } catch (error) {
+        console.error(`Error loading company data:`, error);
+      }
+    } else if (fetchCompanyData) {
+      try {
+        console.log(`Loading company data with ID only for org chart: ${companyId}`);
+        await fetchCompanyData(companyId, companyId);
+      } catch (error) {
+        console.error(`Error loading company data:`, error);
       }
     }
   };
@@ -354,23 +463,26 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           companyData={
             companyData
               ? {
-                  ...companyData,
-                  // Pass through stock graph data without transformation - API already returns correct format
-                  stockGraphApiResponse: companyData.stockGraphApiResponse,
-                  // Transform ticker news data to match YahooFinanceNewsData
-                  tickerNewsResponse: companyData.tickerNewsResponse
-                    ? {
-                        ...companyData.tickerNewsResponse
-                      }
-                    : null
-                }
+                ...companyData,
+                // Pass through stock graph data without transformation - API already returns correct format
+                stockGraphApiResponse: companyData.stockGraphApiResponse,
+                // Transform ticker news data to match YahooFinanceNewsData
+                tickerNewsResponse: companyData.tickerNewsResponse
+                  ? {
+                    ...companyData.tickerNewsResponse
+                  }
+                  : null
+              }
               : undefined
           }
+          dealData={selectedDeal ? { deal: selectedDeal } : undefined}
           activeCompanyId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'company' ? String(tabs.find((t) => t.id === activeTabId)?.data?.companyId) : undefined}
           activeContactId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'contact' ? String(tabs.find((t) => t.id === activeTabId)?.data?.contactId) : undefined}
           onCompanyClick={handleCompanyClick}
           onContactClick={handleContactClick}
-          contactData={contactData}
+          onMeetingClick={handleMeetingClick}
+          onOrgChartClick={handleOrgChartClick}
+          contactData={contactData || undefined}
         />
       ) : (
         <div className="flex flex-col items-center justify-center h-full p-6 bg-teams-bg text-teams-foreground-muted">

@@ -40,10 +40,10 @@ const renderMarkdown = (text: string) => {
       /`([^`]+)`/g,
       '<code class="bg-teams-card-hover px-1 rounded">$1</code>'
     )
-    // Links
+    // Links in [text](url) format - display full URL text
     .replace(
       /\[([^\]]+)\]\(([^)]+)\)/g,
-      '<a href="$2" class="text-teams-primary underline">$1</a>'
+      '<a href="$2" target="_blank" rel="noreferrer">$2</a>'
     )
     // Line breaks
     .replace(/\n/g, "<br />");
@@ -114,12 +114,14 @@ interface AskViviContactProps {
   contactName?: string;
   contactEmail?: string;
   contactId?: string;
+  personId?: string;
 }
 
 export function AskViviContact({
   contactName,
   contactEmail,
   contactId,
+  personId,
 }: AskViviContactProps) {
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -145,7 +147,7 @@ export function AskViviContact({
         localStorage.getItem("authToken") ||
         "bef101cd-4eeb-4418-ae6f-660a51f6407d";
       const response = await fetch(
-        `${Person_enrichment_GoLang_API_BASE_URL}/api/v2/E3449D18?x-client=saleslife&session_id=${sessionId}`,
+        `${Person_enrichment_GoLang_API_BASE_URL}/E3449D18?x-client=saleslife&session_id=${sessionId}`,
         {
           method: "GET",
           headers: {
@@ -347,7 +349,7 @@ export function AskViviContact({
 
       // Prepare the request body with the session ID
       const requestBody = {
-        person_id: contactId,
+        person_id: personId,
         query: question.trim(),
         session_id: currentSessionId,
       };
@@ -552,9 +554,8 @@ export function AskViviContact({
 
   // Sample prompts related to company research
   const samplePrompts = [
-    `Out-of-box Outreach 1`,
-    `Out-of-box Outreach 2`,
-    `Ghosting Outreach`,
+    `Out-of-box Quote-Based Outreach`,
+    `Out-of-box Book-Based Outreach`,
     `List the latest 3 LinkedIn posts of this person`, // This might need a specific API
    // `List the top 3 highest commented posts of this person`, // This might need a specific API
   ];

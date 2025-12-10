@@ -228,6 +228,8 @@ interface ChatHistoryMessage {
   role: "user" | "assistant";
   content: string;
   timestamp: string;
+  mentioned_people?: MentionedPerson[];
+  citations?: string[];
 }
 
 interface ChatHistoryResponse {
@@ -341,7 +343,7 @@ export function AskViviSimple({
       const authToken = localStorage.getItem("authToken") || "bef101cd-4eeb-4418-ae6f-660a51f6407d";
       
       const response = await fetch(
-        `${GoLang_Company_Url}/api/v2/E3449D18?x-client=saleslife&session_id=${sessionId}`,
+        `${GoLang_Company_Url}/api/v1/AB4C96F0?x-client=saleslife&session_id=${sessionId}`,
         {
           method: "GET",
           headers: {
@@ -364,11 +366,16 @@ export function AskViviSimple({
         
         // Convert the API response format to our Message format
         const messages: Message[] = data.data.messages.map((msg) => {
-          const message = {
+          const message: Message = {
             id: Date.now() + Math.random().toString(),
             text: msg.content,
             isUser: msg.role === "user",
             timestamp: new Date(msg.timestamp),
+            mentioned_people: msg.mentioned_people,
+            citations:
+              msg.citations && msg.citations.length > 0
+                ? msg.citations
+                : undefined,
           };
           return message;
         });

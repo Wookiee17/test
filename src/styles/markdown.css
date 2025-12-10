@@ -58,11 +58,12 @@
 
 /* Links */
 .markdown-content a {
-  color: var(--teams-accent, #6264A7);
-  text-decoration: underline;
+  color: var(--teams-icon-DEFAULT);
+  text-decoration: none;
 }
 
 .markdown-content a:hover {
+  color: var(--teams-icon-hover);
   text-decoration: none;
 }
 

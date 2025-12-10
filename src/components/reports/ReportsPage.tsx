@@ -111,7 +111,16 @@ const ReportsPage: React.FC = () => {
     return () => clearTimeout(t);
   }, [dateRange.preset, dateRange.startUtc, dateRange.endUtc]);
 
-  type CardsApiItem = { id: string; name?: string; title?: string; description?: string; cardType?: string; CardType?: string };
+  type CardsApiItem = {
+    id: string;
+    name?: string;
+    title?: string;
+    description?: string;
+    cardType?: string;
+    CardType?: string;
+    showSequence?: number;
+    ShowSequence?: number;
+  };
   const [availableCards, setAvailableCards] = useState<CardsApiItem[]>([]);
   const [isLoadingCards, setIsLoadingCards] = useState<boolean>(false);
 
@@ -161,9 +170,16 @@ const ReportsPage: React.FC = () => {
   }, [preset]);
 
   const analyticsCardIds = useMemo(() => {
-    return availableCards
+    const sorted = [...availableCards]
       .filter((c) => ((c.CardType ?? c.cardType ?? "").toString().toLowerCase() === "analytics"))
-      .map((c) => nameToId[norm(c.name || c.title)] )
+      .sort((a, b) => {
+        const sa = (a.showSequence ?? a.ShowSequence ?? 0) as number;
+        const sb = (b.showSequence ?? b.ShowSequence ?? 0) as number;
+        return sa - sb;
+      });
+
+    return sorted
+      .map((c) => nameToId[norm(c.name || c.title)])
       .filter((id): id is string => Boolean(id));
   }, [availableCards, nameToId]);
 

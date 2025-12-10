@@ -42,7 +42,7 @@ import {
 } from "@/types/index";
 import ChatHeader from "../ChatHeader";
 import MeetingPlaybookView from "./MeetingPlaybookView";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import config from "@/config/env";
 import {
@@ -235,6 +235,7 @@ interface MeetingDetailProps {
   onToggleMeetingList?: () => void;
   isMeetingListCollapsed?: boolean;
   isPlaybooksLoading?: boolean;
+  meetingIdOverride?: string;
 }
 
 // Helper function to get initials from a name
@@ -458,6 +459,7 @@ export function MeetingDetail({
   onToggleMeetingList,
   isMeetingListCollapsed,
   isPlaybooksLoading = false,
+  meetingIdOverride,
 }: MeetingDetailProps): JSX.Element {
   // Log whether we have a selectedMeeting prop or not
   console.log(
@@ -468,7 +470,8 @@ export function MeetingDetail({
   // State for filtered meeting cards
   const [meetingCards, setMeetingCards] = useState<Card[]>([]);
   const navigate = useNavigate();
-  const { meetingId } = useParams();
+  const { meetingId: routeMeetingId } = useParams();
+  const meetingId = meetingIdOverride || routeMeetingId;
 
   // Log the available meeting ID sources
   console.log(
@@ -512,6 +515,10 @@ export function MeetingDetail({
   const [pastPlaybooks, setPastPlaybooks] = useState<PastPlaybook[]>([]);
   const [pastPlaybooksLoading, setPastPlaybooksLoading] = useState(false);
   const [showAllPlaybooks, setShowAllPlaybooks] = useState(false);
+  const [localPlaybooks, setLocalPlaybooks] = useState<PlaybookModel[] | null>(
+    null
+  );
+  const [localPlaybooksLoading, setLocalPlaybooksLoading] = useState(false);
   const [playbookAnalysis, setPlaybookAnalysis] = useState<
     PlaybookAnalysisItem[] | null
   >(null);
@@ -519,6 +526,14 @@ export function MeetingDetail({
     {}
   );
   const [isSaving, setIsSaving] = useState(false);
+
+  // Prefer playbooks passed via props (meetings page); fall back to locally fetched ones (tab context)
+  const effectivePlaybooks: PlaybookModel[] =
+    playbooks && playbooks.length > 0
+      ? playbooks
+      : localPlaybooks && localPlaybooks.length > 0
+      ? localPlaybooks
+      : [];
   // Save edited answers back into state (and optionally send to API)
   const handleSaveEditedAnswers = async () => {
     // Nothing to save
@@ -1060,11 +1075,11 @@ export function MeetingDetail({
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
-    if (playbooks.length > 0 && (selectedMeeting?.id || meetingId)) {
+    if (effectivePlaybooks.length > 0 && (selectedMeeting?.id || meetingId)) {
       const id = selectedMeeting?.id || meetingId;
       const storedPlaybookId = localStorage.getItem(`playbook_${id}`);
       if (storedPlaybookId) {
-        const savedPlaybook = playbooks.find(
+        const savedPlaybook = effectivePlaybooks.find(
           (playbook) => playbook.id === storedPlaybookId
         );
         if (savedPlaybook) {
@@ -1078,7 +1093,7 @@ export function MeetingDetail({
         }
       }
     }
-  }, [playbooks, selectedMeeting?.id, meetingId]);
+  }, [playbooks, localPlaybooks, selectedMeeting?.id, meetingId]);
 
   // Handle recording state in localStorage
   useEffect(() => {
@@ -1106,6 +1121,54 @@ export function MeetingDetail({
       );
     }
   }, [showPlaybookPanel, selectedMeeting?.id, meetingId]);
+
+  // When no playbooks are provided via props (tab context), fetch them locally
+  useEffect(() => {
+    if (playbooks && playbooks.length > 0) {
+      // Props already supply playbooks (meetings page) – no need to fetch
+      return;
+    }
+
+    // Avoid refetching if we've already loaded local playbooks
+    if (localPlaybooks !== null || localPlaybooksLoading) {
+      return;
+    }
+
+    const fetchLocalPlaybooks = async () => {
+      try {
+        setLocalPlaybooksLoading(true);
+        const token = localStorage.getItem("authToken");
+        const response = await fetch(
+          `${API_BASE_URL}/${API_ENDPOINTS.GET_PLAYBOOKS}`,
+          {
+            method: "GET",
+            headers: {
+              authToken: token || "",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!response.ok) {
+          console.error(
+            `MeetingDetail - Playbooks HTTP error! status: ${response.status}`
+          );
+          setLocalPlaybooks([]);
+          return;
+        }
+
+        const data: PlaybookResponseModel = await response.json();
+        setLocalPlaybooks(data.data || []);
+      } catch (error) {
+        console.error("MeetingDetail - Error fetching playbooks:", error);
+        setLocalPlaybooks([]);
+      } finally {
+        setLocalPlaybooksLoading(false);
+      }
+    };
+
+    fetchLocalPlaybooks();
+  }, [playbooks, localPlaybooks, localPlaybooksLoading]);
 
   // Listen for URL changes (browser back/forward buttons)
   useEffect(() => {
@@ -1215,20 +1278,43 @@ export function MeetingDetail({
             console.log(
               "MeetingDetail - Found event data, creating meeting object"
             );
+            const eventData = data.eventData as {
+              id?: string;
+              subject?: string;
+              description?: string | null;
+              start?: string;
+              end?: string;
+              starttime?: string;
+              endtime?: string;
+              eventid?: string;
+              location?: string | null;
+              htmlbody?: string | null;
+              onlinemeetinglink?: string | null;
+              notes?: string | null;
+              eventAttendees?: {
+                id: string;
+                name?: string | null;
+                email: string;
+                isorganizer?: boolean | null;
+              }[];
+              attendees?: {
+                id: string;
+                name?: string;
+                email: string;
+                isorganizer?: boolean;
+              }[];
+            };
+
             // Ensure proper date format handling
-            const formatDateString = (dateStr: string | undefined) => {
+            const formatDateString = (dateStr: string | undefined | null) => {
               if (!dateStr) return new Date().toISOString();
 
               try {
-                // Try to parse the date string
                 const date = new Date(dateStr);
-
-                // Check if the date is valid
                 if (isNaN(date.getTime())) {
                   console.warn("Invalid date format:", dateStr);
                   return new Date().toISOString();
                 }
-
                 return date.toISOString();
               } catch (error) {
                 console.error("Error formatting date:", error, dateStr);
@@ -1236,21 +1322,25 @@ export function MeetingDetail({
               }
             };
 
+            const rawAttendees =
+              eventData.eventAttendees && eventData.eventAttendees.length > 0
+                ? eventData.eventAttendees
+                : eventData.attendees || [];
+
             const meeting: ExtendedMeetingModel = {
-              id: data.eventData.id || meetingId,
-              subject: data.eventData.subject || "Untitled Meeting",
-              description: data.eventData.description || "",
-              starttime: formatDateString(data.eventData.starttime),
-              endtime: formatDateString(data.eventData.endtime),
+              id: eventData.id || meetingId,
+              subject: eventData.subject || "Untitled Meeting",
+              description: (eventData.description as string | null) || "",
+              starttime: formatDateString(eventData.start || eventData.starttime),
+              endtime: formatDateString(eventData.end || eventData.endtime),
               attendees:
-                data.eventData.attendees?.map(
+                rawAttendees.map(
                   (a: {
                     id: string;
-                    name?: string;
+                    name?: string | null;
                     email: string;
-                    isorganizer?: boolean;
+                    isorganizer?: boolean | null;
                   }) => {
-                    // Convert name to title case or use email if name is not available
                     const rawName = a.name || a.email?.split("@")[0] || "";
                     const titleCaseName = rawName
                       .split(" ")
@@ -1269,7 +1359,10 @@ export function MeetingDetail({
                     };
                   }
                 ) || [],
-              eventid: data.eventData.eventid,
+              eventid: eventData.eventid,
+              location: eventData.location || undefined,
+              onlineMeetingLink: eventData.onlinemeetinglink || undefined,
+              notes: eventData.notes || undefined,
               companies: data.companies || [],
             };
 
@@ -1640,7 +1733,7 @@ export function MeetingDetail({
           const authToken = localStorage.getItem("authToken");
           const envCode = config.app.env === 'production' ? 'P' : config.app.env === 'staging' ? 'S' : 'D';
           
-          const url = `salesliferec://start?email=${localStorage.getItem(
+          const url = `saleslifeai://start?email=${localStorage.getItem(
             "email"
           )}&token=${authToken}&env=${envCode}`;
           try {
@@ -1658,7 +1751,7 @@ export function MeetingDetail({
         }
       } else {
         try {
-          const url = "salesliferec://stop";
+          const url = "saleslifeai://stop";
           window.open(url, "_blank");
           const link = document.createElement("a");
           link.href = url;
@@ -2799,7 +2892,7 @@ export function MeetingDetail({
                               ? selectedPlaybook.name
                               : "Select a playbook"}
                           </span>
-                          {isPlaybooksLoading ? (
+                          {isPlaybooksLoading || localPlaybooksLoading ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
                           ) : isPlaybookDropdownOpen ? (
                             <ChevronUp className="w-4 h-4" />
@@ -2809,14 +2902,14 @@ export function MeetingDetail({
                         </button>
                         {isPlaybookDropdownOpen && (
                           <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-input rounded-lg overflow-hidden z-10 shadow-lg">
-                            {isPlaybooksLoading ? (
+                            {isPlaybooksLoading || localPlaybooksLoading ? (
                               <div className="p-4 flex justify-center items-center">
                                 <Loader2 className="w-5 h-5 animate-spin text-teams-icon-DEFAULT" />
                                 <span className="ml-2 text-sm">
                                   Loading playbooks...
                                 </span>
                               </div>
-                            ) : playbooks.length === 0 ? (
+                            ) : effectivePlaybooks.length === 0 ? (
                               <div className="p-4 text-center text-sm text-muted-foreground">
                                 No playbooks available
                               </div>
@@ -2842,7 +2935,7 @@ export function MeetingDetail({
                                     }
                                   }}
                                 >
-                                  {playbooks.map((playbook) => (
+                                  {effectivePlaybooks.map((playbook) => (
                                     <button
                                       key={playbook.id}
                                       className="w-full text-left p-3 hover:bg-muted transition-colors"
