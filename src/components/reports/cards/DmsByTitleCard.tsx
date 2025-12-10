@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { fetchDmsByTitle, type DateRange, type DmsByTitleResponse } from "@/lib/reportsApi";
+import { BarChart3, CalendarClock, Layers, Mail, MessageSquare } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { fetchDmsByTitleV2, fetchDmsByTitleDetails, type DateRange, type DmsByTitleDetailsResponse, type DmsByTitleResponse } from "@/lib/reportsApi";
 
 type Props = {
   dateRange: DateRange;
@@ -13,16 +15,36 @@ const LABELS: Array<keyof Required<Omit<DmsByTitleResponse, "From" | "To">>> = [
   "Other",
 ];
 
+const formatRangeLabel = (from?: string, to?: string): string => {
+  if (!from || !to) return "";
+  const format = (value: string) => {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return value;
+    return d.toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  };
+  return `${format(from)} – ${format(to)}`;
+};
+
 const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
   const [data, setData] = useState<DmsByTitleResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [details, setDetails] = useState<DmsByTitleDetailsResponse | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    fetchDmsByTitle(dateRange)
+    fetchDmsByTitleV2(dateRange)
       .then((res) => {
         if (!mounted) return;
         setData(res);
@@ -45,13 +67,53 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
     return LABELS.map((label) => ({ name: label, value: (d[label] as number) ?? 0 }));
   }, [data]);
 
+  const totalDms = useMemo(() => {
+    return chartData.reduce((sum, row) => sum + (row.value as number), 0);
+  }, [chartData]);
+
+  const selectedDetailsRole = useMemo(() => {
+    if (!selectedRole || !details) return null;
+    return (details.Items || []).find((it) => it.TitleBucket === selectedRole) ?? null;
+  }, [selectedRole, details]);
+
+  useEffect(() => {
+    if (!isDetailOpen || details || detailsLoading) return;
+    let mounted = true;
+    setDetailsLoading(true);
+    fetchDmsByTitleDetails(dateRange)
+      .then((res) => {
+        if (!mounted) return;
+        setDetails(res);
+      })
+      .catch((e) => {
+        if (!mounted) return;
+        console.warn("[Reports] fetchDmsByTitleDetails failed", e);
+      })
+      .finally(() => {
+        if (!mounted) return;
+        setDetailsLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isDetailOpen, details, detailsLoading, dateRange]);
+
   return (
     <div className="group relative rounded-xl border border-teams-border/50 bg-gradient-to-br from-teams-surface to-teams-surface/50 p-5 shadow-lg hover:shadow-xl transition-all duration-300 hover:border-teams-accent/30" aria-live="polite">
       <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-green-500/5 to-transparent rounded-full blur-2xl" />
       <div className="relative">
-        <div className="mb-3 text-sm font-semibold text-teams-muted flex items-center gap-2">
-          <div className="w-1 h-4 bg-gradient-to-b from-green-500 to-emerald-500 rounded-full" />
-          DMs by Title
+        <div className="mb-3 text-sm font-semibold text-teams-muted flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="w-1 h-4 bg-gradient-to-b from-green-500 to-emerald-500 rounded-full" />
+            DMs by Title
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsDetailOpen(true)}
+            className="text-[11px] font-medium text-teams-accent hover:text-teams-accent/80 hover:underline"
+          >
+            View details
+          </button>
         </div>
         {loading ? (
           <div className="h-64 w-full animate-pulse rounded-lg bg-teams-hover/50" />
@@ -93,6 +155,13 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
                   fill="url(#titleGradient)" 
                   radius={[0, 6, 6, 0]} 
                   animationDuration={1000}
+                  onClick={(entry) => {
+                    const name = (entry as any)?.payload?.name as string | undefined;
+                    if (name) {
+                      setSelectedRole(String(name));
+                      setIsDetailOpen(true);
+                    }
+                  }}
                 >
                   <LabelList dataKey="value" position="insideRight" fill="#ffffff" fontSize={11} formatter={(v: number) => `${v}`} />
                 </Bar>
@@ -101,6 +170,117 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
           </div>
         )}
       </div>
+      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
+        <DialogContent className="sm:max-w-xl">
+          <div className="rounded-xl border border-input bg-card p-5 shadow-xl space-y-4 text-xs">
+            <div className="h-1 w-full rounded-full bg-gradient-to-r from-emerald-400 via-lime-400 to-emerald-400 mb-3" />
+            <DialogHeader className="mb-1">
+              <DialogTitle className="text-sm font-semibold text-teams-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <BarChart3 className="h-3.5 w-3.5 text-teams-muted" />
+                  <span>DMs by Title &ndash; details</span>
+                </span>
+              </DialogTitle>
+              {data?.From && data?.To && (
+                <DialogDescription className="flex items-center gap-1 text-[11px] text-teams-muted">
+                  <CalendarClock className="h-3 w-3" />
+                  <span>Range: {formatRangeLabel(data.From, data.To)}</span>
+                </DialogDescription>
+              )}
+            </DialogHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teams-hover/40 px-2 py-0.5">
+                <Layers className="h-3 w-3 text-teams-muted" />
+                <span className="uppercase tracking-wide text-[10px]">Roles</span>
+                <span className="font-semibold text-teams-foreground">{chartData.length}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teams-hover/40 px-2 py-0.5">
+                <MessageSquare className="h-3 w-3 text-teams-muted" />
+                <span className="uppercase tracking-wide text-[10px]">Total DMs</span>
+                <span className="font-semibold text-teams-foreground">{totalDms}</span>
+              </span>
+            </div>
+            <div className="max-h-72 overflow-y-auto rounded-lg border border-input bg-card">
+              <table className="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr className="sticky top-0 z-10 bg-teams-hover/40 text-teams-muted border-b border-teams-border/60">
+                    <th className="py-1.5 pl-3 pr-2 font-medium">Roles</th>
+                    <th className="py-1.5 pr-3 text-right font-medium">DMs</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {chartData.map((row) => (
+                    <tr
+                      key={String(row.name)}
+                      className="border-b border-teams-border/40 last:border-0 hover:bg-teams-hover/30 cursor-pointer"
+                      onClick={() => setSelectedRole(String(row.name))}
+                    >
+                      <td className="py-1.5 pl-3 pr-2 align-middle">{row.name}</td>
+                      <td className="py-1.5 pr-3 text-right align-middle font-semibold">{row.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {selectedRole && (
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-teams-foreground">
+                  <span>
+                    Details for <span className="underline decoration-dotted">{selectedRole}</span>
+                  </span>
+                  {detailsLoading && (
+                    <span className="text-[10px] text-teams-muted">Loading details…</span>
+                  )}
+                </div>
+                {!details && !detailsLoading && (
+                  <div className="text-[11px] text-teams-muted">No additional details available.</div>
+                )}
+                {selectedDetailsRole && selectedDetailsRole.Users.length > 0 && (
+                  <div className="max-h-60 overflow-y-auto rounded-lg border border-input bg-card/80">
+                    <table className="w-full text-left border-collapse text-[11px]">
+                      <thead>
+                        <tr className="sticky top-0 z-10 bg-teams-hover/40 text-teams-muted border-b border-teams-border/60">
+                          <th className="py-1.5 pl-3 pr-2 font-medium">User</th>
+                          <th className="py-1.5 pr-2 font-medium">Contact</th>
+                          <th className="py-1.5 pr-2 font-medium">Title</th>
+                          <th className="py-1.5 pr-2 font-medium">Email</th>
+                          <th className="py-1.5 pr-3 text-right font-medium">DMs</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selectedDetailsRole.Users.flatMap((u) =>
+                          u.Contacts.length === 0
+                            ? [
+                                <tr key={`${u.UserId}-empty`} className="border-b border-teams-border/40 last:border-0">
+                                  <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
+                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
+                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
+                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
+                                  <td className="py-1.5 pr-3 text-right align-middle font-semibold">{u.DmCount}</td>
+                                </tr>,
+                              ]
+                            : u.Contacts.map((c) => (
+                                <tr key={`${u.UserId}-${c.ContactId}`} className="border-b border-teams-border/40 last:border-0">
+                                  <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
+                                  <td className="py-1.5 pr-2 align-middle">{c.Name || "—"}</td>
+                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">{c.Title || "—"}</td>
+                                  <td className="py-1.5 pr-2 align-middle flex items-center gap-1 text-teams-muted">
+                                    {c.Email || "—"}
+                                    {c.Email && <Mail className="h-3 w-3" />}
+                                  </td>
+                                  <td className="py-1.5 pr-3 text-right align-middle font-semibold">{c.DmCount}</td>
+                                </tr>
+                              ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
