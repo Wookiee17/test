@@ -82,26 +82,26 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
   }, [selectedAccount, details]);
 
   useEffect(() => {
-    if (!isDetailOpen || details || detailsLoading) return;
-    let mounted = true;
+    if (!isDetailOpen || details) return;
+    let cancelled = false;
     setDetailsLoading(true);
     fetchDmsPerAccountDetails(dateRange)
       .then((res) => {
-        if (!mounted) return;
+        if (cancelled) return;
         setDetails(res);
       })
       .catch((e) => {
-        if (!mounted) return;
+        if (cancelled) return;
         console.warn("[Reports] fetchDmsPerAccountDetails failed", e);
       })
       .finally(() => {
-        if (!mounted) return;
+        if (cancelled) return;
         setDetailsLoading(false);
       });
     return () => {
-      mounted = false;
+      cancelled = true;
     };
-  }, [isDetailOpen, details, detailsLoading, dateRange]);
+  }, [isDetailOpen, details, dateRange]);
 
   return (
     <div className="group relative rounded-xl border border-teams-border/50 bg-gradient-to-br from-teams-surface to-teams-surface/50 p-5 shadow-lg hover:shadow-xl transition-all duration-300 hover:border-teams-accent/30" aria-live="polite">
@@ -234,80 +234,89 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {detailRows.map((row, idx) => (
-                      <tr
-                        key={row.Account || idx}
-                        className="border-b border-teams-border/40 last:border-0 hover:bg-teams-hover/30 cursor-pointer"
-                        onClick={() => setSelectedAccount(row.Account || "—")}
-                      >
-                        <td className="py-1.5 pl-3 pr-2 align-middle text-[11px]">
-                          {row.Account || "—"}
-                        </td>
-                        <td className="py-1.5 pr-3 text-right align-middle text-[11px] font-semibold">
-                          {row.Count}
-                        </td>
-                      </tr>
-                    ))}
+                    {detailRows.map((row, idx) => {
+                      const accountName = row.Account || "—";
+                      const isSelected = selectedAccount === accountName;
+                      return (
+                        <React.Fragment key={row.Account || idx}>
+                          <tr
+                            className="border-b border-teams-border/40 last:border-0 hover:bg-teams-hover/30 cursor-pointer"
+                            onClick={() => setSelectedAccount(isSelected ? null : accountName)}
+                          >
+                            <td className="py-1.5 pl-3 pr-2 align-middle text-[11px]">
+                              {accountName}
+                            </td>
+                            <td className="py-1.5 pr-3 text-right align-middle text-[11px] font-semibold">
+                              {row.Count}
+                            </td>
+                          </tr>
+                          {isSelected && (
+                            <tr className="bg-teams-hover/20">
+                              <td colSpan={2} className="px-3 pb-2 pt-1 align-top">
+                                <div className="mt-1 space-y-2">
+                                  <div className="flex items-center justify-between text-[11px] font-semibold text-teams-foreground">
+                                    <span>
+                                      Details for <span className="underline decoration-dotted">{accountName}</span>
+                                    </span>
+                                    {detailsLoading && (
+                                      <span className="text-[10px] text-teams-muted">Loading details…</span>
+                                    )}
+                                  </div>
+                                  {!details && !detailsLoading && (
+                                    <div className="text-[11px] text-teams-muted">No additional details available.</div>
+                                  )}
+                                  {selectedDetailsAccount && selectedDetailsAccount.Account === accountName && selectedDetailsAccount.Users.length > 0 && (
+                                    <div className="max-h-60 overflow-y-auto rounded-lg border border-input bg-card/80">
+                                      <table className="w-full text-left border-collapse text-[11px]">
+                                        <thead>
+                                          <tr className="sticky top-0 z-10 bg-teams-hover/40 text-teams-muted border-b border-teams-border/60">
+                                            <th className="py-1.5 pl-3 pr-2 font-medium">User</th>
+                                            <th className="py-1.5 pr-2 font-medium">Contact</th>
+                                            <th className="py-1.5 pr-2 font-medium">Title</th>
+                                            <th className="py-1.5 pr-2 font-medium">Email</th>
+                                            <th className="py-1.5 pr-3 text-right font-medium">DMs</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {selectedDetailsAccount.Users.flatMap((u) =>
+                                            u.Contacts.length === 0
+                                              ? [
+                                                  <tr key={`${u.UserId}-empty`} className="border-b border-teams-border/40 last:border-0">
+                                                    <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
+                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
+                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
+                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
+                                                    <td className="py-1.5 pr-3 text-right align-middle font-semibold">{u.DmCount}</td>
+                                                  </tr>,
+                                                ]
+                                              : u.Contacts.map((c) => (
+                                                  <tr key={`${u.UserId}-${c.ContactId}`} className="border-b border-teams-border/40 last:border-0">
+                                                    <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
+                                                    <td className="py-1.5 pr-2 align-middle">{c.Name || "—"}</td>
+                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">{c.Title || "—"}</td>
+                                                    <td className="py-1.5 pr-2 align-middle flex items-center gap-1 text-teams-muted">
+                                                      {c.Email || "—"}
+                                                      {c.Email && <Mail className="h-3 w-3" />}
+                                                    </td>
+                                                    <td className="py-1.5 pr-3 text-right align-middle font-semibold">{c.DmCount}</td>
+                                                  </tr>
+                                                ))
+                                          )}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}
             </div>
-            {selectedAccount && (
-              <div className="mt-4 space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-semibold text-teams-foreground">
-                  <span>
-                    Details for <span className="underline decoration-dotted">{selectedAccount}</span>
-                  </span>
-                  {detailsLoading && (
-                    <span className="text-[10px] text-teams-muted">Loading details…</span>
-                  )}
-                </div>
-                {!details && !detailsLoading && (
-                  <div className="text-[11px] text-teams-muted">No additional details available.</div>
-                )}
-                {selectedDetailsAccount && selectedDetailsAccount.Users.length > 0 && (
-                  <div className="max-h-60 overflow-y-auto rounded-lg border border-input bg-card/80">
-                    <table className="w-full text-left border-collapse text-[11px]">
-                      <thead>
-                        <tr className="sticky top-0 z-10 bg-teams-hover/40 text-teams-muted border-b border-teams-border/60">
-                          <th className="py-1.5 pl-3 pr-2 font-medium">User</th>
-                          <th className="py-1.5 pr-2 font-medium">Contact</th>
-                          <th className="py-1.5 pr-2 font-medium">Title</th>
-                          <th className="py-1.5 pr-2 font-medium">Email</th>
-                          <th className="py-1.5 pr-3 text-right font-medium">DMs</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {selectedDetailsAccount.Users.flatMap((u) =>
-                          u.Contacts.length === 0
-                            ? [
-                                <tr key={`${u.UserId}-empty`} className="border-b border-teams-border/40 last:border-0">
-                                  <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
-                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
-                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
-                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
-                                  <td className="py-1.5 pr-3 text-right align-middle font-semibold">{u.DmCount}</td>
-                                </tr>,
-                              ]
-                            : u.Contacts.map((c) => (
-                                <tr key={`${u.UserId}-${c.ContactId}`} className="border-b border-teams-border/40 last:border-0">
-                                  <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
-                                  <td className="py-1.5 pr-2 align-middle">{c.Name || "—"}</td>
-                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">{c.Title || "—"}</td>
-                                  <td className="py-1.5 pr-2 align-middle flex items-center gap-1 text-teams-muted">
-                                    {c.Email || "—"}
-                                    {c.Email && <Mail className="h-3 w-3" />}
-                                  </td>
-                                  <td className="py-1.5 pr-3 text-right align-middle font-semibold">{c.DmCount}</td>
-                                </tr>
-                              ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </DialogContent>
       </Dialog>

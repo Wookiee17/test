@@ -822,6 +822,92 @@ export async function fetchDmsPerAccountV2(range: DateRange): Promise<DmsPerAcco
   };
 }
 
+export type DmsPerAccountContactDetail = {
+  ContactId: string;
+  Name?: string;
+  Title?: string;
+  Email?: string;
+  DmCount: number;
+};
+
+export type DmsPerAccountUserDetail = {
+  UserId: string;
+  UserName?: string;
+  DmCount: number;
+  Contacts: DmsPerAccountContactDetail[];
+};
+
+export type DmsPerAccountDetailsItem = {
+  Account: string;
+  Users: DmsPerAccountUserDetail[];
+};
+
+export type DmsPerAccountDetailsResponse = {
+  From?: string;
+  To?: string;
+  Items: DmsPerAccountDetailsItem[];
+};
+
+export async function fetchDmsPerAccountDetails(range: DateRange): Promise<DmsPerAccountDetailsResponse> {
+  const params: Record<string, string> = { range: range.preset };
+  if (range.preset === "custom" && range.startUtc && range.endUtc) {
+    params.from = range.startUtc;
+    params.to = range.endUtc;
+  }
+  type RawContact = {
+    contactId?: string; ContactId?: string;
+    name?: string; Name?: string;
+    title?: string; Title?: string;
+    email?: string; Email?: string;
+    dmCount?: number; DmCount?: number;
+  };
+  type RawUser = {
+    userId?: string; UserId?: string;
+    userName?: string; UserName?: string;
+    dmCount?: number; DmCount?: number;
+    contacts?: RawContact[]; Contacts?: RawContact[];
+  };
+  type RawItem = {
+    account?: string; Account?: string;
+    users?: RawUser[]; Users?: RawUser[];
+  };
+  type RawRes = {
+    from?: string; From?: string;
+    to?: string; To?: string;
+    items?: RawItem[]; Items?: RawItem[];
+  };
+  const raw = await apiGet<RawRes>("A8F4D2E1", params);
+  const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
+  const items: DmsPerAccountDetailsItem[] = list.map((it) => {
+    const usersRaw = (it?.users ?? it?.Users ?? []) as RawUser[];
+    const users: DmsPerAccountUserDetail[] = usersRaw.map((u) => {
+      const contactsRaw = (u?.contacts ?? u?.Contacts ?? []) as RawContact[];
+      const contacts: DmsPerAccountContactDetail[] = contactsRaw.map((c) => ({
+        ContactId: (c?.ContactId ?? c?.contactId ?? "").toString(),
+        Name: (c?.Name ?? c?.name ?? undefined) as string | undefined,
+        Title: (c?.Title ?? c?.title ?? undefined) as string | undefined,
+        Email: (c?.Email ?? c?.email ?? undefined) as string | undefined,
+        DmCount: (c?.DmCount ?? c?.dmCount ?? 0) as number,
+      }));
+      return {
+        UserId: (u?.UserId ?? u?.userId ?? "").toString(),
+        UserName: (u?.UserName ?? u?.userName ?? undefined) as string | undefined,
+        DmCount: (u?.DmCount ?? u?.dmCount ?? 0) as number,
+        Contacts: contacts,
+      };
+    });
+    return {
+      Account: (it?.Account ?? it?.account ?? "—").toString(),
+      Users: users,
+    };
+  });
+  return {
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
+    Items: items,
+  };
+}
+
 // DMs By Title detailed drilldown shapes (B7C3D9E1)
 export type DmsByTitleContactDetail = {
   ContactId: string;
