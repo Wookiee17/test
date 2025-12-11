@@ -8058,7 +8058,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               selectedContact={selectedContact}
               handleGroupClick={handleMenuItemClick}
               refreshContacts={async (pageNum?: number, isInitialLoad?: boolean) => {
-                await fetchContacts(pageNum, isInitialLoad);
+                const nextPage = pageNum ?? 1;
+                const initial = isInitialLoad ?? false;
+
+                // Use the same decision logic as loadMoreContacts so refresh
+                // respects current filters/search/sort instead of always
+                // falling back to the default contacts API
+                if (contactsIsSearching) {
+                  await fetchContacts(nextPage, initial);
+                } else if (contactsStageFilter) {
+                  await fetchContactsByStage(contactsStageFilter, nextPage, initial);
+                } else if (contactsIndustryFilter) {
+                  await fetchContactsByIndustry(contactsIndustryFilter, nextPage, initial);
+                } else if (contactsSortBy !== 'name' || contactsSortOrder !== 'asc') {
+                  await fetchSortedContacts(contactsSortBy, contactsSortOrder, nextPage, initial);
+                } else {
+                  await fetchContacts(nextPage, initial);
+                }
               }}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
               initialSearchValue={searchParam || ""}
@@ -8085,7 +8101,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                   try {
                     // Refresh the contacts list in the background (don't wait for it)
-                    fetchContacts(1, true).catch(error => {
+                    const refreshPromise = contactsIsSearching
+                      ? fetchContacts(1, true)
+                      : contactsStageFilter
+                      ? fetchContactsByStage(contactsStageFilter, 1, true)
+                      : contactsIndustryFilter
+                      ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
+                      : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
+                      ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
+                      : fetchContacts(1, true);
+
+                    refreshPromise.catch(error => {
                       console.error('Error refreshing contacts list:', error);
                     });
 
@@ -8103,6 +8129,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               onIndustryFilterChange={handleContactIndustryFilterChange}
               onStageFilterChange={handleContactStageFilterChange}
               onSortChange={handleContactSortChange}
+              selectedIndustryFilter={contactsIndustryFilter}
+              selectedStageFilter={contactsStageFilter}
             />
             {selectedContact ? (
               <>

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { TrendingUp, ChevronDown, ChevronRight } from "lucide-react";
 import { fetchProspectingStatusPerAccount, type DateRange, type ProspectingStatusPerAccountResponse } from "@/lib/reportsApi";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = { dateRange: DateRange };
 
@@ -62,7 +63,7 @@ const ProspectingStatusPerAccountCard: React.FC<Props> = ({ dateRange }) => {
           Prospecting Status per Account
         </div>
         {loading ? (
-          <div className="h-64 w-full animate-pulse rounded-lg bg-teams-hover/50" />
+          <Skeleton className="h-64 w-full rounded-lg" />
         ) : error ? (
           <div className="text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</div>
         ) : (items.length === 0 && typeof data?.Count === 'number') ? (

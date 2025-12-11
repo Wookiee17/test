@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, Legend, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fetchContactsPerStage, type ContactsPerStageResponse, type DateRange } from "@/lib/reportsApi";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = { dateRange: DateRange };
 
@@ -52,7 +53,7 @@ const ContactsPerStageCard: React.FC<Props> = ({ dateRange }) => {
           Contacts per Stage
         </div>
         {loading ? (
-          <div className="h-72 w-full animate-pulse rounded-lg bg-teams-hover/50" />
+          <Skeleton className="h-72 w-full rounded-lg" />
         ) : error ? (
           <div className="text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</div>
         ) : chartData.length === 0 ? (
