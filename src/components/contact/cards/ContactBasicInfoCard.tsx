@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toTitleCase } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
+import React, { useMemo } from "react";
 
 interface ContactBasicInfoCardProps {
   data: ContactData | ContactApiResponse;
@@ -77,6 +78,12 @@ function getWeatherIcon(icon?: string) {
 export default function ContactBasicInfoCard({ data, outreachCooldown }: ContactBasicInfoCardProps) {
   const contactData = 'data' in data ? data.data : data;
   const profilePic = contactData.profile_pic;
+  const cacheBustedProfilePic = useMemo(() => {
+    if (!profilePic) return "";
+    const cacheKey = Date.now().toString();
+    const separator = profilePic.includes("?") ? "&" : "?";
+    return `${profilePic}${separator}cb=${cacheKey}`;
+  }, [profilePic]);
   const priorityColor = getOutreachPriorityColor(outreachCooldown);
 
   const currentPlace = Array.isArray(contactData.place_list)
@@ -118,7 +125,7 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
         <div className="flex-shrink-0 flex items-center justify-center">
           {profilePic ? (
             <img
-              src={profilePic}
+              src={cacheBustedProfilePic}
               alt={`${toTitleCase(contactData.first_name)} ${toTitleCase(contactData.last_name)}`}
               className="w-20 h-20 rounded-full object-cover border-2 border-teams-border"
             />
