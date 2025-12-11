@@ -5,7 +5,7 @@ import TabsContainer from "./TabsContainer";
 import type { Tab } from "./TabsContainer";
 import TabContent from "./TabContent";
 import DealList from "../deal/DealList";
-import { Deal, Company, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, PersonalityInsightsResponse, LinkedInPostsResponse, ContactApiResponse, Contact, PersonalityInsightsApiResponse } from '@/types';
+import { Deal, Company, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, PersonalityInsightsResponse, LinkedInPostsResponse, ContactApiResponse, Contact, PersonalityInsightsApiResponse, MeetingModel } from '@/types';
 import { YahooFinanceNewsData, YahooFinanceStockData } from '@/utils/indexedDB';
 import { LinkedInPost } from "@/types/linkedin";
 
@@ -52,6 +52,7 @@ interface ContactDataType {
 interface TabManagerProps {
   selectedCompany: Company | null;
   selectedDeal: Deal | null;
+  selectedMeeting?: MeetingModel | null;
   companyData: CompanyDataType | null;
   onDealClick?: (dealId: string) => void;
   onContactClick?: (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => void;
@@ -63,7 +64,7 @@ interface TabManagerProps {
 /**
  * TabManager component that manages the Chrome-like tab system
  */
-const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData }) => {
+const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData }) => {
   const navigate = useNavigate();
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -72,6 +73,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   // Use refs to track previous selections to avoid infinite loops
   const prevDealIdRef = React.useRef<string | null>(null);
   const prevCompanyIdRef = React.useRef<string | null>(null);
+  const prevMeetingIdRef = React.useRef<string | null>(null);
 
   useEffect(() => {
     // Handle deal selection
@@ -148,6 +150,35 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDeal, selectedCompany, companyData]);
+
+  // Handle meeting selection - create a meeting tab when selectedMeeting changes
+  useEffect(() => {
+    if (selectedMeeting && selectedMeeting.id && prevMeetingIdRef.current !== selectedMeeting.id) {
+      prevMeetingIdRef.current = selectedMeeting.id;
+      const meetingTabId = `meeting-${selectedMeeting.id}`;
+
+      // Create new tab
+      const newTab: Tab = {
+        id: meetingTabId,
+        title: selectedMeeting.subject || `Meeting`,
+        type: "meeting",
+        data: {
+          meetingId: selectedMeeting.id,
+          subject: selectedMeeting.subject,
+          start: selectedMeeting.starttime,
+          end: selectedMeeting.endtime,
+          location: selectedMeeting.location,
+          description: selectedMeeting.description,
+        },
+        icon: <Calendar size={16} />,
+      };
+
+      // Clear all tabs and add the new meeting tab
+      setTabs([newTab]);
+      setActiveTabId(meetingTabId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMeeting]);
 
   // Handle tab click (switching between tabs)
   const handleTabClick = (tabId: string) => {

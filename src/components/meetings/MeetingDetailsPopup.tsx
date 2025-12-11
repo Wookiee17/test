@@ -155,12 +155,12 @@ const getAvatarColor = (name: string): string => {
     'bg-red-100 text-red-800',
     'bg-teal-100 text-teal-800',
   ];
-  
+
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash);
   }
-  
+
   return colors[Math.abs(hash) % colors.length];
 };
 
@@ -174,16 +174,16 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
   }, [meeting, isOpen]);
   const [meetingSummaryData, setMeetingSummaryData] = useState<MeetingSummaryData | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
-  
+
   // Function to fetch meeting summary
   const fetchMeetingSummary = useCallback(async (meetingId: string) => {
     // Reset previous summary data and set loading state
     setMeetingSummaryData(null);
     setSummaryLoading(true);
-    
+
     try {
       console.log('Fetching meeting summary for meeting ID:', meetingId);
-      
+
       // Get token from localStorage
       const token = localStorage.getItem('authToken');
       if (!token) {
@@ -191,25 +191,25 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
         setSummaryLoading(false);
         return;
       }
-      
+
       const summaryResponse = await fetch(`https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',
-          'Authorization': 'Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9',
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
-      
+
       console.log('Meeting Summary API response status:', summaryResponse.status);
-      
+
       // if (!summaryResponse.ok) {
       //   throw new Error(`Failed to fetch meeting summary: ${summaryResponse.status}`);
       // }
-      
+
       const summaryData: MeetingSummaryResponse = await summaryResponse.json();
       console.log('Meeting Summary API response data:', summaryData);
-      
+
       if (summaryData.success && summaryData.data) {
         // Ensure all required properties exist to prevent UI errors
         const processedData = {
@@ -252,7 +252,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
       fetchMeetingSummary(meeting.id);
     }
   }, [meeting, isOpen, fetchMeetingSummary]);
-  
+
   if (!meeting) return null;
 
   return (
@@ -279,7 +279,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
             {/* Meeting Info Card */}
             <div className="bg-card rounded-lg p-6 border border-input">
               <h2 className="text-sm font-semibold mb-4">Meeting Information</h2>
-              
+
               <div className="space-y-4">
                 {/* Date & Time */}
                 <div className="flex items-start gap-3">
@@ -301,7 +301,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Location */}
                 {meeting.location && (
                   <div className="flex items-start gap-3">
@@ -334,7 +334,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                 )}
               </div>
             </div>
-            
+
             {/* Attendees Card */}
             <div className="bg-card rounded-lg p-6 border border-input">
               <div className="flex items-center justify-between mb-4">
@@ -343,10 +343,10 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                   {meeting.eventAttendees.length} attendee{meeting.eventAttendees.length !== 1 ? 's' : ''}
                 </span>
               </div>
-              
+
               <div className="space-y-3 max-h-[200px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent">
                 {meeting.eventAttendees.map((attendee, index) => (
-                  <div 
+                  <div
                     key={`attendee-${attendee.id}-${index}`}
                     className="flex items-center gap-3 p-2 rounded-md hover:bg-muted transition-colors"
                   >
@@ -357,7 +357,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                         className="h-10 w-10 rounded-full object-cover"
                       />
                     ) : (
-                      <div 
+                      <div
                         className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium ${getAvatarColor(attendee.email)}`}
                       >
                         {getInitials(attendee.name, attendee.email)}
@@ -372,7 +372,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
               </div>
             </div>
           </div>
-          
+
           {/* Meeting Description Card */}
           <div className="bg-card rounded-lg p-6 border border-input">
             <h2 className="text-sm font-semibold mb-4">Meeting Description</h2>
@@ -383,16 +383,16 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                   <p className="text-sm">{meeting.subject}</p>
                 </div>
               )}
-              
+
               {/* If there's no description, show a placeholder */}
               <div className="text-sm text-muted-foreground">
-                {meeting.subject ? 
-                  `This meeting was scheduled for ${new Date(meeting.start).toLocaleDateString()} with ${meeting.eventAttendees.length} attendees.` : 
+                {meeting.subject ?
+                  `This meeting was scheduled for ${new Date(meeting.start).toLocaleDateString()} with ${meeting.eventAttendees.length} attendees.` :
                   'No additional description available for this meeting.'}
               </div>
             </div>
           </div>
-          
+
           {/* Meeting Summary Card */}
           <div className="bg-card rounded-lg p-6 border border-input">
             <div className="flex items-center justify-between mb-4">
@@ -401,7 +401,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                 <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
               )}
             </div>
-            
+
             {summaryLoading ? (
               <div className="flex justify-center items-center py-8">
                 <Loader2 className="w-8 h-8 animate-spin text-teams-icon-DEFAULT" />
@@ -423,7 +423,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     </div>
                   </div>
                 )}
-                
+
                 {/* Meeting Purpose */}
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
@@ -443,7 +443,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     </p>
                   </div>
                 </div>
-                
+
                 {/* Key Takeaways */}
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
@@ -465,7 +465,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     )}
                   </ul>
                 </div>
-                
+
                 {/* Topics Discussed */}
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
@@ -487,7 +487,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     )}
                   </ul>
                 </div>
-                
+
                 {/* Pain Points & Outcomes */}
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
@@ -531,7 +531,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Next Steps */}
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
@@ -552,7 +552,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     )}
                   </div>
                 </div>
-                
+
                 {/* Action Items */}
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
@@ -563,8 +563,8 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     {meetingSummaryData?.action_item?.length > 0 ? (
                       <div className="space-y-3">
                         {meetingSummaryData.action_item.map((item, index) => (
-                          <div 
-                            key={`action-${index}`} 
+                          <div
+                            key={`action-${index}`}
                             className="bg-muted/50 p-3 rounded-md"
                           >
                             <p className="text-sm font-medium mb-1">{item.task}</p>
@@ -583,7 +583,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground text-center py-8">
-                  No meeting summary available. Meeting summaries are generated for recorded meetings.  
+                  No meeting summary available. Meeting summaries are generated for recorded meetings.
                 </p>
               </div>
             )}
