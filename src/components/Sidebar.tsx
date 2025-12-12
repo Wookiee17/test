@@ -57,12 +57,13 @@ const iconMap: Record<string, LucideIcon> = {
   "Manage battle cards": Swords,
   Documents: FileUser,
   Customers: Users,
-  "Knowledge base groups": Group, 
+  "Knowledge base groups": Group,
   Questions: MessageSquare,
   "Vivi": Bot,
   Roles: UserRoundCog,
   Features: SlidersVertical,
   Prompts: SquareTerminal,
+  PromptsNew: SquareTerminal,
   Actions: Play,
   Success: CheckCircle2,
   SoundBites: AudioLines,
@@ -192,39 +193,39 @@ export default function Sidebar({
                         let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
                         if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
                         setSelectedMenu(normalized);
-                        
+
                         // Track the sidebar click
                         trackSidebarClick(item.name);
 
                         // Navigate to the new routes for specific menu items
                         if (normalized === "dashboard") {
                           navigate("/dashboard");
-                        } else 
-                        if (normalized === "vivi") {
-                          navigate("/vivi");
-                        } else if (normalized === "contacts") {
-                          navigate("/c");
-                        } else if (normalized === "companies") {
-                          navigate("/a");
-                        } else if (normalized === "meetings") {
-                          navigate("/m");
-                        } else if (normalized === "success") {
-                          navigate("/s");
-                        } else if (normalized === "deals") {
-                          navigate("/d");
-                        } else if (normalized === "soundbites") {
-                          navigate("/sb");
-                        } else if (normalized === "integrations") {
-                          navigate("/integrations");
-                        } else if (normalized === "my-integrations" || normalized === "my-integration") {
-                          navigate("/myintegrations");
-                        } else if (normalized === "dms") {
-                          navigate("/dms");
-                        } else if (normalized === "playbooks") {
-                          navigate("/playbooks");
-                        } else if (normalized === "reports") {
-                          navigate("/reports");
-                        }
+                        } else
+                          if (normalized === "vivi") {
+                            navigate("/vivi");
+                          } else if (normalized === "contacts") {
+                            navigate("/c");
+                          } else if (normalized === "companies") {
+                            navigate("/a");
+                          } else if (normalized === "meetings") {
+                            navigate("/m");
+                          } else if (normalized === "success") {
+                            navigate("/s");
+                          } else if (normalized === "deals") {
+                            navigate("/d");
+                          } else if (normalized === "soundbites") {
+                            navigate("/sb");
+                          } else if (normalized === "integrations") {
+                            navigate("/integrations");
+                          } else if (normalized === "my-integrations" || normalized === "my-integration") {
+                            navigate("/myintegrations");
+                          } else if (normalized === "dms") {
+                            navigate("/dms");
+                          } else if (normalized === "playbooks") {
+                            navigate("/playbooks");
+                          } else if (normalized === "reports") {
+                            navigate("/reports");
+                          }
                       }}
                     />
                   </li>
@@ -236,6 +237,32 @@ export default function Sidebar({
             )}
           </div>
         ))}
+
+        {/* Hardcoded Prompts New menu item - will be from API later */}
+        <div className="transform-3d w-full mt-2">
+          <ul className="space-y-4">
+            <li>
+              <SidebarItem
+                icon={
+                  <SquareTerminal
+                    size={18}
+                    className={cn(
+                      "text-gray-500",
+                      selectedMenu === "promptsNew" && "text-teams-primary"
+                    )}
+                  />
+                }
+                label="Prompts"
+                active={selectedMenu === "promptsNew"}
+                onClick={() => {
+                  setSelectedMenu("promptsNew");
+                  trackSidebarClick("Prompts New");
+                  navigate("/prompts-new");
+                }}
+              />
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   );

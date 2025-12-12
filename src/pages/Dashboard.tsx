@@ -143,6 +143,7 @@ import { DMManager } from "@/components/dms/DMManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
 import PromptManagementView from "@/components/prompts/PromptManagementView";
+import { PromptsPageView } from "@/components/prompts/PromptsPageView";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
@@ -8104,12 +8105,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     const refreshPromise = contactsIsSearching
                       ? fetchContacts(1, true)
                       : contactsStageFilter
-                      ? fetchContactsByStage(contactsStageFilter, 1, true)
-                      : contactsIndustryFilter
-                      ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
-                      : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
-                      ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
-                      : fetchContacts(1, true);
+                        ? fetchContactsByStage(contactsStageFilter, 1, true)
+                        : contactsIndustryFilter
+                          ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
+                          : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
+                            ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
+                            : fetchContacts(1, true);
 
                     refreshPromise.catch(error => {
                       console.error('Error refreshing contacts list:', error);
@@ -8748,6 +8749,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "prompts" ? (
           <PromptManagementView />
+        ) : selectedMenu === "promptsNew" ? (
+          <PromptsPageView />
         ) : selectedMenu === "soundbites" ? (
           <div className="flex h-full w-full">
             <SoundBiteList
