@@ -739,16 +739,6 @@ export default function CompanyTabularView({
   }, [selectedCompanyDomain]);
 
   const handlePersonClick = async (personId: string, personName: string, personEmail?: string, personLinkedinUrl?: string) => {
-    if (!personEmail && !personLinkedinUrl) {
-      toast({
-        title: "Error",
-        description:
-          "No email or LinkedIn URL found for this person. Please try again.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     try {
       setIsCreatingContact(true);
 
