@@ -768,7 +768,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // This prevents race conditions during rapid clicking
         let contact = contacts.find((c) => c.id === id);
 
-
         // If not found in current state, fetch fresh data and try again
         if (!contact) {
           console.log(`Contact ${id} not found in current state, fetching fresh data...`);
@@ -777,6 +776,68 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             ? fetchedContacts
             : contacts;
           contact = contactsList.find((c) => c.id === id);
+        }
+
+        // If still not found after page 1, search across more pages using D19EDEBA API
+        // This handles direct URL navigation when contact is on a different page
+        if (!contact) {
+          console.log(`Contact ${id} not found on page 1, searching across pages using D19EDEBA API...`);
+          const token = localStorage.getItem("authToken");
+
+          // Try fetching up to 10 pages to find the contact
+          for (let page = 2; page <= 10 && !contact; page++) {
+            try {
+              const url = `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+              console.log(`Dashboard - Searching page ${page} for contact ${id}`);
+
+              const response = await fetch(url, {
+                method: "GET",
+                headers: {
+                  authToken: token || "",
+                  "Content-Type": "application/json",
+                },
+              });
+
+              if (response.ok) {
+                const data = await response.json();
+                let contactsArray: Contact[] = [];
+
+                if (Array.isArray(data)) {
+                  contactsArray = data;
+                } else if (data?.Contacts && Array.isArray(data.Contacts)) {
+                  contactsArray = data.Contacts;
+                } else if (data?.contacts && Array.isArray(data.contacts)) {
+                  contactsArray = data.contacts;
+                }
+
+                contact = contactsArray.find((c: Contact) => c.id === id);
+
+                if (contact) {
+                  console.log(`Dashboard - Found contact ${id} on page ${page}`);
+                  // Add to contacts list for future reference
+                  setContacts((prev) => {
+                    if (!prev.some((c) => c.id === contact!.id)) {
+                      return [...prev, contact!];
+                    }
+                    return prev;
+                  });
+                }
+
+                // Check if there are more pages
+                const hasMore = data?.HasMore === true || data?.hasMore === true || contactsArray.length === contactsPageSize;
+                if (!hasMore) {
+                  console.log(`Dashboard - No more pages to search, stopping at page ${page}`);
+                  break;
+                }
+              } else {
+                console.log(`Dashboard - Failed to fetch page ${page}, stopping search`);
+                break;
+              }
+            } catch (error) {
+              console.error(`Dashboard - Error fetching page ${page}:`, error);
+              break;
+            }
+          }
         }
 
         // Set the selected contact ID regardless of whether we found the contact
@@ -812,26 +873,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             fetchContacts(1, true);
           }
         } else {
-          // Contact not found even after fresh fetch - this should rarely happen when clicking from list
+          // Contact not found even after searching multiple pages
           // This might occur if:
           // 1. Contact was deleted by another user
           // 2. User doesn't have permission to view this contact
-          // 3. There's a pagination issue (contact is on a different page)
-          console.warn(`Contact ${id} not found even after fresh fetch. This is unexpected when clicking from list view.`);
+          // 3. Contact ID is invalid
+          console.warn(`Contact ${id} not found after searching multiple pages.`);
 
-
-          // Try to fetch the contact by ID directly as a last resort
-          try {
-            await fetchContactById(id);
-            console.log(`Attempted to fetch contact ${id} by direct ID lookup`);
-            // The fetchContactById function should handle setting the contact state if successful
-            return;
-          } catch (error) {
-            console.error(`Failed to fetch contact ${id} by ID:`, error);
-          }
-
-
-          // If all attempts fail, reset state but don't show error toast during rapid navigation
+          // Reset state since contact doesn't exist
           console.log(`All attempts to find contact ${id} failed, resetting state`);
           setSelectedContact(null);
           setSelectedContactId(null);
@@ -8104,12 +8153,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     const refreshPromise = contactsIsSearching
                       ? fetchContacts(1, true)
                       : contactsStageFilter
-                      ? fetchContactsByStage(contactsStageFilter, 1, true)
-                      : contactsIndustryFilter
-                      ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
-                      : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
-                      ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
-                      : fetchContacts(1, true);
+                        ? fetchContactsByStage(contactsStageFilter, 1, true)
+                        : contactsIndustryFilter
+                          ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
+                          : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
+                            ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
+                            : fetchContacts(1, true);
 
                     refreshPromise.catch(error => {
                       console.error('Error refreshing contacts list:', error);
