@@ -145,6 +145,7 @@ import { AskVivi } from "@/components/askVivi/AskVivi";
 import PromptManagementView from "@/components/prompts/PromptManagementView";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
+import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
 import RoleList from "@/components/roleManagement/RoleList";
 import RoleDetailView from "@/components/roleManagement/RoleDetailView"; // Import RoleDetailView
@@ -4120,8 +4121,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const url =
         companiesIsSearching && companiesSearchValue.trim()
           ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(
-              companiesSearchValue
-            )}&page=${pageNum}&pageSize=${companiesPageSize}`
+            companiesSearchValue
+          )}&page=${pageNum}&pageSize=${companiesPageSize}`
           : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
 
       console.log(`[fetchCompanies] Making background API call to: ${url}`);
@@ -8057,7 +8058,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               selectedContact={selectedContact}
               handleGroupClick={handleMenuItemClick}
               refreshContacts={async (pageNum?: number, isInitialLoad?: boolean) => {
-                await fetchContacts(pageNum, isInitialLoad);
+                const nextPage = pageNum ?? 1;
+                const initial = isInitialLoad ?? false;
+
+                // Use the same decision logic as loadMoreContacts so refresh
+                // respects current filters/search/sort instead of always
+                // falling back to the default contacts API
+                if (contactsIsSearching) {
+                  await fetchContacts(nextPage, initial);
+                } else if (contactsStageFilter) {
+                  await fetchContactsByStage(contactsStageFilter, nextPage, initial);
+                } else if (contactsIndustryFilter) {
+                  await fetchContactsByIndustry(contactsIndustryFilter, nextPage, initial);
+                } else if (contactsSortBy !== 'name' || contactsSortOrder !== 'asc') {
+                  await fetchSortedContacts(contactsSortBy, contactsSortOrder, nextPage, initial);
+                } else {
+                  await fetchContacts(nextPage, initial);
+                }
               }}
               setSelectedSecondaryItem={setSelectedSecondaryItem}
               initialSearchValue={searchParam || ""}
@@ -8084,7 +8101,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                   try {
                     // Refresh the contacts list in the background (don't wait for it)
-                    fetchContacts(1, true).catch(error => {
+                    const refreshPromise = contactsIsSearching
+                      ? fetchContacts(1, true)
+                      : contactsStageFilter
+                      ? fetchContactsByStage(contactsStageFilter, 1, true)
+                      : contactsIndustryFilter
+                      ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
+                      : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
+                      ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
+                      : fetchContacts(1, true);
+
+                    refreshPromise.catch(error => {
                       console.error('Error refreshing contacts list:', error);
                     });
 
@@ -8102,6 +8129,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               onIndustryFilterChange={handleContactIndustryFilterChange}
               onStageFilterChange={handleContactStageFilterChange}
               onSortChange={handleContactSortChange}
+              selectedIndustryFilter={contactsIndustryFilter}
+              selectedStageFilter={contactsStageFilter}
             />
             {selectedContact ? (
               <>
@@ -8858,17 +8887,81 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               />
             )}
             <div className="flex flex-1">
-              {/* Always render MeetingDetail when in meetings menu, it will handle loading states internally */}
-              <MeetingDetail
+              {/* MeetingTabWrapper contains TabManager for Chrome-like tabs */}
+              <MeetingTabWrapper
                 selectedMeeting={selectedManageMeeting}
-                playbooks={managePlaybooks}
-                setSelectedSecondaryItem={setSelectedSecondaryItem}
-                onToggleDetails={toggleDetailsPanel}
-                onToggleMeetingList={() =>
-                  setIsMeetingListCollapsed(!isMeetingListCollapsed)
-                }
-                isMeetingListCollapsed={isMeetingListCollapsed}
-                isPlaybooksLoading={isPlaybooksLoading}
+                fetchCompanyData={fetchCompanyData}
+                fetchContactData={fetchContactData}
+                companyData={{
+                  companyApiResponse: companyApiResponse,
+                  companyApiResponseB: companyApiResponseB,
+                  companyApiResponseC: companyApiResponseC,
+                  companyApiResponseD: companyApiResponseD,
+                  companyApiResponseE: companyApiResponseE,
+                  companyApiResponseF: companyApiResponseF,
+                  stockGraphApiResponse: stockGraphApiResponse,
+                  tickerNewsResponse: tickerNewsResponse,
+                  companyApiResponseKeyPersonnel:
+                    companyApiResponseKeyPersonnel,
+                  companyApiResponsePeopleYouKnow:
+                    companyApiResponsePeopleYouKnow,
+                  selectedItemName: selectedItemName,
+                  selectedCompanyDomain: selectedCompanyDomain,
+                  selectedCompanyId: selectedCompanyId,
+                  currentInterval: currentInterval,
+                  onIntervalChange: async (interval) => {
+                    setCurrentInterval(interval);
+                    if (
+                      selectedCompany &&
+                      companyApiResponse?.data?.stock_symbol
+                    ) {
+                      const symbol = companyApiResponse?.data?.stock_symbol;
+                      const newData = await fetchStockData(symbol, interval);
+                      setStockGraphApiResponse(newData);
+                      await saveData(newData);
+                    }
+                  },
+                  onToggleDetails: toggleCompanyDetailsPanel,
+                  onAddContact: handleAddContactFromPersonnel,
+                }}
+                contactData={{
+                  onToggleDetails: toggleContactDetailsPanel,
+                  selectedItemName: selectedContact,
+                  contactData: contactApiResponse,
+                  contactApiResponseKeyPersonnel:
+                    contactApiResponseKeyPersonnel,
+                  personalityInsightsData: personalityInsightsApiResponse,
+                  linkedInPostsData: linkedInPostsApiResponse,
+                  onAddContact: handleAddContactFromPersonnel,
+                  onRefreshContact: (refreshData, updatedContact) => {
+                    if (selectedContact) {
+                      let contactToUse;
+                      if (updatedContact) {
+                        contactToUse = {
+                          id: updatedContact.id || '',
+                          firstName: updatedContact.firstName || '',
+                          lastName: updatedContact.lastName || '',
+                          email: updatedContact.email || '',
+                          linkedin: updatedContact.linkedin || '',
+                          designation: updatedContact.designation || '',
+                        };
+                      } else {
+                        contactToUse = contacts.find(
+                          (c) =>
+                            c.firstName + " " + c.lastName === selectedContact
+                        );
+                      }
+                      if (contactToUse) {
+                        currentContactIdRef.current = contactToUse.id;
+                        fetchContactData(contactToUse, refreshData);
+                      }
+                    }
+                  },
+                  onToggleContactList: toggleContactList,
+                  isContactListCollapsed: isContactListCollapsed,
+                  showContactDetailsPanel: showContactDetailsPanel,
+                  isLoading: loading
+                }}
               />
               {showDetailsPanel && (
                 <MeetingPlaybookView
@@ -8911,6 +9004,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       />
     </div>
   );
-  };
+};
 
 export default Dashboard;

@@ -236,6 +236,8 @@ interface MeetingDetailProps {
   isMeetingListCollapsed?: boolean;
   isPlaybooksLoading?: boolean;
   meetingIdOverride?: string;
+  onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
+  onContactClick?: (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => void;
 }
 
 // Helper function to get initials from a name
@@ -460,11 +462,12 @@ export function MeetingDetail({
   isMeetingListCollapsed,
   isPlaybooksLoading = false,
   meetingIdOverride,
+  onCompanyClick,
+  onContactClick,
 }: MeetingDetailProps): JSX.Element {
   // Log whether we have a selectedMeeting prop or not
   console.log(
-    `MeetingDetail - selectedMeeting prop: ${
-      selectedMeeting ? "provided" : "not provided"
+    `MeetingDetail - selectedMeeting prop: ${selectedMeeting ? "provided" : "not provided"
     }`
   );
   // State for filtered meeting cards
@@ -475,8 +478,7 @@ export function MeetingDetail({
 
   // Log the available meeting ID sources
   console.log(
-    `MeetingDetail - Available ID sources: selectedMeeting.id=${
-      selectedMeeting?.id || "undefined"
+    `MeetingDetail - Available ID sources: selectedMeeting.id=${selectedMeeting?.id || "undefined"
     }, meetingId from params=${meetingId || "undefined"}`
   );
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
@@ -532,8 +534,8 @@ export function MeetingDetail({
     playbooks && playbooks.length > 0
       ? playbooks
       : localPlaybooks && localPlaybooks.length > 0
-      ? localPlaybooks
-      : [];
+        ? localPlaybooks
+        : [];
   // Save edited answers back into state (and optionally send to API)
   const handleSaveEditedAnswers = async () => {
     // Nothing to save
@@ -595,10 +597,10 @@ export function MeetingDetail({
       setPlaybookAnalysis((prev) =>
         prev
           ? prev.map((qa) =>
-              editingAnswers[qa.question_id] !== undefined
-                ? { ...qa, answer: editingAnswers[qa.question_id] }
-                : qa
-            )
+            editingAnswers[qa.question_id] !== undefined
+              ? { ...qa, answer: editingAnswers[qa.question_id] }
+              : qa
+          )
           : prev
       );
 
@@ -664,7 +666,7 @@ export function MeetingDetail({
           method: "POST",
           headers: {
             accept: "application/json",
-            Authorization: "Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9",
+            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
         }
@@ -928,7 +930,7 @@ export function MeetingDetail({
               method: "POST",
               headers: {
                 accept: "application/json",
-                Authorization: "Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9",
+                Authorization: `Bearer ${authToken}`,
                 "Content-Type": "application/json",
               },
             }
@@ -1194,8 +1196,7 @@ export function MeetingDetail({
   // Fetch meeting data if loaded directly from URL or when meetingId changes
   useEffect(() => {
     console.log(
-      `MeetingDetail useEffect - meetingId: ${meetingId}, selectedMeeting: ${
-        selectedMeeting ? "exists" : "null"
+      `MeetingDetail useEffect - meetingId: ${meetingId}, selectedMeeting: ${selectedMeeting ? "exists" : "null"
       }`
     );
 
@@ -1253,7 +1254,7 @@ export function MeetingDetail({
                 method: "POST",
                 headers: {
                   accept: "application/json",
-                  Authorization: "Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9",
+                  Authorization: `Bearer ${authToken}`,
                   "Content-Type": "application/json",
                 },
               }
@@ -1414,7 +1415,7 @@ export function MeetingDetail({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9`,
+            Authorization: `Bearer ${localStorage.getItem("authToken")}`,
           },
           body: JSON.stringify({
             call_id: eventId,
@@ -1449,7 +1450,7 @@ export function MeetingDetail({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9`,
+            Authorization: `Bearer ${localStorage.getItem("authToken")}`,
           },
           body: JSON.stringify({
             call_id: eventId,
@@ -1732,7 +1733,7 @@ export function MeetingDetail({
 
           const authToken = localStorage.getItem("authToken");
           const envCode = config.app.env === 'production' ? 'P' : config.app.env === 'staging' ? 'S' : 'D';
-          
+
           const url = `saleslifeai://start?email=${localStorage.getItem(
             "email"
           )}&token=${authToken}&env=${envCode}`;
@@ -1783,7 +1784,7 @@ export function MeetingDetail({
                   headers: {
                     accept: "application/json",
                     Authorization:
-                      "Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9",
+                      `Bearer ${localStorage.getItem("authToken")}`,
                     "Content-Type": "application/json",
                   },
                 }
@@ -1924,6 +1925,31 @@ export function MeetingDetail({
       return;
     }
 
+    // If onContactClick callback is provided (e.g., from TabManager), use it to open a tab
+    console.log("handleAttendeeClick - onContactClick:", onContactClick ? "defined" : "undefined", "contactId:", attendee.contactId);
+
+    if (onContactClick) {
+      // We're in tab mode (e.g., from Meetings page with TabManager)
+      if (attendee.contactId) {
+        // We have a contactId, open the contact tab
+        onContactClick(
+          attendee.contactId,
+          attendee.attendeeName,
+          attendee.attendeeEmail,
+          undefined // LinkedIn URL not available in attendee data
+        );
+        return;
+      } else {
+        // No contactId available - show toast message
+        toast({
+          title: "Contact not linked",
+          description: `${attendee.attendeeName} doesn't have a linked contact profile yet.`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     // Store the current meeting ID in localStorage for back navigation
     const currentMeetingId = selectedMeeting?.id || meetingId || "";
     if (currentMeetingId) {
@@ -2019,6 +2045,12 @@ export function MeetingDetail({
       return;
     }
 
+    // If onCompanyClick callback is provided (e.g., from TabManager), use it to open a tab
+    if (onCompanyClick) {
+      onCompanyClick(company.id, company.name, company.domain);
+      return;
+    }
+
     // Create a custom event to set the search value in the Dashboard component
     // This will populate the search bar with the company name or domain
     const searchTerm = company.domain || company.name;
@@ -2075,8 +2107,7 @@ export function MeetingDetail({
 
   // Log the resolved meeting data
   console.log(
-    `MeetingDetail - Resolved meeting: ${
-      meeting ? `id=${meeting.id}, subject=${meeting.subject}` : "undefined"
+    `MeetingDetail - Resolved meeting: ${meeting ? `id=${meeting.id}, subject=${meeting.subject}` : "undefined"
     }`
   );
 
@@ -2192,7 +2223,7 @@ export function MeetingDetail({
                         <h2 className="text-sm font-semibold">Agenda</h2>
                         <div className="space-y-2">
                           {extractAgendaItems(meeting.description).length >
-                          0 ? (
+                            0 ? (
                             <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground overflow-hidden">
                               {extractAgendaItems(meeting.description).map(
                                 (item, index) => (
@@ -2917,7 +2948,7 @@ export function MeetingDetail({
                               <div className="relative">
                                 <div className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-card to-transparent z-10 pointer-events-none" />
                                 <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-card to-transparent z-10 pointer-events-none" />
-                                <div 
+                                <div
                                   id="playbook-dropdown"
                                   className="max-h-80 overflow-y-auto py-6 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
                                   onScroll={(e) => {
@@ -2926,7 +2957,7 @@ export function MeetingDetail({
                                     const scrollHeight = target.scrollHeight - target.clientHeight;
                                     const scrollIndicatorTop = document.getElementById('scroll-indicator-top');
                                     const scrollIndicatorBottom = document.getElementById('scroll-indicator-bottom');
-                                    
+
                                     if (scrollIndicatorTop) {
                                       scrollIndicatorTop.style.opacity = scrollTop > 10 ? '1' : '0';
                                     }
@@ -2950,13 +2981,13 @@ export function MeetingDetail({
                                     </button>
                                   ))}
                                 </div>
-                                <div 
+                                <div
                                   id="scroll-indicator-top"
                                   className="absolute top-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
                                 >
                                   <ChevronUp className="w-4 h-4 text-muted-foreground" />
                                 </div>
-                                <div 
+                                <div
                                   id="scroll-indicator-bottom"
                                   className="absolute bottom-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
                                 >
@@ -2971,9 +3002,8 @@ export function MeetingDetail({
                         <div className="mt-4 space-y-4">
                           <button
                             onClick={handleRecordClick}
-                            className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${
-                              isRecording ? "bg-red-600" : "bg-teams-icon-hover"
-                            } text-white hover:opacity-90 transition-colors`}
+                            className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${isRecording ? "bg-red-600" : "bg-teams-icon-hover"
+                              } text-white hover:opacity-90 transition-colors`}
                           >
                             <Mic className="w-5 h-5" />
                             <span className="font-medium text-sm">
@@ -3505,10 +3535,9 @@ export function MeetingDetail({
                   <div className="text-sm text-muted-foreground">
                     {selectedPastMeeting.subject
                       ? `This meeting was scheduled for ${new Date(
-                          selectedPastMeeting.start
-                        ).toLocaleDateString()} with ${
-                          selectedPastMeeting.eventAttendees.length
-                        } attendees.`
+                        selectedPastMeeting.start
+                      ).toLocaleDateString()} with ${selectedPastMeeting.eventAttendees.length
+                      } attendees.`
                       : "No additional description available for this meeting."}
                   </div>
                 </div>

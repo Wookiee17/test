@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { type DateRange, fetchNotesPerAccount, type NotesPerAccountResponse } from "@/lib/reportsApi";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = {
   dateRange: DateRange;
@@ -57,7 +58,7 @@ const VideoNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
           Video Notes Per Account
         </div>
         {loading ? (
-          <div className="h-64 w-full animate-pulse rounded-lg bg-teams-hover/50" />
+          <Skeleton className="h-64 w-full rounded-lg" />
         ) : error ? (
           <div className="text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</div>
         ) : chartData.length === 0 ? (

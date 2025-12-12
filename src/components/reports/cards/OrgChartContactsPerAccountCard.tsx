@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from "recharts";
 import type { ValueType, NameType } from "recharts/types/component/DefaultTooltipContent";
 import { fetchOrgChartContactsPerAccount, type DateRange, type OrgChartContactsPerAccountResponse } from "@/lib/reportsApi";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = { dateRange: DateRange };
 
@@ -70,7 +71,7 @@ const OrgChartContactsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
           Org Chart Contacts per Account
         </div>
         {loading ? (
-          <div className="h-64 w-full animate-pulse rounded-lg bg-teams-hover/50" />
+          <Skeleton className="h-64 w-full rounded-lg" />
         ) : error ? (
           <div className="text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</div>
         ) : chartData.length === 0 ? (

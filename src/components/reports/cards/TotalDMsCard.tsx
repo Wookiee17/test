@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Calendar } from "lucide-react";
 import { type DateRange, fetchTotalDMsKpi, fetchTotalDMsTrend, type TotalDMsKpiResponse, type TotalDMsTrendResponse } from "@/lib/reportsApi";
 import MiniLineChart, { type MiniLinePoint } from "@/components/reports/MiniLineChart";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = {
   dateRange: DateRange;
@@ -140,10 +141,10 @@ const TotalDMsCard: React.FC<Props> = ({ dateRange }) => {
         {loading ? (
           <>
             <div className="flex items-end justify-between">
-              <div className="h-9 w-20 animate-pulse rounded-lg bg-teams-hover/50" />
-              <div className="w-40 h-28 animate-pulse rounded-lg bg-teams-hover/50" />
+              <Skeleton className="h-9 w-20 rounded-lg" />
+              <Skeleton className="w-40 h-28 rounded-lg" />
             </div>
-            <div className="mt-3 h-6 w-48 animate-pulse rounded-full bg-teams-hover/50" />
+            <Skeleton className="mt-3 h-6 w-48 rounded-full" />
           </>
         ) : error ? (
           <div className="text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</div>

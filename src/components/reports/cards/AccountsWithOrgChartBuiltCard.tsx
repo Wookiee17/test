@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Building2, ChevronDown, ChevronRight } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   type DateRange,
   fetchAccountsWithOrgChartBuiltByUser,
@@ -54,12 +55,12 @@ const AccountsWithOrgChartBuiltCard: React.FC<Props> = ({ dateRange }) => {
         </div>
         {loading ? (
           <>
-            <div className="h-10 w-24 animate-pulse rounded-lg bg-teams-hover/50" />
+            <Skeleton className="h-10 w-24 rounded-lg" />
             <div className="mt-4 space-y-3">
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-teams-hover/30">
-                  <div className="h-4 w-40 animate-pulse rounded bg-teams-hover/50" />
-                  <div className="h-4 w-20 animate-pulse rounded bg-teams-hover/50" />
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-4 w-20" />
                 </div>
               ))}
             </div>
