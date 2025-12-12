@@ -82,6 +82,8 @@ type SecondaryNavProps = {
   onIndustryFilterChange?: (industry: string | null) => void;
   onStageFilterChange?: (stage: string | null) => void; // New prop for stage filtering
   onSortChange?: (sortBy: 'name' | 'date', order: 'asc' | 'desc') => void; // New prop for sorting
+  selectedIndustryFilter?: string | null; // Controlled industry filter from parent
+  selectedStageFilter?: 'green' | 'yellow' | 'red' | null; // Controlled stage filter from parent
 };
 
 export default function ContactListSimple({
@@ -106,7 +108,9 @@ export default function ContactListSimple({
   onContactDeleted,
   onIndustryFilterChange,
   onStageFilterChange,
-  onSortChange
+  onSortChange,
+  selectedIndustryFilter,
+  selectedStageFilter,
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -155,6 +159,15 @@ export default function ContactListSimple({
     console.log('Industries state updated:', industries);
     console.log('Industries count:', industries.length);
   }, [industries]);
+
+  // Sync local selected filters with parent-controlled filters so UI reflects true filter state
+  useEffect(() => {
+    setSelectedIndustry(selectedIndustryFilter ?? null);
+  }, [selectedIndustryFilter]);
+
+  useEffect(() => {
+    setSelectedStage(selectedStageFilter ?? null);
+  }, [selectedStageFilter]);
 
   // Fetch industries on component mount
   useEffect(() => {

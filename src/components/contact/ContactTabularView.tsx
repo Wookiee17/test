@@ -1191,7 +1191,7 @@ export default function ContactTabularView({
   if (loading || externalLoading || isSubmittingEdit) {
     return (
       <div
-        className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? "w-full" : ""
+        className={`flex-1 flex flex-col h-full bg-teams overflow-y-auto ${showContactDetailsPanel ? "w-full" : ""
           }`}
       >
         <ContactHeader
@@ -1287,7 +1287,7 @@ export default function ContactTabularView({
         />
 
         {/* Tabs with styling similar to CompanyTabularView */}
-        <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
+        <div className="sticky top-0 z-10 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
           {contactTabs.map((tabCard) => {
             const tabName = tabCard.name.toLowerCase();
             return (
@@ -1336,7 +1336,7 @@ export default function ContactTabularView({
           })}
         </div>
 
-        <div className="flex-1 p-4 overflow-auto">
+        <div className="flex-1 p-4">
           <div className="max-w-6xl mx-auto">
             <Masonry
               breakpointCols={{
@@ -1609,7 +1609,7 @@ export default function ContactTabularView({
 
   return (
     <div
-      className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? "w-full" : ""
+      className={`flex-1 flex flex-col h-full bg-teams overflow-y-auto ${showContactDetailsPanel ? "w-full" : ""
         }`}
     >
       <ContactHeader
@@ -1622,7 +1622,7 @@ export default function ContactTabularView({
       />
 
       {/* Tabs with styling similar to CompanyTabularView */}
-      <div className="flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
+      <div className="sticky top-0 z-10 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
         {contactTabs.map((tabCard) => {
           const tabName = tabCard.name.toLowerCase();
           return (
@@ -1682,7 +1682,7 @@ export default function ContactTabularView({
             </div>
           </div>
         ) : (
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 p-4">
             <div
               className="transition-opacity duration-300 ease-in-out"
               style={{ opacity: loading ? 0.5 : 1 }}
