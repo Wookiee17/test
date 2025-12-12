@@ -1014,15 +1014,16 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const handleAddToMyOrgChart = useCallback(async (p: OrgChartPosition) => {
     if (!p) return;
     try {
-      const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
+      const resolvedManagerId = orgData.find(x => x.id === p.id)?.managerId ?? p.managerId ?? '';
+      const clientEnv = typeof window !== 'undefined' ?
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
       const payload = {
         domain: cleanedDomain,
         fullName: p.fullName || '',
         linkedInUrl: p.linkedInUrl || '',
-        managerId: '',
+        managerId: resolvedManagerId,
         title: p.title || '',
         companyId: companyId || ''
       };
@@ -1050,11 +1051,11 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       toast({ title: 'Added', description: 'Person added to My Org Chart' });
       // Optimistically update current selection's flag so the modal reflects immediately
       setSelectedPerson(prev => prev && prev.id === p.id ? { ...prev, isInMyOrgChart: true } : prev);
-      
+
       // Refresh org chart data to get the latest status from API
       await fetchOrgChartData();
       // Keep the details modal open; PersonDetailsModal handles local badge state
-      
+
       // Track creation/update of custom org chart entry
       // try {
       //   trackEvent({
@@ -1071,7 +1072,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       console.error('Error adding to My Org Chart:', e);
       toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
     }
-  }, [domain, fetchOrgChartData, companyId]);
+  }, [domain, fetchOrgChartData, companyId, orgData]);
 
   // Delete from My Org Chart
   const handleDeleteFromMyOrgChart = useCallback(async (p: OrgChartPosition) => {
