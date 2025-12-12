@@ -797,21 +797,31 @@ export function MeetingDetail({
       }
 
       const raw = await response.json();
-      // Map API (C#) response shape to local camelCase types
-      const hasDeal: boolean = raw?.HasDeal ?? false;
-      const hasMultipleDeals: boolean = raw?.HasMultipleDeals ?? false;
-      const dealsRaw: any[] = Array.isArray(raw?.Deals) ? raw.Deals : [];
+      console.log("Meeting deals API response:", raw);
+      
+      // Map API response - handle both camelCase and PascalCase
+      const hasDeal: boolean = raw?.hasDeal ?? raw?.HasDeal ?? false;
+      const hasMultipleDeals: boolean = raw?.hasMultipleDeals ?? raw?.HasMultipleDeals ?? false;
+      const dealsRaw: any[] = Array.isArray(raw?.deals) 
+        ? raw.deals 
+        : Array.isArray(raw?.Deals) 
+        ? raw.Deals 
+        : [];
 
       const deals: MeetingDealInfo[] = dealsRaw.map((d) => ({
-        id: d.Id,
-        name: d.Name,
-        crmDealId: d.CrmDealId,
+        id: d.id || d.Id,
+        name: d.name || d.Name,
+        crmDealId: d.crmDealId || d.CrmDealId,
       }));
 
       const association: MeetingDealAssociationResponse = {
         hasDeal,
         hasMultipleDeals,
-        dealCrmIds: Array.isArray(raw?.DealCrmIds) ? raw.DealCrmIds : [],
+        dealCrmIds: Array.isArray(raw?.dealCrmIds) 
+          ? raw.dealCrmIds 
+          : Array.isArray(raw?.DealCrmIds) 
+          ? raw.DealCrmIds 
+          : [],
         deals,
       };
 
@@ -3177,7 +3187,7 @@ export function MeetingDetail({
                                   };
 
                                   const response = await fetch(
-                                    `${API_BASE_URL}/B7C8D9E0`,
+                                    `${API_BASE_URL}/3D78CA35`,
                                     {
                                       method: "POST",
                                       headers: {
