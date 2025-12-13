@@ -1620,12 +1620,14 @@ export function MeetingDetail({
                 name?: string | null;
                 email: string;
                 isorganizer?: boolean | null;
+                contactid?: string | null;
               }[];
               attendees?: {
                 id: string;
                 name?: string;
                 email: string;
                 isorganizer?: boolean;
+                contactid?: string | null;
               }[];
             };
 
@@ -1664,6 +1666,7 @@ export function MeetingDetail({
                     name?: string | null;
                     email: string;
                     isorganizer?: boolean | null;
+                    contactid?: string | null;
                   }) => {
                     const rawName = a.name || a.email?.split("@")[0] || "";
                     const titleCaseName = rawName
@@ -1680,6 +1683,7 @@ export function MeetingDetail({
                       attendeeName: titleCaseName,
                       attendeeEmail: a.email,
                       attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
+                      contactId: a.contactid || undefined,
                     };
                   }
                 ) || [],
@@ -2263,38 +2267,20 @@ export function MeetingDetail({
       attendee_role: attendee.attendeeRole,
     });
 
-    // Check if attendee has an email before proceeding
-    if (!attendee.attendeeEmail) {
-      // No email available, show error and prevent navigation
-      toast({
-        title: "No email available",
-        description: "This attendee doesn't have an email address associated.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     // If onContactClick callback is provided (e.g., from TabManager), use it to open a tab
-    console.log("handleAttendeeClick - onContactClick:", onContactClick ? "defined" : "undefined", "contactId:", attendee.contactId);
+    console.log("handleAttendeeClick - onContactClick:", onContactClick ? "defined" : "undefined", "contactId:", attendee.contactId, "attendeeId:", attendee.attendeeId);
 
     if (onContactClick) {
       // We're in tab mode (e.g., from Meetings page with TabManager)
-      if (attendee.contactId) {
-        // We have a contactId, open the contact tab
+      // Use contactId if available, otherwise fallback to attendeeId
+      const idToUse = attendee.contactId || attendee.attendeeId;
+      if (idToUse) {
         onContactClick(
-          attendee.contactId,
+          idToUse,
           attendee.attendeeName,
           attendee.attendeeEmail,
           undefined // LinkedIn URL not available in attendee data
         );
-        return;
-      } else {
-        // No contactId available - show toast message
-        toast({
-          title: "Contact not linked",
-          description: `${attendee.attendeeName} doesn't have a linked contact profile yet.`,
-          variant: "destructive",
-        });
         return;
       }
     }

@@ -63,6 +63,11 @@ import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 import ContactDMsCard from "./cards/ContactDMsCard";
+import {
+  PersonalIntelligenceSkeletons,
+  BehavioralIntelligenceSkeletons,
+  ProspectingIntelligenceSkeletons,
+} from "./skeletons/ContactCardSkeleton";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -650,6 +655,8 @@ export default function ContactTabularView({
   const keyPersonnelData = contactApiResponseKeyPersonnel || null;
 
   // Define loading message based on what's being loaded
+  // (kept for backward compatibility, used when showing full-page spinner during form submission)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const getLoadingMessage = () => {
     // Check if contact data is still loading
     if (contactData === undefined || contactData === null)
@@ -723,15 +730,15 @@ export default function ContactTabularView({
 
       // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
       false &&
-        contactCards.some((card) => card.name === "DMs") &&
-        (selectedContactId || contactData?.data?.id) &&
-        (contactData?.data?.linkedin_url || linkedinFromList) && (
-          <ContactDMsCard
-            key="contact-dms"
-            contactId={selectedContactId || contactData?.data?.id || ""}
-            linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-          />
-        ),
+      contactCards.some((card) => card.name === "DMs") &&
+      (selectedContactId || contactData?.data?.id) &&
+      (contactData?.data?.linkedin_url || linkedinFromList) && (
+        <ContactDMsCard
+          key="contact-dms"
+          contactId={selectedContactId || contactData?.data?.id || ""}
+          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+        />
+      ),
 
       // Locations card
       contactCards.some((card) => card.name === "Locations") && (
@@ -792,13 +799,13 @@ export default function ContactTabularView({
 
       // Past Meetings card
       false &&
-        contactData?.data?.email &&
-        contactCards.some((card) => card.name === "Past Meetings") && (
-          <ContactPastMeetingsCard
-            key="past-meetings"
-            emailId={contactData.data.email}
-          />
-        ),
+      contactData?.data?.email &&
+      contactCards.some((card) => card.name === "Past Meetings") && (
+        <ContactPastMeetingsCard
+          key="past-meetings"
+          emailId={contactData.data.email}
+        />
+      ),
     ].filter(Boolean);
   };
 
@@ -876,14 +883,14 @@ export default function ContactTabularView({
     return [
       // Icebreakers card - combines fun facts (city/college) and conversation starters
       false &&
-        contactCards.some((card) => card.name === "Icebreakers") &&
-        contactData?.data && (
-          <ContactIcebreakersCard
-            key="icebreakers"
-            data={contactData.data}
-            contactId={selectedContactId}
-          />
-        ),
+      contactCards.some((card) => card.name === "Icebreakers") &&
+      contactData?.data && (
+        <ContactIcebreakersCard
+          key="icebreakers"
+          data={contactData.data}
+          contactId={selectedContactId}
+        />
+      ),
 
       // Communication style card
       personalityInsightsData?.data &&
@@ -1119,6 +1126,25 @@ export default function ContactTabularView({
     }
   };
 
+  // Get skeleton cards based on active tab for loading state
+  const getActiveTabSkeletons = () => {
+    switch (activeTab) {
+      case "ask vivi":
+        return null; // Ask Vivi has its own loading state
+      case "personal intelligence":
+        return <PersonalIntelligenceSkeletons />;
+      case "behavioral intelligence":
+        return <BehavioralIntelligenceSkeletons />;
+      case "prospecting intelligence":
+        return <ProspectingIntelligenceSkeletons />;
+      default:
+        return <PersonalIntelligenceSkeletons />;
+    }
+  };
+
+  // Check if cards should show skeletons (loading but want to show tab structure)
+  const shouldShowSkeletons = (loading || externalLoading) && !isSubmittingEdit && contactTabs.length > 0;
+
   // Check if contactData is null and we're not loading
   // Show error only if we're not in loading state
   console.log("contactDAta: ", contactData);
@@ -1187,8 +1213,8 @@ export default function ContactTabularView({
   }, [contactData, selectedContactId, onRefreshContact]);
 
   // Show loading state when loading is true (regardless of contactData value)
-  // Show loading spinner when either external or internal loading state is true
-  if (loading || externalLoading || isSubmittingEdit) {
+  // For form submission, show centered spinner. For data loading, show skeleton cards.
+  if (isSubmittingEdit) {
     return (
       <div
         className={`flex-1 flex flex-col h-full bg-teams overflow-y-auto ${showContactDetailsPanel ? "w-full" : ""
@@ -1208,13 +1234,81 @@ export default function ContactTabularView({
               <SyncLoader color="#4F46E5" size={8} margin={2} />
             </div>
             <h3 className="text-xl font-semibold mb-2 text-teams-foreground">
-              {isSubmittingEdit ? "Updating Contact" : "Loading Contact"}
+              Updating Contact
             </h3>
             <p className="text-sm text-muted-foreground">
-              {isSubmittingEdit
-                ? "Saving changes and refreshing contact data..."
-                : getLoadingMessage()}
+              Saving changes and refreshing contact data...
             </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show skeleton cards within tab structure when loading data
+  if (shouldShowSkeletons && activeTab !== "ask vivi") {
+    return (
+      <div
+        className={`flex-1 flex flex-col h-full bg-teams overflow-y-auto ${showContactDetailsPanel ? "w-full" : ""
+          }`}
+      >
+        <ContactHeader
+          title={selectedItemName}
+          onToggleDetails={onToggleDetails}
+          onRefresh={handleRefresh}
+          onToggleContactList={onToggleContactList}
+          isContactListCollapsed={isContactListCollapsed}
+          showRolePlayIcon={hasRolePlayCard}
+        />
+
+        {/* Tabs with skeleton state */}
+        <div className="sticky top-0 z-10 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
+          {contactTabs.map((tabCard) => {
+            const tabName = tabCard.name.toLowerCase();
+            return (
+              <button
+                key={tabCard.id || tabCard.name}
+                className={`
+                px-3 py-2 font-medium text-sm relative overflow-visible
+                transition-all duration-300 ease-in-out rounded-t-lg min-w-0
+                ${activeTab === tabName
+                    ? "dark:text-white text-black bg-teams-selected font-semibold"
+                    : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
+                  }
+                focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
+              `}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setActiveTab(tabName as TabCategory);
+                }}
+              >
+                <span
+                  className={`
+                  relative z-10 capitalize block transition-transform duration-200
+                  ${activeTab === tabName ? "transform scale-105" : ""}
+                `}
+                >
+                  {tabCard.name}
+                </span>
+                {activeTab === tabName && (
+                  <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Skeleton cards content */}
+        <div className="flex-1 p-4">
+          <div className="transition-opacity duration-300 ease-in-out">
+            <Masonry
+              breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
+              className="flex w-auto -ml-4"
+              columnClassName="pl-4"
+            >
+              {getActiveTabSkeletons()}
+            </Masonry>
           </div>
         </div>
       </div>
