@@ -1,5 +1,6 @@
-import { forwardRef, DragEvent, useState } from "react";
-import { Eye, Save, Star, Globe } from "lucide-react";
+import { forwardRef, useState } from "react";
+import type { DragEvent } from "react";
+import { Eye, Save, Star, Globe, Loader2 } from "lucide-react";
 import type { PromptTemplate } from "./PromptsPageView";
 
 interface PromptEditorPanelProps {
@@ -11,6 +12,7 @@ interface PromptEditorPanelProps {
     onMakeAccessible: () => void;
     selectedPrompt: PromptTemplate | null;
     onVariableDrop?: (variableName: string, cursorPosition: number) => void;
+    isSaving?: boolean;
 }
 
 export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPanelProps>(({
@@ -22,6 +24,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
     onMakeAccessible,
     selectedPrompt,
     onVariableDrop,
+    isSaving = false,
 }, ref) => {
     const [isDragOver, setIsDragOver] = useState(false);
 
@@ -36,6 +39,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
 
     const handleDrop = (e: DragEvent<HTMLTextAreaElement>) => {
         e.preventDefault();
+        e.stopPropagation();
         setIsDragOver(false);
 
         const variableName = e.dataTransfer.getData("text/plain");
@@ -63,7 +67,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                                 </p>
                             </div>
                             <div className="flex gap-2">
-                                {selectedPrompt.tags.map((tag, i) => (
+                                {selectedPrompt.tags.slice(0, 3).map((tag, i) => (
                                     <span key={i} className="text-xs px-2.5 py-1 rounded-full bg-primary/10 text-primary font-medium">
                                         {tag}
                                     </span>
@@ -82,8 +86,8 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                                 onDrop={handleDrop}
                                 placeholder="Enter your prompt template here..."
                                 className={`w-full h-full resize-none rounded-2xl border p-5 text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all shadow-inner ${isDragOver
-                                        ? "border-primary bg-primary/5 ring-2 ring-primary/30"
-                                        : "border-teams-divider bg-teams"
+                                    ? "border-primary bg-primary/5 ring-2 ring-primary/30"
+                                    : "border-teams-divider bg-teams"
                                     }`}
                                 style={{ minHeight: "300px" }}
                             />
@@ -127,7 +131,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                     <div className="flex items-center justify-center gap-3">
                         <button
                             onClick={onPreview}
-                            disabled={!selectedPrompt}
+                            disabled={!selectedPrompt || isSaving}
                             className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
                         >
                             <Eye className="w-4 h-4" />
@@ -135,15 +139,19 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                         </button>
                         <button
                             onClick={onSave}
-                            disabled={!selectedPrompt}
+                            disabled={!selectedPrompt || isSaving}
                             className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
                         >
-                            <Save className="w-4 h-4" />
+                            {isSaving ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                                <Save className="w-4 h-4" />
+                            )}
                             Save
                         </button>
                         <button
                             onClick={onMakeDefault}
-                            disabled={!selectedPrompt}
+                            disabled={!selectedPrompt || isSaving}
                             className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
                         >
                             <Star className="w-4 h-4" />
@@ -154,7 +162,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                     {/* Second row: Make accessible orgwide */}
                     <button
                         onClick={onMakeAccessible}
-                        disabled={!selectedPrompt}
+                        disabled={!selectedPrompt || isSaving}
                         className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gradient-to-r from-primary to-primary/80 text-white hover:from-primary/90 hover:to-primary/70 teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
                     >
                         <Globe className="w-4 h-4" />

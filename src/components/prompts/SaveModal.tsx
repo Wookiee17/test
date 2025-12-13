@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { X, Save } from "lucide-react";
+import { X, Save, Loader2 } from "lucide-react";
 
 interface SaveModalProps {
     onSave: (note: string) => void;
     onCancel: () => void;
+    isSaving?: boolean;
 }
 
-export function SaveModal({ onSave, onCancel }: SaveModalProps) {
+export function SaveModal({ onSave, onCancel, isSaving = false }: SaveModalProps) {
     const [note, setNote] = useState("");
 
     const handleSave = () => {
@@ -18,7 +19,7 @@ export function SaveModal({ onSave, onCancel }: SaveModalProps) {
             {/* Backdrop */}
             <div
                 className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-                onClick={onCancel}
+                onClick={!isSaving ? onCancel : undefined}
             />
 
             {/* Modal */}
@@ -38,7 +39,8 @@ export function SaveModal({ onSave, onCancel }: SaveModalProps) {
                     </div>
                     <button
                         onClick={onCancel}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-teams-hover teams-transition"
+                        disabled={isSaving}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-teams-hover teams-transition disabled:opacity-50"
                     >
                         <X className="w-5 h-5 text-foreground" />
                     </button>
@@ -53,7 +55,8 @@ export function SaveModal({ onSave, onCancel }: SaveModalProps) {
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                         placeholder="e.g., Updated greeting, fixed formatting, added new section..."
-                        className="w-full h-32 resize-none rounded-xl border border-teams-divider bg-teams-hover/50 p-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60"
+                        disabled={isSaving}
+                        className="w-full h-32 resize-none rounded-xl border border-teams-divider bg-teams-hover/50 p-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
                     />
                 </div>
 
@@ -62,16 +65,27 @@ export function SaveModal({ onSave, onCancel }: SaveModalProps) {
                     <div className="flex justify-end gap-3">
                         <button
                             onClick={onCancel}
-                            className="px-5 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition"
+                            disabled={isSaving}
+                            className="px-5 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-50"
                         >
                             Cancel
                         </button>
                         <button
                             onClick={handleSave}
-                            className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gradient-to-r from-primary to-primary/80 text-white hover:from-primary/90 hover:to-primary/70 teams-transition shadow-md hover:shadow-lg"
+                            disabled={isSaving}
+                            className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gradient-to-r from-primary to-primary/80 text-white hover:from-primary/90 hover:to-primary/70 teams-transition shadow-md hover:shadow-lg disabled:opacity-50"
                         >
-                            <Save className="w-4 h-4" />
-                            Save Changes
+                            {isSaving ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    Saving...
+                                </>
+                            ) : (
+                                <>
+                                    <Save className="w-4 h-4" />
+                                    Save Changes
+                                </>
+                            )}
                         </button>
                     </div>
                 </div>

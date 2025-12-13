@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { PromptCategorySidebar } from "./PromptCategorySidebar";
 import { PromptEditorPanel } from "./PromptEditorPanel";
 import { VariablesPanel } from "./VariablesPanel";
@@ -6,6 +7,12 @@ import { VersionsPanel } from "./VersionsPanel";
 import { HistoryPanel } from "./HistoryPanel";
 import { PreviewModal } from "./PreviewModal";
 import { SaveModal } from "./SaveModal";
+import { CreatePromptForm } from "./CreatePromptForm";
+import { DeleteConfirmModal } from "./DeleteConfirmModal";
+import { getPrompts, getPromptById, createPrompt, updatePrompt, deletePrompt } from "@/api/promptsApi";
+import type { ApiPrompt, ApiPromptGroup } from "@/api/promptsApi";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2 } from "lucide-react";
 
 // Types for the Prompts page
 export interface PromptTemplate {
@@ -14,13 +21,20 @@ export interface PromptTemplate {
     tags: string[];
     content: string;
     categoryId: string;
+    description?: string;
+    industry?: string;
+    showSequence?: number;
+    isAccessibleOrgWide?: boolean;
+    promptTypeId?: string;
+    promptTypeName?: string;
 }
 
 export interface PromptCategory {
     id: string;
     name: string;
-    type: "email" | "research" | "dm";
+    type: "email" | "research" | "dm" | "other";
     prompts: PromptTemplate[];
+    showSequence?: number;
 }
 
 export interface PromptVersion {
@@ -28,7 +42,7 @@ export interface PromptVersion {
     author: string;
     timestamp: string;
     isLive: boolean;
-    content: string; // Each version has its own content
+    content: string;
 }
 
 export interface PromptHistoryEntry {
@@ -36,7 +50,7 @@ export interface PromptHistoryEntry {
     action: string;
     note?: string;
     timestamp: string;
-    content: string; // Content at this point in history
+    content: string;
 }
 
 export interface PromptVariable {
@@ -45,315 +59,299 @@ export interface PromptVariable {
     type: "org" | "user";
     value?: string;
     description?: string;
-    icon?: string;
 }
 
-// Rich dummy data
-const DUMMY_CATEGORIES: PromptCategory[] = [
-    {
-        id: "email",
-        name: "Email Templates",
-        type: "email",
-        prompts: [
-            {
-                id: "email-1",
-                name: "Cold Outreach",
-                tags: ["Adam", "Saleslife"],
-                content: `Hi {{contact_name}},
-
-I noticed that {{company_name}} has been making waves in the {{industry}} space. I wanted to reach out because I believe we could help you {{value_proposition}}.
-
-Would you be open to a quick 15-minute call this week to explore how we've helped similar companies achieve {{specific_result}}?
-
-Best regards,
-{{user_name}}
-{{user_title}}`,
-                categoryId: "email",
-            },
-            {
-                id: "email-2",
-                name: "Follow-up Email",
-                tags: ["New", "Sam", "Saleslife"],
-                content: `Hi {{contact_name}},
-
-Following up on my previous email about {{topic}}. I wanted to share a quick case study that might be relevant to {{company_name}}.
-
-{{case_study_summary}}
-
-Would love to discuss how we achieved these results and explore if similar outcomes are possible for your team.
-
-Best,
-{{user_name}}`,
-                categoryId: "email",
-            },
-            {
-                id: "email-3",
-                name: "Meeting Request",
-                tags: ["Team", "Priority"],
-                content: `Dear {{contact_name}},
-
-I hope this email finds you well. I'm reaching out to schedule a brief meeting to discuss {{meeting_topic}}.
-
-I'm available on the following dates:
-- {{available_date_1}}
-- {{available_date_2}}
-- {{available_date_3}}
-
-Please let me know what works best for your schedule.
-
-Thank you,
-{{user_name}}`,
-                categoryId: "email",
-            },
-        ],
-    },
-    {
-        id: "research",
-        name: "Research Templates",
-        type: "research",
-        prompts: [
-            {
-                id: "research-1",
-                name: "Company Analysis",
-                tags: ["Deep Dive", "Intel"],
-                content: `# Company Research: {{company_name}}
-
-## Overview
-- Industry: {{industry}}
-- Founded: {{founded_year}}
-- Headquarters: {{hq_location}}
-- Employee Count: {{employee_count}}
-
-## Key Insights
-{{key_insights}}
-
-## Recent News
-{{recent_news}}
-
-## Competitive Landscape
-{{competitors}}
-
-## Recommended Approach
-{{recommendations}}`,
-                categoryId: "research",
-            },
-            {
-                id: "research-2",
-                name: "Contact Brief",
-                tags: ["Profile", "Intel"],
-                content: `# Contact Brief: {{contact_name}}
-
-## Professional Background
-- Title: {{job_title}}
-- Company: {{company_name}}
-- Department: {{department}}
-- Years in Role: {{tenure}}
-
-## Communication Style
-{{communication_preferences}}
-
-## Key Interests
-{{interests}}
-
-## Talking Points
-{{talking_points}}`,
-                categoryId: "research",
-            },
-            {
-                id: "research-3",
-                name: "Market Research",
-                tags: ["Strategy", "Analysis"],
-                content: `# Market Research Report
-
-## Target Market: {{market_segment}}
-
-### Market Size
-- Total Addressable Market: {{tam}}
-- Serviceable Market: {{sam}}
-- Growth Rate: {{growth_rate}}
-
-### Key Players
-{{key_players}}
-
-### Trends & Opportunities
-{{trends}}
-
-### Risks & Challenges
-{{risks}}
-
-### Strategic Recommendations
-{{recommendations}}`,
-                categoryId: "research",
-            },
-            {
-                id: "research-4",
-                name: "Competitor Analysis",
-                tags: ["Competitive", "Intel"],
-                content: `# Competitor Analysis: {{competitor_name}}
-
-## Company Overview
-- Website: {{competitor_website}}
-- Founded: {{competitor_founded}}
-- Funding: {{competitor_funding}}
-
-## Product Comparison
-| Feature | Us | {{competitor_name}} |
-|---------|-----|---------------------|
-| {{feature_1}} | ✓ | {{competitor_f1}} |
-| {{feature_2}} | ✓ | {{competitor_f2}} |
-
-## Strengths
-{{competitor_strengths}}
-
-## Weaknesses
-{{competitor_weaknesses}}
-
-## Win Strategy
-{{win_strategy}}`,
-                categoryId: "research",
-            },
-        ],
-    },
-    {
-        id: "dm",
-        name: "DM Templates",
-        type: "dm",
-        prompts: [
-            {
-                id: "dm-1",
-                name: "LinkedIn Connect",
-                tags: ["LinkedIn", "Networking"],
-                content: `Hi {{contact_name}}! 👋
-
-I came across your profile and was impressed by your work at {{company_name}}. I'd love to connect and exchange ideas about {{common_interest}}.
-
-Looking forward to connecting!`,
-                categoryId: "dm",
-            },
-            {
-                id: "dm-2",
-                name: "Quick Check-in",
-                tags: ["Casual", "Follow-up"],
-                content: `Hey {{contact_name}}! 
-
-Just wanted to check in and see how things are going with {{project_or_topic}}. 
-
-Any updates on your end? Happy to chat if useful! 🙂`,
-                categoryId: "dm",
-            },
-            {
-                id: "dm-3",
-                name: "Referral Request",
-                tags: ["Warm Intro", "Network"],
-                content: `Hi {{contact_name}},
-
-I hope you're doing well! I noticed you're connected with {{referral_name}} at {{target_company}}.
-
-I'm looking to explore potential synergies with their team. Would you be open to making a quick intro? I'd really appreciate it!
-
-Thanks so much,
-{{user_name}}`,
-                categoryId: "dm",
-            },
-            {
-                id: "dm-4",
-                name: "Event Follow-up",
-                tags: ["Events", "Networking"],
-                content: `Hi {{contact_name}}! 
-
-Great meeting you at {{event_name}} last week! Really enjoyed our conversation about {{topic_discussed}}.
-
-Would love to continue the discussion over coffee/call sometime. What does your schedule look like next week?
-
-Cheers,
-{{user_name}}`,
-                categoryId: "dm",
-            },
-            {
-                id: "dm-5",
-                name: "Content Share",
-                tags: ["Value", "Engagement"],
-                content: `Hey {{contact_name}}! 👋
-
-Saw your recent post about {{their_topic}} - great insights!
-
-Thought you might find this resource interesting: {{resource_link}}
-
-It covers {{resource_summary}} which seems relevant to what you're working on.
-
-Let me know what you think!`,
-                categoryId: "dm",
-            },
-        ],
-    },
+// Default variables
+const DEFAULT_VARIABLES: PromptVariable[] = [
+    { id: "var-1", name: "first_name", type: "user", description: "Contact first name" },
+    { id: "var-2", name: "job_title", type: "user", description: "Contact job title" },
+    { id: "var-3", name: "company_name", type: "org", description: "Company name" },
+    { id: "var-4", name: "industry", type: "org", description: "Industry" },
+    { id: "var-5", name: "my_company_name", type: "user", description: "Your company name" },
+    { id: "var-6", name: "my_job_title", type: "user", description: "Your job title" },
+    { id: "var-7", name: "my_first_name", type: "user", description: "Your first name" },
+    { id: "var-8", name: "my_last_name", type: "user", description: "Your last name" },
+    { id: "var-9", name: "sl_mini_personalization", type: "org", description: "SalesLife mini personalization" },
+    { id: "var-10", name: "sl_paragraph_personalization", type: "org", description: "SalesLife paragraph personalization" },
 ];
 
-const DUMMY_VARIABLES: PromptVariable[] = [
-    { id: "org-1", name: "company_name", type: "org", description: "Your organization name", icon: "🏢" },
-    { id: "org-2", name: "industry", type: "org", description: "Target industry", icon: "🏭" },
-    { id: "org-3", name: "product_name", type: "org", description: "Main product/service", icon: "📦" },
-    { id: "user-1", name: "user_name", type: "user", description: "Your full name", icon: "👤" },
-    { id: "user-2", name: "user_title", type: "user", description: "Your job title", icon: "💼" },
-    { id: "user-3", name: "user_email", type: "user", description: "Your email address", icon: "📧" },
-    { id: "user-4", name: "contact_name", type: "user", description: "Contact's name", icon: "🧑" },
-];
+// Helper to determine category type from group name
+function getCategoryType(promptTypeName: string): "email" | "research" | "dm" | "other" {
+    const lowerName = promptTypeName.toLowerCase();
+    if (lowerName.includes("dm") || lowerName.includes("direct message")) {
+        return "dm";
+    } else if (lowerName.includes("email")) {
+        return "email";
+    } else if (lowerName.includes("research")) {
+        return "research";
+    }
+    return "other";
+}
 
-const createVersions = (currentContent: string): PromptVersion[] => [
-    { version: "1.3", author: "Adam", timestamp: "12:30pm", isLive: true, content: currentContent },
-    { version: "1.2", author: "Adam", timestamp: "2 days ago", isLive: false, content: currentContent.replace("Hi", "Hello").replace("Best regards", "Warm regards") },
-    { version: "1.1", author: "Sarah", timestamp: "2 weeks ago", isLive: false, content: currentContent.replace("I noticed", "I saw").replace("15-minute", "20-minute") },
-    { version: "1.0", author: "Saleslife", timestamp: "1 year ago", isLive: false, content: "Hello {{contact_name}},\n\nWe would like to introduce our services.\n\nRegards,\n{{user_name}}" },
-];
+// Convert API response to our internal format
+function convertApiGroupsToCategories(groups: ApiPromptGroup[]): PromptCategory[] {
+    return groups.map((group) => {
+        const type = getCategoryType(group.promptTypeName);
 
-const createHistory = (currentContent: string): PromptHistoryEntry[] => [
-    { author: "Adam", action: "edited subject line", note: "Made it more personal", timestamp: "12:30pm", content: currentContent },
-    { author: "Adam", action: "updated CTA", timestamp: "Yesterday", content: currentContent.replace("15-minute", "quick") },
-    { author: "Sarah", action: "added variables", note: "company_name, contact_name", timestamp: "2 days ago", content: currentContent.replace("{{company_name}}", "Acme Corp") },
-    { author: "Mike", action: "created template", timestamp: "1 week ago", content: "Initial template content..." },
-];
+        const prompts: PromptTemplate[] = group.prompts.map((p: ApiPrompt) => ({
+            id: p.id,
+            name: p.name,
+            tags: p.industry ? [p.industry] : [],
+            content: p.promptText || "",
+            categoryId: group.promptTypeId,
+            description: "",
+            industry: p.industry,
+            showSequence: p.showSequence,
+            isAccessibleOrgWide: false,
+            promptTypeId: p.promptTypeId,
+            promptTypeName: p.promptTypeName,
+        }));
+
+        return {
+            id: group.promptTypeId,
+            name: group.promptTypeName,
+            type,
+            prompts,
+            showSequence: group.showSequence,
+        };
+    }).sort((a, b) => (a.showSequence || 0) - (b.showSequence || 0));
+}
 
 export function PromptsPageView() {
-    const [categories] = useState<PromptCategory[]>(DUMMY_CATEGORIES);
+    const [categories, setCategories] = useState<PromptCategory[]>([]);
     const [selectedPrompt, setSelectedPrompt] = useState<PromptTemplate | null>(null);
     const [editorContent, setEditorContent] = useState<string>("");
-    const [variables] = useState<PromptVariable[]>(DUMMY_VARIABLES);
+    const [variables] = useState<PromptVariable[]>(DEFAULT_VARIABLES);
     const [versions, setVersions] = useState<PromptVersion[]>([]);
     const [history, setHistory] = useState<PromptHistoryEntry[]>([]);
     const [searchValue, setSearchValue] = useState("");
     const [showPreview, setShowPreview] = useState(false);
     const [showSaveModal, setShowSaveModal] = useState(false);
     const [selectedVersion, setSelectedVersion] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
+
+    // Create mode state
+    const [isCreating, setIsCreating] = useState(false);
+    const [createCategoryId, setCreateCategoryId] = useState<string | null>(null);
+    const [createCategoryName, setCreateCategoryName] = useState<string>("");
+
+    // Delete mode state
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deletePromptId, setDeletePromptId] = useState<string | null>(null);
+    const [deletePromptName, setDeletePromptName] = useState<string>("");
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const editorRef = useRef<HTMLTextAreaElement>(null);
+    const { toast } = useToast();
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    // Get prompt ID from URL
+    const urlPromptId = searchParams.get("id");
+
+    // Fetch prompts from API
+    const fetchPrompts = useCallback(async () => {
+        setIsLoading(true);
+        try {
+            const data = await getPrompts();
+            const categorized = convertApiGroupsToCategories(data.promptGroups || []);
+            setCategories(categorized);
+        } catch (error) {
+            console.error("Failed to fetch prompts:", error);
+            toast({
+                title: "Error",
+                description: "Failed to load prompts. Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsLoading(false);
+        }
+    }, [toast]);
+
+    useEffect(() => {
+        fetchPrompts();
+    }, [fetchPrompts]);
+
+    // Load prompt from URL when categories are loaded
+    useEffect(() => {
+        const loadPromptFromUrl = async () => {
+            if (urlPromptId && categories.length > 0 && !selectedPrompt) {
+                // First try to find in loaded categories
+                for (const category of categories) {
+                    const found = category.prompts.find(p => p.id === urlPromptId);
+                    if (found) {
+                        setSelectedPrompt(found);
+                        setEditorContent(found.content);
+                        setVersions([
+                            { version: "1.0", author: "System", timestamp: "Current", isLive: true, content: found.content },
+                        ]);
+                        setHistory([]);
+                        setSelectedVersion("1.0");
+                        return;
+                    }
+                }
+
+                // If not found in categories, fetch from API
+                try {
+                    const promptData = await getPromptById(urlPromptId);
+                    if (promptData) {
+                        const template: PromptTemplate = {
+                            id: promptData.id,
+                            name: promptData.name,
+                            tags: promptData.industry ? [promptData.industry] : [],
+                            content: promptData.promptText || "",
+                            categoryId: promptData.promptTypeId || "",
+                            industry: promptData.industry,
+                        };
+                        setSelectedPrompt(template);
+                        setEditorContent(template.content);
+                        setVersions([
+                            { version: "1.0", author: "System", timestamp: "Current", isLive: true, content: template.content },
+                        ]);
+                        setHistory([]);
+                        setSelectedVersion("1.0");
+                    }
+                } catch (error) {
+                    console.error("Failed to load prompt from URL:", error);
+                }
+            }
+        };
+
+        loadPromptFromUrl();
+    }, [urlPromptId, categories, selectedPrompt]);
 
     const handleSelectPrompt = (prompt: PromptTemplate) => {
+        // Exit create mode if active
+        setIsCreating(false);
+        setCreateCategoryId(null);
+
         setSelectedPrompt(prompt);
         setEditorContent(prompt.content);
-        setVersions(createVersions(prompt.content));
-        setHistory(createHistory(prompt.content));
-        setSelectedVersion("1.3"); // Set latest as selected
+
+        // Update URL with prompt ID
+        setSearchParams({ id: prompt.id });
+
+        // Create mock versions based on selected prompt
+        setVersions([
+            { version: "1.0", author: "System", timestamp: "Current", isLive: true, content: prompt.content },
+        ]);
+
+        // Clear history when selecting new prompt
+        setHistory([]);
+        setSelectedVersion("1.0");
     };
 
     const handleAddPrompt = (categoryId: string) => {
-        console.log("Add prompt to category:", categoryId);
+        // Find category name
+        const category = categories.find(c => c.id === categoryId);
+
+        // Enter create mode instead of immediately creating
+        setIsCreating(true);
+        setCreateCategoryId(categoryId);
+        setCreateCategoryName(category?.name || "");
+
+        // Clear selected prompt
+        setSelectedPrompt(null);
+        setEditorContent("");
+    };
+
+    const handleCreatePrompt = async (data: { name: string; description: string; promptText: string; tags: string }) => {
+        setIsSaving(true);
+        try {
+            const newPrompt = await createPrompt({
+                Name: data.name,
+                PromptText: data.promptText,
+                Tags: data.tags,
+                Description: data.description,
+            });
+
+            toast({
+                title: "Success",
+                description: "New prompt created successfully.",
+            });
+
+            // Exit create mode
+            setIsCreating(false);
+            setCreateCategoryId(null);
+
+            // Refresh prompts list
+            await fetchPrompts();
+
+            // Select the new prompt
+            const template: PromptTemplate = {
+                id: newPrompt.id,
+                name: newPrompt.name,
+                tags: newPrompt.industry ? [newPrompt.industry] : [],
+                content: newPrompt.promptText || "",
+                categoryId: createCategoryId || "",
+            };
+            handleSelectPrompt(template);
+        } catch (error) {
+            console.error("Failed to create prompt:", error);
+            toast({
+                title: "Error",
+                description: "Failed to create prompt. Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleCancelCreate = () => {
+        setIsCreating(false);
+        setCreateCategoryId(null);
+        setCreateCategoryName("");
     };
 
     const handleSave = () => {
         setShowSaveModal(true);
     };
 
-    const handleSaveConfirm = (note: string) => {
-        console.log("Saving with note:", note, "Content:", editorContent);
-        // Add to history
-        const newHistoryEntry: PromptHistoryEntry = {
-            author: "You",
-            action: "saved changes",
-            note: note || undefined,
-            timestamp: "Just now",
-            content: editorContent,
-        };
-        setHistory([newHistoryEntry, ...history]);
-        setShowSaveModal(false);
+    const handleSaveConfirm = async (note: string) => {
+        if (!selectedPrompt) return;
+
+        setIsSaving(true);
+        try {
+            await updatePrompt({
+                Id: selectedPrompt.id,
+                Name: selectedPrompt.name,
+                PromptText: editorContent,
+                Tags: selectedPrompt.tags.join(","),
+                Description: selectedPrompt.description,
+                Note: note,
+                Industry: selectedPrompt.industry,
+                IsAccessibleOrgWide: selectedPrompt.isAccessibleOrgWide,
+            });
+
+            // Add to history
+            const newHistoryEntry: PromptHistoryEntry = {
+                author: "You",
+                action: "saved changes",
+                note: note || undefined,
+                timestamp: "Just now",
+                content: editorContent,
+            };
+            setHistory([newHistoryEntry, ...history]);
+
+            toast({
+                title: "Success",
+                description: "Prompt saved successfully.",
+            });
+
+            // Refresh prompts list
+            await fetchPrompts();
+        } catch (error) {
+            console.error("Failed to save prompt:", error);
+            toast({
+                title: "Error",
+                description: "Failed to save prompt. Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsSaving(false);
+            setShowSaveModal(false);
+        }
     };
 
     const handlePreview = () => {
@@ -361,11 +359,38 @@ export function PromptsPageView() {
     };
 
     const handleMakeDefault = () => {
-        console.log("Make default");
+        toast({
+            title: "Info",
+            description: "Make Default functionality coming soon.",
+        });
     };
 
-    const handleMakeAccessible = () => {
-        console.log("Make accessible orgwide");
+    const handleMakeAccessible = async () => {
+        if (!selectedPrompt) return;
+
+        try {
+            await updatePrompt({
+                Id: selectedPrompt.id,
+                Name: selectedPrompt.name,
+                PromptText: editorContent,
+                Tags: selectedPrompt.tags.join(","),
+                IsAccessibleOrgWide: true,
+            });
+
+            toast({
+                title: "Success",
+                description: "Prompt is now accessible org-wide.",
+            });
+
+            await fetchPrompts();
+        } catch (error) {
+            console.error("Failed to update prompt:", error);
+            toast({
+                title: "Error",
+                description: "Failed to update prompt. Please try again.",
+                variant: "destructive",
+            });
+        }
     };
 
     const handleVersionSelect = (version: PromptVersion) => {
@@ -387,22 +412,87 @@ export function PromptsPageView() {
             const newContent = editorContent.slice(0, start) + variable + editorContent.slice(end);
             setEditorContent(newContent);
 
-            // Set cursor position after insertion
             setTimeout(() => {
                 textarea.focus();
                 textarea.setSelectionRange(start + variable.length, start + variable.length);
             }, 0);
         } else {
-            // Fallback: append to end
             setEditorContent(editorContent + variable);
         }
     };
 
-    const handleVariableDrop = (variableName: string, cursorPosition: number) => {
-        const variable = `{{${variableName}}}`;
+    const handleVariableDrop = (variable: string, cursorPosition: number) => {
+        // variable already includes {{}} braces from drag data
         const newContent = editorContent.slice(0, cursorPosition) + variable + editorContent.slice(cursorPosition);
         setEditorContent(newContent);
     };
+
+    // Show delete confirmation modal
+    const handleDeletePrompt = (promptId: string) => {
+        // Find the prompt name for the modal
+        let promptName = "";
+        for (const category of categories) {
+            const found = category.prompts.find(p => p.id === promptId);
+            if (found) {
+                promptName = found.name;
+                break;
+            }
+        }
+
+        setDeletePromptId(promptId);
+        setDeletePromptName(promptName);
+        setShowDeleteModal(true);
+    };
+
+    // Confirm delete and call API
+    const handleDeleteConfirm = async () => {
+        if (!deletePromptId) return;
+
+        setIsDeleting(true);
+        try {
+            await deletePrompt(deletePromptId);
+            toast({
+                title: "Success",
+                description: "Prompt deleted successfully.",
+            });
+
+            if (selectedPrompt?.id === deletePromptId) {
+                setSelectedPrompt(null);
+                setEditorContent("");
+            }
+
+            await fetchPrompts();
+        } catch (error) {
+            console.error("Failed to delete prompt:", error);
+            toast({
+                title: "Error",
+                description: "Failed to delete prompt. Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsDeleting(false);
+            setShowDeleteModal(false);
+            setDeletePromptId(null);
+            setDeletePromptName("");
+        }
+    };
+
+    const handleDeleteCancel = () => {
+        setShowDeleteModal(false);
+        setDeletePromptId(null);
+        setDeletePromptName("");
+    };
+
+    if (isLoading) {
+        return (
+            <div className="flex h-full w-full items-center justify-center bg-teams">
+                <div className="flex flex-col items-center gap-4">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <p className="text-sm text-muted-foreground">Loading prompts...</p>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="flex h-full w-full bg-gradient-to-br from-teams via-teams to-teams-hover/20">
@@ -414,20 +504,31 @@ export function PromptsPageView() {
                 onSearchChange={setSearchValue}
                 onSelectPrompt={handleSelectPrompt}
                 onAddPrompt={handleAddPrompt}
+                onDeletePrompt={handleDeletePrompt}
             />
 
-            {/* Center - Editor Panel */}
-            <PromptEditorPanel
-                ref={editorRef}
-                content={editorContent}
-                onChange={setEditorContent}
-                onSave={handleSave}
-                onPreview={handlePreview}
-                onMakeDefault={handleMakeDefault}
-                onMakeAccessible={handleMakeAccessible}
-                selectedPrompt={selectedPrompt}
-                onVariableDrop={handleVariableDrop}
-            />
+            {/* Center - Editor Panel or Create Form */}
+            {isCreating ? (
+                <CreatePromptForm
+                    categoryName={createCategoryName}
+                    onSave={handleCreatePrompt}
+                    onCancel={handleCancelCreate}
+                    isSaving={isSaving}
+                />
+            ) : (
+                <PromptEditorPanel
+                    ref={editorRef}
+                    content={editorContent}
+                    onChange={setEditorContent}
+                    onSave={handleSave}
+                    onPreview={handlePreview}
+                    onMakeDefault={handleMakeDefault}
+                    onMakeAccessible={handleMakeAccessible}
+                    selectedPrompt={selectedPrompt}
+                    onVariableDrop={handleVariableDrop}
+                    isSaving={isSaving}
+                />
+            )}
 
             {/* Right Side - Variables Panel */}
             <VariablesPanel
@@ -462,6 +563,17 @@ export function PromptsPageView() {
                 <SaveModal
                     onSave={handleSaveConfirm}
                     onCancel={() => setShowSaveModal(false)}
+                    isSaving={isSaving}
+                />
+            )}
+
+            {/* Delete Confirmation Modal */}
+            {showDeleteModal && (
+                <DeleteConfirmModal
+                    promptName={deletePromptName}
+                    onConfirm={handleDeleteConfirm}
+                    onCancel={handleDeleteCancel}
+                    isDeleting={isDeleting}
                 />
             )}
         </div>
