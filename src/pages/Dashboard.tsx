@@ -3701,15 +3701,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const setPeopleYouKnowPromise = fetch(
         `${GoLang_API_BASE_URL}/43EDAF7F?domain=${domain}&x-client=saleslife`,
         {
-          method: "POST",
+          method: "GET",
           headers: {
             accept: "application/json",
             authToken: localStorage.getItem("authToken") || "",
-            "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            domains: [website],
-          }),
         }
       ).then(async (response) => {
         if (!response.ok) {
