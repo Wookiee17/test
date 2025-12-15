@@ -3652,15 +3652,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const setPeopleYouKnowPromise = fetch(
         `${GoLang_API_BASE_URL}/43EDAF7F?domain=${domain}&x-client=saleslife`,
         {
-          method: "POST",
+          method: "GET",
           headers: {
             accept: "application/json",
             authToken: localStorage.getItem("authToken") || "",
-            "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            domains: [website],
-          }),
         }
       ).then(async (response) => {
         if (!response.ok) {
@@ -8104,12 +8100,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     const refreshPromise = contactsIsSearching
                       ? fetchContacts(1, true)
                       : contactsStageFilter
-                      ? fetchContactsByStage(contactsStageFilter, 1, true)
-                      : contactsIndustryFilter
-                      ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
-                      : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
-                      ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
-                      : fetchContacts(1, true);
+                        ? fetchContactsByStage(contactsStageFilter, 1, true)
+                        : contactsIndustryFilter
+                          ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
+                          : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
+                            ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
+                            : fetchContacts(1, true);
 
                     refreshPromise.catch(error => {
                       console.error('Error refreshing contacts list:', error);
