@@ -777,15 +777,11 @@ const DealView = ({
       console.log("fetchPeopleYouKnow: calling 43EDAF7F", { url, domains });
 
       const response = await fetch(url, {
-        method: "POST",
+        method: "GET",
         headers: {
           accept: "application/json",
           authToken: authToken,
-          "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          domains,
-        }),
       });
 
       console.log(
