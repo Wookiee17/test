@@ -49,12 +49,18 @@ export interface CreatePromptRequest {
     PromptText: string;
     Tags?: string;
     Note?: string;
+    PromptTypeId?: string;
     Industry?: string;
     IndustryId?: string;
     IsConnectDMTemplate?: boolean;
     ShowSequence?: number;
     CanClone?: boolean;
     IsAccessibleOrgWide?: boolean;
+
+    // Email Templates
+    Subject?: string;
+    Citations?: string | string[];
+    EmailTypeId?: string;
 }
 
 export interface UpdatePromptRequest extends CreatePromptRequest {

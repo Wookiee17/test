@@ -255,7 +255,17 @@ export function PromptsPageView() {
         setEditorContent("");
     };
 
-    const handleCreatePrompt = async (data: { name: string; description: string; promptText: string; tags: string }) => {
+    const handleCreatePrompt = async (data: {
+        name: string;
+        description: string;
+        promptText: string;
+        tags: string;
+        subject?: string;
+        citations?: string;
+        emailTypeId?: string;
+        industryId?: string;
+        industry?: string;
+    }) => {
         setIsSaving(true);
         try {
             const newPrompt = await createPrompt({
@@ -263,6 +273,12 @@ export function PromptsPageView() {
                 PromptText: data.promptText,
                 Tags: data.tags,
                 Description: data.description,
+                PromptTypeId: createCategoryId || undefined,
+                Subject: data.subject,
+                Citations: data.citations,
+                EmailTypeId: data.emailTypeId,
+                IndustryId: data.industryId,
+                Industry: data.industry,
             });
 
             toast({
@@ -510,6 +526,7 @@ export function PromptsPageView() {
             {/* Center - Editor Panel or Create Form */}
             {isCreating ? (
                 <CreatePromptForm
+                    categoryId={createCategoryId || ""}
                     categoryName={createCategoryName}
                     onSave={handleCreatePrompt}
                     onCancel={handleCancelCreate}
