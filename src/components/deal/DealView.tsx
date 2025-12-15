@@ -740,31 +740,7 @@ const DealView = ({
       return;
     }
 
-    // Generate a unique cache key based on domains
-    const cacheKey = `people_you_know_${domains.sort().join('_')}`;
-
-
-    // Try to get data from local storage first
-    const cachedData = getFromLocalStorage<PeopleYouKnowPerson[]>(cacheKey);
-    if (cachedData && Array.isArray(cachedData) && cachedData.length > 0) {
-      const hasValidIds = cachedData.some((p) => p.id && String(p.id).trim() !== "");
-      if (hasValidIds) {
-        console.log("Using cached people you know data", {
-          cacheKey,
-          count: cachedData.length,
-        });
-        setPeopleYouKnow(cachedData);
-        setIsPeopleYouKnowLoading(false);
-        return;
-      } else {
-        console.log("Ignoring stale people you know cache with missing ids", {
-          cacheKey,
-          count: cachedData.length,
-        });
-      }
-    }
-
-    // If not in cache, fetch from API
+    // Always fetch from API (no caching)
     try {
       const authToken = localStorage.getItem("authToken");
       if (!authToken) {
@@ -832,8 +808,6 @@ const DealView = ({
         })
       );
 
-      // Save to local storage for future use
-      saveToLocalStorage(cacheKey, people);
       setPeopleYouKnow(people);
     } catch (err) {
       console.error("Error fetching people you know:", err);
@@ -949,11 +923,13 @@ const DealView = ({
     }
   }, [deal, fetchDealEvents]);
 
+  // Fetch contact activities ONLY after peopleYouKnow has finished loading
+  // This ensures E15F0749 API is called once with the complete set of contact IDs
   useEffect(() => {
-    if (deal) {
+    if (deal && !isPeopleYouKnowLoading) {
       fetchDealContactActivities();
     }
-  }, [deal, fetchDealContactActivities]);
+  }, [deal, isPeopleYouKnowLoading, fetchDealContactActivities]);
 
   // Fetch people you know when deal is loaded
   useEffect(() => {
@@ -1905,22 +1881,10 @@ const DealView = ({
                   <h3 className="text-sm font-medium flex items-center">
                     <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
                     Know
-                    {!isPeopleYouKnowLoading && (
-                      (() => {
-                        const directContactsCount =
-                          (deal.contacts?.length || 0) +
-                          (deal.Contacts?.length || 0);
-                        const totalCount =
-                          peopleYouKnow.length + directContactsCount;
-                        if (totalCount <= 0) {
-                          return null;
-                        }
-                        return (
-                          <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                            {totalCount}
-                          </span>
-                        );
-                      })()
+                    {peopleYouKnow.length > 0 && (
+                      <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
+                        {peopleYouKnow.length}
+                      </span>
                     )}
                   </h3>
                 </CardHeader>
@@ -1937,9 +1901,7 @@ const DealView = ({
                       Unable to load people you know. Please try again later.
                     </div>
                   ) :
-                    peopleYouKnow.length > 0 ||
-                      (deal.contacts?.length || 0) > 0 ||
-                      (deal.Contacts?.length || 0) > 0 ? (
+                    peopleYouKnow.length > 0 ? (
                       <div className="space-y-3">
                         {peopleYouKnow.map((person, index) => (
                           <div
@@ -2040,162 +2002,6 @@ const DealView = ({
                           </div>
                         ))}
 
-                        {deal.contacts?.map((contact, index) => (
-                          <div
-                            key={contact.contactId || `new-contact-${index}`}
-                            className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30 cursor-pointer"
-                            onClick={() =>
-                              onContactClick &&
-                              onContactClick(
-                                contact.contactId,
-                                contact.contactName || contact.contactEmail || "Contact",
-                                contact.contactEmail,
-                                contact.linkedinUrl
-                              )
-                            }
-                          >
-                            {(() => {
-                              const displayName =
-                                contact.contactName || contact.contactEmail || "Unknown";
-                              const initials = getInitials(displayName);
-                              const colorClass = getAvatarColor(displayName);
-
-                              return (
-                                <div
-                                  className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
-                                >
-                                  {initials}
-                                </div>
-                              );
-                            })()}
-                            <div className="flex-1 ml-3">
-                              <p className="text-sm font-medium">
-                                {contact.contactName || contact.contactEmail}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {contact.contactEmail}
-                              </p>
-
-                              {/* Conversation Stats */}
-                              {(() => {
-                                const stats = contactActivities[contact.contactId] || {};
-                                const hasStats =
-                                  "email_count" in stats ||
-                                  "incoming_email_count" in stats ||
-                                  "dm_sent" in stats ||
-                                  "event_count" in stats;
-
-                                if (!hasStats) {
-                                  return null;
-                                }
-
-                                const emailCount = stats.email_count ?? 0;
-                                const incomingEmailCount = stats.incoming_email_count ?? 0;
-                                const dmSent = stats.dm_sent ?? 0;
-                                const eventCount = stats.event_count ?? 0;
-
-                                return (
-                                  <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
-                                    <div className="flex items-center gap-1" title="Emails sent">
-                                      <span className="font-medium">{emailCount}</span>
-                                      <Mail className="w-3 h-3 text-blue-500" />
-                                    </div>
-                                    <div className="flex items-center gap-1" title="Emails received">
-                                      <span className="font-medium">{incomingEmailCount}</span>
-                                      <Mail className="w-3 h-3 text-emerald-500" />
-                                    </div>
-                                    <div className="flex items-center gap-1" title="DMs sent">
-                                      <span className="font-medium">{dmSent}</span>
-                                      <MessageSquare className="w-3 h-3 text-purple-500" />
-                                    </div>
-                                    <div className="flex items-center gap-1" title="Events">
-                                      <span className="font-medium">{eventCount}</span>
-                                      <CalendarIcon className="w-3 h-3 text-amber-500" />
-                                    </div>
-                                  </div>
-                                );
-                              })()}
-                            </div>
-                          </div>
-                        ))}
-
-                        {deal.Contacts &&
-                          deal.Contacts.map((contact, index) => (
-                            <div
-                              key={contact.ContactId || `old-contact-${index}`}
-                              className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30 cursor-pointer"
-                              onClick={() =>
-                                onContactClick &&
-                                onContactClick(
-                                  contact.ContactId,
-                                  contact.ContactName || "Contact",
-                                  contact.ContactEmail,
-                                  contact.LinkedinUrl
-                                )
-                              }
-                            >
-                              {(() => {
-                                const displayName =
-                                  contact.ContactName || contact.ContactEmail || "Unknown";
-                                const initials = getInitials(displayName);
-                                const colorClass = getAvatarColor(displayName);
-
-                                return (
-                                  <div
-                                    className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
-                                  >
-                                    {initials}
-                                  </div>
-                                );
-                              })()}
-                              <div className="flex-1 ml-3">
-                                <p className="text-sm font-medium">{contact.ContactName}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {contact.ContactEmail}
-                                </p>
-
-                                {/* Conversation Stats */}
-                                {(() => {
-                                  const stats = contactActivities[contact.ContactId] || {};
-                                  const hasStats =
-                                    "email_count" in stats ||
-                                    "incoming_email_count" in stats ||
-                                    "dm_sent" in stats ||
-                                    "event_count" in stats;
-
-                                  if (!hasStats) {
-                                    return null;
-                                  }
-
-                                  const emailCount = stats.email_count ?? 0;
-                                  const incomingEmailCount = stats.incoming_email_count ?? 0;
-                                  const dmSent = stats.dm_sent ?? 0;
-                                  const eventCount = stats.event_count ?? 0;
-
-                                  return (
-                                    <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
-                                      <div className="flex items-center gap-1" title="Emails sent">
-                                        <span className="font-medium">{emailCount}</span>
-                                        <Mail className="w-3 h-3 text-blue-500" />
-                                      </div>
-                                      <div className="flex items-center gap-1" title="Emails received">
-                                        <span className="font-medium">{incomingEmailCount}</span>
-                                        <Mail className="w-3 h-3 text-emerald-500" />
-                                      </div>
-                                      <div className="flex items-center gap-1" title="DMs sent">
-                                        <span className="font-medium">{dmSent}</span>
-                                        <MessageSquare className="w-3 h-3 text-purple-500" />
-                                      </div>
-                                      <div className="flex items-center gap-1" title="Events">
-                                        <span className="font-medium">{eventCount}</span>
-                                        <CalendarIcon className="w-3 h-3 text-amber-500" />
-                                      </div>
-                                    </div>
-                                  );
-                                })()}
-                              </div>
-                            </div>
-                          ))}
                       </div>
                     ) : (
                       <div className="text-center py-4">
