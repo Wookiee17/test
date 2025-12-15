@@ -58,7 +58,7 @@ const ToggleButton = ({ isCollapsed }: { isCollapsed?: boolean }) => {
 };
 
 interface ContactHeaderProps {
-  title: string;
+  title: string | null;
   onToggleDetails?: () => void;
   onRefresh?: () => void;
   isContactListCollapsed?: boolean;
@@ -105,7 +105,7 @@ export default function ContactHeader({
             <User className="w-4 h-4 text-white" />
           </div>
           <div className="flex items-center gap-2">
-            <h2 className="font-semibold">{toTitleCase(title)}</h2>
+            <h2 className="font-semibold">{toTitleCase(title || "Contact")}</h2>
           </div>
         </div>
       </div>

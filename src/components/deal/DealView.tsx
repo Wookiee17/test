@@ -338,20 +338,6 @@ const DealView = ({
 
   // Function to handle click on a person in People You Should Know card
   const handlePersonClick = async (person: KeyPersonnel) => {
-    if (!person.email && !person.linked_in) {
-      toast({
-        title: 'Error',
-        description: 'No email or LinkedIn URL found for this person. Please try again.',
-        variant: 'destructive',
-      });
-      toast({
-        title: 'Error',
-        description: 'No email or LinkedIn URL found for this person. Please try again.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
     try {
       console.log("person", person);
       setIsCreatingContact(true);
@@ -1895,10 +1881,22 @@ const DealView = ({
                   <h3 className="text-sm font-medium flex items-center">
                     <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
                     Know
-                    {peopleYouKnow.length > 0 && (
-                      <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                        {peopleYouKnow.length}
-                      </span>
+                    {!isPeopleYouKnowLoading && (
+                      (() => {
+                        const directContactsCount =
+                          (deal.contacts?.length || 0) +
+                          (deal.Contacts?.length || 0);
+                        const totalCount =
+                          peopleYouKnow.length + directContactsCount;
+                        if (totalCount <= 0) {
+                          return null;
+                        }
+                        return (
+                          <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
+                            {totalCount}
+                          </span>
+                        );
+                      })()
                     )}
                   </h3>
                 </CardHeader>
@@ -1915,7 +1913,9 @@ const DealView = ({
                       Unable to load people you know. Please try again later.
                     </div>
                   ) :
-                    peopleYouKnow.length > 0 ? (
+                    peopleYouKnow.length > 0 ||
+                      (deal.contacts?.length || 0) > 0 ||
+                      (deal.Contacts?.length || 0) > 0 ? (
                       <div className="space-y-3">
                         {peopleYouKnow.map((person, index) => (
                           <div
@@ -2016,9 +2016,162 @@ const DealView = ({
                           </div>
                         ))}
 
+                        {deal.contacts?.map((contact, index) => (
+                          <div
+                            key={contact.contactId || `new-contact-${index}`}
+                            className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30 cursor-pointer"
+                            onClick={() =>
+                              onContactClick &&
+                              onContactClick(
+                                contact.contactId,
+                                contact.contactName || contact.contactEmail || "Contact",
+                                contact.contactEmail,
+                                contact.linkedinUrl
+                              )
+                            }
+                          >
+                            {(() => {
+                              const displayName =
+                                contact.contactName || contact.contactEmail || "Unknown";
+                              const initials = getInitials(displayName);
+                              const colorClass = getAvatarColor(displayName);
 
+                              return (
+                                <div
+                                  className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                                >
+                                  {initials}
+                                </div>
+                              );
+                            })()}
+                            <div className="flex-1 ml-3">
+                              <p className="text-sm font-medium">
+                                {contact.contactName || contact.contactEmail}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {contact.contactEmail}
+                              </p>
 
+                              {/* Conversation Stats */}
+                              {(() => {
+                                const stats = contactActivities[contact.contactId] || {};
+                                const hasStats =
+                                  "email_count" in stats ||
+                                  "incoming_email_count" in stats ||
+                                  "dm_sent" in stats ||
+                                  "event_count" in stats;
 
+                                if (!hasStats) {
+                                  return null;
+                                }
+
+                                const emailCount = stats.email_count ?? 0;
+                                const incomingEmailCount = stats.incoming_email_count ?? 0;
+                                const dmSent = stats.dm_sent ?? 0;
+                                const eventCount = stats.event_count ?? 0;
+
+                                return (
+                                  <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+                                    <div className="flex items-center gap-1" title="Emails sent">
+                                      <span className="font-medium">{emailCount}</span>
+                                      <Mail className="w-3 h-3 text-blue-500" />
+                                    </div>
+                                    <div className="flex items-center gap-1" title="Emails received">
+                                      <span className="font-medium">{incomingEmailCount}</span>
+                                      <Mail className="w-3 h-3 text-emerald-500" />
+                                    </div>
+                                    <div className="flex items-center gap-1" title="DMs sent">
+                                      <span className="font-medium">{dmSent}</span>
+                                      <MessageSquare className="w-3 h-3 text-purple-500" />
+                                    </div>
+                                    <div className="flex items-center gap-1" title="Events">
+                                      <span className="font-medium">{eventCount}</span>
+                                      <CalendarIcon className="w-3 h-3 text-amber-500" />
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+                            </div>
+                          </div>
+                        ))}
+
+                        {deal.Contacts &&
+                          deal.Contacts.map((contact, index) => (
+                            <div
+                              key={contact.ContactId || `old-contact-${index}`}
+                              className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30 cursor-pointer"
+                              onClick={() =>
+                                onContactClick &&
+                                onContactClick(
+                                  contact.ContactId,
+                                  contact.ContactName || "Contact",
+                                  contact.ContactEmail,
+                                  contact.LinkedinUrl
+                                )
+                              }
+                            >
+                              {(() => {
+                                const displayName =
+                                  contact.ContactName || contact.ContactEmail || "Unknown";
+                                const initials = getInitials(displayName);
+                                const colorClass = getAvatarColor(displayName);
+
+                                return (
+                                  <div
+                                    className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                                  >
+                                    {initials}
+                                  </div>
+                                );
+                              })()}
+                              <div className="flex-1 ml-3">
+                                <p className="text-sm font-medium">{contact.ContactName}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {contact.ContactEmail}
+                                </p>
+
+                                {/* Conversation Stats */}
+                                {(() => {
+                                  const stats = contactActivities[contact.ContactId] || {};
+                                  const hasStats =
+                                    "email_count" in stats ||
+                                    "incoming_email_count" in stats ||
+                                    "dm_sent" in stats ||
+                                    "event_count" in stats;
+
+                                  if (!hasStats) {
+                                    return null;
+                                  }
+
+                                  const emailCount = stats.email_count ?? 0;
+                                  const incomingEmailCount = stats.incoming_email_count ?? 0;
+                                  const dmSent = stats.dm_sent ?? 0;
+                                  const eventCount = stats.event_count ?? 0;
+
+                                  return (
+                                    <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+                                      <div className="flex items-center gap-1" title="Emails sent">
+                                        <span className="font-medium">{emailCount}</span>
+                                        <Mail className="w-3 h-3 text-blue-500" />
+                                      </div>
+                                      <div className="flex items-center gap-1" title="Emails received">
+                                        <span className="font-medium">{incomingEmailCount}</span>
+                                        <Mail className="w-3 h-3 text-emerald-500" />
+                                      </div>
+                                      <div className="flex items-center gap-1" title="DMs sent">
+                                        <span className="font-medium">{dmSent}</span>
+                                        <MessageSquare className="w-3 h-3 text-purple-500" />
+                                      </div>
+                                      <div className="flex items-center gap-1" title="Events">
+                                        <span className="font-medium">{eventCount}</span>
+                                        <CalendarIcon className="w-3 h-3 text-amber-500" />
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+                              </div>
+                            </div>
+                          ))}
                       </div>
                     ) : (
                       <div className="text-center py-4">
