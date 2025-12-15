@@ -27,7 +27,7 @@ export function CreatePromptForm({
   return (
     <div className="flex-1 flex flex-col min-w-0 border-r border-teams-divider bg-teams/50">
       {/* Header */}
-      <div className="p-6 border-b border-teams-divider bg-gradient-to-r from-primary/5 to-transparent">
+      <div className="p-6 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-foreground">Create New Prompt</h2>
@@ -58,7 +58,7 @@ export function CreatePromptForm({
             onChange={(e) => setName(e.target.value)}
             placeholder="Enter prompt name"
             disabled={isSaving}
-            className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
+            className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
           />
         </div>
 
@@ -73,7 +73,7 @@ export function CreatePromptForm({
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Enter a brief description (optional)"
             disabled={isSaving}
-            className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
+            className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
           />
         </div>
 
@@ -88,7 +88,7 @@ export function CreatePromptForm({
             onChange={(e) => setTags(e.target.value)}
             placeholder="Enter tags (comma separated)"
             disabled={isSaving}
-            className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
+            className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
           />
           <p className="text-xs text-muted-foreground mt-1">Separate multiple tags with commas</p>
         </div>
@@ -103,7 +103,7 @@ export function CreatePromptForm({
             onChange={(e) => setPromptText(e.target.value)}
             placeholder="Enter your prompt template here...&#10;&#10;Use {{variable_name}} for dynamic content"
             disabled={isSaving}
-            className="w-full h-64 resize-none rounded-xl border border-teams-divider bg-teams p-4 text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
+            className="w-full h-64 resize-none rounded-xl border border-teams-divider bg-teams p-4 text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
           />
           <p className="text-xs text-muted-foreground mt-1">
             Tip: Use {"{{variable_name}}"} syntax for dynamic placeholders
@@ -124,7 +124,7 @@ export function CreatePromptForm({
           <button
             onClick={handleSubmit}
             disabled={isSaving || !name.trim()}
-            className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gradient-to-r from-primary to-primary/80 text-white hover:from-primary/90 hover:to-primary/70 teams-transition shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 teams-transition shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSaving ? (
               <>

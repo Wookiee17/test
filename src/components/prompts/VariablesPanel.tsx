@@ -23,7 +23,7 @@ export function VariablesPanel({ variables, onVariableClick }: VariablesPanelPro
     return (
         <div className="w-56 h-full bg-teams/80 backdrop-blur-sm border-r border-teams-divider flex flex-col">
             {/* Header */}
-            <div className="p-4 border-b border-teams-divider bg-gradient-to-r from-primary/5 to-transparent">
+            <div className="p-4 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
                 <h2 className="text-sm font-bold text-foreground">Variables</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">Click or drag to insert</p>
             </div>
@@ -39,10 +39,10 @@ export function VariablesPanel({ variables, onVariableClick }: VariablesPanelPro
                                     draggable
                                     onDragStart={(e) => handleDragStart(e, variable.name)}
                                     onClick={() => handleClick(variable.name)}
-                                    className="group flex items-center gap-2 text-sm py-2 px-2.5 rounded-lg hover:bg-primary/10 cursor-pointer teams-transition border border-transparent hover:border-primary/20 select-none"
+                                    className="group flex items-center gap-2 text-sm py-2 px-2.5 rounded-lg hover:bg-teams-hover cursor-pointer teams-transition border border-transparent hover:border-teams-divider/50 select-none"
                                 >
                                     <GripVertical className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity cursor-grab shrink-0" />
-                                    <div className="font-mono text-xs text-primary truncate">
+                                    <div className="font-mono text-xs text-foreground truncate">
                                         {`{{${variable.name}}}`}
                                     </div>
                                 </div>

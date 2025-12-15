@@ -142,7 +142,6 @@ import { AddPlaybookForm } from "@/components/playbooks/AddPlaybookForm";
 import { DMManager } from "@/components/dms/DMManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
-import PromptManagementView from "@/components/prompts/PromptManagementView";
 import { PromptsPageView } from "@/components/prompts/PromptsPageView";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
@@ -1994,7 +1993,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           environment = "development";
         } else if (hostname.includes("web.saleslife.ai")) {
           environment = "prod";
-        } else if (hostname.includes("localhost")) {
         } else if (hostname.includes("localhost")) {
           environment = "development";
         }
@@ -8748,8 +8746,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             />
           </>
         ) : selectedMenu === "prompts" ? (
-          <PromptManagementView />
-        ) : selectedMenu === "promptsNew" ? (
           <PromptsPageView />
         ) : selectedMenu === "soundbites" ? (
           <div className="flex h-full w-full">

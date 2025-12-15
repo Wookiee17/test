@@ -156,6 +156,7 @@ export default function Sidebar({
                 const menuKey = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                 let normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
                 if (normalizedKey === "dashboards" || normalizedKey === "home") normalizedKey = "dashboard";
+                if (normalizedKey === "promptsnew" || normalizedKey === "prompts-new") normalizedKey = "prompts";
                 const isSelected = selectedMenu === normalizedKey;
 
                 return (
@@ -192,6 +193,7 @@ export default function Sidebar({
                         const menuName = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                         let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
                         if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
+                        if (normalized === "promptsnew" || normalized === "prompts-new") normalized = "prompts";
                         setSelectedMenu(normalized);
 
                         // Track the sidebar click
@@ -223,6 +225,8 @@ export default function Sidebar({
                             navigate("/dms");
                           } else if (normalized === "playbooks") {
                             navigate("/playbooks");
+                          } else if (normalized === "prompts") {
+                            navigate("/prompts");
                           } else if (normalized === "reports") {
                             navigate("/reports");
                           }
@@ -237,32 +241,6 @@ export default function Sidebar({
             )}
           </div>
         ))}
-
-        {/* Hardcoded Prompts New menu item - will be from API later */}
-        <div className="transform-3d w-full mt-2">
-          <ul className="space-y-4">
-            <li>
-              <SidebarItem
-                icon={
-                  <SquareTerminal
-                    size={18}
-                    className={cn(
-                      "text-gray-500",
-                      selectedMenu === "promptsNew" && "text-teams-primary"
-                    )}
-                  />
-                }
-                label="Prompts"
-                active={selectedMenu === "promptsNew"}
-                onClick={() => {
-                  setSelectedMenu("promptsNew");
-                  trackSidebarClick("Prompts New");
-                  navigate("/prompts-new");
-                }}
-              />
-            </li>
-          </ul>
-        </div>
       </div>
     </div>
   );

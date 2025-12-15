@@ -12,9 +12,9 @@ export function VersionsPanel({ versions, selectedVersion, onVersionSelect }: Ve
     return (
         <div className="flex-1 flex flex-col border-b border-teams-divider overflow-hidden">
             {/* Header */}
-            <div className="p-4 border-b border-teams-divider shrink-0 bg-gradient-to-r from-primary/5 to-transparent">
+            <div className="p-4 border-b border-teams-divider shrink-0 bg-gradient-to-r from-teams-hover/30 to-transparent">
                 <div className="flex items-center gap-2">
-                    <GitBranch className="w-4 h-4 text-primary" />
+                    <GitBranch className="w-4 h-4 text-foreground" />
                     <h2 className="text-sm font-bold text-foreground">Versions</h2>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">Click to load version</p>
@@ -31,9 +31,9 @@ export function VersionsPanel({ versions, selectedVersion, onVersionSelect }: Ve
                                 className={cn(
                                     "px-3 py-3 rounded-xl cursor-pointer teams-transition border",
                                     selectedVersion === version.version
-                                        ? "bg-primary/10 border-primary/30 shadow-sm ring-2 ring-primary/20"
+                                        ? "bg-teams-hover border-teams-divider/50 shadow-sm"
                                         : version.isLive
-                                            ? "bg-primary/5 border-primary/20 hover:bg-primary/10"
+                                            ? "bg-teams-hover/50 border-teams-divider/50 hover:bg-teams-hover"
                                             : "border-transparent hover:border-teams-divider/50 hover:bg-teams-hover/50"
                                 )}
                             >
@@ -41,12 +41,12 @@ export function VersionsPanel({ versions, selectedVersion, onVersionSelect }: Ve
                                     <div className="flex items-center gap-2">
                                         <span className={cn(
                                             "text-sm font-bold",
-                                            selectedVersion === version.version || version.isLive ? "text-primary" : "text-foreground"
+                                            "text-foreground"
                                         )}>
                                             v{version.version}
                                         </span>
                                         {version.isLive && (
-                                            <span className="flex items-center gap-1 text-xs bg-primary text-white px-2 py-0.5 rounded-full font-medium">
+                                            <span className="flex items-center gap-1 text-xs bg-teams-icon-hover text-white px-2 py-0.5 rounded-full font-medium">
                                                 <Check className="w-3 h-3" />
                                                 Live
                                             </span>

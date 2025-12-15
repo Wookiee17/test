@@ -67,14 +67,14 @@ export function PromptCategorySidebar({
     return (
         <div className="w-80 h-full bg-teams/95 backdrop-blur-sm border-r border-teams-divider flex flex-col shadow-lg">
             {/* Header */}
-            <div className="p-5 border-b border-teams-divider bg-gradient-to-r from-primary/5 to-transparent">
+            <div className="p-5 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
                 <div className="flex items-center justify-between">
                     <div>
                         <h2 className="text-xl font-bold text-foreground">Prompts</h2>
                         <p className="text-xs text-muted-foreground mt-0.5">{totalPrompts} templates</p>
                     </div>
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <FileText className="w-5 h-5 text-primary" />
+                    <div className="w-10 h-10 rounded-xl bg-teams-hover flex items-center justify-center">
+                        <FileText className="w-5 h-5 text-foreground" />
                     </div>
                 </div>
             </div>
@@ -88,7 +88,7 @@ export function PromptCategorySidebar({
                         placeholder="Search prompts..."
                         value={searchValue}
                         onChange={(e) => onSearchChange(e.target.value)}
-                        className="w-full h-10 pl-10 pr-4 rounded-xl bg-teams-hover/50 text-sm border border-teams-divider/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60"
+                        className="w-full h-10 pl-10 pr-4 rounded-xl bg-teams-hover/50 text-sm border border-teams-divider/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60"
                     />
                 </div>
             </div>
@@ -122,9 +122,9 @@ export function PromptCategorySidebar({
                                 </button>
                                 <button
                                     onClick={() => onAddPrompt(category.id)}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-primary/10 teams-transition opacity-0 group-hover:opacity-100"
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-teams-hover teams-transition opacity-0 group-hover:opacity-100"
                                 >
-                                    <Plus className="w-4 h-4 text-primary" />
+                                    <Plus className="w-4 h-4 text-foreground" />
                                 </button>
                             </div>
 
@@ -138,7 +138,7 @@ export function PromptCategorySidebar({
                                                 className={cn(
                                                     "group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm teams-transition border cursor-pointer",
                                                     selectedPromptId === prompt.id
-                                                        ? "bg-primary/10 border-primary/30 shadow-sm"
+                                                        ? "bg-teams-hover border-teams-divider/50 shadow-sm"
                                                         : "hover:bg-teams-hover/70 border-transparent hover:border-teams-divider/50"
                                                 )}
                                             >
@@ -148,7 +148,7 @@ export function PromptCategorySidebar({
                                                 >
                                                     <div className={cn(
                                                         "font-medium truncate",
-                                                        selectedPromptId === prompt.id ? "text-primary" : "text-foreground"
+                                                        "text-foreground"
                                                     )}>
                                                         {prompt.name}
                                                     </div>
@@ -159,9 +159,7 @@ export function PromptCategorySidebar({
                                                                     key={index}
                                                                     className={cn(
                                                                         "text-xs px-2 py-0.5 rounded-full truncate max-w-[80px]",
-                                                                        selectedPromptId === prompt.id
-                                                                            ? "bg-primary/20 text-primary"
-                                                                            : "bg-teams-hover text-muted-foreground"
+                                                                        "bg-teams-hover text-muted-foreground"
                                                                     )}
                                                                 >
                                                                     {tag}

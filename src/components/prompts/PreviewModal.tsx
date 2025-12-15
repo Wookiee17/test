@@ -64,7 +64,7 @@ export function PreviewModal({ content, variables, onClose }: PreviewModalProps)
             {/* Modal */}
             <div className="relative z-10 w-full max-w-3xl mx-4 max-h-[80vh] rounded-2xl border border-teams-divider bg-teams shadow-2xl flex flex-col overflow-hidden">
                 {/* Header */}
-                <div className="flex items-center justify-between p-5 border-b border-teams-divider bg-gradient-to-r from-primary/10 to-transparent">
+                <div className="flex items-center justify-between p-5 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
                     <div>
                         <h2 className="text-lg font-bold text-foreground">Preview</h2>
                         <p className="text-xs text-muted-foreground mt-0.5">
@@ -93,7 +93,7 @@ export function PreviewModal({ content, variables, onClose }: PreviewModalProps)
                     <div className="flex justify-end">
                         <button
                             onClick={onClose}
-                            className="px-5 py-2.5 text-sm font-medium rounded-xl bg-primary text-white hover:bg-primary/90 teams-transition shadow-md"
+                            className="px-5 py-2.5 text-sm font-medium rounded-xl bg-teams-hover hover:bg-teams-icon-hover text-foreground hover:text-white teams-transition shadow-md"
                         >
                             Close Preview
                         </button>

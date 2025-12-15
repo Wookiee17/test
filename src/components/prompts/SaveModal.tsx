@@ -25,10 +25,10 @@ export function SaveModal({ onSave, onCancel, isSaving = false }: SaveModalProps
             {/* Modal */}
             <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl border border-teams-divider bg-teams shadow-2xl overflow-hidden">
                 {/* Header */}
-                <div className="flex items-center justify-between p-5 border-b border-teams-divider bg-gradient-to-r from-primary/10 to-transparent">
+                <div className="flex items-center justify-between p-5 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                            <Save className="w-5 h-5 text-primary" />
+                        <div className="w-10 h-10 rounded-xl bg-teams-hover flex items-center justify-center">
+                            <Save className="w-5 h-5 text-foreground" />
                         </div>
                         <div>
                             <h2 className="text-lg font-bold text-foreground">Save Changes</h2>
@@ -56,7 +56,7 @@ export function SaveModal({ onSave, onCancel, isSaving = false }: SaveModalProps
                         onChange={(e) => setNote(e.target.value)}
                         placeholder="e.g., Updated greeting, fixed formatting, added new section..."
                         disabled={isSaving}
-                        className="w-full h-32 resize-none rounded-xl border border-teams-divider bg-teams-hover/50 p-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
+                        className="w-full h-32 resize-none rounded-xl border border-teams-divider bg-teams-hover/50 p-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
                     />
                 </div>
 
@@ -73,7 +73,7 @@ export function SaveModal({ onSave, onCancel, isSaving = false }: SaveModalProps
                         <button
                             onClick={handleSave}
                             disabled={isSaving}
-                            className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gradient-to-r from-primary to-primary/80 text-white hover:from-primary/90 hover:to-primary/70 teams-transition shadow-md hover:shadow-lg disabled:opacity-50"
+                            className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 teams-transition shadow-md hover:shadow-lg disabled:opacity-50"
                         >
                             {isSaving ? (
                                 <>

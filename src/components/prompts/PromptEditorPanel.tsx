@@ -68,7 +68,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                             </div>
                             <div className="flex gap-2">
                                 {selectedPrompt.tags.slice(0, 3).map((tag, i) => (
-                                    <span key={i} className="text-xs px-2.5 py-1 rounded-full bg-primary/10 text-primary font-medium">
+                                    <span key={i} className="text-xs px-2.5 py-1 rounded-full bg-teams-hover text-foreground font-medium">
                                         {tag}
                                     </span>
                                 ))}
@@ -86,7 +86,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                                 onDrop={handleDrop}
                                 placeholder="Enter your prompt template here..."
                                 className={`w-full h-full resize-none rounded-2xl border p-5 text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all shadow-inner ${isDragOver
-                                    ? "border-primary bg-primary/5 ring-2 ring-primary/30"
+                                    ? "border-teams-divider bg-teams-hover ring-2 ring-primary/30"
                                     : "border-teams-divider bg-teams"
                                     }`}
                                 style={{ minHeight: "300px" }}
@@ -95,7 +95,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                             {/* Drag indicator */}
                             {isDragOver && (
                                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                    <div className="bg-primary/90 text-white px-4 py-2 rounded-xl shadow-lg">
+                                    <div className="bg-teams-icon-hover text-white px-4 py-2 rounded-xl shadow-lg">
                                         Drop variable here
                                     </div>
                                 </div>
@@ -110,7 +110,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                 ) : (
                     <div className="h-full flex items-center justify-center">
                         <div className="text-center max-w-md">
-                            <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shadow-lg">
+                            <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-teams-hover flex items-center justify-center shadow-lg">
                                 <span className="text-4xl">📝</span>
                             </div>
                             <h3 className="text-lg font-semibold text-foreground mb-2">
@@ -163,7 +163,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                     <button
                         onClick={onMakeAccessible}
                         disabled={!selectedPrompt || isSaving}
-                        className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gradient-to-r from-primary to-primary/80 text-white hover:from-primary/90 hover:to-primary/70 teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
+                        className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
                     >
                         <Globe className="w-4 h-4" />
                         Make it accessible orgwide
