@@ -915,13 +915,73 @@ export function MeetingDetail({
     try {
       setIsCreatingDeal(true);
 
+      let companyIds = companies && companies.length > 0 ? companies.map((c) => c.id).filter(Boolean) : [];
+
+      const attendeesSource = selectedMeeting?.attendees || meetingData?.attendees || [];
+      let contactIds = attendeesSource
+        .map((a: { id?: string; attendeeId?: string }) => a?.id || a?.attendeeId)
+        .filter(Boolean);
+
+      // If the meeting passed via props doesn't include enriched companies/contacts,
+      // fetch meeting details on-demand to get the IDs needed for CreateDealFromMeetingRequest.
+      if (companyIds.length === 0 || contactIds.length === 0) {
+        try {
+          const detailsResp = await fetch(
+            `${API_BASE_URL}/B32B822F?id=${encodeURIComponent(meetingIdForApi)}`,
+            {
+              method: "POST",
+              headers: {
+                authToken,
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          if (detailsResp.ok) {
+            const detailsJson = await detailsResp.json();
+
+            if (companyIds.length === 0) {
+              const fetchedCompanies: CompanyModel[] = Array.isArray(detailsJson?.companies)
+                ? detailsJson.companies
+                : [];
+              companyIds = fetchedCompanies.map((c) => c.id).filter(Boolean);
+            }
+
+            if (contactIds.length === 0) {
+              const rawAttendees: Array<{ id?: string }> =
+                detailsJson?.eventData?.eventAttendees &&
+                Array.isArray(detailsJson.eventData.eventAttendees) &&
+                detailsJson.eventData.eventAttendees.length > 0
+                  ? detailsJson.eventData.eventAttendees
+                  : Array.isArray(detailsJson?.eventData?.attendees)
+                  ? detailsJson.eventData.attendees
+                  : [];
+
+              contactIds = rawAttendees.map((a) => a?.id).filter(Boolean);
+            }
+          } else {
+            console.warn(
+              "MeetingDetail - Failed to fetch meeting details for IDs:",
+              detailsResp.status,
+              detailsResp.statusText
+            );
+          }
+        } catch (e) {
+          console.warn("MeetingDetail - Error fetching meeting details for IDs:", e);
+        }
+      }
+
       const payload = {
         MeetingId: meetingIdForApi,
         Name: dealFormData.name,
         Amount: dealFormData.amount ? parseFloat(dealFormData.amount) : null,
         Stage: dealFormData.stage || null,
         Description: dealFormData.description || null,
+        CompanyIds: companyIds,
+        ContactIds: contactIds,
       };
+
+      console.log("MeetingDetail - Creating deal from meeting with payload:", payload);
 
       const response = await fetch(`${API_BASE_URL}/3D78CA35`, {
         method: "POST",
