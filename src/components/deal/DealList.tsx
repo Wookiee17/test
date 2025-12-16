@@ -93,6 +93,28 @@ export default function DealList({
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadingRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const sortRef = useRef<HTMLDivElement>(null);
+
+  // Handle click outside for sort options
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (sortRef.current && !sortRef.current.contains(event.target as Node)) {
+        // Only close if we didn't click the sort button itself
+        const toggleButton = document.getElementById('deal-sort-toggle');
+        if (toggleButton && toggleButton.contains(event.target as Node)) {
+          return;
+        }
+        setShowSorting(false);
+      }
+    }
+
+    if (showSorting) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showSorting]);
 
   // Initialize intersection observer for infinite scrolling
   useEffect(() => {
@@ -187,6 +209,7 @@ export default function DealList({
           {!className?.includes('w-20') && (
             <>
               <button
+                id="deal-sort-toggle"
                 onClick={() => setShowSorting(!showSorting)}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
                 title="Sort deals"
@@ -199,7 +222,7 @@ export default function DealList({
       </div>
 
       {showSorting && !className?.includes('w-20') && (
-        <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
+        <div ref={sortRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">Sort by:</div>
             <button

@@ -1603,7 +1603,15 @@ export default function ContactListSimple({
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && selectedContactForAction && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowDeleteConfirm(false);
+              setSelectedContactForAction(null);
+            }
+          }}
+        >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Delete Contact</h3>
