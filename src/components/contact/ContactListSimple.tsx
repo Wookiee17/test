@@ -375,6 +375,12 @@ export default function ContactListSimple({
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadingRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  // Refs for click-outside detection
+  const filterDropdownRef = useRef<HTMLDivElement>(null);
+  const sortDropdownRef = useRef<HTMLDivElement>(null);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const sortButtonRef = useRef<HTMLButtonElement>(null);
 
   const [newContact, setNewContact] = useState<Contact>({
     id: generateUUID(),
@@ -427,6 +433,37 @@ export default function ContactListSimple({
       }
     };
   }, [handleIntersection]);
+
+  // Handle click outside to close filter/sort dropdowns
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+
+      // Close sort dropdown if clicking outside
+      if (showSorting &&
+        sortDropdownRef.current &&
+        !sortDropdownRef.current.contains(target) &&
+        sortButtonRef.current &&
+        !sortButtonRef.current.contains(target)) {
+        setShowSorting(false);
+      }
+
+      // Close filter dropdown if clicking outside
+      if (showFilters &&
+        filterDropdownRef.current &&
+        !filterDropdownRef.current.contains(target) &&
+        filterButtonRef.current &&
+        !filterButtonRef.current.contains(target)) {
+        setShowFilters(false);
+        setIndustryFilterSearch('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showFilters, showSorting]);
 
   const validateForm = () => {
     if (!newContact.firstName && !newContact.lastName && !newContact.email && !newContact.linkedin) {
@@ -600,6 +637,7 @@ export default function ContactListSimple({
           {!className?.includes('w-20') && (
             <>
               <button
+                ref={sortButtonRef}
                 onClick={() => setShowSorting(!showSorting)}
                 className="relative w-8 h-8 rounded-md flex items-center justify-center teams-transition bg-teams-hover"
                 title="Sort contacts"
@@ -607,6 +645,7 @@ export default function ContactListSimple({
                 <ArrowUpDown className="w-5 h-5" />
               </button>
               <button
+                ref={filterButtonRef}
                 onClick={() => setShowFilters(!showFilters)}
                 className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${(selectedIndustry || selectedStage) ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'
                   }`}
@@ -666,7 +705,7 @@ export default function ContactListSimple({
       </div>
 
       {showSorting && !className?.includes('w-20') && (
-        <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
+        <div ref={sortDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">Sort by:</div>
             <button
@@ -700,7 +739,7 @@ export default function ContactListSimple({
       )}
 
       {showFilters && !className?.includes('w-20') && (
-        <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
+        <div ref={filterDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">Filter contacts</div>
             <button
@@ -836,6 +875,7 @@ export default function ContactListSimple({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
+              ref={searchInputRef}
               type="text"
               placeholder="Search contacts..."
               value={searchValue}
@@ -844,7 +884,11 @@ export default function ContactListSimple({
             />
             {searchValue && (
               <button
-                onClick={onClearSearch}
+                onClick={() => {
+                  onClearSearch();
+                  // Refocus the search input after clearing
+                  searchInputRef.current?.focus();
+                }}
                 className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover teams-transition"
               >
                 <X className="w-3 h-3 text-foreground" />
@@ -1058,7 +1102,14 @@ export default function ContactListSimple({
 
       {/* Add Contact Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowAddModal(false);
+            }
+          }}
+        >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Add New Contact</h3>
@@ -1238,7 +1289,15 @@ export default function ContactListSimple({
 
       {/* Edit Contact Modal */}
       {showEditModal && selectedContactForAction && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowEditModal(false);
+              setSelectedContactForAction(null);
+            }
+          }}
+        >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Edit Contact</h3>

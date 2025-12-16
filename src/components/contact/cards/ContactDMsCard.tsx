@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE_URL } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface ContactDMsCardProps {
   contactId?: string;
@@ -60,6 +61,7 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
   const [items, setItems] = useState<LinkedinOutreach[] | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     let abort = false;
@@ -112,7 +114,14 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
   }, [sortedItems?.length]);
 
   const handleSend = () => {
-    if (!linkedinUrl) return;
+    if (!linkedinUrl) {
+      toast({
+        variant: "destructive",
+        title: "LinkedIn Profile Required",
+        description: "Cannot send DMs without a LinkedIn profile. Please add a LinkedIn URL to this contact.",
+      });
+      return;
+    }
     try {
       const urlStr = linkedinUrl.startsWith('http') ? linkedinUrl : `https://${linkedinUrl}`;
       // Open as-is without adding any referral/query params
@@ -124,7 +133,14 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
   };
 
   const handleRespond = () => {
-    if (!linkedinUrl) return;
+    if (!linkedinUrl) {
+      toast({
+        variant: "destructive",
+        title: "LinkedIn Profile Required",
+        description: "Cannot respond to DMs without a LinkedIn profile. Please add a LinkedIn URL to this contact.",
+      });
+      return;
+    }
     try {
       const base = linkedinUrl.startsWith('http') ? linkedinUrl : `https://${linkedinUrl}`;
       const url = new URL(base);
@@ -142,6 +158,21 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
   const showBadge = items !== undefined || !!error;
   const messageCount = sortedItems?.length ?? 0;
 
+  // Compute last contact date (most recent DM)
+  const lastContactDate = useMemo(() => {
+    if (!sortedItems || sortedItems.length === 0) return null;
+    // sortedItems is sorted ASC, so last item is most recent
+    const lastItem = sortedItems[sortedItems.length - 1];
+    if (!lastItem.sentOn) return null;
+    const d = new Date(lastItem.sentOn);
+    if (isNaN(d.getTime())) return null;
+    // Format as MM/DD/YYYY
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${month}/${day}/${year}`;
+  }, [sortedItems]);
+
   return (
     <div className="relative bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       {/* Top-right Badge */}
@@ -158,6 +189,11 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
       <div className="flex items-center mb-4">
         <MessageCircle className="w-5 h-5 mr-2 text-teams-primary" />
         <h2 className="text-lg font-semibold text-teams-foreground">DMs</h2>
+        {lastContactDate && (
+          <span className="ml-2 text-xs text-muted-foreground">
+            [last contact: {lastContactDate}]
+          </span>
+        )}
       </div>
 
       {/* Messages Area */}
@@ -183,10 +219,10 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
               <div key={m.id} className={`flex w-full ${isCurrentUser ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[75%] ${isCurrentUser ? "ml-12" : "mr-12"}`}>
                   {/* Message Card */}
-                  <div className={`rounded-lg px-4 py-3 shadow-sm border ${isCurrentUser 
-                    ? "bg-teams-primary text-teams-primary-foreground border-teams-primary" 
+                  <div className={`rounded-lg px-4 py-3 shadow-sm border ${isCurrentUser
+                    ? "bg-teams-primary text-teams-primary-foreground border-teams-primary"
                     : "bg-teams-surface text-teams-foreground border-teams-divider"
-                  }`}>
+                    }`}>
                     <div className="text-sm whitespace-pre-wrap leading-relaxed">
                       {m.selectedTemplateName}
                     </div>

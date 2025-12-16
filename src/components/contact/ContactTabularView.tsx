@@ -146,6 +146,7 @@ interface ContactTabularViewProps {
   phone?: string; // Phone passed from parent component
   selectedContactId?: string;
   linkedinFromList?: string; // LinkedIn URL coming from ContactListSimple when full contact data is not loaded
+  showOnlyPersonalIntelligence?: boolean; // When true, only show Personal Intelligence tab (G010 error case)
 }
 
 export default function ContactTabularView({
@@ -166,6 +167,7 @@ export default function ContactTabularView({
   phone = "",
   selectedContactId = "",
   linkedinFromList = "",
+  showOnlyPersonalIntelligence = false,
 }: ContactTabularViewProps) {
   // State for cards and tabs from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
@@ -1107,6 +1109,11 @@ export default function ContactTabularView({
 
   // Get cards/content based on active tab
   const getActiveTabCards = () => {
+    // If G010 error, only show Personal Intelligence cards
+    if (showOnlyPersonalIntelligence) {
+      return getPersonalIntelligenceCards();
+    }
+
     if (activeTab === "ask vivi") {
       return (
         <AskViviContact
@@ -1267,40 +1274,48 @@ export default function ContactTabularView({
 
         {/* Tabs with skeleton state */}
         <div className="sticky top-0 z-10 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
-          {contactTabs.map((tabCard) => {
-            const tabName = tabCard.name.toLowerCase();
-            return (
-              <button
-                key={tabCard.id || tabCard.name}
-                className={`
+          {contactTabs
+            .filter((tabCard) => {
+              // If G010 error, only show Personal Intelligence tab
+              if (showOnlyPersonalIntelligence) {
+                return tabCard.name.toLowerCase() === "personal intelligence";
+              }
+              return true;
+            })
+            .map((tabCard) => {
+              const tabName = tabCard.name.toLowerCase();
+              return (
+                <button
+                  key={tabCard.id || tabCard.name}
+                  className={`
                 px-3 py-2 font-medium text-sm relative overflow-visible
                 transition-all duration-300 ease-in-out rounded-t-lg min-w-0
                 ${activeTab === tabName
-                    ? "dark:text-white text-black bg-teams-selected font-semibold"
-                    : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
-                  }
+                      ? "dark:text-white text-black bg-teams-selected font-semibold"
+                      : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
+                    }
                 focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
               `}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setActiveTab(tabName as TabCategory);
-                }}
-              >
-                <span
-                  className={`
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setActiveTab(tabName as TabCategory);
+                  }}
+                >
+                  <span
+                    className={`
                   relative z-10 capitalize block transition-transform duration-200
                   ${activeTab === tabName ? "transform scale-105" : ""}
                 `}
-                >
-                  {tabCard.name}
-                </span>
-                {activeTab === tabName && (
-                  <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
-                )}
-              </button>
-            );
-          })}
+                  >
+                    {tabCard.name}
+                  </span>
+                  {activeTab === tabName && (
+                    <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
+                  )}
+                </button>
+              );
+            })}
         </div>
 
         {/* Skeleton cards content */}
@@ -1721,52 +1736,60 @@ export default function ContactTabularView({
 
       {/* Tabs with styling similar to CompanyTabularView */}
       <div className="sticky top-0 z-10 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
-        {contactTabs.map((tabCard) => {
-          const tabName = tabCard.name.toLowerCase();
-          return (
-            <button
-              key={tabCard.id}
-              className={`
+        {contactTabs
+          .filter((tabCard) => {
+            // If G010 error, only show Personal Intelligence tab
+            if (showOnlyPersonalIntelligence) {
+              return tabCard.name.toLowerCase() === "personal intelligence";
+            }
+            return true;
+          })
+          .map((tabCard) => {
+            const tabName = tabCard.name.toLowerCase();
+            return (
+              <button
+                key={tabCard.id}
+                className={`
               px-3 py-2 font-medium text-sm relative overflow-visible
               transition-all duration-300 ease-in-out rounded-t-lg min-w-0
               ${activeTab === tabName
-                  ? "dark:text-white text-black bg-teams-selected font-semibold"
-                  : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
-                }
+                    ? "dark:text-white text-black bg-teams-selected font-semibold"
+                    : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
+                  }
               focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
             `}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setActiveTab(tabName as TabCategory);
-              }}
-            >
-              {/* Tab text with scale animation on active */}
-              <span
-                className={`
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setActiveTab(tabName as TabCategory);
+                }}
+              >
+                {/* Tab text with scale animation on active */}
+                <span
+                  className={`
                 relative z-10 capitalize block transition-transform duration-200
                 ${activeTab === tabName ? "transform scale-105" : ""}
               `}
-              >
-                {tabCard.name}
-              </span>
+                >
+                  {tabCard.name}
+                </span>
 
-              {/* Subtle glow effect for active tab */}
-              {activeTab === tabName && (
-                <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
-              )}
+                {/* Subtle glow effect for active tab */}
+                {activeTab === tabName && (
+                  <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
+                )}
 
-              {/* Ripple effect on click */}
-              <span
-                className={`
+                {/* Ripple effect on click */}
+                <span
+                  className={`
                 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
                 w-0 h-0 rounded-full bg-white opacity-20
                 ${activeTab === tabName ? "animate-ripple" : ""}
               `}
-              />
-            </button>
-          );
-        })}
+                />
+              </button>
+            );
+          })}
       </div>
 
       {contactTabs.length > 0 ? (
