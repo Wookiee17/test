@@ -1608,7 +1608,15 @@ export default function CompanyListSimple({
       {showDeleteConfirm &&
         selectedCompanyForAction &&
         createPortal(
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
+          <div
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setShowDeleteConfirm(false);
+                setSelectedCompanyForAction(null);
+              }
+            }}
+          >
             <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-semibold">Delete Company</h3>
