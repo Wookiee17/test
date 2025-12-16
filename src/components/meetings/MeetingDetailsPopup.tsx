@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, Calendar, Clock, Users, MapPin, Link as LinkIcon, Loader2, FileText, Target, CheckCircle2, MessageSquare, AlertCircle, Clock3, ThumbsUp, ListChecks, Building2, HelpCircle } from 'lucide-react';
-import { Dialog, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
-import { DialogNoCloseContent } from "@/components/ui/dialog-no-close";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { API_BASE_URL } from "@/lib/utils";
@@ -257,7 +256,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogNoCloseContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="flex flex-row items-center justify-between">
           <DialogTitle className="text-xl font-semibold">
             {meeting.subject}
@@ -589,7 +588,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
             )}
           </div>
         </div>
-      </DialogNoCloseContent>
+      </DialogContent>
     </Dialog>
   );
 }

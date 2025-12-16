@@ -230,10 +230,14 @@ export default function ContactTabularView({
         console.log(`❌ HIDDEN TABS (${inactiveTabs.length}):`, inactiveTabs.map(t => `"${t.name}"`));
         console.log("=========================================");
 
-        // Set default active tab to first available tab
-        if (activeTabs.length > 0) {
+        // Set default active tab to the tab with showSequence 2, fallback to first if not found
+        const secondSequenceTab = activeTabs.find(tab => tab.showSequence === 2);
+        if (secondSequenceTab) {
+          setActiveTab(secondSequenceTab.name.toLowerCase());
+          console.log(`🎯 Default active tab set to: "${secondSequenceTab.name}" (showSequence: 2)`);
+        } else if (activeTabs.length > 0) {
           setActiveTab(activeTabs[0].name.toLowerCase());
-          console.log(`🎯 Default active tab set to: "${activeTabs[0].name}"`);
+          console.log(`🎯 Default active tab set to: "${activeTabs[0].name}" (first available)`);
         }
 
         // Filter cards that belong to Contacts feature
