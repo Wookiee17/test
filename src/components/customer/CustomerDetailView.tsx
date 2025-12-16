@@ -82,7 +82,7 @@ export default function CustomerDetailView({
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [showUserActionsModal, setShowUserActionsModal] = useState<boolean>(false);
   const [selectedUserForActions, setSelectedUserForActions] = useState<CustomerUserModel | null>(null);
-  
+
   // Card creation states
   const [showCardPopup, setShowCardPopup] = useState<boolean>(false);
   const [availableFeatures, setAvailableFeatures] = useState<CustomerFeature[]>([]);
@@ -100,28 +100,28 @@ export default function CustomerDetailView({
     ShowSequence: 1,
     CustomerId: customer?.id || ''
   });
-  
+
   // Metrics email state
   const [showMetricsEmailModal, setShowMetricsEmailModal] = useState(false);
   const [email, setEmail] = useState('');
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [emailError, setEmailError] = useState('');
-  
+
   const handleSendMetricsEmail = async () => {
     if (!email) {
       setEmailError('Please enter a valid email address');
       return;
     }
-    
+
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       setEmailError('Please enter a valid email address');
       return;
     }
-    
+
     try {
       setIsSendingEmail(true);
       setEmailError('');
-      
+
       const response = await fetch(API_BASE_URL + '/api/Track/send-metrics-email', {
         method: 'POST',
         headers: {
@@ -132,17 +132,17 @@ export default function CustomerDetailView({
           customerId: customer.id
         })
       });
-      
+
       if (!response.ok) {
         throw new Error('Failed to send metrics email');
       }
-      
+
       toast({
         title: 'Success',
         description: 'Metrics email sent successfully',
         variant: 'default',
       });
-      
+
       setShowMetricsEmailModal(false);
       setEmail('');
     } catch (error) {
@@ -156,12 +156,12 @@ export default function CustomerDetailView({
       setIsSendingEmail(false);
     }
   };
-  
+
   const openUserActions = (user: CustomerUserModel) => {
     setSelectedUserForActions(user);
     setShowUserActionsModal(true);
   };
-  
+
   const closeUserActions = () => {
     setShowUserActionsModal(false);
     setSelectedUserForActions(null);
@@ -176,7 +176,7 @@ export default function CustomerDetailView({
     // Then sort by last access time (most recent first)
     return new Date(b.lastAccessTime).getTime() - new Date(a.lastAccessTime).getTime();
   });
-  
+
   if (!customer) {
     return (
       <div
@@ -192,10 +192,10 @@ export default function CustomerDetailView({
   const handleShowPermissions = async () => {
     setShowPermissionsPopup(true);
     setIsLoadingFeatures(true);
-    
+
     try {
       const token = localStorage.getItem("authToken");
-      
+
       // Fetch features
       const featuresResponse = await fetch(`${API_BASE_URL}/77039187?customerId=${customer.id}`, {
         method: "GET",
@@ -211,7 +211,7 @@ export default function CustomerDetailView({
 
       const featuresData = await featuresResponse.json();
       setCustomerFeatures(Array.isArray(featuresData) ? featuresData : []);
-      
+
       // Fetch view types
       const viewTypesResponse = await fetch(`${API_BASE_URL}/436CB6AE?customerId=${customer.id}`, {
         method: "GET",
@@ -227,13 +227,13 @@ export default function CustomerDetailView({
 
       const viewTypesData = await viewTypesResponse.json();
       setFeatureViewTypes(Array.isArray(viewTypesData) ? viewTypesData : []);
-      
+
       // Combine features with their view types
       const combinedData = featuresData.map(feature => ({
         feature,
         viewTypes: viewTypesData.filter(vt => vt.featureId === feature.id)
       }));
-      
+
       setFeaturesWithViewTypes(combinedData);
       setEditedViewTypes(viewTypesData);
     } catch (error) {
@@ -257,10 +257,10 @@ export default function CustomerDetailView({
   const handleShowCardPopup = async () => {
     setShowCardPopup(true);
     setIsLoadingCardFeatures(true);
-    
+
     try {
       const token = localStorage.getItem("authToken");
-      
+
       // Fetch features for card creation
       const featuresResponse = await fetch(`${API_BASE_URL}/77039187?customerId=${customer.id}`, {
         method: "GET",
@@ -276,7 +276,7 @@ export default function CustomerDetailView({
 
       const featuresData = await featuresResponse.json();
       setAvailableFeatures(Array.isArray(featuresData) ? featuresData : []);
-      
+
       // Reset card data with the customer ID
       setCardData({
         Name: '',
@@ -327,10 +327,10 @@ export default function CustomerDetailView({
     }
 
     setIsCreatingCard(true);
-    
+
     try {
       const token = localStorage.getItem("authToken");
-      
+
       // Send the card data to the API
       const response = await fetch(`${API_BASE_URL}/A9A4076E`, {
         method: 'POST',
@@ -340,17 +340,17 @@ export default function CustomerDetailView({
         },
         body: JSON.stringify(cardData)
       });
-      
+
       if (!response.ok) {
         throw new Error(`Failed to create card: ${response.statusText}`);
       }
-      
+
       toast({
         title: "Card Created",
         description: "The card has been created successfully.",
         duration: 3000,
       });
-      
+
       // Close the popup after successful creation
       handleCloseCardPopup();
     } catch (error) {
@@ -367,12 +367,12 @@ export default function CustomerDetailView({
   };
 
   const handleToggleViewTypeAssignment = (viewType: FeatureViewType) => {
-    setEditedViewTypes(prev => 
-      prev.map(vt => 
-        (vt.cardId === viewType.cardId && 
-         vt.cardName === viewType.cardName && 
-         vt.featureId === viewType.featureId)
-          ? { ...vt, isAssigned: !vt.isAssigned, isModified: true } 
+    setEditedViewTypes(prev =>
+      prev.map(vt =>
+        (vt.cardId === viewType.cardId &&
+          vt.cardName === viewType.cardName &&
+          vt.featureId === viewType.featureId)
+          ? { ...vt, isAssigned: !vt.isAssigned, isModified: true }
           : vt
       )
     );
@@ -382,7 +382,7 @@ export default function CustomerDetailView({
     setIsSaving(true);
     try {
       const modifiedViewTypes = editedViewTypes.filter(vt => vt.isModified);
-      
+
       if (modifiedViewTypes.length === 0) {
         toast({
           title: "No changes to save",
@@ -391,9 +391,9 @@ export default function CustomerDetailView({
         });
         return;
       }
-      
+
       const token = localStorage.getItem("authToken") || "9e24d1f4-9077-49ab-9e91-ff3eb30bd9d3";
-      
+
       // Format the data according to the required API structure
       const requestData = modifiedViewTypes.map(vt => ({
         FeatureId: vt.featureId,
@@ -402,7 +402,7 @@ export default function CustomerDetailView({
         ViewTypeName: vt.cardName,
         IsAssigned: vt.isAssigned
       }));
-      
+
       // Send the data to the API
       const response = await fetch(`${API_BASE_URL}/DE5BC846?customerId=${customer.id}`, {
         method: 'POST',
@@ -412,31 +412,31 @@ export default function CustomerDetailView({
         },
         body: JSON.stringify(requestData)
       });
-      
+
       if (!response.ok) {
         throw new Error(`Failed to save view type changes: ${response.statusText}`);
       }
-      
+
       // Update the featuresWithViewTypes state with the edited view types
-      setFeaturesWithViewTypes(prev => 
+      setFeaturesWithViewTypes(prev =>
         prev.map(item => ({
           ...item,
           viewTypes: item.viewTypes.map(vt => {
-            const editedVT = editedViewTypes.find(evt => 
-              evt.cardId === vt.cardId && 
-              evt.cardName === vt.cardName && 
+            const editedVT = editedViewTypes.find(evt =>
+              evt.cardId === vt.cardId &&
+              evt.cardName === vt.cardName &&
               evt.featureId === vt.featureId
             );
             return editedVT ? { ...vt, isAssigned: editedVT.isAssigned } : vt;
           })
         }))
       );
-      
+
       // Clear the isModified flag
-      setEditedViewTypes(prev => 
+      setEditedViewTypes(prev =>
         prev.map(vt => ({ ...vt, isModified: false }))
       );
-      
+
       toast({
         title: "Changes saved",
         description: "View type assignments have been updated successfully.",
@@ -472,14 +472,14 @@ export default function CustomerDetailView({
       }
 
       // Update the local state to show the email has been sent
-      const updatedUsers = customer.customerUserList.map(user => 
+      const updatedUsers = customer.customerUserList.map(user =>
         user.userId === userId ? { ...user, isWelcomeEmailSent: true } : user
       );
-      
+
       // Here we're just updating the local state, in a real app you might want to
       // update the customer object in the parent component or refetch data
       customer.customerUserList = updatedUsers;
-      
+
       toast({
         title: "Welcome email sent",
         description: `Welcome email has been sent to ${userEmail}`,
@@ -504,7 +504,7 @@ export default function CustomerDetailView({
       const token = localStorage.getItem("authToken") || "";
       const user = customer.customerUserList.find(u => u.userId === userId);
       const firstName = user?.name?.split(' ')[0] || '';
-      
+
       const response = await fetch(
         `${GoLang_Company_Url}/api/v1/9DE331BD?userEmail=${encodeURIComponent(userEmail)}&firstName=${encodeURIComponent(firstName)}&x-client=saleslife`,
         {
@@ -521,12 +521,12 @@ export default function CustomerDetailView({
       }
 
       // Update the local state to show the email has been sent
-      const updatedUsers = customer.customerUserList.map(user => 
+      const updatedUsers = customer.customerUserList.map(user =>
         user.userId === userId ? { ...user, isOnboardingEmailSent: true } : user
       );
-      
+
       customer.customerUserList = updatedUsers;
-      
+
       toast({
         title: "Onboarding email sent",
         description: `Onboarding email has been sent to ${userEmail}`,
@@ -707,11 +707,10 @@ export default function CustomerDetailView({
                         </td>
                         <td className="py-2 px-4 text-sm">
                           <span
-                            className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
-                              user.canAccess
+                            className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${user.canAccess
                                 ? "bg-green-100 text-green-700"
                                 : "bg-red-100 text-red-700"
-                            }`}
+                              }`}
                           >
                             {user.canAccess ? "Has Access" : "No Access"}
                           </span>
@@ -762,7 +761,7 @@ export default function CustomerDetailView({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            
+
             <div className="flex-1 overflow-auto p-4">
               {isLoadingCardFeatures ? (
                 <div className="flex items-center justify-center p-8">
@@ -780,7 +779,7 @@ export default function CustomerDetailView({
                       placeholder="Card Name"
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <label className="block text-sm font-medium">Description</label>
                     <textarea
@@ -790,7 +789,7 @@ export default function CustomerDetailView({
                       placeholder="Card Description"
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <label className="block text-sm font-medium">Feature *</label>
                     <select
@@ -806,7 +805,7 @@ export default function CustomerDetailView({
                       ))}
                     </select>
                   </div>
-                  
+
                   <div className="space-y-2">
                     <label className="block text-sm font-medium">Show Sequence</label>
                     <input
@@ -817,7 +816,7 @@ export default function CustomerDetailView({
                       min="1"
                     />
                   </div>
-                  
+
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex items-center">
                       <input
@@ -829,7 +828,7 @@ export default function CustomerDetailView({
                       />
                       <label htmlFor="showCounter" className="text-sm">Show Counter</label>
                     </div>
-                    
+
                     <div className="flex items-center">
                       <input
                         type="checkbox"
@@ -840,7 +839,7 @@ export default function CustomerDetailView({
                       />
                       <label htmlFor="showMore" className="text-sm">Show More</label>
                     </div>
-                    
+
                     <div className="flex items-center">
                       <input
                         type="checkbox"
@@ -851,7 +850,7 @@ export default function CustomerDetailView({
                       />
                       <label htmlFor="hasActions" className="text-sm">Has Actions</label>
                     </div>
-                    
+
                     <div className="flex items-center">
                       <input
                         type="checkbox"
@@ -862,7 +861,7 @@ export default function CustomerDetailView({
                       />
                       <label htmlFor="showHeader" className="text-sm">Show Header</label>
                     </div>
-                    
+
                     <div className="flex items-center">
                       <input
                         type="checkbox"
@@ -877,7 +876,7 @@ export default function CustomerDetailView({
                 </div>
               )}
             </div>
-            
+
             <div className="border-t border-teams-border p-4 flex justify-end space-x-3">
               <button
                 onClick={handleCloseCardPopup}
@@ -904,7 +903,7 @@ export default function CustomerDetailView({
           </div>
         </div>
       )}
-      
+
       {/* Analytics Modal */}
       {showAnalyticsModal && (
         <CustomerAnalyticsModal
@@ -923,7 +922,7 @@ export default function CustomerDetailView({
           onClose={() => setShowAnalyticsCardsManager(false)}
         />
       )}
-      
+
       {/* User Actions Modal */}
       {showUserActionsModal && selectedUserForActions && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
@@ -959,12 +958,19 @@ export default function CustomerDetailView({
                 onClick={async () => {
                   await handleSendOnboardingEmail(selectedUserForActions.userId, selectedUserForActions.email);
                 }}
-                disabled={sendingOnboardingEmailTo === selectedUserForActions.userId}
-                className="w-full inline-flex items-center justify-center px-3 py-2 rounded-md text-sm bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+                disabled={sendingOnboardingEmailTo === selectedUserForActions.userId || selectedUserForActions.isOnboardingEmailSent}
+                className={`w-full inline-flex items-center justify-center px-3 py-2 rounded-md text-sm text-white disabled:opacity-70 disabled:cursor-not-allowed ${selectedUserForActions.isOnboardingEmailSent
+                    ? 'bg-green-600'
+                    : 'bg-blue-600 hover:bg-blue-700'
+                  }`}
               >
                 {sendingOnboardingEmailTo === selectedUserForActions.userId ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending onboarding...
+                  </>
+                ) : selectedUserForActions.isOnboardingEmailSent ? (
+                  <>
+                    <Check className="w-4 h-4 mr-2" /> Mail Sent
                   </>
                 ) : (
                   <>
@@ -989,7 +995,7 @@ export default function CustomerDetailView({
           </div>
         </div>
       )}
-      
+
       {/* Permissions Popup */}
       {showPermissionsPopup && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
@@ -1004,88 +1010,88 @@ export default function CustomerDetailView({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            
+
             <div className="flex-1 overflow-hidden flex flex-col">
               <div className="flex-1 overflow-y-auto p-4">
-              {isLoadingFeatures ? (
-                <div className="flex items-center justify-center p-8">
-                  <Loader2 className="w-8 h-8 animate-spin text-teams-icon-hover" />
-                  <span className="ml-3 text-muted-foreground">Loading features...</span>
-                </div>
-              ) : featuresWithViewTypes.length > 0 ? (
-                <div className="space-y-8">
-                  
-                  {/* View Types Section */}
-                  <div>
-                    <h3 className="text-lg font-medium mb-3">Feature View Types</h3>
-                    <div className="space-y-4">
-                      {featuresWithViewTypes.map(({feature, viewTypes}) => (
-                        <div key={feature.id} className="border border-teams-border rounded-md overflow-hidden">
-                          <div className="bg-teams-hover p-3 font-medium">{feature.name}</div>
-                          {viewTypes.length > 0 ? (
-                            <div className="p-3">
-                              <table className="w-full">
-                                <thead>
-                                  <tr className="border-b border-teams-border">
-                                    <th className="text-left py-2 text-sm font-medium text-muted-foreground">Card Name</th>
-                                    <th className="text-left py-2 text-sm font-medium text-muted-foreground">View Type</th>
-                                    <th className="text-center py-2 text-sm font-medium text-muted-foreground">Assigned</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {viewTypes.map((viewType) => (
-                                    <tr key={`${viewType.cardId}-${viewType.cardName}-${viewType.featureId}`} className="border-b border-teams-border hover:bg-teams-hover/50 teams-transition">
-                                      <td className="py-2">{viewType.cardName}</td>
-                                      <td className="py-2">{viewType.viewTypeName}</td>
-                                      <td className="text-center py-2">
-                                        <label className="relative inline-flex items-center cursor-pointer">
-                                          <input 
-                                            type="checkbox" 
-                                            className="sr-only peer" 
-                                            checked={
-                                              // Find the matching viewType in editedViewTypes
-                                              // If found, use its isAssigned value
-                                              // If not found, use the original viewType.isAssigned
-                                              (editedViewTypes.find(vt => 
-                                                vt.cardId === viewType.cardId && 
-                                                vt.cardName === viewType.cardName && 
-                                                vt.featureId === viewType.featureId
-                                              )?.isAssigned !== undefined) 
-                                                ? editedViewTypes.find(vt => 
-                                                    vt.cardId === viewType.cardId && 
-                                                    vt.cardName === viewType.cardName && 
-                                                    vt.featureId === viewType.featureId
-                                                  )?.isAssigned 
-                                                : viewType.isAssigned
-                                            }
-                                            onChange={() => handleToggleViewTypeAssignment(viewType)}
-                                          />
-                                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-                                        </label>
-                                      </td>
+                {isLoadingFeatures ? (
+                  <div className="flex items-center justify-center p-8">
+                    <Loader2 className="w-8 h-8 animate-spin text-teams-icon-hover" />
+                    <span className="ml-3 text-muted-foreground">Loading features...</span>
+                  </div>
+                ) : featuresWithViewTypes.length > 0 ? (
+                  <div className="space-y-8">
+
+                    {/* View Types Section */}
+                    <div>
+                      <h3 className="text-lg font-medium mb-3">Feature View Types</h3>
+                      <div className="space-y-4">
+                        {featuresWithViewTypes.map(({ feature, viewTypes }) => (
+                          <div key={feature.id} className="border border-teams-border rounded-md overflow-hidden">
+                            <div className="bg-teams-hover p-3 font-medium">{feature.name}</div>
+                            {viewTypes.length > 0 ? (
+                              <div className="p-3">
+                                <table className="w-full">
+                                  <thead>
+                                    <tr className="border-b border-teams-border">
+                                      <th className="text-left py-2 text-sm font-medium text-muted-foreground">Card Name</th>
+                                      <th className="text-left py-2 text-sm font-medium text-muted-foreground">View Type</th>
+                                      <th className="text-center py-2 text-sm font-medium text-muted-foreground">Assigned</th>
                                     </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          ) : (
-                            <div className="p-4 text-center text-muted-foreground">
-                              No view types available for this feature
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                                  </thead>
+                                  <tbody>
+                                    {viewTypes.map((viewType) => (
+                                      <tr key={`${viewType.cardId}-${viewType.cardName}-${viewType.featureId}`} className="border-b border-teams-border hover:bg-teams-hover/50 teams-transition">
+                                        <td className="py-2">{viewType.cardName}</td>
+                                        <td className="py-2">{viewType.viewTypeName}</td>
+                                        <td className="text-center py-2">
+                                          <label className="relative inline-flex items-center cursor-pointer">
+                                            <input
+                                              type="checkbox"
+                                              className="sr-only peer"
+                                              checked={
+                                                // Find the matching viewType in editedViewTypes
+                                                // If found, use its isAssigned value
+                                                // If not found, use the original viewType.isAssigned
+                                                (editedViewTypes.find(vt =>
+                                                  vt.cardId === viewType.cardId &&
+                                                  vt.cardName === viewType.cardName &&
+                                                  vt.featureId === viewType.featureId
+                                                )?.isAssigned !== undefined)
+                                                  ? editedViewTypes.find(vt =>
+                                                    vt.cardId === viewType.cardId &&
+                                                    vt.cardName === viewType.cardName &&
+                                                    vt.featureId === viewType.featureId
+                                                  )?.isAssigned
+                                                  : viewType.isAssigned
+                                              }
+                                              onChange={() => handleToggleViewTypeAssignment(viewType)}
+                                            />
+                                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                                          </label>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            ) : (
+                              <div className="p-4 text-center text-muted-foreground">
+                                No view types available for this feature
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center p-8 text-muted-foreground">
-                  <Shield className="w-12 h-12 mb-2" />
-                  <p>No features assigned to this customer</p>
-                </div>
-              )}
+                ) : (
+                  <div className="flex flex-col items-center justify-center p-8 text-muted-foreground">
+                    <Shield className="w-12 h-12 mb-2" />
+                    <p>No features assigned to this customer</p>
+                  </div>
+                )}
               </div>
-              
+
               {/* Footer with Save and Close buttons */}
               <div className="border-t border-teams-border p-4 flex justify-end space-x-3">
                 <button
@@ -1114,14 +1120,14 @@ export default function CustomerDetailView({
           </div>
         </div>
       )}
-      
+
       {/* Metrics Email Modal */}
       {showMetricsEmailModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold">Send Metrics Email</h3>
-              <button 
+              <button
                 onClick={() => {
                   setShowMetricsEmailModal(false);
                   setEmail('');
@@ -1132,7 +1138,7 @@ export default function CustomerDetailView({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            
+
             <div className="space-y-4">
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -1151,7 +1157,7 @@ export default function CustomerDetailView({
                   <p className="mt-1 text-sm text-red-600 dark:text-red-400">{emailError}</p>
                 )}
               </div>
-              
+
               <div className="flex justify-end space-x-3 pt-2">
                 <button
                   type="button"

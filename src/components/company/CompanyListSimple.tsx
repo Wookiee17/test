@@ -177,6 +177,11 @@ export default function CompanyListSimple({
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadingRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  // Refs for click-outside detection
+  const filterDropdownRef = useRef<HTMLDivElement>(null);
+  const sortDropdownRef = useRef<HTMLDivElement>(null);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const sortButtonRef = useRef<HTMLButtonElement>(null);
 
   // Fetch industries only once when component mounts
   useEffect(() => {
@@ -473,6 +478,37 @@ export default function CompanyListSimple({
     };
   }, [handleIntersection]);
 
+  // Handle click outside to close filter/sort dropdowns
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+
+      // Close sort dropdown if clicking outside
+      if (showSorting &&
+        sortDropdownRef.current &&
+        !sortDropdownRef.current.contains(target) &&
+        sortButtonRef.current &&
+        !sortButtonRef.current.contains(target)) {
+        setShowSorting(false);
+      }
+
+      // Close filter dropdown if clicking outside
+      if (showFilters &&
+        filterDropdownRef.current &&
+        !filterDropdownRef.current.contains(target) &&
+        filterButtonRef.current &&
+        !filterButtonRef.current.contains(target)) {
+        setShowFilters(false);
+        setIndustryFilterSearch('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showFilters, showSorting]);
+
   const formatWebsiteUrl = (url: string): string => {
     if (!url) return "";
 
@@ -691,6 +727,7 @@ export default function CompanyListSimple({
         <h2 className="text-xl font-semibold">Companies</h2>
         <div className="flex gap-2">
           <button
+            ref={sortButtonRef}
             onClick={() => setShowSorting(!showSorting)}
             className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
             title="Sort companies"
@@ -698,12 +735,12 @@ export default function CompanyListSimple({
             <ArrowUpDown className="w-5 h-5 text-foreground" />
           </button>
           <button
+            ref={filterButtonRef}
             onClick={() => setShowFilters(!showFilters)}
-            className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${
-              selectedIndustry
-                ? "bg-teams-icon-hover text-white"
-                : "bg-teams-hover"
-            }`}
+            className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${selectedIndustry
+              ? "bg-teams-icon-hover text-white"
+              : "bg-teams-hover"
+              }`}
             title="Filter companies"
           >
             <Filter className="w-5 h-5" />
@@ -733,7 +770,7 @@ export default function CompanyListSimple({
       </div>
 
       {showSorting && (
-        <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
+        <div ref={sortDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">Sort by:</div>
             <button
@@ -746,11 +783,10 @@ export default function CompanyListSimple({
           <div className="flex flex-col gap-2">
             <button
               onClick={() => handleSortByChange("name")}
-              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${
-                sortBy === "name"
-                  ? "bg-teams-icon-hover text-white"
-                  : "bg-teams-hover hover:bg-teams-hover-darker"
-              }`}
+              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === "name"
+                ? "bg-teams-icon-hover text-white"
+                : "bg-teams-hover hover:bg-teams-hover-darker"
+                }`}
             >
               <span>Name</span>
               {sortBy === "name" &&
@@ -762,11 +798,10 @@ export default function CompanyListSimple({
             </button>
             <button
               onClick={() => handleSortByChange("date")}
-              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${
-                sortBy === "date"
-                  ? "bg-teams-icon-hover text-white"
-                  : "bg-teams-hover hover:bg-teams-hover-darker"
-              }`}
+              className={`flex items-center justify-between px-3 py-2 rounded-md text-sm ${sortBy === "date"
+                ? "bg-teams-icon-hover text-white"
+                : "bg-teams-hover hover:bg-teams-hover-darker"
+                }`}
             >
               <span>Last Modified</span>
               {sortBy === "date" &&
@@ -781,7 +816,7 @@ export default function CompanyListSimple({
       )}
 
       {showFilters && (
-        <div className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
+        <div ref={filterDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
             <div className="text-sm font-medium">
               Filter by Industry ({industries.length} available)
@@ -815,11 +850,10 @@ export default function CompanyListSimple({
                 setSelectedIndustry(null);
                 if (onIndustryFilterChange) onIndustryFilterChange(null);
               }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
-                !selectedIndustry
-                  ? "bg-teams-icon-hover text-white"
-                  : "bg-teams-hover hover:bg-teams-hover-darker"
-              }`}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry
+                ? "bg-teams-icon-hover text-white"
+                : "bg-teams-hover hover:bg-teams-hover-darker"
+                }`}
             >
               <span>All Industries</span>
               {!selectedIndustry && <Check className="w-4 h-4" />}
@@ -852,11 +886,10 @@ export default function CompanyListSimple({
                       setSelectedIndustry(industry.name);
                       if (onIndustryFilterChange) onIndustryFilterChange(industry.name);
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${
-                      selectedIndustry === industry.name
-                        ? "bg-teams-icon-hover text-white"
-                        : "bg-teams-hover hover:bg-teams-hover-darker"
-                    }`}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${selectedIndustry === industry.name
+                      ? "bg-teams-icon-hover text-white"
+                      : "bg-teams-hover hover:bg-teams-hover-darker"
+                      }`}
                   >
                     <span className="truncate" title={industry.name}>
                       {industry.name}
@@ -1005,11 +1038,11 @@ export default function CompanyListSimple({
                   {company.website || company.domain}
                   {((company as any).industry ||
                     company.data?.company_overview?.industry_type) && (
-                    <span className="text-xs text-muted-foreground block truncate">
-                      {(company as any).industry ||
-                        company.data?.company_overview?.industry_type}
-                    </span>
-                  )}
+                      <span className="text-xs text-muted-foreground block truncate">
+                        {(company as any).industry ||
+                          company.data?.company_overview?.industry_type}
+                      </span>
+                    )}
                 </p>
               </div>
             </div>
@@ -1051,7 +1084,14 @@ export default function CompanyListSimple({
       {/* Add Company Modal */}
       {showAddModal &&
         createPortal(
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
+          <div
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setShowAddModal(false);
+              }
+            }}
+          >
             <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-semibold">Add New Company</h3>
@@ -1250,7 +1290,15 @@ export default function CompanyListSimple({
       {showEditModal &&
         selectedCompanyForAction &&
         createPortal(
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
+          <div
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setShowEditModal(false);
+                setSelectedCompanyForAction(null);
+              }
+            }}
+          >
             <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-semibold">Edit Company</h3>
@@ -1425,9 +1473,9 @@ export default function CompanyListSimple({
                         if (open) {
                           setIndustrySearchEdit(
                             (selectedCompanyForAction as any).industry ||
-                              selectedCompanyForAction.data?.company_overview
-                                ?.industry_type ||
-                              ""
+                            selectedCompanyForAction.data?.company_overview
+                              ?.industry_type ||
+                            ""
                           );
                           setFilteredIndustriesEdit(industries);
                         }
@@ -1440,19 +1488,19 @@ export default function CompanyListSimple({
                           className={cn(
                             "w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 flex items-center justify-between",
                             !selectedIndustryForEdit &&
-                              !(selectedCompanyForAction as any).industry &&
-                              !selectedCompanyForAction.data?.company_overview
-                                ?.industry_type &&
-                              "text-muted-foreground"
+                            !(selectedCompanyForAction as any).industry &&
+                            !selectedCompanyForAction.data?.company_overview
+                              ?.industry_type &&
+                            "text-muted-foreground"
                           )}
                         >
                           <div className="flex items-center gap-2 truncate">
                             {selectedIndustryForEdit
                               ? selectedIndustryForEdit.name
                               : (selectedCompanyForAction as any).industry ||
-                                selectedCompanyForAction.data?.company_overview
-                                  ?.industry_type ||
-                                "Select industry..."}
+                              selectedCompanyForAction.data?.company_overview
+                                ?.industry_type ||
+                              "Select industry..."}
                           </div>
                           <ChevronsUpDown className="h-4 w-4 opacity-50" />
                         </button>
@@ -1512,7 +1560,7 @@ export default function CompanyListSimple({
                                         industry.id ||
                                         selectedCompanyForAction.data
                                           ?.company_overview?.industry_type ===
-                                          industry.name
+                                        industry.name
                                         ? "opacity-100"
                                         : "opacity-0"
                                     )}

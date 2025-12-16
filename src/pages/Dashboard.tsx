@@ -509,6 +509,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [linkedInPostsApiResponse, setLinkedInPostsApiResponse] = useState<
     LinkedInPost[] | null
   >(null);
+  // Track G010 error from 74683A13 API to show only Personal Intelligence tab
+  const [showOnlyPersonalIntelligence, setShowOnlyPersonalIntelligence] = useState(false);
   const [companyApiResponseB, setCompanyApiResponseB] =
     useState<CompanyApiResponseSetB | null>(null);
   const [companyApiResponseC, setCompanyApiResponseC] =
@@ -2893,6 +2895,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setPersonalityInsightsApiResponse(null);
         setContactApiResponseKeyPersonnel(null);
         setLinkedInPostsApiResponse(null);
+        setShowOnlyPersonalIntelligence(false); // Reset G010 error state
         setError("");
         setNotification(null);
 
@@ -3014,6 +3017,47 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   setNotification(null);
                 }
               } else {
+                // Check for G009 error (wrong LinkedIn/email)
+                if (response.status === 400) {
+                  try {
+                    const errorData = await response.json();
+                    if (errorData.error_code === 'G009' || errorData.errorCode === 'G009') {
+                      // Show specific error for wrong LinkedIn/email
+                      toast({
+                        variant: "destructive",
+                        title: "Invalid LinkedIn URL or Email",
+                        description: "The LinkedIn URL or email for this contact appears to be incorrect. Please update the contact's profile information.",
+                      });
+                      throw new Error("LinkedIn URL or email is invalid. Please update the contact's profile.");
+                    }
+                  } catch (parseError) {
+                    // If we can't parse the error response, continue with generic error
+                    if (parseError instanceof Error && parseError.message.includes('LinkedIn URL or email')) {
+                      throw parseError;
+                    }
+                  }
+                }
+                // Check for G010 error (404 - show only Personal Intelligence tab)
+                if (response.status === 404) {
+                  try {
+                    const errorData = await response.json();
+                    if (errorData.error_code === 'G010' || errorData.errorCode === 'G010') {
+                      console.log('G010 error detected - showing only Personal Intelligence tab');
+                      // Set flag to show only Personal Intelligence tab
+                      if (currentContactIdRef.current === fetchingForContactId) {
+                        setShowOnlyPersonalIntelligence(true);
+                        setLoading(false);
+                        setError("");
+                        setNotification(null);
+                      }
+                      // Don't throw error - allow UI to render with limited tabs
+                      return;
+                    }
+                  } catch (parseError) {
+                    // If we can't parse the error response, continue with generic error
+                    console.error('Error parsing G010 response:', parseError);
+                  }
+                }
                 throw new Error(`Contact API failed with status: ${response.status}`);
               }
             } catch (error) {
@@ -7356,9 +7400,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }>;
   }) => {
     try {
-      // Preserve current selection to avoid jumping to the latest playbook after refresh
-      const prevSelectedPlaybookId = selectedManagePlaybook?.id || null;
-      const prevSecondaryItem = selectedSecondaryItem;
       const token = localStorage.getItem("authToken");
 
 
@@ -7411,14 +7452,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Update the state with the latest data from the server
       setManagePlaybooks(updatedPlaybooks);
 
-      // Restore previous selection if it still exists to prevent switching to latest
-      if (prevSelectedPlaybookId) {
-        const restored = updatedPlaybooks.find(p => p.id === prevSelectedPlaybookId) || null;
-        setSelectedManagePlaybook(restored);
-        // If user was on details before add, keep them there
-        if (prevSecondaryItem === "details") {
-          setSelectedSecondaryItem("details");
-        }
+      // Find and select the newly created playbook by name
+      const newPlaybook = updatedPlaybooks.find(p => p.name === playbookData.playbookName);
+      if (newPlaybook) {
+        setSelectedManagePlaybook(newPlaybook);
+        setSelectedSecondaryItem("details");
+      } else {
+        // Fallback: Reset the UI state if playbook not found
+        setSelectedSecondaryItem(null);
       }
 
       // Show success toast
@@ -7426,9 +7467,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         description: `Playbook "${playbookData.playbookName}" has been created successfully`,
         variant: "default",
       });
-
-      // Reset the UI state
-      setSelectedSecondaryItem(null);
     } catch (error) {
       console.error("Error saving playbook:", error);
       // Show error toast
@@ -8244,6 +8282,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   linkedinFromList={contacts.find(
                     (c) => c.firstName + " " + c.lastName === selectedContact
                   )?.linkedin || ""}
+                  showOnlyPersonalIntelligence={showOnlyPersonalIntelligence}
                 />
                 {/* View mode toggle */}
                 {/* <div className="absolute top-2 right-16 z-10 flex space-x-2">
