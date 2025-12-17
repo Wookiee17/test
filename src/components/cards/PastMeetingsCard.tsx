@@ -38,9 +38,18 @@ interface MeetingsResponse {
 
 interface PastMeetingsCardProps {
   domain?: string;
+  onViewAll?: () => void;
+  onMeetingClick?: (meeting: {
+    id: string;
+    subject?: string;
+    start?: string;
+    end?: string;
+    location?: string;
+    description?: string;
+  }) => void;
 }
 
-export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
+export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: PastMeetingsCardProps) {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +68,7 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
       try {
         setLoading(true);
         const apiUrl = `${API_BASE_URL}/CF80D397?domain=${domain}&page=1&pageSize=3`;
-        
+
         const response = await fetch(
           apiUrl,
           {
@@ -81,7 +90,7 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
         setError(null);
       } catch (err) {
         console.error("Failed to fetch past meetings:", err);
-       // setError("Failed to load past meetings");
+        // setError("Failed to load past meetings");
       } finally {
         setLoading(false);
       }
@@ -112,9 +121,13 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
 
   // Handle view all meetings click
   const handleViewAllClick = () => {
-    setIsModalOpen(true);
+    if (onViewAll) {
+      onViewAll();
+    } else {
+      setIsModalOpen(true);
+    }
   };
-  
+
   // Handle modal close
   const handleCloseModal = () => {
     setIsModalOpen(false);
@@ -151,8 +164,6 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
               key={meeting.id}
               className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
               onClick={() => {
-                console.log('Selected meeting attendees:', meeting.eventAttendees);
-                
                 // Process the meeting data to ensure attendee names are properly handled
                 const processedMeeting = {
                   ...meeting,
@@ -162,8 +173,15 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
                     name: attendee.name || attendee.email.split('@')[0]
                   }))
                 };
-                
-                setSelectedMeeting(processedMeeting);
+
+                if (onMeetingClick) {
+                  onMeetingClick({
+                    ...processedMeeting,
+                    location: processedMeeting.location || undefined
+                  });
+                } else {
+                  setSelectedMeeting(processedMeeting);
+                }
               }}
             >
               <h3 className="font-medium text-teams-foreground line-clamp-1">
@@ -194,7 +212,7 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
 
       {!loading && !error && meetings.length > 0 && hasMore && (
         <div className="mt-3 text-center">
-          <button 
+          <button
             className="text-teams-link hover:text-teams-link-hover text-sm font-medium"
             onClick={handleViewAllClick}
           >
@@ -202,15 +220,15 @@ export default function PastMeetingsCard({ domain }: PastMeetingsCardProps) {
           </button>
         </div>
       )}
-      
+
       {/* Meetings Modal */}
-      <MeetingsModal 
-        domain={domain} 
-        isOpen={isModalOpen} 
-        onClose={handleCloseModal} 
+      <MeetingsModal
+        domain={domain}
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
       />
-      
-      <MeetingDetailsPopup 
+
+      <MeetingDetailsPopup
         meeting={selectedMeeting}
         isOpen={!!selectedMeeting}
         onClose={() => setSelectedMeeting(null)}

@@ -507,6 +507,11 @@ const DealView = ({
         });
 
         if (!response.ok) {
+          if (response.status === 404) {
+            console.log("Deal activities not found (404), setting to empty");
+            setActivities([]);
+            return;
+          }
           throw new Error(
             `Failed to fetch deal activities: ${response.status}`
           );
@@ -2307,9 +2312,11 @@ const DealView = ({
                 ) : activitiesError ? (
                   <p className="text-sm text-destructive">{activitiesError}</p>
                 ) : activities.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No activities found for this deal
-                  </p>
+                  <div className="flex flex-col items-center justify-center py-6 text-center">
+                    <p className="text-sm text-muted-foreground">
+                      No activities found for this deal
+                    </p>
+                  </div>
                 ) : (
                   <div className="relative w-full">
                     {/* Timeline connecting line */}
