@@ -108,6 +108,7 @@ import NetworkIntroCard from "../cards/NetworkIntroCard";
 import InvestorIntroCard from "../cards/InvestorIntroCard";
 import OrgIntroCard from "../cards/OrgIntroCard";
 import PastMeetingsCard from "../cards/PastMeetingsCard";
+import CompanyMeetingsTab from "./CompanyMeetingsTab";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL } from "@/lib/utils";
 import { GoLang_Company_Url } from "@/lib/utils";
@@ -124,6 +125,7 @@ type TabCategory =
   | "prospecting intelligence"
   | "sales intelligence"
   | "org chart"
+  | "meetings"
   | "ask vivi";
 
 // Map tab categories to URL paths
@@ -136,6 +138,7 @@ const tabToUrlMap: Record<Exclude<TabCategory, "ask vivi">, string> = {
   "prospecting intelligence": "prospectingIntelligence",
   "sales intelligence": "salesIntelligence",
   "org chart": "orgChart",
+  "meetings": "meetings",
 };
 
 // Map URL paths to tab categories
@@ -149,6 +152,7 @@ const urlToTabMap: Record<string, TabCategory> = {
   prospectingIntelligence: "prospecting intelligence",
   salesIntelligence: "sales intelligence",
   orgChart: "org chart",
+  meetings: "meetings",
   "ask vivi": "ask vivi",
 };
 
@@ -200,6 +204,14 @@ interface CompanyTabularViewProps {
   ) => void;
   onNewCompanyLoadingComplete?: () => void;
   initialOrgView?: "default" | "my" | "buying";
+  onMeetingClick?: (meeting: {
+    id: string;
+    subject?: string;
+    start?: string;
+    end?: string;
+    location?: string;
+    description?: string;
+  }) => void;
 }
 
 // Custom implementation of KeyPersonnelCard that directly handles tab navigation
@@ -357,11 +369,8 @@ export default function CompanyTabularView({
   onNewCompanyLoadingComplete,
   isNewCompanyLoading = false,
   initialOrgView: propInitialOrgView,
+  onMeetingClick,
 }: CompanyTabularViewProps & { isNewCompanyLoading?: boolean }) {
-  useEffect(() => {
-    console.log('CompanyTabularView - isNewCompanyLoading:', isNewCompanyLoading);
-  }, [isNewCompanyLoading]);
-
   const navigate = useNavigate();
   const location = useLocation();
   const { companyId } = useParams<{ companyId?: string }>();
@@ -1482,6 +1491,13 @@ export default function CompanyTabularView({
     });
   };
 
+  const handleViewAllMeetings = () => {
+    setActiveTab("meetings");
+    if (isStandaloneCompanyRoute && companyId) {
+      navigate(`/a/${companyId}/meetings`);
+    }
+  };
+
   // Check which sales intelligence cards are enabled based on backend configuration
   const getSalesIntelligenceCards = () => {
     const whyDoAnything = companyCards && companyCards.some((card) => card.name === "Why Do Anything?") && (
@@ -1499,7 +1515,9 @@ export default function CompanyTabularView({
     const pastMeetings = companyCards && companyCards.some((card) => card.name === "Past Meetings") && (
       <PastMeetingsCard
         key="past-meetings"
-        domain={selectedCompanyDomain}
+        domain={selectedCompanyDomain || undefined}
+        onViewAll={handleViewAllMeetings}
+        onMeetingClick={onMeetingClick}
       />
     );
 
@@ -1620,6 +1638,19 @@ export default function CompanyTabularView({
         return getSocialCards();
       case "sales intelligence":
         return getSalesIntelligenceCards();
+      case "meetings":
+        return [
+          <div key="meetings-tab" className="h-full w-full bg-teams-bg">
+            <CompanyMeetingsTab
+              domain={selectedCompanyDomain}
+              onMeetingClick={(meeting) => {
+                if (onMeetingClick) {
+                  onMeetingClick(meeting);
+                }
+              }}
+            />
+          </div>
+        ];
       case "org chart":
         return [
           <div key="org-chart" className={`${isOrgChartFullScreen ? 'fixed inset-0 z-50 bg-teams p-4 flex flex-col' : 'w-full h-full bg-teams shadow'}`}>
@@ -1682,6 +1713,7 @@ export default function CompanyTabularView({
           "industry intelligence",
           "prospecting intelligence",
           "sales intelligence",
+          "meetings",
           "org chart",
         ]
           .filter(Boolean)
