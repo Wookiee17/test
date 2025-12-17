@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { PersonCard } from './PersonCard';
-import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter, Grid, Workflow, Network } from 'lucide-react';
+import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter, Grid, Workflow, Network, UserPlus } from 'lucide-react';
 import { HierarchyTree } from './HierarchyTree';
 import { VisualOrgChart } from './VisualOrgChart';
 import { PersonaModal } from './PersonaModal';
@@ -88,6 +88,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const [searchSummaryHeight, setSearchSummaryHeight] = useState<number>(0);
   // Org view filter (UI only for now)
   const [orgView, setOrgView] = useState<'default' | 'my' | 'buying'>(() => initialOrgView ?? 'default');
+  // Track if org chart is empty due to G010 error (404 - no data exists yet)
+  const [isG010Empty, setIsG010Empty] = useState<boolean>(false);
   const filterRowRef = useRef<HTMLDivElement>(null);
   const searchSummaryRef = useRef<HTMLDivElement>(null);
 
@@ -513,8 +515,31 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           statusText: response.statusText,
           error: errorText
         });
+
+        // Check for 404 with G010 error code (empty org chart)
+        if (response.status === 404) {
+          try {
+            const errorData = JSON.parse(errorText);
+            if (errorData.error_code === 'G010') {
+              console.log('G010 error detected - org chart is empty, showing add icon');
+              setIsG010Empty(true);
+              setOrgData([]);
+              setHookData([]);
+              setRootNodes([]);
+              setTopConnections([]);
+              setTopTargetId(null);
+              return;
+            }
+          } catch (parseError) {
+            console.debug('Error parsing G010 response:', parseError);
+          }
+        }
+
         throw new Error(`Failed to load organization chart: ${response.status} ${response.statusText}`);
       }
+
+      // Reset G010 empty state when data loads successfully
+      setIsG010Empty(false);
 
       let result;
       try {
@@ -1467,143 +1492,145 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         </div>
       </div>  */}
 
-      {/* Search and Filters */}
+      {/* Search and Filters Container */}
       <div ref={filterRowRef} className="flex flex-wrap items-stretch gap-2 relative">
-        <SearchBar
-          searchTerm={searchTerm}
-          onSearchChange={setSearchTerm}
-          onClearSearch={clearSearch}
-          placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
-          className="order-1 w-56 sm:w-64 md:w-72 lg:w-80 xl:w-96 shrink-0"
-        />
-        {/* Org View Dropdown (Buying committee hidden) */}
-        <Select value={orgView} onValueChange={(v) => setOrgView(v as 'default' | 'my' | 'buying')}>
-          <SelectTrigger className="order-3 w-auto min-w-[180px] h-9 text-sm">
-            <SelectValue placeholder="Org view" />
-          </SelectTrigger>
-          <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
-            <SelectItem value="default">Default org chart</SelectItem>
-            <SelectItem value="my">My org chart</SelectItem>
-          </SelectContent>
-        </Select>
+        {/* Controls wrapper - Disabled when org chart is empty (G010) */}
+        <div className={`flex flex-wrap items-stretch gap-2 flex-1 ${isG010Empty && orgData.length === 0 ? 'opacity-50 pointer-events-none' : ''}`}>
+          <SearchBar
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            onClearSearch={clearSearch}
+            placeholder="Search by name or job title (e.g., 'Sarah Marketing' for best matches)..."
+            className="order-1 w-56 sm:w-64 md:w-72 lg:w-80 xl:w-96 shrink-0"
+          />
+          {/* Org View Dropdown (Buying committee hidden) */}
+          <Select value={orgView} onValueChange={(v) => setOrgView(v as 'default' | 'my' | 'buying')}>
+            <SelectTrigger className="order-3 w-auto min-w-[180px] h-9 text-sm">
+              <SelectValue placeholder="Org view" />
+            </SelectTrigger>
+            <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+              <SelectItem value="default">Default org chart</SelectItem>
+              <SelectItem value="my">My org chart</SelectItem>
+            </SelectContent>
+          </Select>
 
-        {/* Buyer Roles Filter - Moved out of More button */}
-        <Select
-          value={selectedRole || 'all'}
-          onValueChange={(value) => setSelectedRole(value === 'all' ? null : value as BuyerRole)}
-        >
-          <SelectTrigger className="order-6 w-auto min-w-[180px] h-9 text-sm">
-            <SelectValue placeholder="All Buyer Roles" />
-          </SelectTrigger>
-          <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
-            <SelectItem value="all">All Buyer Roles</SelectItem>
-            {['Decision Maker', 'Influencer', 'Champion', 'Detractor', 'Gatekeeper',
-              'User', 'Economic Buyer', 'Technical Buyer', 'Coach', 'Blocker',
-              'Sponsor', 'Procurement', 'Evaluator', 'End User', 'Initiator',
-              'Approver', 'Recommender'].map(role => (
-                <SelectItem key={role} value={role}>{role}</SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-
-        {/* More/Less Button */}
-        <div className="order-9 flex items-center">
-          <Button
-            variant="outline"
-            onClick={() => setShowMoreFilters(!showMoreFilters)}
-            className="h-9 text-sm whitespace-nowrap"
+          {/* Buyer Roles Filter - Moved out of More button */}
+          <Select
+            value={selectedRole || 'all'}
+            onValueChange={(value) => setSelectedRole(value === 'all' ? null : value as BuyerRole)}
           >
-            {showMoreFilters ? 'Less' : 'More'}
-          </Button>
-        </div>
+            <SelectTrigger className="order-6 w-auto min-w-[180px] h-9 text-sm">
+              <SelectValue placeholder="All Buyer Roles" />
+            </SelectTrigger>
+            <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+              <SelectItem value="all">All Buyer Roles</SelectItem>
+              {['Decision Maker', 'Influencer', 'Champion', 'Detractor', 'Gatekeeper',
+                'User', 'Economic Buyer', 'Technical Buyer', 'Coach', 'Blocker',
+                'Sponsor', 'Procurement', 'Evaluator', 'End User', 'Initiator',
+                'Approver', 'Recommender'].map(role => (
+                  <SelectItem key={role} value={role}>{role}</SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
 
-        {/* Additional Filters - Hidden by default, shown when showMoreFilters is true */}
-        {showMoreFilters && (
-          <>
-            {/* All Groups Filter - Moved into More button */}
-            <GroupFilterMultiSelect
-              selectedGroups={selectedGroups}
-              onSelectionChange={setSelectedGroups}
-              className="order-2 w-auto"
-            />
+          {/* More/Less Button */}
+          <div className="order-9 flex items-center">
+            <Button
+              variant="outline"
+              onClick={() => setShowMoreFilters(!showMoreFilters)}
+              className="h-9 text-sm whitespace-nowrap"
+            >
+              {showMoreFilters ? 'Less' : 'More'}
+            </Button>
+          </div>
 
-            {/* Visual Org Chart Dropdown - Moved into More button */}
-            <div className="order-8 flex items-center">
-              <Select value={viewMode} onValueChange={(value) => setViewMode(value as 'grid' | 'hierarchy' | 'visual')}>
-                <SelectTrigger className="w-auto min-w-[160px] h-9 text-sm">
-                  <SelectValue placeholder="Chart views" />
+          {/* Additional Filters - Hidden by default, shown when showMoreFilters is true */}
+          {showMoreFilters && (
+            <>
+              {/* All Groups Filter - Moved into More button */}
+              <GroupFilterMultiSelect
+                selectedGroups={selectedGroups}
+                onSelectionChange={setSelectedGroups}
+                className="order-2 w-auto"
+              />
+
+              {/* Visual Org Chart Dropdown - Moved into More button */}
+              <div className="order-8 flex items-center">
+                <Select value={viewMode} onValueChange={(value) => setViewMode(value as 'grid' | 'hierarchy' | 'visual')}>
+                  <SelectTrigger className="w-auto min-w-[160px] h-9 text-sm">
+                    <SelectValue placeholder="Chart views" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="visual">
+                      <div className="flex items-center gap-2">
+                        <Network className="w-4 h-4" />
+                        <span>Visual Org Chart</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="grid">
+                      <div className="flex items-center gap-2">
+                        <Grid className="w-4 h-4" />
+                        <span>Team Grid</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="hierarchy">
+                      <div className="flex items-center gap-2">
+                        <Workflow className="w-4 h-4" />
+                        <span>Hierarchy Tree</span>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Alumni Switch */}
+              <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+                <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
+                <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={handleAlumniToggle} />
+              </div>
+
+              {/* Matched contacts only Switch */}
+              <div className="order-5 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
+                <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
+                <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={handleMatchedToggle} />
+              </div>
+
+              {/* Personas Filter */}
+              <Select
+                value={selectedPersona || 'all'}
+                onValueChange={(value) => setSelectedPersona(value === 'all' ? null : value as PersonaType)}
+              >
+                <SelectTrigger className="order-7 w-auto min-w-[140px] h-9 text-sm">
+                  <SelectValue placeholder="All Personas" />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="visual">
-                    <div className="flex items-center gap-2">
-                      <Network className="w-4 h-4" />
-                      <span>Visual Org Chart</span>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="grid">
-                    <div className="flex items-center gap-2">
-                      <Grid className="w-4 h-4" />
-                      <span>Team Grid</span>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="hierarchy">
-                    <div className="flex items-center gap-2">
-                      <Workflow className="w-4 h-4" />
-                      <span>Hierarchy Tree</span>
-                    </div>
-                  </SelectItem>
+                <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
+                  <SelectItem value="all">All Personas</SelectItem>
+                  {['Target Buyer', 'User Persona'].map(persona => (
+                    <SelectItem key={persona} value={persona}>{persona}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
-            </div>
 
-            {/* Alumni Switch */}
-            <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
-              <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
-              <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={handleAlumniToggle} />
-            </div>
+              {/* Clear Filters Button */}
+              {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
+                <Button
+                  variant="outline"
+                  onClick={clearFilters}
+                  className="order-7 flex items-center gap-2 h-9 text-sm whitespace-nowrap"
+                >
+                  <Filter className="w-4 h-4" />
+                  <span className="sm:inline hidden">Clear Filters</span>
+                  <span className="sm:hidden inline">Clear</span>
+                </Button>
+              )}
 
-            {/* Matched contacts only Switch */}
-            <div className="order-5 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
-              <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
-              <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={handleMatchedToggle} />
-            </div>
-
-            {/* Personas Filter */}
-            <Select
-              value={selectedPersona || 'all'}
-              onValueChange={(value) => setSelectedPersona(value === 'all' ? null : value as PersonaType)}
-            >
-              <SelectTrigger className="order-7 w-auto min-w-[140px] h-9 text-sm">
-                <SelectValue placeholder="All Personas" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
-                <SelectItem value="all">All Personas</SelectItem>
-                {['Target Buyer', 'User Persona'].map(persona => (
-                  <SelectItem key={persona} value={persona}>{persona}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Clear Filters Button */}
-            {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
-              <Button
-                variant="outline"
-                onClick={clearFilters}
-                className="order-7 flex items-center gap-2 h-9 text-sm whitespace-nowrap"
-              >
-                <Filter className="w-4 h-4" />
-                <span className="sm:inline hidden">Clear Filters</span>
-                <span className="sm:hidden inline">Clear</span>
-              </Button>
-            )}
-
-            {/* Add Person Button - Row Spanning */}
-            <div className="order-10 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
-              <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
-            </div>
-
-          </>
-        )}
+            </>
+          )}
+        </div>
+        {/* Add Person Button - Always enabled, outside disabled wrapper */}
+        <div className="flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start mr-10">
+          <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
+        </div>
       </div>
 
       {/* Search Results Summary */}
@@ -1639,7 +1666,38 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
 
       {/* Content */}
       <div className={`mt-2 flex flex-col ${isFullScreen ? `h-[calc(100vh-${100 + filterRowHeight + searchSummaryHeight}px)] overflow-auto min-h-0` : 'min-h-[50px]'}`}>
-        {filteredPeople.length === 0 && activeFilters ? (
+        {/* G010 Empty State - Show chart with overlaid add icon when org chart is empty */}
+        {isG010Empty && orgData.length === 0 ? (
+          <div className={`space-y-1 flex flex-col flex-grow h-full ${isFullScreen ? 'min-h-0' : ''} relative`}>
+            {/* Chart in background (empty state) */}
+            <div className={isFullScreen ? 'min-h-0 overflow-auto pr-2 bg-card h-full flex-1' : 'bg-card h-full flex-1'}>
+              <VisualOrgChart
+                key={`org-chart-empty-${refreshKey}`}
+                data={[]}
+                onPersonClick={() => { }}
+                getPersonRole={() => undefined}
+                getPersonPersona={() => undefined}
+                handleCreateContact={async () => null}
+                isFullScreen={isFullScreen}
+                filterRowHeight={filterRowHeight}
+                searchSummaryHeight={searchSummaryHeight}
+              />
+            </div>
+            {/* Centered Add Icon Overlay */}
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-card/80 rounded-lg z-10">
+              <button
+                onClick={() => setShowAddPersonModal(true)}
+                className="w-16 h-16 rounded-full bg-teams-icon-hover flex items-center justify-center hover:bg-primary/80 transition-colors shadow-lg"
+                title="Add first person to org chart"
+              >
+                <UserPlus className="w-8 h-8 text-white" />
+              </button>
+              <p className="mt-4 text-muted-foreground text-sm">
+                Start building your org chart
+              </p>
+            </div>
+          </div>
+        ) : filteredPeople.length === 0 && activeFilters ? (
           <EmptyState
             hasSearchTerm={!!searchTerm}
             searchTerm={searchTerm}
