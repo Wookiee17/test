@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, CheckCircle2, ChevronsUpDown, Loader2, Plus, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronsUpDown, Loader2, Pencil, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -24,6 +24,13 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface EmailTemplateFormProps {
   onClose: () => void;
@@ -61,6 +68,13 @@ export function EmailTemplateForm({
 
   const [typePopoverOpen, setTypePopoverOpen] = useState(false);
   const [typeSearch, setTypeSearch] = useState("");
+
+  const [manageTypesOpen, setManageTypesOpen] = useState(false);
+  const [typeEditTarget, setTypeEditTarget] = useState<EmailTemplateType | null>(null);
+  const [typeNameInput, setTypeNameInput] = useState("");
+  const [typeSequenceInput, setTypeSequenceInput] = useState<string>("");
+  const [typeIsActiveInput, setTypeIsActiveInput] = useState(true);
+  const [typeSaving, setTypeSaving] = useState(false);
 
   const [citationInput, setCitationInput] = useState("");
   const [citations, setCitations] = useState<string[]>([]);
@@ -110,6 +124,67 @@ export function EmailTemplateForm({
     return Array.isArray(list) ? list : [];
   }, []);
 
+  const fetchCustomerTypes = useCallback(async (): Promise<EmailTemplateType[]> => {
+    const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.GET_CUSTOMER_EMAIL_TEMPLATE_TYPES}`, {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+        authToken: localStorage.getItem("authToken") || "",
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch customer email template types: ${response.status}`);
+    }
+
+    const raw = (await response.json()) as EmailTemplateTypeResponseModel | unknown;
+    if (!raw || typeof raw !== "object") return [];
+
+    const model = raw as EmailTemplateTypeResponseModel;
+    const list =
+      model.emailTemplateTypes ??
+      model.EmailTemplateTypes ??
+      [];
+
+    return Array.isArray(list) ? list : [];
+  }, []);
+
+  const sortTypes = useCallback((list: EmailTemplateType[]): EmailTemplateType[] => {
+    return list
+      .slice()
+      .sort((a, b) => (a?.showSequence ?? 0) - (b?.showSequence ?? 0) || (a?.name || "").localeCompare(b?.name || ""));
+  }, []);
+
+  const refreshTypes = useCallback(
+    async (opts?: { preferSelectedId?: string | null }) => {
+      const preferSelectedId = opts?.preferSelectedId ?? selectedType?.id ?? null;
+
+      const [base, customer] = await Promise.all([
+        fetchTypes(),
+        fetchCustomerTypes(),
+      ]);
+
+      const map = new Map<string, EmailTemplateType>();
+      for (const t of [...base, ...customer]) {
+        if (t?.id) map.set(t.id, t);
+      }
+
+      const sorted = sortTypes(Array.from(map.values()));
+      setTypes(sorted);
+      try {
+        await saveEmailTemplateTypesCache(sorted);
+      } catch {
+        // non-blocking
+      }
+
+      if (preferSelectedId) {
+        const match = sorted.find((t) => t.id === preferSelectedId) || null;
+        setSelectedType(match);
+      }
+    },
+    [fetchCustomerTypes, fetchTypes, selectedType?.id, sortTypes]
+  );
+
   const loadTypes = useCallback(async () => {
     setTypesLoading(true);
 
@@ -134,8 +209,17 @@ export function EmailTemplateForm({
     }
 
     try {
-      const fresh = await fetchTypes();
-      const sorted = fresh.slice().sort((a, b) => (a?.name || "").localeCompare(b?.name || ""));
+      const [base, customer] = await Promise.all([
+        fetchTypes(),
+        fetchCustomerTypes(),
+      ]);
+
+      const map = new Map<string, EmailTemplateType>();
+      for (const t of [...base, ...customer]) {
+        if (t?.id) map.set(t.id, t);
+      }
+
+      const sorted = sortTypes(Array.from(map.values()));
       setTypes(sorted);
 
       try {
@@ -158,11 +242,162 @@ export function EmailTemplateForm({
     } finally {
       setTypesLoading(false);
     }
-  }, [editingTemplate?.emailTypeId, fetchTypes, toast]);
+  }, [editingTemplate?.emailTypeId, fetchCustomerTypes, fetchTypes, sortTypes, toast]);
 
   useEffect(() => {
     loadTypes();
   }, [loadTypes]);
+
+  const openCreateType = () => {
+    setTypeEditTarget(null);
+    setTypeNameInput(typeSearch.trim());
+    setTypeSequenceInput("");
+    setTypeIsActiveInput(true);
+    setManageTypesOpen(true);
+  };
+
+  const openEditType = (t: EmailTemplateType) => {
+    setTypeEditTarget(t);
+    setTypeNameInput(t?.name || "");
+    setTypeSequenceInput(String(t?.showSequence ?? 0));
+    setTypeIsActiveInput(!!t?.isActive);
+    setManageTypesOpen(true);
+  };
+
+  const handleSaveType = async () => {
+    const nameTrimmed = typeNameInput.trim();
+    if (!nameTrimmed) {
+      toast({
+        variant: "destructive",
+        title: "Name is required",
+        description: "Please enter an email type name.",
+      });
+      return;
+    }
+
+    const parsedSequence = Number(typeSequenceInput);
+    if (!Number.isFinite(parsedSequence) || parsedSequence < 0) {
+      toast({
+        variant: "destructive",
+        title: "Invalid sequence",
+        description: "Show sequence must be a non-negative number.",
+      });
+      return;
+    }
+
+    setTypeSaving(true);
+    try {
+      if (!typeEditTarget) {
+        const payload = {
+          Name: nameTrimmed,
+          ShowSequence: parsedSequence,
+        };
+
+        const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.CREATE_EMAIL_TEMPLATE_TYPE}`, {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            "Content-Type": "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Failed to create email template type: ${response.status}`);
+        }
+
+        let createdType: EmailTemplateType | null = null;
+        let responseTypes: EmailTemplateType[] = [];
+        try {
+          const raw = (await response.json()) as unknown;
+          if (raw && typeof raw === "object") {
+            const obj = raw as Record<string, unknown>;
+            createdType = (obj.emailTemplateType as EmailTemplateType) ?? (obj.EmailTemplateType as EmailTemplateType) ?? null;
+            responseTypes =
+              (obj.emailTemplateTypes as EmailTemplateType[]) ??
+              (obj.EmailTemplateTypes as EmailTemplateType[]) ??
+              [];
+          }
+        } catch {
+          // non-blocking: some backends return empty responses
+        }
+
+        toast({
+          title: "Email type created",
+          description: `${nameTrimmed} has been created.`,
+        });
+
+        // Merge customer-related types (if returned) and the created type into the current list.
+        // This avoids relying solely on the GET endpoint and makes the new type appear immediately.
+        if ((createdType && createdType.id) || (Array.isArray(responseTypes) && responseTypes.length > 0)) {
+          const merged = [...types, ...(Array.isArray(responseTypes) ? responseTypes : [])];
+          if (createdType && createdType.id) merged.push(createdType);
+
+          const map = new Map<string, EmailTemplateType>();
+          for (const t of merged) {
+            if (t?.id) map.set(t.id, t);
+          }
+
+          const sorted = sortTypes(Array.from(map.values()));
+          setTypes(sorted);
+
+          if (createdType?.id) {
+            const selected = sorted.find((t) => t.id === createdType!.id) || createdType;
+            setSelectedType(selected);
+          }
+
+          try {
+            await saveEmailTemplateTypesCache(sorted);
+          } catch {
+            // non-blocking
+          }
+        } else {
+          await refreshTypes();
+        }
+      } else {
+        const payload = {
+          Id: typeEditTarget.id,
+          Name: nameTrimmed,
+          ShowSequence: parsedSequence,
+          IsActive: typeIsActiveInput,
+        };
+
+        const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.UPDATE_EMAIL_TEMPLATE_TYPE}`, {
+          method: "PUT",
+          headers: {
+            accept: "application/json",
+            "Content-Type": "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Failed to update email template type: ${response.status}`);
+        }
+
+        toast({
+          title: "Email type updated",
+          description: `${nameTrimmed} has been updated.`,
+        });
+
+        await refreshTypes({ preferSelectedId: typeEditTarget.id });
+      }
+
+      setManageTypesOpen(false);
+      setTypeEditTarget(null);
+    } catch (error) {
+      console.error("Error saving email template type:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to save email type",
+        description: "Please try again later.",
+      });
+    } finally {
+      setTypeSaving(false);
+    }
+  };
 
   const handleAddCitation = () => {
     const raw = citationInput.trim();
@@ -318,7 +553,7 @@ export function EmailTemplateForm({
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-0" align="start">
-                  <Command className="w-full">
+                  <Command className="w-full" shouldFilter={false}>
                     <CommandInput
                       placeholder="Search email types..."
                       className="h-9"
@@ -336,6 +571,30 @@ export function EmailTemplateForm({
                         )}
                       </CommandEmpty>
                       <CommandGroup>
+                        <CommandItem
+                          value="__add_email_type__"
+                          onSelect={() => {
+                            setTypePopoverOpen(false);
+                            openCreateType();
+                          }}
+                          className="cursor-pointer"
+                        >
+                          <Plus className="mr-2 h-4 w-4" />
+                          Add email type
+                        </CommandItem>
+                        {selectedType && (
+                          <CommandItem
+                            value="__edit_selected_email_type__"
+                            onSelect={() => {
+                              setTypePopoverOpen(false);
+                              openEditType(selectedType);
+                            }}
+                            className="cursor-pointer"
+                          >
+                            <Pencil className="mr-2 h-4 w-4" />
+                            Edit selected
+                          </CommandItem>
+                        )}
                         {filteredTypes.map((t) => (
                           <CommandItem
                             key={t.id}
@@ -531,6 +790,86 @@ export function EmailTemplateForm({
             )}
           </div>
         </form>
+
+        <Dialog
+          open={manageTypesOpen}
+          onOpenChange={(open) => {
+            if (typeSaving) return;
+            setManageTypesOpen(open);
+            if (!open) {
+              setTypeEditTarget(null);
+            }
+          }}
+        >
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{typeEditTarget ? "Edit Email Type" : "Add Email Type"}</DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">
+                  Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={typeNameInput}
+                  onChange={(e) => setTypeNameInput(e.target.value)}
+                  disabled={typeSaving}
+                  placeholder="e.g. Follow-up"
+                  className="w-full h-10 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">
+                  Show Sequence <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={typeSequenceInput}
+                  onChange={(e) => setTypeSequenceInput(e.target.value)}
+                  disabled={typeSaving}
+                  placeholder="0"
+                  className="w-full h-10 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                />
+              </div>
+
+              {typeEditTarget && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={typeIsActiveInput}
+                    onChange={(e) => setTypeIsActiveInput(e.target.checked)}
+                    disabled={typeSaving}
+                  />
+                  Active
+                </label>
+              )}
+            </div>
+
+            <DialogFooter>
+              <button
+                type="button"
+                onClick={() => setManageTypesOpen(false)}
+                disabled={typeSaving}
+                className="px-4 py-2 rounded-md bg-teams-hover teams-transition disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveType}
+                disabled={typeSaving}
+                className="px-4 py-2 rounded-md bg-teams-icon-hover text-primary-foreground teams-transition hover:bg-teams-icon-hover/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {typeSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                {typeEditTarget ? "Update" : "Create"}
+              </button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
