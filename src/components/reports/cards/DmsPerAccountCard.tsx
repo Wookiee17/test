@@ -3,6 +3,7 @@ import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } 
 import { BarChart3, CalendarClock, Mail, MessageSquare, Users } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { fetchDmsPerAccountV2, fetchDmsPerAccountDetails, type DateRange, type DmsPerAccountDetailsResponse, type DmsPerAccountResponse } from "@/lib/reportsApi";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = {
   dateRange: DateRange;
@@ -124,69 +125,58 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
           <div className="text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</div>
         ) : (
           <div className="relative h-64">
-            {!loading && (
-              chartData.length === 0 ? (
-                <div className="text-xs text-teams-muted bg-teams-hover/30 px-3 py-2 rounded-lg">No data available</div>
-              ) : (
-                <div className="h-full overflow-auto" role="img" aria-label="DMs per Account bar chart">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
-                      <defs>
-                        <linearGradient id="barGradient" x1="0" y1="0" x2="1" y2="0">
-                          <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.8}/>
-                          <stop offset="100%" stopColor="#0ea5e9" stopOpacity={1}/>
-                        </linearGradient>
-                      </defs>
-                      <XAxis type="number" hide />
-                      <YAxis 
-                        type="category" 
-                        dataKey="name" 
-                        width={140} 
-                        tick={{ fontSize: 11, fill: '#9ca3af' }} 
-                      />
-                      <Tooltip 
-                        wrapperClassName="text-xs" 
-                        contentStyle={{ 
-                          borderRadius: 8, 
-                          border: '1px solid rgba(14, 165, 233, 0.3)',
-                          backgroundColor: 'transparent',
-                          backdropFilter: 'none',
-                          boxShadow: 'none',
-                          padding: '6px 10px'
-                        }}
-                        labelStyle={{ color: '#9ca3af', fontSize: 10, fontWeight: 600 }}
-                        itemStyle={{ color: '#0ea5e9', fontSize: 11, fontWeight: 700 }}
-                        cursor={{ fill: 'rgba(14, 165, 233, 0.1)' }}
-                      />
-                      <Bar 
-                        dataKey="value" 
-                        fill="url(#barGradient)" 
-                        radius={[0, 6, 6, 0]} 
-                        animationDuration={1000}
-                        onClick={(entry) => {
-                          const name = (entry as any)?.payload?.name as string | undefined;
-                          if (name) {
-                            setSelectedAccount(name);
-                            setIsDetailOpen(true);
-                          }
-                        }}
-                      >
-                        <LabelList dataKey="value" position="insideRight" fill="#ffffff" fontSize={11} formatter={(v: number) => `${v}`} />
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )
-            )}
-            {loading && (
-              <div className="absolute inset-0 z-10 rounded-lg overflow-hidden">
-                <div className="absolute inset-0 bg-teams-hover/50" />
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-[shimmer_1.2s_linear_infinite]" />
-                <div className="relative h-full p-4 space-y-3">
-                  <div className="h-4 w-40 rounded bg-teams-hover/80" />
-                  <div className="h-6 w-28 rounded bg-teams-hover/70" />
-                  <div className="mt-2 h-36 w-full rounded bg-teams-hover/60" />
-                </div>
+            {loading ? (
+              <Skeleton className="h-full w-full rounded-lg" />
+            ) : chartData.length === 0 ? (
+              <div className="text-xs text-teams-muted bg-teams-hover/30 px-3 py-2 rounded-lg">No data available</div>
+            ) : (
+              <div className="h-full overflow-auto" role="img" aria-label="DMs per Account bar chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
+                    <defs>
+                      <linearGradient id="barGradient" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.8}/>
+                        <stop offset="100%" stopColor="#0ea5e9" stopOpacity={1}/>
+                      </linearGradient>
+                    </defs>
+                    <XAxis type="number" hide />
+                    <YAxis 
+                      type="category" 
+                      dataKey="name" 
+                      width={140} 
+                      tick={{ fontSize: 11, fill: '#9ca3af' }} 
+                    />
+                    <Tooltip 
+                      wrapperClassName="text-xs" 
+                      contentStyle={{ 
+                        borderRadius: 8, 
+                        border: '1px solid rgba(14, 165, 233, 0.3)',
+                        backgroundColor: 'transparent',
+                        backdropFilter: 'none',
+                        boxShadow: 'none',
+                        padding: '6px 10px'
+                      }}
+                      labelStyle={{ color: '#9ca3af', fontSize: 10, fontWeight: 600 }}
+                      itemStyle={{ color: '#0ea5e9', fontSize: 11, fontWeight: 700 }}
+                      cursor={{ fill: 'rgba(14, 165, 233, 0.1)' }}
+                    />
+                    <Bar 
+                      dataKey="value" 
+                      fill="url(#barGradient)" 
+                      radius={[0, 6, 6, 0]} 
+                      animationDuration={1000}
+                      onClick={(entry) => {
+                        const name = (entry as any)?.payload?.name as string | undefined;
+                        if (name) {
+                          setSelectedAccount(name);
+                          setIsDetailOpen(true);
+                        }
+                      }}
+                    >
+                      <LabelList dataKey="value" position="insideRight" fill="#ffffff" fontSize={11} formatter={(v: number) => `${v}`} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
             )}
           </div>

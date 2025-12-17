@@ -116,6 +116,20 @@ interface PlaybookAnalysisResponse {
   data: PlaybookAnalysisItem[];
 }
 
+// Meeting–Deal association types (local to MeetingDetail)
+interface MeetingDealInfo {
+  id: string;
+  name?: string | null;
+  crmDealId?: string | null;
+}
+
+interface MeetingDealAssociationResponse {
+  hasDeal: boolean;
+  hasMultipleDeals: boolean;
+  dealCrmIds: string[];
+  deals: MeetingDealInfo[];
+}
+
 // Meeting Summary interfaces
 interface MeetingPurpose {
   objective: string;
@@ -236,6 +250,8 @@ interface MeetingDetailProps {
   isMeetingListCollapsed?: boolean;
   isPlaybooksLoading?: boolean;
   meetingIdOverride?: string;
+  onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
+  onContactClick?: (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => void;
 }
 
 // Helper function to get initials from a name
@@ -460,11 +476,12 @@ export function MeetingDetail({
   isMeetingListCollapsed,
   isPlaybooksLoading = false,
   meetingIdOverride,
+  onCompanyClick,
+  onContactClick,
 }: MeetingDetailProps): JSX.Element {
   // Log whether we have a selectedMeeting prop or not
   console.log(
-    `MeetingDetail - selectedMeeting prop: ${
-      selectedMeeting ? "provided" : "not provided"
+    `MeetingDetail - selectedMeeting prop: ${selectedMeeting ? "provided" : "not provided"
     }`
   );
   // State for filtered meeting cards
@@ -475,8 +492,7 @@ export function MeetingDetail({
 
   // Log the available meeting ID sources
   console.log(
-    `MeetingDetail - Available ID sources: selectedMeeting.id=${
-      selectedMeeting?.id || "undefined"
+    `MeetingDetail - Available ID sources: selectedMeeting.id=${selectedMeeting?.id || "undefined"
     }, meetingId from params=${meetingId || "undefined"}`
   );
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
@@ -501,12 +517,17 @@ export function MeetingDetail({
 
   // Update companies state when selectedMeeting changes
   useEffect(() => {
-    if (selectedMeeting?.companies) {
-      setCompanies(selectedMeeting.companies);
+    if (selectedMeeting) {
+      const nextCompanies = selectedMeeting.companies || [];
+      setCompanies(nextCompanies);
       console.log(
         "Companies updated from selectedMeeting:",
-        selectedMeeting.companies
+        nextCompanies
       );
+    } else {
+      // No meeting selected – clear companies to avoid showing stale data
+      setCompanies([]);
+      console.log("Companies cleared – no selectedMeeting");
     }
   }, [selectedMeeting]);
 
@@ -532,8 +553,8 @@ export function MeetingDetail({
     playbooks && playbooks.length > 0
       ? playbooks
       : localPlaybooks && localPlaybooks.length > 0
-      ? localPlaybooks
-      : [];
+        ? localPlaybooks
+        : [];
   // Save edited answers back into state (and optionally send to API)
   const handleSaveEditedAnswers = async () => {
     // Nothing to save
@@ -595,10 +616,10 @@ export function MeetingDetail({
       setPlaybookAnalysis((prev) =>
         prev
           ? prev.map((qa) =>
-              editingAnswers[qa.question_id] !== undefined
-                ? { ...qa, answer: editingAnswers[qa.question_id] }
-                : qa
-            )
+            editingAnswers[qa.question_id] !== undefined
+              ? { ...qa, answer: editingAnswers[qa.question_id] }
+              : qa
+          )
           : prev
       );
 
@@ -640,6 +661,23 @@ export function MeetingDetail({
   // State for past meeting summary loading
   const [pastMeetingSummaryLoading, setPastMeetingSummaryLoading] =
     useState(false);
+  // State for meeting–deal association
+  const [meetingDeals, setMeetingDeals] = useState<MeetingDealInfo[]>([]);
+  const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
+  const [meetingDealsLoading, setMeetingDealsLoading] = useState(false);
+  // State for deal creation modal
+  const [showDealModal, setShowDealModal] = useState(false);
+  const [dealFormData, setDealFormData] = useState({
+    name: "",
+    amount: "",
+    stage: "appointmentscheduled",
+    pipeline: "default",
+    description: "",
+    closeDate: "",
+  });
+  const [isCreatingDeal, setIsCreatingDeal] = useState(false);
+  const [isSyncingToCRM, setIsSyncingToCRM] = useState(false);
+  const [newlyCreatedDealId, setNewlyCreatedDealId] = useState<string | null>(null);
 
   // Function to fetch past meeting summary
   const fetchPastMeetingSummary = useCallback(async (meetingId: string) => {
@@ -664,7 +702,7 @@ export function MeetingDetail({
           method: "POST",
           headers: {
             accept: "application/json",
-            Authorization: "Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9",
+            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
         }
@@ -735,6 +773,353 @@ export function MeetingDetail({
       setPastMeetingSummaryLoading(false);
     }
   }, []);
+
+  // Fetch deals associated with the current meeting
+  const fetchMeetingDeals = useCallback(async () => {
+    const meetingIdForApi = selectedMeeting?.id || meetingId;
+    if (!meetingIdForApi) {
+      return;
+    }
+
+    try {
+      setMeetingDealsLoading(true);
+
+      const authToken = localStorage.getItem("authToken") || "";
+      if (!authToken) {
+        console.warn("No auth token found when fetching meeting deals");
+        setMeetingDeals([]);
+        setSelectedDealId(null);
+        return;
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/9F4D1C23?meetingId=${encodeURIComponent(
+          meetingIdForApi
+        )}`,
+        {
+          method: "GET",
+          headers: {
+            authToken,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        console.error(
+          "Failed to fetch meeting–deal association:",
+          response.status,
+          response.statusText
+        );
+        setMeetingDeals([]);
+        setSelectedDealId(null);
+        return;
+      }
+
+      const raw = await response.json();
+      console.log("Meeting deals API response:", raw);
+      
+      // Map API response - handle both camelCase and PascalCase
+      const hasDeal: boolean = raw?.hasDeal ?? raw?.HasDeal ?? false;
+      const hasMultipleDeals: boolean = raw?.hasMultipleDeals ?? raw?.HasMultipleDeals ?? false;
+      const dealsRaw: any[] = Array.isArray(raw?.deals) 
+        ? raw.deals 
+        : Array.isArray(raw?.Deals) 
+        ? raw.Deals 
+        : [];
+
+      const deals: MeetingDealInfo[] = dealsRaw.map((d) => ({
+        id: d.id || d.Id,
+        name: d.name || d.Name,
+        crmDealId: d.crmDealId || d.CrmDealId,
+      }));
+
+      const association: MeetingDealAssociationResponse = {
+        hasDeal,
+        hasMultipleDeals,
+        dealCrmIds: Array.isArray(raw?.dealCrmIds) 
+          ? raw.dealCrmIds 
+          : Array.isArray(raw?.DealCrmIds) 
+          ? raw.DealCrmIds 
+          : [],
+        deals,
+      };
+
+      setMeetingDeals(association.deals || []);
+
+      if (association.hasDeal && association.deals.length > 0) {
+        if (association.hasMultipleDeals) {
+          // Multiple deals – require explicit user selection
+          setSelectedDealId(null);
+        } else {
+          // Single deal – auto-select it
+          setSelectedDealId(association.deals[0].id);
+        }
+      } else {
+        // No deals linked
+        setSelectedDealId(null);
+      }
+    } catch (error) {
+      console.error("Error fetching meeting–deal association:", error);
+      setMeetingDeals([]);
+      setSelectedDealId(null);
+    } finally {
+      setMeetingDealsLoading(false);
+    }
+  }, [selectedMeeting?.id, meetingId]);
+
+  // Load meeting–deal association whenever the meeting changes
+  useEffect(() => {
+    fetchMeetingDeals();
+  }, [fetchMeetingDeals]);
+
+  // Function to handle opening deal creation modal
+  const handleOpenDealModal = () => {
+    // Get company name from meeting companies
+    const companyName = companies && companies.length > 0 
+      ? companies[0].name 
+      : selectedMeeting?.subject || meetingData?.subject || "New";
+    
+    // Set default deal name as "<companyname> Deal"
+    setDealFormData({
+      name: `${companyName} Deal`,
+      amount: "",
+      stage: "appointmentscheduled",
+      pipeline: "default",
+      description: selectedMeeting?.description || meetingData?.description || "",
+      closeDate: "",
+    });
+    setShowDealModal(true);
+  };
+
+  // Function to handle deal creation
+  const handleCreateDeal = async () => {
+    const meetingIdForApi = selectedMeeting?.id || meetingId;
+    if (!meetingIdForApi) {
+      toast({
+        title: "Cannot create deal",
+        description: "Meeting ID is missing. Please reload the meeting and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const authToken = localStorage.getItem("authToken") || "";
+    if (!authToken) {
+      toast({
+        title: "Auth error",
+        description: "Auth token not found – please login again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setIsCreatingDeal(true);
+
+      let companyIds = companies && companies.length > 0 ? companies.map((c) => c.id).filter(Boolean) : [];
+
+      const attendeesSource = selectedMeeting?.attendees || meetingData?.attendees || [];
+      let contactIds = attendeesSource
+        .map((a: { id?: string; attendeeId?: string }) => a?.id || a?.attendeeId)
+        .filter(Boolean);
+
+      // If the meeting passed via props doesn't include enriched companies/contacts,
+      // fetch meeting details on-demand to get the IDs needed for CreateDealFromMeetingRequest.
+      if (companyIds.length === 0 || contactIds.length === 0) {
+        try {
+          const detailsResp = await fetch(
+            `${API_BASE_URL}/B32B822F?id=${encodeURIComponent(meetingIdForApi)}`,
+            {
+              method: "POST",
+              headers: {
+                authToken,
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          if (detailsResp.ok) {
+            const detailsJson = await detailsResp.json();
+
+            if (companyIds.length === 0) {
+              const fetchedCompanies: CompanyModel[] = Array.isArray(detailsJson?.companies)
+                ? detailsJson.companies
+                : [];
+              companyIds = fetchedCompanies.map((c) => c.id).filter(Boolean);
+            }
+
+            if (contactIds.length === 0) {
+              const rawAttendees: Array<{ id?: string }> =
+                detailsJson?.eventData?.eventAttendees &&
+                Array.isArray(detailsJson.eventData.eventAttendees) &&
+                detailsJson.eventData.eventAttendees.length > 0
+                  ? detailsJson.eventData.eventAttendees
+                  : Array.isArray(detailsJson?.eventData?.attendees)
+                  ? detailsJson.eventData.attendees
+                  : [];
+
+              contactIds = rawAttendees.map((a) => a?.id).filter(Boolean);
+            }
+          } else {
+            console.warn(
+              "MeetingDetail - Failed to fetch meeting details for IDs:",
+              detailsResp.status,
+              detailsResp.statusText
+            );
+          }
+        } catch (e) {
+          console.warn("MeetingDetail - Error fetching meeting details for IDs:", e);
+        }
+      }
+
+      const payload = {
+        MeetingId: meetingIdForApi,
+        Name: dealFormData.name,
+        Amount: dealFormData.amount ? parseFloat(dealFormData.amount) : null,
+        Stage: dealFormData.stage || null,
+        Description: dealFormData.description || null,
+        CompanyIds: companyIds,
+        ContactIds: contactIds,
+      };
+
+      console.log("MeetingDetail - Creating deal from meeting with payload:", payload);
+
+      const response = await fetch(`${API_BASE_URL}/3D78CA35`, {
+        method: "POST",
+        headers: {
+          authToken,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        console.error(
+          "Failed to create deal from meeting:",
+          response.status,
+          response.statusText
+        );
+        toast({
+          title: "Failed to create deal",
+          description: "Unable to create a deal from this meeting. Please try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const result = await response.json();
+      console.log("Deal created successfully:", result);
+
+      // Store the newly created deal ID for CRM sync
+      if (result.id || result.Id) {
+        setNewlyCreatedDealId(result.id || result.Id);
+      }
+
+      toast({
+        title: "Deal created",
+        description: "A new deal has been created from this meeting.",
+      });
+
+      // Close modal and refresh meeting–deal association
+      setShowDealModal(false);
+      await fetchMeetingDeals();
+    } catch (error) {
+      console.error("Error creating deal from meeting:", error);
+      toast({
+        title: "Error",
+        description: "An error occurred while creating the deal. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingDeal(false);
+    }
+  };
+
+  // Function to handle CRM sync
+  const handleSyncToCRM = async () => {
+    const authToken = localStorage.getItem("authToken") || "";
+    if (!authToken) {
+      toast({
+        title: "Auth error",
+        description: "Auth token not found – please login again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setIsSyncingToCRM(true);
+
+      // Get company IDs from meeting companies
+      const companyIds = companies && companies.length > 0 
+        ? companies.map(c => c.id) 
+        : [];
+
+      // Get contact IDs from meeting attendees
+      const contactIds = selectedMeeting?.attendees 
+        ? selectedMeeting.attendees.map(a => a.id).filter(Boolean)
+        : meetingData?.attendees
+        ? meetingData.attendees.map(a => a.id).filter(Boolean)
+        : [];
+
+      const payload = {
+        Name: dealFormData.name,
+        Amount: dealFormData.amount ? parseFloat(dealFormData.amount) : null,
+        Stage: dealFormData.stage,
+        Pipeline: dealFormData.pipeline,
+        Description: dealFormData.description || null,
+        CloseDate: dealFormData.closeDate || null,
+        CompanyIds: companyIds,
+        ContactIds: contactIds,
+      };
+
+      console.log("Syncing to CRM with payload:", payload);
+
+      const response = await fetch(`${API_BASE_URL}/A7B3E9D1`, {
+        method: "POST",
+        headers: {
+          authToken,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        console.error(
+          "Failed to sync deal to CRM:",
+          response.status,
+          response.statusText
+        );
+        toast({
+          title: "Failed to sync to CRM",
+          description: "Unable to sync the deal to CRM. Please try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const result = await response.json();
+      console.log("Deal synced to CRM successfully:", result);
+
+      toast({
+        title: "Synced to CRM",
+        description: "The deal has been successfully synced to your CRM.",
+      });
+
+      // Clear the newly created deal ID after successful sync
+      setNewlyCreatedDealId(null);
+    } catch (error) {
+      console.error("Error syncing deal to CRM:", error);
+      toast({
+        title: "Error",
+        description: "An error occurred while syncing to CRM. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSyncingToCRM(false);
+    }
+  };
 
   // Function to fetch playbook data using the /11227086/{playbookId}/{meetingId} API
   const fetchPlaybookData = useCallback(
@@ -928,7 +1313,7 @@ export function MeetingDetail({
               method: "POST",
               headers: {
                 accept: "application/json",
-                Authorization: "Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9",
+                Authorization: `Bearer ${authToken}`,
                 "Content-Type": "application/json",
               },
             }
@@ -1194,8 +1579,7 @@ export function MeetingDetail({
   // Fetch meeting data if loaded directly from URL or when meetingId changes
   useEffect(() => {
     console.log(
-      `MeetingDetail useEffect - meetingId: ${meetingId}, selectedMeeting: ${
-        selectedMeeting ? "exists" : "null"
+      `MeetingDetail useEffect - meetingId: ${meetingId}, selectedMeeting: ${selectedMeeting ? "exists" : "null"
       }`
     );
 
@@ -1253,7 +1637,7 @@ export function MeetingDetail({
                 method: "POST",
                 headers: {
                   accept: "application/json",
-                  Authorization: "Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9",
+                  Authorization: `Bearer ${authToken}`,
                   "Content-Type": "application/json",
                 },
               }
@@ -1296,12 +1680,14 @@ export function MeetingDetail({
                 name?: string | null;
                 email: string;
                 isorganizer?: boolean | null;
+                contactid?: string | null;
               }[];
               attendees?: {
                 id: string;
                 name?: string;
                 email: string;
                 isorganizer?: boolean;
+                contactid?: string | null;
               }[];
             };
 
@@ -1340,6 +1726,7 @@ export function MeetingDetail({
                     name?: string | null;
                     email: string;
                     isorganizer?: boolean | null;
+                    contactid?: string | null;
                   }) => {
                     const rawName = a.name || a.email?.split("@")[0] || "";
                     const titleCaseName = rawName
@@ -1356,6 +1743,7 @@ export function MeetingDetail({
                       attendeeName: titleCaseName,
                       attendeeEmail: a.email,
                       attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
+                      contactId: a.contactid || undefined,
                     };
                   }
                 ) || [],
@@ -1414,7 +1802,7 @@ export function MeetingDetail({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9`,
+            Authorization: `Bearer ${localStorage.getItem("authToken")}`,
           },
           body: JSON.stringify({
             call_id: eventId,
@@ -1449,7 +1837,7 @@ export function MeetingDetail({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9`,
+            Authorization: `Bearer ${localStorage.getItem("authToken")}`,
           },
           body: JSON.stringify({
             call_id: eventId,
@@ -1633,6 +2021,32 @@ export function MeetingDetail({
   }, [selectedMeeting, fetchCompanyData]);
 
   const handleRecordClick = async () => {
+    // Enforce deal selection before starting recording
+    const hasDeals = meetingDeals.length > 0;
+
+    if (!isRecording) {
+      // User is trying to start recording
+      if (!hasDeals) {
+        toast({
+          title: "No deal linked",
+          description:
+            "This meeting is not linked to any deal. Create a deal from this meeting before starting listening.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!selectedDealId) {
+        toast({
+          title: "Select a deal",
+          description:
+            "Please select a deal associated with this meeting before starting listening.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     const newRecordingState = !isRecording;
     setIsRecording(newRecordingState);
 
@@ -1732,7 +2146,7 @@ export function MeetingDetail({
 
           const authToken = localStorage.getItem("authToken");
           const envCode = config.app.env === 'production' ? 'P' : config.app.env === 'staging' ? 'S' : 'D';
-          
+
           const url = `saleslifeai://start?email=${localStorage.getItem(
             "email"
           )}&token=${authToken}&env=${envCode}`;
@@ -1783,7 +2197,7 @@ export function MeetingDetail({
                   headers: {
                     accept: "application/json",
                     Authorization:
-                      "Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9",
+                      `Bearer ${localStorage.getItem("authToken")}`,
                     "Content-Type": "application/json",
                   },
                 }
@@ -1913,15 +2327,22 @@ export function MeetingDetail({
       attendee_role: attendee.attendeeRole,
     });
 
-    // Check if attendee has an email before proceeding
-    if (!attendee.attendeeEmail) {
-      // No email available, show error and prevent navigation
-      toast({
-        title: "No email available",
-        description: "This attendee doesn't have an email address associated.",
-        variant: "destructive",
-      });
-      return;
+    // If onContactClick callback is provided (e.g., from TabManager), use it to open a tab
+    console.log("handleAttendeeClick - onContactClick:", onContactClick ? "defined" : "undefined", "contactId:", attendee.contactId, "attendeeId:", attendee.attendeeId);
+
+    if (onContactClick) {
+      // We're in tab mode (e.g., from Meetings page with TabManager)
+      // Use contactId if available, otherwise fallback to attendeeId
+      const idToUse = attendee.contactId || attendee.attendeeId;
+      if (idToUse) {
+        onContactClick(
+          idToUse,
+          attendee.attendeeName,
+          attendee.attendeeEmail,
+          undefined // LinkedIn URL not available in attendee data
+        );
+        return;
+      }
     }
 
     // Store the current meeting ID in localStorage for back navigation
@@ -2019,6 +2440,12 @@ export function MeetingDetail({
       return;
     }
 
+    // If onCompanyClick callback is provided (e.g., from TabManager), use it to open a tab
+    if (onCompanyClick) {
+      onCompanyClick(company.id, company.name, company.domain);
+      return;
+    }
+
     // Create a custom event to set the search value in the Dashboard component
     // This will populate the search bar with the company name or domain
     const searchTerm = company.domain || company.name;
@@ -2075,8 +2502,7 @@ export function MeetingDetail({
 
   // Log the resolved meeting data
   console.log(
-    `MeetingDetail - Resolved meeting: ${
-      meeting ? `id=${meeting.id}, subject=${meeting.subject}` : "undefined"
+    `MeetingDetail - Resolved meeting: ${meeting ? `id=${meeting.id}, subject=${meeting.subject}` : "undefined"
     }`
   );
 
@@ -2192,7 +2618,7 @@ export function MeetingDetail({
                         <h2 className="text-sm font-semibold">Agenda</h2>
                         <div className="space-y-2">
                           {extractAgendaItems(meeting.description).length >
-                          0 ? (
+                            0 ? (
                             <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground overflow-hidden">
                               {extractAgendaItems(meeting.description).map(
                                 (item, index) => (
@@ -2917,7 +3343,7 @@ export function MeetingDetail({
                               <div className="relative">
                                 <div className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-card to-transparent z-10 pointer-events-none" />
                                 <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-card to-transparent z-10 pointer-events-none" />
-                                <div 
+                                <div
                                   id="playbook-dropdown"
                                   className="max-h-80 overflow-y-auto py-6 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
                                   onScroll={(e) => {
@@ -2926,7 +3352,7 @@ export function MeetingDetail({
                                     const scrollHeight = target.scrollHeight - target.clientHeight;
                                     const scrollIndicatorTop = document.getElementById('scroll-indicator-top');
                                     const scrollIndicatorBottom = document.getElementById('scroll-indicator-bottom');
-                                    
+
                                     if (scrollIndicatorTop) {
                                       scrollIndicatorTop.style.opacity = scrollTop > 10 ? '1' : '0';
                                     }
@@ -2950,13 +3376,13 @@ export function MeetingDetail({
                                     </button>
                                   ))}
                                 </div>
-                                <div 
+                                <div
                                   id="scroll-indicator-top"
                                   className="absolute top-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
                                 >
                                   <ChevronUp className="w-4 h-4 text-muted-foreground" />
                                 </div>
-                                <div 
+                                <div
                                   id="scroll-indicator-bottom"
                                   className="absolute bottom-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
                                 >
@@ -2967,13 +3393,80 @@ export function MeetingDetail({
                           </div>
                         )}
                       </div>
+                      {/* Deal selection / creation */}
+                      <div className="mt-4 space-y-2">
+                        {meetingDealsLoading ? (
+                          <div className="text-xs text-muted-foreground">
+                            Loading deals associated with this meeting...
+                          </div>
+                        ) : meetingDeals.length > 0 ? (
+                          <div className="space-y-1">
+                            <div className="text-xs font-medium text-muted-foreground">
+                              Deal
+                            </div>
+                            <select
+                              className="w-full text-sm p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-1 focus:ring-ring"
+                              value={selectedDealId || ""}
+                              onChange={(e) =>
+                                setSelectedDealId(
+                                  e.target.value ? e.target.value : null
+                                )
+                              }
+                            >
+                              <option value="" disabled>
+                                Select a deal for this meeting
+                              </option>
+                              {meetingDeals.map((deal) => (
+                                <option key={deal.id} value={deal.id}>
+                                  {deal.name || deal.crmDealId || deal.id}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        ) : (
+                          <div className="text-xs text-muted-foreground flex items-center gap-1">
+                            <span>This meeting has no linked deals.</span>
+                            <button
+                              type="button"
+                              className="text-teams-icon-DEFAULT hover:underline font-medium"
+                              onClick={handleOpenDealModal}
+                            >
+                              Should I create a new deal?
+                            </button>
+                          </div>
+                        )}
+                        {/* Show Sync to CRM button if deal doesn't have crmDealId or was just created */}
+                        {(newlyCreatedDealId || 
+                          (selectedDealId && meetingDeals.length > 0 && 
+                           !meetingDeals.find(d => d.id === selectedDealId)?.crmDealId)) && (
+                          <div className="mt-2">
+                            <button
+                              type="button"
+                              className="w-full flex items-center justify-center gap-2 p-2 rounded-lg bg-teams-icon-DEFAULT text-white hover:opacity-90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                              onClick={handleSyncToCRM}
+                              disabled={isSyncingToCRM}
+                            >
+                              {isSyncingToCRM ? (
+                                <>
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                  <span>Syncing to CRM...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <CheckCircle2 className="w-4 h-4" />
+                                  <span>Sync to CRM?</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
                       {selectedPlaybook && (
                         <div className="mt-4 space-y-4">
                           <button
                             onClick={handleRecordClick}
-                            className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${
-                              isRecording ? "bg-red-600" : "bg-teams-icon-hover"
-                            } text-white hover:opacity-90 transition-colors`}
+                            className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${isRecording ? "bg-red-600" : "bg-teams-icon-hover"
+                              } text-white hover:opacity-90 transition-colors`}
                           >
                             <Mic className="w-5 h-5" />
                             <span className="font-medium text-sm">
@@ -3505,10 +3998,9 @@ export function MeetingDetail({
                   <div className="text-sm text-muted-foreground">
                     {selectedPastMeeting.subject
                       ? `This meeting was scheduled for ${new Date(
-                          selectedPastMeeting.start
-                        ).toLocaleDateString()} with ${
-                          selectedPastMeeting.eventAttendees.length
-                        } attendees.`
+                        selectedPastMeeting.start
+                      ).toLocaleDateString()} with ${selectedPastMeeting.eventAttendees.length
+                      } attendees.`
                       : "No additional description available for this meeting."}
                   </div>
                 </div>
@@ -4100,6 +4592,134 @@ export function MeetingDetail({
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Deal Creation Modal */}
+      <Dialog open={showDealModal} onOpenChange={setShowDealModal}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Create Deal from Meeting</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {/* Deal Name */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">
+                Deal Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm"
+                value={dealFormData.name}
+                onChange={(e) =>
+                  setDealFormData({ ...dealFormData, name: e.target.value })
+                }
+                placeholder="Enter deal name"
+              />
+            </div>
+
+            {/* Amount */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Amount</label>
+              <input
+                type="number"
+                className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm"
+                value={dealFormData.amount}
+                onChange={(e) =>
+                  setDealFormData({ ...dealFormData, amount: e.target.value })
+                }
+                placeholder="Enter deal amount"
+              />
+            </div>
+
+            {/* Stage */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Stage</label>
+              <select
+                className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm"
+                value={dealFormData.stage}
+                onChange={(e) =>
+                  setDealFormData({ ...dealFormData, stage: e.target.value })
+                }
+              >
+                <option value="appointmentscheduled">Appointment Scheduled</option>
+                <option value="qualifiedtobuy">Qualified to Buy</option>
+                <option value="presentationscheduled">Presentation Scheduled</option>
+                <option value="decisionmakerboughtin">Decision Maker Bought In</option>
+                <option value="contractsent">Contract Sent</option>
+                <option value="closedwon">Closed Won</option>
+                <option value="closedlost">Closed Lost</option>
+              </select>
+            </div>
+
+            {/* Pipeline */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Pipeline</label>
+              <input
+                type="text"
+                className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm"
+                value={dealFormData.pipeline}
+                onChange={(e) =>
+                  setDealFormData({ ...dealFormData, pipeline: e.target.value })
+                }
+                placeholder="default"
+              />
+            </div>
+
+            {/* Close Date */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Close Date</label>
+              <input
+                type="date"
+                className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm"
+                value={dealFormData.closeDate}
+                onChange={(e) =>
+                  setDealFormData({ ...dealFormData, closeDate: e.target.value })
+                }
+              />
+            </div>
+
+            {/* Description */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Description</label>
+              <textarea
+                className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm min-h-[100px]"
+                value={dealFormData.description}
+                onChange={(e) =>
+                  setDealFormData({
+                    ...dealFormData,
+                    description: e.target.value,
+                  })
+                }
+                placeholder="Enter deal description"
+              />
+            </div>
+          </div>
+
+          {/* Modal Actions */}
+          <div className="flex justify-end gap-2 pt-4 border-t">
+            <Button
+              variant="outline"
+              onClick={() => setShowDealModal(false)}
+              disabled={isCreatingDeal}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleCreateDeal}
+              disabled={isCreatingDeal || !dealFormData.name}
+              className="bg-teams-icon-DEFAULT hover:bg-teams-icon-hover text-white"
+            >
+              {isCreatingDeal ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create Deal"
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

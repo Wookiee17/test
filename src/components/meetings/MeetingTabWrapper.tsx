@@ -1,14 +1,13 @@
 import React from 'react';
-import { Company, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, Contact, ContactApiResponse, Deal, KeyPersonnelResponse, LinkedInPostsResponse, PeopleYouKnowResponse, PersonalityInsightsApiResponse, PersonalityInsightsResponse, Personnel } from '@/types';
+import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, Contact, ContactApiResponse, KeyPersonnelResponse, MeetingModel, PeopleYouKnowResponse, PersonalityInsightsApiResponse, Personnel } from '@/types';
 import TabManager from '../tabs/TabManager';
-import { useNavigate } from 'react-router-dom';
 import { YahooFinanceStockData, YahooFinanceNewsData } from '@/utils/indexedDB';
 import { LinkedInPost } from '@/types/linkedin';
 
 type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 
 interface MeetingTabWrapperProps {
-  selectedCompany?: Company | null;
+  selectedMeeting?: MeetingModel | null;
   companyData?: {
     companyApiResponse: CompanyApiResponse | null;
     companyApiResponseB: CompanyApiResponseSetB | null;
@@ -48,39 +47,27 @@ interface MeetingTabWrapperProps {
 
 /**
  * MeetingTabWrapper is a lightweight component that wraps the TabManager
- * and handles Meeting and Contact interactions for the tab system.
+ * and handles Meeting, Company, and Contact interactions for the tab system.
+ * When a meeting is selected, it creates a meeting tab. Clicking on companies
+ * or contacts within the meeting opens them as additional tabs.
  */
-const MeetingTabWrapper: React.FC<MeetingTabWrapperProps> = ({    
-  selectedCompany,
+const MeetingTabWrapper: React.FC<MeetingTabWrapperProps> = ({
+  selectedMeeting,
   companyData,
   fetchCompanyData,
   fetchContactData,
   contactData,
 }) => {
-  const navigate = useNavigate();
-
-  const handleCompanyClick = (company: Company) => {
-    // Navigate to the company page
-    navigate(`/c/${company.id}`);
-  };
-
-  // Handle contact click from CompanyView
-  const handleContactClick = (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => {
-    // Navigate to the contact in the tab system
-    console.log(`Opening contact tab for ${contactName} (ID: ${contactId})`);
-    // TabManager will handle the actual tab creation and data fetching
-  };
-
   return (
-    <div className="h-full pl-5">
+    <div className="h-full w-full overflow-hidden pl-0">
       <TabManager
+        selectedCompany={null}
         selectedDeal={null}
-        selectedCompany={selectedCompany}
-        companyData={companyData}
+        selectedMeeting={selectedMeeting}
+        companyData={companyData || null}
         fetchCompanyData={fetchCompanyData}
         fetchContactData={fetchContactData}
         contactData={contactData}
-        onContactClick={handleContactClick}
       />
     </div>
   );

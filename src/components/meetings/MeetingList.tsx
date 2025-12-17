@@ -178,7 +178,7 @@ const convertEventToMeetingModel = (event: Event): MeetingModel => {
     const titleCaseName = rawName.split(' ')
       .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(' ');
-    
+
     return {
       attendeeId: attendee.id,
       attendeeName: titleCaseName,
@@ -230,7 +230,7 @@ export function MeetingList({
   const [error, setError] = useState<string | null>(null);
   const [isLoadingMeetingDetails, setIsLoadingMeetingDetails] = useState(false);
   const [meetingSummary, setMeetingSummary] = useState<MeetingSummaryData | null>(null);
-  
+
   // Track meetings page view
   useEffect(() => {
     trackEvent({
@@ -271,10 +271,10 @@ export function MeetingList({
 
       // Use the utility function to get the API URL with appropriate fetchOnline parameter
       // If forceOnline is true, directly construct the URL with fetchOnline=true
-      const apiUrl = forceOnline 
+      const apiUrl = forceOnline
         ? `${API_BASE_URL}/CD2B5156?fetchOnline=${forceOnline}`
         : getEventsApiUrl(API_BASE_URL);
-      
+
       // Make the API call
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -330,9 +330,9 @@ export function MeetingList({
     } finally {
       setIsLoading(false);
     }
-  // We're intentionally not including meetings in the dependency array
-  // to prevent it from being called when meetings prop changes
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // We're intentionally not including meetings in the dependency array
+    // to prevent it from being called when meetings prop changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Fetch events only once when the component is first mounted
@@ -354,7 +354,7 @@ export function MeetingList({
   // Function to fetch meeting details
   const fetchMeetingDetails = useCallback(async (meetingId: string, originalMeeting: MeetingModel) => {
     if (!meetingId) return;
-    
+
     try {
       setIsLoadingMeetingDetails(true);
       const token = localStorage.getItem("authToken");
@@ -401,7 +401,7 @@ export function MeetingList({
       //   meetingId: meetingId,
       //   hasCompanies: data.companies?.length > 0
       // });
-      
+
       // After successfully fetching meeting details, fetch the meeting summary
       try {
         console.log('Fetching meeting summary after meeting details');
@@ -411,38 +411,38 @@ export function MeetingList({
           method: 'POST',
           headers: {
             'accept': 'application/json',
-            'Authorization': 'Bearer 45a4e4ea-3a1c-4b58-af22-d50604d81eb9',
+            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
           }
         });
-        
+
         console.log('Meeting Summary API response status:', summaryResponse.status);
-        
+
         if (summaryResponse.ok) {
           const summaryData: MeetingSummaryResponse = await summaryResponse.json();
           console.log('Meeting Summary API response:', summaryData);
-          
+
           if (summaryData.success && summaryData.data) {
             console.log('Setting meeting summary data directly:', summaryData.data);
             setMeetingSummary(summaryData.data);
-            
+
             // Convert the event data to a MeetingModel without adding the summary
             if (data.eventData) {
               const updatedMeeting = convertEventToMeetingModel(data.eventData);
-              
+
               // Add companies data if available
               if (data.companies && data.companies.length > 0) {
                 updatedMeeting.companies = data.companies;
               }
-              
+
               console.log('Created meeting without summary data:', updatedMeeting);
-              
+
               // Update the meeting in the parent component
               if (updatedMeeting && updatedMeeting.id) {
                 localStorage.setItem("callId", updatedMeeting.id);
               }
               handleMeetingClick(updatedMeeting);
-              
+
               toast({
                 title: "Meeting summary loaded",
                 description: "Meeting summary data has been successfully retrieved.",
@@ -459,27 +459,27 @@ export function MeetingList({
       // Convert the event data to a MeetingModel
       if (data.eventData) {
         const updatedMeeting = convertEventToMeetingModel(data.eventData);
-        
+
         // Add companies data if available
         if (data.companies && data.companies.length > 0) {
           updatedMeeting.companies = data.companies;
         }
-        
+
         // We no longer add meeting summary data to the MeetingModel
         // The MeetingDetail component will fetch and manage the meeting summary data directly
         console.log('Meeting model without summary data:', updatedMeeting);
-        
+
         // Update the meeting in the parent component
         if (updatedMeeting && updatedMeeting.id) {
           localStorage.setItem("callId", updatedMeeting.id);
         }
         handleMeetingClick(updatedMeeting);
       }
-      
+
     } catch (error) {
       // console.error("Error fetching meeting details:", error);
       // setError("Failed to fetch meeting details");
-      
+
       // Keep using the original meeting data if the API call fails
       if (originalMeeting && originalMeeting.id) {
         localStorage.setItem("callId", originalMeeting.id);
@@ -501,20 +501,20 @@ export function MeetingList({
       meetingName: meeting.subject,
       attendeeCount: meeting.attendees.length
     });
-    
+
     // First, set the meeting in the parent component to show something immediately
     if (meeting && meeting.id) {
       localStorage.setItem("callId", meeting.id);
     }
     handleMeetingClick(meeting);
     setSelectedSecondaryItem("details");
-    
+
     // We use the eventId if available, otherwise fall back to meetingId
     const idToFetch = meeting.id || meeting.eventid;
-    
+
     // Update the URL immediately before making API calls
     navigate(`/m/${idToFetch}`);
-    
+
     // Then fetch detailed meeting data from the API
     await fetchMeetingDetails(idToFetch, meeting);
   }, [handleMeetingClick, setSelectedSecondaryItem, fetchMeetingDetails, navigate]);
@@ -610,7 +610,7 @@ export function MeetingList({
       element: 'RefreshButton',
       pageAction: 'Clicked'
     });
-    
+
     // Force online fetch
     fetchEvents(true);
   }, [fetchEvents]);
@@ -621,7 +621,7 @@ export function MeetingList({
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
           <h2 className="text-xl font-semibold">Meetings</h2>
           <div className="flex gap-2">
-            <button 
+            <button
               onClick={handleRefresh}
               disabled={isLoading}
               className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -631,7 +631,7 @@ export function MeetingList({
             </button>
             {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
               <Filter className="w-5 h-5 text-muted-foreground" />
-            </button> */} 
+            </button> */}
             {/* <button
               onClick={() => setSelectedSecondaryItem("add")}
               className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -671,8 +671,8 @@ export function MeetingList({
         <div className="flex-1 overflow-y-auto">
           {isLoading ? (
             <div className="flex flex-col justify-center items-center h-32">
-              <SyncLoader 
-                color="#4F46E5" 
+              <SyncLoader
+                color="#4F46E5"
                 size={10}
                 margin={2}
               />

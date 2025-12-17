@@ -178,6 +178,8 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             isMeetingListCollapsed={false}
             isPlaybooksLoading={false}
             meetingIdOverride={meetingId}
+            onCompanyClick={onCompanyClick}
+            onContactClick={onContactClick}
           />
         </div>
       );

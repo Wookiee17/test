@@ -1,7 +1,10 @@
 <!--
 Sync Impact Report:
-- Version change: 1.0.0 → 1.1.0 (minor)
-- Modified principles: None (existing retained)
+- Version change: 1.1.0 → 1.1.1 (patch)
+- Modified principles:
+  - III. Maintainable API Integration
+  - V. Scalable Architecture
+  - VII. Theming Governance (Dark/Light)
 - Added principles:
   - VI. Teams 3‑Pane Information Architecture
   - VII. Theming Governance (Dark/Light)
@@ -9,7 +12,7 @@ Sync Impact Report:
 - Added sections: None
 - Removed sections: None
 - Templates requiring updates:
-  - .specify/templates/plan-template.md (Constitution Check) ✅ updated
+  - .specify/templates/plan-template.md (Constitution Check) ⚠ pending
 - Follow-up TODOs: None
 -->
 # SalesLife Application Constitution
@@ -24,19 +27,21 @@ All authentication mechanisms, including email/password, Google OAuth, and SAML,
 The user interface MUST adhere to Microsoft Teams design system guidelines, be fully responsive across desktop, tablet, and mobile devices, and comply with WCAG 2.1 accessibility standards. All components MUST use consistent styling and interaction patterns. Rationale: Provides consistent user experience and ensures accessibility for all users.
 
 ### III. Maintainable API Integration
-API integration MUST follow consistent patterns with standardized error handling, loading states, and caching strategies. All API endpoints MUST be documented, versioned, and tested. Data fetching MUST use efficient caching and synchronization mechanisms. Rationale: Ensures reliability, performance, and maintainability of data operations.
+API integration MUST follow consistent patterns with standardized error handling, loading states, and caching strategies. All async API functions MUST be wrapped in try/catch with user-safe error handling and deterministic cleanup of loading state in finally blocks. Data fetching MUST prefer cache-first reads (when safe) with background refresh; features MUST include a local fallback path to prevent blank screens when the network is unavailable or an endpoint fails. All API endpoints MUST be documented, versioned, and tested. Rationale: Ensures reliability, performance, and maintainability of data operations.
 
 ### IV. Separation of Concerns
 Core application modules (Dashboard, Contacts, Accounts, Deals, Meetings) MUST be independently developed and maintained with clear interfaces, uniform data handling patterns, and consistent error management. Each module MUST be self-contained while sharing common utilities. Rationale: Enables scalability, maintainability, and parallel development of features.
 
 ### V. Scalable Architecture
-The application architecture MUST prioritize performance through efficient data structures, optimized rendering, and intelligent caching. Error handling MUST be consistent across all modules with user-friendly feedback. The system MUST support horizontal scaling and maintain performance under load. Rationale: Ensures the application can grow with user base and feature complexity.
+The application architecture MUST prioritize performance through efficient data structures, optimized rendering, and intelligent caching. Caching logic MUST be resilient (“fool proof”): stale cache reads MUST be clearly bounded by expiry, cache writes MUST only occur on successful responses, and failure paths MUST preserve last-known-good UI state when available. Error handling MUST be consistent across all modules with user-friendly feedback. The system MUST support horizontal scaling and maintain performance under load. Rationale: Ensures the application can grow with user base and feature complexity.
 
 ### VI. Teams 3‑Pane Information Architecture
 The application MUST use a persistent three‑pane layout (navigation, list, details) consistent with Microsoft Teams patterns. Modules such as Contacts, Companies, Meetings, Deals, Playbooks, and Battlecards MUST present primary navigation on the left, contextual lists in the middle, and rich details on the right. Panels MUST support progressive disclosure, keyboard navigation, and deep‑linkable routes. Rationale: Ensures consistent mental model and rapid task switching.
 
 ### VII. Theming Governance (Dark/Light)
-All UI MUST support dark and light themes using the product’s design tokens only. Colors MUST come from the approved theme palette; no hard‑coded hex values. Contrast MUST meet WCAG 2.1 AA for text and interactive elements in both themes. Components MUST react to theme changes without layout shifts. Rationale: Preserves visual consistency, accessibility, and maintainability.
+All UI MUST support dark and light themes using the product’s design tokens only. Colors MUST come from the approved theme palette; no hard‑coded hex values. New feature UI MUST reuse existing patterns and tokens already proven in-product (e.g., DM Templates) so text, buttons, borders, and backgrounds stay visually consistent across themes. Contrast MUST meet WCAG 2.1 AA for text and interactive elements in both themes. Components MUST react to theme changes without layout shifts.
+
+Icons MUST come from the existing approved icon set (e.g., lucide-react + existing iconMap patterns) and MUST match meaning and usage across the application (no ad-hoc or conflicting iconography per feature). Rationale: Preserves visual consistency, accessibility, and maintainability.
 
 ### VIII. Analytics & Reporting Governance
 Reports and dashboards MUST follow recognized data‑viz best practices (e.g., minimal chartjunk, appropriate encodings, readable scales). Prefer bar/line/area for comparisons and trends; avoid misleading 3D and over‑segmented pies. Axes MUST be labeled; units and timezones MUST be explicit. Color usage MUST leverage theme tokens and semantic statuses. Charts MUST be responsive, keyboard accessible, and screen‑reader friendly with data summaries. Rationale: Delivers trustworthy insights and inclusive reporting.
@@ -52,4 +57,4 @@ All code MUST be written in TypeScript with strict type checking enabled. Each f
 ## Governance
 Constitution amendments require consensus approval from the core development team. Changes MUST include migration plans for existing code. Version numbers follow semantic versioning: MAJOR for breaking changes, MINOR for new features, PATCH for fixes. Compliance with this constitution MUST be verified during code reviews and CI/CD pipelines. Rationale: Maintains consistency and prevents technical debt accumulation.
 
-**Version**: 1.1.0 | **Ratified**: 2025-11-05 | **Last Amended**: 2025-11-07
+**Version**: 1.1.1 | **Ratified**: 2025-11-05 | **Last Amended**: 2025-12-16

@@ -15,10 +15,10 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 // Import hooks first
 import { useSearch, useFilters } from './hooks';
-import { 
-  SearchBar, 
-  FilterControls, 
-  StatsCards, 
+import {
+  SearchBar,
+  FilterControls,
+  StatsCards,
   SearchResultsSummary,
   ActiveFiltersIndicator,
   EmptyState,
@@ -61,7 +61,7 @@ interface OrgChartProps {
 }
 
 export function OrgChart({ domain = '', className = '', isFullScreen = true, onContactClick, onToggleFullScreen, companyId, initialOrgView }: OrgChartProps) {
-    // State hooks - all state must be declared at the top
+  // State hooks - all state must be declared at the top
   const [isLoading, setIsLoading] = useState<boolean>(!domain.length);
   // Use a ref for start time to avoid stale state in cleanup handlers
   const orgChartStartTimeRef = useRef<number | null>(null);
@@ -111,7 +111,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   // Initialize hooks at the top level
   const { searchAndSortPeople } = useSearch();
   const { hasActiveFilters, applyFilters } = useFilters();
-  
+
   // Monitor filter row height changes
   useEffect(() => {
     const filterRow = filterRowRef.current;
@@ -124,7 +124,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     });
 
     resizeObserver.observe(filterRow);
-    
+
     // Set initial height
     setFilterRowHeight(filterRow.offsetHeight);
 
@@ -137,9 +137,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const handleAddToBuyingCommittee = useCallback(async (p: OrgChartPosition) => {
     if (!p) return;
     try {
-      const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
-         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      const clientEnv = typeof window !== 'undefined' ?
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const token = localStorage.getItem('authToken') || '';
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
 
@@ -197,9 +197,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const handleDeleteFromBuyingCommittee = useCallback(async (p: OrgChartPosition) => {
     if (!p) return;
     try {
-      const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
-         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      const clientEnv = typeof window !== 'undefined' ?
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const token = localStorage.getItem('authToken') || '';
       const id = p.id;
       const url = `${GoLang_Company_Url}/api/v1/BACF0CF1?x-client=${clientEnv}&id=${encodeURIComponent(id)}`;
@@ -240,7 +240,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     });
 
     resizeObserver.observe(searchSummary);
-    
+
     // Set initial height
     setSearchSummaryHeight(searchSummary.offsetHeight);
 
@@ -248,14 +248,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       resizeObserver.disconnect();
     };
   }, [searchTerm]); // Re-run when search term changes (which affects visibility)
-  
+
   // Reset search summary height when no search term
   useEffect(() => {
     if (!searchTerm) {
       setSearchSummaryHeight(0);
     }
   }, [searchTerm]);
-  
+
   // Get all the data and state from useOrgChart
   const {
     data: currentData,
@@ -286,13 +286,13 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     assignments,
     setData: setHookData
   } = useOrgChart(orgData, orgView);
-  
+
   // Update hook's internal data whenever orgData changes
   useEffect(() => {
     // This will ensure the hook's internal state is updated when orgData changes
     setHookData(orgData);
   }, [orgData, setHookData, forceRefreshCounter]);
-  
+
   // Filter and search logic - memoized to prevent unnecessary recalculations
   // Apply filters first, then search and sort (following the pattern in the working implementation)
   const filteredByFilters = useMemo(() => {
@@ -303,17 +303,17 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
 
     // First apply role, persona, and alumni filters
     const rolePersonaFiltered = applyFilters(currentData, { selectedRole, selectedPersona, showAlumni }, assignments);
-    
+
     // Apply matched-only filter (only those with a linked contact/externalId OR search matches)
     const matchedFiltered = showMatchedOnly
       ? rolePersonaFiltered.filter(p => {
-          const hasExternalId = typeof p.externalId === 'string' && p.externalId.trim().length > 0;
-          const isSearchMatch = searchTerm ? (
-            p.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.title.toLowerCase().includes(searchTerm.toLowerCase())
-          ) : false;
-          return hasExternalId || isSearchMatch;
-        })
+        const hasExternalId = typeof p.externalId === 'string' && p.externalId.trim().length > 0;
+        const isSearchMatch = searchTerm ? (
+          p.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          p.title.toLowerCase().includes(searchTerm.toLowerCase())
+        ) : false;
+        return hasExternalId || isSearchMatch;
+      })
       : rolePersonaFiltered;
 
     // Then apply group filters
@@ -321,13 +321,13 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       // All groups selected, no group filtering
       return matchedFiltered;
     }
-    
+
     const selectedGroupFilters = GROUP_FILTERS.filter(g => selectedGroups.includes(g.name));
-    return matchedFiltered.filter(person => 
+    return matchedFiltered.filter(person =>
       matchesGroupFilter(person.title, selectedGroupFilters)
     );
   }, [currentData, selectedRole, selectedPersona, showAlumni, showMatchedOnly, selectedGroups, assignments, applyFilters, searchTerm]);
-  
+
   // After filtering, apply search to the filtered results
   const filteredPeople = useMemo(() => {
     if (searchTerm) {
@@ -335,17 +335,17 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     }
     return filteredByFilters;
   }, [filteredByFilters, searchTerm, searchAndSortPeople]);
-  
+
   // Memoized values - after all state declarations
   const activeFilters = useMemo(
-    () => hasActiveFilters({ 
-      searchTerm, 
-      selectedRole: selectedRole as BuyerRole | null, 
-      selectedPersona: selectedPersona as PersonaType | null 
-    }) || selectedGroups.length < GROUP_FILTERS.length, 
+    () => hasActiveFilters({
+      searchTerm,
+      selectedRole: selectedRole as BuyerRole | null,
+      selectedPersona: selectedPersona as PersonaType | null
+    }) || selectedGroups.length < GROUP_FILTERS.length,
     [searchTerm, selectedRole, selectedPersona, hasActiveFilters, selectedGroups.length]
   );
-  
+
   // Properly format the search summary to match the working implementation
   const searchSummary = useMemo(
     () => searchTerm ? {
@@ -361,7 +361,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     const startTime = Date.now();
     orgChartStartTimeRef.current = startTime;
     setLastActivityTime(startTime);
-    
+
     // Track org chart opened
     try {
       trackEvent({
@@ -440,7 +440,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               pageAction: Math.round(timeSpentMs / 1000).toString(),
               domain: domain
             }),
-          }).catch(() => {/* ignore unload errors */});
+          }).catch(() => {/* ignore unload errors */ });
           orgChartStartTimeRef.current = null;
         }
       } catch (e) {
@@ -478,17 +478,17 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   // Extract fetchOrgChartData as a separate function for reuse
   const fetchOrgChartData = useCallback(async () => {
     if (!domain) return;
-    
+
     try {
       setIsLoading(true);
       setError(null);
 
-      const clientEnv = typeof window !== 'undefined' ? 
-    (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
-     window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
-  
-  const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
-                
+      const clientEnv = typeof window !== 'undefined' ?
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+
       console.log('Fetching org chart data for domain:', domain);
       // Select endpoint based on current org view
       // default (company org): 739D87F5
@@ -496,7 +496,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       // buying committee: 2ED50F19
       const apiCode = orgView === 'my' ? '17108D21' : (orgView === 'buying' ? '2ED50F19' : '739D87F5');
       const response = await fetch(
-        `${GoLang_Company_Url}/api/v1/${apiCode}?domain=${cleanedDomain}&x-client=${clientEnv}`, 
+        `${GoLang_Company_Url}/api/v1/${apiCode}?domain=${cleanedDomain}&x-client=${clientEnv}`,
         {
           method: 'GET',
           headers: {
@@ -505,7 +505,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           },
         }
       );
-      
+
       if (!response.ok) {
         const errorText = await response.text();
         console.error('API Error Response:', {
@@ -515,7 +515,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         });
         throw new Error(`Failed to load organization chart: ${response.status} ${response.statusText}`);
       }
-      
+
       let result;
       try {
         result = await response.json();
@@ -524,168 +524,168 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         console.error('Failed to parse JSON response:', jsonError);
         throw new Error('Invalid response format from server');
       }
-      
+
       // Safely extract data from response
-          const responseData = result?.data?.data || result?.data || [];
-          const flatData = Array.isArray(responseData) ? responseData : [];
-          
-          if (!flatData.length) {
-            // Empty list: show org chart with empty data
-            console.warn('Org chart API returned empty list. Rendering empty org chart.');
-            setOrgData([]);
-            setHookData([]);
-            setRootNodes([]);
-            return; // exit early; do not proceed with transforms
-          }
-          
-          console.log('Processing org chart data:', flatData.length, 'items');
-          
-          // Define interface for API response items
-          interface OrgChartApiResponseItem {
-            id?: string;
-            positionId?: number;
-            fullName?: string;
-            title?: string;
-            email?: string;
-            linkedInUrl?: string;
-            managerId?: string;
-            reportsTo?: string[];
-            externalId?: string;
-            isApproved?: boolean;
-            nodeType?: string;
-            isAlumni?: boolean;
-            isAlumniPending?: boolean;
-            isInserted?: boolean;
-            addedDate?: string;
-            alumniDate?: string;
-            role?: string;    // new field from API
-            persona?: string; // new field from API
-            placeList?: { id?: string; city?: string; state?: string; country?: string }[] | null;
-            // New booleans from API
-            isInMyOrgChart?: boolean;
-            isInBuyingCommittee?: boolean;
-          }
+      const responseData = result?.data?.data || result?.data || [];
+      const flatData = Array.isArray(responseData) ? responseData : [];
 
-          // Convert flat data to OrgChartPosition format with children arrays
-          const transformedData: OrgChartPosition[] = flatData.map((item: OrgChartApiResponseItem) => {
-            // Ensure required fields have default values
-            const position: OrgChartPosition = {
-              id: item.id || '',
-              positionId: item.positionId || 0,
-              fullName: item.fullName || 'Unknown',
-              title: item.title || '',
-              email: item.email || '',
-              linkedInUrl: item.linkedInUrl || '',
-              managerId: item.managerId || '',
-              reportsTo: Array.isArray(item.reportsTo) ? item.reportsTo : undefined,
-              externalId: item.externalId || '',
-              isApproved: Boolean(item.isApproved),
-              isInserted: Boolean(item.isInserted),
-              nodeType: item.nodeType || 'position',
-              isAlumni: Boolean(item.isAlumni),
-              isAlumniPending: Boolean(item.isAlumniPending),
-              addedDate: item.addedDate || '',
-              children: [],
-              level: 0,
-              alumniDate: item.alumniDate || '',
-              placeList: Array.isArray(item.placeList) ? item.placeList : null,
-              // Map new flags
-              isInMyOrgChart: Boolean(item.isInMyOrgChart),
-              isInBuyingCommittee: Boolean(item.isInBuyingCommittee)
-            };
-            
-            return position;
-          });
+      if (!flatData.length) {
+        // Empty list: show org chart with empty data
+        console.warn('Org chart API returned empty list. Rendering empty org chart.');
+        setOrgData([]);
+        setHookData([]);
+        setRootNodes([]);
+        return; // exit early; do not proceed with transforms
+      }
 
-          // Populate assignments from API-provided role/persona so UI shows pills
-          try {
-            flatData.forEach((item: OrgChartApiResponseItem) => {
-              if (item.id) {
-                if (item.role && item.role.trim().length > 0) {
-                  // assign buyer role from API
-                  assignRole(item.id, item.role as BuyerRole);
-                }
-                if (typeof item.persona === 'string' && item.persona.trim().length > 0) {
-                  identifyPersona(item.id, item.persona as PersonaType);
-                }
-              }
-            });
-          } catch (e) {
-            console.warn('Failed to populate assignments from API role/persona:', e);
+      console.log('Processing org chart data:', flatData.length, 'items');
+
+      // Define interface for API response items
+      interface OrgChartApiResponseItem {
+        id?: string;
+        positionId?: number;
+        fullName?: string;
+        title?: string;
+        email?: string;
+        linkedInUrl?: string;
+        managerId?: string;
+        reportsTo?: string[];
+        externalId?: string;
+        isApproved?: boolean;
+        nodeType?: string;
+        isAlumni?: boolean;
+        isAlumniPending?: boolean;
+        isInserted?: boolean;
+        addedDate?: string;
+        alumniDate?: string;
+        role?: string;    // new field from API
+        persona?: string; // new field from API
+        placeList?: { id?: string; city?: string; state?: string; country?: string }[] | null;
+        // New booleans from API
+        isInMyOrgChart?: boolean;
+        isInBuyingCommittee?: boolean;
+      }
+
+      // Convert flat data to OrgChartPosition format with children arrays
+      const transformedData: OrgChartPosition[] = flatData.map((item: OrgChartApiResponseItem) => {
+        // Ensure required fields have default values
+        const position: OrgChartPosition = {
+          id: item.id || '',
+          positionId: item.positionId || 0,
+          fullName: item.fullName || 'Unknown',
+          title: item.title || '',
+          email: item.email || '',
+          linkedInUrl: item.linkedInUrl || '',
+          managerId: item.managerId || '',
+          reportsTo: Array.isArray(item.reportsTo) ? item.reportsTo : undefined,
+          externalId: item.externalId || '',
+          isApproved: Boolean(item.isApproved),
+          isInserted: Boolean(item.isInserted),
+          nodeType: item.nodeType || 'position',
+          isAlumni: Boolean(item.isAlumni),
+          isAlumniPending: Boolean(item.isAlumniPending),
+          addedDate: item.addedDate || '',
+          children: [],
+          level: 0,
+          alumniDate: item.alumniDate || '',
+          placeList: Array.isArray(item.placeList) ? item.placeList : null,
+          // Map new flags
+          isInMyOrgChart: Boolean(item.isInMyOrgChart),
+          isInBuyingCommittee: Boolean(item.isInBuyingCommittee)
+        };
+
+        return position;
+      });
+
+      // Populate assignments from API-provided role/persona so UI shows pills
+      try {
+        flatData.forEach((item: OrgChartApiResponseItem) => {
+          if (item.id) {
+            if (item.role && item.role.trim().length > 0) {
+              // assign buyer role from API
+              assignRole(item.id, item.role as BuyerRole);
+            }
+            if (typeof item.persona === 'string' && item.persona.trim().length > 0) {
+              identifyPersona(item.id, item.persona as PersonaType);
+            }
           }
-          
-          // Build hierarchical structure directly here
-          console.log('Transformed data:', transformedData.length, 'items');
-          
-          // Create a map for quick lookups
-          const personMap = new Map<string, OrgChartPosition>();
-          transformedData.forEach(person => {
-            personMap.set(person.id, { ...person, children: [], level: 0 });
-          });
-          
-          // Build parent-child relationships
-          const rootNodes: OrgChartPosition[] = [];
-          transformedData.forEach(person => {
-            const node = personMap.get(person.id);
-            if (!node) return;
-            
-            if (person.managerId && person.managerId !== '') {
-              const manager = personMap.get(person.managerId);
-              if (manager) {
-                manager.children.push(node);
-                node.level = (manager.level || 0) + 1;
-              } else {
-                // If manager not found but specified, add to root
-                rootNodes.push(node);
-              }
-            } else {
-              // No manager specified - this is a CEO/root node
-              rootNodes.push(node);
+        });
+      } catch (e) {
+        console.warn('Failed to populate assignments from API role/persona:', e);
+      }
+
+      // Build hierarchical structure directly here
+      console.log('Transformed data:', transformedData.length, 'items');
+
+      // Create a map for quick lookups
+      const personMap = new Map<string, OrgChartPosition>();
+      transformedData.forEach(person => {
+        personMap.set(person.id, { ...person, children: [], level: 0 });
+      });
+
+      // Build parent-child relationships
+      const rootNodes: OrgChartPosition[] = [];
+      transformedData.forEach(person => {
+        const node = personMap.get(person.id);
+        if (!node) return;
+
+        if (person.managerId && person.managerId !== '') {
+          const manager = personMap.get(person.managerId);
+          if (manager) {
+            manager.children.push(node);
+            node.level = (manager.level || 0) + 1;
+          } else {
+            // If manager not found but specified, add to root
+            rootNodes.push(node);
+          }
+        } else {
+          // No manager specified - this is a CEO/root node
+          rootNodes.push(node);
+        }
+      });
+
+      console.log(`Built hierarchy with ${rootNodes.length} root nodes`);
+      console.log('personMap: ', personMap.values());
+      setOrgData(Array.from(personMap.values()));
+      // Also store root nodes for direct hierarchy access
+      setRootNodes(rootNodes);
+
+      // If a person is currently selected, rebind it to the refreshed object
+      // so the details modal remains open with fresh data
+      try {
+        if (selectedPerson) {
+          const updatedSelected = personMap.get(selectedPerson.id);
+          if (updatedSelected) {
+            setSelectedPerson(updatedSelected);
+          }
+        }
+      } catch (e) {
+        console.debug('Failed to rebind selectedPerson after refresh', e);
+      }
+
+      // Compute top ribbon (Board/Investors) above CEO using CEO.reportsTo ids
+      try {
+        const ceo = rootNodes.find(n => !n.managerId) || rootNodes[0];
+        if (ceo) {
+          const ids = Array.isArray(ceo.reportsTo) ? ceo.reportsTo : [];
+          const tops: OrgChartPosition[] = [];
+          ids.forEach(id => {
+            const p = personMap.get(id);
+            if (p) {
+              tops.push(p);
             }
           });
-
-          console.log(`Built hierarchy with ${rootNodes.length} root nodes`);
-          console.log('personMap: ', personMap.values());
-          setOrgData(Array.from(personMap.values()));
-          // Also store root nodes for direct hierarchy access
-          setRootNodes(rootNodes);
-
-          // If a person is currently selected, rebind it to the refreshed object
-          // so the details modal remains open with fresh data
-          try {
-            if (selectedPerson) {
-              const updatedSelected = personMap.get(selectedPerson.id);
-              if (updatedSelected) {
-                setSelectedPerson(updatedSelected);
-              }
-            }
-          } catch (e) {
-            console.debug('Failed to rebind selectedPerson after refresh', e);
-          }
-
-          // Compute top ribbon (Board/Investors) above CEO using CEO.reportsTo ids
-          try {
-            const ceo = rootNodes.find(n => !n.managerId) || rootNodes[0];
-            if (ceo) {
-              const ids = Array.isArray(ceo.reportsTo) ? ceo.reportsTo : [];
-              const tops: OrgChartPosition[] = [];
-              ids.forEach(id => {
-                const p = personMap.get(id);
-                if (p) {
-                  tops.push(p);
-                }
-              });
-              setTopConnections(tops);
-              setTopTargetId(ceo.id);
-            } else {
-              setTopConnections([]);
-              setTopTargetId(null);
-            }
-          } catch (e) {
-            console.warn('Failed computing topConnections ribbon:', e);
-            setTopConnections([]);
-            setTopTargetId(null);
-          }
+          setTopConnections(tops);
+          setTopTargetId(ceo.id);
+        } else {
+          setTopConnections([]);
+          setTopTargetId(null);
+        }
+      } catch (e) {
+        console.warn('Failed computing topConnections ribbon:', e);
+        setTopConnections([]);
+        setTopTargetId(null);
+      }
     } catch (err) {
       console.error('Error fetching org chart data:', err);
       setError('No organization data available');
@@ -697,7 +697,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   useEffect(() => {
     fetchOrgChartData();
   }, [fetchOrgChartData, forceRefreshCounter]);
-  
+
   // Build hierarchical data structure for the tree view
   const buildHierarchy = useCallback((items: OrgChartPosition[]) => {
     console.log('buildHierarchy called with items:', items.length);
@@ -705,7 +705,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       console.log('No items to build hierarchy from');
       return [];
     }
-    
+
     // Create a map of all items by ID
     const itemMap = new Map<string, OrgChartPosition>();
     items.forEach(item => {
@@ -714,7 +714,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
 
     // Build the hierarchy
     const rootNodes: OrgChartPosition[] = [];
-    
+
     itemMap.forEach(item => {
       if (item.managerId && itemMap.has(item.managerId)) {
         const parent = itemMap.get(item.managerId);
@@ -820,8 +820,57 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         return result;
       };
 
-      const finalHierarchy = applyMatchedFilter(alumniFilteredHierarchy);
-      console.log('Final hierarchy nodes:', finalHierarchy.length);
+      const matchedFilteredHierarchy = applyMatchedFilter(alumniFilteredHierarchy);
+      console.log('Matched filtered hierarchy nodes:', matchedFilteredHierarchy.length);
+
+      // Apply group/department filter - show only vertical paths where nodes match selected groups
+      const applyGroupFilter = (nodes: OrgChartPosition[]): OrgChartPosition[] => {
+        // If all groups are selected, no filtering needed
+        if (selectedGroups.length === GROUP_FILTERS.length) {
+          return nodes;
+        }
+
+        // If no groups are selected, return empty
+        if (selectedGroups.length === 0) {
+          return [];
+        }
+
+        // Get the selected group filters
+        const selectedGroupFilters = GROUP_FILTERS.filter(g => selectedGroups.includes(g.name));
+
+        // Helper to check if a node or any of its descendants match the group filter
+        const hasMatchingDescendant = (node: OrgChartPosition): boolean => {
+          // Check if this node matches
+          if (matchesGroupFilter(node.title, selectedGroupFilters)) {
+            return true;
+          }
+          // Check children recursively
+          if (node.children && node.children.length > 0) {
+            return node.children.some(child => hasMatchingDescendant(child));
+          }
+          return false;
+        };
+
+        // Filter nodes: keep only those that match or have matching descendants
+        // This creates a vertical path from root to matching nodes
+        const filterNodes = (nodes: OrgChartPosition[]): OrgChartPosition[] => {
+          const result: OrgChartPosition[] = [];
+          for (const node of nodes) {
+            if (hasMatchingDescendant(node)) {
+              // This node or one of its descendants matches
+              // Recursively filter its children to only include matching paths
+              const filteredChildren = node.children ? filterNodes(node.children) : [];
+              result.push({ ...node, children: filteredChildren });
+            }
+          }
+          return result;
+        };
+
+        return filterNodes(nodes);
+      };
+
+      const finalHierarchy = applyGroupFilter(matchedFilteredHierarchy);
+      console.log('Final hierarchy nodes (after group filter):', finalHierarchy.length);
 
       return finalHierarchy;
     }
@@ -834,7 +883,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     showMatchedOnly,
     searchTerm, // Include search term for matched filter logic
     forceRefreshCounter, // force recalculation when we need to refresh
-    currentData.length
+    currentData.length,
+    selectedGroups // Include selectedGroups for group filtering
   ]);
 
 
@@ -882,7 +932,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       console.debug('trackEvent failed (VisitContact)', e);
     }
   }, [orgData]);
-  
+
   const handleRoleAssign = useCallback((person: OrgChartPosition, role: BuyerRole) => {
     assignRole(person.id, role);
     try {
@@ -903,7 +953,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     setShowRoleModal(false);
     setSelectedPerson(null);
   }, [assignRole, orgView]);
-  
+
   // Function to create a contact when clicking on external link
   const handleCreateContact = useCallback(async (personId: string, personName: string, personLinkedinUrl?: string): Promise<ContactResponse | null> => {
     // if (!personLinkedinUrl) {
@@ -942,12 +992,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       if (response.ok) {
         // Parse the JSON response to get contact data
         const contactData = await response.json() as ContactResponse;
-        
+
         toast({
           title: "Success",
           description: "Navigating to contact details.",
         });
-        
+
         // Log the contact data for debugging
         console.log("Contact created with data:", contactData);
         try {
@@ -961,7 +1011,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         } catch (e) {
           console.debug('trackEvent failed (AddContact)', e);
         }
-        
+
         // Call onContactClick to open the contact tab
         if (onContactClick && contactData.contactId) {
           onContactClick(
@@ -971,7 +1021,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             personLinkedinUrl
           );
         }
-        
+
         // Return the contact data to be used by onContactClick
         return contactData;
       } else {
@@ -1014,15 +1064,16 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const handleAddToMyOrgChart = useCallback(async (p: OrgChartPosition) => {
     if (!p) return;
     try {
-      const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
-         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      const resolvedManagerId = orgData.find(x => x.id === p.id)?.managerId ?? p.managerId ?? '';
+      const clientEnv = typeof window !== 'undefined' ?
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
       const payload = {
         domain: cleanedDomain,
         fullName: p.fullName || '',
         linkedInUrl: p.linkedInUrl || '',
-        managerId: '',
+        managerId: resolvedManagerId,
         title: p.title || '',
         companyId: companyId || ''
       };
@@ -1050,11 +1101,11 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       toast({ title: 'Added', description: 'Person added to My Org Chart' });
       // Optimistically update current selection's flag so the modal reflects immediately
       setSelectedPerson(prev => prev && prev.id === p.id ? { ...prev, isInMyOrgChart: true } : prev);
-      
+
       // Refresh org chart data to get the latest status from API
       await fetchOrgChartData();
       // Keep the details modal open; PersonDetailsModal handles local badge state
-      
+
       // Track creation/update of custom org chart entry
       // try {
       //   trackEvent({
@@ -1071,15 +1122,15 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       console.error('Error adding to My Org Chart:', e);
       toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
     }
-  }, [domain, fetchOrgChartData, companyId]);
+  }, [domain, fetchOrgChartData, companyId, orgData]);
 
   // Delete from My Org Chart
   const handleDeleteFromMyOrgChart = useCallback(async (p: OrgChartPosition) => {
     if (!p) return;
     try {
-      const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
-         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      const clientEnv = typeof window !== 'undefined' ?
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const token = localStorage.getItem('authToken') || '';
       const id = p.id;
       let url = `${GoLang_Company_Url}/api/v1/D1237EC4?x-client=${clientEnv}&id=${encodeURIComponent(id)}`;
@@ -1155,15 +1206,15 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       } catch (e) {
         console.debug('trackEvent failed (MarkAlumni)', e);
       }
-      
+
       // Refresh org chart data
       setIsLoading(true);
-      const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
-         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
-      
+      const clientEnv = typeof window !== 'undefined' ?
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
-      
+
       // Call the API to refresh org chart data
       const response = await fetch(
         `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
@@ -1174,7 +1225,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           }
         }
       );
-      
+
       if (response.ok) {
         const data = await response.json();
         console.log("refreshdata: " + data.data.data);
@@ -1202,10 +1253,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           // Update all state variables to ensure data consistency and force UI refresh
           setOrgData(newOrgData);
           setHookData(newOrgData); // Directly update the hook's internal state
-          
+
           // Force the UI to refresh by updating counters
           setForceRefreshCounter(prev => prev + 1);
-          
+
           // Use a microtask to ensure the refresh happens after state updates
           setTimeout(() => {
             setRefreshKey(prev => prev + 1);
@@ -1213,11 +1264,11 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           }, 0);
         }
       }
-      
+
       // Close modal and clear selection
       setShowAlumniModal(false);
       setSelectedPerson(null);
-      
+
       toast({
         title: "Success",
         description: "Successfully marked as alumni",
@@ -1239,15 +1290,15 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     try {
       setIsAlumniLoading(true);
       await unmarkAsAlumni(person, domain, notes);
-      
+
       // Refresh org chart data
       setIsLoading(true);
-      const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
-         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
-      
+      const clientEnv = typeof window !== 'undefined' ?
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
-      
+
       // Call the API to refresh org chart data
       const response = await fetch(
         `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
@@ -1258,7 +1309,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           }
         }
       );
-      
+
       if (response.ok) {
         const data = await response.json();
         console.log("refreshdata: " + data.data.data);
@@ -1282,14 +1333,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             alumniDate: item.alumniDate || '',
             placeList: item.placeList || null
           }));
-          
+
           // Update all state variables to ensure data consistency and force UI refresh
           setOrgData(newOrgData);
           setHookData(newOrgData); // Directly update the hook's internal state
-          
+
           // Force the UI to refresh by updating counters
           setForceRefreshCounter(prev => prev + 1);
-          
+
           // Use a microtask to ensure the refresh happens after state updates
           setTimeout(() => {
             setRefreshKey(prev => prev + 1);
@@ -1297,11 +1348,11 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           }, 0);
         }
       }
-      
+
       // Close modal and clear selection
       setShowAlumniModal(false);
       setSelectedPerson(null);
-      
+
       toast({
         title: "Success",
         description: "Successfully unmarked as alumni",
@@ -1321,12 +1372,14 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
 
   const clearSearch = useCallback(() => {
     setSearchTerm('');
-  }, [setSearchTerm]);
+    // Also reset the "matched contacts only" filter when search is cleared
+    setShowMatchedOnly(false);
+  }, [setSearchTerm, setShowMatchedOnly]);
 
   // Handler for alumni switch that focuses on top-level person
   const handleAlumniToggle = useCallback((checked: boolean) => {
     setShowAlumni(checked);
-    
+
     // Focus on the top-level person (first root node)
     if (rootNodes.length > 0) {
       const topLevelPerson = rootNodes[0];
@@ -1339,7 +1392,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   // Handler for matched contacts switch that focuses on top-level person
   const handleMatchedToggle = useCallback((checked: boolean) => {
     setShowMatchedOnly(checked);
-    
+
     // Focus on the top-level person (first root node)
     if (rootNodes.length > 0) {
       const topLevelPerson = rootNodes[0];
@@ -1385,7 +1438,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       {/* Fullscreen Button - Fixed to right side */}
       {onToggleFullScreen && (
         <div className="absolute top-2 right-2 z-10">
-          <button 
+          <button
             onClick={onToggleFullScreen}
             className="bg-card hover:bg-accent rounded-full p-1 text-foreground shadow-md transition-colors"
             title={isFullScreen ? "Exit Fullscreen" : "Enter Fullscreen"}
@@ -1399,7 +1452,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         </div>
       )}
       {/* Header */}
-     {/* <div className="flex flex-col space-y-4">
+      {/* <div className="flex flex-col space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-foreground">Organization Chart</h1>
@@ -1435,8 +1488,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         </Select>
 
         {/* Buyer Roles Filter - Moved out of More button */}
-        <Select 
-          value={selectedRole || 'all'} 
+        <Select
+          value={selectedRole || 'all'}
           onValueChange={(value) => setSelectedRole(value === 'all' ? null : value as BuyerRole)}
         >
           <SelectTrigger className="order-6 w-auto min-w-[180px] h-9 text-sm">
@@ -1444,12 +1497,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           </SelectTrigger>
           <SelectContent className="max-h-[70vh] max-w-[90vw] overflow-auto">
             <SelectItem value="all">All Buyer Roles</SelectItem>
-            {['Decision Maker', 'Influencer', 'Champion', 'Detractor', 'Gatekeeper', 
-              'User', 'Economic Buyer', 'Technical Buyer', 'Coach', 'Blocker', 
-              'Sponsor', 'Procurement', 'Evaluator', 'End User', 'Initiator', 
+            {['Decision Maker', 'Influencer', 'Champion', 'Detractor', 'Gatekeeper',
+              'User', 'Economic Buyer', 'Technical Buyer', 'Coach', 'Blocker',
+              'Sponsor', 'Procurement', 'Evaluator', 'End User', 'Initiator',
               'Approver', 'Recommender'].map(role => (
-              <SelectItem key={role} value={role}>{role}</SelectItem>
-            ))}
+                <SelectItem key={role} value={role}>{role}</SelectItem>
+              ))}
           </SelectContent>
         </Select>
 
@@ -1508,7 +1561,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
               <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={handleAlumniToggle} />
             </div>
-            
+
             {/* Matched contacts only Switch */}
             <div className="order-5 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
               <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
@@ -1516,8 +1569,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             </div>
 
             {/* Personas Filter */}
-            <Select 
-              value={selectedPersona || 'all'} 
+            <Select
+              value={selectedPersona || 'all'}
               onValueChange={(value) => setSelectedPersona(value === 'all' ? null : value as PersonaType)}
             >
               <SelectTrigger className="order-7 w-auto min-w-[140px] h-9 text-sm">
@@ -1533,9 +1586,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
 
             {/* Clear Filters Button */}
             {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
-              <Button 
-                variant="outline" 
-                onClick={clearFilters} 
+              <Button
+                variant="outline"
+                onClick={clearFilters}
                 className="order-7 flex items-center gap-2 h-9 text-sm whitespace-nowrap"
               >
                 <Filter className="w-4 h-4" />
@@ -1548,7 +1601,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             <div className="order-10 flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start md:ml-auto row-span-2">
               <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
             </div>
-            
+
           </>
         )}
       </div>
@@ -1569,7 +1622,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               }
             }}
           />
-          <button 
+          <button
             onClick={clearSearch}
             className="text-xs text-blue-600 hover:text-blue-800 ml-2 mt-1 underline"
           >
@@ -1668,21 +1721,21 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               {[...filteredPeople]
                 .sort((a, b) => a.fullName.localeCompare(b.fullName))
                 .map((person) => (
-                <PersonCard
-                  key={person.id}
-                  person={person}
-                  role={getPersonRole(person.id)}
-                  persona={getPersonPersona(person.id)}
-                  onClick={() => handlePersonClick(person)}
-                  isHighlighted={
-                    (selectedRole && getPersonRole(person.id) === selectedRole) ||
-                    (selectedPersona && getPersonPersona(person.id) === selectedPersona) ||
-                    false
-                  }
-                  isMatching={true}
-                  handleCreateContact={handleCreateContact}
-                />
-              ))}
+                  <PersonCard
+                    key={person.id}
+                    person={person}
+                    role={getPersonRole(person.id)}
+                    persona={getPersonPersona(person.id)}
+                    onClick={() => handlePersonClick(person)}
+                    isHighlighted={
+                      (selectedRole && getPersonRole(person.id) === selectedRole) ||
+                      (selectedPersona && getPersonPersona(person.id) === selectedPersona) ||
+                      false
+                    }
+                    isMatching={true}
+                    handleCreateContact={handleCreateContact}
+                  />
+                ))}
             </div>
           </div>
         )}
@@ -1702,8 +1755,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             try {
               const clientEnv = typeof window !== 'undefined'
                 ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
-                    ? 'saleslife-dev'
-                    : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+                  ? 'saleslife-dev'
+                  : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
                 : 'saleslife';
               const token = localStorage.getItem('authToken') || '';
               const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
@@ -1845,8 +1898,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
 
             const clientEnv = typeof window !== 'undefined'
               ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
-                  ? 'saleslife-dev'
-                  : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+                ? 'saleslife-dev'
+                : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
               : 'saleslife';
 
             const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
@@ -1921,7 +1974,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             try {
               const clientEnv = typeof window !== 'undefined' ?
                 (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
-                 window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+                  window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
               const token = localStorage.getItem('authToken') || '';
               const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
               const payload = {
@@ -1991,7 +2044,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             try {
               const clientEnv = typeof window !== 'undefined' ?
                 (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
-                 window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+                  window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
               const token = localStorage.getItem('authToken') || '';
               const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
               const payload = {
