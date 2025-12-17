@@ -686,6 +686,80 @@ export interface DMTemplateResponseModel {
   data: DMTemplate[];
 }
 
+// Email Template Types
+export interface EmailTemplateType {
+  id: string;
+  name: string;
+  createdDate: string;
+  modifiedDate: string;
+  isActive: boolean;
+  showSequence: number;
+}
+
+export interface EmailTemplateTypeResponseModel {
+  emailTemplateTypes?: EmailTemplateType[];
+  count?: number;
+  // Backward-compatible keys (older docs / casing)
+  EmailTemplateTypes?: EmailTemplateType[];
+  Count?: number;
+}
+
+export interface EmailTemplate {
+  id: string;
+  name: string;
+  emailTypeId: string;
+  LiveVersionNumber?: number;
+  subject: string;
+  template: string;
+  citations: string;
+  isActive: boolean;
+  createdDate: string;
+  modifiedDate: string;
+  userId: string;
+  orgId: string;
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
+export interface EmailTemplatePayload {
+  id?: string;
+  name: string;
+  emailTypeId: string;
+  subject: string;
+  template: string;
+  citations: string;
+}
+
+export interface EmailTemplateVersion {
+  id: string;
+  emailTemplateId: string;
+  versionNumber: number;
+  subject: string;
+  template: string;
+  citations: string;
+  isLive: boolean;
+  isActive: boolean;
+  createdDate: string;
+  modifiedDate: string;
+  userId: string;
+  orgId: string;
+}
+
+export interface EmailTemplateVersionsResponseModel {
+  emailTemplateVersions?: EmailTemplateVersion[];
+  count?: number;
+  // Backward-compatible keys (older docs / casing)
+  EmailTemplateVersions?: EmailTemplateVersion[];
+  Count?: number;
+}
+
+export interface SetEmailTemplateVersionLivePayload {
+  EmailTemplateId: string;
+  VersionNumber: number;
+}
+
+export type EmailTemplatesListResponse = EmailTemplate[];
+
 export type GroupQuestionModel = {
   id: string;
   name: string;

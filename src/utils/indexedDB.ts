@@ -1,11 +1,13 @@
 const DB_NAME = "saleslife";
-const DB_VERSION = 6; // Increment version to trigger upgrade
+const DB_VERSION = 7; // Increment version to trigger upgrade
 const CONTACT_STORE = "contacts";
 const COMPANY_STORE = "companies";
 const KEY_PERSONNEL_STORE = "key_personnel";
 const CONTACT_API_CACHE_STORE = "contact_api_cache"; // New store for API caching
 const CONTACT_LIST_CACHE_STORE = "contact_list_cache"; // New store for contact list pagination caching
 const COMPANY_LIST_CACHE_STORE = "company_list_cache"; // New store for company list pagination caching
+const EMAIL_TEMPLATES_CACHE_STORE = "email_templates_cache";
+const EMAIL_TEMPLATE_TYPES_CACHE_STORE = "email_template_types_cache";
 
 // Cache expiry duration: 1 month in milliseconds
 const CACHE_EXPIRY_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -13,6 +15,9 @@ const CACHE_EXPIRY_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days
 const CONTACT_LIST_CACHE_EXPIRY = 60 * 60 * 1000; // 1 hour
 // Company list cache expiry: 1 hour in milliseconds
 const COMPANY_LIST_CACHE_EXPIRY = 60 * 60 * 1000; // 1 hour
+
+// Email templates cache expiry: 30 minutes
+const EMAIL_TEMPLATES_CACHE_EXPIRY = 30 * 60 * 1000; // 30 minutes
 
 import {
   ContactApiResponse,
@@ -28,8 +33,34 @@ import {
   LinkedInPostsResponse,
   Contact,
   Company,
+  EmailTemplate,
+  EmailTemplateType,
 } from "@/types";
 import { LinkedInPost } from "@/types/linkedin";
+
+interface EmailTemplatesCacheData {
+  templates: EmailTemplate[];
+  timestamp: number;
+  expiryDate: number;
+}
+
+interface DBEmailTemplatesCache {
+  id: string;
+  data: EmailTemplatesCacheData;
+  timestamp: number;
+}
+
+interface EmailTemplateTypesCacheData {
+  types: EmailTemplateType[];
+  timestamp: number;
+  expiryDate: number;
+}
+
+interface DBEmailTemplateTypesCache {
+  id: string;
+  data: EmailTemplateTypesCacheData;
+  timestamp: number;
+}
 
 interface ContactCache {
   contactData: ContactApiResponse;
@@ -250,6 +281,172 @@ export const getContactPersonnel = async (
   }
 };
 
+// ===== EMAIL TEMPLATES CACHE FUNCTIONS =====
+
+export const saveEmailTemplatesCache = async (
+  templates: EmailTemplate[]
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    const expiryDate = now + EMAIL_TEMPLATES_CACHE_EXPIRY;
+
+    const cacheData: EmailTemplatesCacheData = {
+      templates,
+      timestamp: now,
+      expiryDate,
+    };
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([EMAIL_TEMPLATES_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(EMAIL_TEMPLATES_CACHE_STORE);
+      const request = store.put({ id: "email_templates", data: cacheData, timestamp: now });
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve();
+    });
+  } catch (error) {
+    console.error("Error saving email templates cache:", error);
+    throw error;
+  }
+};
+
+export const getEmailTemplatesCache = async (): Promise<EmailTemplate[] | null> => {
+  try {
+    const db = await getDB();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([EMAIL_TEMPLATES_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(EMAIL_TEMPLATES_CACHE_STORE);
+      const request = store.get("email_templates");
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBEmailTemplatesCache | undefined;
+        const data = result?.data;
+        if (!data) return resolve(null);
+        if (!isCacheValid(data.timestamp, data.expiryDate)) return resolve(null);
+        resolve(Array.isArray(data.templates) ? data.templates : null);
+      };
+    });
+  } catch (error) {
+    console.error("Error getting email templates cache:", error);
+    return null;
+  }
+};
+
+export const clearExpiredEmailTemplatesCache = async (): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([EMAIL_TEMPLATES_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(EMAIL_TEMPLATES_CACHE_STORE);
+      const index = store.index("expiryDate");
+      const range = IDBKeyRange.upperBound(now);
+      const request = index.openCursor(range);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = (event) => {
+        const cursor = (event.target as IDBRequest).result;
+        if (cursor) {
+          cursor.delete();
+          cursor.continue();
+        } else {
+          resolve();
+        }
+      };
+    });
+  } catch (error) {
+    console.error("Error clearing expired email templates cache:", error);
+    throw error;
+  }
+};
+
+// ===== EMAIL TEMPLATE TYPES CACHE FUNCTIONS =====
+
+export const saveEmailTemplateTypesCache = async (
+  types: EmailTemplateType[]
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    const expiryDate = now + EMAIL_TEMPLATES_CACHE_EXPIRY;
+
+    const cacheData: EmailTemplateTypesCacheData = {
+      types,
+      timestamp: now,
+      expiryDate,
+    };
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([EMAIL_TEMPLATE_TYPES_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(EMAIL_TEMPLATE_TYPES_CACHE_STORE);
+      const request = store.put({ id: "email_template_types", data: cacheData, timestamp: now });
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve();
+    });
+  } catch (error) {
+    console.error("Error saving email template types cache:", error);
+    throw error;
+  }
+};
+
+export const getEmailTemplateTypesCache = async (): Promise<EmailTemplateType[] | null> => {
+  try {
+    const db = await getDB();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([EMAIL_TEMPLATE_TYPES_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(EMAIL_TEMPLATE_TYPES_CACHE_STORE);
+      const request = store.get("email_template_types");
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBEmailTemplateTypesCache | undefined;
+        const data = result?.data;
+        if (!data) return resolve(null);
+        if (!isCacheValid(data.timestamp, data.expiryDate)) return resolve(null);
+        resolve(Array.isArray(data.types) ? data.types : null);
+      };
+    });
+  } catch (error) {
+    console.error("Error getting email template types cache:", error);
+    return null;
+  }
+};
+
+export const clearExpiredEmailTemplateTypesCache = async (): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([EMAIL_TEMPLATE_TYPES_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(EMAIL_TEMPLATE_TYPES_CACHE_STORE);
+      const index = store.index("expiryDate");
+      const range = IDBKeyRange.upperBound(now);
+      const request = index.openCursor(range);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = (event) => {
+        const cursor = (event.target as IDBRequest).result;
+        if (cursor) {
+          cursor.delete();
+          cursor.continue();
+        } else {
+          resolve();
+        }
+      };
+    });
+  } catch (error) {
+    console.error("Error clearing expired email template types cache:", error);
+    throw error;
+  }
+};
+
 export const initDB = (): Promise<void> => {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -296,6 +493,22 @@ export const initDB = (): Promise<void> => {
       }
       if (!db.objectStoreNames.contains(COMPANY_LIST_CACHE_STORE)) {
         const store = db.createObjectStore(COMPANY_LIST_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+        store.createIndex("expiryDate", "data.expiryDate");
+      }
+
+      if (!db.objectStoreNames.contains(EMAIL_TEMPLATES_CACHE_STORE)) {
+        const store = db.createObjectStore(EMAIL_TEMPLATES_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+        store.createIndex("expiryDate", "data.expiryDate");
+      }
+
+      if (!db.objectStoreNames.contains(EMAIL_TEMPLATE_TYPES_CACHE_STORE)) {
+        const store = db.createObjectStore(EMAIL_TEMPLATE_TYPES_CACHE_STORE, {
           keyPath: "id",
         });
         store.createIndex("timestamp", "timestamp");
@@ -353,6 +566,22 @@ export const getDB = (): Promise<IDBDatabase> => {
       }
       if (!db.objectStoreNames.contains(COMPANY_LIST_CACHE_STORE)) {
         const store = db.createObjectStore(COMPANY_LIST_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+        store.createIndex("expiryDate", "data.expiryDate");
+      }
+
+      if (!db.objectStoreNames.contains(EMAIL_TEMPLATES_CACHE_STORE)) {
+        const store = db.createObjectStore(EMAIL_TEMPLATES_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+        store.createIndex("expiryDate", "data.expiryDate");
+      }
+
+      if (!db.objectStoreNames.contains(EMAIL_TEMPLATE_TYPES_CACHE_STORE)) {
+        const store = db.createObjectStore(EMAIL_TEMPLATE_TYPES_CACHE_STORE, {
           keyPath: "id",
         });
         store.createIndex("timestamp", "timestamp");
@@ -581,7 +810,9 @@ export const clearDB = async (): Promise<void> => {
           KEY_PERSONNEL_STORE,
           CONTACT_API_CACHE_STORE,
           CONTACT_LIST_CACHE_STORE,
-          COMPANY_LIST_CACHE_STORE
+          COMPANY_LIST_CACHE_STORE,
+          EMAIL_TEMPLATES_CACHE_STORE,
+          EMAIL_TEMPLATE_TYPES_CACHE_STORE
         ],
         "readwrite"
       );
@@ -592,6 +823,8 @@ export const clearDB = async (): Promise<void> => {
       const contactApiCacheStore = transaction.objectStore(CONTACT_API_CACHE_STORE);
       const contactListCacheStore = transaction.objectStore(CONTACT_LIST_CACHE_STORE);
       const companyListCacheStore = transaction.objectStore(COMPANY_LIST_CACHE_STORE);
+      const emailTemplatesCacheStore = transaction.objectStore(EMAIL_TEMPLATES_CACHE_STORE);
+      const emailTemplateTypesCacheStore = transaction.objectStore(EMAIL_TEMPLATE_TYPES_CACHE_STORE);
 
       contactStore.clear();
       companyStore.clear();
@@ -599,6 +832,8 @@ export const clearDB = async (): Promise<void> => {
       contactApiCacheStore.clear();
       contactListCacheStore.clear();
       companyListCacheStore.clear();
+      emailTemplatesCacheStore.clear();
+      emailTemplateTypesCacheStore.clear();
 
       transaction.onerror = () => reject(transaction.error);
       transaction.oncomplete = () => {
