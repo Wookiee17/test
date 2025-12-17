@@ -428,6 +428,13 @@ export default function CompanyTabularView({
   const [isInvestorsLoading, setIsInvestorsLoading] = useState(false);
   const [orgExtraApisInitialized, setOrgExtraApisInitialized] = useState(false);
 
+  // Reset Org Chart full screen state when switching companies
+  useEffect(() => {
+    if (selectedCompanyId) {
+      setIsOrgChartFullScreen(true);
+    }
+  }, [selectedCompanyId]);
+
   // Track if we've received any API responses
   const hasAnyApiResponse = useMemo(() => {
     return [
