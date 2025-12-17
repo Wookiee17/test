@@ -242,11 +242,11 @@ interface DashboardProps {
 
 const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Get route parameters
-  const { companyId, contactId, meetingId, dealId } = useParams<{
-    companyId?: string;
+  const { companyId, contactId, meetingId, dealId, dmId } = useParams<{
     contactId?: string;
     meetingId?: string;
     dealId?: string;
+    dmId?: string;
   }>();
   const navigate = useNavigate();
   const location = useLocation();
