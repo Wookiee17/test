@@ -1739,7 +1739,7 @@ export default function CompanyTabularView({
                 if (isStandaloneCompanyRoute && companyId) {
                   // Special handling for 'ask vivi' tab since it's not in tabToUrlMap
                   const pathSegment =
-                    tab === "ask vivi" ? "ask-vivi" : tabToUrlMap[newTab];
+                    tab === "ask vivi" ? "ask-vivi" : tabToUrlMap[newTab as Exclude<TabCategory, "ask vivi">];
                   navigate(`/a/${companyId}/${pathSegment}`);
                 }
               }}
