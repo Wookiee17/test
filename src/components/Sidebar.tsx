@@ -1,5 +1,6 @@
 import {
   MessageSquare,
+  Mail,
   Users,
   Handshake,
   BookCheck,
@@ -67,6 +68,7 @@ const iconMap: Record<string, LucideIcon> = {
   Success: CheckCircle2,
   SoundBites: AudioLines,
   DM: MessageSquare,
+  "Email Templates": Mail,
   Reports: LayoutDashboard
 };
 
@@ -220,6 +222,8 @@ export default function Sidebar({
                           navigate("/myintegrations");
                         } else if (normalized === "dms") {
                           navigate("/dms");
+                        } else if (normalized === "email-templates") {
+                          navigate("/email-templates");
                         } else if (normalized === "playbooks") {
                           navigate("/playbooks");
                         } else if (normalized === "reports") {

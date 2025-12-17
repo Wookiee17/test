@@ -140,6 +140,7 @@ import { PlaybookList } from "@/components/playbooks/PlaybookList";
 import { PlaybookDetailView } from "@/components/playbooks/PlaybookDetailView";
 import { AddPlaybookForm } from "@/components/playbooks/AddPlaybookForm";
 import { DMManager } from "@/components/dms/DMManager";
+import { EmailTemplateManager } from "@/components/emailTemplates/EmailTemplateManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
 import PromptManagementView from "@/components/prompts/PromptManagementView";
@@ -1086,6 +1087,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (path.startsWith("/dms")) {
       // Ensure DM templates route selects the correct menu
       setSelectedMenu("dms");
+    } else if (path.startsWith("/email-templates")) {
+      setSelectedMenu("email-templates");
     } else if (path.startsWith("/playbooks")) {
       // Ensure playbooks route selects the correct menu
       setSelectedMenu("playbooks");
@@ -8813,6 +8816,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "dms" ? (
           <DMManager selectedMenu={selectedMenu} />
+        ) : selectedMenu === "email-templates" ? (
+          <EmailTemplateManager selectedMenu={selectedMenu} />
         ) : selectedMenu === "actions" ? (
           <>
             <ActionList
