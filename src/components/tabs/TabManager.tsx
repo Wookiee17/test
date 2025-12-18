@@ -485,7 +485,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   };
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden">
+    <div className="flex flex-col h-full flex-1 min-w-0 overflow-hidden">
       {/* Tab bar */}
       {tabs.length > 0 && (
         <TabsContainer
