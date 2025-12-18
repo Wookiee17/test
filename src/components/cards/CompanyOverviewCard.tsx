@@ -17,10 +17,22 @@ const CompanyOverviewContent = ({ data, truncate = false }: { data: CompanyOverv
         <p className="text-sm text-teams-foreground capitalize">{data.name}</p>
       </div>
     )}
+    {data.type && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Company Type</h3>
+        <p className="text-sm text-teams-foreground">{data.type}</p>
+      </div>
+    )}
     {data.industry_type && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Industry</h3>
         <p className="text-sm text-teams-foreground capitalize">{data.industry_type.toLowerCase()}</p>
+      </div>
+    )}
+    {data.naics_code && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">NAICS Code</h3>
+        <p className="text-sm text-teams-foreground">{data.naics_code}</p>
       </div>
     )}
     {data.founding_year && (
@@ -33,6 +45,12 @@ const CompanyOverviewContent = ({ data, truncate = false }: { data: CompanyOverv
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Tagline</h3>
         <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data.tagline}</p>
+      </div>
+    )}
+    {data.description && (
+      <div>
+        <h3 className="text-xs text-muted-foreground mb-1">Description</h3>
+        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-4' : ''}`}>{data.description}</p>
       </div>
     )}
     {data.mission && (

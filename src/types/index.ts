@@ -73,7 +73,7 @@ export interface Deal {
     contactId: string;
     linkedinUrl: string;
   }[];
-  
+
   // Keep these fields for backward compatibility with existing code
   // They might be used in other components
   providerid?: string;
@@ -116,18 +116,18 @@ export interface PersonalityInsightsApiResponse {
 }
 
 export interface PersonalityInsightsResponse {
-    id: string;
-    adjectives: string[];
-    communication_advice: string;
-    what_to_say: string[];
-    what_to_avoid: string[];
-    personality_types: string[];
-    interests?: string;
-    follow_up_actions?: Record<string, string>;
-    // Extended fields from API
-    work_related_talks?: WorkRelatedTalk[];
-    non_work_related_talks?: WorkRelatedTalk[];
-    questions?: string[];
+  id: string;
+  adjectives: string[];
+  communication_advice: string;
+  what_to_say: string[];
+  what_to_avoid: string[];
+  personality_types: string[];
+  interests?: string;
+  follow_up_actions?: Record<string, string>;
+  // Extended fields from API
+  work_related_talks?: WorkRelatedTalk[];
+  non_work_related_talks?: WorkRelatedTalk[];
+  questions?: string[];
 }
 
 export interface WorkRelatedTalk {
@@ -895,6 +895,9 @@ export interface CompanyOverview {
   vision: string | null;
   tagline: string | null;
   summary: string | null;
+  description: string | null;
+  type: string | null;
+  naics_code: string | null;
 }
 
 // History and Future Outlook Section
@@ -912,6 +915,15 @@ export interface HistoryFutureOutlook {
 }
 
 // Branding and Operations Section
+export interface LocationItem {
+  geographicArea: string;
+  country: string;
+  city: string;
+  postalCode: string;
+  headquarter: boolean;
+  line1: string;
+}
+
 export interface BrandingOperations {
   logo: string | null;
   contact_details: string | null;
@@ -920,6 +932,9 @@ export interface BrandingOperations {
   headquarters: string | null;
   other_locations: string[] | null;
   corporate_hierarchy: string | null;
+  all_locations: LocationItem[] | null;
+  all_industries: string[] | null;
+  specialities: string[] | null;
 }
 
 // Funding Event Section (Single Event)
@@ -993,6 +1008,9 @@ export interface DigitalPresence {
   facebook: string;
   twitter: string;
   instagram: string;
+  reddit: string;
+  wikipedia: string;
+  crunchbaseUrl: string;
 }
 
 export interface ProductTypes {
@@ -1175,98 +1193,98 @@ import { StringValidation } from 'zod';
 
 export interface StockInfo {
   ticker_info: {
-      stock_ticker_symbols: {
-          [key: string]: string;
-      };
-      listed_exchanges: string[];
+    stock_ticker_symbols: {
+      [key: string]: string;
+    };
+    listed_exchanges: string[];
   };
   financial_reports: {
-      reports_source: string;
-      reports_link: string;
-      quarterly_reports: QuarterlyReport[];
+    reports_source: string;
+    reports_link: string;
+    quarterly_reports: QuarterlyReport[];
   };
   market_performance: {
-      market_cap: string;
-      current_price: string;
-      week_high_52: string;
-      week_low_52: string;
+    market_cap: string;
+    current_price: string;
+    week_high_52: string;
+    week_low_52: string;
   };
   investor_details: {
-      major_shareholders: {
-          promoters: string;
-          fii: string;
-          dii: string;
-      };
-      institutional_investors: string;
+    major_shareholders: {
+      promoters: string;
+      fii: string;
+      dii: string;
+    };
+    institutional_investors: string;
   };
   dividend_info: {
-      dividend_yield: string;
-      dividend_payout_ratio: string;
-      stock_buyback_programs: string;
+    dividend_yield: string;
+    dividend_payout_ratio: string;
+    stock_buyback_programs: string;
   };
   financial_health: {
-      debt: string;
-      total_liabilities: string;
-      credit_ratings: Record<string, string>;
+    debt: string;
+    total_liabilities: string;
+    credit_ratings: Record<string, string>;
   };
   strategic_moves: {
-      recent_activities: string;
+    recent_activities: string;
   };
   investment_info: {
-      'r&d_expenditures': string;
-      capital_investments: string;
+    'r&d_expenditures': string;
+    capital_investments: string;
   };
 }
 
 export interface CorporateInfo {
   sustainability: {
-      focus_areas: string[];
-      renewable_energy: {
-          goal: string;
-          current_capacity: string;
-      };
-      water_conservation: {
-          methods: string;
-          recycling: string;
-      };
-      carbon_neutrality: {
-          status: string;
-          methods: string;
-      };
+    focus_areas: string[];
+    renewable_energy: {
+      goal: string;
+      current_capacity: string;
+    };
+    water_conservation: {
+      methods: string;
+      recycling: string;
+    };
+    carbon_neutrality: {
+      status: string;
+      methods: string;
+    };
   };
   dei_initiatives: {
-      diversity_goal: string;
-      employee_resource_groups: string[];
+    diversity_goal: string;
+    employee_resource_groups: string[];
   };
   governance: {
-      policy_overview: string;
-      csr_committee: string;
-      esg_governance: {
-          council: string;
-          events: string;
-      };
+    policy_overview: string;
+    csr_committee: string;
+    esg_governance: {
+      council: string;
+      events: string;
+    };
   };
   community_engagement: {
-      csr_focus_areas: string[];
-      implementing_agencies: string;
-      social_impact: string;
+    csr_focus_areas: string[];
+    implementing_agencies: string;
+    social_impact: string;
   };
   compliance_and_ethics: {
-      certifications: string[];
-      ethical_recognition: string;
+    certifications: string[];
+    ethical_recognition: string;
   };
 }
 export interface QuarterlyReport {
-    title: string;
-    date: string;
-    revenue: string;
-    operating_margin: string;
-    free_cash_flow: string;
-    revenue_from_operations: string;
-    profit_before_tax: string;
-    profit_for_period: string;
-    net_profit: string;
-    report_link: string;
+  title: string;
+  date: string;
+  revenue: string;
+  operating_margin: string;
+  free_cash_flow: string;
+  revenue_from_operations: string;
+  profit_before_tax: string;
+  profit_for_period: string;
+  net_profit: string;
+  report_link: string;
 }
 
 export interface Personnel {
@@ -1302,10 +1320,10 @@ export interface CompanyApiResponseSetD {
   status_code: number;
   message: string;
   data: {
-      id: string;
-      stock_info: StockInfo;
-      corporate_info: CorporateInfo;
-      is_public: boolean;
+    id: string;
+    stock_info: StockInfo;
+    corporate_info: CorporateInfo;
+    is_public: boolean;
   };
 }
 

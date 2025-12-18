@@ -8053,6 +8053,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             {/* Always render DealTabWrapper which contains TabManager for Chrome-like tabs */}
             <div className="flex-1">
               <DealTabWrapper
+                key={selectedDeal ? `deal-${selectedDeal.id}` : 'no-deal'}
                 selectedDeal={selectedDeal}
                 fetchCompanyData={fetchCompanyData}
                 fetchContactData={fetchContactData}
@@ -8815,7 +8816,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             )}
           </>
         ) : selectedMenu === "dms" ? (
-          <DMManager selectedMenu={selectedMenu} />
+          <DMManager selectedMenu={selectedMenu} selectedDmId={dmId} />
         ) : selectedMenu === "email-templates" ? (
           <EmailTemplateManager selectedMenu={selectedMenu} />
         ) : selectedMenu === "actions" ? (

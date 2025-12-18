@@ -26,6 +26,8 @@ import HistoryCard from "../cards/HistoryCard";
 import BrandingCard from "../cards/BrandingCard";
 import { HeadquartersCard } from "../cards/HeadquartersCard";
 import { OtherOfficesCard } from "../cards/OtherOfficesCard";
+import AllLocationsCard from "../cards/AllLocationsCard";
+import IndustriesAndSpecialtiesCard from "../cards/IndustriesAndSpecialtiesCard";
 import { RecentOrgChangesCard } from "../cards/RecentOrgChangesCard";
 import PeopleYouKnowCard from "../cards/PeopleYouKnowCard";
 import InfluencersCard from "../cards/InfluencersCard";
@@ -1013,20 +1015,29 @@ export default function CompanyTabularView({
       setAData?.branding_operations && (
         <BrandingCard key="branding" data={setAData.branding_operations} />
       ),
+      // All Locations Card - replaces separate Headquarters and Other Offices cards
       companyCards &&
-      companyCards.some((card) => card.name === "Headquarters") &&
-      setAData?.branding_operations?.headquarters && (
-        <HeadquartersCard
-          key="headquarters"
-          headquarters={setAData.branding_operations?.headquarters}
+      (companyCards.some((card) => card.name === "Headquarters") ||
+        companyCards.some((card) => card.name === "Other Offices") ||
+        companyCards.some((card) => card.name === "All Locations")) &&
+      (setAData?.branding_operations?.all_locations ||
+        setAData?.branding_operations?.headquarters) && (
+        <AllLocationsCard
+          key="all-locations"
+          allLocations={setAData.branding_operations?.all_locations}
+          headquartersFallback={setAData.branding_operations?.headquarters}
         />
       ),
+      // Industries and Specialties Card
       companyCards &&
-      companyCards.some((card) => card.name === "Other Offices") &&
-      setAData?.branding_operations?.other_locations && (
-        <OtherOfficesCard
-          key="other-offices"
-          otherLocations={setAData.branding_operations?.other_locations}
+      (companyCards.some((card) => card.name === "Industries & Specialties") ||
+        companyCards.some((card) => card.name === "Branding and Operations")) &&
+      (setAData?.branding_operations?.all_industries ||
+        setAData?.branding_operations?.specialities) && (
+        <IndustriesAndSpecialtiesCard
+          key="industries-specialties"
+          allIndustries={setAData.branding_operations?.all_industries}
+          specialities={setAData.branding_operations?.specialities}
         />
       ),
 
