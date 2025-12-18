@@ -40,7 +40,7 @@ const AuthWrapper = ({ children }: { children: React.ReactNode }) => {
       const checkAuth = () => {
         const token = localStorage.getItem('authToken');
         console.log('Auth check - token present:', !!token);
-        
+
         if (token) {
           setIsAuthenticated(true);
         } else {
@@ -58,7 +58,7 @@ const AuthWrapper = ({ children }: { children: React.ReactNode }) => {
         window.removeEventListener('storage', checkAuth);
       };
     }, 300); // Short delay to allow other initialization to complete
-    
+
     return () => clearTimeout(initialDelay);
   }, [navigate]);
 
@@ -80,7 +80,7 @@ const AuthWrapper = ({ children }: { children: React.ReactNode }) => {
 const App = () => {
   // Check for version updates and clear cache if needed
   useVersionCheck();
-  
+
   // Initialize analytics services
   useEffect(() => {
     initAnalytics();
@@ -95,152 +95,157 @@ const App = () => {
                 <Toaster />
                 <Sonner />
                 <BrowserRouter>
-                <PageViewTracker />
-            <Routes>
-              <Route path="/" element={<Navigate to="/vivi" replace />} />
-              <Route path="/auth/login" element={<Login />} />
-              <Route path="/auth/verify" element={<Verify />} />
-              <Route path="/auth/onboarding" element={<OnboardingForm />} />
-              <Route path="/auth/welcome" element={<WelcomePage />} />
-              <Route path="/auth/callback" element={<SamlCallback />} />
-              <Route path="/auth/google-callback" element={<GoogleSamlHandler />} />
-              <Route path="/auth/saml-loading" element={<SamlLoading />} />
-              <Route path="/auth/oauth-loading" element={<OAuthLoading />} />
-              <Route path="/auth/extension-bridge" element={<ExtensionBridge />} />
-              <Route path="/unsubscribe" element={<Unsubscribe />} />
+                  <PageViewTracker />
+                  <Routes>
+                    <Route path="/" element={<Navigate to="/vivi" replace />} />
+                    <Route path="/auth/login" element={<Login />} />
+                    <Route path="/auth/verify" element={<Verify />} />
+                    <Route path="/auth/onboarding" element={<OnboardingForm />} />
+                    <Route path="/auth/welcome" element={<WelcomePage />} />
+                    <Route path="/auth/callback" element={<SamlCallback />} />
+                    <Route path="/auth/google-callback" element={<GoogleSamlHandler />} />
+                    <Route path="/auth/saml-loading" element={<SamlLoading />} />
+                    <Route path="/auth/oauth-loading" element={<OAuthLoading />} />
+                    <Route path="/auth/extension-bridge" element={<ExtensionBridge />} />
+                    <Route path="/unsubscribe" element={<Unsubscribe />} />
 
-              {/* Original dashboard routes */}
-              <Route path="/dashboard" element={
-                <AuthWrapper>
-                  <Dashboard />
-                </AuthWrapper>
-              } />
-              <Route path="/dashboard/a/:companyId" element={
-                <AuthWrapper>
-                  <Dashboard />
-                </AuthWrapper>
-              } />
-              <Route path="/dashboard/contact/:contactId" element={
-                <AuthWrapper>
-                  <Dashboard />
-                </AuthWrapper>
-              } />
+                    {/* Original dashboard routes */}
+                    <Route path="/dashboard" element={
+                      <AuthWrapper>
+                        <Dashboard />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/dashboard/a/:companyId" element={
+                      <AuthWrapper>
+                        <Dashboard />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/dashboard/contact/:contactId" element={
+                      <AuthWrapper>
+                        <Dashboard />
+                      </AuthWrapper>
+                    } />
 
-              {/* New simplified routes */}
-              <Route path="/vivi" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="vivi" />
-                </AuthWrapper>
-              } />
-              <Route path="/c" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="contacts" />
-                </AuthWrapper>
-              } />
-              <Route path="/c/:contactId" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="contacts" />
-                </AuthWrapper>
-              } />
-              <Route path="/a" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="companies" />
-                </AuthWrapper>
-              } />
-              <Route path="/a/:companyId" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="companies" />
-                </AuthWrapper>
-              } />
-              <Route path="/a/:companyId/:tabPath" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="companies" />
-                </AuthWrapper>
-              } />
-              <Route path="/d" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="deals" />
-                </AuthWrapper>
-              } />
-              <Route path="/d/:dealId" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="deals" />
-                </AuthWrapper>
-              } />
-              <Route path="/m" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="meetings" />
-                </AuthWrapper>
-              } />
-              <Route path="/m/:meetingId" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="meetings" />
-                </AuthWrapper>
-              } />
-              <Route path="/s" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="success" />
-                </AuthWrapper>
-              } />
-              <Route path="/reports" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="reports" />
-                </AuthWrapper>
-              } />
-              <Route path="/s/:successId" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="success" />
-                </AuthWrapper>
-              } />
-              <Route path="/sb" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="soundbites" />
-                </AuthWrapper>
-              } />
-              <Route path="/sb/:soundBiteId" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="soundbites" />
-                </AuthWrapper>
-              } />
-              <Route path="/integrations" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="integrations" />
-                </AuthWrapper>
-              } />
+                    {/* New simplified routes */}
+                    <Route path="/vivi" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="vivi" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/c" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="contacts" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/c/:contactId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="contacts" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/a" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="companies" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/a/:companyId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="companies" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/a/:companyId/:tabPath" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="companies" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/d" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="deals" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/d/:dealId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="deals" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/m" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="meetings" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/m/:meetingId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="meetings" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/s" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="success" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/reports" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="reports" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/s/:successId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="success" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/sb" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="soundbites" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/sb/:soundBiteId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="soundbites" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/integrations" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="integrations" />
+                      </AuthWrapper>
+                    } />
 
-              <Route path="/myintegrations" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="my-integrations" />
-                </AuthWrapper>
-              } />
+                    <Route path="/myintegrations" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="my-integrations" />
+                      </AuthWrapper>
+                    } />
 
-              <Route path="/dms" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="dms" />
-                </AuthWrapper>
-              } />
+                    <Route path="/dms" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="dms" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/dms/:dmId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="dms" />
+                      </AuthWrapper>
+                    } />
 
-              <Route path="/email-templates" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="email-templates" />
-                </AuthWrapper>
-              } />
+                    <Route path="/email-templates" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="email-templates" />
+                      </AuthWrapper>
+                    } />
 
-              <Route path="/playbooks" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="playbooks" />
-                </AuthWrapper>
-              } />
+                    <Route path="/playbooks" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="playbooks" />
+                      </AuthWrapper>
+                    } />
 
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
                 </BrowserRouter>
               </SoundbitesProvider>
             </TagsProvider>
           </TooltipProvider>
           <VersionInfo />
         </ThemeProvider>
-        </ClarityProvider>
+      </ClarityProvider>
     </QueryClientProvider>
   );
 };
