@@ -47,7 +47,7 @@ export function OTPInput({
     e.preventDefault();
     const pastedData = e.clipboardData.getData("text").replace(/\D/g, "");
     const pastedArray = pastedData.split("").slice(0, maxLength);
-    
+
     if (pastedArray.length > 0) {
       onChange(pastedArray.join("").padEnd(value.length, value.slice(pastedArray.length)));
       // Focus last input
@@ -61,7 +61,7 @@ export function OTPInput({
         <input
           key={index}
           ref={el => inputRefs.current[index] = el}
-          type="text"
+          type="password"
           inputMode="numeric"
           maxLength={1}
           value={value[index] || ""}

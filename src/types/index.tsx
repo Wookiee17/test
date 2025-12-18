@@ -9,7 +9,8 @@ export type User = {
     permissions: string[];
 };
 
-export type MenuItem = {    id: string;
+export type MenuItem = {
+    id: string;
     name: string;
     moduleId: string;
     isActive: boolean;
@@ -47,13 +48,13 @@ export type FeatureWithPermission = {
     roleFeaturePermissionModels: PermissionModel[];
 }
 
-export type PermissionModel = 
-{
-    featureId: string;
-    featureName: string;
-    permissionId: string;
-    permissionName: string;
-}
+export type PermissionModel =
+    {
+        featureId: string;
+        featureName: string;
+        permissionId: string;
+        permissionName: string;
+    }
 
 export type Permission = {
     id: string;
@@ -221,6 +222,9 @@ export interface CompanyOverview {
     vision: string | null;
     tagline: string | null;
     summary: string | null;
+    description: string | null;
+    type: string | null;
+    naics_code: string | null;
 }
 
 // History and Future Outlook Section
@@ -232,12 +236,21 @@ export interface Timeline {
 
 export interface HistoryFutureOutlook {
     history: string | null;
-    timelines: Timeline[]; 
+    timelines: Timeline[];
     future_milestones: string | null;
     strategic_planning: string | null;
 }
 
 // Branding and Operations Section
+export interface LocationItem {
+    geographicArea: string;
+    country: string;
+    city: string;
+    postalCode: string;
+    headquarter: boolean;
+    line1: string;
+}
+
 export interface BrandingOperations {
     logo: string | null;
     contact_details: string | null;
@@ -246,6 +259,9 @@ export interface BrandingOperations {
     headquarters: string | null;
     other_locations: string[] | null;
     corporate_hierarchy: string | null;
+    all_locations: LocationItem[] | null;
+    all_industries: string[] | null;
+    specialities: string[] | null;
 }
 
 // Funding Event Section (Single Event)
@@ -313,6 +329,9 @@ export interface DigitalPresence {
     facebook: string;
     twitter: string;
     instagram: string;
+    reddit: string;
+    wikipedia: string;
+    crunchbaseUrl: string;
 }
 
 export interface ProductTypes {
