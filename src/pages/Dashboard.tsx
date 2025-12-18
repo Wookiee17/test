@@ -8977,7 +8977,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
               />
             )}
-            <div className="flex flex-1">
+            <div className="flex flex-1 min-w-0 overflow-hidden">
               {/* MeetingTabWrapper contains TabManager for Chrome-like tabs */}
               <MeetingTabWrapper
                 selectedMeeting={selectedManageMeeting}
