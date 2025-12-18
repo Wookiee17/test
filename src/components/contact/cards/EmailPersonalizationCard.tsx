@@ -15,7 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import CardActions from "@/components/ui/CardActions";
-import { GoLang_Person_Url } from "@/lib/utils";
+import { API_BASE_URL, GoLang_Person_Url } from "@/lib/utils";
 
 interface EmailType {
   id: string;
@@ -61,22 +61,30 @@ export default function EmailPersonalizationCard({
       setLoadingTypes(true);
       setError(null);
       try {
-        const response = await fetch(
-          "https://saleslife-emails-data-811039469089.europe-north1.run.app/api/v2/34D8F791?page=1&limit=100&x-client=client",
-          {
-            headers: {
-              accept: "application/json",
-              authToken: "741b903f-005f-4107-a71c-4ae5a30f3dbf",
-            },
-          }
-        );
+        const response = await fetch(`${API_BASE_URL}/B681F284`, {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+        });
 
         if (!response.ok) {
           throw new Error(`Failed to fetch email types: ${response.status}`);
         }
 
-        const data = await response.json();
-        setEmailTypes(data.data || []);
+        const data = (await response.json()) as unknown;
+        if (!data || typeof data !== "object") {
+          setEmailTypes([]);
+          return;
+        }
+
+        const model = data as { EmailTypes?: unknown; emailTypes?: unknown };
+        const list =
+          (Array.isArray(model.EmailTypes) && model.EmailTypes) ||
+          (Array.isArray(model.emailTypes) && model.emailTypes) ||
+          [];
+        setEmailTypes(list as EmailType[]);
       } catch (err) {
         console.error("Error fetching email types:", err);
         setError("Failed to load email types. Please try again later.");
@@ -100,11 +108,12 @@ export default function EmailPersonalizationCard({
       setError(null);
       try {
         const response = await fetch(
-          `https://saleslife-emails-data-811039469089.europe-north1.run.app/api/v2/F13B8E5C/${selectedEmailType}?x-client=client`,
+          `${API_BASE_URL}/09140C53?emailTypeId=${encodeURIComponent(selectedEmailType)}`,
           {
+            method: "GET",
             headers: {
               accept: "application/json",
-              authToken: "741b903f-005f-4107-a71c-4ae5a30f3dbf",
+              authToken: localStorage.getItem("authToken") || "",
             },
           }
         );
@@ -113,20 +122,65 @@ export default function EmailPersonalizationCard({
           throw new Error(`Failed to fetch templates: ${response.status}`);
         }
 
-        const data = await response.json();
-        // Map the response data to include citations if available
-        const templatesWithCitations = (data.data || []).map(
-          (template: {
-            id: string;
-            name: string;
-            content: string;
-            citations?: string[];
-          }) => ({
-            ...template,
-            citations: template.citations || [],
-          })
+        const data = (await response.json()) as unknown;
+        if (!data || typeof data !== "object") {
+          setTemplates([]);
+          return;
+        }
+
+        const model = data as {
+          Templates?: unknown;
+          templates?: unknown;
+          TemplateIds?: unknown;
+          templateIds?: unknown;
+        };
+
+        const templatesList =
+          (Array.isArray(model.Templates) && model.Templates) ||
+          (Array.isArray(model.templates) && model.templates) ||
+          null;
+
+        if (templatesList) {
+          const normalized = (templatesList as Array<{
+            Id?: unknown;
+            Name?: unknown;
+            id?: unknown;
+            name?: unknown;
+          }>)
+            .map((t) => {
+              const id =
+                (typeof t.Id === "string" && t.Id) ||
+                (typeof t.id === "string" && t.id) ||
+                "";
+              const name =
+                (typeof t.Name === "string" && t.Name) ||
+                (typeof t.name === "string" && t.name) ||
+                id;
+              return {
+                id,
+                name,
+                content: "",
+                citations: [],
+              };
+            })
+            .filter((t) => Boolean(t.id));
+
+          setTemplates(normalized);
+          return;
+        }
+
+        const ids =
+          (Array.isArray(model.TemplateIds) && (model.TemplateIds as string[])) ||
+          (Array.isArray(model.templateIds) && (model.templateIds as string[])) ||
+          [];
+        setTemplates(
+          ids.map((id) => ({
+            id,
+            name: id,
+            content: "",
+            citations: [],
+          }))
         );
-        setTemplates(templatesWithCitations);
       } catch (err) {
         console.error("Error fetching templates:", err);
         setError("Failed to load templates. Please try again later.");
@@ -157,7 +211,7 @@ export default function EmailPersonalizationCard({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            contact_id: contactId,
+            person_id: contactId,
             new: false,
             template_id: selectedTemplate,
           }),

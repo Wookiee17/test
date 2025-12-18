@@ -140,6 +140,7 @@ import { PlaybookList } from "@/components/playbooks/PlaybookList";
 import { PlaybookDetailView } from "@/components/playbooks/PlaybookDetailView";
 import { AddPlaybookForm } from "@/components/playbooks/AddPlaybookForm";
 import { DMManager } from "@/components/dms/DMManager";
+import { EmailTemplateManager } from "@/components/emailTemplates/EmailTemplateManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
 import { PromptsPageView } from "@/components/prompts/PromptsPageView";
@@ -241,10 +242,11 @@ interface DashboardProps {
 
 const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Get route parameters
-  const { companyId, contactId, meetingId } = useParams<{
+  const { companyId, contactId, meetingId, dealId } = useParams<{
     companyId?: string;
     contactId?: string;
     meetingId?: string;
+    dealId?: string;
   }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -509,6 +511,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [linkedInPostsApiResponse, setLinkedInPostsApiResponse] = useState<
     LinkedInPost[] | null
   >(null);
+  // Track G010 error from 74683A13 API to show only Personal Intelligence tab
+  const [showOnlyPersonalIntelligence, setShowOnlyPersonalIntelligence] = useState(false);
   const [companyApiResponseB, setCompanyApiResponseB] =
     useState<CompanyApiResponseSetB | null>(null);
   const [companyApiResponseC, setCompanyApiResponseC] =
@@ -605,6 +609,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const isNewMeetingRoute = path.startsWith("/m/");
       const isSuccessRoute = path.startsWith("/s/") || path === "/s";
       const isSoundBiteRoute = path.startsWith("/sb/") || path === "/sb";
+      const isDealRoute = path.startsWith("/d/") || path === "/d";
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
@@ -768,7 +773,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // This prevents race conditions during rapid clicking
         let contact = contacts.find((c) => c.id === id);
 
-
         // If not found in current state, fetch fresh data and try again
         if (!contact) {
           console.log(`Contact ${id} not found in current state, fetching fresh data...`);
@@ -777,6 +781,68 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             ? fetchedContacts
             : contacts;
           contact = contactsList.find((c) => c.id === id);
+        }
+
+        // If still not found after page 1, search across more pages using D19EDEBA API
+        // This handles direct URL navigation when contact is on a different page
+        if (!contact) {
+          console.log(`Contact ${id} not found on page 1, searching across pages using D19EDEBA API...`);
+          const token = localStorage.getItem("authToken");
+
+          // Try fetching up to 10 pages to find the contact
+          for (let page = 2; page <= 10 && !contact; page++) {
+            try {
+              const url = `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+              console.log(`Dashboard - Searching page ${page} for contact ${id}`);
+
+              const response = await fetch(url, {
+                method: "GET",
+                headers: {
+                  authToken: token || "",
+                  "Content-Type": "application/json",
+                },
+              });
+
+              if (response.ok) {
+                const data = await response.json();
+                let contactsArray: Contact[] = [];
+
+                if (Array.isArray(data)) {
+                  contactsArray = data;
+                } else if (data?.Contacts && Array.isArray(data.Contacts)) {
+                  contactsArray = data.Contacts;
+                } else if (data?.contacts && Array.isArray(data.contacts)) {
+                  contactsArray = data.contacts;
+                }
+
+                contact = contactsArray.find((c: Contact) => c.id === id);
+
+                if (contact) {
+                  console.log(`Dashboard - Found contact ${id} on page ${page}`);
+                  // Add to contacts list for future reference
+                  setContacts((prev) => {
+                    if (!prev.some((c) => c.id === contact!.id)) {
+                      return [...prev, contact!];
+                    }
+                    return prev;
+                  });
+                }
+
+                // Check if there are more pages
+                const hasMore = data?.HasMore === true || data?.hasMore === true || contactsArray.length === contactsPageSize;
+                if (!hasMore) {
+                  console.log(`Dashboard - No more pages to search, stopping at page ${page}`);
+                  break;
+                }
+              } else {
+                console.log(`Dashboard - Failed to fetch page ${page}, stopping search`);
+                break;
+              }
+            } catch (error) {
+              console.error(`Dashboard - Error fetching page ${page}:`, error);
+              break;
+            }
+          }
         }
 
         // Set the selected contact ID regardless of whether we found the contact
@@ -812,26 +878,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             fetchContacts(1, true);
           }
         } else {
-          // Contact not found even after fresh fetch - this should rarely happen when clicking from list
+          // Contact not found even after searching multiple pages
           // This might occur if:
           // 1. Contact was deleted by another user
           // 2. User doesn't have permission to view this contact
-          // 3. There's a pagination issue (contact is on a different page)
-          console.warn(`Contact ${id} not found even after fresh fetch. This is unexpected when clicking from list view.`);
+          // 3. Contact ID is invalid
+          console.warn(`Contact ${id} not found after searching multiple pages.`);
 
-
-          // Try to fetch the contact by ID directly as a last resort
-          try {
-            await fetchContactById(id);
-            console.log(`Attempted to fetch contact ${id} by direct ID lookup`);
-            // The fetchContactById function should handle setting the contact state if successful
-            return;
-          } catch (error) {
-            console.error(`Failed to fetch contact ${id} by ID:`, error);
-          }
-
-
-          // If all attempts fail, reset state but don't show error toast during rapid navigation
+          // Reset state since contact doesn't exist
           console.log(`All attempts to find contact ${id} failed, resetting state`);
           setSelectedContact(null);
           setSelectedContactId(null);
@@ -967,6 +1021,43 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             fetchSuccesses(successId);
           }
         }
+      } else if (isDealRoute) {
+        console.log("Dashboard - Handling deal route");
+
+        // Set the menu to deals
+        setSelectedMenu("deals");
+
+        // Get the deal ID from the route if available
+        const dealIdFromPath = path.startsWith("/d/") ? path.split("/")[2] : null;
+        console.log(`Dashboard - Deal ID from route: ${dealIdFromPath || "none"}`);
+
+        // If we have a deal ID, fetch and set it
+        if (dealIdFromPath) {
+          // Check if we already have this deal in state
+          const existingDeal = deals.find((d) => d.id === dealIdFromPath);
+
+          if (existingDeal) {
+            console.log(`Dashboard - Found existing deal: ${existingDeal.name}`);
+            setSelectedDeal(existingDeal);
+            setSelectedDealId(dealIdFromPath);
+            setSelectedSecondaryItem(dealIdFromPath);
+          } else {
+            // Fetch the deal if not in the current list
+            console.log(`Dashboard - Fetching deal with ID: ${dealIdFromPath}`);
+            await fetchDealById(dealIdFromPath);
+          }
+        } else if (path === "/d") {
+          // On the main deals page without a specific deal, clear selection
+          console.log("Dashboard - On main deals page, clearing selection");
+          setSelectedDeal(null);
+          setSelectedDealId(null);
+          setSelectedSecondaryItem(null);
+
+          // Fetch deals list if not already loaded
+          if (deals.length === 0) {
+            await fetchDeals();
+          }
+        }
       }
     };
 
@@ -996,6 +1087,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (path.startsWith("/dms")) {
       // Ensure DM templates route selects the correct menu
       setSelectedMenu("dms");
+    } else if (path.startsWith("/email-templates")) {
+      setSelectedMenu("email-templates");
     } else if (path.startsWith("/playbooks")) {
       // Ensure playbooks route selects the correct menu
       setSelectedMenu("playbooks");
@@ -1558,48 +1651,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const dealId =
         typeof dealIdOrObject === "string" ? dealIdOrObject : dealIdOrObject.id;
 
-      // Find the deal in the existing deals array if we only have an ID
-      if (typeof dealIdOrObject === "string") {
-        const existingDeal = deals.find((deal) => deal.id === dealIdOrObject);
-
-        if (existingDeal) {
-          setSelectedDeal(existingDeal);
-          setSelectedSecondaryItem(dealIdOrObject);
-        } else {
-          // Fetch the deal if not in the current list
-          // Will use fetchDealById function defined later
-          const authToken = getTokenFromLocalStorage();
-          if (!authToken) {
-            console.error("No auth token found");
-            return;
-          }
-
-          // Use API fetch directly here to avoid using fetchDealById before declaration
-          fetch(`${API_BASE_URL}/deal/${dealIdOrObject}`, {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-              "Content-Type": "application/json",
-            },
-          })
-            .then((response) => response.json())
-            .then((data) => {
-              if (data) {
-                setSelectedDeal(data);
-                setSelectedSecondaryItem(dealIdOrObject);
-              }
-            })
-            .catch((error) => {
-              console.error("Error fetching deal by ID:", error);
-            });
-        }
-      } else {
-        // We already have the full deal object
-        setSelectedDeal(dealIdOrObject);
-        setSelectedSecondaryItem(dealIdOrObject.id);
-      }
+      // Navigate to the deal URL - this will trigger the route handler
+      navigate(`/d/${dealId}`);
     },
-    [deals]
+    [navigate]
   );
 
   const toggleContactList = () => {
@@ -2843,6 +2898,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setPersonalityInsightsApiResponse(null);
         setContactApiResponseKeyPersonnel(null);
         setLinkedInPostsApiResponse(null);
+        setShowOnlyPersonalIntelligence(false); // Reset G010 error state
         setError("");
         setNotification(null);
 
@@ -2964,6 +3020,47 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   setNotification(null);
                 }
               } else {
+                // Check for G009 error (wrong LinkedIn/email)
+                if (response.status === 400) {
+                  try {
+                    const errorData = await response.json();
+                    if (errorData.error_code === 'G009' || errorData.errorCode === 'G009') {
+                      // Show specific error for wrong LinkedIn/email
+                      toast({
+                        variant: "destructive",
+                        title: "Invalid LinkedIn URL or Email",
+                        description: "The LinkedIn URL or email for this contact appears to be incorrect. Please update the contact's profile information.",
+                      });
+                      throw new Error("LinkedIn URL or email is invalid. Please update the contact's profile.");
+                    }
+                  } catch (parseError) {
+                    // If we can't parse the error response, continue with generic error
+                    if (parseError instanceof Error && parseError.message.includes('LinkedIn URL or email')) {
+                      throw parseError;
+                    }
+                  }
+                }
+                // Check for G010 error (404 - show only Personal Intelligence tab)
+                if (response.status === 404) {
+                  try {
+                    const errorData = await response.json();
+                    if (errorData.error_code === 'G010' || errorData.errorCode === 'G010') {
+                      console.log('G010 error detected - showing only Personal Intelligence tab');
+                      // Set flag to show only Personal Intelligence tab
+                      if (currentContactIdRef.current === fetchingForContactId) {
+                        setShowOnlyPersonalIntelligence(true);
+                        setLoading(false);
+                        setError("");
+                        setNotification(null);
+                      }
+                      // Don't throw error - allow UI to render with limited tabs
+                      return;
+                    }
+                  } catch (parseError) {
+                    // If we can't parse the error response, continue with generic error
+                    console.error('Error parsing G010 response:', parseError);
+                  }
+                }
                 throw new Error(`Contact API failed with status: ${response.status}`);
               }
             } catch (error) {
@@ -3651,15 +3748,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const setPeopleYouKnowPromise = fetch(
         `${GoLang_API_BASE_URL}/43EDAF7F?domain=${domain}&x-client=saleslife`,
         {
-          method: "POST",
+          method: "GET",
           headers: {
             accept: "application/json",
             authToken: localStorage.getItem("authToken") || "",
-            "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            domains: [website],
-          }),
         }
       ).then(async (response) => {
         if (!response.ok) {
@@ -7310,9 +7403,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }>;
   }) => {
     try {
-      // Preserve current selection to avoid jumping to the latest playbook after refresh
-      const prevSelectedPlaybookId = selectedManagePlaybook?.id || null;
-      const prevSecondaryItem = selectedSecondaryItem;
       const token = localStorage.getItem("authToken");
 
 
@@ -7365,14 +7455,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Update the state with the latest data from the server
       setManagePlaybooks(updatedPlaybooks);
 
-      // Restore previous selection if it still exists to prevent switching to latest
-      if (prevSelectedPlaybookId) {
-        const restored = updatedPlaybooks.find(p => p.id === prevSelectedPlaybookId) || null;
-        setSelectedManagePlaybook(restored);
-        // If user was on details before add, keep them there
-        if (prevSecondaryItem === "details") {
-          setSelectedSecondaryItem("details");
-        }
+      // Find and select the newly created playbook by name
+      const newPlaybook = updatedPlaybooks.find(p => p.name === playbookData.playbookName);
+      if (newPlaybook) {
+        setSelectedManagePlaybook(newPlaybook);
+        setSelectedSecondaryItem("details");
+      } else {
+        // Fallback: Reset the UI state if playbook not found
+        setSelectedSecondaryItem(null);
       }
 
       // Show success toast
@@ -7380,9 +7470,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         description: `Playbook "${playbookData.playbookName}" has been created successfully`,
         variant: "default",
       });
-
-      // Reset the UI state
-      setSelectedSecondaryItem(null);
     } catch (error) {
       console.error("Error saving playbook:", error);
       // Show error toast
@@ -8198,6 +8285,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   linkedinFromList={contacts.find(
                     (c) => c.firstName + " " + c.lastName === selectedContact
                   )?.linkedin || ""}
+                  showOnlyPersonalIntelligence={showOnlyPersonalIntelligence}
                 />
                 {/* View mode toggle */}
                 {/* <div className="absolute top-2 right-16 z-10 flex space-x-2">
@@ -8727,6 +8815,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "dms" ? (
           <DMManager selectedMenu={selectedMenu} />
+        ) : selectedMenu === "email-templates" ? (
+          <EmailTemplateManager selectedMenu={selectedMenu} />
         ) : selectedMenu === "actions" ? (
           <>
             <ActionList

@@ -1,5 +1,6 @@
 import {
   MessageSquare,
+  Mail,
   Users,
   Handshake,
   BookCheck,
@@ -68,6 +69,7 @@ const iconMap: Record<string, LucideIcon> = {
   Success: CheckCircle2,
   SoundBites: AudioLines,
   DM: MessageSquare,
+  "Email Templates": Mail,
   Reports: LayoutDashboard
 };
 
@@ -202,34 +204,38 @@ export default function Sidebar({
                         // Navigate to the new routes for specific menu items
                         if (normalized === "dashboard") {
                           navigate("/dashboard");
-                        } else
-                          if (normalized === "vivi") {
-                            navigate("/vivi");
-                          } else if (normalized === "contacts") {
-                            navigate("/c");
-                          } else if (normalized === "companies") {
-                            navigate("/a");
-                          } else if (normalized === "meetings") {
-                            navigate("/m");
-                          } else if (normalized === "success") {
-                            navigate("/s");
-                          } else if (normalized === "deals") {
-                            navigate("/d");
-                          } else if (normalized === "soundbites") {
-                            navigate("/sb");
-                          } else if (normalized === "integrations") {
-                            navigate("/integrations");
-                          } else if (normalized === "my-integrations" || normalized === "my-integration") {
-                            navigate("/myintegrations");
-                          } else if (normalized === "dms") {
-                            navigate("/dms");
-                          } else if (normalized === "playbooks") {
-                            navigate("/playbooks");
-                          } else if (normalized === "prompts") {
-                            navigate("/prompts");
-                          } else if (normalized === "reports") {
-                            navigate("/reports");
-                          }
+                        } else if (normalized === "vivi") {
+                          navigate("/vivi");
+                        } else if (normalized === "contacts") {
+                          navigate("/c");
+                        } else if (normalized === "companies") {
+                          navigate("/a");
+                        } else if (normalized === "meetings") {
+                          navigate("/m");
+                        } else if (normalized === "success") {
+                          navigate("/s");
+                        } else if (normalized === "deals") {
+                          navigate("/d");
+                        } else if (normalized === "soundbites") {
+                          navigate("/sb");
+                        } else if (normalized === "integrations") {
+                          navigate("/integrations");
+                        } else if (
+                          normalized === "my-integrations" ||
+                          normalized === "my-integration"
+                        ) {
+                          navigate("/myintegrations");
+                        } else if (normalized === "dms") {
+                          navigate("/dms");
+                        } else if (normalized === "email-templates") {
+                          navigate("/email-templates");
+                        } else if (normalized === "playbooks") {
+                          navigate("/playbooks");
+                        } else if (normalized === "prompts") {
+                          navigate("/prompts");
+                        } else if (normalized === "reports") {
+                          navigate("/reports");
+                        }
                       }}
                     />
                   </li>

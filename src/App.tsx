@@ -220,6 +220,12 @@ const App = () => {
                 </AuthWrapper>
               } />
 
+              <Route path="/email-templates" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="email-templates" />
+                </AuthWrapper>
+              } />
+
               <Route path="/playbooks" element={
                 <AuthWrapper>
                   <Dashboard initialMenu="playbooks" />
