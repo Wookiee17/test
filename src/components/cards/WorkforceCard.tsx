@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Users, MoreHorizontal } from "lucide-react";
+import { Users, MoreHorizontal, BarChart2 } from "lucide-react";
 import { WorkforceOverview } from "@/types";
 import {
   Dialog,
@@ -10,10 +10,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import CardActions from "../ui/CardActions";
+import CompanyInsightsModal from "../company/CompanyInsightsModal";
 
 interface WorkforceCardProps {
   data: WorkforceOverview;
+  linkedinUrl?: string;
 }
+
 
 const DepartmentList = ({
   data,
@@ -45,14 +48,15 @@ const DepartmentList = ({
   </div>
 );
 
-export default function WorkforceCard({ data }: WorkforceCardProps) {
+export default function WorkforceCard({ data, linkedinUrl }: WorkforceCardProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [showMore, setShowMore] = useState(false);
+  const [insightsModalOpen, setInsightsModalOpen] = useState(false);
 
   const sortedDepts = data.dept_headcount
     ? Object.entries(data.dept_headcount).sort(
-        ([, a], [, b]) => (b || 0) - (a || 0)
-      )
+      ([, a], [, b]) => (b || 0) - (a || 0)
+    )
     : null;
 
   useEffect(() => {
@@ -72,9 +76,22 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
 
   return (
     <div className="bg-teams p-4 rounded-lg shadow-md mb-4 border border-teams-border text-teams-foreground">
-      <h2 className="text-lg font-semibold mb-3 flex items-center">
-        <Users className="w-5 h-5 mr-2 text-teams-accent" />
-        Workforce Overview
+      <h2 className="text-lg font-semibold mb-3 flex items-center justify-between">
+        <span className="flex items-center">
+          <Users className="w-5 h-5 mr-2 text-teams-accent" />
+          Workforce Overview
+        </span>
+        {linkedinUrl && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setInsightsModalOpen(true)}
+            className="p-1 h-7 w-7 text-teams-accent hover:bg-teams-accent/10"
+            title="View Company Insights"
+          >
+            <BarChart2 className="w-4 h-4" />
+          </Button>
+        )}
       </h2>
       <div className="mb-4">
         <h3 className="text-xs text-muted-foreground mb-1">Total Headcount</h3>
@@ -89,16 +106,15 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
           </h3>
           <div
             ref={contentRef}
-            className={`${
-              showMore
-                ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
-                : ""
-            }`}
+            className={`${showMore
+              ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+              : ""
+              }`}
           >
             <DepartmentList data={sortedDepts} truncate={showMore} />
           </div>
           <div className="mt-4 flex justify-between items-center">
-          <CardActions cardName="Workforce Overview" />
+            <CardActions cardName="Workforce Overview" />
             {showMore && (
               <Dialog>
                 <DialogTrigger asChild>
@@ -123,6 +139,13 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
             )}
           </div>
         </>
+      )}
+      {linkedinUrl && (
+        <CompanyInsightsModal
+          linkedinUrl={linkedinUrl}
+          open={insightsModalOpen}
+          onOpenChange={setInsightsModalOpen}
+        />
       )}
     </div>
   );

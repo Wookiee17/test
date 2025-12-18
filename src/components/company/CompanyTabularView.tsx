@@ -1000,6 +1000,7 @@ export default function CompanyTabularView({
             total_headcount: number | null;
             dept_headcount: { [key: string]: number } | null;
           }}
+          linkedinUrl={setBData?.digital_presence?.linkedin}
         />
       ),
 
