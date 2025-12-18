@@ -230,20 +230,23 @@ export function DMManager({ selectedMenu, selectedDmId }: DMManagerProps) {
     setSelectedSecondaryItem(selectedDM ? "details" : null);
   };
 
-  // Load DM templates on mount
+  // Load DM templates on mount (only once)
   useEffect(() => {
-    if (selectedMenu === "dms") {
-      fetchDMTemplates().then((list) => {
-        if (selectedDmId) {
-          const target = list.find(d => d.id === selectedDmId);
-          if (target) {
-            setSelectedDM(target);
-            setSelectedSecondaryItem("details");
-          }
-        }
-      });
+    if (selectedMenu === "dms" && dmTemplates.length === 0) {
+      fetchDMTemplates();
     }
-  }, [selectedMenu, fetchDMTemplates, selectedDmId]);
+  }, [selectedMenu]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Handle URL-based template selection separately
+  useEffect(() => {
+    if (selectedDmId && dmTemplates.length > 0 && selectedDM?.id !== selectedDmId) {
+      const target = dmTemplates.find(d => d.id === selectedDmId);
+      if (target) {
+        setSelectedDM(target);
+        setSelectedSecondaryItem("details");
+      }
+    }
+  }, [selectedDmId, dmTemplates, selectedDM?.id]);
 
   // Render based on current state
   const renderContent = () => {
