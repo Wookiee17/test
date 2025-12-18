@@ -111,6 +111,7 @@ import InvestorIntroCard from "../cards/InvestorIntroCard";
 import OrgIntroCard from "../cards/OrgIntroCard";
 import PastMeetingsCard from "../cards/PastMeetingsCard";
 import CompanyMeetingsTab from "./CompanyMeetingsTab";
+import CompanyInsightsTab from "./CompanyInsightsTab";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL } from "@/lib/utils";
 import { GoLang_Company_Url } from "@/lib/utils";
@@ -127,6 +128,7 @@ type TabCategory =
   | "prospecting intelligence"
   | "sales intelligence"
   | "org chart"
+  | "insights"
   | "meetings"
   | "ask vivi";
 
@@ -140,6 +142,7 @@ const tabToUrlMap: Record<Exclude<TabCategory, "ask vivi">, string> = {
   "prospecting intelligence": "prospectingIntelligence",
   "sales intelligence": "salesIntelligence",
   "org chart": "orgChart",
+  "insights": "insights",
   "meetings": "meetings",
 };
 
@@ -154,6 +157,7 @@ const urlToTabMap: Record<string, TabCategory> = {
   prospectingIntelligence: "prospecting intelligence",
   salesIntelligence: "sales intelligence",
   orgChart: "org chart",
+  insights: "insights",
   meetings: "meetings",
   "ask vivi": "ask vivi",
 };
@@ -958,6 +962,9 @@ export default function CompanyTabularView({
 
   // Function to check if a tab exists in stored cards
   const isTabAvailable = useCallback((tab: string) => {
+    // These tabs should always be visible
+    if (tab === "insights") return true;
+
     const storedCards = localStorage.getItem("askViviCards");
     if (!storedCards) return true; // Default to showing tab if no stored cards
 
@@ -1000,7 +1007,6 @@ export default function CompanyTabularView({
             total_headcount: number | null;
             dept_headcount: { [key: string]: number } | null;
           }}
-          linkedinUrl={setBData?.digital_presence?.linkedin}
         />
       ),
 
@@ -1689,6 +1695,14 @@ export default function CompanyTabularView({
             </div>
           </div>
         ];
+      case "insights":
+        return [
+          <div key="insights-tab" className="h-full w-full bg-teams-bg">
+            <CompanyInsightsTab
+              linkedinUrl={setBData?.digital_presence?.linkedin}
+            />
+          </div>
+        ];
       case "ask vivi":
         // This tab is handled separately in the render method
         return [];
@@ -1734,6 +1748,7 @@ export default function CompanyTabularView({
           "sales intelligence",
           "meetings",
           "org chart",
+          "insights",
         ]
           .filter(Boolean)
           .filter((tab) => isTabAvailable(tab))
@@ -1874,7 +1889,7 @@ export default function CompanyTabularView({
                   </div>
                 </div>
               )}
-              {activeTab === "org chart" ? (
+              {activeTab === "org chart" || activeTab === "insights" ? (
                 <div className="w-full h-full bg-teams">
                   {getActiveTabCards()}
                 </div>
