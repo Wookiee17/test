@@ -4,7 +4,7 @@ import { Search, Plus, Filter } from "lucide-react";
 import { SyncLoader } from "react-spinners";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { Pencil, Trash } from "lucide-react";
+import { Pencil, Trash, ChevronDown, ChevronRight } from "lucide-react";
 import { DMTemplate } from "@/types";
 
 interface DMListProps {
@@ -45,7 +45,9 @@ export function DMList({
   const [showIndustryFilter, setShowIndustryFilter] = useState(false);
   const [selectedIndustry, setSelectedIndustry] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<DMTemplate | null>(null);
-  
+  const [isConnectExpanded, setIsConnectExpanded] = useState(true);
+  const [isDMExpanded, setIsDMExpanded] = useState(true);
+
   // Track DM templates page view
   useEffect(() => {
     trackEvent('dm_templates_page_viewed', {
@@ -164,18 +166,18 @@ export function DMList({
               placeholder="Search DM templates..."
               value={searchValue}
               onChange={(e) => {
-              setSearchValue(e.target.value);
-              // Track search after a short delay
-              if (e.target.value.length > 2) {
-                setTimeout(() => {
-                  trackEvent('dm_template_search', {
-                    search_term: e.target.value,
-                    results_count: filteredDMTemplates.length,
-                    timestamp: new Date().toISOString()
-                  });
-                }, 500);
-              }
-            }}
+                setSearchValue(e.target.value);
+                // Track search after a short delay
+                if (e.target.value.length > 2) {
+                  setTimeout(() => {
+                    trackEvent('dm_template_search', {
+                      search_term: e.target.value,
+                      results_count: filteredDMTemplates.length,
+                      timestamp: new Date().toISOString()
+                    });
+                  }, 500);
+                }
+              }}
               className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -184,95 +186,203 @@ export function DMList({
         <div className="flex-1 overflow-y-auto">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center h-full py-8">
-              <SyncLoader 
-                color="#4F46E5" 
+              <SyncLoader
+                color="#4F46E5"
                 size={10}
                 margin={2}
               />
               <p className="text-sm text-muted-foreground mt-2">Loading DM templates...</p>
             </div>
           ) : filteredDMTemplates.length > 0 ? (
-            filteredDMTemplates?.map((dm) => (
-              <div
-                key={dm?.id}
-                className={cn(
-                  "px-4 py-3 cursor-pointer teams-transition border-b border-teams-divider last:border-b-0",
-                  selectedDM?.id === dm?.id
-                    ? "bg-teams-hover"
-                    : "hover:bg-teams-hover"
-                )}
-              >
-                <div className="flex items-start gap-3">
+            <>
+              {/* Connect Templates Section */}
+              {filteredDMTemplates.filter(dm => dm.isConnectTemplate).length > 0 && (
+                <div>
                   <div
-                    className="flex-1 min-w-0"
-                    onClick={() => {
-                      // Track DM template selection
-                      trackEvent('dm_template_selected', {
-                        dm_id: dm.id,
-                        dm_title: dm.title,
-                        industry: dm.industry,
-                        timestamp: new Date().toISOString()
-                      });
-                      handleDMClick(dm);
-                      setSelectedSecondaryItem("details");
-                    }}
+                    className="px-4 py-2 bg-teams-hover/50 text-xs font-semibold text-muted-foreground uppercase tracking-wider sticky top-0 backdrop-blur-sm z-10 flex items-center gap-2 cursor-pointer select-none"
+                    onClick={() => setIsConnectExpanded(!isConnectExpanded)}
                   >
-                    <div className="flex justify-between items-center">
-                      <h3 className="text-sm font-medium truncate">
-                        {dm?.title}
-                      </h3>
-                      {/* Show default pill for templates without industry ID or name */}
-                      {!(dm?.industryId?.trim() || dm?.industry?.trim()) && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-teams-icon-hover text-white">
-                          Default
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground truncate mt-1">
-                      {dm?.industry}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate mt-1 line-clamp-2">
-                      {dm?.content}
-                    </p>
+                    {isConnectExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                    Connect Templates
                   </div>
-                  {/* Only show edit and delete buttons if template has industry ID or name */}
-                  {(dm?.industryId?.trim() || dm?.industry?.trim()) && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Track DM template edit click
-                          trackEvent('dm_template_edit_clicked', {
-                            dm_id: dm.id,
-                            dm_title: dm.title,
-                            timestamp: new Date().toISOString()
-                          });
-                          handleEditClick(dm);
-                        }}
-                        className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-                      >
-                        <Pencil className="w-4 h-4 text-foreground" />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Track DM template delete click
-                          trackEvent('dm_template_delete_clicked', {
-                            dm_id: dm.id,
-                            dm_title: dm.title,
-                            timestamp: new Date().toISOString()
-                          });
-                          setDeleteConfirm(dm);
-                        }}
-                        className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-                      >
-                        <Trash className="w-4 h-4 text-foreground" />
-                      </button>
+                  {isConnectExpanded && filteredDMTemplates.filter(dm => dm.isConnectTemplate).map((dm) => (
+                    <div
+                      key={dm?.id}
+                      className={cn(
+                        "px-4 py-3 cursor-pointer teams-transition border-b border-teams-divider last:border-b-0",
+                        selectedDM?.id === dm?.id
+                          ? "bg-teams-hover"
+                          : "hover:bg-teams-hover"
+                      )}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div
+                          className="flex-1 min-w-0"
+                          onClick={() => {
+                            // Track DM template selection
+                            trackEvent('dm_template_selected', {
+                              dm_id: dm.id,
+                              dm_title: dm.title,
+                              industry: dm.industry,
+                              timestamp: new Date().toISOString()
+                            });
+                            handleDMClick(dm);
+                            setSelectedSecondaryItem("details");
+                          }}
+                        >
+                          <div className="flex justify-between items-center">
+                            <h3 className="text-sm font-medium truncate">
+                              {dm?.title}
+                            </h3>
+                            {/* Show default pill for templates without industry ID or name */}
+                            {!(dm?.industryId?.trim() || dm?.industry?.trim()) && (
+                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-teams-icon-hover text-white">
+                                Default
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground truncate mt-1">
+                            {dm?.industry}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate mt-1 line-clamp-2">
+                            {dm?.content}
+                          </p>
+                        </div>
+                        {/* Only show edit and delete buttons if template has industry ID or name */}
+                        {(dm?.industryId?.trim() || dm?.industry?.trim()) && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // Track DM template edit click
+                                trackEvent('dm_template_edit_clicked', {
+                                  dm_id: dm.id,
+                                  dm_title: dm.title,
+                                  timestamp: new Date().toISOString()
+                                });
+                                handleEditClick(dm);
+                              }}
+                              className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                            >
+                              <Pencil className="w-4 h-4 text-foreground" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // Track DM template delete click
+                                trackEvent('dm_template_delete_clicked', {
+                                  dm_id: dm.id,
+                                  dm_title: dm.title,
+                                  timestamp: new Date().toISOString()
+                                });
+                                setDeleteConfirm(dm);
+                              }}
+                              className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                            >
+                              <Trash className="w-4 h-4 text-foreground" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
+                  ))}
                 </div>
-              </div>
-            ))
+              )}
+
+              {/* Other DM Templates Section */}
+              {filteredDMTemplates.filter(dm => !dm.isConnectTemplate).length > 0 && (
+                <div>
+                  <div
+                    className="px-4 py-2 bg-teams-hover/50 text-xs font-semibold text-muted-foreground uppercase tracking-wider sticky top-0 backdrop-blur-sm z-10 flex items-center gap-2 cursor-pointer select-none"
+                    onClick={() => setIsDMExpanded(!isDMExpanded)}
+                  >
+                    {isDMExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                    DM Templates
+                  </div>
+                  {isDMExpanded && filteredDMTemplates.filter(dm => !dm.isConnectTemplate).map((dm) => (
+                    <div
+                      key={dm?.id}
+                      className={cn(
+                        "px-4 py-3 cursor-pointer teams-transition border-b border-teams-divider last:border-b-0",
+                        selectedDM?.id === dm?.id
+                          ? "bg-teams-hover"
+                          : "hover:bg-teams-hover"
+                      )}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div
+                          className="flex-1 min-w-0"
+                          onClick={() => {
+                            // Track DM template selection
+                            trackEvent('dm_template_selected', {
+                              dm_id: dm.id,
+                              dm_title: dm.title,
+                              industry: dm.industry,
+                              timestamp: new Date().toISOString()
+                            });
+                            handleDMClick(dm);
+                            setSelectedSecondaryItem("details");
+                          }}
+                        >
+                          <div className="flex justify-between items-center">
+                            <h3 className="text-sm font-medium truncate">
+                              {dm?.title}
+                            </h3>
+                            {/* Show default pill for templates without industry ID or name */}
+                            {!(dm?.industryId?.trim() || dm?.industry?.trim()) && (
+                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-teams-icon-hover text-white">
+                                Default
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground truncate mt-1">
+                            {dm?.industry}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate mt-1 line-clamp-2">
+                            {dm?.content}
+                          </p>
+                        </div>
+                        {/* Only show edit and delete buttons if template has industry ID or name */}
+                        {(dm?.industryId?.trim() || dm?.industry?.trim()) && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // Track DM template edit click
+                                trackEvent('dm_template_edit_clicked', {
+                                  dm_id: dm.id,
+                                  dm_title: dm.title,
+                                  timestamp: new Date().toISOString()
+                                });
+                                handleEditClick(dm);
+                              }}
+                              className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                            >
+                              <Pencil className="w-4 h-4 text-foreground" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // Track DM template delete click
+                                trackEvent('dm_template_delete_clicked', {
+                                  dm_id: dm.id,
+                                  dm_title: dm.title,
+                                  timestamp: new Date().toISOString()
+                                });
+                                setDeleteConfirm(dm);
+                              }}
+                              className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                            >
+                              <Trash className="w-4 h-4 text-foreground" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
           ) : (
             <div className="flex flex-col items-center justify-center h-64 py-8">
               <p className="text-sm text-muted-foreground">

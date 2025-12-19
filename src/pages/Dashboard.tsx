@@ -242,11 +242,11 @@ interface DashboardProps {
 
 const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Get route parameters
-  const { companyId, contactId, meetingId, dealId } = useParams<{
-    companyId?: string;
+  const { companyId, contactId, meetingId, dealId, dmId } = useParams<{
     contactId?: string;
     meetingId?: string;
     dealId?: string;
+    dmId?: string;
   }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -7868,13 +7868,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   return (
     <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
       <AppHeader />
-      <div className="flex-1 flex overflow-hidden max-w-full">
-        <Sidebar
-          menuGroups={menuGroups}
-          setSelectedMenu={setSelectedMenu}
-          selectedMenu={selectedMenu}
-          fetchIntegrations={fetchIntegrations}
-        />
+      <div className="flex-1 flex overflow-x-auto max-w-full">
+        <div className="flex-shrink-0">
+          <Sidebar
+            menuGroups={menuGroups}
+            setSelectedMenu={setSelectedMenu}
+            selectedMenu={selectedMenu}
+            fetchIntegrations={fetchIntegrations}
+          />
+        </div>
 
         {selectedMenu === "companies" ? (
           <div className="flex w-full h-full overflow-x-auto">
@@ -8052,6 +8054,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             {/* Always render DealTabWrapper which contains TabManager for Chrome-like tabs */}
             <div className="flex-1">
               <DealTabWrapper
+                key={selectedDeal ? `deal-${selectedDeal.id}` : 'no-deal'}
                 selectedDeal={selectedDeal}
                 fetchCompanyData={fetchCompanyData}
                 fetchContactData={fetchContactData}
@@ -8814,7 +8817,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             )}
           </>
         ) : selectedMenu === "dms" ? (
-          <DMManager selectedMenu={selectedMenu} />
+          <DMManager selectedMenu={selectedMenu} selectedDmId={dmId} />
         ) : selectedMenu === "email-templates" ? (
           <EmailTemplateManager selectedMenu={selectedMenu} />
         ) : selectedMenu === "actions" ? (
@@ -8975,7 +8978,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
               />
             )}
-            <div className="flex flex-1">
+            <div className="flex flex-1 min-w-0 overflow-hidden">
               {/* MeetingTabWrapper contains TabManager for Chrome-like tabs */}
               <MeetingTabWrapper
                 selectedMeeting={selectedManageMeeting}

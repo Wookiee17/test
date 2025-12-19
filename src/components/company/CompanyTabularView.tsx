@@ -26,6 +26,8 @@ import HistoryCard from "../cards/HistoryCard";
 import BrandingCard from "../cards/BrandingCard";
 import { HeadquartersCard } from "../cards/HeadquartersCard";
 import { OtherOfficesCard } from "../cards/OtherOfficesCard";
+import AllLocationsCard from "../cards/AllLocationsCard";
+import IndustriesAndSpecialtiesCard from "../cards/IndustriesAndSpecialtiesCard";
 import { RecentOrgChangesCard } from "../cards/RecentOrgChangesCard";
 import PeopleYouKnowCard from "../cards/PeopleYouKnowCard";
 import InfluencersCard from "../cards/InfluencersCard";
@@ -79,6 +81,8 @@ import WhyDoAnythingCard from "../cards/WhyDoAnythingCard";
 import WhyNowCard from "../cards/WhyNowCard";
 import WhyUsCard from "../cards/WhyUsCard";
 import OrgChartCard from "../cards/OrgChartCard";
+import { BoardMembersCard } from "../cards/BoardMembersCard";
+import { InvestorsCard } from "../cards/InvestorsCard";
 
 // Define Personnel interface before using it
 interface Personnel {
@@ -108,6 +112,8 @@ import NetworkIntroCard from "../cards/NetworkIntroCard";
 import InvestorIntroCard from "../cards/InvestorIntroCard";
 import OrgIntroCard from "../cards/OrgIntroCard";
 import PastMeetingsCard from "../cards/PastMeetingsCard";
+import CompanyMeetingsTab from "./CompanyMeetingsTab";
+import CompanyInsightsTab from "./CompanyInsightsTab";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL } from "@/lib/utils";
 import { GoLang_Company_Url } from "@/lib/utils";
@@ -124,6 +130,8 @@ type TabCategory =
   | "prospecting intelligence"
   | "sales intelligence"
   | "org chart"
+  | "insights"
+  | "meetings"
   | "ask vivi";
 
 // Map tab categories to URL paths
@@ -136,6 +144,8 @@ const tabToUrlMap: Record<Exclude<TabCategory, "ask vivi">, string> = {
   "prospecting intelligence": "prospectingIntelligence",
   "sales intelligence": "salesIntelligence",
   "org chart": "orgChart",
+  "insights": "insights",
+  "meetings": "meetings",
 };
 
 // Map URL paths to tab categories
@@ -149,6 +159,8 @@ const urlToTabMap: Record<string, TabCategory> = {
   prospectingIntelligence: "prospecting intelligence",
   salesIntelligence: "sales intelligence",
   orgChart: "org chart",
+  insights: "insights",
+  meetings: "meetings",
   "ask vivi": "ask vivi",
 };
 
@@ -200,6 +212,14 @@ interface CompanyTabularViewProps {
   ) => void;
   onNewCompanyLoadingComplete?: () => void;
   initialOrgView?: "default" | "my" | "buying";
+  onMeetingClick?: (meeting: {
+    id: string;
+    subject?: string;
+    start?: string;
+    end?: string;
+    location?: string;
+    description?: string;
+  }) => void;
 }
 
 // Custom implementation of KeyPersonnelCard that directly handles tab navigation
@@ -357,11 +377,8 @@ export default function CompanyTabularView({
   onNewCompanyLoadingComplete,
   isNewCompanyLoading = false,
   initialOrgView: propInitialOrgView,
+  onMeetingClick,
 }: CompanyTabularViewProps & { isNewCompanyLoading?: boolean }) {
-  useEffect(() => {
-    console.log('CompanyTabularView - isNewCompanyLoading:', isNewCompanyLoading);
-  }, [isNewCompanyLoading]);
-
   const navigate = useNavigate();
   const location = useLocation();
   const { companyId } = useParams<{ companyId?: string }>();
@@ -427,6 +444,13 @@ export default function CompanyTabularView({
   const [isBoardLoading, setIsBoardLoading] = useState(false);
   const [isInvestorsLoading, setIsInvestorsLoading] = useState(false);
   const [orgExtraApisInitialized, setOrgExtraApisInitialized] = useState(false);
+
+  // Reset Org Chart full screen state when switching companies
+  useEffect(() => {
+    if (selectedCompanyId) {
+      setIsOrgChartFullScreen(true);
+    }
+  }, [selectedCompanyId]);
 
   // Track if we've received any API responses
   const hasAnyApiResponse = useMemo(() => {
@@ -940,6 +964,7 @@ export default function CompanyTabularView({
 
   // Function to check if a tab exists in stored cards
   const isTabAvailable = useCallback((tab: string) => {
+
     const storedCards = localStorage.getItem("askViviCards");
     if (!storedCards) return true; // Default to showing tab if no stored cards
 
@@ -997,20 +1022,29 @@ export default function CompanyTabularView({
       setAData?.branding_operations && (
         <BrandingCard key="branding" data={setAData.branding_operations} />
       ),
+      // All Locations Card - replaces separate Headquarters and Other Offices cards
       companyCards &&
-      companyCards.some((card) => card.name === "Headquarters") &&
-      setAData?.branding_operations?.headquarters && (
-        <HeadquartersCard
-          key="headquarters"
-          headquarters={setAData.branding_operations?.headquarters}
+      (companyCards.some((card) => card.name === "Headquarters") ||
+        companyCards.some((card) => card.name === "Other Offices") ||
+        companyCards.some((card) => card.name === "All Locations")) &&
+      (setAData?.branding_operations?.all_locations ||
+        setAData?.branding_operations?.headquarters) && (
+        <AllLocationsCard
+          key="all-locations"
+          allLocations={setAData.branding_operations?.all_locations}
+          headquartersFallback={setAData.branding_operations?.headquarters}
         />
       ),
+      // Industries and Specialties Card
       companyCards &&
-      companyCards.some((card) => card.name === "Other Offices") &&
-      setAData?.branding_operations?.other_locations && (
-        <OtherOfficesCard
-          key="other-offices"
-          otherLocations={setAData.branding_operations?.other_locations}
+      (companyCards.some((card) => card.name === "Industries & Specialties") ||
+        companyCards.some((card) => card.name === "Branding and Operations")) &&
+      (setAData?.branding_operations?.all_industries ||
+        setAData?.branding_operations?.specialities) && (
+        <IndustriesAndSpecialtiesCard
+          key="industries-specialties"
+          allIndustries={setAData.branding_operations?.all_industries}
+          specialities={setAData.branding_operations?.specialities}
         />
       ),
 
@@ -1076,6 +1110,20 @@ export default function CompanyTabularView({
         <BusinessEcosystemCard
           key="ecosystem"
           data={setCData.business_ecosystem}
+        />
+      ),
+      // Board Members & Advisors Card
+      selectedCompanyDomain && (
+        <BoardMembersCard
+          key="board-members"
+          domain={selectedCompanyDomain}
+        />
+      ),
+      // Investors Card
+      selectedCompanyDomain && (
+        <InvestorsCard
+          key="investors"
+          domain={selectedCompanyDomain}
         />
       ),
     ].filter(Boolean);
@@ -1482,6 +1530,13 @@ export default function CompanyTabularView({
     });
   };
 
+  const handleViewAllMeetings = () => {
+    setActiveTab("meetings");
+    if (isStandaloneCompanyRoute && companyId) {
+      navigate(`/a/${companyId}/meetings`);
+    }
+  };
+
   // Check which sales intelligence cards are enabled based on backend configuration
   const getSalesIntelligenceCards = () => {
     const whyDoAnything = companyCards && companyCards.some((card) => card.name === "Why Do Anything?") && (
@@ -1499,7 +1554,9 @@ export default function CompanyTabularView({
     const pastMeetings = companyCards && companyCards.some((card) => card.name === "Past Meetings") && (
       <PastMeetingsCard
         key="past-meetings"
-        domain={selectedCompanyDomain}
+        domain={selectedCompanyDomain || undefined}
+        onViewAll={handleViewAllMeetings}
+        onMeetingClick={onMeetingClick}
       />
     );
 
@@ -1615,11 +1672,59 @@ export default function CompanyTabularView({
       case "industry intelligence":
         return getIndustryLandscapeCards();
       case "prospecting intelligence":
-        return getPersonnelCards();
+        return [
+          // Row with Recent Organizational Changes and People You Know cards side by side
+          <div key="prospecting-top-row" className="grid grid-cols-1 lg:grid-cols-2 gap-6 col-span-full w-full">
+            {/* Recent Organizational Changes card */}
+            {companyCards &&
+              companyCards.some((card) => card.name === "Recent Organizational Changes") &&
+              setEData?.recent_org_changes && (
+                <RecentOrgChangesCard
+                  key="changes"
+                  changes={setEData.recent_org_changes}
+                />
+              )}
+            {/* People You Know card */}
+            {peopleYouKnowData?.contacts &&
+              peopleYouKnowData.contacts.length > 0 && (
+                <CustomPeopleYouKnowCard
+                  key="people-you-know"
+                  data={peopleYouKnowData.contacts.map((c: { id?: string | number; name?: string; designation?: string; profile_pic?: string; email?: string; linked_in?: string }) => ({
+                    id: c.id || "",
+                    name: c.name || "",
+                    title: c.designation,
+                    profile_pic: c.profile_pic,
+                    email: c.email,
+                    linked_in: c.linked_in,
+                  }))}
+                  onPersonClick={handlePersonClick}
+                />
+              )}
+          </div>,
+          // Company Insights Tab content below
+          <div key="insights-in-prospecting" className="col-span-full w-full">
+            <CompanyInsightsTab
+              linkedinUrl={setBData?.digital_presence?.linkedin}
+            />
+          </div>,
+        ].filter(Boolean);
       case "social intelligence":
         return getSocialCards();
       case "sales intelligence":
         return getSalesIntelligenceCards();
+      case "meetings":
+        return [
+          <div key="meetings-tab" className="h-full w-full bg-teams-bg">
+            <CompanyMeetingsTab
+              domain={selectedCompanyDomain}
+              onMeetingClick={(meeting) => {
+                if (onMeetingClick) {
+                  onMeetingClick(meeting);
+                }
+              }}
+            />
+          </div>
+        ];
       case "org chart":
         return [
           <div key="org-chart" className={`${isOrgChartFullScreen ? 'fixed inset-0 z-50 bg-teams p-4 flex flex-col' : 'w-full h-full bg-teams shadow'}`}>
@@ -1637,6 +1742,14 @@ export default function CompanyTabularView({
                 />
               </div>
             </div>
+          </div>
+        ];
+      case "insights":
+        return [
+          <div key="insights-tab" className="h-full w-full bg-teams-bg">
+            <CompanyInsightsTab
+              linkedinUrl={setBData?.digital_presence?.linkedin}
+            />
           </div>
         ];
       case "ask vivi":
@@ -1682,6 +1795,7 @@ export default function CompanyTabularView({
           "industry intelligence",
           "prospecting intelligence",
           "sales intelligence",
+          "meetings",
           "org chart",
         ]
           .filter(Boolean)
@@ -1707,7 +1821,7 @@ export default function CompanyTabularView({
                 if (isStandaloneCompanyRoute && companyId) {
                   // Special handling for 'ask vivi' tab since it's not in tabToUrlMap
                   const pathSegment =
-                    tab === "ask vivi" ? "ask-vivi" : tabToUrlMap[newTab];
+                    tab === "ask vivi" ? "ask-vivi" : tabToUrlMap[newTab as Exclude<TabCategory, "ask vivi">];
                   navigate(`/a/${companyId}/${pathSegment}`);
                 }
               }}
@@ -1823,7 +1937,7 @@ export default function CompanyTabularView({
                   </div>
                 </div>
               )}
-              {activeTab === "org chart" ? (
+              {activeTab === "org chart" || activeTab === "prospecting intelligence" ? (
                 <div className="w-full h-full bg-teams">
                   {getActiveTabCards()}
                 </div>

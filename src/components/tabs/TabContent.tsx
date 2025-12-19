@@ -78,7 +78,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
         return <div className="p-4">Error: Deal ID is missing</div>;
       }
       return (
-        <div className="flex-1 overflow-auto w-full">
+        <div className="flex-1 overflow-auto min-w-0">
           <DealView
             deal={dealData?.deal || null}
             dealId={dealId}
@@ -102,7 +102,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       const initialOrgView = tab.data?.initialOrgView as "default" | "my" | "buying" | undefined;
 
       return (
-        <div className="flex-1 overflow-auto w-full">
+        <div className="flex-1 overflow-auto min-w-0">
           <CompanyTabularView
             companyApiResponse={companyData.companyApiResponse}
             companyApiResponseB={companyData.companyApiResponseB}
@@ -126,6 +126,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             isNewCompanyLoading={companyData.isNewCompanyLoading || false}
             onNewCompanyLoadingComplete={companyData.onNewCompanyLoadingComplete}
             initialOrgView={initialOrgView}
+            onMeetingClick={onMeetingClick}
           />
         </div>
       );
@@ -136,12 +137,10 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       // Use the activeContactId for this specific tab instead of the global selectedContactId
       const contactId = activeContactId || tab.data?.contactId?.toString() || activeContactId;
 
-      console.log("from tab content contact id: " + contactId);
-
       if (!contactId) return <div className="p-4">Error: Contact ID is missing</div>;
 
       return (
-        <div className="flex-1 overflow-auto w-full">
+        <div className="flex-1 overflow-auto min-w-0">
           <ContactTabularView
             contactData={contactData.contactData}
             contactApiResponseKeyPersonnel={contactData.contactApiResponseKeyPersonnel}
@@ -168,7 +167,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       }
 
       return (
-        <div className="flex-1 overflow-auto w-full">
+        <div className="flex-1 overflow-auto min-w-0">
           <MeetingDetail
             selectedMeeting={undefined}
             onToggleDetails={() => { }}
