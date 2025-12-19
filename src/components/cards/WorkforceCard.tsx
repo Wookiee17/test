@@ -51,8 +51,8 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
 
   const sortedDepts = data.dept_headcount
     ? Object.entries(data.dept_headcount).sort(
-        ([, a], [, b]) => (b || 0) - (a || 0)
-      )
+      ([, a], [, b]) => (b || 0) - (a || 0)
+    )
     : null;
 
   useEffect(() => {
@@ -89,16 +89,15 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
           </h3>
           <div
             ref={contentRef}
-            className={`${
-              showMore
-                ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
-                : ""
-            }`}
+            className={`${showMore
+              ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
+              : ""
+              }`}
           >
             <DepartmentList data={sortedDepts} truncate={showMore} />
           </div>
           <div className="mt-4 flex justify-between items-center">
-          <CardActions cardName="Workforce Overview" />
+            <CardActions cardName="Workforce Overview" />
             {showMore && (
               <Dialog>
                 <DialogTrigger asChild>
