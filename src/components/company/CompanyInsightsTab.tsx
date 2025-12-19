@@ -77,6 +77,7 @@ interface JobOpeningsInsights {
         name: string;
         growthPeriods: GrowthPeriod[];
     }[];
+    jobsOpeningsGrowthUnselectedFunctions?: GrowthPeriod[];
 }
 
 interface HireCount {
@@ -143,6 +144,7 @@ const getMonthName = (month: number): string => {
 };
 
 const PIE_COLORS = ["#3b82f6", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16", "#f97316", "#14b8a6"];
+const HISTORICAL_COLORS = ["#ec4899", "#3b82f6", "#22c55e"]; // Pink, Blue, Green for Dec, Mar, Jun
 
 const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; dataKey: string; color: string; name?: string }>; label?: string }) => {
     if (!active || !payload || payload.length === 0) return null;
@@ -180,10 +182,16 @@ const StatCard = ({ label, value, trend, icon: Icon }: { label: string; value: s
 const GrowthBadge = ({ value, label }: { value: string; label: string }) => {
     const numValue = parseFloat(value) || 0;
     const isPositive = numValue >= 0;
+    // Format value with + or - sign
+    const formattedValue = value && value !== 'N/A'
+        ? (isPositive && !value.startsWith('+') ? `+${value}` : value)
+        : 'N/A';
     return (
-        <div className="flex flex-col items-center p-3">
-            <span className="text-xs text-muted-foreground mb-1">{label}</span>
-            <span className={`text-xl font-bold ${isPositive ? 'text-green-500' : 'text-red-500'}`}>{value || 'N/A'}</span>
+        <div className="text-center">
+            <div className="flex items-center justify-center gap-2 mb-2">
+                <span className="text-xs text-muted-foreground uppercase">{label}</span>
+            </div>
+            <div className={`text-3xl font-bold ${isPositive ? 'text-green-500' : 'text-red-500'}`}>{formattedValue}</div>
         </div>
     );
 };
@@ -251,7 +259,7 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
     const hiringTrendsData = useMemo(() => {
         if (!data?.hiresInsights?.hireCounts) return [];
         return data.hiresInsights.hireCounts
-            .map((e) => ({ date: `${getMonthName(e.yearMonthOn.month)} ${e.yearMonthOn.year}`, "All Hires": e.allEmployeeHireCount, "Senior": e.seniorHireCount, sortKey: e.yearMonthOn.year * 100 + e.yearMonthOn.month }))
+            .map((e) => ({ date: `${getMonthName(e.yearMonthOn.month)} ${e.yearMonthOn.year}`, "All Hires": e.allEmployeeHireCount, "Senior Hires": e.seniorHireCount, sortKey: e.yearMonthOn.year * 100 + e.yearMonthOn.month }))
             .sort((a, b) => a.sortKey - b.sortKey);
     }, [data]);
 
@@ -264,7 +272,7 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
 
     const jobGrowthData = useMemo(() => {
         if (!data?.jobOpeningsInsights?.jobOpeningsGrowthByFunction) return [];
-        return data.jobOpeningsInsights.jobOpeningsGrowthByFunction
+        const functionData = data.jobOpeningsInsights.jobOpeningsGrowthByFunction
             .filter((func) => func.growthPeriods && Array.isArray(func.growthPeriods))
             .map((func) => ({
                 name: func.name,
@@ -272,12 +280,83 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
                 "6M": func.growthPeriods?.find((p) => p.monthDifference === 6)?.changePercentage ?? 0,
             }))
             .filter((f) => f.name);
+
+        // Add "Others" from unselected functions
+        if (data.jobOpeningsInsights.jobsOpeningsGrowthUnselectedFunctions) {
+            const others3M = data.jobOpeningsInsights.jobsOpeningsGrowthUnselectedFunctions.find(p => p.monthDifference === 3)?.changePercentage ?? 0;
+            const others6M = data.jobOpeningsInsights.jobsOpeningsGrowthUnselectedFunctions.find(p => p.monthDifference === 6)?.changePercentage ?? 0;
+            functionData.push({ name: "Others", "3M": others3M, "6M": others6M });
+        }
+
+        // Add "Total" from all functions
+        if (data.jobOpeningsInsights.jobOpeningsGrowthAllFunctions) {
+            const total3M = data.jobOpeningsInsights.jobOpeningsGrowthAllFunctions.find(p => p.monthDifference === 3)?.changePercentage ?? 0;
+            const total6M = data.jobOpeningsInsights.jobOpeningsGrowthAllFunctions.find(p => p.monthDifference === 6)?.changePercentage ?? 0;
+            functionData.push({ name: "Total", "3M": total3M, "6M": total6M });
+        }
+
+        return functionData;
+    }, [data]);
+
+    // Historical job openings data for grouped bar chart
+    const historicalJobOpeningsData = useMemo(() => {
+        if (!data?.jobOpeningsInsights?.jobOpeningsByFunction || data.jobOpeningsInsights.jobOpeningsByFunction.length < 3) return [];
+
+        // Get the last 3 snapshots and sort them chronologically (earliest first)
+        const snapshots = data.jobOpeningsInsights.jobOpeningsByFunction
+            .slice(-3)
+            .sort((a, b) => {
+                const aKey = a.yearMonthOn.year * 100 + a.yearMonthOn.month;
+                const bKey = b.yearMonthOn.year * 100 + b.yearMonthOn.month;
+                return aKey - bKey;
+            });
+
+        // Get all unique function names
+        const allFunctions = new Set<string>();
+        snapshots.forEach(snapshot => {
+            snapshot.countByFunction?.forEach(func => {
+                if (func.name) allFunctions.add(func.name);
+            });
+        });
+
+        // Build data for each function
+        const result: Array<{ name: string;[key: string]: string | number }> = [];
+        allFunctions.forEach(funcName => {
+            const item: { name: string;[key: string]: string | number } = { name: funcName };
+            snapshots.forEach((snapshot, idx) => {
+                const monthLabel = `${getMonthName(snapshot.yearMonthOn.month)} ${snapshot.yearMonthOn.year}`;
+                const funcData = snapshot.countByFunction?.find(f => f.name === funcName);
+                item[monthLabel] = funcData?.employeeCount || 0;
+            });
+            result.push(item);
+        });
+
+        // Sort by the latest month's value
+        const latestMonth = `${getMonthName(snapshots[2]?.yearMonthOn.month)} ${snapshots[2]?.yearMonthOn.year}`;
+        result.sort((a, b) => (b[latestMonth] as number || 0) - (a[latestMonth] as number || 0));
+
+        return { data: result.slice(0, 12), months: snapshots.map(s => `${getMonthName(s.yearMonthOn.month)} ${s.yearMonthOn.year}`) };
     }, [data]);
 
     const latestMonthLabel = useMemo(() => {
         if (!data?.functionHeadcountInsights?.latestHeadcountByFunction?.yearMonthOn) return "";
         const d = data.functionHeadcountInsights.latestHeadcountByFunction.yearMonthOn;
         return `${getMonthName(d.month)} ${d.year}`;
+    }, [data]);
+
+    // Get growth summary for display below chart
+    const growthSummary = useMemo(() => {
+        if (!data?.jobOpeningsInsights) return null;
+
+        const allFunc = data.jobOpeningsInsights.jobOpeningsGrowthAllFunctions;
+        const unselected = data.jobOpeningsInsights.jobsOpeningsGrowthUnselectedFunctions;
+
+        const all3M = allFunc?.find(p => p.monthDifference === 3);
+        const all6M = allFunc?.find(p => p.monthDifference === 6);
+        const unsel3M = unselected?.find(p => p.monthDifference === 3);
+        const unsel6M = unselected?.find(p => p.monthDifference === 6);
+
+        return { all3M, all6M, unsel3M, unsel6M };
     }, [data]);
 
     if (!linkedinUrl) {
@@ -320,9 +399,9 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
                     <div className="text-center">
                         <div className="flex items-center justify-center gap-2 mb-2">
                             <Clock className="w-4 h-4 text-teams-accent" />
-                            <span className="text-xs text-muted-foreground uppercase">Tenure</span>
+                            <span className="text-xs text-muted-foreground uppercase">Median Tenure</span>
                         </div>
-                        <div className="text-3xl font-bold text-teams-foreground">{data.medianEmployeeTenure ? `${data.medianEmployeeTenure}y` : "N/A"}</div>
+                        <div className="text-3xl font-bold text-teams-foreground">{data.medianEmployeeTenure ? `${data.medianEmployeeTenure} years` : "N/A"}</div>
                     </div>
                 </div>
             </div>
@@ -392,16 +471,16 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
                         {headcountGrowthByFunctionData.length > 0 && (
                             <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
                                 <h3 className="text-base font-semibold text-teams-foreground mb-4">Growth by Function (6M & 1Y)</h3>
-                                <div className="h-64 overflow-y-auto">
-                                    <ResponsiveContainer width="100%" height={Math.max(250, headcountGrowthByFunctionData.length * 32)}>
-                                        <BarChart data={headcountGrowthByFunctionData} layout="vertical" margin={{ top: 5, right: 30, left: 80, bottom: 5 }}>
+                                <div className="h-64">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <BarChart data={headcountGrowthByFunctionData} layout="vertical" margin={{ top: 5, right: 20, left: 5, bottom: 5 }}>
                                             <CartesianGrid strokeDasharray="3 3" className="stroke-teams-border" opacity={0.5} />
-                                            <XAxis type="number" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                                            <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} className="fill-muted-foreground" width={75} />
+                                            <XAxis type="number" tick={{ fontSize: 10 }} className="fill-muted-foreground" />
+                                            <YAxis type="category" dataKey="name" tick={{ fontSize: 9 }} className="fill-muted-foreground" width={100} />
                                             <Tooltip content={<CustomTooltip />} />
-                                            <Legend wrapperStyle={{ fontSize: 11 }} />
-                                            <Bar dataKey="6M" fill="#06b6d4" radius={[0, 4, 4, 0]} barSize={10} />
-                                            <Bar dataKey="1Y" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={10} />
+                                            <Legend wrapperStyle={{ fontSize: 10 }} />
+                                            <Bar dataKey="6M" fill="#06b6d4" radius={[0, 4, 4, 0]} />
+                                            <Bar dataKey="1Y" fill="#3b82f6" radius={[0, 4, 4, 0]} />
                                         </BarChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -441,7 +520,7 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
                                         <Tooltip content={<CustomTooltip />} />
                                         <Legend wrapperStyle={{ fontSize: 11 }} />
                                         <Bar dataKey="All Hires" fill="url(#allHiresGradient)" radius={[4, 4, 0, 0]} />
-                                        <Bar dataKey="Senior" fill="url(#seniorHiresGradient)" radius={[4, 4, 0, 0]} />
+                                        <Bar dataKey="Senior Hires" fill="url(#seniorHiresGradient)" radius={[4, 4, 0, 0]} />
                                     </BarChart>
                                 </ResponsiveContainer>
                             </div>
@@ -483,12 +562,49 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
                         </div>
                     )}
 
+                    {/* Historical Job Openings by Function - Grouped Bar Chart */}
+                    {historicalJobOpeningsData && historicalJobOpeningsData.data && historicalJobOpeningsData.data.length > 0 && (
+                        <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
+                            <h3 className="text-base font-semibold text-teams-foreground mb-4">
+                                Historical Job Openings by Function ({historicalJobOpeningsData.months[0]} – {historicalJobOpeningsData.months[2]})
+                            </h3>
+                            <div className="h-96">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={historicalJobOpeningsData.data} margin={{ top: 10, right: 30, left: 30, bottom: 60 }}>
+                                        <defs>
+                                            <linearGradient id="historicalGradient0" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor="#ec4899" />
+                                                <stop offset="100%" stopColor="#db2777" />
+                                            </linearGradient>
+                                            <linearGradient id="historicalGradient1" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor="#3b82f6" />
+                                                <stop offset="100%" stopColor="#2563eb" />
+                                            </linearGradient>
+                                            <linearGradient id="historicalGradient2" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor="#22c55e" />
+                                                <stop offset="100%" stopColor="#16a34a" />
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid strokeDasharray="3 3" className="stroke-teams-border" opacity={0.5} />
+                                        <XAxis dataKey="name" tick={{ fontSize: 9 }} className="fill-muted-foreground" angle={-45} textAnchor="end" height={80} />
+                                        <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" width={60} label={{ value: 'Number of Job Openings', angle: -90, position: 'insideLeft', dy: 60, style: { fontSize: 11, fill: '#888' } }} />
+                                        <Tooltip content={<CustomTooltip />} />
+                                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                                        {historicalJobOpeningsData.months.map((month, idx) => (
+                                            <Bar key={month} dataKey={month} fill={`url(#historicalGradient${idx})`} radius={[2, 2, 0, 0]} />
+                                        ))}
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+                    )}
+
                     {jobGrowthData.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
                             <h3 className="text-base font-semibold text-teams-foreground mb-4">Openings Growth by Function</h3>
-                            <div className="h-64 overflow-y-auto">
-                                <ResponsiveContainer width="100%" height={Math.max(250, jobGrowthData.length * 28)}>
-                                    <BarChart data={jobGrowthData} layout="vertical" margin={{ top: 5, right: 30, left: 80, bottom: 5 }}>
+                            <div className="h-auto">
+                                <ResponsiveContainer width="100%" height={Math.max(300, jobGrowthData.length * 32)}>
+                                    <BarChart data={jobGrowthData} layout="vertical" margin={{ top: 5, right: 30, left: 120, bottom: 5 }}>
                                         <defs>
                                             <linearGradient id="job3MGradient" x1="0" y1="0" x2="1" y2="0">
                                                 <stop offset="0%" stopColor="#f59e0b" />
@@ -501,7 +617,7 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
                                         </defs>
                                         <CartesianGrid strokeDasharray="3 3" className="stroke-teams-border" opacity={0.5} />
                                         <XAxis type="number" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                                        <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} className="fill-muted-foreground" width={75} />
+                                        <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} className="fill-muted-foreground" width={110} />
                                         <Tooltip content={<CustomTooltip />} />
                                         <Legend wrapperStyle={{ fontSize: 11 }} />
                                         <Bar dataKey="3M" fill="url(#job3MGradient)" radius={[0, 4, 4, 0]} />
@@ -509,6 +625,33 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
                                     </BarChart>
                                 </ResponsiveContainer>
                             </div>
+                            {/* Growth Summary */}
+                            {growthSummary && (
+                                <div className="mt-4 p-4 bg-teams rounded-lg border border-teams-border text-sm">
+                                    <p className="font-semibold text-teams-foreground mb-2">Overall Job Openings Growth (All Functions):</p>
+                                    <ul className="space-y-1 text-teams-foreground">
+                                        {growthSummary.all3M && (
+                                            <li>• 3 months: <span className={growthSummary.all3M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.all3M.changePercentage >= 0 ? '+' : ''}{growthSummary.all3M.changePercentageStr}</span></li>
+                                        )}
+                                        {growthSummary.all6M && (
+                                            <li>• 6 months: <span className={growthSummary.all6M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.all6M.changePercentage >= 0 ? '+' : ''}{growthSummary.all6M.changePercentageStr}</span></li>
+                                        )}
+                                    </ul>
+                                    {(growthSummary.unsel3M || growthSummary.unsel6M) && (
+                                        <>
+                                            <p className="font-semibold text-teams-foreground mt-3 mb-2">Other/Unselected Functions Growth:</p>
+                                            <ul className="space-y-1 text-teams-foreground">
+                                                {growthSummary.unsel3M && (
+                                                    <li>• 3 months: <span className={growthSummary.unsel3M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.unsel3M.changePercentage >= 0 ? '+' : ''}{growthSummary.unsel3M.changePercentageStr}</span></li>
+                                                )}
+                                                {growthSummary.unsel6M && (
+                                                    <li>• 6 months: <span className={growthSummary.unsel6M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.unsel6M.changePercentage >= 0 ? '+' : ''}{growthSummary.unsel6M.changePercentageStr}</span></li>
+                                                )}
+                                            </ul>
+                                        </>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     )}
                 </TabsContent>
