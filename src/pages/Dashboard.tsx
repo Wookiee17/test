@@ -7869,13 +7869,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   return (
     <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
       <AppHeader />
-      <div className="flex-1 flex overflow-hidden max-w-full">
-        <Sidebar
-          menuGroups={menuGroups}
-          setSelectedMenu={setSelectedMenu}
-          selectedMenu={selectedMenu}
-          fetchIntegrations={fetchIntegrations}
-        />
+      <div className="flex-1 flex overflow-x-auto max-w-full">
+        <div className="flex-shrink-0">
+          <Sidebar
+            menuGroups={menuGroups}
+            setSelectedMenu={setSelectedMenu}
+            selectedMenu={selectedMenu}
+            fetchIntegrations={fetchIntegrations}
+          />
+        </div>
 
         {selectedMenu === "companies" ? (
           <div className="flex w-full h-full overflow-x-auto">
