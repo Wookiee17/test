@@ -419,7 +419,7 @@ export default function CompanyInsightsModal({
                                     </div>
                                 )}
 
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <div className="grid grid-cols-1 gap-6">
                                     {/* Employee Distribution by Function (Donut Chart) */}
                                     {distributionData.length > 0 && (
                                         <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
