@@ -191,7 +191,7 @@ const GrowthBadge = ({ value, label }: { value: string; label: string }) => {
             <div className="flex items-center justify-center gap-2 mb-2">
                 <span className="text-xs text-muted-foreground uppercase">{label}</span>
             </div>
-            <div className={`text-3xl font-bold ${isPositive ? 'text-green-500' : 'text-red-500'}`}>{formattedValue}</div>
+            <div className={`text-xl font-bold ${isPositive ? 'text-green-500' : 'text-red-500'}`}>{formattedValue}</div>
         </div>
     );
 };
@@ -359,9 +359,8 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
         return { all3M, all6M, unsel3M, unsel6M };
     }, [data]);
 
-    if (!linkedinUrl) {
-        return <div className="flex items-center justify-center h-64 bg-teams rounded-xl"><p className="text-muted-foreground">LinkedIn URL not available for this company.</p></div>;
-    }
+    // If no LinkedIn URL, show nothing
+    if (!linkedinUrl) return null;
 
     if (loading) {
         return (
@@ -373,8 +372,9 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
         );
     }
 
-    if (error) return <div className="p-4"><div className="text-sm text-red-500 bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-xl">{error}</div></div>;
-    if (!data) return <div className="flex items-center justify-center h-64 bg-teams rounded-xl"><p className="text-muted-foreground">No insights data available.</p></div>;
+    // If error or no data, show nothing
+    if (error) return null;
+    if (!data) return null;
 
     const growth6M = getGrowthByMonths(data.headcountInsights?.growthPeriods, 6);
     const growth1Y = getGrowthByMonths(data.headcountInsights?.growthPeriods, 12);
@@ -391,7 +391,7 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
                             <Users className="w-4 h-4 text-teams-accent" />
                             <span className="text-xs text-muted-foreground uppercase">Headcount</span>
                         </div>
-                        <div className="text-3xl font-bold text-teams-foreground">{data.headcountInsights?.totalEmployees?.toLocaleString() || "N/A"}</div>
+                        <div className="text-xl font-bold text-teams-foreground">{data.headcountInsights?.totalEmployees?.toLocaleString() || "N/A"}</div>
                     </div>
                     <GrowthBadge label="6M Growth" value={growth6M?.changePercentageStr || "N/A"} />
                     <GrowthBadge label="1Y Growth" value={growth1Y?.changePercentageStr || "N/A"} />
@@ -401,7 +401,7 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
                             <Clock className="w-4 h-4 text-teams-accent" />
                             <span className="text-xs text-muted-foreground uppercase">Median Tenure</span>
                         </div>
-                        <div className="text-3xl font-bold text-teams-foreground">{data.medianEmployeeTenure ? `${data.medianEmployeeTenure} years` : "N/A"}</div>
+                        <div className="text-xl font-bold text-teams-foreground">{data.medianEmployeeTenure ? `${data.medianEmployeeTenure} years` : "N/A"}</div>
                     </div>
                 </div>
             </div>
