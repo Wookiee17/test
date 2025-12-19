@@ -58,12 +58,13 @@ const iconMap: Record<string, LucideIcon> = {
   "Manage battle cards": Swords,
   Documents: FileUser,
   Customers: Users,
-  "Knowledge base groups": Group, 
+  "Knowledge base groups": Group,
   Questions: MessageSquare,
   "Vivi": Bot,
   Roles: UserRoundCog,
   Features: SlidersVertical,
   Prompts: SquareTerminal,
+  PromptsNew: SquareTerminal,
   Actions: Play,
   Success: CheckCircle2,
   SoundBites: AudioLines,
@@ -157,6 +158,7 @@ export default function Sidebar({
                 const menuKey = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                 let normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
                 if (normalizedKey === "dashboards" || normalizedKey === "home") normalizedKey = "dashboard";
+                if (normalizedKey === "promptsnew" || normalizedKey === "prompts-new") normalizedKey = "prompts";
                 const isSelected = selectedMenu === normalizedKey;
 
                 return (
@@ -193,16 +195,16 @@ export default function Sidebar({
                         const menuName = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                         let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
                         if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
+                        if (normalized === "promptsnew" || normalized === "prompts-new") normalized = "prompts";
                         setSelectedMenu(normalized);
-                        
+
                         // Track the sidebar click
                         trackSidebarClick(item.name);
 
                         // Navigate to the new routes for specific menu items
                         if (normalized === "dashboard") {
                           navigate("/dashboard");
-                        } else 
-                        if (normalized === "vivi") {
+                        } else if (normalized === "vivi") {
                           navigate("/vivi");
                         } else if (normalized === "contacts") {
                           navigate("/c");
@@ -218,7 +220,10 @@ export default function Sidebar({
                           navigate("/sb");
                         } else if (normalized === "integrations") {
                           navigate("/integrations");
-                        } else if (normalized === "my-integrations" || normalized === "my-integration") {
+                        } else if (
+                          normalized === "my-integrations" ||
+                          normalized === "my-integration"
+                        ) {
                           navigate("/myintegrations");
                         } else if (normalized === "dms") {
                           navigate("/dms");
@@ -226,6 +231,8 @@ export default function Sidebar({
                           navigate("/email-templates");
                         } else if (normalized === "playbooks") {
                           navigate("/playbooks");
+                        } else if (normalized === "prompts") {
+                          navigate("/prompts");
                         } else if (normalized === "reports") {
                           navigate("/reports");
                         }

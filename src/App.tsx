@@ -237,8 +237,14 @@ const App = () => {
                       </AuthWrapper>
                     } />
 
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
+              <Route path="/prompts" element={
+                <AuthWrapper>
+                  <Dashboard initialMenu="prompts" />
+                </AuthWrapper>
+              } />
+
+              <Route path="*" element={<NotFound />} />
+            </Routes>
                 </BrowserRouter>
               </SoundbitesProvider>
             </TagsProvider>
