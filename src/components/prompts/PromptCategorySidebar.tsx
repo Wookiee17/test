@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Plus, ChevronDown, ChevronRight, FileText, Trash2 } from "lucide-react";
+import { Search, ChevronDown, ChevronRight, FileText, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PromptCategory, PromptTemplate } from "./PromptsPageView";
 
@@ -119,12 +119,6 @@ export function PromptCategorySidebar({
                                     <span className="text-xs text-muted-foreground bg-teams-hover px-2 py-0.5 rounded-full">
                                         {category.prompts.length}
                                     </span>
-                                </button>
-                                <button
-                                    onClick={() => onAddPrompt(category.id)}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-teams-hover teams-transition opacity-0 group-hover:opacity-100"
-                                >
-                                    <Plus className="w-4 h-4 text-foreground" />
                                 </button>
                             </div>
 

@@ -61,7 +61,7 @@ export function VersionsPanel({ versions, selectedVersion, onVersionSelect }: Ve
                                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                     <span className="font-medium">{version.author}</span>
                                     <span>•</span>
-                                    <span>{version.timestamp}</span>
+                                    <span>{version.displayTimestamp || version.timestamp}</span>
                                 </div>
                             </div>
                         ))

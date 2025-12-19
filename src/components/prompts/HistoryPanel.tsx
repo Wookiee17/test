@@ -62,7 +62,7 @@ export function HistoryPanel({ history, onHistorySelect }: HistoryPanelProps) {
                                             </div>
                                         )}
                                         <div className="text-xs text-muted-foreground mt-1">
-                                            {entry.timestamp}
+                                            {entry.displayTimestamp || entry.timestamp}
                                         </div>
                                     </div>
                                 </div>
