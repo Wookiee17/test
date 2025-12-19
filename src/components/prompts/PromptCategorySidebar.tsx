@@ -1,0 +1,205 @@
+import { useState } from "react";
+import { Search, ChevronDown, ChevronRight, FileText, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { PromptCategory, PromptTemplate } from "./PromptsPageView";
+
+interface PromptCategorySidebarProps {
+    categories: PromptCategory[];
+    selectedPromptId: string | null;
+    searchValue: string;
+    onSearchChange: (value: string) => void;
+    onSelectPrompt: (prompt: PromptTemplate) => void;
+    onAddPrompt: (categoryId: string) => void;
+    onDeletePrompt?: (promptId: string) => void;
+}
+
+export function PromptCategorySidebar({
+    categories,
+    selectedPromptId,
+    searchValue,
+    onSearchChange,
+    onSelectPrompt,
+    onAddPrompt,
+    onDeletePrompt,
+}: PromptCategorySidebarProps) {
+    const [expandedCategories, setExpandedCategories] = useState<Set<string>>(
+        new Set(categories.map((c) => c.id))
+    );
+    const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+
+    const toggleCategory = (categoryId: string) => {
+        setExpandedCategories((prev) => {
+            const next = new Set(prev);
+            if (next.has(categoryId)) {
+                next.delete(categoryId);
+            } else {
+                next.add(categoryId);
+            }
+            return next;
+        });
+    };
+
+    // Filter prompts based on search
+    const filteredCategories = categories.map((category) => ({
+        ...category,
+        prompts: category.prompts.filter(
+            (prompt) =>
+                prompt.name.toLowerCase().includes(searchValue.toLowerCase()) ||
+                prompt.tags.some((tag) =>
+                    tag.toLowerCase().includes(searchValue.toLowerCase())
+                )
+        ),
+    }));
+
+    const totalPrompts = categories.reduce((acc, cat) => acc + cat.prompts.length, 0);
+
+    const handleDelete = (promptId: string) => {
+        if (deleteConfirm === promptId) {
+            onDeletePrompt?.(promptId);
+            setDeleteConfirm(null);
+        } else {
+            setDeleteConfirm(promptId);
+            // Reset after 3 seconds
+            setTimeout(() => setDeleteConfirm(null), 3000);
+        }
+    };
+
+    return (
+        <div className="w-80 h-full bg-teams/95 backdrop-blur-sm border-r border-teams-divider flex flex-col shadow-lg">
+            {/* Header */}
+            <div className="p-5 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h2 className="text-xl font-bold text-foreground">Prompts</h2>
+                        <p className="text-xs text-muted-foreground mt-0.5">{totalPrompts} templates</p>
+                    </div>
+                    <div className="w-10 h-10 rounded-xl bg-teams-hover flex items-center justify-center">
+                        <FileText className="w-5 h-5 text-foreground" />
+                    </div>
+                </div>
+            </div>
+
+            {/* Search */}
+            <div className="px-4 py-3">
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <input
+                        type="text"
+                        placeholder="Search prompts..."
+                        value={searchValue}
+                        onChange={(e) => onSearchChange(e.target.value)}
+                        className="w-full h-10 pl-10 pr-4 rounded-xl bg-teams-hover/50 text-sm border border-teams-divider/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60"
+                    />
+                </div>
+            </div>
+
+            {/* Categories List */}
+            <div className="flex-1 overflow-y-auto px-3 pb-4">
+                {filteredCategories.map((category) => {
+                    const isExpanded = expandedCategories.has(category.id);
+                    const categoryIcon = category.type === 'email' ? '📧' : category.type === 'research' ? '🔍' : category.type === 'dm' ? '💬' : '📄';
+
+                    return (
+                        <div key={category.id} className="mb-3">
+                            {/* Category Header */}
+                            <div className="flex items-center justify-between px-2 py-2.5 rounded-xl hover:bg-teams-hover/50 teams-transition group">
+                                <button
+                                    onClick={() => toggleCategory(category.id)}
+                                    className="flex items-center gap-2.5 flex-1 text-left"
+                                >
+                                    {isExpanded ? (
+                                        <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                                    ) : (
+                                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                                    )}
+                                    <span className="text-lg">{categoryIcon}</span>
+                                    <span className="text-sm font-semibold text-foreground">
+                                        {category.name}
+                                    </span>
+                                    <span className="text-xs text-muted-foreground bg-teams-hover px-2 py-0.5 rounded-full">
+                                        {category.prompts.length}
+                                    </span>
+                                </button>
+                            </div>
+
+                            {/* Prompts in Category */}
+                            {isExpanded && (
+                                <div className="ml-3 mt-1 space-y-1">
+                                    {category.prompts.length > 0 ? (
+                                        category.prompts.map((prompt) => (
+                                            <div
+                                                key={prompt.id}
+                                                className={cn(
+                                                    "group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm teams-transition border cursor-pointer",
+                                                    selectedPromptId === prompt.id
+                                                        ? "bg-teams-hover border-teams-divider/50 shadow-sm"
+                                                        : "hover:bg-teams-hover/70 border-transparent hover:border-teams-divider/50"
+                                                )}
+                                            >
+                                                <div
+                                                    className="flex-1 min-w-0"
+                                                    onClick={() => onSelectPrompt(prompt)}
+                                                >
+                                                    <div className={cn(
+                                                        "font-medium truncate",
+                                                        "text-foreground"
+                                                    )}>
+                                                        {prompt.name}
+                                                    </div>
+                                                    {prompt.tags.length > 0 && (
+                                                        <div className="flex flex-wrap gap-1 mt-1">
+                                                            {prompt.tags.slice(0, 3).map((tag, index) => (
+                                                                <span
+                                                                    key={index}
+                                                                    className={cn(
+                                                                        "text-xs px-2 py-0.5 rounded-full truncate max-w-[80px]",
+                                                                        "bg-teams-hover text-muted-foreground"
+                                                                    )}
+                                                                >
+                                                                    {tag}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                {onDeletePrompt && (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleDelete(prompt.id);
+                                                        }}
+                                                        className={cn(
+                                                            "w-6 h-6 rounded flex items-center justify-center shrink-0 ml-2 teams-transition",
+                                                            deleteConfirm === prompt.id
+                                                                ? "bg-red-500 text-white"
+                                                                : "opacity-0 group-hover:opacity-100 hover:bg-red-500/10 text-red-500"
+                                                        )}
+                                                        title={deleteConfirm === prompt.id ? "Click again to confirm" : "Delete prompt"}
+                                                    >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="px-3 py-3 text-xs text-muted-foreground italic bg-teams-hover/30 rounded-lg">
+                                            No prompts yet
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+
+                {filteredCategories.every(c => c.prompts.length === 0) && searchValue && (
+                    <div className="text-center py-8 text-muted-foreground">
+                        <p className="text-sm">No prompts match "{searchValue}"</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+export default PromptCategorySidebar;

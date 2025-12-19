@@ -1,493 +1,431 @@
-import { useState, useEffect } from "react";
-import { Loader2, X, Plus, Trash2 } from "lucide-react";
-import { API_BASE_URL } from "@/lib/utils";
-import { LLMModel, PromptVariable, Action } from "@/types";
-import { toast } from "@/components/ui/use-toast";
+import { useEffect, useState } from "react";
+import { X, Save, Loader2, Plus, Trash2 } from "lucide-react";
+import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
 
-type CreatePromptFormProps = {
-  onClose: () => void;
-  onSubmit: (data: {
+interface CreatePromptFormProps {
+  categoryId: string;
+  categoryName: string;
+  onSave: (data: {
     name: string;
-    llmId: string;
-    variables: PromptVariable[];
-    template: string;
-    actionId?: number;
+    description: string;
+    promptText: string;
+    tags: string;
+    subject?: string;
+    citations?: string;
+    emailTypeId?: string;
+    industryId?: string;
+    industry?: string;
   }) => void;
-  isLoading?: boolean;
-  initialActionId?: string; // Optional initial action ID
-  promptToEdit?: {
-    id: string;
-    name: string;
-    llmId: string;
-    variables: PromptVariable[];
-    template: string;
-    actionId?: string;
-  }; // Optional prompt to edit
-};
+  onCancel: () => void;
+  isSaving?: boolean;
+}
 
-export default function CreatePromptForm({ onClose, onSubmit, isLoading = false, initialActionId, promptToEdit }: CreatePromptFormProps) {
-  const [formData, setFormData] = useState({
-    name: promptToEdit?.name || "",
-    llmId: promptToEdit?.llmId || "",
-    template: promptToEdit?.template || "",
-    actionId: promptToEdit?.actionId ? parseInt(promptToEdit.actionId, 10) : 0,
-  });
+export function CreatePromptForm({
+  categoryId,
+  categoryName,
+  onSave,
+  onCancel,
+  isSaving = false,
+}: CreatePromptFormProps) {
+  const [name, setName] = useState("New Prompt");
+  const [description, setDescription] = useState("");
+  const [promptText, setPromptText] = useState("");
+  const [tags, setTags] = useState(categoryName);
 
-  const [actions, setActions] = useState<Action[]>([]);
+  const EMAIL_TEMPLATES_PROMPT_TYPE_ID = "ab3f94db-9122-4288-b5ce-90b33f459945";
+  const DM_TEMPLATES_PROMPT_TYPE_ID = "95cb9146-33d2-4be2-b233-916c12ae48df";
 
-  const [variables, setVariables] = useState<PromptVariable[]>(promptToEdit?.variables || []);
-  const [newVariable, setNewVariable] = useState({
-    name: "",
-    description: "",
-    required: true,
-  });
+  const isEmailTemplates = categoryId === EMAIL_TEMPLATES_PROMPT_TYPE_ID;
+  const isDmTemplates = categoryId === DM_TEMPLATES_PROMPT_TYPE_ID;
 
-  // Track if we're in edit mode
-  const isEditMode = !!promptToEdit;
+  const [subject, setSubject] = useState("");
+  const [citations, setCitations] = useState<string[]>([]);
+  const [citationInput, setCitationInput] = useState<string>("");
 
-  const [llmModels, setLlmModels] = useState<LLMModel[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  type EmailTemplateType = { id: string; name: string; showSequence: number; isActive: boolean };
+  const [emailTemplateTypes, setEmailTemplateTypes] = useState<EmailTemplateType[]>([]);
+  const [selectedEmailTypeId, setSelectedEmailTypeId] = useState<string>("");
+  const [isLoadingEmailTemplateTypes, setIsLoadingEmailTemplateTypes] = useState(false);
 
-  // Set initial action ID if provided
+  type Industry = { code: string; title: string };
+  const [industries, setIndustries] = useState<Industry[]>([]);
+  const [selectedIndustryCode, setSelectedIndustryCode] = useState<string>("");
+  const [isLoadingIndustries, setIsLoadingIndustries] = useState(false);
+
   useEffect(() => {
-    if (initialActionId) {
-      const actionIdNum = parseInt(initialActionId, 10);
-      if (!isNaN(actionIdNum)) {
-        setFormData(prev => ({ ...prev, actionId: actionIdNum }));
-      }
-    }
-  }, [initialActionId]);
+    // Reset conditional fields when switching category
+    setSubject("");
+    setCitations([]);
+    setCitationInput("");
+    setSelectedEmailTypeId("");
+    setSelectedIndustryCode("");
+  }, [categoryId]);
 
-  // Fetch LLM models and actions
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchEmailTemplateTypes = async () => {
+      if (!isEmailTemplates) return;
+
+      setIsLoadingEmailTemplateTypes(true);
       try {
-        const authToken = localStorage.getItem("authToken");
-        if (!authToken) {
-          throw new Error("No auth token found");
+        const authToken = localStorage.getItem("authToken") || "";
+        const response = await fetch(`${API_BASE_URL}/ETT2B3C4`, {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch email template types: ${response.status}`);
         }
 
-        // Fetch LLM models from API
-        try {
-          const llmResponse = await fetch(`${API_BASE_URL}/8C5E15C1`, {
-            method: 'GET',
-            headers: {
-              'accept': '*/*',
-              'authToken': authToken
-            }
-          });
+        const raw = await response.json();
+        const items = (raw?.EmailTemplateTypes ?? raw?.emailTemplateTypes ?? raw?.data ?? []) as unknown[];
+        const mapped: EmailTemplateType[] = Array.isArray(items)
+          ? items
+              .map((it) => {
+                if (!it || typeof it !== "object") return null;
+                const obj = it as Record<string, unknown>;
+                const id = typeof obj.id === "string" ? obj.id : String(obj.Id ?? "");
+                const name = typeof obj.name === "string" ? obj.name : String(obj.Name ?? "");
+                if (!id || !name) return null;
+                const showSequence =
+                  typeof obj.showSequence === "number"
+                    ? obj.showSequence
+                    : parseInt(String(obj.ShowSequence ?? 0), 10) || 0;
+                const isActive =
+                  typeof obj.isActive === "boolean"
+                    ? obj.isActive
+                    : typeof obj.IsActive === "boolean"
+                      ? (obj.IsActive as boolean)
+                      : true;
+                return { id, name, showSequence, isActive };
+              })
+              .filter((x): x is EmailTemplateType => !!x)
+              .filter((x) => x.isActive !== false)
+              .sort((a, b) => (a.showSequence ?? 0) - (b.showSequence ?? 0))
+          : [];
 
-          if (!llmResponse.ok) {
-            throw new Error(`Failed to fetch LLM models: ${llmResponse.status}`);
-          }
-
-          const llmData = await llmResponse.json();
-          console.log('LLM API response:', llmData);
-
-          // Map the API response to our LLMModel type
-          interface ApiLLM {
-            id: number;
-            name: string;
-            model: string;
-            key: string;
-            isActive: boolean;
-            createdDate: string;
-            modifiedDate: string;
-          }
-
-          const mappedLLMs = llmData.map((item: ApiLLM) => ({
-            id: item.id.toString(),
-            name: item.name,
-            provider: item.model.split('/')[0] || 'Unknown',  // Extract provider from model if available
-            version: 'latest',
-            description: item.model,
-            isActive: item.isActive
-          }));
-
-          setLlmModels(mappedLLMs.filter((model: LLMModel) => model.isActive));
-        } catch (llmErr) {
-          console.error('Error fetching LLM models:', llmErr);
-          // Fallback to empty array if API fails
-          setLlmModels([]);
-        }
-
-        // Fetch actions from API
-        try {
-          const response = await fetch(`${API_BASE_URL}/40A64C8B`, {
-            method: 'GET',
-            headers: {
-              'accept': '*/*',
-              'authToken': authToken
-            }
-          });
-
-          if (!response.ok) {
-            throw new Error(`Failed to fetch actions: ${response.status}`);
-          }
-
-          const data = await response.json();
-          console.log('Actions API response:', data);
-
-          // Map the API response to our Action type
-          interface ApiAction {
-            id: number;
-            name: string;
-            whatId: number;
-            whereId: number;
-            whenId: number;
-            whoId: number;
-            typeId: number;
-            displayText: string;
-            whoCanSee: string;
-            isCloned: boolean;
-            canClone: boolean;
-            version: string;
-            createdBy: string;
-            isActive: boolean;
-            userId: string;
-            orgId: string;
-            createdDate: string;
-            modifiedDate: string;
-            actionPrompts?: unknown;
-            showSequence: number;
-            actionGroupId: number;
-          }
-
-          interface ApiActionGroup {
-            actionGroupName: string;
-            actions: ApiAction[];
-          }
-
-          // Extract all actions from all groups
-          const allActions: ApiAction[] = [];
-          data.forEach((group: ApiActionGroup) => {
-            if (group.actions && Array.isArray(group.actions)) {
-              allActions.push(...group.actions);
-            }
-          });
-
-          const mappedActions = allActions.map((item: ApiAction) => ({
-            id: item.id.toString(),
-            name: item.name,
-            displayText: item.displayText,
-            whatId: item.whatId,
-            whereId: item.whereId,
-            whenId: item.whenId,
-            whoId: item.whoId,
-            typeId: item.typeId,
-            pTypeId: item.typeId,
-            whoCanSee: item.whoCanSee,
-            isCloned: item.isCloned,
-            canClone: item.canClone,
-            version: item.version,
-            createdBy: item.createdBy || '',
-            isActive: item.isActive,
-            userId: item.userId,
-            orgId: item.orgId,
-            createdDate: item.createdDate,
-            modifiedDate: item.modifiedDate,
-            showSequence: item.showSequence,
-            actionGroupId: item.actionGroupId,
-            filters: {
-              what: [],
-              where: [],
-              when: [],
-              type: [],
-              who: []
-            }
-          }));
-
-          setActions(mappedActions);
-        } catch (actionErr) {
-          console.error('Error fetching actions:', actionErr);
-          // Don't set error state here to avoid blocking the form
-        }
-
-        setLoading(false);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to fetch data");
-        setLoading(false);
+        setEmailTemplateTypes(mapped);
+      } catch (e) {
+        console.error("Error fetching email template types:", e);
+        setEmailTemplateTypes([]);
+      } finally {
+        setIsLoadingEmailTemplateTypes(false);
       }
     };
 
-    fetchData();
-  }, []);
+    fetchEmailTemplateTypes();
+  }, [isEmailTemplates]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('Form submitted');
+  useEffect(() => {
+    const fetchIndustries = async () => {
+      if (!isDmTemplates) return;
 
-    if (!formData.name) {
-      setError("Name is required");
-      return;
-    }
-
-    if (!formData.llmId) {
-      setError("Please select an LLM model");
-      return;
-    }
-
-    console.log('Calling onSubmit with data:', { ...formData, variables });
-    onSubmit({
-      ...formData,
-      variables: variables,
-      actionId: formData.actionId || 0
-    });
-  };
-
-  // Function to extract variables from template
-  const extractVariablesFromTemplate = (template: string) => {
-    const regex = /\{\{([^}]+)\}\}/g;
-    const matches = [...template.matchAll(regex)];
-    const extractedVarNames = matches.map(match => match[1].trim());
-
-    // Filter out duplicates
-    const uniqueVarNames = [...new Set(extractedVarNames)];
-
-    // Create new variables for ones that don't exist yet
-    const existingVarNames = variables.map(v => v.name);
-    const newVarNames = uniqueVarNames.filter(name => !existingVarNames.includes(name));
-
-    if (newVarNames.length > 0) {
-      const newVars = newVarNames.map(name => ({
-        id: crypto.randomUUID(),
-        name,
-        description: "",
-        required: true
-      }));
-
-      setVariables([...variables, ...newVars]);
-
-      if (newVars.length > 0) {
-        toast({
-          title: "Variables Extracted",
-          description: `Added ${newVars.length} new variable${newVars.length > 1 ? 's' : ''} from template.`,
+      setIsLoadingIndustries(true);
+      try {
+        const authToken = localStorage.getItem("authToken") || "";
+        const response = await fetch(`${GoLang_API_BASE_URL}/C3DDE147`, {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken,
+          },
         });
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch industries: ${response.status}`);
+        }
+
+        const raw = await response.json();
+        const items = (raw?.data ?? raw?.Data ?? []) as unknown[];
+        const mapped: Industry[] = Array.isArray(items)
+          ? items
+              .map((it) => {
+                if (!it || typeof it !== "object") return null;
+                const obj = it as Record<string, unknown>;
+                const code = typeof obj.code === "string" ? obj.code : String(obj.Code ?? "");
+                const title = typeof obj.title === "string" ? obj.title : String(obj.Title ?? "");
+                if (!code || !title) return null;
+                return { code, title };
+              })
+              .filter((x): x is Industry => !!x)
+          : [];
+
+        setIndustries(mapped);
+      } catch (e) {
+        console.error("Error fetching industries:", e);
+        setIndustries([]);
+      } finally {
+        setIsLoadingIndustries(false);
       }
-    }
-  };
+    };
 
-  const addVariable = () => {
-    if (!newVariable.name) {
-      toast({
-        title: "Error",
-        description: "Variable name is required",
-        variant: "destructive",
-      });
-      return;
-    }
+    fetchIndustries();
+  }, [isDmTemplates]);
 
-    const id = crypto.randomUUID();
-    setVariables([...variables, { id, ...newVariable }]);
-    setNewVariable({
-      name: "",
-      description: "",
-      required: true,
+  const handleSubmit = () => {
+    if (!name.trim()) return;
+
+    const citationsValue = citations.map((c) => c.trim()).filter(Boolean).join(",");
+
+    const selectedIndustry = industries.find((i) => i.code === selectedIndustryCode) || null;
+
+    onSave({
+      name,
+      description,
+      promptText,
+      tags,
+      ...(isEmailTemplates
+        ? {
+            subject: subject.trim() || undefined,
+            citations: citationsValue.length > 0 ? citationsValue : undefined,
+            emailTypeId: selectedEmailTypeId || undefined,
+          }
+        : {}),
+      ...(isDmTemplates
+        ? {
+            industryId: selectedIndustry?.code || undefined,
+            industry: selectedIndustry?.title || undefined,
+          }
+        : {}),
     });
   };
-
-  const removeVariable = (id: string) => {
-    setVariables(variables.filter(variable => variable.id !== id));
-  };
-
-  if (loading) {
-    return (
-      <div className="p-4 flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   return (
-    <div className="bg-teams p-6 rounded-md w-full max-w-4xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-bold">{isEditMode ? 'Edit Prompt' : 'Create New Prompt'}</h2>
-        <button
-          onClick={onClose}
-          className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-        >
-          <X className="w-5 h-5" />
-        </button>
+    <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden border-r border-teams-divider bg-teams/50">
+      {/* Header */}
+      <div className="p-6 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-bold text-foreground">Create New Prompt</h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              Add a new prompt to {categoryName}
+            </p>
+          </div>
+          <button
+            onClick={onCancel}
+            disabled={isSaving}
+            className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-teams-hover teams-transition disabled:opacity-50"
+          >
+            <X className="w-5 h-5 text-muted-foreground" />
+          </button>
+        </div>
       </div>
 
-      {error && (
-        <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-md text-red-500">
-          {error}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-6" style={{ zIndex: 1000 }}>
+      {/* Form Content */}
+      <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        {/* Name Field */}
         <div>
-          <label className="block text-sm font-medium mb-1">Name</label>
+          <label className="block text-sm font-medium text-foreground mb-2">
+            Name <span className="text-red-500">*</span>
+          </label>
           <input
             type="text"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-            disabled={isLoading}
-            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Enter prompt name"
+            disabled={isSaving}
+            className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
           />
         </div>
 
+        {/* Description Field */}
         <div>
-          <label className="block text-sm font-medium mb-1">Action</label>
-          <select
-            value={formData.actionId}
-            onChange={(e) => setFormData({ ...formData, actionId: Number(e.target.value) })}
-            className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-            disabled={isLoading}
-          >
-            <option value="0">Select an action</option>
-            {actions.map((action) => (
-              <option key={action.id} value={typeof action.id === 'string' ? parseInt(action.id) : action.id}>
-                {action.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-1">LLM Model</label>
-          <select
-            value={formData.llmId}
-            onChange={(e) => setFormData({ ...formData, llmId: e.target.value })}
-            className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-            disabled={isLoading}
-            required
-          >
-            <option value="">Select LLM Model</option>
-            {llmModels.map((model) => (
-              <option key={model.id} value={model.id}>
-                {model.name} - {model.description}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-1">Prompt Template</label>
-          <textarea
-            value={formData.template}
-            onChange={(e) => {
-              const newTemplate = e.target.value;
-              setFormData({ ...formData, template: newTemplate });
-              // Extract variables when template changes
-              extractVariablesFromTemplate(newTemplate);
-            }}
-            className="w-full h-32 px-3 py-2 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-            disabled={isLoading}
-            placeholder="Enter your prompt template here. Use {'{{variable_name}}'} for variables."
+          <label className="block text-sm font-medium text-foreground mb-2">
+            Description
+          </label>
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Enter a brief description (optional)"
+            disabled={isSaving}
+            className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
           />
         </div>
 
+        {/* Tags Field */}
         <div>
-          <div className="flex justify-between items-center mb-2">
-            <label className="block text-sm font-medium">Variables</label>
-            <span className="text-xs text-muted-foreground">
-              Use {'{{variable_name}}'} in your template to reference variables
-            </span>
-          </div>
+          <label className="block text-sm font-medium text-foreground mb-2">
+            Tags
+          </label>
+          <input
+            type="text"
+            value={tags}
+            onChange={(e) => setTags(e.target.value)}
+            placeholder="Enter tags (comma separated)"
+            disabled={isSaving}
+            className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
+          />
+          <p className="text-xs text-muted-foreground mt-1">Separate multiple tags with commas</p>
+        </div>
 
-          <div className="bg-teams-hover/50 rounded-md p-4 mb-4">
-            <div className="grid grid-cols-12 gap-3 mb-3">
-              <div className="col-span-5">
+        {/* Email Templates Fields */}
+        {isEmailTemplates && (
+          <>
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-2">
+                Email Template Type
+              </label>
+              <select
+                value={selectedEmailTypeId}
+                onChange={(e) => setSelectedEmailTypeId(e.target.value)}
+                disabled={isSaving || isLoadingEmailTemplateTypes}
+                className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all disabled:opacity-50"
+              >
+                <option value="">
+                  {isLoadingEmailTemplateTypes ? "Loading types..." : "Select email template type"}
+                </option>
+                {emailTemplateTypes.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-2">
+                Subject
+              </label>
+              <input
+                type="text"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="Enter email subject"
+                disabled={isSaving}
+                className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-2">
+                Citations
+              </label>
+              <div className="flex gap-2 min-w-0">
                 <input
-                  type="text"
-                  value={newVariable.name}
-                  onChange={(e) => setNewVariable({ ...newVariable, name: e.target.value })}
-                  placeholder="Variable name"
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  disabled={isLoading}
+                  type="url"
+                  value={citationInput}
+                  onChange={(e) => setCitationInput(e.target.value)}
+                  placeholder="https://example.com/source"
+                  disabled={isSaving}
+                  className="flex-1 min-w-0 h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
                 />
-              </div>
-              <div className="col-span-5">
-                <input
-                  type="text"
-                  value={newVariable.description}
-                  onChange={(e) => setNewVariable({ ...newVariable, description: e.target.value })}
-                  placeholder="Description"
-                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="col-span-1 flex items-center">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={newVariable.required}
-                    onChange={(e) => setNewVariable({ ...newVariable, required: e.target.checked })}
-                    className="rounded border-gray-300 text-primary focus:ring-primary"
-                    disabled={isLoading}
-                  />
-                  <span className="text-xs">Req.</span>
-                </label>
-              </div>
-              <div className="col-span-1">
                 <button
                   type="button"
-                  onClick={addVariable}
-                  className="w-full h-9 rounded-md bg-teams-hover text-sm font-medium teams-transition flex items-center justify-center"
-                  disabled={isLoading}
+                  onClick={() => {
+                    const next = citationInput.trim();
+                    if (!next) return;
+                    setCitations((prev) => [...prev, next]);
+                    setCitationInput("");
+                  }}
+                  disabled={isSaving || !citationInput.trim()}
+                  className="w-11 h-11 rounded-xl bg-teams-hover hover:bg-teams-hover/80 teams-transition flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                  aria-label="Add citation"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
               </div>
-            </div>
 
-            {variables.length > 0 ? (
-              <div className="space-y-2 mt-4">
-                <div className="grid grid-cols-12 gap-3 text-xs font-medium text-muted-foreground">
-                  <div className="col-span-5">Name</div>
-                  <div className="col-span-5">Description</div>
-                  <div className="col-span-1">Required</div>
-                  <div className="col-span-1"></div>
-                </div>
-                {variables.map((variable) => (
-                  <div key={variable.id} className="grid grid-cols-12 gap-3 py-2 border-t border-teams-border">
-                    <div className="col-span-5 text-sm">{variable.name}</div>
-                    <div className="col-span-5 text-sm text-muted-foreground">{variable.description}</div>
-                    <div className="col-span-1 text-sm">{variable.required ? "Yes" : "No"}</div>
-                    <div className="col-span-1">
+              {citations.length > 0 && (
+                <div className="mt-3 space-y-2">
+                  {citations.map((c, idx) => (
+                    <div key={`${c}-${idx}`} className="flex items-center gap-2 min-w-0">
+                      <div className="flex-1 min-w-0 text-sm text-foreground break-all rounded-lg border border-teams-divider bg-teams px-3 py-2 overflow-hidden">
+                        {c}
+                      </div>
                       <button
                         type="button"
-                        onClick={() => removeVariable(variable.id)}
-                        className="w-7 h-7 rounded-md bg-teams-hover text-sm font-medium teams-transition flex items-center justify-center hover:bg-red-500/20"
-                        disabled={isLoading}
+                        onClick={() => setCitations((prev) => prev.filter((_, i) => i !== idx))}
+                        disabled={isSaving}
+                        className="w-9 h-9 rounded-lg flex items-center justify-center bg-teams-hover hover:bg-red-500/10 text-red-500 teams-transition disabled:opacity-50"
+                        aria-label="Remove citation"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-4 text-sm text-muted-foreground">
-                No variables added yet
-              </div>
-            )}
-          </div>
-        </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
 
-        <div className="flex justify-end gap-3 mt-6">
+        {/* DM Templates Fields */}
+        {isDmTemplates && (
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              Industry
+            </label>
+            <select
+              value={selectedIndustryCode}
+              onChange={(e) => setSelectedIndustryCode(e.target.value)}
+              disabled={isSaving || isLoadingIndustries}
+              className="w-full h-11 px-4 rounded-xl border border-teams-divider bg-teams text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all disabled:opacity-50"
+            >
+              <option value="">
+                {isLoadingIndustries ? "Loading industries..." : "Select industry"}
+              </option>
+              {industries.map((ind) => (
+                <option key={ind.code} value={ind.code}>
+                  {ind.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Prompt Text Field */}
+        <div className="flex-1">
+          <label className="block text-sm font-medium text-foreground mb-2">
+            Prompt Text
+          </label>
+          <textarea
+            value={promptText}
+            onChange={(e) => setPromptText(e.target.value)}
+            placeholder="Enter your prompt template here...&#10;&#10;Use {{variable_name}} for dynamic content"
+            disabled={isSaving}
+            className="w-full h-64 resize-none rounded-xl border border-teams-divider bg-teams p-4 text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-teams-divider transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
+          />
+          <p className="text-xs text-muted-foreground mt-1">
+            Tip: Use {"{{variable_name}}"} syntax for dynamic placeholders
+          </p>
+        </div>
+      </div>
+
+      {/* Footer Actions */}
+      <div className="p-4 border-t border-teams-divider bg-gradient-to-r from-teams via-teams to-teams-hover/30">
+        <div className="flex items-center justify-end gap-3">
           <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-md bg-teams-hover text-sm font-medium teams-transition"
-            disabled={isLoading}
+            onClick={onCancel}
+            disabled={isSaving}
+            className="px-5 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-50"
           >
             Cancel
           </button>
           <button
-            type="submit"
-            className="px-4 py-2 rounded-md bg-primary text-white text-sm font-medium teams-transition flex items-center gap-2"
-            disabled={isLoading}
+            onClick={handleSubmit}
+            disabled={isSaving || !name.trim()}
+            className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 teams-transition shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-            {isEditMode ? 'Update Prompt' : 'Create Prompt'}
+            {isSaving ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Creating...
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4" />
+                Create Prompt
+              </>
+            )}
           </button>
         </div>
-      </form>
+      </div>
     </div>
   );
 }
+
+export default CreatePromptForm;
