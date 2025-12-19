@@ -81,6 +81,8 @@ import WhyDoAnythingCard from "../cards/WhyDoAnythingCard";
 import WhyNowCard from "../cards/WhyNowCard";
 import WhyUsCard from "../cards/WhyUsCard";
 import OrgChartCard from "../cards/OrgChartCard";
+import { BoardMembersCard } from "../cards/BoardMembersCard";
+import { InvestorsCard } from "../cards/InvestorsCard";
 
 // Define Personnel interface before using it
 interface Personnel {
@@ -111,6 +113,7 @@ import InvestorIntroCard from "../cards/InvestorIntroCard";
 import OrgIntroCard from "../cards/OrgIntroCard";
 import PastMeetingsCard from "../cards/PastMeetingsCard";
 import CompanyMeetingsTab from "./CompanyMeetingsTab";
+import CompanyInsightsTab from "./CompanyInsightsTab";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL } from "@/lib/utils";
 import { GoLang_Company_Url } from "@/lib/utils";
@@ -127,6 +130,7 @@ type TabCategory =
   | "prospecting intelligence"
   | "sales intelligence"
   | "org chart"
+  | "insights"
   | "meetings"
   | "ask vivi";
 
@@ -140,6 +144,7 @@ const tabToUrlMap: Record<Exclude<TabCategory, "ask vivi">, string> = {
   "prospecting intelligence": "prospectingIntelligence",
   "sales intelligence": "salesIntelligence",
   "org chart": "orgChart",
+  "insights": "insights",
   "meetings": "meetings",
 };
 
@@ -154,6 +159,7 @@ const urlToTabMap: Record<string, TabCategory> = {
   prospectingIntelligence: "prospecting intelligence",
   salesIntelligence: "sales intelligence",
   orgChart: "org chart",
+  insights: "insights",
   meetings: "meetings",
   "ask vivi": "ask vivi",
 };
@@ -958,6 +964,7 @@ export default function CompanyTabularView({
 
   // Function to check if a tab exists in stored cards
   const isTabAvailable = useCallback((tab: string) => {
+
     const storedCards = localStorage.getItem("askViviCards");
     if (!storedCards) return true; // Default to showing tab if no stored cards
 
@@ -1103,6 +1110,20 @@ export default function CompanyTabularView({
         <BusinessEcosystemCard
           key="ecosystem"
           data={setCData.business_ecosystem}
+        />
+      ),
+      // Board Members & Advisors Card
+      selectedCompanyDomain && (
+        <BoardMembersCard
+          key="board-members"
+          domain={selectedCompanyDomain}
+        />
+      ),
+      // Investors Card
+      selectedCompanyDomain && (
+        <InvestorsCard
+          key="investors"
+          domain={selectedCompanyDomain}
         />
       ),
     ].filter(Boolean);
@@ -1651,7 +1672,23 @@ export default function CompanyTabularView({
       case "industry intelligence":
         return getIndustryLandscapeCards();
       case "prospecting intelligence":
-        return getPersonnelCards();
+        return [
+          // Recent Organizational Changes card first
+          companyCards &&
+          companyCards.some((card) => card.name === "Recent Organizational Changes") &&
+          setEData?.recent_org_changes && (
+            <RecentOrgChangesCard
+              key="changes"
+              changes={setEData.recent_org_changes}
+            />
+          ),
+          // Company Insights Tab content below
+          <div key="insights-in-prospecting" className="col-span-full w-full">
+            <CompanyInsightsTab
+              linkedinUrl={setBData?.digital_presence?.linkedin}
+            />
+          </div>,
+        ].filter(Boolean);
       case "social intelligence":
         return getSocialCards();
       case "sales intelligence":
@@ -1686,6 +1723,14 @@ export default function CompanyTabularView({
                 />
               </div>
             </div>
+          </div>
+        ];
+      case "insights":
+        return [
+          <div key="insights-tab" className="h-full w-full bg-teams-bg">
+            <CompanyInsightsTab
+              linkedinUrl={setBData?.digital_presence?.linkedin}
+            />
           </div>
         ];
       case "ask vivi":
@@ -1873,7 +1918,7 @@ export default function CompanyTabularView({
                   </div>
                 </div>
               )}
-              {activeTab === "org chart" ? (
+              {activeTab === "org chart" || activeTab === "prospecting intelligence" ? (
                 <div className="w-full h-full bg-teams">
                   {getActiveTabCards()}
                 </div>
