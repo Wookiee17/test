@@ -1673,15 +1673,34 @@ export default function CompanyTabularView({
         return getIndustryLandscapeCards();
       case "prospecting intelligence":
         return [
-          // Recent Organizational Changes card first
-          companyCards &&
-          companyCards.some((card) => card.name === "Recent Organizational Changes") &&
-          setEData?.recent_org_changes && (
-            <RecentOrgChangesCard
-              key="changes"
-              changes={setEData.recent_org_changes}
-            />
-          ),
+          // Row with Recent Organizational Changes and People You Know cards side by side
+          <div key="prospecting-top-row" className="grid grid-cols-1 lg:grid-cols-2 gap-6 col-span-full w-full">
+            {/* Recent Organizational Changes card */}
+            {companyCards &&
+              companyCards.some((card) => card.name === "Recent Organizational Changes") &&
+              setEData?.recent_org_changes && (
+                <RecentOrgChangesCard
+                  key="changes"
+                  changes={setEData.recent_org_changes}
+                />
+              )}
+            {/* People You Know card */}
+            {peopleYouKnowData?.contacts &&
+              peopleYouKnowData.contacts.length > 0 && (
+                <CustomPeopleYouKnowCard
+                  key="people-you-know"
+                  data={peopleYouKnowData.contacts.map((c: { id?: string | number; name?: string; designation?: string; profile_pic?: string; email?: string; linked_in?: string }) => ({
+                    id: c.id || "",
+                    name: c.name || "",
+                    title: c.designation,
+                    profile_pic: c.profile_pic,
+                    email: c.email,
+                    linked_in: c.linked_in,
+                  }))}
+                  onPersonClick={handlePersonClick}
+                />
+              )}
+          </div>,
           // Company Insights Tab content below
           <div key="insights-in-prospecting" className="col-span-full w-full">
             <CompanyInsightsTab
