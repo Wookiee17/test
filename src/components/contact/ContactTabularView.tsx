@@ -233,10 +233,20 @@ export default function ContactTabularView({
         console.log("=========================================");
 
         // Set default active tab to the tab with showSequence 2, fallback to first if not found
-        const secondSequenceTab = activeTabs.find(tab => tab.showSequence === 2);
-        if (secondSequenceTab) {
+        const personalIntelligenceTab = activeTabs.find(
+          (tab) => tab.name.toLowerCase() === "personal intelligence"
+        );
+        const secondSequenceTab = activeTabs.find((tab) => tab.showSequence === 2);
+        if (personalIntelligenceTab) {
+          setActiveTab(personalIntelligenceTab.name.toLowerCase());
+          console.log(
+            `🎯 Default active tab set to: "${personalIntelligenceTab.name}" (preferred)`
+          );
+        } else if (secondSequenceTab) {
           setActiveTab(secondSequenceTab.name.toLowerCase());
-          console.log(`🎯 Default active tab set to: "${secondSequenceTab.name}" (showSequence: 2)`);
+          console.log(
+            `🎯 Default active tab set to: "${secondSequenceTab.name}" (showSequence: 2)`
+          );
         } else if (activeTabs.length > 0) {
           setActiveTab(activeTabs[0].name.toLowerCase());
           console.log(`🎯 Default active tab set to: "${activeTabs[0].name}" (first available)`);
@@ -735,7 +745,6 @@ export default function ContactTabularView({
       ),
 
       // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
-      false &&
       contactCards.some((card) => card.name === "DMs") &&
       (selectedContactId || contactData?.data?.id) &&
       (contactData?.data?.linkedin_url || linkedinFromList) && (
@@ -804,7 +813,6 @@ export default function ContactTabularView({
       ),
 
       // Past Meetings card
-      false &&
       contactData?.data?.email &&
       contactCards.some((card) => card.name === "Past Meetings") && (
         <ContactPastMeetingsCard
@@ -888,7 +896,6 @@ export default function ContactTabularView({
 
     return [
       // Icebreakers card - combines fun facts (city/college) and conversation starters
-      false &&
       contactCards.some((card) => card.name === "Icebreakers") &&
       contactData?.data && (
         <ContactIcebreakersCard
@@ -1260,7 +1267,7 @@ export default function ContactTabularView({
   if (shouldShowSkeletons && activeTab !== "ask vivi") {
     return (
       <div
-        className={`flex-1 flex flex-col h-full bg-teams overflow-y-auto ${showContactDetailsPanel ? "w-full" : ""
+        className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? "w-full" : ""
           }`}
       >
         <ContactHeader
@@ -1273,7 +1280,7 @@ export default function ContactTabularView({
         />
 
         {/* Tabs with skeleton state */}
-        <div className="sticky top-0 z-10 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
+        <div className="flex-shrink-0 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
           {contactTabs
             .filter((tabCard) => {
               // If G010 error, only show Personal Intelligence tab
@@ -1286,7 +1293,7 @@ export default function ContactTabularView({
               const tabName = tabCard.name.toLowerCase();
               return (
                 <button
-                  key={tabCard.id || tabCard.name}
+                  key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}
                   className={`
                 px-3 py-2 font-medium text-sm relative overflow-visible
                 transition-all duration-300 ease-in-out rounded-t-lg min-w-0
@@ -1319,15 +1326,11 @@ export default function ContactTabularView({
         </div>
 
         {/* Skeleton cards content */}
-        <div className="flex-1 p-4">
+        <div className="flex-1 p-4 overflow-y-auto">
           <div className="transition-opacity duration-300 ease-in-out">
-            <Masonry
-              breakpointCols={{ default: 3, 1100: 2, 700: 1 }}
-              className="flex w-auto -ml-4"
-              columnClassName="pl-4"
-            >
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
               {getActiveTabSkeletons()}
-            </Masonry>
+            </div>
           </div>
         </div>
       </div>
@@ -1405,7 +1408,7 @@ export default function ContactTabularView({
             const tabName = tabCard.name.toLowerCase();
             return (
               <button
-                key={tabCard.id}
+                key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}
                 className={`
                 px-3 py-2 font-medium text-sm relative overflow-visible
                 transition-all duration-300 ease-in-out rounded-t-lg min-w-0
@@ -1722,7 +1725,7 @@ export default function ContactTabularView({
 
   return (
     <div
-      className={`flex-1 flex flex-col h-full bg-teams overflow-y-auto ${showContactDetailsPanel ? "w-full" : ""
+      className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? "w-full" : ""
         }`}
     >
       <ContactHeader
@@ -1735,7 +1738,7 @@ export default function ContactTabularView({
       />
 
       {/* Tabs with styling similar to CompanyTabularView */}
-      <div className="sticky top-0 z-10 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
+      <div className="flex-shrink-0 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
         {contactTabs
           .filter((tabCard) => {
             // If G010 error, only show Personal Intelligence tab
@@ -1748,7 +1751,7 @@ export default function ContactTabularView({
             const tabName = tabCard.name.toLowerCase();
             return (
               <button
-                key={tabCard.id}
+                key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}
                 className={`
               px-3 py-2 font-medium text-sm relative overflow-visible
               transition-all duration-300 ease-in-out rounded-t-lg min-w-0
@@ -1803,7 +1806,7 @@ export default function ContactTabularView({
             </div>
           </div>
         ) : (
-          <div className="flex-1 p-4">
+          <div className="flex-1 p-4 overflow-y-auto">
             <div
               className="transition-opacity duration-300 ease-in-out"
               style={{ opacity: loading ? 0.5 : 1 }}
