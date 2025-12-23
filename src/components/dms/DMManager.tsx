@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { DMTemplate, DMPayload } from "@/types";
 import { DMForm } from "./DMForm";
 import { DMView } from "./DMView";
@@ -9,9 +10,11 @@ import { DMList } from "./DMList";
 
 interface DMManagerProps {
   selectedMenu: string;
+  selectedDmId?: string;
 }
 
-export function DMManager({ selectedMenu }: DMManagerProps) {
+export function DMManager({ selectedMenu, selectedDmId }: DMManagerProps) {
+  const navigate = useNavigate();
   const [dmTemplates, setDMTemplates] = useState<DMTemplate[]>([]);
   const [selectedDM, setSelectedDM] = useState<DMTemplate | null>(null);
   const [selectedSecondaryItem, setSelectedSecondaryItem] = useState<string | null>(null);
@@ -103,7 +106,7 @@ export function DMManager({ selectedMenu }: DMManagerProps) {
   // Update DM template
   const handleUpdateDM = async (dmData: DMPayload) => {
     if (!editingDM) return;
-    
+
     setIsSubmitting(true);
     try {
       const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.UPDATE_DM_TEMPLATE}/${editingDM.id}`, {
@@ -205,6 +208,7 @@ export function DMManager({ selectedMenu }: DMManagerProps) {
   const handleDMClick = (dm: DMTemplate) => {
     setSelectedDM(dm);
     setEditingDM(null);
+    navigate(`/dms/${dm.id}`, { replace: true });
   };
 
   const handleEditClick = (dm: DMTemplate) => {
@@ -226,12 +230,23 @@ export function DMManager({ selectedMenu }: DMManagerProps) {
     setSelectedSecondaryItem(selectedDM ? "details" : null);
   };
 
-  // Load DM templates on mount
+  // Load DM templates on mount (only once)
   useEffect(() => {
-    if (selectedMenu === "dms") {
+    if (selectedMenu === "dms" && dmTemplates.length === 0) {
       fetchDMTemplates();
     }
-  }, [selectedMenu, fetchDMTemplates]);
+  }, [selectedMenu]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Handle URL-based template selection separately
+  useEffect(() => {
+    if (selectedDmId && dmTemplates.length > 0 && selectedDM?.id !== selectedDmId) {
+      const target = dmTemplates.find(d => d.id === selectedDmId);
+      if (target) {
+        setSelectedDM(target);
+        setSelectedSecondaryItem("details");
+      }
+    }
+  }, [selectedDmId, dmTemplates, selectedDM?.id]);
 
   // Render based on current state
   const renderContent = () => {

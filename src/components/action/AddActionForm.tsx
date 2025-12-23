@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { FilterOption } from "@/types";
-import PromptManagementView from "../prompts/PromptManagementView";
+import { useNavigate } from "react-router-dom";
 
 // DEBUG: Confirm component render
 console.log("AddActionForm rendered");
@@ -28,6 +28,7 @@ type AddActionFormProps = {
 };
 
 export default function AddActionForm({ onClose, onSubmit, isLoading }: AddActionFormProps) {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: "",
     whatId: 0,
@@ -43,9 +44,6 @@ export default function AddActionForm({ onClose, onSubmit, isLoading }: AddActio
     showSequence: 0,
     condition: "", // New condition field
   });
-
-  const [showPromptManagement, setShowPromptManagement] = useState(false);
-  const [createdActionId, setCreatedActionId] = useState<string | null>(null);
 
   const [options, setOptions] = useState<{
     what: FilterOption[];
@@ -163,13 +161,9 @@ export default function AddActionForm({ onClose, onSubmit, isLoading }: AddActio
       // Call the onSubmit function provided by the parent component
       await onSubmit(formData);
 
-      // For now, we'll use a mock ID since the API response handling is in the parent component
-      // In a real implementation, the parent component would pass back the created action ID
-      const mockActionId = "action-" + Date.now().toString();
-      setCreatedActionId(mockActionId);
-
-      // Show the prompt management view
-      setShowPromptManagement(true);
+      // Move user to the new Prompts page (legacy inline PromptManagementView removed)
+      navigate("/prompts");
+      onClose();
     } catch (error) {
       console.error("Error creating action:", error);
       setError("Failed to create action. Please try again.");
@@ -195,20 +189,6 @@ export default function AddActionForm({ onClose, onSubmit, isLoading }: AddActio
   // DEBUG: Confirm API options state before rendering form
   console.log("API options:", options);
 
-  // If showPromptManagement is true, render the PromptManagementView component
-  if (showPromptManagement && createdActionId) {
-    return (
-      <PromptManagementView
-        actionId={createdActionId}
-        onClose={() => {
-          setShowPromptManagement(false);
-          onClose(); // Close the entire form
-        }}
-      />
-    );
-  }
-
-  // Otherwise, render the action form
   return (
     <form onSubmit={handleSubmit} className="p-4 space-y-4">
       <div>

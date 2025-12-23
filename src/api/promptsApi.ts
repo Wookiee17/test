@@ -1,0 +1,320 @@
+import { API_BASE_URL } from "@/lib/utils";
+
+// API Endpoints for Prompts
+const PROMPTS_ENDPOINTS = {
+    CREATE: "F6G7H8I9",
+    GET_ALL: "11032EFC",
+    GET_BY_ID: "H8I9J0K1",
+    UPDATE: "1A0587D3",
+    DELETE: "J0K1L2M3",
+    GET_VERSIONS: "A7C1D2E3",
+    GET_HISTORY: "B8D2E3F4",
+    MAKE_LIVE: "C9E3F4A5",
+    SET_ACCESSIBLE_ORG_WIDE: "D0F4A5B6",
+    GET_BY_SELECTED_VERSION: "E2A1B3C4",
+} as const;
+
+// Types matching the actual API response structure
+export interface ApiPrompt {
+    id: string;
+    promptTypeId?: string;
+    promptTypeName?: string;
+    name: string;
+    description?: string | null;
+    promptText?: string;
+    industry?: string;
+    industryId?: string;
+    tags?: string;
+    note?: string;
+    isActive?: boolean;
+    isLive?: boolean;
+    canClone?: boolean;
+    canDelete?: boolean;
+    canEdit?: boolean;
+    isAccessibleOrgWide?: boolean;
+    userId?: string;
+    orgId?: string;
+    showSequence?: number;
+    isConnectDMTemplate?: boolean;
+    createdDate?: string;
+    modifiedDate?: string;
+    source?: string;
+}
+
+export interface ApiPromptGroup {
+    promptTypeId: string;
+    promptTypeName: string;
+    description?: string;
+    showSequence: number;
+    prompts: ApiPrompt[];
+    count?: number;
+}
+
+export interface GetPromptsResponse {
+    promptGroups: ApiPromptGroup[];
+    totalGroups: number;
+    totalPrompts: number;
+    cached?: boolean;
+}
+
+export interface ApiPromptVersion {
+    id?: string;
+    promptVersionId?: string;
+    version?: string;
+    versionNumber?: string | number;
+    author?: string;
+    createdDate?: string;
+    modifiedDate?: string;
+    isLive?: boolean;
+}
+
+export interface ApiPromptHistoryEntry {
+    id?: string;
+    promptHistoryId?: string;
+    promptId?: string;
+    promptVersionId?: string;
+    author?: string;
+    action?: string;
+    actionHappened?: string;
+    note?: string | null;
+    createdDate?: string;
+    timestamp?: string;
+    promptText?: string;
+}
+
+export interface MakeLivePromptRequest {
+    PromptId: string;
+    PromptVersionId: string;
+}
+
+export interface SetAccessibleOrgWideRequest {
+    PromptId: string;
+    IsAccessibleOrgWide: boolean;
+}
+
+export interface GetPromptBySelectedVersionRequest {
+    PromptId: string;
+    PromptVersionId: string;
+}
+
+export interface CreatePromptRequest {
+    Name: string;
+    Description?: string;
+    PromptText: string;
+    Tags?: string;
+    Note?: string;
+    PromptTypeId?: string;
+    Industry?: string;
+    IndustryId?: string;
+    IsConnectDMTemplate?: boolean;
+    ShowSequence?: number;
+    CanClone?: boolean;
+    IsAccessibleOrgWide?: boolean;
+
+    // Email Templates
+    Subject?: string;
+    Citations?: string | string[];
+    EmailTypeId?: string;
+}
+
+export interface UpdatePromptRequest extends CreatePromptRequest {
+    Id: string;
+    PromptTypeId?: string;
+}
+
+// Helper to get auth token
+const getAuthToken = (): string => {
+    return localStorage.getItem("authToken") || "";
+};
+
+// Get all prompts (returns grouped structure)
+export async function getPrompts(): Promise<GetPromptsResponse> {
+    const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.GET_ALL}`, {
+        method: "GET",
+        headers: {
+            authToken: getAuthToken(),
+        },
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to fetch prompts: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    return data as GetPromptsResponse;
+}
+
+// Get prompt by ID
+export async function getPromptById(id: string): Promise<ApiPrompt | null> {
+    const response = await fetch(
+        `${API_BASE_URL}/${PROMPTS_ENDPOINTS.GET_BY_ID}?id=${id}`,
+        {
+            method: "GET",
+            headers: {
+                authToken: getAuthToken(),
+            },
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(`Failed to fetch prompt: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    return data.data || data || null;
+}
+
+// Create a new prompt
+export async function createPrompt(
+    prompt: CreatePromptRequest
+): Promise<ApiPrompt> {
+    const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.CREATE}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            authToken: getAuthToken(),
+        },
+        body: JSON.stringify(prompt),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to create prompt: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    return data.data || data;
+}
+
+// Update an existing prompt
+export async function updatePrompt(
+    prompt: UpdatePromptRequest
+): Promise<ApiPrompt> {
+    const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.UPDATE}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+            authToken: getAuthToken(),
+        },
+        body: JSON.stringify(prompt),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to update prompt: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    return data.data || data;
+}
+
+// Delete a prompt
+export async function deletePrompt(id: string): Promise<void> {
+    const response = await fetch(
+        `${API_BASE_URL}/${PROMPTS_ENDPOINTS.DELETE}?id=${id}`,
+        {
+            method: "DELETE",
+            headers: {
+                authToken: getAuthToken(),
+            },
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(`Failed to delete prompt: ${response.statusText}`);
+    }
+}
+
+export async function getPromptVersions(promptId: string): Promise<ApiPromptVersion[]> {
+    const response = await fetch(
+        `${API_BASE_URL}/${PROMPTS_ENDPOINTS.GET_VERSIONS}?promptId=${encodeURIComponent(promptId)}`,
+        {
+            method: "GET",
+            headers: {
+                authToken: getAuthToken(),
+            },
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(`Failed to fetch prompt versions: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    if (Array.isArray(data)) return data as ApiPromptVersion[];
+    if (Array.isArray(data?.versions)) return data.versions as ApiPromptVersion[];
+    if (Array.isArray(data?.data)) return data.data as ApiPromptVersion[];
+    if (Array.isArray(data?.data?.versions)) return data.data.versions as ApiPromptVersion[];
+    return [];
+}
+
+export async function getPromptHistory(promptId: string): Promise<ApiPromptHistoryEntry[]> {
+    const response = await fetch(
+        `${API_BASE_URL}/${PROMPTS_ENDPOINTS.GET_HISTORY}?promptId=${encodeURIComponent(promptId)}`,
+        {
+            method: "GET",
+            headers: {
+                authToken: getAuthToken(),
+            },
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(`Failed to fetch prompt history: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    if (Array.isArray(data)) return data as ApiPromptHistoryEntry[];
+    if (Array.isArray(data?.history)) return data.history as ApiPromptHistoryEntry[];
+    if (Array.isArray(data?.data)) return data.data as ApiPromptHistoryEntry[];
+    if (Array.isArray(data?.data?.history)) return data.data.history as ApiPromptHistoryEntry[];
+    return [];
+}
+
+export async function makeLivePrompt(payload: MakeLivePromptRequest): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.MAKE_LIVE}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            authToken: getAuthToken(),
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to make prompt live: ${response.statusText}`);
+    }
+}
+
+export async function setPromptAccessibleOrgWide(payload: SetAccessibleOrgWideRequest): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.SET_ACCESSIBLE_ORG_WIDE}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            authToken: getAuthToken(),
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to set prompt accessibility: ${response.statusText}`);
+    }
+}
+
+export async function getPromptBySelectedVersion(
+    payload: GetPromptBySelectedVersionRequest
+): Promise<ApiPrompt | null> {
+    const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.GET_BY_SELECTED_VERSION}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            authToken: getAuthToken(),
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to fetch prompt by selected version: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    return data?.data || data || null;
+}

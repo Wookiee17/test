@@ -59,7 +59,7 @@ const MeetingTabWrapper: React.FC<MeetingTabWrapperProps> = ({
   contactData,
 }) => {
   return (
-    <div className="h-full w-full overflow-hidden pl-0">
+    <div className="h-full flex-1 min-w-0 overflow-hidden pl-0">
       <TabManager
         selectedCompany={null}
         selectedDeal={null}

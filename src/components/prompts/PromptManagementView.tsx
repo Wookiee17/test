@@ -6,6 +6,8 @@ import CreatePromptForm from "./CreatePromptForm";
 import PromptDetail from "./PromptDetail";
 import { toast } from "@/components/ui/use-toast";
 import { API_BASE_URL } from "@/lib/utils";
+import { getPrompts } from "@/api/promptsApi";
+import type { ApiPrompt } from "@/api/promptsApi";
 
 type PromptManagementViewProps = {
   actionId?: string; // Optional action ID if coming from an action
@@ -104,50 +106,20 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         throw new Error("No auth token found");
       }
 
-      // Fetch prompts from API
-      const promptsResponse = await fetch(`${API_BASE_URL}/FBAE650B`, {
-        method: 'GET',
-        headers: {
-          'accept': '*/*',
-          'authToken': authToken
-        }
-      });
+      const promptsResponse = await getPrompts();
+      const allPrompts: ApiPrompt[] = (promptsResponse.promptGroups || []).flatMap((g) => g.prompts || []);
 
-      if (!promptsResponse.ok) {
-        throw new Error(`Failed to fetch prompts: ${promptsResponse.status}`);
-      }
-
-      const promptsData = await promptsResponse.json();
-      console.log('Prompts API response:', promptsData);
-
-      // Map the API response to our Prompt type
-      // Define a type for the API response
-      interface ApiPrompt {
-        id: number | string;
-        promptName?: string;
-        name?: string;
-        version?: string;
-        llmId?: number | string;
-        variables?: PromptVariable[];
-        promptText?: string;
-        template?: string;
-        isActive?: boolean;
-        createdDate?: string;
-        modifiedDate?: string;
-        actionId?: number | string;
-      }
-
-      const mappedPrompts = promptsData.map((item: ApiPrompt) => ({
+      const mappedPrompts = allPrompts.map((item) => ({
         id: item.id.toString(),
-        name: item.promptName || item.name,
-        version: item.version || '1.0',
-        llmId: item.llmId?.toString() || '',
-        variables: item.variables || [],
-        template: item.promptText || item.template || '',
+        name: item.name,
+        version: '1.0',
+        llmId: '',
+        variables: [],
+        template: item.promptText || '',
         isActive: item.isActive !== undefined ? item.isActive : true,
         createdDate: item.createdDate || new Date().toISOString(),
         modifiedDate: item.modifiedDate || new Date().toISOString(),
-        actionId: item.actionId?.toString()
+        actionId: undefined
       }));
 
       setPrompts(mappedPrompts);

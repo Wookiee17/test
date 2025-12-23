@@ -1,0 +1,179 @@
+import { forwardRef, useState } from "react";
+import type { DragEvent } from "react";
+import { Eye, Save, Star, Globe, Loader2 } from "lucide-react";
+import type { PromptTemplate } from "./PromptsPageView";
+
+interface PromptEditorPanelProps {
+    content: string;
+    onChange: (content: string) => void;
+    onSave: () => void;
+    onPreview: () => void;
+    onMakeDefault: () => void;
+    onMakeAccessible: () => void;
+    selectedPrompt: PromptTemplate | null;
+    onVariableDrop?: (variableName: string, cursorPosition: number) => void;
+    isSaving?: boolean;
+}
+
+export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPanelProps>(({
+    content,
+    onChange,
+    onSave,
+    onPreview,
+    onMakeDefault,
+    onMakeAccessible,
+    selectedPrompt,
+    onVariableDrop,
+    isSaving = false,
+}, ref) => {
+    const [isDragOver, setIsDragOver] = useState(false);
+
+    const handleDragOver = (e: DragEvent<HTMLTextAreaElement>) => {
+        e.preventDefault();
+        setIsDragOver(true);
+    };
+
+    const handleDragLeave = () => {
+        setIsDragOver(false);
+    };
+
+    const handleDrop = (e: DragEvent<HTMLTextAreaElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragOver(false);
+
+        const variableName = e.dataTransfer.getData("text/plain");
+        if (variableName && onVariableDrop) {
+            const textarea = e.currentTarget;
+            const cursorPosition = textarea.selectionStart || content.length;
+            onVariableDrop(variableName, cursorPosition);
+        }
+    };
+
+    return (
+        <div className="flex-1 flex flex-col min-w-0 border-r border-teams-divider bg-teams/50">
+            {/* Editor Area */}
+            <div className="flex-1 p-6 overflow-hidden">
+                {selectedPrompt ? (
+                    <div className="h-full flex flex-col">
+                        {/* Prompt Title Header */}
+                        <div className="mb-4 flex items-center justify-between">
+                            <div>
+                                <h3 className="text-lg font-semibold text-foreground">
+                                    {selectedPrompt.name}
+                                </h3>
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                    Click to edit • Drag variables here • Use {"{{variable}}"} syntax
+                                </p>
+                            </div>
+                            <div className="flex gap-2">
+                                {selectedPrompt.tags.slice(0, 3).map((tag, i) => (
+                                    <span key={i} className="text-xs px-2.5 py-1 rounded-full bg-teams-hover text-foreground font-medium">
+                                        {tag}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Text Editor */}
+                        <div className="flex-1 relative">
+                            <textarea
+                                ref={ref}
+                                value={content}
+                                onChange={(e) => onChange(e.target.value)}
+                                onDragOver={handleDragOver}
+                                onDragLeave={handleDragLeave}
+                                onDrop={handleDrop}
+                                placeholder="Enter your prompt template here..."
+                                className={`w-full h-full resize-none rounded-2xl border p-5 text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all shadow-inner ${isDragOver
+                                    ? "border-teams-divider bg-teams-hover ring-2 ring-primary/30"
+                                    : "border-teams-divider bg-teams"
+                                    }`}
+                                style={{ minHeight: "300px" }}
+                            />
+
+                            {/* Drag indicator */}
+                            {isDragOver && (
+                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                    <div className="bg-teams-icon-hover text-white px-4 py-2 rounded-xl shadow-lg">
+                                        Drop variable here
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Character count */}
+                            <div className="absolute bottom-4 right-4 text-xs text-muted-foreground bg-teams/80 px-2 py-1 rounded-md">
+                                {content.length} characters
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="h-full flex items-center justify-center">
+                        <div className="text-center max-w-md">
+                            <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-teams-hover flex items-center justify-center shadow-lg">
+                                <span className="text-4xl">📝</span>
+                            </div>
+                            <h3 className="text-lg font-semibold text-foreground mb-2">
+                                Select a Prompt
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                                Choose a prompt template from the sidebar to start editing, or create a new one
+                            </p>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="p-4 border-t border-teams-divider bg-gradient-to-r from-teams via-teams to-teams-hover/30">
+                <div className="flex flex-col items-center gap-3">
+                    {/* First row: Preview, Save, Make Default */}
+                    <div className="flex items-center justify-center gap-3">
+                        <button
+                            onClick={onPreview}
+                            disabled={!selectedPrompt || isSaving}
+                            className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                        >
+                            <Eye className="w-4 h-4" />
+                            Preview
+                        </button>
+                        <button
+                            onClick={onSave}
+                            disabled={!selectedPrompt || isSaving}
+                            className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                        >
+                            {isSaving ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                                <Save className="w-4 h-4" />
+                            )}
+                            Save
+                        </button>
+                        <button
+                            onClick={onMakeDefault}
+                            disabled={!selectedPrompt || isSaving}
+                            className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                        >
+                            <Star className="w-4 h-4" />
+                            Make Default
+                        </button>
+                    </div>
+
+                    {/* Second row: Make accessible orgwide */}
+                    <button
+                        onClick={onMakeAccessible}
+                        disabled={!selectedPrompt || isSaving}
+                        className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
+                    >
+                        <Globe className="w-4 h-4" />
+                        Make it accessible orgwide
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+});
+
+PromptEditorPanel.displayName = "PromptEditorPanel";
+
+export default PromptEditorPanel;

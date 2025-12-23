@@ -143,7 +143,7 @@ import { DMManager } from "@/components/dms/DMManager";
 import { EmailTemplateManager } from "@/components/emailTemplates/EmailTemplateManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
-import PromptManagementView from "@/components/prompts/PromptManagementView";
+import { PromptsPageView } from "@/components/prompts/PromptsPageView";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
@@ -242,11 +242,11 @@ interface DashboardProps {
 
 const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Get route parameters
-  const { companyId, contactId, meetingId, dealId } = useParams<{
-    companyId?: string;
+  const { companyId, contactId, meetingId, dealId, dmId } = useParams<{
     contactId?: string;
     meetingId?: string;
     dealId?: string;
+    dmId?: string;
   }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -2048,7 +2048,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           environment = "development";
         } else if (hostname.includes("web.saleslife.ai")) {
           environment = "prod";
-        } else if (hostname.includes("localhost")) {
         } else if (hostname.includes("localhost")) {
           environment = "development";
         }
@@ -7869,13 +7868,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   return (
     <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
       <AppHeader />
-      <div className="flex-1 flex overflow-hidden max-w-full">
-        <Sidebar
-          menuGroups={menuGroups}
-          setSelectedMenu={setSelectedMenu}
-          selectedMenu={selectedMenu}
-          fetchIntegrations={fetchIntegrations}
-        />
+      <div className="flex-1 flex overflow-x-auto max-w-full">
+        <div className="flex-shrink-0">
+          <Sidebar
+            menuGroups={menuGroups}
+            setSelectedMenu={setSelectedMenu}
+            selectedMenu={selectedMenu}
+            fetchIntegrations={fetchIntegrations}
+          />
+        </div>
 
         {selectedMenu === "companies" ? (
           <div className="flex w-full h-full overflow-x-auto">
@@ -8053,6 +8054,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             {/* Always render DealTabWrapper which contains TabManager for Chrome-like tabs */}
             <div className="flex-1">
               <DealTabWrapper
+                key={selectedDeal ? `deal-${selectedDeal.id}` : 'no-deal'}
                 selectedDeal={selectedDeal}
                 fetchCompanyData={fetchCompanyData}
                 fetchContactData={fetchContactData}
@@ -8815,7 +8817,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             )}
           </>
         ) : selectedMenu === "dms" ? (
-          <DMManager selectedMenu={selectedMenu} />
+          <DMManager selectedMenu={selectedMenu} selectedDmId={dmId} />
         ) : selectedMenu === "email-templates" ? (
           <EmailTemplateManager selectedMenu={selectedMenu} />
         ) : selectedMenu === "actions" ? (
@@ -8837,7 +8839,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             />
           </>
         ) : selectedMenu === "prompts" ? (
-          <PromptManagementView />
+          <PromptsPageView />
         ) : selectedMenu === "soundbites" ? (
           <div className="flex h-full w-full">
             <SoundBiteList
@@ -8976,7 +8978,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
               />
             )}
-            <div className="flex flex-1">
+            <div className="flex flex-1 min-w-0 overflow-hidden">
               {/* MeetingTabWrapper contains TabManager for Chrome-like tabs */}
               <MeetingTabWrapper
                 selectedMeeting={selectedManageMeeting}

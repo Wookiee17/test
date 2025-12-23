@@ -6,6 +6,7 @@ import { OTPInput } from "@/components/ui/otp-input";
 import { API_BASE_URL } from "@/lib/utils";
 import { DateTime } from 'luxon';
 import { trackEvent } from "@/utils/tracking";
+import { useToast } from "@/hooks/use-toast";
 
 export function Verify() {
   const navigate = useNavigate();
@@ -13,24 +14,25 @@ export function Verify() {
   const email = location.state?.email;
   const [isLoading, setIsLoading] = useState(false);
   const [otp, setOtp] = useState("");
-  
+  const { toast } = useToast();
+
   // Handle OTP change and auto-verify when 6 digits are entered
   const handleOtpChange = (value: string) => {
     console.log("value: " + value);
     console.log("Value length: " + value.length);
     console.log("otp length: " + otp.length);
     console.log("isLoading: " + isLoading);
-    
+
     // Set the OTP state
     setOtp(value);
-    
+
     // Check if this is a complete 6-digit OTP
     if (value.length === 6 && !isLoading) {
       // Call handleVerify directly
       handleVerify(value);
     }
   };
-  
+
   // Track verification page view
   useEffect(() => {
     trackEvent({
@@ -61,7 +63,7 @@ export function Verify() {
     if (otpValue.length !== 6) return;
 
     setIsLoading(true);
-    
+
     // Track verification attempt
     trackEvent({
       page: 'Auth',
@@ -94,7 +96,7 @@ export function Verify() {
         localStorage.setItem('userId', data.userId);
         localStorage.setItem("isOnboardingDone", data.isOnboardingDone);
         localStorage.setItem("isEnrichmentDone", data.isEnrichmentDone);
-        
+
         // Track successful verification (pass token explicitly to avoid timing issues)
         trackEvent({
           page: 'Auth',
@@ -104,7 +106,7 @@ export function Verify() {
           customerId: data.orgId,
           authToken: data.token.id,
         });
-        
+
         // Set timezone value directly for India (+5:30)
         const dt = DateTime.local();
         const offsetMinutes = dt.offset; // Offset in minutes (e.g., 330 for +05:30)
@@ -114,7 +116,7 @@ export function Verify() {
           .padStart(2, '0');
         const minutes = (Math.abs(offsetMinutes) % 60).toString().padStart(2, '0');
         const formattedOffset = `${sign}${hours}:${minutes}`;
-        
+
         // Send timezone to the API
         try {
           const authToken = data.token.id;
@@ -126,14 +128,14 @@ export function Verify() {
               "Authorization": `Bearer ${authToken}`
             }
           });
-          
+
           if (!timezoneResponse.ok) {
             console.error("Failed to save timezone setting");
           }
         } catch (timezoneError) {
           console.error("Timezone setting error:", timezoneError);
         }
-        
+
         // Original onboarding/enrichment gating preserved for reference (commented out)
         // if (data.isOnboardingDone == false) {
         //   // If onboarding is not done, navigate to the onboarding form
@@ -202,13 +204,23 @@ export function Verify() {
       }
     } catch (error) {
       console.error("Verification error:", error);
-      
+
       // Track verification error
       trackEvent({
         page: 'Auth',
         element: 'Verify',
         pageAction: 'Error'
       });
+
+      // Show error toast to user
+      toast({
+        variant: "destructive",
+        title: "Verification Failed",
+        description: error instanceof Error ? error.message : "Invalid or expired OTP. Please try again.",
+      });
+
+      // Clear the OTP input so user can try again
+      setOtp("");
     } finally {
       setIsLoading(false);
     }
@@ -221,7 +233,7 @@ export function Verify() {
       element: 'Verify',
       pageAction: 'ResendAttempt'
     });
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/DF083EE3`, {
         method: "POST",
@@ -235,7 +247,7 @@ export function Verify() {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || "Failed to resend OTP");
       }
-      
+
       // Track successful resend
       trackEvent({
         page: 'Auth',
@@ -244,7 +256,7 @@ export function Verify() {
       });
     } catch (error) {
       console.error("Resend error:", error);
-      
+
       // Track resend error
       trackEvent({
         page: 'Auth',
