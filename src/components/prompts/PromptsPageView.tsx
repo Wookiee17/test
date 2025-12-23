@@ -322,6 +322,13 @@ export function PromptsPageView() {
         loadPromptFromUrl();
     }, [urlPromptId, categories, selectedPrompt]);
 
+    useEffect(() => {
+        if (!selectedPrompt) {
+            setShowPreview(false);
+            setShowSaveModal(false);
+        }
+    }, [selectedPrompt]);
+
     const fetchVersionsAndHistory = useCallback(async (promptId: string) => {
         setIsLoadingVersions(true);
         setIsLoadingHistory(true);
@@ -731,17 +738,6 @@ export function PromptsPageView() {
         setDeletePromptName("");
     };
 
-    if (isLoading) {
-        return (
-            <div className="flex h-full w-full items-center justify-center bg-teams">
-                <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="h-8 w-8 animate-spin text-foreground" />
-                    <p className="text-sm text-muted-foreground">Loading prompts...</p>
-                </div>
-            </div>
-        );
-    }
-
     return (
         <div className="flex h-full w-full bg-gradient-to-br from-teams via-teams to-teams-hover/20">
             {/* Left Sidebar - Prompt Categories */}
@@ -753,6 +749,7 @@ export function PromptsPageView() {
                 onSelectPrompt={handleSelectPrompt}
                 onAddPrompt={handleAddPrompt}
                 onDeletePrompt={handleDeletePrompt}
+                isLoading={isLoading}
             />
 
             {/* Center - Editor Panel or Create Form */}
@@ -764,7 +761,7 @@ export function PromptsPageView() {
                     onCancel={handleCancelCreate}
                     isSaving={isSaving}
                 />
-            ) : (
+            ) : selectedPrompt ? (
                 <PromptEditorPanel
                     ref={editorRef}
                     content={editorContent}
@@ -777,43 +774,50 @@ export function PromptsPageView() {
                     onVariableDrop={handleVariableDrop}
                     isSaving={isSaving || isMakingLive || isMakingAccessible}
                 />
+            ) : (
+                <div className="flex-1 flex items-center justify-center">
+                    <div className="text-center px-6 max-w-md">
+                        <h3 className="text-lg font-semibold text-foreground mb-2">Select a prompt</h3>
+                        <p className="text-sm text-muted-foreground">Choose a prompt from the list to view and edit its details.</p>
+                    </div>
+                </div>
             )}
 
-            {/* Right Side - Variables Panel */}
-            <VariablesPanel
-                variables={variables}
-                onVariableClick={handleVariableInsert}
-            />
+            {selectedPrompt && !isCreating && (
+                <>
+                    <VariablesPanel
+                        variables={variables}
+                        onVariableClick={handleVariableInsert}
+                    />
 
-            {/* Far Right - Versions and History */}
-            <div className="w-72 flex flex-col border-l border-teams-divider bg-teams/80 backdrop-blur-sm">
-                <VersionsPanel
-                    versions={versions}
-                    selectedVersion={selectedVersion}
-                    onVersionSelect={handleVersionSelect}
-                />
-                <HistoryPanel
-                    history={history}
-                    onHistorySelect={handleHistorySelect}
-                />
-            </div>
+                    <div className="w-72 flex flex-col border-l border-teams-divider bg-teams/80 backdrop-blur-sm">
+                        <VersionsPanel
+                            versions={versions}
+                            selectedVersion={selectedVersion}
+                            onVersionSelect={handleVersionSelect}
+                        />
+                        <HistoryPanel
+                            history={history}
+                            onHistorySelect={handleHistorySelect}
+                        />
+                    </div>
 
-            {/* Preview Modal */}
-            {showPreview && (
-                <PreviewModal
-                    content={editorContent}
-                    variables={variables}
-                    onClose={() => setShowPreview(false)}
-                />
-            )}
+                    {showPreview && (
+                        <PreviewModal
+                            content={editorContent}
+                            variables={variables}
+                            onClose={() => setShowPreview(false)}
+                        />
+                    )}
 
-            {/* Save Modal */}
-            {showSaveModal && (
-                <SaveModal
-                    onSave={handleSaveConfirm}
-                    onCancel={() => setShowSaveModal(false)}
-                    isSaving={isSaving}
-                />
+                    {showSaveModal && (
+                        <SaveModal
+                            onSave={handleSaveConfirm}
+                            onCancel={() => setShowSaveModal(false)}
+                            isSaving={isSaving}
+                        />
+                    )}
+                </>
             )}
 
             {/* Delete Confirmation Modal */}
