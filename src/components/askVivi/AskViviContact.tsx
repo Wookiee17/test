@@ -8,10 +8,12 @@ import {
   MessageSquare,
   Trash2,
   Copy,
+  SquareChevronRight,
 } from "lucide-react";
 import { cn, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
+import { useNavigate } from "react-router-dom";
 
 // Simple function to convert markdown to HTML
 const renderMarkdown = (text: string) => {
@@ -248,6 +250,7 @@ export function AskViviContact({
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
@@ -561,7 +564,8 @@ export function AskViviContact({
   ];
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden">
+    <div className="flex flex-col h-full w-full overflow-hidden relative">
+      
       {/* Main content area */}
       <div
         className="flex flex-1 overflow-hidden relative"
@@ -773,8 +777,17 @@ export function AskViviContact({
               </div>
             </div>
             <div className="">
-              {/* Input form */}
-              <form onSubmit={handleSubmit} className="relative">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate("/prompts")}
+                  title="Create prompt"
+                  className="h-[44px] w-[44px] flex-shrink-0 rounded-lg bg-teams-card border border-teams-divider flex items-center justify-center hover:bg-teams-card-hover transition-colors"
+                >
+                  <SquareChevronRight className="h-5 w-5 text-teams-foreground" />
+                </button>
+                {/* Input form */}
+                <form onSubmit={handleSubmit} className="relative flex-1">
                 <textarea
                   ref={textareaRef}
                   value={question}
@@ -807,7 +820,8 @@ export function AskViviContact({
                     <Send className="w-5 h-5" />
                   )}
                 </button>
-              </form>
+                </form>
+              </div>
             </div>
           </div>
         </div>

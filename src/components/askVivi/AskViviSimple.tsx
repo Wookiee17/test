@@ -10,6 +10,7 @@ import {
   X,
   Mail,
   Linkedin,
+  SquareChevronRight,
 } from "lucide-react";
 import { cn, GoLang_Company_Url } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
@@ -325,7 +326,7 @@ export function AskViviSimple({
         // document.dispatchEvent(selectContactEvent);
         // navigate(`/c/${contactId}?search=${encodeURIComponent(selectContactEvent.detail.email)}`);
         console.log("Contact created:", contactId, person.name, person.email, person.linked_in);
-        onContactClick2(contactId, person.name, person.email, person.linked_in);
+        onContactClick2?.(contactId, person.name, person.email, person.linked_in);
       }
 
     } catch (error) {
@@ -334,7 +335,7 @@ export function AskViviSimple({
     } finally {
       setNavigatingToContactId(null);
     }
-  }, [navigate]);
+  }, [onContactClick2]);
 
   // Fetch chat history function at component level
   const fetchChatHistory = useCallback(async (sessionId: string) => {
@@ -528,9 +529,6 @@ export function AskViviSimple({
     trackEvent("ask_vivi_simple_opened", {
       timestamp: new Date().toISOString(),
     });
-    
-    // Create chat session on component mount to load existing chat history
-    createChatSession();
   }, []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -1101,8 +1099,17 @@ export function AskViviSimple({
               </div>
             </div>
             <div className="max-w-3xl mx-auto mb-5">
-              {/* Input form */}
-              <form onSubmit={handleSubmit} className="relative">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/prompts')}
+                  title="Create prompt"
+                  className="h-[44px] w-[44px] flex-shrink-0 rounded-lg bg-teams-card border border-teams-divider flex items-center justify-center hover:bg-teams-card-hover transition-colors"
+                >
+                  <SquareChevronRight className="h-5 w-5 text-teams-foreground" />
+                </button>
+                {/* Input form */}
+                <form onSubmit={handleSubmit} className="relative flex-1">
                 <textarea
                   ref={textareaRef}
                   value={question}
@@ -1134,7 +1141,8 @@ export function AskViviSimple({
                     <Send className="w-5 h-5" />
                   )}
                 </button>
-              </form>
+                </form>
+              </div>
             </div>
           </div>
         </div>
