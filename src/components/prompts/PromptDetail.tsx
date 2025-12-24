@@ -1,17 +1,30 @@
 import { useState } from "react";
-import { Pencil, Loader2 } from "lucide-react";
+import { Pencil, Loader2, Star, ChevronDown, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { Prompt, LLMModel } from "@/types";
+import { cn } from "@/lib/utils";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 type PromptDetailProps = {
   prompt: Prompt;
   llmModels: LLMModel[];
-  actions?: { id: number | string; name: string; [key: string]: any }[];
+  actions?: { id: number | string; name: string }[];
   onEdit: () => void;
   isLoading?: boolean;
+  onToggleFavourite?: (promptId: string, isFavourite: boolean) => void | Promise<void>;
+  isFavouriteLoading?: boolean;
 };
 
-export default function PromptDetail({ prompt, llmModels, actions = [], onEdit, isLoading = false }: PromptDetailProps) {
+export default function PromptDetail({
+  prompt,
+  llmModels,
+  actions = [],
+  onEdit,
+  isLoading = false,
+  onToggleFavourite,
+  isFavouriteLoading = false,
+}: PromptDetailProps) {
+  const [isVersionOpen, setIsVersionOpen] = useState(false);
   // Find the LLM model that matches the prompt's llmId
   const llmModel = llmModels.find(model => model.id === prompt.llmId);
 
@@ -22,21 +35,61 @@ export default function PromptDetail({ prompt, llmModels, actions = [], onEdit, 
     <div className="p-6 bg-teams overflow-x-hidden">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">{prompt.name}</h1>
-        <button
-          onClick={onEdit}
-          className="px-4 py-2 rounded-md bg-teams-hover text-sm font-medium teams-transition flex items-center gap-2"
-          disabled={isLoading}
-        >
-          <Pencil className="w-4 h-4" />
-          Edit
-        </button>
+        <div className="flex items-center gap-2">
+          {onToggleFavourite && (
+            <button
+              onClick={() => onToggleFavourite(prompt.id, !prompt.isFavourite)}
+              disabled={isLoading || isFavouriteLoading}
+              className="w-9 h-9 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-label={prompt.isFavourite ? `Remove ${prompt.name} from favourites` : `Add ${prompt.name} to favourites`}
+            >
+              {isFavouriteLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin text-foreground" />
+              ) : (
+                <Star
+                  className={cn(
+                    "w-4 h-4",
+                    prompt.isFavourite ? "fill-primary text-primary" : "text-foreground"
+                  )}
+                />
+              )}
+            </button>
+          )}
+          <button
+            onClick={onEdit}
+            className="px-4 py-2 rounded-md bg-teams-hover text-sm font-medium teams-transition flex items-center gap-2"
+            disabled={isLoading}
+          >
+            <Pencil className="w-4 h-4" />
+            Edit
+          </button>
+        </div>
       </div>
 
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-6">
           <div>
-            <h2 className="text-sm font-medium text-muted-foreground mb-1">Version</h2>
-            <p className="text-base">{prompt.version || 'N/A'}</p>
+            <Collapsible open={isVersionOpen} onOpenChange={setIsVersionOpen}>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-medium text-muted-foreground mb-1">Version</h2>
+                <CollapsibleTrigger asChild>
+                  <button
+                    type="button"
+                    className="w-7 h-7 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
+                    aria-label={isVersionOpen ? "Collapse version" : "Expand version"}
+                  >
+                    {isVersionOpen ? (
+                      <ChevronDown className="w-4 h-4 text-foreground" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-foreground" />
+                    )}
+                  </button>
+                </CollapsibleTrigger>
+              </div>
+              <CollapsibleContent>
+                <p className="text-base">{prompt.version || 'N/A'}</p>
+              </CollapsibleContent>
+            </Collapsible>
           </div>
           <div>
             <h2 className="text-sm font-medium text-muted-foreground mb-1">LLM Model</h2>

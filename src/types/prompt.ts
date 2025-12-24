@@ -7,6 +7,7 @@ export interface Prompt {
   variables: PromptVariable[];
   template: string;
   isActive: boolean;
+  isFavourite?: boolean;
   createdDate: string;
   modifiedDate: string;
   actionId?: string; // Associated action ID

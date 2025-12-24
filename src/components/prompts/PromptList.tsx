@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Plus, Pencil, Trash2 } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, Star, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Prompt } from "@/types";
 
@@ -10,6 +10,8 @@ interface PromptListProps {
   onAddPrompt: () => void;
   onEditPrompt?: (id: string) => void;
   onDeletePrompt?: (id: string) => void;
+  onToggleFavourite?: (promptId: string, isFavourite: boolean) => void | Promise<void>;
+  favouriteLoadingByPromptId?: Record<string, boolean>;
   className?: string;
 }
 
@@ -20,6 +22,8 @@ export function PromptList({
   onAddPrompt,
   onEditPrompt,
   onDeletePrompt,
+  onToggleFavourite,
+  favouriteLoadingByPromptId,
   className,
 }: PromptListProps) {
   const [searchValue, setSearchValue] = useState("");
@@ -78,6 +82,28 @@ export function PromptList({
                         {prompt.name}
                       </h3>
                       <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {onToggleFavourite && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleFavourite(prompt.id, !prompt.isFavourite);
+                            }}
+                            disabled={!!favouriteLoadingByPromptId?.[prompt.id]}
+                            className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover disabled:opacity-50 disabled:cursor-not-allowed"
+                            aria-label={prompt.isFavourite ? `Remove ${prompt.name} from favourites` : `Add ${prompt.name} to favourites`}
+                          >
+                            {favouriteLoadingByPromptId?.[prompt.id] ? (
+                              <Loader2 className="w-4 h-4 animate-spin text-foreground" />
+                            ) : (
+                              <Star
+                                className={cn(
+                                  "w-4 h-4",
+                                  prompt.isFavourite ? "fill-primary text-primary" : "text-foreground"
+                                )}
+                              />
+                            )}
+                          </button>
+                        )}
                         {onEditPrompt && (
                           <button
                             onClick={(e) => {

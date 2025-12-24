@@ -1,4 +1,4 @@
-import { History, Pencil, Plus, FileText, RotateCcw } from "lucide-react";
+import { History, Pencil, Plus, FileText } from "lucide-react";
 import type { PromptHistoryEntry } from "./PromptsPageView";
 
 interface HistoryPanelProps {
@@ -51,9 +51,6 @@ export function HistoryPanel({ history, onHistorySelect }: HistoryPanelProps) {
                                             <div className="text-sm text-foreground">
                                                 <span className="font-semibold">{entry.author}</span>
                                                 <span className="text-muted-foreground"> {entry.action}</span>
-                                            </div>
-                                            <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <RotateCcw className="w-3.5 h-3.5 text-muted-foreground" />
                                             </div>
                                         </div>
                                         {entry.note && (
