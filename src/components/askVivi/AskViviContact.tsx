@@ -8,10 +8,15 @@ import {
   MessageSquare,
   Trash2,
   Copy,
+  Bookmark,
+  Star,
 } from "lucide-react";
 import { cn, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
+import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 // Simple function to convert markdown to HTML
 const renderMarkdown = (text: string) => {
@@ -248,6 +253,7 @@ export function AskViviContact({
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
@@ -465,6 +471,85 @@ export function AskViviContact({
     adjustTextareaHeight();
   };
 
+  type SavedPrompt = {
+    id: string;
+    name: string;
+    promptText: string;
+    isFavourite: boolean;
+  };
+
+  const [savedPrompts, setSavedPrompts] = useState<SavedPrompt[]>([]);
+  const [savedPromptsLoading, setSavedPromptsLoading] = useState(false);
+  const [isSavedPromptsOpen, setIsSavedPromptsOpen] = useState(false);
+
+  const favouritePrompts = savedPrompts.filter((p) => p.isFavourite);
+
+  useEffect(() => {
+    const CONTACT_PROMPT_TYPE_ID = "cadcd07d-66cf-48de-b5dd-8fea414cbbee";
+
+    const fetchSavedPrompts = async () => {
+      try {
+        setSavedPromptsLoading(true);
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const response = await fetch(
+          `${API_BASE_URL}/6B956087?promptTypeId=${encodeURIComponent(CONTACT_PROMPT_TYPE_ID)}`,
+          {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const raw = await response.json();
+        const items = (raw?.prompts ?? raw?.Prompts ?? []) as unknown;
+
+        const mapped = Array.isArray(items)
+          ? items
+              .map((it) => {
+                if (!it || typeof it !== "object") return null;
+                const obj = it as Record<string, unknown>;
+
+                const id = typeof obj.id === "string" ? obj.id : typeof obj.Id === "string" ? obj.Id : "";
+                const name = typeof obj.name === "string" ? obj.name : typeof obj.Name === "string" ? obj.Name : "";
+                const promptText =
+                  (typeof obj.promptText === "string" ? obj.promptText : undefined) ??
+                  (typeof obj.PromptText === "string" ? obj.PromptText : undefined) ??
+                  "";
+                const isFavourite =
+                  (typeof obj.isFavourite === "boolean" ? obj.isFavourite : undefined) ??
+                  (typeof obj.IsFavourite === "boolean" ? obj.IsFavourite : undefined) ??
+                  false;
+
+                if (!id || !promptText) return null;
+                return { id, name: name || promptText, promptText, isFavourite } satisfies SavedPrompt;
+              })
+              .filter((x): x is SavedPrompt => !!x)
+          : [];
+
+        setSavedPrompts(mapped);
+      } catch (e) {
+        console.error("Failed to fetch contact sample prompts:", e);
+        setSavedPrompts([]);
+      } finally {
+        setSavedPromptsLoading(false);
+      }
+    };
+
+    fetchSavedPrompts();
+  }, []);
+
   const startNewChatSession = async () => {
     try {
       const userId = localStorage.getItem("userId") || "";
@@ -552,16 +637,9 @@ export function AskViviContact({
     });
   };
 
-  // Sample prompts related to company research
-  const samplePrompts = [
-    `Out-of-box Quote-Based Outreach`,
-    `Out-of-box Book-Based Outreach`,
-    `List the latest 3 LinkedIn posts of this person`, // This might need a specific API
-   // `List the top 3 highest commented posts of this person`, // This might need a specific API
-  ];
-
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden">
+    <div className="flex flex-col h-full w-full overflow-hidden relative">
+      
       {/* Main content area */}
       <div
         className="flex flex-1 overflow-hidden relative"
@@ -752,29 +830,95 @@ export function AskViviContact({
         className="bg-teams border-t border-teams-divider shadow-lg px-4 py-3"
         style={{ position: "sticky", bottom: 0, left: 0, right: 0, zIndex: 10 }}
       >
-        <div className="max-w-7xl mx-auto">
-          <div className="max-w-7xl mx-auto">
-            {/* Sample prompts */}
-            <div className="mb-4">
-              <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
-                Try asking:
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {samplePrompts.map((prompt, index) => (
-                  <button
-                    key={index}
-                    onClick={() => handleSamplePromptClick(prompt)}
-                    className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
-                               hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
-                  >
-                    {prompt}
-                  </button>
-                ))}
+        <div className="w-full max-w-5xl mx-auto">
+          <div className="w-full">
+            {favouritePrompts.length > 0 && (
+              <div className="mb-4">
+                <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
+                  Try asking:
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {favouritePrompts.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleSamplePromptClick(p.promptText)}
+                      className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
+                                 hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
+                    >
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-            <div className="">
-              {/* Input form */}
-              <form onSubmit={handleSubmit} className="relative">
+            )}
+            <div className="max-w-3xl mx-auto mb-5">
+              <div className="flex items-center gap-2">
+                <Popover open={isSavedPromptsOpen} onOpenChange={setIsSavedPromptsOpen}>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      title="Saved prompts"
+                      className="h-[44px] w-[44px] flex-shrink-0 rounded-lg bg-teams-card border border-teams-divider flex items-center justify-center hover:bg-teams-card-hover transition-colors"
+                    >
+                      <Bookmark className="h-5 w-5 text-teams-foreground" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-96 p-0">
+                    <div className="p-3 border-b border-teams-divider flex items-center justify-between">
+                      <div className="font-semibold text-sm text-teams-foreground">Saved prompts</div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSavedPromptsOpen(false);
+                          navigate("/prompts");
+                        }}
+                        className="text-xs px-3 py-1.5 rounded-md border border-teams-divider bg-teams-card hover:bg-teams-card-hover teams-transition"
+                      >
+                        Create
+                      </button>
+                    </div>
+                    <div className="max-h-72 overflow-auto">
+                      {savedPromptsLoading ? (
+                        <div className="p-4 flex items-center gap-2 text-sm text-teams-foreground-muted">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Loading...
+                        </div>
+                      ) : savedPrompts.length === 0 ? (
+                        <div className="p-4 text-sm text-teams-foreground-muted">
+                          No prompts found
+                        </div>
+                      ) : (
+                        <div className="p-2">
+                          {savedPrompts.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => {
+                                handleSamplePromptClick(p.promptText);
+                                setIsSavedPromptsOpen(false);
+                              }}
+                              className="w-full text-left rounded-lg px-3 py-2 hover:bg-teams-card-hover teams-transition flex items-start justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-sm font-semibold text-teams-foreground truncate">{p.name}</div>
+                                <div className="text-xs text-teams-foreground-muted truncate">{p.promptText}</div>
+                              </div>
+                              <Star
+                                className={cn(
+                                  "w-4 h-4 mt-0.5 shrink-0",
+                                  p.isFavourite ? "fill-white text-white" : "text-teams-foreground-muted"
+                                )}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+                {/* Input form */}
+                <form onSubmit={handleSubmit} className="relative flex-1">
                 <textarea
                   ref={textareaRef}
                   value={question}
@@ -807,7 +951,8 @@ export function AskViviContact({
                     <Send className="w-5 h-5" />
                   )}
                 </button>
-              </form>
+                </form>
+              </div>
             </div>
           </div>
         </div>

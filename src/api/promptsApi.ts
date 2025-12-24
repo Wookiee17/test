@@ -36,6 +36,7 @@ export interface ApiPrompt {
     orgId?: string;
     showSequence?: number;
     isConnectDMTemplate?: boolean;
+    isFavourite?: boolean;
     createdDate?: string;
     modifiedDate?: string;
     source?: string;
