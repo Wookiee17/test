@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Search, ChevronDown, ChevronRight, FileText, Trash2, Plus } from "lucide-react";
+import { Loader2, Search, ChevronDown, ChevronRight, FileText, Plus, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PromptCategory, PromptTemplate } from "./PromptsPageView";
 
@@ -10,7 +10,8 @@ interface PromptCategorySidebarProps {
     onSearchChange: (value: string) => void;
     onSelectPrompt: (prompt: PromptTemplate) => void;
     onAddPrompt: (categoryId: string) => void;
-    onDeletePrompt?: (promptId: string) => void;
+    onToggleFavourite?: (promptId: string, isFavourite: boolean) => void | Promise<void>;
+    favouriteLoadingByPromptId?: Record<string, boolean>;
     isLoading?: boolean;
 }
 
@@ -21,13 +22,13 @@ export function PromptCategorySidebar({
     onSearchChange,
     onSelectPrompt,
     onAddPrompt,
-    onDeletePrompt,
+    onToggleFavourite,
+    favouriteLoadingByPromptId,
     isLoading,
 }: PromptCategorySidebarProps) {
     const [expandedCategories, setExpandedCategories] = useState<Set<string>>(
         new Set(categories.map((c) => c.id))
     );
-    const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
     const toggleCategory = (categoryId: string) => {
         setExpandedCategories((prev) => {
@@ -54,17 +55,6 @@ export function PromptCategorySidebar({
     }));
 
     const totalPrompts = categories.reduce((acc, cat) => acc + cat.prompts.length, 0);
-
-    const handleDelete = (promptId: string) => {
-        if (deleteConfirm === promptId) {
-            onDeletePrompt?.(promptId);
-            setDeleteConfirm(null);
-        } else {
-            setDeleteConfirm(promptId);
-            // Reset after 3 seconds
-            setTimeout(() => setDeleteConfirm(null), 3000);
-        }
-    };
 
     return (
         <div className="w-80 h-full bg-teams/95 backdrop-blur-sm border-r border-teams-divider flex flex-col shadow-lg">
@@ -108,7 +98,6 @@ export function PromptCategorySidebar({
                     <div>
                         {filteredCategories.map((category) => {
                             const isExpanded = expandedCategories.has(category.id);
-                            const categoryIcon = category.type === 'email' ? '📧' : category.type === 'research' ? '🔍' : category.type === 'dm' ? '💬' : '📄';
 
                             return (
                                 <div key={category.id} className="mb-3">
@@ -123,7 +112,6 @@ export function PromptCategorySidebar({
                                             ) : (
                                                 <ChevronRight className="w-4 h-4 text-muted-foreground" />
                                             )}
-                                            <span className="text-lg">{categoryIcon}</span>
                                             <span className="text-sm font-semibold text-foreground">
                                                 {category.name}
                                             </span>
@@ -185,21 +173,32 @@ export function PromptCategorySidebar({
                                                                 </div>
                                                             )}
                                                         </div>
-                                                        {onDeletePrompt && (
+                                                        {onToggleFavourite && (
                                                             <button
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
-                                                                    handleDelete(prompt.id);
+                                                                    onToggleFavourite(prompt.id, !prompt.isFavourite);
                                                                 }}
+                                                                disabled={!!favouriteLoadingByPromptId?.[prompt.id]}
                                                                 className={cn(
                                                                     "w-6 h-6 rounded flex items-center justify-center shrink-0 ml-2 teams-transition",
-                                                                    deleteConfirm === prompt.id
-                                                                        ? "bg-red-500 text-white"
-                                                                        : "opacity-0 group-hover:opacity-100 hover:bg-red-500/10 text-red-500"
+                                                                    "opacity-0 group-hover:opacity-100 hover:bg-teams-hover",
+                                                                    selectedPromptId === prompt.id ? "text-white" : "text-foreground",
+                                                                    favouriteLoadingByPromptId?.[prompt.id] ? "opacity-50 cursor-not-allowed" : ""
                                                                 )}
-                                                                title={deleteConfirm === prompt.id ? "Click again to confirm" : "Delete prompt"}
+                                                                title={prompt.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                                                                aria-label={prompt.isFavourite ? `Remove ${prompt.name} from favourites` : `Add ${prompt.name} to favourites`}
                                                             >
-                                                                <Trash2 className="w-3.5 h-3.5" />
+                                                                {favouriteLoadingByPromptId?.[prompt.id] ? (
+                                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                                ) : (
+                                                                    <Star
+                                                                        className={cn(
+                                                                            "w-3.5 h-3.5",
+                                                                            prompt.isFavourite ? "fill-primary text-primary" : ""
+                                                                        )}
+                                                                    />
+                                                                )}
                                                             </button>
                                                         )}
                                                     </div>

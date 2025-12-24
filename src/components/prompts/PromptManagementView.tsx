@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Loader2, X } from "lucide-react";
-import { Prompt, LLMModel, PromptVariable } from "@/types";
+import { Prompt, LLMModel } from "@/types";
 import { PromptList } from "./PromptList";
 import CreatePromptForm from "./CreatePromptForm";
 import PromptDetail from "./PromptDetail";
@@ -26,6 +26,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
   const [error, setError] = useState<string | null>(null);
   const [llmModels, setLlmModels] = useState<LLMModel[]>([]);
   const [selectedActionId, setSelectedActionId] = useState<string | undefined>(effectiveActionId);
+  const [favouriteLoadingByPromptId, setFavouriteLoadingByPromptId] = useState<Record<string, boolean>>({});
 
   // Log isCreating state changes
   useEffect(() => {
@@ -117,6 +118,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         variables: [],
         template: item.promptText || '',
         isActive: item.isActive !== undefined ? item.isActive : true,
+        isFavourite: item.isFavourite ?? false,
         createdDate: item.createdDate || new Date().toISOString(),
         modifiedDate: item.modifiedDate || new Date().toISOString(),
         actionId: undefined
@@ -206,16 +208,14 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
 
   const handleCreatePrompt = async (data: {
     name: string;
-    llmId: string;
-    variables: {
-      id: string;
-      name: string;
-      description: string;
-      required: boolean;
-      defaultValue?: string;
-    }[];
-    template: string;
-    actionId?: number;
+    description: string;
+    promptText: string;
+    tags: string;
+    subject?: string;
+    citations?: string;
+    emailTypeId?: string;
+    industryId?: string;
+    industry?: string;
   }) => {
     try {
       console.log('handleCreatePrompt called with data:', data);
@@ -225,16 +225,13 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         throw new Error("No auth token found");
       }
 
-      // Prepare the variable list for the API
-      const variableList = data.variables.map(v => v.name);
-
       // Prepare the API payload
       const payload = {
         promptName: data.name,
-        promptText: data.template,
-        actionId: data.actionId || 0,
-        llmId: parseInt(data.llmId),
-        variableList: variableList
+        promptText: data.promptText,
+        actionId: 0,
+        llmId: 0,
+        variableList: []
       };
 
       // Call the API to create the prompt
@@ -301,6 +298,56 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
 
   const [actions, setActions] = useState<Action[]>([]);
   const [promptDetailsLoading, setPromptDetailsLoading] = useState(false);
+
+  const setPromptFavourite = async (promptId: string, isFavourite: boolean) => {
+    const authToken = localStorage.getItem("authToken");
+    if (!authToken) {
+      throw new Error("No auth token found");
+    }
+
+    const response = await fetch(`${API_BASE_URL}/BA0C4881`, {
+      method: 'POST',
+      headers: {
+        'accept': '*/*',
+        'Content-Type': 'application/json',
+        'authToken': authToken
+      },
+      body: JSON.stringify({
+        promptId: promptId,
+        isFavourite: isFavourite
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to update favourite: ${response.status}`);
+    }
+  };
+
+  const handleTogglePromptFavourite = async (promptId: string, isFavourite: boolean) => {
+    const prevFavourite = !!prompts.find(p => p.id === promptId)?.isFavourite;
+
+    setFavouriteLoadingByPromptId(prev => ({ ...prev, [promptId]: true }));
+
+    setPrompts(prev => prev.map(p => (p.id === promptId ? { ...p, isFavourite } : p)));
+    setSelectedPromptDetails(prev => (prev && prev.id === promptId ? { ...prev, isFavourite } : prev));
+
+    try {
+      await setPromptFavourite(promptId, isFavourite);
+    } catch (error) {
+      console.error('Error updating prompt favourite:', error);
+
+      setPrompts(prev => prev.map(p => (p.id === promptId ? { ...p, isFavourite: prevFavourite } : p)));
+      setSelectedPromptDetails(prev => (prev && prev.id === promptId ? { ...prev, isFavourite: prevFavourite } : prev));
+
+      toast({
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Failed to update favourite',
+        variant: 'destructive',
+      });
+    } finally {
+      setFavouriteLoadingByPromptId(prev => ({ ...prev, [promptId]: false }));
+    }
+  };
 
   // Fetch prompt details when selectedPromptId changes
   useEffect(() => {
@@ -415,6 +462,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
             : [],
           template: promptData.promptText || '',
           isActive: true,
+          isFavourite: !!promptData.isFavourite,
           createdDate: new Date().toISOString(),
           modifiedDate: new Date().toISOString(),
           actionId: promptData.actionId?.toString() || ''
@@ -484,13 +532,17 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
           }}
           onEditPrompt={handleEditPrompt}
           onDeletePrompt={handleDeletePrompt}
+          onToggleFavourite={handleTogglePromptFavourite}
+          favouriteLoadingByPromptId={favouriteLoadingByPromptId}
         />
 
         <div className="flex-1 overflow-y-auto min-w-0">
           {isCreating ? (
             <div className="w-full h-full">
               <CreatePromptForm
-                onClose={() => {
+                categoryId={selectedActionId || ""}
+                categoryName={selectedActionId ? `Action ${selectedActionId}` : "Prompts"}
+                onCancel={() => {
                   setIsCreating(false);
                   if (selectedPromptId) {
                     setSelectedPromptId(selectedPromptId);
@@ -498,10 +550,8 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
                   // Clear the selected action ID when closing the form
                   setSelectedActionId(undefined);
                 }}
-                onSubmit={handleCreatePrompt}
-                isLoading={loading}
-                initialActionId={selectedActionId}
-                promptToEdit={selectedPromptId ? selectedPrompt : undefined}
+                onSave={handleCreatePrompt}
+                isSaving={loading}
               />
             </div>
           ) : selectedPrompt ? (
@@ -512,6 +562,8 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
                 actions={actions}
                 onEdit={() => setIsCreating(true)}
                 isLoading={promptDetailsLoading}
+                onToggleFavourite={handleTogglePromptFavourite}
+                isFavouriteLoading={!!(selectedPrompt?.id && favouriteLoadingByPromptId[selectedPrompt.id])}
               />
             </div>
           ) : (
