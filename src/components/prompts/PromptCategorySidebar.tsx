@@ -195,7 +195,9 @@ export function PromptCategorySidebar({
                                                                     <Star
                                                                         className={cn(
                                                                             "w-3.5 h-3.5",
-                                                                            prompt.isFavourite ? "fill-primary text-primary" : ""
+                                                                            prompt.isFavourite
+                                                                                ? "fill-yellow-400 text-yellow-400"
+                                                                                : "text-teams-foreground-muted"
                                                                         )}
                                                                     />
                                                                 )}

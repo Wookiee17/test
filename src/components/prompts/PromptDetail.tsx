@@ -49,7 +49,7 @@ export default function PromptDetail({
                 <Star
                   className={cn(
                     "w-4 h-4",
-                    prompt.isFavourite ? "fill-primary text-primary" : "text-foreground"
+                    prompt.isFavourite ? "fill-yellow-400 text-yellow-400" : "text-teams-foreground-muted"
                   )}
                 />
               )}

@@ -246,7 +246,19 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
       });
 
       if (!response.ok) {
-        throw new Error(`API error: ${response.status}`);
+        let serverMessage = `Failed to create prompt: ${response.status}`;
+        try {
+          const raw = (await response.json()) as unknown;
+          if (raw && typeof raw === 'object') {
+            const obj = raw as Record<string, unknown>;
+            const errorMsg = typeof obj.error === 'string' ? obj.error : undefined;
+            const messageMsg = typeof obj.message === 'string' ? obj.message : undefined;
+            serverMessage = errorMsg || messageMsg || serverMessage;
+          }
+        } catch {
+          // ignore parsing error and use fallback message
+        }
+        throw new Error(serverMessage);
       }
 
       // Try to parse the response, but handle empty responses gracefully
@@ -271,6 +283,10 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
 
       // Close the create form
       setIsCreating(false);
+
+      // Show the select prompt view (empty state)
+      setSelectedPromptId(null);
+      setSelectedPromptDetails(null);
     } catch (err) {
       console.error('Error creating prompt:', err);
       toast({
