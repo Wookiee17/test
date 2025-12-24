@@ -548,8 +548,11 @@ export function AskViviSimple({
   const adjustTextareaHeight = () => {
     const textarea = textareaRef.current;
     if (textarea) {
+      const hasValue = textarea.value.trim().length > 0;
       textarea.style.height = "auto";
-      textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+      textarea.style.height = hasValue
+        ? `${Math.min(textarea.scrollHeight, 120)}px`
+        : "44px";
     }
   };
 
@@ -643,7 +646,7 @@ export function AskViviSimple({
     });
     setQuestion("");
     setIsLoading(true);
-    adjustTextareaHeight();
+    requestAnimationFrame(() => adjustTextareaHeight());
 
     // Track user question
     trackEvent("ask_vivi_question", {
@@ -806,6 +809,7 @@ export function AskViviSimple({
   const [savedPrompts, setSavedPrompts] = useState<SavedPrompt[]>([]);
   const [savedPromptsLoading, setSavedPromptsLoading] = useState(false);
   const [isSavedPromptsOpen, setIsSavedPromptsOpen] = useState(false);
+  const [savedPromptsFavouriteLoadingById, setSavedPromptsFavouriteLoadingById] = useState<Record<string, boolean>>({});
 
   const favouritePrompts = savedPrompts.filter((p) => p.isFavourite);
 
@@ -873,6 +877,42 @@ export function AskViviSimple({
 
     fetchSavedPrompts();
   }, []);
+
+  const toggleSavedPromptFavourite = async (promptId: string, isFavourite: boolean) => {
+    const authToken = localStorage.getItem("authToken") || "";
+    if (!authToken) return;
+
+    setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: true }));
+    let prevFavourite = false;
+    setSavedPrompts((prev) =>
+      prev.map((p) => {
+        if (p.id !== promptId) return p;
+        prevFavourite = p.isFavourite;
+        return { ...p, isFavourite };
+      })
+    );
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/BA0C4881`, {
+        method: "POST",
+        headers: {
+          accept: "*/*",
+          "Content-Type": "application/json",
+          authToken,
+        },
+        body: JSON.stringify({ promptId, isFavourite }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update favourite: ${response.status}`);
+      }
+    } catch (e) {
+      console.error("Error updating favourite:", e);
+      setSavedPrompts((prev) => prev.map((p) => (p.id === promptId ? { ...p, isFavourite: prevFavourite } : p)));
+    } finally {
+      setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: false }));
+    }
+  };
 
   const startNewChatSession = async () => {
     try {
@@ -1186,16 +1226,6 @@ export function AskViviSimple({
                   <PopoverContent align="start" className="w-96 p-0">
                     <div className="p-3 border-b border-teams-divider flex items-center justify-between">
                       <div className="font-semibold text-sm text-teams-foreground">Saved prompts</div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsSavedPromptsOpen(false);
-                          navigate('/prompts');
-                        }}
-                        className="text-xs px-3 py-1.5 rounded-md border border-teams-divider bg-teams-card hover:bg-teams-card-hover teams-transition"
-                      >
-                        Create
-                      </button>
                     </div>
                     <div className="max-h-72 overflow-auto">
                       {savedPromptsLoading ? (
@@ -1223,12 +1253,29 @@ export function AskViviSimple({
                                 <div className="text-sm font-semibold text-teams-foreground truncate">{p.name}</div>
                                 <div className="text-xs text-teams-foreground-muted truncate">{p.promptText}</div>
                               </div>
-                              <Star
-                                className={cn(
-                                  "w-4 h-4 mt-0.5 shrink-0",
-                                  p.isFavourite ? "fill-white text-white" : "text-teams-foreground-muted"
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  toggleSavedPromptFavourite(p.id, !p.isFavourite);
+                                }}
+                                disabled={!!savedPromptsFavouriteLoadingById[p.id]}
+                                className="w-7 h-7 rounded-md flex items-center justify-center bg-transparent hover:bg-teams-card teams-transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                aria-label={p.isFavourite ? `Remove ${p.name} from favourites` : `Add ${p.name} to favourites`}
+                                title={p.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                              >
+                                {savedPromptsFavouriteLoadingById[p.id] ? (
+                                  <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
+                                ) : (
+                                  <Star
+                                    className={cn(
+                                      "w-4 h-4",
+                                      p.isFavourite ? "fill-yellow-400 text-yellow-400" : "text-teams-foreground-muted"
+                                    )}
+                                  />
                                 )}
-                              />
+                              </button>
                             </button>
                           ))}
                         </div>
