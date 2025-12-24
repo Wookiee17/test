@@ -93,8 +93,8 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                                             <Star
                                                 className={
                                                     selectedPrompt.isFavourite
-                                                        ? "w-4 h-4 fill-primary text-primary"
-                                                        : "w-4 h-4 text-foreground"
+                                                        ? "w-4 h-4 fill-yellow-400 text-yellow-400"
+                                                        : "w-4 h-4 text-teams-foreground-muted"
                                                 }
                                             />
                                         )}
@@ -182,7 +182,6 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                             disabled={!selectedPrompt || isSaving || isMakeDefaultDisabled}
                             className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
                         >
-                            <Star className="w-4 h-4" />
                             Make Default
                         </button>
                     </div>
