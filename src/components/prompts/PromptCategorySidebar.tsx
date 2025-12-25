@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Search, ChevronDown, ChevronRight, FileText, Plus, Star } from "lucide-react";
+import { Loader2, Search, ChevronDown, ChevronRight, FileText, Plus, Star, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PromptCategory, PromptTemplate } from "./PromptsPageView";
 
@@ -10,6 +10,7 @@ interface PromptCategorySidebarProps {
     onSearchChange: (value: string) => void;
     onSelectPrompt: (prompt: PromptTemplate) => void;
     onAddPrompt: (categoryId: string) => void;
+    onDeletePrompt?: (promptId: string) => void;
     onToggleFavourite?: (promptId: string, isFavourite: boolean) => void | Promise<void>;
     favouriteLoadingByPromptId?: Record<string, boolean>;
     isLoading?: boolean;
@@ -22,6 +23,7 @@ export function PromptCategorySidebar({
     onSearchChange,
     onSelectPrompt,
     onAddPrompt,
+    onDeletePrompt,
     onToggleFavourite,
     favouriteLoadingByPromptId,
     isLoading,
@@ -201,6 +203,22 @@ export function PromptCategorySidebar({
                                                                         )}
                                                                     />
                                                                 )}
+                                                            </button>
+                                                        )}
+                                                        {onDeletePrompt && prompt.canDelete && (
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    onDeletePrompt(prompt.id);
+                                                                }}
+                                                                className={cn(
+                                                                    "w-6 h-6 rounded flex items-center justify-center shrink-0 ml-2 teams-transition",
+                                                                    "opacity-0 group-hover:opacity-100 hover:bg-red-500/20"
+                                                                )}
+                                                                title="Delete"
+                                                                aria-label={`Delete ${prompt.name}`}
+                                                            >
+                                                                <Trash2 className="w-3.5 h-3.5 text-foreground" />
                                                             </button>
                                                         )}
                                                     </div>
