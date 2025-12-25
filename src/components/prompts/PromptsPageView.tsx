@@ -262,6 +262,20 @@ export function PromptsPageView() {
     // Get prompt ID from URL
     const urlPromptId = searchParams.get("id");
 
+    const doesPromptExistInCategories = useCallback((promptId: string | null | undefined) => {
+        if (!promptId) return false;
+        return categories.some((cat) => cat.prompts.some((p) => p.id === promptId));
+    }, [categories]);
+
+    const findPromptInCategories = useCallback((promptId: string | null | undefined): PromptTemplate | null => {
+        if (!promptId) return null;
+        for (const cat of categories) {
+            const found = cat.prompts.find((p) => p.id === promptId);
+            if (found) return found;
+        }
+        return null;
+    }, [categories]);
+
     // Fetch prompts from API
     const fetchPrompts = useCallback(async () => {
         setIsLoading(true);
@@ -369,6 +383,25 @@ export function PromptsPageView() {
     useEffect(() => {
         fetchPrompts();
     }, [fetchPrompts]);
+
+    // Keep selectedPrompt synced with latest categories data.
+    // This prevents stale/out-of-date prompt objects (and ids) from being used during save.
+    useEffect(() => {
+        if (!selectedPrompt?.id) return;
+        const latest = findPromptInCategories(selectedPrompt.id);
+        if (latest) {
+            // Preserve editor content; just ensure metadata/id are current.
+            setSelectedPrompt((prev) => (prev && prev.id === latest.id ? { ...latest, content: prev.content } : prev));
+            return;
+        }
+
+        // If it no longer exists in the latest list but URL id does, recover to URL selection.
+        const fromUrl = findPromptInCategories(urlPromptId);
+        if (fromUrl) {
+            setSelectedPrompt(fromUrl);
+            return;
+        }
+    }, [categories, selectedPrompt?.id, urlPromptId, findPromptInCategories]);
 
     // Load prompt from URL when categories are loaded
     useEffect(() => {
@@ -573,10 +606,35 @@ export function PromptsPageView() {
     const handleSaveConfirm = async (note: string) => {
         if (!selectedPrompt) return;
 
+        // Validate the id we're about to send to the server.
+        // We should never attempt to update a prompt that isn't present in our latest list.
+        let promptIdToUpdate = selectedPrompt.id;
+
+        if (!doesPromptExistInCategories(promptIdToUpdate)) {
+            const recovered = findPromptInCategories(urlPromptId);
+            if (recovered?.id && doesPromptExistInCategories(recovered.id)) {
+                promptIdToUpdate = recovered.id;
+                setSelectedPrompt(recovered);
+                setSearchParams({ id: recovered.id });
+            } else {
+                console.error("[Prompts] Invalid prompt id during save:", {
+                    selectedPromptId: selectedPrompt.id,
+                    urlPromptId,
+                });
+                toast({
+                    title: "Error",
+                    description: "This prompt is no longer available. Please reselect it from the list and try again.",
+                    variant: "destructive",
+                });
+                setShowSaveModal(false);
+                return;
+            }
+        }
+
         setIsSaving(true);
         try {
             await updatePrompt({
-                Id: selectedPrompt.id,
+                Id: promptIdToUpdate,
                 PromptTypeId: selectedPrompt.promptTypeId || selectedPrompt.categoryId,
                 Name: selectedPrompt.name,
                 PromptText: editorContent,
@@ -605,12 +663,12 @@ export function PromptsPageView() {
             // Refresh prompts list
             await fetchPrompts();
 
-            const refresh = await fetchVersionsAndHistory(selectedPrompt.id, { preferLatest: true });
+            const refresh = await fetchVersionsAndHistory(promptIdToUpdate, { preferLatest: true });
             const selected = refresh.versions.find((v) => v.version === refresh.selectedVersion);
             if (selected?.promptVersionId) {
                 try {
                     const promptData = await getPromptBySelectedVersion({
-                        PromptId: selectedPrompt.id,
+                        PromptId: promptIdToUpdate,
                         PromptVersionId: selected.promptVersionId,
                     });
                     if (promptData) {
