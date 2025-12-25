@@ -4,6 +4,7 @@ import { Prompt, LLMModel } from "@/types";
 import { PromptList } from "./PromptList";
 import CreatePromptForm from "./CreatePromptForm";
 import PromptDetail from "./PromptDetail";
+import DeleteConfirmModal from "./DeleteConfirmModal";
 import { toast } from "@/components/ui/use-toast";
 import { API_BASE_URL } from "@/lib/utils";
 import { getPrompts } from "@/api/promptsApi";
@@ -27,6 +28,8 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
   const [llmModels, setLlmModels] = useState<LLMModel[]>([]);
   const [selectedActionId, setSelectedActionId] = useState<string | undefined>(effectiveActionId);
   const [favouriteLoadingByPromptId, setFavouriteLoadingByPromptId] = useState<Record<string, boolean>>({});
+  const [deletePromptId, setDeletePromptId] = useState<string | null>(null);
+  const [isDeletingPrompt, setIsDeletingPrompt] = useState(false);
 
   // Log isCreating state changes
   useEffect(() => {
@@ -47,55 +50,66 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
     setIsCreating(true);
   };
 
-  // Handle delete prompt
-  const handleDeletePrompt = async (id: string) => {
+  const handleRequestDeletePrompt = (id: string) => {
+    setDeletePromptId(id);
+  };
+
+  const handleConfirmDeletePrompt = async () => {
+    if (!deletePromptId) return;
+
+    setIsDeletingPrompt(true);
     try {
       const authToken = localStorage.getItem("authToken");
       if (!authToken) {
         throw new Error("No auth token found");
       }
 
-      // Show loading toast
-      toast({
-        title: "Deleting prompt...",
-        description: "Please wait while we delete the prompt.",
-      });
-
-      // Call API to delete prompt
-      const response = await fetch(`${API_BASE_URL}/BC1412F4/${id}`, {
-        method: 'DELETE',
+      const response = await fetch(`${API_BASE_URL}/C0BC89D8?id=${encodeURIComponent(deletePromptId)}`, {
+        method: "DELETE",
         headers: {
-          'accept': '*/*',
-          'authToken': authToken
-        }
+          accept: "*/*",
+          authToken: authToken,
+        },
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to delete prompt: ${response.status}`);
+        let serverMessage = `Failed to delete prompt: ${response.status}`;
+        try {
+          const raw = (await response.json()) as unknown;
+          if (raw && typeof raw === "object") {
+            const obj = raw as Record<string, unknown>;
+            const errorMsg = typeof obj.error === "string" ? obj.error : undefined;
+            const messageMsg = typeof obj.message === "string" ? obj.message : undefined;
+            serverMessage = errorMsg || messageMsg || serverMessage;
+          }
+        } catch {
+          // ignore parsing errors
+        }
+        throw new Error(serverMessage);
       }
 
-      console.log(`Prompt ${id} deleted successfully`);
+      await fetchPrompts();
 
-      // Remove the deleted prompt from the local state
-      setPrompts(prompts.filter(prompt => prompt.id !== id));
-
-      // If the deleted prompt was selected, clear the selection
-      if (selectedPromptId === id) {
+      if (selectedPromptId === deletePromptId) {
         setSelectedPromptId(null);
+        setSelectedPromptDetails(null);
       }
 
-      // Show success toast
       toast({
         title: "Success",
         description: "Prompt deleted successfully",
       });
+
+      setDeletePromptId(null);
     } catch (error) {
-      console.error('Error deleting prompt:', error);
+      console.error("Error deleting prompt:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to delete prompt",
         variant: "destructive",
       });
+    } finally {
+      setIsDeletingPrompt(false);
     }
   };
 
@@ -119,6 +133,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         template: item.promptText || '',
         isActive: item.isActive !== undefined ? item.isActive : true,
         isFavourite: item.isFavourite ?? false,
+        canDelete: item.canDelete ?? true,
         createdDate: item.createdDate || new Date().toISOString(),
         modifiedDate: item.modifiedDate || new Date().toISOString(),
         actionId: undefined
@@ -547,7 +562,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
             setSelectedPromptId(null);
           }}
           onEditPrompt={handleEditPrompt}
-          onDeletePrompt={handleDeletePrompt}
+          onDeletePrompt={handleRequestDeletePrompt}
           onToggleFavourite={handleTogglePromptFavourite}
           favouriteLoadingByPromptId={favouriteLoadingByPromptId}
         />
@@ -597,6 +612,17 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
           )}
         </div>
       </div>
+
+      {deletePromptId && (
+        <DeleteConfirmModal
+          promptName={prompts.find((p) => p.id === deletePromptId)?.name || "this prompt"}
+          onCancel={() => {
+            if (!isDeletingPrompt) setDeletePromptId(null);
+          }}
+          onConfirm={handleConfirmDeletePrompt}
+          isDeleting={isDeletingPrompt}
+        />
+      )}
     </div>
   );
 }

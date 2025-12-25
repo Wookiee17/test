@@ -40,6 +40,7 @@ export interface PromptTemplate {
     promptTypeId?: string;
     promptTypeName?: string;
     isFavourite?: boolean;
+    canDelete?: boolean;
 }
 
 function formatTimestamp(input?: string): string {
@@ -209,6 +210,7 @@ function convertApiGroupsToCategories(groups: ApiPromptGroup[]): PromptCategory[
             promptTypeId: p.promptTypeId,
             promptTypeName: p.promptTypeName,
             isFavourite: p.isFavourite ?? false,
+            canDelete: p.canDelete ?? true,
         }));
 
         return {
@@ -303,6 +305,27 @@ export function PromptsPageView() {
         }
     };
 
+    const insertTokenWithSpacing = (
+        base: string,
+        token: string,
+        start: number,
+        end: number
+    ): { nextContent: string; nextCursor: number } => {
+        const beforeChar = start > 0 ? base[start - 1] : "";
+        const afterChar = end < base.length ? base[end] : "";
+
+        const needsLeadingSpace = start > 0 && !/\s/.test(beforeChar);
+        const needsTrailingSpace = end === base.length ? true : !/\s/.test(afterChar);
+
+        const insertText = `${needsLeadingSpace ? " " : ""}${token}${needsTrailingSpace ? " " : ""}`;
+        const nextContent = base.slice(0, start) + insertText + base.slice(end);
+
+        return {
+            nextContent,
+            nextCursor: start + insertText.length,
+        };
+    };
+
     const handleTogglePromptFavourite = async (promptId: string, isFavourite: boolean) => {
         setFavouriteLoadingByPromptId((prev) => ({ ...prev, [promptId]: true }));
 
@@ -379,6 +402,7 @@ export function PromptsPageView() {
                             industry: promptData.industry,
                             isAccessibleOrgWide: promptData.isAccessibleOrgWide,
                             isFavourite: (promptData as ApiPrompt).isFavourite ?? false,
+                            canDelete: (promptData as ApiPrompt).canDelete ?? true,
                         };
                         setSelectedPrompt(template);
                         setEditorContent(template.content);
@@ -399,7 +423,7 @@ export function PromptsPageView() {
         }
     }, [selectedPrompt]);
 
-    const fetchVersionsAndHistory = useCallback(async (promptId: string) => {
+    const fetchVersionsAndHistory = useCallback(async (promptId: string, options?: { preferLatest?: boolean }) => {
         setIsLoadingVersions(true);
         setIsLoadingHistory(true);
         try {
@@ -411,26 +435,35 @@ export function PromptsPageView() {
             const uiVersions = mapApiVersionsToUi(apiVersions);
             setVersions(uiVersions);
 
-            setSelectedVersion((prev) => {
-                if (uiVersions.length === 0) return null;
-                if (prev && uiVersions.some((v) => v.version === prev)) return prev;
-
+            let nextSelectedVersion: string | null = null;
+            if (uiVersions.length === 0) {
+                nextSelectedVersion = null;
+            } else if (options?.preferLatest) {
+                nextSelectedVersion = uiVersions[0].version;
+            } else if (selectedVersion && uiVersions.some((v) => v.version === selectedVersion)) {
+                nextSelectedVersion = selectedVersion;
+            } else {
                 const live = uiVersions.find((v) => v.isLive);
-                return live?.version ?? uiVersions[0].version;
-            });
+                nextSelectedVersion = live?.version ?? uiVersions[0].version;
+            }
+
+            setSelectedVersion(nextSelectedVersion);
 
             setRawHistory(apiHistory);
             setHistory(mapApiHistoryToUi(apiHistory));
+
+            return { versions: uiVersions, selectedVersion: nextSelectedVersion };
         } catch (error) {
             console.error("Failed to fetch prompt versions/history:", error);
             setVersions([]);
             setRawHistory([]);
             setHistory([]);
+            return { versions: [], selectedVersion: null };
         } finally {
             setIsLoadingVersions(false);
             setIsLoadingHistory(false);
         }
-    }, []);
+    }, [selectedVersion]);
 
     useEffect(() => {
         if (!selectedPrompt?.id) return;
@@ -572,7 +605,21 @@ export function PromptsPageView() {
             // Refresh prompts list
             await fetchPrompts();
 
-            await fetchVersionsAndHistory(selectedPrompt.id);
+            const refresh = await fetchVersionsAndHistory(selectedPrompt.id, { preferLatest: true });
+            const selected = refresh.versions.find((v) => v.version === refresh.selectedVersion);
+            if (selected?.promptVersionId) {
+                try {
+                    const promptData = await getPromptBySelectedVersion({
+                        PromptId: selectedPrompt.id,
+                        PromptVersionId: selected.promptVersionId,
+                    });
+                    if (promptData) {
+                        setEditorContent(promptData.promptText || "");
+                    }
+                } catch (e) {
+                    console.error("Failed to load latest saved version:", e);
+                }
+            }
         } catch (error) {
             console.error("Failed to save prompt:", error);
             toast({
@@ -735,22 +782,31 @@ export function PromptsPageView() {
         if (textarea) {
             const start = textarea.selectionStart;
             const end = textarea.selectionEnd;
-            const newContent = editorContent.slice(0, start) + variable + editorContent.slice(end);
-            setEditorContent(newContent);
+            const { nextContent, nextCursor } = insertTokenWithSpacing(editorContent, variable, start, end);
+            setEditorContent(nextContent);
 
             setTimeout(() => {
                 textarea.focus();
-                textarea.setSelectionRange(start + variable.length, start + variable.length);
+                textarea.setSelectionRange(nextCursor, nextCursor);
             }, 0);
         } else {
-            setEditorContent(editorContent + variable);
+            const { nextContent } = insertTokenWithSpacing(editorContent, variable, editorContent.length, editorContent.length);
+            setEditorContent(nextContent);
         }
     };
 
     const handleVariableDrop = (variable: string, cursorPosition: number) => {
         // variable already includes {{}} braces from drag data
-        const newContent = editorContent.slice(0, cursorPosition) + variable + editorContent.slice(cursorPosition);
-        setEditorContent(newContent);
+        const { nextContent, nextCursor } = insertTokenWithSpacing(editorContent, variable, cursorPosition, cursorPosition);
+        setEditorContent(nextContent);
+
+        const textarea = editorRef.current;
+        if (textarea) {
+            setTimeout(() => {
+                textarea.focus();
+                textarea.setSelectionRange(nextCursor, nextCursor);
+            }, 0);
+        }
     };
 
     // Show delete confirmation modal
@@ -819,6 +875,7 @@ export function PromptsPageView() {
                 onSearchChange={setSearchValue}
                 onSelectPrompt={handleSelectPrompt}
                 onAddPrompt={handleAddPrompt}
+                onDeletePrompt={handleDeletePrompt}
                 onToggleFavourite={handleTogglePromptFavourite}
                 favouriteLoadingByPromptId={favouriteLoadingByPromptId}
                 isLoading={isLoading}
