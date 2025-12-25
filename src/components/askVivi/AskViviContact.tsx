@@ -901,7 +901,12 @@ export function AskViviContact({
                       title="Saved prompts"
                       className="h-[44px] w-[44px] flex-shrink-0 rounded-lg bg-teams-card border border-teams-divider flex items-center justify-center hover:bg-teams-card-hover transition-colors"
                     >
-                      <Bookmark className="h-5 w-5 text-teams-foreground" />
+                      <span className="relative inline-flex">
+                        <Bookmark className="h-5 w-5 text-teams-foreground" />
+                        <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-teams-primary text-teams-foreground flex items-center justify-center text-[10px] leading-none">
+                          +
+                        </span>
+                      </span>
                     </button>
                   </PopoverTrigger>
                   <PopoverContent align="start" className="w-96 p-0">
