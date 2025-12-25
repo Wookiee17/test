@@ -744,17 +744,6 @@ export default function ContactTabularView({
         />
       ),
 
-      // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
-      contactCards.some((card) => card.name === "DMs") &&
-      (selectedContactId || contactData?.data?.id) &&
-      (contactData?.data?.linkedin_url || linkedinFromList) && (
-        <ContactDMsCard
-          key="contact-dms"
-          contactId={selectedContactId || contactData?.data?.id || ""}
-          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-        />
-      ),
-
       // Locations card
       contactCards.some((card) => card.name === "Locations") && (
         <ContactLocationsCard key="locations" data={contactData.data} />
@@ -809,15 +798,6 @@ export default function ContactTabularView({
           key="personnel"
           data={keyPersonnelData.data.personnel}
           onAddContact={onAddContact}
-        />
-      ),
-
-      // Past Meetings card
-      contactData?.data?.email &&
-      contactCards.some((card) => card.name === "Past Meetings") && (
-        <ContactPastMeetingsCard
-          key="past-meetings"
-          emailId={contactData.data.email}
         />
       ),
     ].filter(Boolean);
@@ -1096,12 +1076,10 @@ export default function ContactTabularView({
     const personalInfoCards = getPersonalInfoCards();
     const professionalInfoCards = getProfessionalInfoCards();
     const socialMediaCards = getSocialMediaCards();
-    const icebreakersCards = getIcebreakersCard();
 
     return [
       ...personalInfoCards,
       ...professionalInfoCards,
-      ...icebreakersCards,
       ...socialMediaCards,
     ];
   };
@@ -1478,7 +1456,8 @@ export default function ContactTabularView({
                 />
               </div>
               {/* DMs card for new contacts (only if LinkedIn URL exists) */}
-              {contactCards.some((card) => card.name === "DMs") &&
+              {activeTab === "prospecting intelligence" &&
+                contactCards.some((card) => card.name === "DMs") &&
                 selectedContactId &&
                 (defaultContactData.linkedin_url || linkedinFromList) && (
                   <div className="mb-4">
@@ -1491,9 +1470,10 @@ export default function ContactTabularView({
                   </div>
                 )}
 
-              {contactCards.some(
-                (card) => card.name === "Email Personalization"
-              ) && (
+              {activeTab === "prospecting intelligence" &&
+                contactCards.some(
+                  (card) => card.name === "Email Personalization"
+                ) && (
                   <EmailPersonalizationCard
                     key="email-personalization"
                     contactId={contactData?.data?.id}

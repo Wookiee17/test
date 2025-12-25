@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, CORE_API_BASE_URL } from "@/lib/utils";
 
 // API Endpoints for Prompts
 const PROMPTS_ENDPOINTS = {
@@ -98,6 +98,39 @@ export interface GetPromptBySelectedVersionRequest {
     PromptVersionId: string;
 }
 
+export interface CoreLlmModelsResponse {
+    success: boolean;
+    status_code: number;
+    message?: string;
+    data?: {
+        models?: Array<{
+            name: string;
+            models: string[];
+        }>;
+    };
+}
+
+export interface CoreRunPromptPreviewRequest {
+    model: string;
+    prompt: string;
+    type?: string;
+    metadata?: Record<string, string>;
+    variables?: Record<string, string>;
+}
+
+export interface CoreRunPromptPreviewResponse {
+    success: boolean;
+    status_code: number;
+    message?: string;
+    data?: {
+        results?: Array<{
+            name: string;
+            model: string;
+            output: string;
+        }>;
+    };
+}
+
 export interface CreatePromptRequest {
     Name: string;
     Description?: string;
@@ -127,6 +160,65 @@ export interface UpdatePromptRequest extends CreatePromptRequest {
 const getAuthToken = (): string => {
     return localStorage.getItem("authToken") || "";
 };
+
+const requireAuthToken = (): string => {
+    const token = getAuthToken();
+    if (!token) throw new Error("No auth token found");
+    return token;
+};
+
+export async function getCoreLlmModels(xClient: string): Promise<CoreLlmModelsResponse> {
+    const authToken = requireAuthToken();
+    const response = await fetch(`${CORE_API_BASE_URL}/7783783F?x-client=${encodeURIComponent(xClient)}`, {
+        method: "GET",
+        headers: {
+            accept: "application/json",
+            authToken,
+        },
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to fetch LLM models: ${response.status}`);
+    }
+
+    const data = (await response.json()) as CoreLlmModelsResponse;
+    return data;
+}
+
+export async function runCorePromptPreview(
+    payload: CoreRunPromptPreviewRequest,
+    xClient: string
+): Promise<CoreRunPromptPreviewResponse> {
+    const authToken = requireAuthToken();
+    const response = await fetch(`${CORE_API_BASE_URL}/D3D43102?x-client=${encodeURIComponent(xClient)}`, {
+        method: "POST",
+        headers: {
+            accept: "application/json",
+            "Content-Type": "application/json",
+            authToken,
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+        let msg = `Failed to run preview: ${response.status}`;
+        try {
+            const raw = (await response.json()) as unknown;
+            if (raw && typeof raw === "object") {
+                const obj = raw as Record<string, unknown>;
+                const message = typeof obj.message === "string" ? obj.message : undefined;
+                const error = typeof obj.error === "string" ? obj.error : undefined;
+                msg = error || message || msg;
+            }
+        } catch {
+            // ignore
+        }
+        throw new Error(msg);
+    }
+
+    const data = (await response.json()) as CoreRunPromptPreviewResponse;
+    return data;
+}
 
 // Get all prompts (returns grouped structure)
 export async function getPrompts(): Promise<GetPromptsResponse> {
