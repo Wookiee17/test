@@ -886,6 +886,7 @@ export function PromptsPageView() {
                 <CreatePromptForm
                     categoryId={createCategoryId || ""}
                     categoryName={createCategoryName}
+                    variables={variables}
                     onSave={handleCreatePrompt}
                     onCancel={handleCancelCreate}
                     isSaving={isSaving}
