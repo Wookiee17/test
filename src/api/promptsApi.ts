@@ -113,7 +113,9 @@ export interface CoreLlmModelsResponse {
 export interface CoreRunPromptPreviewRequest {
     model: string;
     prompt: string;
-    variables: Record<string, string>;
+    type?: string;
+    metadata?: Record<string, string>;
+    variables?: Record<string, string>;
 }
 
 export interface CoreRunPromptPreviewResponse {

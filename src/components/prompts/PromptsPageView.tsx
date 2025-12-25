@@ -938,6 +938,8 @@ export function PromptsPageView() {
                         <PreviewModal
                             content={editorContent}
                             variables={variables}
+                            promptTypeId={selectedPrompt?.promptTypeId}
+                            promptTypeName={selectedPrompt?.promptTypeName}
                             onClose={() => setShowPreview(false)}
                         />
                     )}

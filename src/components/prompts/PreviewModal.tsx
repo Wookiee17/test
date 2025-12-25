@@ -1,18 +1,45 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2, X } from "lucide-react";
 import type { PromptVariable } from "./PromptsPageView";
 import { getCoreLlmModels, runCorePromptPreview } from "@/api/promptsApi";
 import { config } from "@/config/env";
+import { API_BASE_URL, cn, GetCompaniesPaginated, GetContactsPaginated, SearchCompaniesPaginated, SearchContacts } from "@/lib/utils";
+import type { Company, Contact } from "@/types";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 interface PreviewModalProps {
     content: string;
     variables: PromptVariable[];
+    promptTypeId?: string;
+    promptTypeName?: string;
     onClose: () => void;
 }
 
-export function PreviewModal({ content, variables, onClose }: PreviewModalProps) {
+export function PreviewModal({ content, variables, promptTypeId, promptTypeName, onClose }: PreviewModalProps) {
     const modelsXClient = config.app.isProd ? "saleslife" : "saleslife-dev";
     const runXClient = "saleslife";
+
+    const CONTACT_CHAT_PROMPT_TYPE_ID = "cadcd07d-66cf-48de-b5dd-8fea414cbbee";
+    const COMPANY_CHAT_PROMPT_TYPE_ID = "7003143b-9a59-4e44-bf31-75bba8b36992";
+
+    const isContactChat = (promptTypeId || "").toLowerCase() === CONTACT_CHAT_PROMPT_TYPE_ID;
+    const isCompanyChat = (promptTypeId || "").toLowerCase() === COMPANY_CHAT_PROMPT_TYPE_ID;
+
+    const lowerPromptTypeName = (promptTypeName || "").toLowerCase();
+    const isDmGeneration = lowerPromptTypeName.includes("dm") && lowerPromptTypeName.includes("generation");
+    const isEmailGeneration = lowerPromptTypeName.includes("email") && lowerPromptTypeName.includes("generation");
+
+    const shouldShowContactSelector = isContactChat || isDmGeneration || isEmailGeneration;
+    const shouldShowCompanySelector = isCompanyChat;
+
+    const requestType = useMemo(() => {
+        if (isDmGeneration) return "linkedin_outreach";
+        if (isEmailGeneration) return "email_generation";
+        if (isContactChat) return "contact_chat";
+        if (isCompanyChat) return "company_chat";
+        return undefined;
+    }, [isContactChat, isCompanyChat, isDmGeneration, isEmailGeneration]);
 
     const [isModelsLoading, setIsModelsLoading] = useState(false);
     const [modelsError, setModelsError] = useState<string | null>(null);
@@ -25,6 +52,18 @@ export function PreviewModal({ content, variables, onClose }: PreviewModalProps)
     const [selectedModel, setSelectedModel] = useState<string>("");
     const [variableValues, setVariableValues] = useState<Record<string, string>>({});
 
+    const [contactSearch, setContactSearch] = useState("");
+    const [contactPopoverOpen, setContactPopoverOpen] = useState(false);
+    const [contacts, setContacts] = useState<Contact[]>([]);
+    const [isContactsLoading, setIsContactsLoading] = useState(false);
+    const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
+
+    const [companySearch, setCompanySearch] = useState("");
+    const [companyPopoverOpen, setCompanyPopoverOpen] = useState(false);
+    const [companies, setCompanies] = useState<Company[]>([]);
+    const [isCompaniesLoading, setIsCompaniesLoading] = useState(false);
+    const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
+
     const [isRunning, setIsRunning] = useState(false);
     const [runError, setRunError] = useState<string | null>(null);
     const [outputs, setOutputs] = useState<Array<{ name: string; model: string; output: string }>>([]);
@@ -35,20 +74,162 @@ export function PreviewModal({ content, variables, onClose }: PreviewModalProps)
         return Array.from(new Set(names));
     }, [content]);
 
-    const allVariableNames = useMemo(() => {
-        const fromPanel = (variables || []).map((v) => v.name);
-        return Array.from(new Set([...fromPanel, ...templateVariables]));
-    }, [templateVariables, variables]);
+    const requiredVariableNames = useMemo(() => {
+        return templateVariables;
+    }, [templateVariables]);
 
     useEffect(() => {
         setVariableValues((prev) => {
             const next: Record<string, string> = { ...prev };
-            for (const v of allVariableNames) {
+            for (const v of requiredVariableNames) {
                 if (next[v] === undefined) next[v] = "";
             }
             return next;
         });
-    }, [allVariableNames]);
+    }, [requiredVariableNames]);
+
+    useEffect(() => {
+        // Reset selections when switching prompt type
+        setSelectedContact(null);
+        setSelectedCompany(null);
+        setContactSearch("");
+        setCompanySearch("");
+        setContacts([]);
+        setCompanies([]);
+        setContactPopoverOpen(false);
+        setCompanyPopoverOpen(false);
+    }, [promptTypeId]);
+
+    useEffect(() => {
+        // Auto-inject entity context into the preview variables without showing the variable UI.
+        // This keeps preview usable while hiding raw variables.
+        setVariableValues((prev) => {
+            const next = { ...prev };
+
+            if (shouldShowContactSelector) {
+                const c = selectedContact;
+                if (c) {
+                    next.first_name = c.firstName || "";
+                    next.last_name = c.lastName || "";
+                    next.job_title = c.designation || "";
+                    next.email = c.email || "";
+                    next.linkedin_url = c.linkedin || "";
+                    next.contact_name = c.displayName || `${c.firstName} ${c.lastName}`.trim();
+                    next.contact_id = c.id || "";
+                } else {
+                    // Ensure required keys exist but stay empty
+                    next.contact_id = next.contact_id ?? "";
+                }
+            }
+
+            if (shouldShowCompanySelector) {
+                // Clear contact-ish fields
+                delete next.first_name;
+                delete next.last_name;
+                delete next.job_title;
+                delete next.email;
+                delete next.linkedin_url;
+                delete next.contact_name;
+                delete next.contact_id;
+
+                const c = selectedCompany;
+                if (c) {
+                    next.company_name = c.name || "";
+                    next.domain = c.domain || c.website || "";
+                    next.company_domain = c.domain || c.website || "";
+                    next.company_id = c.id || "";
+                } else {
+                    next.company_id = next.company_id ?? "";
+                }
+            }
+
+            return next;
+        });
+    }, [shouldShowContactSelector, shouldShowCompanySelector, selectedContact, selectedCompany]);
+
+    useEffect(() => {
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) return;
+
+        const fetchContacts = async () => {
+            if (!shouldShowContactSelector) return;
+            setIsContactsLoading(true);
+            try {
+                const pageSize = 50;
+                const isSearching = !!contactSearch.trim();
+                const url = isSearching
+                    ? `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(contactSearch)}&page=1&pageSize=${pageSize}`
+                    : `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${pageSize}&filter=alphabetical`;
+
+                const resp = await fetch(url, {
+                    method: "GET",
+                    headers: {
+                        accept: "application/json",
+                        authToken,
+                    },
+                });
+                if (!resp.ok) {
+                    setContacts([]);
+                    return;
+                }
+
+                const raw = await resp.json();
+                const list = (Array.isArray(raw) ? raw : (raw?.contacts ?? raw?.data ?? raw?.Contacts ?? [])) as unknown;
+                const mapped = Array.isArray(list) ? (list as Contact[]) : [];
+                const filtered = mapped.filter((c) => c?.isActive !== false && !!(c?.linkedin || "").trim());
+                setContacts(filtered);
+            } catch (e) {
+                console.error("Failed to fetch contacts for preview selector:", e);
+                setContacts([]);
+            } finally {
+                setIsContactsLoading(false);
+            }
+        };
+
+        fetchContacts();
+    }, [shouldShowContactSelector, contactSearch]);
+
+    useEffect(() => {
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) return;
+
+        const fetchCompanies = async () => {
+            if (!shouldShowCompanySelector) return;
+            setIsCompaniesLoading(true);
+            try {
+                const pageSize = 50;
+                const isSearching = !!companySearch.trim();
+                const url = isSearching
+                    ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(companySearch)}&page=1&pageSize=${pageSize}`
+                    : `${API_BASE_URL}/${GetCompaniesPaginated}?page=1&pageSize=${pageSize}`;
+
+                const resp = await fetch(url, {
+                    method: "GET",
+                    headers: {
+                        accept: "application/json",
+                        authToken,
+                    },
+                });
+                if (!resp.ok) {
+                    setCompanies([]);
+                    return;
+                }
+
+                const raw = await resp.json();
+                const list = (Array.isArray(raw) ? raw : (raw?.companies ?? raw?.data ?? raw?.Companies ?? [])) as unknown;
+                const mapped = Array.isArray(list) ? (list as Company[]) : [];
+                const filtered = mapped.filter((c) => c?.isActive !== false && !!((c?.domain || c?.website || "").trim()));
+                setCompanies(filtered);
+            } catch (e) {
+                console.error("Failed to fetch companies for preview selector:", e);
+                setCompanies([]);
+            } finally {
+                setIsCompaniesLoading(false);
+            }
+        };
+
+        fetchCompanies();
+    }, [shouldShowCompanySelector, companySearch]);
 
     useEffect(() => {
         let mounted = true;
@@ -69,8 +250,9 @@ export function PreviewModal({ content, variables, onClose }: PreviewModalProps)
                 setModelsError(e instanceof Error ? e.message : "Failed to fetch models");
                 setModelsByProvider([]);
             } finally {
-                if (!mounted) return;
-                setIsModelsLoading(false);
+                if (mounted) {
+                    setIsModelsLoading(false);
+                }
             }
         };
 
@@ -89,11 +271,42 @@ export function PreviewModal({ content, variables, onClose }: PreviewModalProps)
                 throw new Error("Please select a model");
             }
 
+            const requiredValues: Record<string, string> | undefined =
+                requiredVariableNames.length > 0
+                    ? requiredVariableNames.reduce<Record<string, string>>((acc, key) => {
+                          acc[key] = (variableValues?.[key] || "").trim();
+                          return acc;
+                      }, {})
+                    : undefined;
+
+            if (requiredVariableNames.length > 0) {
+                const missing = requiredVariableNames.filter((k) => !((variableValues?.[k] || "").trim()));
+                if (missing.length > 0) {
+                    throw new Error("Please fill all variables before running preview");
+                }
+            }
+
+            const metadata: Record<string, string> | undefined = shouldShowContactSelector
+                ? (selectedContact?.linkedin ? { linkedin_url: selectedContact.linkedin } : undefined)
+                : shouldShowCompanySelector
+                  ? ({ domain: (selectedCompany?.domain || selectedCompany?.website || "").trim() } as Record<string, string>)
+                  : undefined;
+
+            if (shouldShowContactSelector && selectedContact && !selectedContact.linkedin?.trim()) {
+                throw new Error("Selected contact does not have a LinkedIn URL");
+            }
+
+            if (shouldShowCompanySelector && selectedCompany && !((selectedCompany.domain || selectedCompany.website || "").trim())) {
+                throw new Error("Selected company does not have a domain");
+            }
+
             const res = await runCorePromptPreview(
                 {
                     model: selectedModel,
                     prompt: content,
-                    variables: variableValues,
+                    type: requestType,
+                    metadata,
+                    ...(requiredValues ? { variables: requiredValues } : {}),
                 },
                 runXClient
             );
@@ -167,7 +380,12 @@ export function PreviewModal({ content, variables, onClose }: PreviewModalProps)
                                 <button
                                     type="button"
                                     onClick={handleRun}
-                                    disabled={isRunning || isModelsLoading}
+                                    disabled={
+                                        isRunning ||
+                                        isModelsLoading ||
+                                        (requiredVariableNames.length > 0 &&
+                                            requiredVariableNames.some((k) => !((variableValues?.[k] || "").trim())))
+                                    }
                                     className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md"
                                 >
                                     {isRunning ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
@@ -176,11 +394,80 @@ export function PreviewModal({ content, variables, onClose }: PreviewModalProps)
                             </div>
                         </div>
 
-                        {allVariableNames.length > 0 && (
+                        {shouldShowContactSelector && (
                             <div className="rounded-xl border border-teams-divider bg-teams-hover/20 p-4">
-                                <div className="text-xs font-medium text-muted-foreground mb-3">Variables</div>
+                                <div className="text-xs font-medium text-muted-foreground mb-1">
+                                    Select contact (only contacts with LinkedIn URL are shown)
+                                </div>
+                                <Popover open={contactPopoverOpen} onOpenChange={setContactPopoverOpen}>
+                                    <PopoverTrigger asChild>
+                                        <button
+                                            type="button"
+                                            disabled={isRunning}
+                                            className={cn(
+                                                "w-full rounded-xl border border-teams-divider bg-teams px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-between",
+                                                !selectedContact && "text-muted-foreground"
+                                            )}
+                                        >
+                                            <span className="truncate">
+                                                {selectedContact
+                                                    ? selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim()
+                                                    : "Select contact..."}
+                                            </span>
+                                            {isContactsLoading ? (
+                                                <Loader2 className="w-4 h-4 animate-spin opacity-60" />
+                                            ) : (
+                                                <ChevronsUpDown className="w-4 h-4 opacity-60" />
+                                            )}
+                                        </button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                                        <Command>
+                                            <CommandInput
+                                                placeholder="Search contacts..."
+                                                value={contactSearch}
+                                                onValueChange={setContactSearch}
+                                            />
+                                            <CommandList>
+                                                <CommandEmpty>
+                                                    {isContactsLoading ? "Loading..." : "No contacts found"}
+                                                </CommandEmpty>
+                                                <CommandGroup>
+                                                    {contacts.map((c) => {
+                                                        const label = c.displayName || `${c.firstName} ${c.lastName}`.trim();
+                                                        return (
+                                                            <CommandItem
+                                                                key={c.id}
+                                                                value={label}
+                                                                onSelect={() => {
+                                                                    setSelectedContact(c);
+                                                                    setContactPopoverOpen(false);
+                                                                }}
+                                                                className="cursor-pointer"
+                                                            >
+                                                                <Check
+                                                                    className={cn(
+                                                                        "mr-2 h-4 w-4",
+                                                                        selectedContact?.id === c.id ? "opacity-100" : "opacity-0"
+                                                                    )}
+                                                                />
+                                                                <span className="truncate">{label}</span>
+                                                            </CommandItem>
+                                                        );
+                                                    })}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
+                        )}
+
+                        {requiredVariableNames.length > 0 && (
+                            <div className="rounded-xl border border-teams-divider bg-teams-hover/20 p-4">
+                                <div className="text-xs font-medium text-muted-foreground mb-3">Fill variables</div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                    {allVariableNames.map((name) => (
+                                    {requiredVariableNames.map((name) => (
                                         <div key={name}>
                                             <label className="block text-xs text-muted-foreground mb-1">{name}</label>
                                             <input
@@ -198,6 +485,70 @@ export function PreviewModal({ content, variables, onClose }: PreviewModalProps)
                                         </div>
                                     ))}
                                 </div>
+                            </div>
+                        )}
+
+                        {shouldShowCompanySelector && (
+                            <div className="rounded-xl border border-teams-divider bg-teams-hover/20 p-4">
+                                <div className="text-xs font-medium text-muted-foreground mb-1">
+                                    Select company (only companies with Domain are shown)
+                                </div>
+                                <Popover open={companyPopoverOpen} onOpenChange={setCompanyPopoverOpen}>
+                                    <PopoverTrigger asChild>
+                                        <button
+                                            type="button"
+                                            disabled={isRunning}
+                                            className={cn(
+                                                "w-full rounded-xl border border-teams-divider bg-teams px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-between",
+                                                !selectedCompany && "text-muted-foreground"
+                                            )}
+                                        >
+                                            <span className="truncate">
+                                                {selectedCompany ? selectedCompany.name : "Select company..."}
+                                            </span>
+                                            {isCompaniesLoading ? (
+                                                <Loader2 className="w-4 h-4 animate-spin opacity-60" />
+                                            ) : (
+                                                <ChevronsUpDown className="w-4 h-4 opacity-60" />
+                                            )}
+                                        </button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                                        <Command>
+                                            <CommandInput
+                                                placeholder="Search companies..."
+                                                value={companySearch}
+                                                onValueChange={setCompanySearch}
+                                            />
+                                            <CommandList>
+                                                <CommandEmpty>
+                                                    {isCompaniesLoading ? "Loading..." : "No companies found"}
+                                                </CommandEmpty>
+                                                <CommandGroup>
+                                                    {companies.map((c) => (
+                                                        <CommandItem
+                                                            key={c.id}
+                                                            value={c.name}
+                                                            onSelect={() => {
+                                                                setSelectedCompany(c);
+                                                                setCompanyPopoverOpen(false);
+                                                            }}
+                                                            className="cursor-pointer"
+                                                        >
+                                                            <Check
+                                                                className={cn(
+                                                                    "mr-2 h-4 w-4",
+                                                                    selectedCompany?.id === c.id ? "opacity-100" : "opacity-0"
+                                                                )}
+                                                            />
+                                                            <span className="truncate">{c.name}</span>
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
                             </div>
                         )}
 
