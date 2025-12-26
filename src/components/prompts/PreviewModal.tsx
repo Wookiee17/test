@@ -34,10 +34,10 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
     const shouldShowCompanySelector = isCompanyChat;
 
     const requestType = useMemo(() => {
-        if (isDmGeneration) return "linkedin_outreach";
-        if (isEmailGeneration) return "email_generation";
-        if (isContactChat) return "contact_chat";
-        if (isCompanyChat) return "company_chat";
+        if (isContactChat) return "contact-chat";
+        if (isCompanyChat) return "company-chat";
+        if (isEmailGeneration) return "email-generation";
+        if (isDmGeneration) return "dm-generation";
         return undefined;
     }, [isContactChat, isCompanyChat, isDmGeneration, isEmailGeneration]);
 
@@ -260,7 +260,7 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [modelsXClient]);
 
     const handleRun = async () => {
         setIsRunning(true);
