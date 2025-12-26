@@ -9,10 +9,13 @@ interface PromptEditorPanelProps {
     onSave: () => void;
     onPreview: () => void;
     onMakeDefault: () => void;
+    isMakeDefaultDisabled?: boolean;
     onMakeAccessible: () => void;
     selectedPrompt: PromptTemplate | null;
     onVariableDrop?: (variableName: string, cursorPosition: number) => void;
     isSaving?: boolean;
+    onToggleFavourite?: (promptId: string, isFavourite: boolean) => void | Promise<void>;
+    isFavouriteLoading?: boolean;
 }
 
 export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPanelProps>(({
@@ -21,12 +24,20 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
     onSave,
     onPreview,
     onMakeDefault,
+    isMakeDefaultDisabled = false,
     onMakeAccessible,
     selectedPrompt,
     onVariableDrop,
     isSaving = false,
+    onToggleFavourite,
+    isFavouriteLoading = false,
 }, ref) => {
     const [isDragOver, setIsDragOver] = useState(false);
+
+    const lowerPromptTypeName = (selectedPrompt?.promptTypeName || "").toLowerCase();
+    const isPreviewDisabledByPromptType =
+        lowerPromptTypeName === "territory management" ||
+        lowerPromptTypeName === "deal health";
 
     const handleDragOver = (e: DragEvent<HTMLTextAreaElement>) => {
         e.preventDefault();
@@ -62,16 +73,43 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                                 <h3 className="text-lg font-semibold text-foreground">
                                     {selectedPrompt.name}
                                 </h3>
+                                {!!selectedPrompt.description?.trim() && (
+                                    <p className="text-xs text-muted-foreground mt-0.5">
+                                        {selectedPrompt.description}
+                                    </p>
+                                )}
                                 <p className="text-xs text-muted-foreground mt-0.5">
                                     Click to edit • Drag variables here • Use {"{{variable}}"} syntax
                                 </p>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex items-center gap-2">
                                 {selectedPrompt.tags.slice(0, 3).map((tag, i) => (
                                     <span key={i} className="text-xs px-2.5 py-1 rounded-full bg-teams-hover text-foreground font-medium">
                                         {tag}
                                     </span>
                                 ))}
+                                {onToggleFavourite && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onToggleFavourite(selectedPrompt.id, !selectedPrompt.isFavourite)}
+                                        disabled={isSaving || isFavouriteLoading}
+                                        className="w-9 h-9 rounded-xl flex items-center justify-center bg-teams-hover hover:bg-teams-hover/80 teams-transition disabled:opacity-40 disabled:cursor-not-allowed"
+                                        aria-label={selectedPrompt.isFavourite ? `Remove ${selectedPrompt.name} from favourites` : `Add ${selectedPrompt.name} to favourites`}
+                                        title={selectedPrompt.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                                    >
+                                        {isFavouriteLoading ? (
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                        ) : (
+                                            <Star
+                                                className={
+                                                    selectedPrompt.isFavourite
+                                                        ? "w-4 h-4 fill-yellow-400 text-yellow-400"
+                                                        : "w-4 h-4 text-teams-foreground-muted"
+                                                }
+                                            />
+                                        )}
+                                    </button>
+                                )}
                             </div>
                         </div>
 
@@ -131,8 +169,13 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                     <div className="flex items-center justify-center gap-3">
                         <button
                             onClick={onPreview}
-                            disabled={!selectedPrompt || isSaving}
+                            disabled={!selectedPrompt || isSaving || isPreviewDisabledByPromptType}
                             className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                            title={
+                                isPreviewDisabledByPromptType
+                                    ? "Preview is not available for this prompt type"
+                                    : undefined
+                            }
                         >
                             <Eye className="w-4 h-4" />
                             Preview
@@ -151,10 +194,9 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                         </button>
                         <button
                             onClick={onMakeDefault}
-                            disabled={!selectedPrompt || isSaving}
+                            disabled={!selectedPrompt || isSaving || isMakeDefaultDisabled}
                             className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
                         >
-                            <Star className="w-4 h-4" />
                             Make Default
                         </button>
                     </div>

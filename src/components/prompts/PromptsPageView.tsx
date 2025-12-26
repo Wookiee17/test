@@ -24,6 +24,7 @@ import {
 import type { ApiPrompt, ApiPromptGroup, ApiPromptHistoryEntry, ApiPromptVersion } from "@/api/promptsApi";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import { API_BASE_URL } from "@/lib/utils";
 
 // Types for the Prompts page
 export interface PromptTemplate {
@@ -38,6 +39,8 @@ export interface PromptTemplate {
     isAccessibleOrgWide?: boolean;
     promptTypeId?: string;
     promptTypeName?: string;
+    isFavourite?: boolean;
+    canDelete?: boolean;
 }
 
 function formatTimestamp(input?: string): string {
@@ -206,6 +209,8 @@ function convertApiGroupsToCategories(groups: ApiPromptGroup[]): PromptCategory[
             isAccessibleOrgWide: p.isAccessibleOrgWide,
             promptTypeId: p.promptTypeId,
             promptTypeName: p.promptTypeName,
+            isFavourite: p.isFavourite ?? false,
+            canDelete: p.canDelete ?? true,
         }));
 
         return {
@@ -237,6 +242,8 @@ export function PromptsPageView() {
     const [isMakingLive, setIsMakingLive] = useState(false);
     const [isMakingAccessible, setIsMakingAccessible] = useState(false);
 
+    const [favouriteLoadingByPromptId, setFavouriteLoadingByPromptId] = useState<Record<string, boolean>>({});
+
     // Create mode state
     const [isCreating, setIsCreating] = useState(false);
     const [createCategoryId, setCreateCategoryId] = useState<string | null>(null);
@@ -254,6 +261,20 @@ export function PromptsPageView() {
 
     // Get prompt ID from URL
     const urlPromptId = searchParams.get("id");
+
+    const doesPromptExistInCategories = useCallback((promptId: string | null | undefined) => {
+        if (!promptId) return false;
+        return categories.some((cat) => cat.prompts.some((p) => p.id === promptId));
+    }, [categories]);
+
+    const findPromptInCategories = useCallback((promptId: string | null | undefined): PromptTemplate | null => {
+        if (!promptId) return null;
+        for (const cat of categories) {
+            const found = cat.prompts.find((p) => p.id === promptId);
+            if (found) return found;
+        }
+        return null;
+    }, [categories]);
 
     // Fetch prompts from API
     const fetchPrompts = useCallback(async () => {
@@ -274,9 +295,113 @@ export function PromptsPageView() {
         }
     }, [toast]);
 
+    const setPromptFavourite = async (promptId: string, isFavourite: boolean) => {
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) {
+            throw new Error("No auth token found");
+        }
+
+        const response = await fetch(`${API_BASE_URL}/BA0C4881`, {
+            method: "POST",
+            headers: {
+                accept: "*/*",
+                "Content-Type": "application/json",
+                authToken,
+            },
+            body: JSON.stringify({
+                promptId,
+                isFavourite,
+            }),
+        });
+
+        if (!response.ok) {
+            throw new Error(`Failed to update favourite: ${response.status}`);
+        }
+    };
+
+    const insertTokenWithSpacing = (
+        base: string,
+        token: string,
+        start: number,
+        end: number
+    ): { nextContent: string; nextCursor: number } => {
+        const beforeChar = start > 0 ? base[start - 1] : "";
+        const afterChar = end < base.length ? base[end] : "";
+
+        const needsLeadingSpace = start > 0 && !/\s/.test(beforeChar);
+        const needsTrailingSpace = end === base.length ? true : !/\s/.test(afterChar);
+
+        const insertText = `${needsLeadingSpace ? " " : ""}${token}${needsTrailingSpace ? " " : ""}`;
+        const nextContent = base.slice(0, start) + insertText + base.slice(end);
+
+        return {
+            nextContent,
+            nextCursor: start + insertText.length,
+        };
+    };
+
+    const handleTogglePromptFavourite = async (promptId: string, isFavourite: boolean) => {
+        setFavouriteLoadingByPromptId((prev) => ({ ...prev, [promptId]: true }));
+
+        let prevFavourite = false;
+        setCategories((prev) =>
+            prev.map((cat) => ({
+                ...cat,
+                prompts: cat.prompts.map((p) => {
+                    if (p.id !== promptId) return p;
+                    prevFavourite = !!p.isFavourite;
+                    return { ...p, isFavourite };
+                }),
+            }))
+        );
+
+        setSelectedPrompt((prev) => (prev && prev.id === promptId ? { ...prev, isFavourite } : prev));
+
+        try {
+            await setPromptFavourite(promptId, isFavourite);
+        } catch (error) {
+            console.error("Error updating prompt favourite:", error);
+
+            setCategories((prev) =>
+                prev.map((cat) => ({
+                    ...cat,
+                    prompts: cat.prompts.map((p) => (p.id === promptId ? { ...p, isFavourite: prevFavourite } : p)),
+                }))
+            );
+            setSelectedPrompt((prev) => (prev && prev.id === promptId ? { ...prev, isFavourite: prevFavourite } : prev));
+
+            toast({
+                title: "Error",
+                description: error instanceof Error ? error.message : "Failed to update favourite",
+                variant: "destructive",
+            });
+        } finally {
+            setFavouriteLoadingByPromptId((prev) => ({ ...prev, [promptId]: false }));
+        }
+    };
+
     useEffect(() => {
         fetchPrompts();
     }, [fetchPrompts]);
+
+    // Keep selectedPrompt synced with latest categories data.
+    // This prevents stale/out-of-date prompt objects (and ids) from being used during save.
+    useEffect(() => {
+        if (!selectedPrompt?.id) return;
+        const latest = findPromptInCategories(selectedPrompt.id);
+        if (latest) {
+            // Preserve editor content; just ensure metadata/id are current.
+            setSelectedPrompt((prev) => (prev && prev.id === latest.id ? { ...latest, content: prev.content } : prev));
+            return;
+        }
+
+        // If it no longer exists in the latest list but URL id does, recover to URL selection.
+        const fromUrl = findPromptInCategories(urlPromptId);
+        if (fromUrl) {
+            setSelectedPrompt(fromUrl);
+            return;
+        }
+    }, [categories, selectedPrompt?.id, urlPromptId, findPromptInCategories]);
 
     // Load prompt from URL when categories are loaded
     useEffect(() => {
@@ -309,6 +434,8 @@ export function PromptsPageView() {
                             categoryId: promptData.promptTypeId || "",
                             industry: promptData.industry,
                             isAccessibleOrgWide: promptData.isAccessibleOrgWide,
+                            isFavourite: (promptData as ApiPrompt).isFavourite ?? false,
+                            canDelete: (promptData as ApiPrompt).canDelete ?? true,
                         };
                         setSelectedPrompt(template);
                         setEditorContent(template.content);
@@ -322,7 +449,14 @@ export function PromptsPageView() {
         loadPromptFromUrl();
     }, [urlPromptId, categories, selectedPrompt]);
 
-    const fetchVersionsAndHistory = useCallback(async (promptId: string) => {
+    useEffect(() => {
+        if (!selectedPrompt) {
+            setShowPreview(false);
+            setShowSaveModal(false);
+        }
+    }, [selectedPrompt]);
+
+    const fetchVersionsAndHistory = useCallback(async (promptId: string, options?: { preferLatest?: boolean }) => {
         setIsLoadingVersions(true);
         setIsLoadingHistory(true);
         try {
@@ -334,27 +468,35 @@ export function PromptsPageView() {
             const uiVersions = mapApiVersionsToUi(apiVersions);
             setVersions(uiVersions);
 
-            const live = uiVersions.find((v) => v.isLive);
-            if (live) {
-                setSelectedVersion(live.version);
-            } else if (uiVersions.length > 0) {
-                setSelectedVersion(uiVersions[0].version);
+            let nextSelectedVersion: string | null = null;
+            if (uiVersions.length === 0) {
+                nextSelectedVersion = null;
+            } else if (options?.preferLatest) {
+                nextSelectedVersion = uiVersions[0].version;
+            } else if (selectedVersion && uiVersions.some((v) => v.version === selectedVersion)) {
+                nextSelectedVersion = selectedVersion;
             } else {
-                setSelectedVersion(null);
+                const live = uiVersions.find((v) => v.isLive);
+                nextSelectedVersion = live?.version ?? uiVersions[0].version;
             }
+
+            setSelectedVersion(nextSelectedVersion);
 
             setRawHistory(apiHistory);
             setHistory(mapApiHistoryToUi(apiHistory));
+
+            return { versions: uiVersions, selectedVersion: nextSelectedVersion };
         } catch (error) {
             console.error("Failed to fetch prompt versions/history:", error);
             setVersions([]);
             setRawHistory([]);
             setHistory([]);
+            return { versions: [], selectedVersion: null };
         } finally {
             setIsLoadingVersions(false);
             setIsLoadingHistory(false);
         }
-    }, []);
+    }, [selectedVersion]);
 
     useEffect(() => {
         if (!selectedPrompt?.id) return;
@@ -464,10 +606,35 @@ export function PromptsPageView() {
     const handleSaveConfirm = async (note: string) => {
         if (!selectedPrompt) return;
 
+        // Validate the id we're about to send to the server.
+        // We should never attempt to update a prompt that isn't present in our latest list.
+        let promptIdToUpdate = selectedPrompt.id;
+
+        if (!doesPromptExistInCategories(promptIdToUpdate)) {
+            const recovered = findPromptInCategories(urlPromptId);
+            if (recovered?.id && doesPromptExistInCategories(recovered.id)) {
+                promptIdToUpdate = recovered.id;
+                setSelectedPrompt(recovered);
+                setSearchParams({ id: recovered.id });
+            } else {
+                console.error("[Prompts] Invalid prompt id during save:", {
+                    selectedPromptId: selectedPrompt.id,
+                    urlPromptId,
+                });
+                toast({
+                    title: "Error",
+                    description: "This prompt is no longer available. Please reselect it from the list and try again.",
+                    variant: "destructive",
+                });
+                setShowSaveModal(false);
+                return;
+            }
+        }
+
         setIsSaving(true);
         try {
             await updatePrompt({
-                Id: selectedPrompt.id,
+                Id: promptIdToUpdate,
                 PromptTypeId: selectedPrompt.promptTypeId || selectedPrompt.categoryId,
                 Name: selectedPrompt.name,
                 PromptText: editorContent,
@@ -496,7 +663,21 @@ export function PromptsPageView() {
             // Refresh prompts list
             await fetchPrompts();
 
-            await fetchVersionsAndHistory(selectedPrompt.id);
+            const refresh = await fetchVersionsAndHistory(promptIdToUpdate, { preferLatest: true });
+            const selected = refresh.versions.find((v) => v.version === refresh.selectedVersion);
+            if (selected?.promptVersionId) {
+                try {
+                    const promptData = await getPromptBySelectedVersion({
+                        PromptId: promptIdToUpdate,
+                        PromptVersionId: selected.promptVersionId,
+                    });
+                    if (promptData) {
+                        setEditorContent(promptData.promptText || "");
+                    }
+                } catch (e) {
+                    console.error("Failed to load latest saved version:", e);
+                }
+            }
         } catch (error) {
             console.error("Failed to save prompt:", error);
             toast({
@@ -541,6 +722,8 @@ export function PromptsPageView() {
                 description: "Prompt version is now live.",
             });
 
+            // Keep UI in sync: set the current selection to the now-live version
+            setSelectedVersion(versionToMakeLive.version);
             await fetchVersionsAndHistory(selectedPrompt.id);
         } catch (error) {
             console.error("Failed to make prompt live:", error);
@@ -657,22 +840,31 @@ export function PromptsPageView() {
         if (textarea) {
             const start = textarea.selectionStart;
             const end = textarea.selectionEnd;
-            const newContent = editorContent.slice(0, start) + variable + editorContent.slice(end);
-            setEditorContent(newContent);
+            const { nextContent, nextCursor } = insertTokenWithSpacing(editorContent, variable, start, end);
+            setEditorContent(nextContent);
 
             setTimeout(() => {
                 textarea.focus();
-                textarea.setSelectionRange(start + variable.length, start + variable.length);
+                textarea.setSelectionRange(nextCursor, nextCursor);
             }, 0);
         } else {
-            setEditorContent(editorContent + variable);
+            const { nextContent } = insertTokenWithSpacing(editorContent, variable, editorContent.length, editorContent.length);
+            setEditorContent(nextContent);
         }
     };
 
     const handleVariableDrop = (variable: string, cursorPosition: number) => {
         // variable already includes {{}} braces from drag data
-        const newContent = editorContent.slice(0, cursorPosition) + variable + editorContent.slice(cursorPosition);
-        setEditorContent(newContent);
+        const { nextContent, nextCursor } = insertTokenWithSpacing(editorContent, variable, cursorPosition, cursorPosition);
+        setEditorContent(nextContent);
+
+        const textarea = editorRef.current;
+        if (textarea) {
+            setTimeout(() => {
+                textarea.focus();
+                textarea.setSelectionRange(nextCursor, nextCursor);
+            }, 0);
+        }
     };
 
     // Show delete confirmation modal
@@ -731,17 +923,6 @@ export function PromptsPageView() {
         setDeletePromptName("");
     };
 
-    if (isLoading) {
-        return (
-            <div className="flex h-full w-full items-center justify-center bg-teams">
-                <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="h-8 w-8 animate-spin text-foreground" />
-                    <p className="text-sm text-muted-foreground">Loading prompts...</p>
-                </div>
-            </div>
-        );
-    }
-
     return (
         <div className="flex h-full w-full bg-gradient-to-br from-teams via-teams to-teams-hover/20">
             {/* Left Sidebar - Prompt Categories */}
@@ -753,6 +934,9 @@ export function PromptsPageView() {
                 onSelectPrompt={handleSelectPrompt}
                 onAddPrompt={handleAddPrompt}
                 onDeletePrompt={handleDeletePrompt}
+                onToggleFavourite={handleTogglePromptFavourite}
+                favouriteLoadingByPromptId={favouriteLoadingByPromptId}
+                isLoading={isLoading}
             />
 
             {/* Center - Editor Panel or Create Form */}
@@ -760,11 +944,12 @@ export function PromptsPageView() {
                 <CreatePromptForm
                     categoryId={createCategoryId || ""}
                     categoryName={createCategoryName}
+                    variables={variables}
                     onSave={handleCreatePrompt}
                     onCancel={handleCancelCreate}
                     isSaving={isSaving}
                 />
-            ) : (
+            ) : selectedPrompt ? (
                 <PromptEditorPanel
                     ref={editorRef}
                     content={editorContent}
@@ -772,48 +957,60 @@ export function PromptsPageView() {
                     onSave={handleSave}
                     onPreview={handlePreview}
                     onMakeDefault={handleMakeDefault}
+                    isMakeDefaultDisabled={!!versions.find((v) => v.version === selectedVersion)?.isLive}
                     onMakeAccessible={handleMakeAccessible}
                     selectedPrompt={selectedPrompt}
                     onVariableDrop={handleVariableDrop}
                     isSaving={isSaving || isMakingLive || isMakingAccessible}
+                    onToggleFavourite={handleTogglePromptFavourite}
+                    isFavouriteLoading={!!(selectedPrompt?.id && favouriteLoadingByPromptId[selectedPrompt.id])}
                 />
+            ) : (
+                <div className="flex-1 flex items-center justify-center">
+                    <div className="text-center px-6 max-w-md">
+                        <h3 className="text-lg font-semibold text-foreground mb-2">Select a prompt</h3>
+                        <p className="text-sm text-muted-foreground">Choose a prompt from the list to view and edit its details.</p>
+                    </div>
+                </div>
             )}
 
-            {/* Right Side - Variables Panel */}
-            <VariablesPanel
-                variables={variables}
-                onVariableClick={handleVariableInsert}
-            />
+            {selectedPrompt && !isCreating && (
+                <>
+                    <VariablesPanel
+                        variables={variables}
+                        onVariableClick={handleVariableInsert}
+                    />
 
-            {/* Far Right - Versions and History */}
-            <div className="w-72 flex flex-col border-l border-teams-divider bg-teams/80 backdrop-blur-sm">
-                <VersionsPanel
-                    versions={versions}
-                    selectedVersion={selectedVersion}
-                    onVersionSelect={handleVersionSelect}
-                />
-                <HistoryPanel
-                    history={history}
-                    onHistorySelect={handleHistorySelect}
-                />
-            </div>
+                    <div className="w-72 flex flex-col border-l border-teams-divider bg-teams/80 backdrop-blur-sm">
+                        <VersionsPanel
+                            versions={versions}
+                            selectedVersion={selectedVersion}
+                            onVersionSelect={handleVersionSelect}
+                        />
+                        <HistoryPanel
+                            history={history}
+                            onHistorySelect={handleHistorySelect}
+                        />
+                    </div>
 
-            {/* Preview Modal */}
-            {showPreview && (
-                <PreviewModal
-                    content={editorContent}
-                    variables={variables}
-                    onClose={() => setShowPreview(false)}
-                />
-            )}
+                    {showPreview && (
+                        <PreviewModal
+                            content={editorContent}
+                            variables={variables}
+                            promptTypeId={selectedPrompt?.promptTypeId}
+                            promptTypeName={selectedPrompt?.promptTypeName}
+                            onClose={() => setShowPreview(false)}
+                        />
+                    )}
 
-            {/* Save Modal */}
-            {showSaveModal && (
-                <SaveModal
-                    onSave={handleSaveConfirm}
-                    onCancel={() => setShowSaveModal(false)}
-                    isSaving={isSaving}
-                />
+                    {showSaveModal && (
+                        <SaveModal
+                            onSave={handleSaveConfirm}
+                            onCancel={() => setShowSaveModal(false)}
+                            isSaving={isSaving}
+                        />
+                    )}
+                </>
             )}
 
             {/* Delete Confirmation Modal */}

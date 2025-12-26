@@ -9,6 +9,7 @@ import { config } from "@/config/env";
 // Export API base URLs from environment config
 export const {
   API_BASE_URL,
+  CORE_API_BASE_URL,
   GoLang_API_BASE_URL,
   Person_enrichment_GoLang_API_BASE_URL,
   GoLang_API_BASE_URL2,
@@ -40,6 +41,7 @@ export const {
 } = {
   // API Base URLs
   API_BASE_URL: config.apis.main,
+  CORE_API_BASE_URL: config.apis.core,
   GoLang_API_BASE_URL: config.apis.golang,
   Person_enrichment_GoLang_API_BASE_URL: config.apis.personEnrichment,
   GoLang_API_BASE_URL2: config.apis.googleAI,

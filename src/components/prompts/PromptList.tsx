@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Plus, Pencil, Trash2 } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, Star, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Prompt } from "@/types";
 
@@ -10,6 +10,8 @@ interface PromptListProps {
   onAddPrompt: () => void;
   onEditPrompt?: (id: string) => void;
   onDeletePrompt?: (id: string) => void;
+  onToggleFavourite?: (promptId: string, isFavourite: boolean) => void | Promise<void>;
+  favouriteLoadingByPromptId?: Record<string, boolean>;
   className?: string;
 }
 
@@ -20,6 +22,8 @@ export function PromptList({
   onAddPrompt,
   onEditPrompt,
   onDeletePrompt,
+  onToggleFavourite,
+  favouriteLoadingByPromptId,
   className,
 }: PromptListProps) {
   const [searchValue, setSearchValue] = useState("");
@@ -77,7 +81,29 @@ export function PromptList({
                       <h3 className="text-sm font-medium truncate">
                         {prompt.name}
                       </h3>
-                      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex gap-2">
+                        {onToggleFavourite && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleFavourite(prompt.id, !prompt.isFavourite);
+                            }}
+                            disabled={!!favouriteLoadingByPromptId?.[prompt.id]}
+                            className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover disabled:opacity-50 disabled:cursor-not-allowed"
+                            aria-label={prompt.isFavourite ? `Remove ${prompt.name} from favourites` : `Add ${prompt.name} to favourites`}
+                          >
+                            {favouriteLoadingByPromptId?.[prompt.id] ? (
+                              <Loader2 className="w-4 h-4 animate-spin text-foreground" />
+                            ) : (
+                              <Star
+                                className={cn(
+                                  "w-4 h-4",
+                                  prompt.isFavourite ? "fill-yellow-400 text-yellow-400" : "text-teams-foreground-muted"
+                                )}
+                              />
+                            )}
+                          </button>
+                        )}
                         {onEditPrompt && (
                           <button
                             onClick={(e) => {
@@ -90,13 +116,11 @@ export function PromptList({
                             <Pencil className="w-4 h-4 text-foreground" />
                           </button>
                         )}
-                        {onDeletePrompt && (
+                        {onDeletePrompt && prompt.canDelete && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (confirm(`Are you sure you want to delete "${prompt.name}"?`)) {
-                                onDeletePrompt(prompt.id);
-                              }
+                              onDeletePrompt(prompt.id);
                             }}
                             className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-red-500"
                             aria-label={`Delete ${prompt.name}`}

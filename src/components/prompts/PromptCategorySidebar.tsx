@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, ChevronDown, ChevronRight, FileText, Trash2 } from "lucide-react";
+import { Loader2, Search, ChevronDown, ChevronRight, FileText, Plus, Star, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PromptCategory, PromptTemplate } from "./PromptsPageView";
 
@@ -11,6 +11,9 @@ interface PromptCategorySidebarProps {
     onSelectPrompt: (prompt: PromptTemplate) => void;
     onAddPrompt: (categoryId: string) => void;
     onDeletePrompt?: (promptId: string) => void;
+    onToggleFavourite?: (promptId: string, isFavourite: boolean) => void | Promise<void>;
+    favouriteLoadingByPromptId?: Record<string, boolean>;
+    isLoading?: boolean;
 }
 
 export function PromptCategorySidebar({
@@ -21,11 +24,13 @@ export function PromptCategorySidebar({
     onSelectPrompt,
     onAddPrompt,
     onDeletePrompt,
+    onToggleFavourite,
+    favouriteLoadingByPromptId,
+    isLoading,
 }: PromptCategorySidebarProps) {
     const [expandedCategories, setExpandedCategories] = useState<Set<string>>(
         new Set(categories.map((c) => c.id))
     );
-    const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
     const toggleCategory = (categoryId: string) => {
         setExpandedCategories((prev) => {
@@ -52,17 +57,6 @@ export function PromptCategorySidebar({
     }));
 
     const totalPrompts = categories.reduce((acc, cat) => acc + cat.prompts.length, 0);
-
-    const handleDelete = (promptId: string) => {
-        if (deleteConfirm === promptId) {
-            onDeletePrompt?.(promptId);
-            setDeleteConfirm(null);
-        } else {
-            setDeleteConfirm(promptId);
-            // Reset after 3 seconds
-            setTimeout(() => setDeleteConfirm(null), 3000);
-        }
-    };
 
     return (
         <div className="w-80 h-full bg-teams/95 backdrop-blur-sm border-r border-teams-divider flex flex-col shadow-lg">
@@ -95,106 +89,156 @@ export function PromptCategorySidebar({
 
             {/* Categories List */}
             <div className="flex-1 overflow-y-auto px-3 pb-4">
-                {filteredCategories.map((category) => {
-                    const isExpanded = expandedCategories.has(category.id);
-                    const categoryIcon = category.type === 'email' ? '📧' : category.type === 'research' ? '🔍' : category.type === 'dm' ? '💬' : '📄';
+                {isLoading ? (
+                    <div className="h-full w-full flex items-center justify-center">
+                        <div className="flex flex-col items-center gap-3">
+                            <Loader2 className="h-6 w-6 animate-spin text-foreground" />
+                            <p className="text-xs text-muted-foreground">Loading prompts...</p>
+                        </div>
+                    </div>
+                ) : (
+                    <div>
+                        {filteredCategories.map((category) => {
+                            const isExpanded = expandedCategories.has(category.id);
 
-                    return (
-                        <div key={category.id} className="mb-3">
-                            {/* Category Header */}
-                            <div className="flex items-center justify-between px-2 py-2.5 rounded-xl hover:bg-teams-hover/50 teams-transition group">
-                                <button
-                                    onClick={() => toggleCategory(category.id)}
-                                    className="flex items-center gap-2.5 flex-1 text-left"
-                                >
-                                    {isExpanded ? (
-                                        <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                                    ) : (
-                                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                                    )}
-                                    <span className="text-lg">{categoryIcon}</span>
-                                    <span className="text-sm font-semibold text-foreground">
-                                        {category.name}
-                                    </span>
-                                    <span className="text-xs text-muted-foreground bg-teams-hover px-2 py-0.5 rounded-full">
-                                        {category.prompts.length}
-                                    </span>
-                                </button>
-                            </div>
+                            return (
+                                <div key={category.id} className="mb-3">
+                                    {/* Category Header */}
+                                    <div className="flex items-center justify-between px-2 py-2.5 rounded-xl hover:bg-teams-hover/50 teams-transition group">
+                                        <button
+                                            onClick={() => toggleCategory(category.id)}
+                                            className="flex items-center gap-2.5 flex-1 text-left"
+                                        >
+                                            {isExpanded ? (
+                                                <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                                            ) : (
+                                                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                                            )}
+                                            <span className="text-sm font-semibold text-foreground">
+                                                {category.name}
+                                            </span>
+                                            <span className="text-xs text-muted-foreground bg-teams-hover px-2 py-0.5 rounded-full">
+                                                {category.prompts.length}
+                                            </span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onAddPrompt(category.id);
+                                            }}
+                                            className="w-7 h-7 rounded-lg flex items-center justify-center bg-teams-hover/60 hover:bg-teams-hover teams-transition"
+                                            aria-label={`Add prompt to ${category.name}`}
+                                            title="Create prompt in this category"
+                                        >
+                                            <Plus className="w-4 h-4 text-foreground" />
+                                        </button>
+                                    </div>
 
-                            {/* Prompts in Category */}
-                            {isExpanded && (
-                                <div className="ml-3 mt-1 space-y-1">
-                                    {category.prompts.length > 0 ? (
-                                        category.prompts.map((prompt) => (
-                                            <div
-                                                key={prompt.id}
-                                                className={cn(
-                                                    "group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm teams-transition border cursor-pointer",
-                                                    selectedPromptId === prompt.id
-                                                        ? "bg-teams-hover border-teams-divider/50 shadow-sm"
-                                                        : "hover:bg-teams-hover/70 border-transparent hover:border-teams-divider/50"
-                                                )}
-                                            >
-                                                <div
-                                                    className="flex-1 min-w-0"
-                                                    onClick={() => onSelectPrompt(prompt)}
-                                                >
-                                                    <div className={cn(
-                                                        "font-medium truncate",
-                                                        "text-foreground"
-                                                    )}>
-                                                        {prompt.name}
-                                                    </div>
-                                                    {prompt.tags.length > 0 && (
-                                                        <div className="flex flex-wrap gap-1 mt-1">
-                                                            {prompt.tags.slice(0, 3).map((tag, index) => (
-                                                                <span
-                                                                    key={index}
-                                                                    className={cn(
-                                                                        "text-xs px-2 py-0.5 rounded-full truncate max-w-[80px]",
-                                                                        "bg-teams-hover text-muted-foreground"
-                                                                    )}
-                                                                >
-                                                                    {tag}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                {onDeletePrompt && (
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleDelete(prompt.id);
-                                                        }}
+                                    {/* Prompts in Category */}
+                                    {isExpanded && (
+                                        <div className="ml-3 mt-1 space-y-1">
+                                            {category.prompts.length > 0 ? (
+                                                category.prompts.map((prompt) => (
+                                                    <div
+                                                        key={prompt.id}
                                                         className={cn(
-                                                            "w-6 h-6 rounded flex items-center justify-center shrink-0 ml-2 teams-transition",
-                                                            deleteConfirm === prompt.id
-                                                                ? "bg-red-500 text-white"
-                                                                : "opacity-0 group-hover:opacity-100 hover:bg-red-500/10 text-red-500"
+                                                            "group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm teams-transition border cursor-pointer",
+                                                            selectedPromptId === prompt.id
+                                                                ? "bg-teams-hover border-teams-divider/50 shadow-sm"
+                                                                : "hover:bg-teams-hover/70 border-transparent hover:border-teams-divider/50"
                                                         )}
-                                                        title={deleteConfirm === prompt.id ? "Click again to confirm" : "Delete prompt"}
                                                     >
-                                                        <Trash2 className="w-3.5 h-3.5" />
-                                                    </button>
-                                                )}
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div className="px-3 py-3 text-xs text-muted-foreground italic bg-teams-hover/30 rounded-lg">
-                                            No prompts yet
+                                                        <div
+                                                            className="flex-1 min-w-0"
+                                                            onClick={() => onSelectPrompt(prompt)}
+                                                        >
+                                                            <div className={cn(
+                                                                "font-medium truncate",
+                                                                "text-foreground"
+                                                            )}>
+                                                                {prompt.name}
+                                                            </div>
+                                                            {prompt.tags.length > 0 && (
+                                                                <div className="flex flex-wrap gap-1 mt-1">
+                                                                    {prompt.tags.slice(0, 3).map((tag, index) => (
+                                                                        <span
+                                                                            key={index}
+                                                                            className={cn(
+                                                                                "text-xs px-2 py-0.5 rounded-full truncate max-w-[80px]",
+                                                                                "bg-teams-hover text-muted-foreground"
+                                                                            )}
+                                                                        >
+                                                                            {tag}
+                                                                        </span>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        {onToggleFavourite && (
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    onToggleFavourite(prompt.id, !prompt.isFavourite);
+                                                                }}
+                                                                disabled={!!favouriteLoadingByPromptId?.[prompt.id]}
+                                                                className={cn(
+                                                                    "w-6 h-6 rounded flex items-center justify-center shrink-0 ml-2 teams-transition",
+                                                                    "opacity-0 group-hover:opacity-100 hover:bg-teams-hover",
+                                                                    selectedPromptId === prompt.id ? "text-white" : "text-foreground",
+                                                                    favouriteLoadingByPromptId?.[prompt.id] ? "opacity-50 cursor-not-allowed" : ""
+                                                                )}
+                                                                title={prompt.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                                                                aria-label={prompt.isFavourite ? `Remove ${prompt.name} from favourites` : `Add ${prompt.name} to favourites`}
+                                                            >
+                                                                {favouriteLoadingByPromptId?.[prompt.id] ? (
+                                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                                ) : (
+                                                                    <Star
+                                                                        className={cn(
+                                                                            "w-3.5 h-3.5",
+                                                                            prompt.isFavourite
+                                                                                ? "fill-yellow-400 text-yellow-400"
+                                                                                : "text-teams-foreground-muted"
+                                                                        )}
+                                                                    />
+                                                                )}
+                                                            </button>
+                                                        )}
+                                                        {onDeletePrompt && prompt.canDelete && (
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    onDeletePrompt(prompt.id);
+                                                                }}
+                                                                className={cn(
+                                                                    "w-6 h-6 rounded flex items-center justify-center shrink-0 ml-2 teams-transition",
+                                                                    "opacity-0 group-hover:opacity-100 hover:bg-red-500/20"
+                                                                )}
+                                                                title="Delete"
+                                                                aria-label={`Delete ${prompt.name}`}
+                                                            >
+                                                                <Trash2 className="w-3.5 h-3.5 text-foreground" />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <div className="px-3 py-3 text-xs text-muted-foreground italic bg-teams-hover/30 rounded-lg">
+                                                    No prompts yet
+                                                </div>
+                                            )}
                                         </div>
                                     )}
                                 </div>
-                            )}
-                        </div>
-                    );
-                })}
+                            );
+                        })}
 
-                {filteredCategories.every(c => c.prompts.length === 0) && searchValue && (
-                    <div className="text-center py-8 text-muted-foreground">
-                        <p className="text-sm">No prompts match "{searchValue}"</p>
+                        {filteredCategories.every(c => c.prompts.length === 0) && searchValue && (
+                            <div className="text-center py-8 text-muted-foreground">
+                                <p className="text-sm">No prompts match "{searchValue}"</p>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

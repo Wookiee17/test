@@ -287,6 +287,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(
     null
   );
+
+  useEffect(() => {
+    if (initialMenu) {
+      setSelectedMenu(initialMenu);
+    }
+  }, [initialMenu]);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
   const [selectedContactEmail, setSelectedContactEmail] = useState<string | null>(null);
   const [selectedContactPhone, setSelectedContactPhone] = useState<string | null>(null);

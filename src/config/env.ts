@@ -4,6 +4,7 @@ interface EnvConfig {
   
   // API Base URLs
   VITE_API_BASE_URL: string;
+  VITE_CORE_API_BASE_URL: string;
   VITE_COMPANY_API_BASE_URL: string;
   VITE_PERSON_API_BASE_URL: string;
   VITE_STOCK_DATA_API_BASE_URL: string;
@@ -43,6 +44,7 @@ const env = (import.meta.env as unknown) as EnvConfig;
 const requiredEnvVars: (keyof EnvConfig)[] = [
   'VITE_APP_ENV',
   'VITE_API_BASE_URL',
+  'VITE_CORE_API_BASE_URL',
   'VITE_COMPANY_API_BASE_URL',
   'VITE_PERSON_API_BASE_URL',
   'VITE_STOCK_DATA_API_BASE_URL',
@@ -118,6 +120,7 @@ export const config = {
   // API Base URLs
   apis: {
     main: env.VITE_API_BASE_URL,
+    core: env.VITE_CORE_API_BASE_URL,
     company: env.VITE_COMPANY_API_BASE_URL,
     person: env.VITE_PERSON_API_BASE_URL,
     stock: env.VITE_STOCK_DATA_API_BASE_URL,
