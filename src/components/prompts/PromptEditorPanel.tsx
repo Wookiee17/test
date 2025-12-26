@@ -34,6 +34,11 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
 }, ref) => {
     const [isDragOver, setIsDragOver] = useState(false);
 
+    const lowerPromptTypeName = (selectedPrompt?.promptTypeName || "").toLowerCase();
+    const isPreviewDisabledByPromptType =
+        lowerPromptTypeName === "territory management" ||
+        lowerPromptTypeName === "deal health";
+
     const handleDragOver = (e: DragEvent<HTMLTextAreaElement>) => {
         e.preventDefault();
         setIsDragOver(true);
@@ -68,6 +73,11 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                                 <h3 className="text-lg font-semibold text-foreground">
                                     {selectedPrompt.name}
                                 </h3>
+                                {!!selectedPrompt.description?.trim() && (
+                                    <p className="text-xs text-muted-foreground mt-0.5">
+                                        {selectedPrompt.description}
+                                    </p>
+                                )}
                                 <p className="text-xs text-muted-foreground mt-0.5">
                                     Click to edit • Drag variables here • Use {"{{variable}}"} syntax
                                 </p>
@@ -159,8 +169,13 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                     <div className="flex items-center justify-center gap-3">
                         <button
                             onClick={onPreview}
-                            disabled={!selectedPrompt || isSaving}
+                            disabled={!selectedPrompt || isSaving || isPreviewDisabledByPromptType}
                             className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-teams-divider bg-teams hover:bg-teams-hover teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                            title={
+                                isPreviewDisabledByPromptType
+                                    ? "Preview is not available for this prompt type"
+                                    : undefined
+                            }
                         >
                             <Eye className="w-4 h-4" />
                             Preview

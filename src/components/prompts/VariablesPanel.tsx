@@ -62,9 +62,9 @@ export function VariablesPanel({ variables, onVariableClick }: VariablesPanelPro
 
             {/* Variables Content */}
             {!isCollapsed && (
-                <div className="flex-1 overflow-y-auto p-3">
-                    <div className="rounded-xl border border-teams-divider/50 p-3 bg-teams-hover/20">
-                        <div className="space-y-1">
+                <div className="flex-1 overflow-y-auto p-2">
+                    <div className="rounded-xl border border-teams-divider/50 p-2 bg-teams-hover/20">
+                        <div className="space-y-0.5">
                             {variables.length > 0 ? (
                                 variables.map((variable) => (
                                     <div
@@ -72,7 +72,7 @@ export function VariablesPanel({ variables, onVariableClick }: VariablesPanelPro
                                         draggable
                                         onDragStart={(e) => handleDragStart(e, variable.name)}
                                         onClick={() => handleClick(variable.name)}
-                                        className="group flex items-center gap-2 text-sm py-2 px-2.5 rounded-lg hover:bg-teams-hover cursor-pointer teams-transition border border-transparent hover:border-teams-divider/50 select-none"
+                                        className="group flex items-center gap-2 text-sm py-1.5 px-2 rounded-lg hover:bg-teams-hover cursor-pointer teams-transition border border-transparent hover:border-teams-divider/50 select-none"
                                     >
                                         <GripVertical className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity cursor-grab shrink-0" />
                                         <div className="font-mono text-xs text-foreground truncate">
