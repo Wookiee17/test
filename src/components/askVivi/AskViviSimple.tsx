@@ -10,12 +10,12 @@ import {
   X,
   Mail,
   Linkedin,
-  Bookmark,
   Star,
 } from "lucide-react";
 import { cn, GoLang_Company_Url } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
+import promptIcon from "@/assets/prompt.png";
 import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { ContactApiResponse } from "@/types";
 import { useNavigate } from 'react-router-dom';
@@ -1218,13 +1218,14 @@ export function AskViviSimple({
                     <button
                       type="button"
                       title="Saved prompts"
-                      className="h-[44px] w-[44px] flex-shrink-0 rounded-lg bg-teams-card border border-teams-divider flex items-center justify-center hover:bg-teams-card-hover transition-colors"
+                      className="h-[44px] w-[44px] flex-shrink-0 rounded-lg bg-teams-card flex items-center justify-center hover:bg-teams-card-hover transition-colors"
                     >
                       <span className="relative inline-flex">
-                        <Bookmark className="h-5 w-5 text-teams-foreground" />
-                        <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-teams-primary text-teams-foreground flex items-center justify-center text-[10px] leading-none">
-                          +
-                        </span>
+                        <img
+                          src={promptIcon}
+                          alt="Saved prompts"
+                          className="h-5 w-5 object-contain dark:brightness-0 dark:invert"
+                        />
                       </span>
                     </button>
                   </PopoverTrigger>
