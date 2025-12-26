@@ -7,6 +7,9 @@ import { API_BASE_URL, cn, GetCompaniesPaginated, GetContactsPaginated, SearchCo
 import type { Company, Contact } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { containsMarkdown } from "@/utils/markdownUtils";
 
 interface PreviewModalProps {
     content: string;
@@ -571,7 +574,15 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
                                 {outputs.map((r, idx) => (
                                     <div key={`${r.name}-${r.model}-${idx}`} className="bg-teams-hover/30 rounded-xl p-4 border border-teams-divider">
                                         <div className="text-xs text-muted-foreground mb-2">{r.name} — {r.model}</div>
-                                        <pre className="whitespace-pre-wrap text-sm text-foreground font-sans leading-relaxed">{r.output}</pre>
+                                        {containsMarkdown(r.output) ? (
+                                            <div className="markdown-content text-sm text-foreground leading-relaxed">
+                                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                                    {r.output}
+                                                </ReactMarkdown>
+                                            </div>
+                                        ) : (
+                                            <pre className="whitespace-pre-wrap text-sm text-foreground font-sans leading-relaxed">{r.output}</pre>
+                                        )}
                                     </div>
                                 ))}
                             </div>
