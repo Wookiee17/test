@@ -267,6 +267,7 @@ export function AskViviSimple({
   onContactClick2,
 }: AskViviSimpleProps) {
   const [question, setQuestion] = useState("");
+  const [promptTitle, setPromptTitle] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [conversations, setConversations] = useState<Conversation[]>([
@@ -645,6 +646,7 @@ export function AskViviSimple({
       });
     });
     setQuestion("");
+    setPromptTitle("");
     setIsLoading(true);
     requestAnimationFrame(() => adjustTextareaHeight());
 
@@ -677,6 +679,7 @@ export function AskViviSimple({
       const requestBody = {
         domain: companyDomain || "unknown",
         query: question.trim(),
+        title: promptTitle || "",
         session_id: currentSessionId,
       };
 
@@ -794,8 +797,9 @@ export function AskViviSimple({
     }
   };
 
-  const handleSamplePromptClick = (prompt: string) => {
-    setQuestion(prompt);
+  const handleSamplePromptClick = (inputText: string, titleText?: string) => {
+    setQuestion(inputText);
+    setPromptTitle(titleText || "");
     adjustTextareaHeight();
   };
 
@@ -1201,7 +1205,7 @@ export function AskViviSimple({
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => handleSamplePromptClick(p.promptText)}
+                      onClick={() => handleSamplePromptClick(p.promptText, p.promptText)}
                       className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
                                  hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
                     >
@@ -1250,7 +1254,7 @@ export function AskViviSimple({
                               key={p.id}
                               type="button"
                               onClick={() => {
-                                handleSamplePromptClick(p.promptText);
+                                handleSamplePromptClick(p.name, p.promptText);
                                 setIsSavedPromptsOpen(false);
                               }}
                               className="w-full text-left rounded-lg px-3 py-2 hover:bg-teams-card-hover teams-transition flex items-start justify-between gap-3"
@@ -1291,27 +1295,30 @@ export function AskViviSimple({
                 </Popover>
                 {/* Input form */}
                 <form onSubmit={handleSubmit} className="relative flex-1">
-                <textarea
-                  ref={textareaRef}
-                  value={question}
-                  onChange={(e) => {
-                    setQuestion(e.target.value);
-                    adjustTextareaHeight();
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      if (question.trim() && !isLoading) {
-                        handleSubmit(e);
-                      }
-                    }
-                  }}
-                  placeholder="Ask me anything about this company..."
-                  className="w-full rounded-lg pl-4 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground disabled:opacity-50"
-                  rows={1}
-                  style={{ minHeight: "44px", maxHeight: "120px" }}
-                  disabled={isLoading}
-                />
+                  <div className="prompt-editor-animated-border glow-radius-lg glow-no-before w-full">
+                    <textarea
+                      ref={textareaRef}
+                      value={question}
+                      onChange={(e) => {
+                        setQuestion(e.target.value);
+                        setPromptTitle("");
+                        adjustTextareaHeight();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          if (question.trim() && !isLoading) {
+                            handleSubmit(e);
+                          }
+                        }
+                      }}
+                      placeholder="Ask me anything about this company..."
+                      className="relative z-10 w-full rounded-lg pl-4 pr-12 py-3 bg-teams-card border-0 focus:outline-none focus:ring-0 resize-none text-teams-foreground disabled:opacity-50"
+                      rows={1}
+                      style={{ minHeight: "44px", maxHeight: "120px" }}
+                      disabled={isLoading}
+                    />
+                  </div>
                 <button
                   type="submit"
                   disabled={isLoading || !question.trim()}

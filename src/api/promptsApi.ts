@@ -163,9 +163,81 @@ const getAuthToken = (): string => {
 
 const requireAuthToken = (): string => {
     const token = getAuthToken();
-    if (!token) throw new Error("No auth token found");
+    if (!token) {
+        throw new ApiError("No auth token found", { code: "AUTH_MISSING" });
+    }
     return token;
 };
+
+export class ApiError extends Error {
+    status?: number;
+    code?: string;
+
+    constructor(message: string, options?: { status?: number; code?: string }) {
+        super(message);
+        this.name = "ApiError";
+        this.status = options?.status;
+        this.code = options?.code;
+    }
+}
+
+async function extractServerErrorMessage(response: Response): Promise<string | undefined> {
+    try {
+        const raw = (await response.clone().json()) as unknown;
+        if (raw && typeof raw === "object") {
+            const obj = raw as Record<string, unknown>;
+            const message = typeof obj.message === "string" ? obj.message : undefined;
+            const error = typeof obj.error === "string" ? obj.error : undefined;
+            const title = typeof obj.title === "string" ? obj.title : undefined;
+            return error || message || title;
+        }
+    } catch {
+        // ignore
+    }
+
+    try {
+        const text = await response.clone().text();
+        const trimmed = text.trim();
+        return trimmed ? trimmed : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+async function throwApiError(response: Response, fallbackMessage: string): Promise<never> {
+    const serverMsg = await extractServerErrorMessage(response);
+    throw new ApiError(serverMsg || fallbackMessage, { status: response.status });
+}
+
+export function getUserReadablePromptError(error: unknown, fallbackMessage: string): string {
+    if (error instanceof ApiError) {
+        if (error.code === "AUTH_MISSING" || error.status === 401) {
+            return "Your session has expired. Please sign in again.";
+        }
+        if (error.status === 403) {
+            return "You don't have permission to perform this action.";
+        }
+        if (error.status === 404) {
+            return "That prompt could not be found. Please refresh and try again.";
+        }
+        if (error.status && error.status >= 500) {
+            return "Something went wrong on our side. Please try again in a moment.";
+        }
+        return error.message || fallbackMessage;
+    }
+
+    if (error instanceof Error) {
+        if (error.name === "TypeError") {
+            return "Couldn't reach the server. Check your internet connection and try again.";
+        }
+        if (error.message.toLowerCase().includes("auth token")) {
+            return "Your session has expired. Please sign in again.";
+        }
+        return error.message || fallbackMessage;
+    }
+
+    return fallbackMessage;
+}
 
 export async function getCoreLlmModels(xClient: string): Promise<CoreLlmModelsResponse> {
     const authToken = requireAuthToken();
@@ -201,19 +273,7 @@ export async function runCorePromptPreview(
     });
 
     if (!response.ok) {
-        let msg = `Failed to run preview: ${response.status}`;
-        try {
-            const raw = (await response.json()) as unknown;
-            if (raw && typeof raw === "object") {
-                const obj = raw as Record<string, unknown>;
-                const message = typeof obj.message === "string" ? obj.message : undefined;
-                const error = typeof obj.error === "string" ? obj.error : undefined;
-                msg = error || message || msg;
-            }
-        } catch {
-            // ignore
-        }
-        throw new Error(msg);
+        await throwApiError(response, `Failed to run preview: ${response.status}`);
     }
 
     const data = (await response.json()) as CoreRunPromptPreviewResponse;
@@ -230,7 +290,7 @@ export async function getPrompts(): Promise<GetPromptsResponse> {
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to fetch prompts: ${response.statusText}`);
+        await throwApiError(response, "Failed to fetch prompts");
     }
 
     const data = await response.json();
@@ -250,7 +310,7 @@ export async function getPromptById(id: string): Promise<ApiPrompt | null> {
     );
 
     if (!response.ok) {
-        throw new Error(`Failed to fetch prompt: ${response.statusText}`);
+        await throwApiError(response, "Failed to fetch prompt");
     }
 
     const data = await response.json();
@@ -271,7 +331,7 @@ export async function createPrompt(
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to create prompt: ${response.statusText}`);
+        await throwApiError(response, "Failed to create prompt");
     }
 
     const data = await response.json();
@@ -292,7 +352,7 @@ export async function updatePrompt(
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to update prompt: ${response.statusText}`);
+        await throwApiError(response, "Failed to update prompt");
     }
 
     const data = await response.json();
@@ -312,7 +372,7 @@ export async function deletePrompt(id: string): Promise<void> {
     );
 
     if (!response.ok) {
-        throw new Error(`Failed to delete prompt: ${response.statusText}`);
+        await throwApiError(response, "Failed to delete prompt");
     }
 }
 
@@ -328,7 +388,7 @@ export async function getPromptVersions(promptId: string): Promise<ApiPromptVers
     );
 
     if (!response.ok) {
-        throw new Error(`Failed to fetch prompt versions: ${response.statusText}`);
+        await throwApiError(response, "Failed to fetch prompt versions");
     }
 
     const data = await response.json();
@@ -351,7 +411,7 @@ export async function getPromptHistory(promptId: string): Promise<ApiPromptHisto
     );
 
     if (!response.ok) {
-        throw new Error(`Failed to fetch prompt history: ${response.statusText}`);
+        await throwApiError(response, "Failed to fetch prompt history");
     }
 
     const data = await response.json();
@@ -373,7 +433,7 @@ export async function makeLivePrompt(payload: MakeLivePromptRequest): Promise<vo
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to make prompt live: ${response.statusText}`);
+        await throwApiError(response, "Failed to make prompt live");
     }
 }
 
@@ -388,7 +448,7 @@ export async function setPromptAccessibleOrgWide(payload: SetAccessibleOrgWideRe
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to set prompt accessibility: ${response.statusText}`);
+        await throwApiError(response, "Failed to update prompt accessibility");
     }
 }
 
@@ -405,7 +465,7 @@ export async function getPromptBySelectedVersion(
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to fetch prompt by selected version: ${response.statusText}`);
+        await throwApiError(response, "Failed to load that prompt version");
     }
 
     const data = await response.json();
