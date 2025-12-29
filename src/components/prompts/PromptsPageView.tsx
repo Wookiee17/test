@@ -20,6 +20,8 @@ import {
     getPromptBySelectedVersion,
     makeLivePrompt,
     setPromptAccessibleOrgWide,
+    ApiError,
+    getUserReadablePromptError,
 } from "@/api/promptsApi";
 import type { ApiPrompt, ApiPromptGroup, ApiPromptHistoryEntry, ApiPromptVersion } from "@/api/promptsApi";
 import { useToast } from "@/hooks/use-toast";
@@ -130,6 +132,12 @@ function mapApiHistoryToUi(history: ApiPromptHistoryEntry[]): PromptHistoryEntry
     }));
 }
 
+function getPromptVersionNumber(version: string): number {
+    const match = String(version).match(/\d+/);
+    const parsed = match ? Number.parseInt(match[0], 10) : Number.NaN;
+    return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+}
+
 export interface PromptCategory {
     id: string;
     name: string;
@@ -197,21 +205,23 @@ function convertApiGroupsToCategories(groups: ApiPromptGroup[]): PromptCategory[
     return groups.map((group) => {
         const type = getCategoryType(group.promptTypeName);
 
-        const prompts: PromptTemplate[] = group.prompts.map((p: ApiPrompt) => ({
-            id: p.id,
-            name: p.name,
-            tags: p.industry ? [p.industry] : [],
-            content: p.promptText || "",
-            categoryId: group.promptTypeId,
-            description: "",
-            industry: p.industry,
-            showSequence: p.showSequence,
-            isAccessibleOrgWide: p.isAccessibleOrgWide,
-            promptTypeId: p.promptTypeId,
-            promptTypeName: p.promptTypeName,
-            isFavourite: p.isFavourite ?? false,
-            canDelete: p.canDelete ?? true,
-        }));
+        const prompts: PromptTemplate[] = group.prompts
+            .map((p: ApiPrompt) => ({
+                id: p.id,
+                name: p.name,
+                tags: p.industry ? [p.industry] : [],
+                content: p.promptText || "",
+                categoryId: group.promptTypeId,
+                description: "",
+                industry: p.industry,
+                showSequence: p.showSequence,
+                isAccessibleOrgWide: p.isAccessibleOrgWide,
+                promptTypeId: p.promptTypeId,
+                promptTypeName: p.promptTypeName,
+                isFavourite: p.isFavourite ?? false,
+                canDelete: p.canDelete ?? true,
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 
         return {
             id: group.promptTypeId,
@@ -287,7 +297,7 @@ export function PromptsPageView() {
             console.error("Failed to fetch prompts:", error);
             toast({
                 title: "Error",
-                description: "Failed to load prompts. Please try again.",
+                description: getUserReadablePromptError(error, "Failed to load prompts. Please try again."),
                 variant: "destructive",
             });
         } finally {
@@ -298,7 +308,7 @@ export function PromptsPageView() {
     const setPromptFavourite = async (promptId: string, isFavourite: boolean) => {
         const authToken = localStorage.getItem("authToken") || "";
         if (!authToken) {
-            throw new Error("No auth token found");
+            throw new ApiError("No auth token found", { code: "AUTH_MISSING" });
         }
 
         const response = await fetch(`${API_BASE_URL}/BA0C4881`, {
@@ -315,7 +325,20 @@ export function PromptsPageView() {
         });
 
         if (!response.ok) {
-            throw new Error(`Failed to update favourite: ${response.status}`);
+            let msg = `Failed to update favourite`;
+            try {
+                const raw = (await response.clone().json()) as unknown;
+                if (raw && typeof raw === "object") {
+                    const obj = raw as Record<string, unknown>;
+                    const message = typeof obj.message === "string" ? obj.message : undefined;
+                    const error = typeof obj.error === "string" ? obj.error : undefined;
+                    const title = typeof obj.title === "string" ? obj.title : undefined;
+                    msg = error || message || title || msg;
+                }
+            } catch {
+                // ignore
+            }
+            throw new ApiError(msg, { status: response.status });
         }
     };
 
@@ -372,7 +395,7 @@ export function PromptsPageView() {
 
             toast({
                 title: "Error",
-                description: error instanceof Error ? error.message : "Failed to update favourite",
+                description: getUserReadablePromptError(error, "Failed to update favourite."),
                 variant: "destructive",
             });
         } finally {
@@ -442,6 +465,11 @@ export function PromptsPageView() {
                     }
                 } catch (error) {
                     console.error("Failed to load prompt from URL:", error);
+                    toast({
+                        title: "Error",
+                        description: getUserReadablePromptError(error, "Failed to load that prompt."),
+                        variant: "destructive",
+                    });
                 }
             }
         };
@@ -466,18 +494,24 @@ export function PromptsPageView() {
             ]);
 
             const uiVersions = mapApiVersionsToUi(apiVersions);
-            setVersions(uiVersions);
+            const sortedVersions = [...uiVersions].sort(
+                (a, b) => getPromptVersionNumber(b.version) - getPromptVersionNumber(a.version)
+            );
+            setVersions(sortedVersions);
 
             let nextSelectedVersion: string | null = null;
-            if (uiVersions.length === 0) {
+            if (sortedVersions.length === 0) {
                 nextSelectedVersion = null;
             } else if (options?.preferLatest) {
-                nextSelectedVersion = uiVersions[0].version;
-            } else if (selectedVersion && uiVersions.some((v) => v.version === selectedVersion)) {
+                const latest = sortedVersions.reduce((acc, cur) => {
+                    return getPromptVersionNumber(cur.version) >= getPromptVersionNumber(acc.version) ? cur : acc;
+                }, sortedVersions[0]);
+                nextSelectedVersion = latest.version;
+            } else if (selectedVersion && sortedVersions.some((v) => v.version === selectedVersion)) {
                 nextSelectedVersion = selectedVersion;
             } else {
-                const live = uiVersions.find((v) => v.isLive);
-                nextSelectedVersion = live?.version ?? uiVersions[0].version;
+                const live = sortedVersions.find((v) => v.isLive);
+                nextSelectedVersion = live?.version ?? sortedVersions[0].version;
             }
 
             setSelectedVersion(nextSelectedVersion);
@@ -485,12 +519,17 @@ export function PromptsPageView() {
             setRawHistory(apiHistory);
             setHistory(mapApiHistoryToUi(apiHistory));
 
-            return { versions: uiVersions, selectedVersion: nextSelectedVersion };
+            return { versions: sortedVersions, selectedVersion: nextSelectedVersion };
         } catch (error) {
             console.error("Failed to fetch prompt versions/history:", error);
             setVersions([]);
             setRawHistory([]);
             setHistory([]);
+            toast({
+                title: "Error",
+                description: getUserReadablePromptError(error, "Failed to load version history."),
+                variant: "destructive",
+            });
             return { versions: [], selectedVersion: null };
         } finally {
             setIsLoadingVersions(false);
@@ -585,7 +624,7 @@ export function PromptsPageView() {
             console.error("Failed to create prompt:", error);
             toast({
                 title: "Error",
-                description: "Failed to create prompt. Please try again.",
+                description: getUserReadablePromptError(error, "Failed to create prompt. Please try again."),
                 variant: "destructive",
             });
         } finally {
@@ -682,7 +721,7 @@ export function PromptsPageView() {
             console.error("Failed to save prompt:", error);
             toast({
                 title: "Error",
-                description: "Failed to save prompt. Please try again.",
+                description: getUserReadablePromptError(error, "Failed to save prompt. Please try again."),
                 variant: "destructive",
             });
         } finally {
@@ -729,7 +768,7 @@ export function PromptsPageView() {
             console.error("Failed to make prompt live:", error);
             toast({
                 title: "Error",
-                description: "Failed to make prompt live. Please try again.",
+                description: getUserReadablePromptError(error, "Failed to make prompt live. Please try again."),
                 variant: "destructive",
             });
         } finally {
@@ -757,7 +796,7 @@ export function PromptsPageView() {
             console.error("Failed to set prompt accessible org-wide:", error);
             toast({
                 title: "Error",
-                description: "Failed to update prompt. Please try again.",
+                description: getUserReadablePromptError(error, "Failed to update prompt. Please try again."),
                 variant: "destructive",
             });
         } finally {
@@ -786,7 +825,7 @@ export function PromptsPageView() {
             console.error("Failed to fetch prompt by version:", error);
             toast({
                 title: "Error",
-                description: "Failed to load selected version. Please try again.",
+                description: getUserReadablePromptError(error, "Failed to load selected version. Please try again."),
                 variant: "destructive",
             });
         }
@@ -827,7 +866,7 @@ export function PromptsPageView() {
             console.error("Failed to load prompt from history:", error);
             toast({
                 title: "Error",
-                description: "Failed to load history entry. Please try again.",
+                description: getUserReadablePromptError(error, "Failed to load history entry. Please try again."),
                 variant: "destructive",
             });
         }

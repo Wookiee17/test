@@ -7,7 +7,7 @@ import PromptDetail from "./PromptDetail";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import { toast } from "@/components/ui/use-toast";
 import { API_BASE_URL } from "@/lib/utils";
-import { getPrompts } from "@/api/promptsApi";
+import { ApiError, getPrompts, getUserReadablePromptError } from "@/api/promptsApi";
 import type { ApiPrompt } from "@/api/promptsApi";
 
 type PromptManagementViewProps = {
@@ -61,7 +61,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
     try {
       const authToken = localStorage.getItem("authToken");
       if (!authToken) {
-        throw new Error("No auth token found");
+        throw new ApiError("No auth token found", { code: "AUTH_MISSING" });
       }
 
       const response = await fetch(`${API_BASE_URL}/C0BC89D8?id=${encodeURIComponent(deletePromptId)}`, {
@@ -85,7 +85,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         } catch {
           // ignore parsing errors
         }
-        throw new Error(serverMessage);
+        throw new ApiError(serverMessage, { status: response.status });
       }
 
       await fetchPrompts();
@@ -105,7 +105,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
       console.error("Error deleting prompt:", error);
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to delete prompt",
+        description: getUserReadablePromptError(error, "Failed to delete prompt. Please try again."),
         variant: "destructive",
       });
     } finally {
@@ -118,7 +118,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
     try {
       const authToken = localStorage.getItem("authToken");
       if (!authToken) {
-        throw new Error("No auth token found");
+        throw new ApiError("No auth token found", { code: "AUTH_MISSING" });
       }
 
       const promptsResponse = await getPrompts();
@@ -143,6 +143,12 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
       return mappedPrompts;
     } catch (promptsErr) {
       console.error('Error fetching prompts:', promptsErr);
+      toast({
+        title: "Error",
+        description: getUserReadablePromptError(promptsErr, "Failed to load prompts. Please try again."),
+        variant: "destructive",
+      });
+
       // If API fails, set empty array
       setPrompts([]);
       return [];
@@ -160,7 +166,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
 
         const authToken = localStorage.getItem("authToken");
         if (!authToken) {
-          throw new Error("No auth token found");
+          throw new ApiError("No auth token found", { code: "AUTH_MISSING" });
         }
 
         // Fetch prompts
@@ -213,7 +219,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         // Loading is complete
         setLoading(false);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to fetch data");
+        setError(getUserReadablePromptError(err, "Failed to load prompt data."));
         setLoading(false);
       }
     };
@@ -237,7 +243,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
 
       const authToken = localStorage.getItem("authToken");
       if (!authToken) {
-        throw new Error("No auth token found");
+        throw new ApiError("No auth token found", { code: "AUTH_MISSING" });
       }
 
       // Prepare the API payload
@@ -273,7 +279,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         } catch {
           // ignore parsing error and use fallback message
         }
-        throw new Error(serverMessage);
+        throw new ApiError(serverMessage, { status: response.status });
       }
 
       // Try to parse the response, but handle empty responses gracefully
@@ -306,7 +312,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
       console.error('Error creating prompt:', err);
       toast({
         title: "Error",
-        description: err instanceof Error ? err.message : "Failed to create prompt",
+        description: getUserReadablePromptError(err, "Failed to create prompt. Please try again."),
         variant: "destructive",
       });
     }
@@ -333,7 +339,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
   const setPromptFavourite = async (promptId: string, isFavourite: boolean) => {
     const authToken = localStorage.getItem("authToken");
     if (!authToken) {
-      throw new Error("No auth token found");
+      throw new ApiError("No auth token found", { code: "AUTH_MISSING" });
     }
 
     const response = await fetch(`${API_BASE_URL}/BA0C4881`, {
@@ -350,7 +356,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
     });
 
     if (!response.ok) {
-      throw new Error(`Failed to update favourite: ${response.status}`);
+      throw new ApiError(`Failed to update favourite: ${response.status}`, { status: response.status });
     }
   };
 
@@ -372,7 +378,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
 
       toast({
         title: 'Error',
-        description: error instanceof Error ? error.message : 'Failed to update favourite',
+        description: getUserReadablePromptError(error, 'Failed to update favourite.'),
         variant: 'destructive',
       });
     } finally {
@@ -392,7 +398,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
       try {
         const authToken = localStorage.getItem("authToken");
         if (!authToken) {
-          throw new Error("No auth token found");
+          throw new ApiError("No auth token found", { code: "AUTH_MISSING" });
         }
 
         // Fetch prompt details from API
@@ -405,7 +411,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         });
 
         if (!response.ok) {
-          throw new Error(`Failed to fetch prompt details: ${response.status}`);
+          throw new ApiError(`Failed to fetch prompt details: ${response.status}`, { status: response.status });
         }
 
         const promptData = await response.json();
@@ -504,7 +510,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         console.error('Error fetching prompt details:', error);
         toast({
           title: "Error",
-          description: "Failed to fetch prompt details",
+          description: getUserReadablePromptError(error, "Failed to load prompt details."),
           variant: "destructive",
         });
         // Fallback to the prompt from the list

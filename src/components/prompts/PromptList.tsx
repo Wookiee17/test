@@ -28,9 +28,9 @@ export function PromptList({
 }: PromptListProps) {
   const [searchValue, setSearchValue] = useState("");
 
-  const filteredPrompts = prompts.filter(prompt =>
-    prompt.name.toLowerCase().includes(searchValue.toLowerCase())
-  );
+  const filteredPrompts = prompts
+    .filter((prompt) => prompt.name.toLowerCase().includes(searchValue.toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 
   return (
     <div className={cn("w-80 min-w-[320px] flex-shrink-0 flex flex-col h-full border-r border-teams-divider bg-teams", className)}>
