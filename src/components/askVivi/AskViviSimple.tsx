@@ -268,6 +268,7 @@ export function AskViviSimple({
 }: AskViviSimpleProps) {
   const [question, setQuestion] = useState("");
   const [promptTitle, setPromptTitle] = useState<string>("");
+  const [promptQueryText, setPromptQueryText] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [conversations, setConversations] = useState<Conversation[]>([
@@ -616,6 +617,9 @@ export function AskViviSimple({
     e.preventDefault();
     if (!question.trim() || isLoading) return;
 
+    const queryText = promptQueryText || question.trim();
+    const titleText = promptQueryText ? promptTitle || "" : "";
+
     // Add user message to the chat
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -647,13 +651,14 @@ export function AskViviSimple({
     });
     setQuestion("");
     setPromptTitle("");
+    setPromptQueryText("");
     setIsLoading(true);
     requestAnimationFrame(() => adjustTextareaHeight());
 
     // Track user question
     trackEvent("ask_vivi_question", {
-      question_length: question.trim().length,
-      question_text: question.trim(),
+      question_length: queryText.length,
+      question_text: queryText,
       domain: companyDomain || "unknown",
       timestamp: new Date().toISOString(),
     });
@@ -678,8 +683,8 @@ export function AskViviSimple({
       // Prepare the request body with the session ID
       const requestBody = {
         domain: companyDomain || "unknown",
-        query: question.trim(),
-        title: promptTitle || "",
+        query: queryText,
+        title: titleText,
         session_id: currentSessionId,
       };
 
@@ -797,9 +802,10 @@ export function AskViviSimple({
     }
   };
 
-  const handleSamplePromptClick = (inputText: string, titleText?: string) => {
-    setQuestion(inputText);
-    setPromptTitle(titleText || "");
+  const handleSamplePromptClick = (promptName: string, promptText?: string) => {
+    setQuestion(promptName);
+    setPromptTitle(promptName);
+    setPromptQueryText(promptText || "");
     adjustTextareaHeight();
   };
 
@@ -1205,7 +1211,7 @@ export function AskViviSimple({
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => handleSamplePromptClick(p.promptText, p.promptText)}
+                      onClick={() => handleSamplePromptClick(p.name, p.promptText)}
                       className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
                                  hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
                     >
@@ -1302,6 +1308,7 @@ export function AskViviSimple({
                       onChange={(e) => {
                         setQuestion(e.target.value);
                         setPromptTitle("");
+                        setPromptQueryText("");
                         adjustTextareaHeight();
                       }}
                       onKeyDown={(e) => {
