@@ -29,7 +29,7 @@ export function HistoryPanel({ history, onHistorySelect }: HistoryPanelProps) {
                     <History className="w-4 h-4 text-foreground" />
                     <h2 className="text-sm font-bold text-foreground">History</h2>
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5">Click to restore</p>
+                {/* <p className="text-xs text-muted-foreground mt-0.5">Click to restore</p> */}
             </div>
 
             {/* History List */}
