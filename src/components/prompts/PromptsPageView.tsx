@@ -107,7 +107,7 @@ function mapApiVersionsToUi(versions: ApiPromptVersion[]): PromptVersion[] {
         const versionLabel =
             v.version || (v.versionNumber !== undefined ? String(v.versionNumber) : String(index + 1));
 
-        const ts = v.modifiedDate || v.createdDate;
+        const ts = v.createdDate || v.modifiedDate;
 
         return {
             version: versionLabel,
@@ -126,8 +126,8 @@ function mapApiHistoryToUi(history: ApiPromptHistoryEntry[]): PromptHistoryEntry
         author: h.author || "System",
         action: h.actionHappened || h.action || "updated",
         note: h.note || undefined,
-        timestamp: formatTimestamp(h.timestamp || h.createdDate),
-        displayTimestamp: formatRelativeTime(h.timestamp || h.createdDate),
+        timestamp: formatTimestamp(h.createdDate || h.timestamp),
+        displayTimestamp: formatRelativeTime(h.createdDate || h.timestamp),
         content: h.promptText || "",
     }));
 }
