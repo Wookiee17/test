@@ -115,20 +115,22 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
 
                         {/* Text Editor */}
                         <div className="flex-1 relative">
-                            <textarea
-                                ref={ref}
-                                value={content}
-                                onChange={(e) => onChange(e.target.value)}
-                                onDragOver={handleDragOver}
-                                onDragLeave={handleDragLeave}
-                                onDrop={handleDrop}
-                                placeholder="Enter your prompt template here..."
-                                className={`w-full h-full resize-none rounded-2xl border p-5 text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all shadow-inner ${isDragOver
-                                    ? "border-teams-divider bg-teams-hover ring-2 ring-primary/30"
-                                    : "border-teams-divider bg-teams"
+                            <div className="prompt-editor-animated-border h-full">
+                                <textarea
+                                    ref={ref}
+                                    value={content}
+                                    onChange={(e) => onChange(e.target.value)}
+                                    onDragOver={handleDragOver}
+                                    onDragLeave={handleDragLeave}
+                                    onDrop={handleDrop}
+                                    placeholder="Enter your prompt template here..."
+                                    className={`relative z-10 w-full h-full resize-none rounded-2xl border-0 p-5 text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-0 focus:ring-offset-transparent transition-all shadow-inner ${isDragOver
+                                        ? "bg-teams-hover ring-2 ring-primary/30"
+                                        : "bg-teams"
                                     }`}
-                                style={{ minHeight: "300px" }}
-                            />
+                                    style={{ minHeight: "300px" }}
+                                />
+                            </div>
 
                             {/* Drag indicator */}
                             {isDragOver && (
