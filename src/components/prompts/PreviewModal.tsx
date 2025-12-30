@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { containsMarkdown } from "@/utils/markdownUtils";
+import { useToast } from "@/hooks/use-toast";
 
 const extractListFromPagedResponse = <T,>(raw: unknown, keys: string[]): T[] => {
     if (Array.isArray(raw)) return raw as T[];
@@ -77,6 +78,8 @@ interface PreviewModalProps {
 export function PreviewModal({ content, variables, promptTypeId, promptTypeName, onClose }: PreviewModalProps) {
     const modelsXClient = config.app.isProd ? "saleslife" : "saleslife-dev";
     const runXClient = "saleslife";
+
+    const { toast } = useToast();
 
     const CONTACT_CHAT_PROMPT_TYPE_ID = "cadcd07d-66cf-48de-b5dd-8fea414cbbee";
     const COMPANY_CHAT_PROMPT_TYPE_ID = "7003143b-9a59-4e44-bf31-75bba8b36992";
@@ -351,7 +354,13 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
             const results = res?.data?.results || [];
             setOutputs(results);
         } catch (e) {
-            setRunError(e instanceof Error ? e.message : "Failed to run preview");
+            const message = e instanceof Error ? e.message : "Failed to run preview";
+            setRunError(message);
+            toast({
+                title: "Error",
+                description: message,
+                variant: "destructive",
+            });
         } finally {
             setIsRunning(false);
         }
