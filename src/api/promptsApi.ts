@@ -126,6 +126,8 @@ export interface CoreRunPromptPreviewRequest {
 export interface CoreRunPromptPreviewResponse {
     success: boolean;
     status_code: number;
+    error_code?: string;
+    error?: string;
     message?: string;
     data?: {
         results?: Array<{
