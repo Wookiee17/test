@@ -11,6 +11,61 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { containsMarkdown } from "@/utils/markdownUtils";
 
+const extractListFromPagedResponse = <T,>(raw: unknown, keys: string[]): T[] => {
+    if (Array.isArray(raw)) return raw as T[];
+    if (!raw || typeof raw !== "object") return [];
+
+    const obj = raw as Record<string, unknown>;
+    for (const key of keys) {
+        const value = obj[key];
+        if (Array.isArray(value)) return value as T[];
+    }
+
+    const nestedData = obj.data;
+    if (nestedData && typeof nestedData === "object") {
+        const nested = nestedData as Record<string, unknown>;
+        for (const key of keys) {
+            const value = nested[key];
+            if (Array.isArray(value)) return value as T[];
+        }
+    }
+
+    return [];
+};
+
+const fetchAllPages = async <T,>(
+    makeUrl: (page: number, pageSize: number) => string,
+    authToken: string,
+    listKeys: string[],
+    pageSize = 50
+): Promise<T[]> => {
+    const maxPages = 200;
+    const results: T[] = [];
+
+    for (let page = 1; page <= maxPages; page += 1) {
+        const url = makeUrl(page, pageSize);
+        const resp = await fetch(url, {
+            method: "GET",
+            headers: {
+                accept: "application/json",
+                authToken,
+            },
+        });
+
+        if (!resp.ok) break;
+
+        const raw = (await resp.json()) as unknown;
+        const pageItems = extractListFromPagedResponse<T>(raw, listKeys);
+        if (!Array.isArray(pageItems) || pageItems.length === 0) break;
+
+        results.push(...pageItems);
+
+        if (pageItems.length < pageSize) break;
+    }
+
+    return results;
+};
+
 interface PreviewModalProps {
     content: string;
     variables: PromptVariable[];
@@ -158,28 +213,14 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
             if (!shouldShowContactSelector) return;
             setIsContactsLoading(true);
             try {
-                const pageSize = 50;
                 const isSearching = !!contactSearch.trim();
-                const url = isSearching
-                    ? `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(contactSearch)}&page=1&pageSize=${pageSize}`
-                    : `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${pageSize}&filter=alphabetical`;
+                const makeUrl = (page: number, pageSize: number) =>
+                    isSearching
+                        ? `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(contactSearch)}&page=${page}&pageSize=${pageSize}`
+                        : `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${pageSize}&filter=alphabetical`;
 
-                const resp = await fetch(url, {
-                    method: "GET",
-                    headers: {
-                        accept: "application/json",
-                        authToken,
-                    },
-                });
-                if (!resp.ok) {
-                    setContacts([]);
-                    return;
-                }
-
-                const raw = await resp.json();
-                const list = (Array.isArray(raw) ? raw : (raw?.contacts ?? raw?.data ?? raw?.Contacts ?? [])) as unknown;
-                const mapped = Array.isArray(list) ? (list as Contact[]) : [];
-                const filtered = mapped.filter((c) => c?.isActive !== false && !!(c?.linkedin || "").trim());
+                const all = await fetchAllPages<Contact>(makeUrl, authToken, ["contacts", "Contacts"]);
+                const filtered = all.filter((c) => c?.isActive !== false && !!(c?.linkedin || "").trim());
                 setContacts(filtered);
             } catch (e) {
                 console.error("Failed to fetch contacts for preview selector:", e);
@@ -200,28 +241,14 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
             if (!shouldShowCompanySelector) return;
             setIsCompaniesLoading(true);
             try {
-                const pageSize = 50;
                 const isSearching = !!companySearch.trim();
-                const url = isSearching
-                    ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(companySearch)}&page=1&pageSize=${pageSize}`
-                    : `${API_BASE_URL}/${GetCompaniesPaginated}?page=1&pageSize=${pageSize}`;
+                const makeUrl = (page: number, pageSize: number) =>
+                    isSearching
+                        ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(companySearch)}&page=${page}&pageSize=${pageSize}`
+                        : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${page}&pageSize=${pageSize}`;
 
-                const resp = await fetch(url, {
-                    method: "GET",
-                    headers: {
-                        accept: "application/json",
-                        authToken,
-                    },
-                });
-                if (!resp.ok) {
-                    setCompanies([]);
-                    return;
-                }
-
-                const raw = await resp.json();
-                const list = (Array.isArray(raw) ? raw : (raw?.companies ?? raw?.data ?? raw?.Companies ?? [])) as unknown;
-                const mapped = Array.isArray(list) ? (list as Company[]) : [];
-                const filtered = mapped.filter((c) => c?.isActive !== false && !!((c?.domain || c?.website || "").trim()));
+                const all = await fetchAllPages<Company>(makeUrl, authToken, ["companies", "Companies"]);
+                const filtered = all.filter((c) => c?.isActive !== false && !!((c?.domain || c?.website || "").trim()));
                 setCompanies(filtered);
             } catch (e) {
                 console.error("Failed to fetch companies for preview selector:", e);
