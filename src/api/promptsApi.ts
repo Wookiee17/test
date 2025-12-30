@@ -196,7 +196,8 @@ async function extractServerErrorMessage(response: Response): Promise<string | u
             const message = typeof obj.message === "string" ? obj.message : undefined;
             const error = typeof obj.error === "string" ? obj.error : undefined;
             const title = typeof obj.title === "string" ? obj.title : undefined;
-            return error || message || title;
+            const errorCode = typeof obj.error_code === "string" ? obj.error_code : undefined;
+            return error || message || title || errorCode;
         }
     } catch {
         // ignore
@@ -212,8 +213,29 @@ async function extractServerErrorMessage(response: Response): Promise<string | u
 }
 
 async function throwApiError(response: Response, fallbackMessage: string): Promise<never> {
-    const serverMsg = await extractServerErrorMessage(response);
-    throw new ApiError(serverMsg || fallbackMessage, { status: response.status });
+    let serverMsg: string | undefined;
+    let serverCode: string | undefined;
+
+    try {
+        const raw = (await response.clone().json()) as unknown;
+        if (raw && typeof raw === "object") {
+            const obj = raw as Record<string, unknown>;
+            const message = typeof obj.message === "string" ? obj.message : undefined;
+            const error = typeof obj.error === "string" ? obj.error : undefined;
+            const title = typeof obj.title === "string" ? obj.title : undefined;
+            const errorCode = typeof obj.error_code === "string" ? obj.error_code : undefined;
+            serverMsg = error || message || title;
+            serverCode = errorCode;
+        }
+    } catch {
+        // ignore
+    }
+
+    if (!serverMsg) {
+        serverMsg = await extractServerErrorMessage(response);
+    }
+
+    throw new ApiError(serverMsg || fallbackMessage, { status: response.status, code: serverCode });
 }
 
 export function getUserReadablePromptError(error: unknown, fallbackMessage: string): string {
