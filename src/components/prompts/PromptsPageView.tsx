@@ -184,8 +184,6 @@ const DEFAULT_VARIABLES: PromptVariable[] = [
     { id: "var-6", name: "my_job_title", type: "user", description: "Your job title" },
     { id: "var-7", name: "my_first_name", type: "user", description: "Your first name" },
     { id: "var-8", name: "my_last_name", type: "user", description: "Your last name" },
-    { id: "var-9", name: "sl_mini_personalization", type: "org", description: "SalesLife mini personalization" },
-    { id: "var-10", name: "sl_paragraph_personalization", type: "org", description: "SalesLife paragraph personalization" },
 ];
 
 // Helper to determine category type from group name
