@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronsUpDown, Loader2, X } from "lucide-react";
 import type { PromptVariable } from "./PromptsPageView";
 import { getCoreLlmModels, runCorePromptPreview } from "@/api/promptsApi";
@@ -82,6 +82,8 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
 
     const { toast } = useToast();
 
+    const outputSectionRef = useRef<HTMLDivElement | null>(null);
+
     const CONTACT_CHAT_PROMPT_TYPE_ID = "cadcd07d-66cf-48de-b5dd-8fea414cbbee";
     const COMPANY_CHAT_PROMPT_TYPE_ID = "7003143b-9a59-4e44-bf31-75bba8b36992";
 
@@ -129,6 +131,11 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
     const [isRunning, setIsRunning] = useState(false);
     const [runError, setRunError] = useState<string | null>(null);
     const [outputs, setOutputs] = useState<Array<{ name: string; model: string; output: string }>>([]);
+
+    useEffect(() => {
+        if (outputs.length === 0) return;
+        outputSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, [outputs]);
 
     const templateVariables = useMemo(() => {
         const matches = content.match(/\{\{\w+\}\}/g) || [];
@@ -618,7 +625,7 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
                         )}
 
                         {outputs.length > 0 && (
-                            <div className="space-y-3">
+                            <div ref={outputSectionRef} className="space-y-3">
                                 <div className="text-xs font-medium text-muted-foreground">Output</div>
                                 {outputs.map((r, idx) => (
                                     <div key={`${r.name}-${r.model}-${idx}`} className="bg-teams-hover/30 rounded-xl p-4 border border-teams-divider">
