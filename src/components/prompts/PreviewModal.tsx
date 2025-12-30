@@ -341,6 +341,13 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
                 runXClient
             );
 
+            if (res && res.success === false) {
+                if (res.error_code === "G009") {
+                    throw new Error("Linkedin url is wrong for the selected contact.");
+                }
+                throw new Error(res.message || res.error || "Failed to run preview");
+            }
+
             const results = res?.data?.results || [];
             setOutputs(results);
         } catch (e) {
