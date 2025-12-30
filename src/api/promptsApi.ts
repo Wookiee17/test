@@ -11,6 +11,7 @@ const PROMPTS_ENDPOINTS = {
     GET_HISTORY: "B8D2E3F4",
     MAKE_LIVE: "C9E3F4A5",
     SET_ACCESSIBLE_ORG_WIDE: "D0F4A5B6",
+    UNDO_SET_ACCESSIBLE_ORG_WIDE: "7B1C9D2E",
     GET_BY_SELECTED_VERSION: "E2A1B3C4",
 } as const;
 
@@ -91,6 +92,10 @@ export interface MakeLivePromptRequest {
 export interface SetAccessibleOrgWideRequest {
     PromptId: string;
     IsAccessibleOrgWide: boolean;
+}
+
+export interface UndoSetAccessibleOrgWideRequest {
+    PromptId: string;
 }
 
 export interface GetPromptBySelectedVersionRequest {
@@ -449,6 +454,21 @@ export async function setPromptAccessibleOrgWide(payload: SetAccessibleOrgWideRe
 
     if (!response.ok) {
         await throwApiError(response, "Failed to update prompt accessibility");
+    }
+}
+
+export async function undoSetPromptAccessibleOrgWide(payload: UndoSetAccessibleOrgWideRequest): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.UNDO_SET_ACCESSIBLE_ORG_WIDE}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            authToken: getAuthToken(),
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+        await throwApiError(response, "Failed to undo prompt accessibility");
     }
 }
 

@@ -159,6 +159,13 @@ export function PromptCategorySidebar({
                                                             )}>
                                                                 {prompt.name}
                                                             </div>
+                                                            {prompt.isAccessibleOrgWide && (
+                                                                <div className="mt-1">
+                                                                    <span className="inline-flex items-center rounded-full bg-teams-hover px-2 py-0.5 text-[11px] font-medium text-foreground">
+                                                                        Org-wide
+                                                                    </span>
+                                                                </div>
+                                                            )}
                                                             {prompt.tags.length > 0 && (
                                                                 <div className="flex flex-wrap gap-1 mt-1">
                                                                     {prompt.tags.slice(0, 3).map((tag, index) => (
