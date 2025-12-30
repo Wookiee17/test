@@ -133,6 +133,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
         template: item.promptText || '',
         isActive: item.isActive !== undefined ? item.isActive : true,
         isFavourite: item.isFavourite ?? false,
+        isAccessibleOrgWide: item.isAccessibleOrgWide ?? false,
         canDelete: item.canDelete ?? true,
         createdDate: item.createdDate || new Date().toISOString(),
         modifiedDate: item.modifiedDate || new Date().toISOString(),
@@ -500,6 +501,7 @@ export default function PromptManagementView({ actionId = undefined, onClose }: 
           template: promptData.promptText || '',
           isActive: true,
           isFavourite: !!promptData.isFavourite,
+          isAccessibleOrgWide: !!promptData.isAccessibleOrgWide,
           createdDate: new Date().toISOString(),
           modifiedDate: new Date().toISOString(),
           actionId: promptData.actionId?.toString() || ''

@@ -20,6 +20,7 @@ import {
     getPromptBySelectedVersion,
     makeLivePrompt,
     setPromptAccessibleOrgWide,
+    undoSetPromptAccessibleOrgWide,
     ApiError,
     getUserReadablePromptError,
 } from "@/api/promptsApi";
@@ -781,16 +782,53 @@ export function PromptsPageView() {
 
         setIsMakingAccessible(true);
         try {
-            await setPromptAccessibleOrgWide({
-                PromptId: selectedPrompt.id,
-                IsAccessibleOrgWide: true,
-            });
+            // Toggle behavior:
+            // - If not currently org-wide -> set org-wide (existing endpoint)
+            // - If currently org-wide -> undo (POST /7B1C9D2E)
+            if (selectedPrompt.isAccessibleOrgWide) {
+                await undoSetPromptAccessibleOrgWide({
+                    PromptId: selectedPrompt.id,
+                });
 
-            toast({
-                title: "Success",
-                description: "Prompt is now accessible org-wide.",
-            });
+                toast({
+                    title: "Success",
+                    description: "Prompt is no longer accessible org-wide.",
+                });
 
+                // Optimistically update UI
+                setSelectedPrompt((prev) => (prev ? { ...prev, isAccessibleOrgWide: false } : prev));
+                setCategories((prev) =>
+                    prev.map((cat) => ({
+                        ...cat,
+                        prompts: cat.prompts.map((p) =>
+                            p.id === selectedPrompt.id ? { ...p, isAccessibleOrgWide: false } : p
+                        ),
+                    }))
+                );
+            } else {
+                await setPromptAccessibleOrgWide({
+                    PromptId: selectedPrompt.id,
+                    IsAccessibleOrgWide: true,
+                });
+
+                toast({
+                    title: "Success",
+                    description: "Prompt is now accessible org-wide.",
+                });
+
+                // Optimistically update UI
+                setSelectedPrompt((prev) => (prev ? { ...prev, isAccessibleOrgWide: true } : prev));
+                setCategories((prev) =>
+                    prev.map((cat) => ({
+                        ...cat,
+                        prompts: cat.prompts.map((p) =>
+                            p.id === selectedPrompt.id ? { ...p, isAccessibleOrgWide: true } : p
+                        ),
+                    }))
+                );
+            }
+
+            // Ensure eventual consistency
             await fetchPrompts();
         } catch (error) {
             console.error("Failed to set prompt accessible org-wide:", error);
