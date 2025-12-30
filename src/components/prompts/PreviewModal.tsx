@@ -11,6 +11,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { containsMarkdown } from "@/utils/markdownUtils";
 import { useToast } from "@/hooks/use-toast";
+import { ApiError } from "@/api/promptsApi";
 
 const extractListFromPagedResponse = <T,>(raw: unknown, keys: string[]): T[] => {
     if (Array.isArray(raw)) return raw as T[];
@@ -354,7 +355,12 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
             const results = res?.data?.results || [];
             setOutputs(results);
         } catch (e) {
-            const message = e instanceof Error ? e.message : "Failed to run preview";
+            const message =
+                e instanceof ApiError && e.code === "G009"
+                    ? "Linkedin url is wrong for the selected contact."
+                    : e instanceof Error
+                      ? e.message
+                      : "Failed to run preview";
             setRunError(message);
             toast({
                 title: "Error",
