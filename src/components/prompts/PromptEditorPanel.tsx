@@ -208,9 +208,14 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                         onClick={onMakeAccessible}
                         disabled={!selectedPrompt || isSaving}
                         className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 teams-transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
+                        title={
+                            selectedPrompt?.isAccessibleOrgWide
+                                ? "Undo org-wide access"
+                                : "Make accessible org-wide"
+                        }
                     >
                         <Globe className="w-4 h-4" />
-                        Make it accessible orgwide
+                        {selectedPrompt?.isAccessibleOrgWide ? "Undo org-wide access" : "Make it accessible orgwide"}
                     </button>
                 </div>
             </div>

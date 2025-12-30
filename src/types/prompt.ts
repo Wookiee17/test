@@ -8,6 +8,7 @@ export interface Prompt {
   template: string;
   isActive: boolean;
   isFavourite?: boolean;
+  isAccessibleOrgWide?: boolean;
   canDelete?: boolean;
   createdDate: string;
   modifiedDate: string;

@@ -130,6 +130,13 @@ export function PromptList({
                         )}
                       </div>
                     </div>
+                    {prompt.isAccessibleOrgWide && (
+                      <div className="mt-2">
+                        <span className="inline-flex items-center rounded-full bg-teams-hover px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+                          Org-wide
+                        </span>
+                      </div>
+                    )}
                     <p className="text-xs text-muted-foreground truncate mt-1">
                       {prompt.version ? `Version: ${prompt.version}` : 'No version'}
                     </p>
