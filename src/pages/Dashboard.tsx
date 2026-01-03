@@ -433,10 +433,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const handleClientCredentialsSubmit = async ({
     clientId,
     clientSecret,
+    tenantId,
     providerId,
   }: {
     clientId: string;
     clientSecret: string;
+    tenantId: string;
     providerId: string;
   }) => {
     try {
@@ -453,6 +455,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           orgId,
           clientId,
           clientSecret,
+          tenantId,
         }),
       });
 
