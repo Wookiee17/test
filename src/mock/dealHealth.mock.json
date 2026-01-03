@@ -1,0 +1,329 @@
+{
+  "default": {
+    "dealId": "default",
+    "overall": {
+      "score": 78,
+      "label": "Medium Priority"
+    },
+    "ring": {
+      "segments": [
+        {
+          "id": "momentum",
+          "label": "Momentum",
+          "value": 82,
+          "tooltip": {
+            "title": "Momentum",
+            "lines": [
+              "Strong recent activity",
+              "Meetings and emails trending up"
+            ]
+          }
+        },
+        {
+          "id": "engagement",
+          "label": "Engagement",
+          "value": 74,
+          "tooltip": {
+            "title": "Engagement",
+            "lines": [
+              "Some stakeholders engaged",
+              "Reply rate moderate"
+            ]
+          }
+        },
+        {
+          "id": "risk",
+          "label": "Risk",
+          "value": 61,
+          "tooltip": {
+            "title": "Risk",
+            "lines": [
+              "Key risks remain",
+              "Champion not confirmed"
+            ]
+          }
+        }
+      ]
+    },
+    "tab": {
+      "guidedActions": [
+        {
+          "id": "ga-1",
+          "title": "Confirm champion",
+          "description": "Identify and validate a champion with influence and urgency.",
+          "priority": "high"
+        },
+        {
+          "id": "ga-2",
+          "title": "Multi-thread the buying group",
+          "description": "Engage 2–3 additional stakeholders to reduce single-thread risk.",
+          "priority": "medium"
+        },
+        {
+          "id": "ga-3",
+          "title": "Align on close plan",
+          "description": "Document next steps, owners, and dates to keep momentum.",
+          "priority": "low"
+        }
+      ],
+      "dealInsights": [
+        {
+          "id": "ins-1",
+          "title": "Close date risk",
+          "description": "Close date is within 14 days but stakeholder engagement is inconsistent."
+        },
+        {
+          "id": "ins-2",
+          "title": "Missing decision-maker",
+          "description": "No confirmed economic buyer engagement in the last 30 days."
+        }
+      ],
+      "dealScore": {
+        "score": 78,
+        "bucketId": "medium",
+        "summary": "Promising deal with some signals missing or weaker engagement."
+      },
+      "dealScoreFactors": {
+        "totalPossibleScore": 100,
+        "dimensions": [
+          {
+            "id": "stage",
+            "name": "Deal Stage",
+            "description": "Later-stage deals get more points",
+            "maxPoints": 20
+          },
+          {
+            "id": "value",
+            "name": "Deal Value",
+            "description": "Higher-value deals get higher scores",
+            "maxPoints": 15
+          },
+          {
+            "id": "close-date",
+            "name": "Close Date Proximity",
+            "description": "Deals closing soon are prioritized",
+            "maxPoints": 15
+          },
+          {
+            "id": "engagement",
+            "name": "Account Engagement Score",
+            "description": "Based on email opens, meeting frequency, CRM activity logs",
+            "maxPoints": 15
+          },
+          {
+            "id": "multi-threading",
+            "name": "Multi-threading",
+            "description": "Number of decision-makers engaged",
+            "maxPoints": 10
+          },
+          {
+            "id": "champion",
+            "name": "Champion Presence",
+            "description": "Presence of a known champion with high engagement",
+            "maxPoints": 10
+          },
+          {
+            "id": "icp",
+            "name": "ICP Fit",
+            "description": "How well the account aligns to the Ideal Customer Profile",
+            "maxPoints": 10
+          },
+          {
+            "id": "history",
+            "name": "Historical Deal Patterns",
+            "description": "Matches patterns from past closed-won deals",
+            "maxPoints": 5
+          }
+        ],
+        "buckets": [
+          {
+            "id": "high",
+            "label": "High Priority",
+            "range": {
+              "min": 85,
+              "max": 100
+            },
+            "meaning": "Actively closing, strong engagement, high value, and high fit"
+          },
+          {
+            "id": "medium",
+            "label": "Medium Priority",
+            "range": {
+              "min": 60,
+              "max": 84
+            },
+            "meaning": "Promising deals with some signals missing or weaker engagement"
+          },
+          {
+            "id": "low",
+            "label": "Low Priority",
+            "range": {
+              "min": 0,
+              "max": 59
+            },
+            "meaning": "Early-stage, low engagement, or weak ICP fit"
+          }
+        ]
+      }
+    }
+  },
+  "byDealId": {
+    "deal-001": {
+      "dealId": "deal-001",
+      "overall": {
+        "score": 91,
+        "label": "High Priority"
+      },
+      "ring": {
+        "segments": [
+          {
+            "id": "momentum",
+            "label": "Momentum",
+            "value": 92,
+            "tooltip": {
+              "title": "Momentum",
+              "lines": [
+                "Multiple meetings booked",
+                "Follow-ups within 24h"
+              ]
+            }
+          },
+          {
+            "id": "engagement",
+            "label": "Engagement",
+            "value": 88,
+            "tooltip": {
+              "title": "Engagement",
+              "lines": [
+                "Decision-makers engaged",
+                "High response rate"
+              ]
+            }
+          },
+          {
+            "id": "risk",
+            "label": "Risk",
+            "value": 76,
+            "tooltip": {
+              "title": "Risk",
+              "lines": [
+                "Some objections pending",
+                "Champion confirmed"
+              ]
+            }
+          }
+        ]
+      },
+      "tab": {
+        "guidedActions": [
+          {
+            "id": "ga-1",
+            "title": "Finalize close plan",
+            "description": "Confirm procurement steps and the signature timeline.",
+            "priority": "high"
+          },
+          {
+            "id": "ga-2",
+            "title": "Executive alignment",
+            "description": "Schedule exec-to-exec alignment to remove last-mile blockers.",
+            "priority": "medium"
+          }
+        ],
+        "dealInsights": [
+          {
+            "id": "ins-1",
+            "title": "Strong multi-threading",
+            "description": "4+ stakeholders engaged across functions."
+          }
+        ],
+        "dealScore": {
+          "score": 91,
+          "bucketId": "high",
+          "summary": "Actively closing with strong engagement and high fit."
+        },
+        "dealScoreFactors": {
+          "totalPossibleScore": 100,
+          "dimensions": [
+            {
+              "id": "stage",
+              "name": "Deal Stage",
+              "description": "Later-stage deals get more points",
+              "maxPoints": 20
+            },
+            {
+              "id": "value",
+              "name": "Deal Value",
+              "description": "Higher-value deals get higher scores",
+              "maxPoints": 15
+            },
+            {
+              "id": "close-date",
+              "name": "Close Date Proximity",
+              "description": "Deals closing soon are prioritized",
+              "maxPoints": 15
+            },
+            {
+              "id": "engagement",
+              "name": "Account Engagement Score",
+              "description": "Based on email opens, meeting frequency, CRM activity logs",
+              "maxPoints": 15
+            },
+            {
+              "id": "multi-threading",
+              "name": "Multi-threading",
+              "description": "Number of decision-makers engaged",
+              "maxPoints": 10
+            },
+            {
+              "id": "champion",
+              "name": "Champion Presence",
+              "description": "Presence of a known champion with high engagement",
+              "maxPoints": 10
+            },
+            {
+              "id": "icp",
+              "name": "ICP Fit",
+              "description": "How well the account aligns to the Ideal Customer Profile",
+              "maxPoints": 10
+            },
+            {
+              "id": "history",
+              "name": "Historical Deal Patterns",
+              "description": "Matches patterns from past closed-won deals",
+              "maxPoints": 5
+            }
+          ],
+          "buckets": [
+            {
+              "id": "high",
+              "label": "High Priority",
+              "range": {
+                "min": 85,
+                "max": 100
+              },
+              "meaning": "Actively closing, strong engagement, high value, and high fit"
+            },
+            {
+              "id": "medium",
+              "label": "Medium Priority",
+              "range": {
+                "min": 60,
+                "max": 84
+              },
+              "meaning": "Promising deals with some signals missing or weaker engagement"
+            },
+            {
+              "id": "low",
+              "label": "Low Priority",
+              "range": {
+                "min": 0,
+                "max": 59
+              },
+              "meaning": "Early-stage, low engagement, or weak ICP fit"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
