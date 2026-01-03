@@ -111,6 +111,16 @@ body {
   background-color: var(--teams-hover);
 }
 
+ .scrollbar-none {
+   -ms-overflow-style: none;
+   scrollbar-width: none;
+ }
+
+ .scrollbar-none::-webkit-scrollbar {
+   width: 0px;
+   height: 0px;
+ }
+
 /* Teams utility classes */
 .teams-transition {
   transition: all 200ms ease-in-out;
