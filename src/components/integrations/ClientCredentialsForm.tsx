@@ -1,13 +1,19 @@
 import { Provider } from "@/types";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import IntegrationHeader from "./IntegrationHeader";
+import { API_BASE_URL } from "@/lib/utils";
 
 interface ClientCredentialsFormProps {
   provider: Provider;
   onBack: () => void;
-  onSubmit: (args: { clientId: string; clientSecret: string; providerId: string }) => Promise<void> | void;
+  onSubmit: (args: {
+    clientId: string;
+    clientSecret: string;
+    tenantId: string;
+    providerId: string;
+  }) => Promise<void> | void;
   isEditing?: boolean;
 }
 
@@ -19,16 +25,65 @@ export default function ClientCredentialsForm({
 }: ClientCredentialsFormProps) {
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
+  const [tenantId, setTenantId] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
+  useEffect(() => {
+    let isCancelled = false;
+
+    const fetchExistingCredentials = async () => {
+      try {
+        const authToken = localStorage.getItem("authToken") || "";
+        const response = await fetch(
+          `${API_BASE_URL}/0E214F08?providerId=${encodeURIComponent(provider.id)}`,
+          {
+            method: "POST",
+            headers: {
+              authToken,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!response.ok) {
+          return;
+        }
+
+        const data: {
+          clientId?: string;
+          clientSecret?: string;
+          tenantId?: string;
+          ClientId?: string;
+          ClientSecret?: string;
+          TenantId?: string;
+        } = await response.json();
+
+        if (isCancelled) return;
+
+        setClientId(data?.clientId || data?.ClientId || "");
+        setClientSecret(data?.clientSecret || data?.ClientSecret || "");
+        setTenantId(data?.tenantId || data?.TenantId || "");
+      } catch (error) {
+        // Ignore fetch errors here; user can still enter credentials manually
+        return;
+      }
+    };
+
+    fetchExistingCredentials();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [provider.id]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clientId.trim() || !clientSecret.trim()) return;
+    if (!clientId.trim() || !clientSecret.trim() || !tenantId.trim()) return;
 
     setIsLoading(true);
     try {
-      await onSubmit({ clientId, clientSecret, providerId: provider.id });
+      await onSubmit({ clientId, clientSecret, tenantId, providerId: provider.id });
       toast({
         title: "Success",
         description: "Credentials saved successfully",
@@ -81,6 +136,22 @@ export default function ClientCredentialsForm({
               disabled={isLoading}
               onChange={(e) => setClientSecret(e.target.value)}
               placeholder="Enter your Microsoft Client Secret"
+              className="w-full h-10 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="tenantId" className="block text-sm font-medium">
+              Tenant ID
+            </label>
+            <input
+              type="text"
+              id="tenantId"
+              value={tenantId}
+              disabled={isLoading}
+              onChange={(e) => setTenantId(e.target.value)}
+              placeholder="Enter your Microsoft Tenant ID"
               className="w-full h-10 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               required
             />
