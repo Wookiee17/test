@@ -44,7 +44,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
             <div className="text-xs text-teams-foreground-muted">{dealHealth.overall.label}</div>
           </div>
           <div className="flex-shrink-0">
-            <DealHealthRing segments={dealHealth.ring.segments} onClick={onDealHealthClick} />
+            <DealHealthRing segments={dealHealth.ring.segments} />
           </div>
         </div>
         <div className="text-xs text-teams-foreground-muted">

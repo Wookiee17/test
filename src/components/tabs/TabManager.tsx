@@ -243,22 +243,20 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     if (!dealId) return;
 
     const dealHealthTabId = `dealHealth-${dealId}`;
-    const existingTabIndex = tabs.findIndex((tab) => tab.id === dealHealthTabId);
+    const newTab: Tab = {
+      id: dealHealthTabId,
+      title: "Deal Health",
+      type: "dealHealth",
+      data: { dealId },
+      icon: <FileText size={16} />,
+    };
 
-    if (existingTabIndex === -1) {
-      const newTab: Tab = {
-        id: dealHealthTabId,
-        title: "Deal Health",
-        type: "dealHealth",
-        data: { dealId },
-        icon: <FileText size={16} />,
-      };
-
-      setTabs((prevTabs) => [...prevTabs, newTab]);
-      setActiveTabId(dealHealthTabId);
-    } else {
-      setActiveTabId(dealHealthTabId);
-    }
+    setTabs((prevTabs) => {
+      const exists = prevTabs.some((tab) => tab.id === dealHealthTabId);
+      if (exists) return prevTabs;
+      return [...prevTabs, newTab];
+    });
+    setActiveTabId(dealHealthTabId);
   };
 
   // Handle closing a tab
