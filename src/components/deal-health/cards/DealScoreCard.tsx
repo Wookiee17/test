@@ -20,6 +20,8 @@ interface DealScoreCardProps {
 }
 
 const DealScoreCard: React.FC<DealScoreCardProps> = ({ data }) => {
+  const badgeLabel = data.score <= 78 ? 'Grade: B+' : bucketLabel[data.bucketId];
+
   return (
     <Card>
       <CardHeader className="p-2 pb-4">
@@ -31,7 +33,7 @@ const DealScoreCard: React.FC<DealScoreCardProps> = ({ data }) => {
             <div className="text-3xl font-semibold text-teams-foreground">{data.score}</div>
             <div className="text-xs text-teams-foreground-muted">Score (out of 100)</div>
           </div>
-          <Badge className={`${bucketClass[data.bucketId]}`}>{bucketLabel[data.bucketId]}</Badge>
+          <Badge className={`${bucketClass[data.bucketId]}`}>{badgeLabel}</Badge>
         </div>
         <div className="text-sm text-teams-foreground-muted">{data.summary}</div>
       </CardContent>
