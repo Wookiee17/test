@@ -933,34 +933,34 @@ export function AskVivi() {
                 type="button"
                 onClick={() =>
                   handleDealPrompt(
-                    "Summarize this deal: stage, key stakeholders, and what matters most to the buyer."
+                    "Territory Buying Signals Monitor: Summarize recent buying signals, intent, and engagement changes across my focus territory and accounts. Highlight the strongest triggers and who is showing intent."
                   )
                 }
                 className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
               >
-                Summarize deal
+                Territory Buying Signals Monitor
               </button>
               <button
                 type="button"
                 onClick={() =>
                   handleDealPrompt(
-                    "What are the biggest risks in this deal and the next best actions to move it forward?"
+                    "Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why."
                   )
                 }
                 className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
               >
-                Risks & next steps
+                Top & Focus Account Validation
               </button>
               <button
                 type="button"
                 onClick={() =>
                   handleDealPrompt(
-                    "Draft a short follow-up message to the buyer focused on next steps and value."
+                    "Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections."
                   )
                 }
                 className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
               >
-                Draft follow-up
+                Investor Network Mapping
               </button>
             </div>
 
