@@ -8284,9 +8284,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   }}
                   onToggleContactList={toggleContactList}
                   isContactListCollapsed={isContactListCollapsed}
-                  selectedContactId={contacts.find(
-                    (c) => c.firstName + " " + c.lastName === selectedContact
-                  )?.id}
+                  selectedContactId={selectedContactId || undefined}
                   showContactDetailsPanel={showContactDetailsPanel}
                   isLoading={loading}
                   email={selectedContactEmail}
