@@ -1718,7 +1718,7 @@ export default function ContactTabularView({
       />
 
       {/* Tabs with styling similar to CompanyTabularView */}
-      <div className="flex-shrink-0 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
+      <div className="flex-shrink-0 flex flex-wrap min-w-0 px-4 pt-2 bg-teams-background border-b border-teams-divider">
         {contactTabs
           .filter((tabCard) => {
             // If G010 error, only show Personal Intelligence tab

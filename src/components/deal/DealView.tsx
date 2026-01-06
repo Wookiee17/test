@@ -816,6 +816,8 @@ const DealView = ({
         : Array.isArray(data?.data?.contacts)
           ? data.data.contacts
           : [];
+          ? data.data.contacts
+          : [];
 
       const people: PeopleYouKnowPerson[] = contactsArray.map(
         (person: {
@@ -1016,6 +1018,7 @@ const DealView = ({
             const domain = company.companyDomain || "";
             console.log(
               `Mapped domain for company ${company.companyName || "Unknown"}: ${domain || "MISSING"
+              `Mapped domain for company ${company.companyName || "Unknown"}: ${domain || "MISSING"
               }`
             );
             return domain;
@@ -1181,12 +1184,16 @@ const DealView = ({
                 : typeof p.isContact === "boolean"
                   ? p.isContact
                   : undefined,
+                  ? p.isContact
+                  : undefined,
             role: p.role || "",
             persona: p.persona || "",
             isAlumni:
               typeof p.isAlumni === "boolean"
                 ? p.isAlumni
                 : typeof p.is_alumni === "boolean"
+                  ? p.is_alumni
+                  : false,
                   ? p.is_alumni
                   : false,
           })
@@ -1381,14 +1388,45 @@ const DealView = ({
               </div>
               <div>
                 <h3 className="text-xs text-muted-foreground mb-1">
-                  Start Date
+                  Created Date
                 </h3>
                 <p className="text-sm text-teams-foreground">
                   {deal.createdate
                     ? (() => {
                       // Log the actual date format for debugging
                       console.log("createdate format:", deal.createdate);
+                      // Log the actual date format for debugging
+                      console.log("createdate format:", deal.createdate);
 
+                      try {
+                        // Simple approach: If it's a string with date format, show just the date part
+                        if (typeof deal.createdate === "string") {
+                          // If it's in DD/MM/YYYY format (with or without time)
+                          if (/\d{2}\/\d{2}\/\d{4}/.test(deal.createdate)) {
+                            // Try to extract just the date part
+                            const dateMatch = deal.createdate.match(
+                              /(\d{2}\/\d{2}\/\d{4})/
+                            );
+                            if (dateMatch && dateMatch[1]) {
+                              const datePart = dateMatch[1];
+                              try {
+                                const parsedDate = parse(
+                                  datePart,
+                                  "dd/MM/yyyy",
+                                  new Date()
+                                );
+                                if (!isNaN(parsedDate.getTime())) {
+                                  return format(parsedDate, "MMM d, yyyy");
+                                }
+                              } catch (innerError) {
+                                console.log(
+                                  "Error parsing date part:",
+                                  innerError
+                                );
+                                // Fall through to next approach
+                              }
+                            }
+                          }
                       try {
                         // Simple approach: If it's a string with date format, show just the date part
                         if (typeof deal.createdate === "string") {
@@ -1428,6 +1466,15 @@ const DealView = ({
                               "MM/dd/yyyy",
                               "yyyy-MM-dd",
                             ];
+                          // Try parsing the full string with time
+                          try {
+                            // Try common formats
+                            const formats = [
+                              "dd/MM/yyyy hh:mm:ss a",
+                              "dd/MM/yyyy",
+                              "MM/dd/yyyy",
+                              "yyyy-MM-dd",
+                            ];
 
                             for (const formatStr of formats) {
                               try {
@@ -1449,28 +1496,66 @@ const DealView = ({
                               parseError
                             );
                           }
-
-                          // If we can't parse it but it has a date pattern, show the raw date part
-                          if (
-                            /\d{1,2}[/-]\d{1,2}[/-]\d{2,4}/.test(
-                              deal.createdate
-                            )
-                          ) {
-                            return deal.createdate.split(" ")[0]; // Just return the date part before any space
+                            for (const formatStr of formats) {
+                              try {
+                                const parsedDate = parse(
+                                  deal.createdate,
+                                  formatStr,
+                                  new Date()
+                                );
+                                if (!isNaN(parsedDate.getTime())) {
+                                  return format(parsedDate, "MMM d, yyyy");
+                                }
+                              } catch (formatError) {
+                                // Try next format
+                              }
+                            }
+                          } catch (parseError) {
+                            console.log(
+                              "Error parsing with formats:",
+                              parseError
+                            );
                           }
 
-                          // Last resort: return the string as is if it's short (likely just a date)
-                          if (deal.createdate.length < 12) {
-                            return deal.createdate;
+                            // If it's an ISO string (e.g. 2025-12-15T10:51:30.9282844Z), always format it
+                            if (/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(deal.createdate)) {
+                              const date = new Date(deal.createdate);
+                              if (!isNaN(date.getTime())) {
+                                return format(date, "MMM d, yyyy");
+                              }
+                              return "-";
+                            }
+                            // If we can't parse it but it has a date pattern, show the raw date part (only if not ISO)
+                            if (/\d{1,2}[/-]\d{1,2}[/-]\d{2,4}/.test(deal.createdate)) {
+                              return deal.createdate.split(" ")[0]; // Just return the date part before any space
+                            }
                           }
-                        }
 
                         // If it's a timestamp or can be parsed as a date
                         if (!isNaN(Date.parse(deal.createdate))) {
                           const date = new Date(deal.createdate);
                           return format(date, "MMM d, yyyy");
                         }
+                        // If it's a timestamp or can be parsed as a date
+                        if (!isNaN(Date.parse(deal.createdate))) {
+                          const date = new Date(deal.createdate);
+                          return format(date, "MMM d, yyyy");
+                        }
 
+                        // If all parsing fails, return a placeholder
+                        return "-";
+                      } catch (e) {
+                        console.error("Error parsing date:", e);
+                        // Show the raw date as fallback if it's not too long
+                        if (
+                          typeof deal.createdate === "string" &&
+                          deal.createdate.length < 20
+                        ) {
+                          return deal.createdate;
+                        }
+                        return "-"; // Return placeholder on error
+                      }
+                    })()
                         // If all parsing fails, return a placeholder
                         return "-";
                       } catch (e) {
@@ -1877,6 +1962,10 @@ const DealView = ({
                                   }`}
                                 alt={`${company.CompanyName || company.CompanyName
                                   } logo`}
+                                src={`https://logo.clearbit.com/${company.CompanyDomain || company.CompanyDomain
+                                  }`}
+                                alt={`${company.CompanyName || company.CompanyName
+                                  } logo`}
                                 className="w-full h-full object-contain"
                                 onError={(e) => {
                                   const target =
@@ -1891,8 +1980,10 @@ const DealView = ({
                                     "justify-center"
                                   );
                                   parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${(
+                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${(
                                       company.CompanyName || company.CompanyName
                                     )?.charAt(0) || ""
+                                    }</span>`;
                                     }</span>`;
                                 }}
                               />
@@ -2013,7 +2104,68 @@ const DealView = ({
                               person.name || person.email || "Unknown";
                             const initials = getInitials(displayName);
                             const colorClass = getAvatarColor(displayName);
+              <Card>
+                <CardHeader className="p-2 pb-4">
+                  <h3 className="text-sm font-medium flex items-center">
+                    <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
+                    Know
+                    {peopleYouKnow.length > 0 && (
+                      <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
+                        {peopleYouKnow.length}
+                      </span>
+                    )}
+                  </h3>
+                </CardHeader>
+                <CardContent>
+                  {isPeopleYouKnowLoading ? (
+                    <div className="space-y-2">
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                    </div>
+                  ) : peopleError ? (
+                    <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
+                      <XCircle className="w-4 h-4 mr-2 text-destructive" />
+                      Unable to load people you know. Please try again later.
+                    </div>
+                  ) : peopleYouKnow.length > 0 ? (
+                    <div className="space-y-3">
+                      {peopleYouKnow.map((person, index) => (
+                        <div
+                          key={person.id || person.email || `person-${index}`}
+                          className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
+                          style={{
+                            cursor:
+                              onContactClick && person.id ? "pointer" : "default",
+                          }}
+                          onClick={() =>
+                            onContactClick &&
+                            person.id &&
+                            onContactClick(
+                              person.id,
+                              person.name || person.email || "Contact",
+                              person.email,
+                              person.linkedin
+                            )
+                          }
+                        >
+                          {(() => {
+                            const displayName =
+                              person.name || person.email || "Unknown";
+                            const initials = getInitials(displayName);
+                            const colorClass = getAvatarColor(displayName);
 
+                            if (person.avatar) {
+                              return (
+                                <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+                                  <img
+                                    src={person.avatar}
+                                    alt={displayName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                              );
+                            }
                             if (person.avatar) {
                               return (
                                 <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
@@ -2041,7 +2193,27 @@ const DealView = ({
                                 {person.email}
                               </p>
                             )}
+                            return (
+                              <div
+                                className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                              >
+                                {initials}
+                              </div>
+                            );
+                          })()}
+                          <div className="flex-1 ml-3">
+                            <p className="text-sm font-medium">{person.name}</p>
+                            {person.email && (
+                              <p className="text-xs text-muted-foreground">
+                                {person.email}
+                              </p>
+                            )}
 
+                            {/* Conversation Stats */}
+                            {(() => {
+                              if (!person.id) {
+                                return null;
+                              }
                             {/* Conversation Stats */}
                             {(() => {
                               if (!person.id) {
@@ -2054,11 +2226,25 @@ const DealView = ({
                                 "incoming_email_count" in stats ||
                                 "dm_sent" in stats ||
                                 "event_count" in stats;
+                              const stats = contactActivities[person.id] || {};
+                              const hasStats =
+                                "email_count" in stats ||
+                                "incoming_email_count" in stats ||
+                                "dm_sent" in stats ||
+                                "event_count" in stats;
 
                               if (!hasStats) {
                                 return null;
                               }
+                              if (!hasStats) {
+                                return null;
+                              }
 
+                              const emailCount = stats.email_count ?? 0;
+                              const incomingEmailCount =
+                                stats.incoming_email_count ?? 0;
+                              const dmSent = stats.dm_sent ?? 0;
+                              const eventCount = stats.event_count ?? 0;
                               const emailCount = stats.email_count ?? 0;
                               const incomingEmailCount =
                                 stats.incoming_email_count ?? 0;
@@ -2119,12 +2305,107 @@ const DealView = ({
                 </CardContent>
               </Card>
             )}
+                              return (
+                                <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+                                  <div
+                                    className="flex items-center gap-1"
+                                    title="Emails sent"
+                                  >
+                                    <span className="font-medium">
+                                      {emailCount}
+                                    </span>
+                                    <Mail className="w-3 h-3 text-blue-500" />
+                                  </div>
+                                  <div
+                                    className="flex items-center gap-1"
+                                    title="Emails received"
+                                  >
+                                    <span className="font-medium">
+                                      {incomingEmailCount}
+                                    </span>
+                                    <Mail className="w-3 h-3 text-emerald-500" />
+                                  </div>
+                                  <div
+                                    className="flex items-center gap-1"
+                                    title="DMs sent"
+                                  >
+                                    <span className="font-medium">{dmSent}</span>
+                                    <MessageSquare className="w-3 h-3 text-purple-500" />
+                                  </div>
+                                  <div
+                                    className="flex items-center gap-1"
+                                    title="Events"
+                                  >
+                                    <span className="font-medium">
+                                      {eventCount}
+                                    </span>
+                                    <CalendarIcon className="w-3 h-3 text-amber-500" />
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-4">
+                      <User className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
+                      <p className="text-sm text-muted-foreground">
+                        No contacts associated with this deal
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
           {/* People You Should Know */}
           {dealCards.some(
             (card) =>
               card.name === "ELT" || card.name === "People You Should Know"
           ) && (
+              <Card>
+                <CardHeader className="p-2 pb-4">
+                  <h3 className="text-sm font-medium flex items-center">
+                    <User className="w-4 h-4 mr-2 text-teams-accent" /> ELT
+                  </h3>
+                </CardHeader>
+                <CardContent>
+                  {isPeopleYouShouldKnowLoading ? (
+                    <div className="space-y-2">
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                    </div>
+                  ) : peopleYouShouldKnowError ? (
+                    <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
+                      <XCircle className="w-4 h-4 mr-2 text-destructive" />
+                      Unable to load people data. Please try again later.
+                    </div>
+                  ) : peopleYouShouldKnow.length > 0 ? (
+                    <div className="space-y-3">
+                      {peopleYouShouldKnow
+                        // Only show people with both email and LinkedIn
+                        .slice(0, showAllPeople ? peopleYouShouldKnow.length : 3)
+                        .map((person, index) => (
+                          <div
+                            key={person.id || index}
+                            className="flex items-start space-x-3 group hover:bg-muted/50 p-1 rounded-md transition-colors cursor-pointer"
+                            onClick={() => handlePersonClick(person)}
+                          >
+                            {person.profile_pic ? (
+                              <img
+                                src={person.profile_pic}
+                                alt={person.name || "Profile"}
+                                className="w-8 h-8 rounded-full object-cover"
+                              />
+                            ) : (
+                              (() => {
+                                const displayName =
+                                  person.name || person.email || "Unknown";
+                                const initials = getInitials(displayName);
+                                const colorClass = getAvatarColor(displayName);
               <Card>
                 <CardHeader className="p-2 pb-4">
                   <h3 className="text-sm font-medium flex items-center">
@@ -2238,7 +2519,95 @@ const DealView = ({
                           {showAllPeople
                             ? "Show less"
                             : `View ${peopleYouShouldKnow.length - 3
+                                return (
+                                  <div
+                                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                                  >
+                                    {initials}
+                                  </div>
+                                );
+                              })()
+                            )}
+                            <div className="flex-1">
+                              <p className="text-sm font-medium">
+                                {person.name || "Unknown"}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {person.title || "No title"}
+                              </p>
+                              {person.email && (
+                                <p className="text-xs text-teams-link mt-1">
+                                  {person.email}
+                                </p>
+                              )}
+                              <div className="mt-2 flex flex-wrap gap-1">
+                                {person.role &&
+                                  person.role.toLowerCase() !== "none" && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-[10px] px-2 py-0 bg-blue-50 text-blue-700 border-blue-100"
+                                    >
+                                      {person.role}
+                                    </Badge>
+                                  )}
+                                {person.persona &&
+                                  person.persona.toLowerCase() !== "none" && (
+                                    <Badge
+                                      variant="outline"
+                                      className="text-[10px] px-2 py-0 bg-purple-50 text-purple-700 border-purple-100"
+                                    >
+                                      {person.persona}
+                                    </Badge>
+                                  )}
+                                {(person.isAlumni === true ||
+                                  person.isAlumni === "Yes" ||
+                                  person.isAlumni === "yes") && (
+                                    <span className="text-[10px] text-amber-700">
+                                      Alumni
+                                    </span>
+                                  )}
+                              </div>
+                            </div>
+                            {person.linked_in && (
+                              <a
+                                href={person.linked_in}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="opacity-0 group-hover:opacity-100 transition-opacity"
+                              >
+                                <Linkedin className="w-4 h-4 text-teams-link" />
+                              </a>
+                            )}
+                          </div>
+                        ))}
+                      {peopleYouShouldKnow.length > 3 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="w-full text-xs text-teams-link hover:text-teams-link-hover"
+                          onClick={() => setShowAllPeople(!showAllPeople)}
+                        >
+                          {showAllPeople
+                            ? "Show less"
+                            : `View ${peopleYouShouldKnow.length - 3
                             } more people`}
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-6 text-center">
+                      {/* <User className="w-10 h-10 text-muted-foreground/50 mb-2" /> */}
+                      <p className="text-sm font-medium text-muted-foreground mb-1">
+                        No people to show
+                      </p>
+                      <p className="text-xs text-muted-foreground/70">
+                        We couldn't find any people for this deal
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
                         </Button>
                       )}
                     </div>
@@ -2388,6 +2757,8 @@ const DealView = ({
                           ? "Show less"
                           : `View ${suggestedPeopleFromOrg.length - 5
                           } more people`}
+                          : `View ${suggestedPeopleFromOrg.length - 5
+                          } more people`}
                       </Button>
                     )}
                   </div>
@@ -2408,6 +2779,7 @@ const DealView = ({
 
           {/* Deal Activities Timeline */}
           {dealCards.some((card) => card.name === "Deal Activities") && (
+            <Card>
             <Card>
               <CardHeader className="p-2 pb-4">
                 <h3 className="text-sm font-medium flex items-center">
@@ -2448,8 +2820,12 @@ const DealView = ({
                             <div
                               className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center relative
                               ${activity.engagement.type === "NOTE"
+                              ${activity.engagement.type === "NOTE"
                                   ? "bg-blue-100"
                                   : activity.engagement.type === "TASK"
+                                    ? "bg-amber-100"
+                                    : "bg-green-100"
+                                }`}
                                     ? "bg-amber-100"
                                     : "bg-green-100"
                                 }`}
@@ -2457,8 +2833,12 @@ const DealView = ({
                               <div
                                 className={`w-2 h-2 rounded-full 
                                 ${activity.engagement.type === "NOTE"
+                                ${activity.engagement.type === "NOTE"
                                     ? "bg-blue-500"
                                     : activity.engagement.type === "TASK"
+                                      ? "bg-amber-500"
+                                      : "bg-green-500"
+                                  }`}
                                       ? "bg-amber-500"
                                       : "bg-green-500"
                                   }`}
@@ -2471,8 +2851,12 @@ const DealView = ({
                             onClick={() => setSelectedActivity(activity)}
                             className={`bg-muted/30 p-1.5 rounded border-l-4 hover:shadow-sm transition-all overflow-hidden w-full cursor-pointer text-xs
                             ${activity.engagement.type === "NOTE"
+                            ${activity.engagement.type === "NOTE"
                                 ? "border-l-blue-400"
                                 : activity.engagement.type === "TASK"
+                                  ? "border-l-amber-400"
+                                  : "border-l-green-400"
+                              }`}
                                   ? "border-l-amber-400"
                                   : "border-l-green-400"
                               }`}
@@ -2571,14 +2955,21 @@ const DealView = ({
                         <div
                           className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center
                           ${activity.engagement.type === "NOTE"
+                          ${activity.engagement.type === "NOTE"
                               ? "bg-blue-100"
                               : activity.engagement.type === "TASK"
+                                ? "bg-amber-100"
+                                : "bg-green-100"
+                            }`}
                                 ? "bg-amber-100"
                                 : "bg-green-100"
                             }`}
                         >
                           <div
                             className={`w-2 h-2 rounded-full 
+                              ${activity.engagement.type === "NOTE"
+                                ? "bg-blue-500"
+                                : activity.engagement.type === "TASK"
                               ${activity.engagement.type === "NOTE"
                                 ? "bg-blue-500"
                                 : activity.engagement.type === "TASK"
@@ -2593,8 +2984,12 @@ const DealView = ({
                       <div
                         className={`bg-muted/30 p-4 rounded-md border-l-4 shadow-sm
                         ${activity.engagement.type === "NOTE"
+                        ${activity.engagement.type === "NOTE"
                             ? "border-l-blue-400"
                             : activity.engagement.type === "TASK"
+                              ? "border-l-amber-400"
+                              : "border-l-green-400"
+                          }`}
                               ? "border-l-amber-400"
                               : "border-l-green-400"
                           }`}
@@ -2645,6 +3040,19 @@ const DealView = ({
                           new Date(activity.engagement.timestamp),
                           "yyyy-MM-dd"
                         ) !==
+                        format(
+                          new Date(
+                            activities[index - 1].engagement.timestamp
+                          ),
+                          "yyyy-MM-dd"
+                        )) && (
+                          <div className="absolute -left-2 top-0 -mt-3 bg-white dark:bg-background px-1 text-xs text-muted-foreground z-10">
+                            {format(
+                              new Date(activity.engagement.timestamp),
+                              "MMM d, yyyy"
+                            )}
+                          </div>
+                        )}
                         format(
                           new Date(
                             activities[index - 1].engagement.timestamp
