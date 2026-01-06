@@ -1382,7 +1382,7 @@ const DealView = ({
               </div>
               <div>
                 <h3 className="text-xs text-muted-foreground mb-1">
-                  Start Date
+                  Created Date
                 </h3>
                 <p className="text-sm text-teams-foreground">
                   {deal.createdate
@@ -1451,18 +1451,17 @@ const DealView = ({
                               );
                             }
 
-                            // If we can't parse it but it has a date pattern, show the raw date part
-                            if (
-                              /\d{1,2}[/-]\d{1,2}[/-]\d{2,4}/.test(
-                                deal.createdate
-                              )
-                            ) {
-                              return deal.createdate.split(" ")[0]; // Just return the date part before any space
+                            // If it's an ISO string (e.g. 2025-12-15T10:51:30.9282844Z), always format it
+                            if (/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(deal.createdate)) {
+                              const date = new Date(deal.createdate);
+                              if (!isNaN(date.getTime())) {
+                                return format(date, "MMM d, yyyy");
+                              }
+                              return "-";
                             }
-
-                            // Last resort: return the string as is if it's short (likely just a date)
-                            if (deal.createdate.length < 12) {
-                              return deal.createdate;
+                            // If we can't parse it but it has a date pattern, show the raw date part (only if not ISO)
+                            if (/\d{1,2}[/-]\d{1,2}[/-]\d{2,4}/.test(deal.createdate)) {
+                              return deal.createdate.split(" ")[0]; // Just return the date part before any space
                             }
                           }
 
