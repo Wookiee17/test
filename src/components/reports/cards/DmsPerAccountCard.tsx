@@ -131,7 +131,7 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
               <div className="text-xs text-teams-muted bg-teams-hover/30 px-3 py-2 rounded-lg">No data available</div>
             ) : (
               <div className="h-full overflow-auto" role="img" aria-label="DMs per Account bar chart">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" debounce={50}>
                   <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
                     <defs>
                       <linearGradient id="barGradient" x1="0" y1="0" x2="1" y2="0">
