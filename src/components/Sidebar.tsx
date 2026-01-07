@@ -58,13 +58,12 @@ const iconMap: Record<string, LucideIcon> = {
   "Manage battle cards": Swords,
   Documents: FileUser,
   Customers: Users,
-  "Knowledge base groups": Group,
+  "Knowledge base groups": Group, 
   Questions: MessageSquare,
   "Vivi": Bot,
   Roles: UserRoundCog,
   Features: SlidersVertical,
   Prompts: SquareTerminal,
-  PromptsNew: SquareTerminal,
   Actions: Play,
   Success: CheckCircle2,
   SoundBites: AudioLines,
@@ -115,6 +114,58 @@ export default function Sidebar({
 }) {
   const navigate = useNavigate();
 
+  const routeForMenu = (menu: string) => {
+    switch (menu) {
+      case "dashboard":
+        return "/dashboard";
+      case "vivi":
+        return "/vivi";
+      case "contacts":
+        return "/contacts";
+      case "companies":
+        return "/companies";
+      case "deals":
+        return "/deals";
+      case "meetings":
+        return "/meetings";
+      case "success":
+        return "/success";
+      case "soundbites":
+        return "/soundbites";
+      case "integrations":
+        return "/integrations";
+      case "my-integrations":
+      case "my-integration":
+        return "/myintegrations";
+      case "dms":
+        return "/dms";
+      case "email-templates":
+        return "/emailtemplates";
+      case "playbooks":
+        return "/playbooks";
+      case "reports":
+        return "/reports";
+      case "roles":
+        return "/roles";
+      case "users":
+        return "/users";
+      case "customers":
+        return "/customers";
+      case "knowledge-base":
+        return "/knowledgebase";
+      case "knowledge-base-groups":
+        return "/groups";
+      case "battle-cards":
+        return "/battlecards";
+      case "manage-battle-cards":
+        return "/managebattlecards";
+      case "battle-card-template":
+        return "/battlecardtemplates";
+      default:
+        return null;
+    }
+  };
+
   const SidebarItem = ({
     icon,
     label,
@@ -158,7 +209,6 @@ export default function Sidebar({
                 const menuKey = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                 let normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
                 if (normalizedKey === "dashboards" || normalizedKey === "home") normalizedKey = "dashboard";
-                if (normalizedKey === "promptsnew" || normalizedKey === "prompts-new") normalizedKey = "prompts";
                 const isSelected = selectedMenu === normalizedKey;
 
                 return (
@@ -195,46 +245,14 @@ export default function Sidebar({
                         const menuName = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                         let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
                         if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
-                        if (normalized === "promptsnew" || normalized === "prompts-new") normalized = "prompts";
                         setSelectedMenu(normalized);
-
+                        
                         // Track the sidebar click
                         trackSidebarClick(item.name);
 
-                        // Navigate to the new routes for specific menu items
-                        if (normalized === "dashboard") {
-                          navigate("/dashboard");
-                        } else if (normalized === "vivi") {
-                          navigate("/vivi");
-                        } else if (normalized === "contacts") {
-                          navigate("/c");
-                        } else if (normalized === "companies") {
-                          navigate("/a");
-                        } else if (normalized === "meetings") {
-                          navigate("/m");
-                        } else if (normalized === "success") {
-                          navigate("/s");
-                        } else if (normalized === "deals") {
-                          navigate("/d");
-                        } else if (normalized === "soundbites") {
-                          navigate("/sb");
-                        } else if (normalized === "integrations") {
-                          navigate("/integrations");
-                        } else if (
-                          normalized === "my-integrations" ||
-                          normalized === "my-integration"
-                        ) {
-                          navigate("/myintegrations");
-                        } else if (normalized === "dms") {
-                          navigate("/dms");
-                        } else if (normalized === "email-templates") {
-                          navigate("/email-templates");
-                        } else if (normalized === "playbooks") {
-                          navigate("/playbooks");
-                        } else if (normalized === "prompts") {
-                          navigate("/prompts");
-                        } else if (normalized === "reports") {
-                          navigate("/reports");
+                        const route = routeForMenu(normalized);
+                        if (route) {
+                          navigate(route);
                         }
                       }}
                     />

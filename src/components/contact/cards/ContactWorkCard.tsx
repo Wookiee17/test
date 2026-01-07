@@ -25,10 +25,24 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
 
   const WorkItem = ({ work }: { work: (typeof data.work_list)[0] }) => (
     <div className="border-l-2 border-teams-divider pl-3">
-      <p className="text-sm font-medium">{toTitleCase(work.company_name)}</p>
+      <div className="flex items-center gap-2">
+        {!!work.company_logo && (
+          <img
+            src={work.company_logo}
+            alt=""
+            className="w-6 h-6 rounded-sm object-contain bg-teams-card border border-teams-border flex-shrink-0"
+          />
+        )}
+        <p className="text-sm font-medium">{toTitleCase(work.company_name)}</p>
+      </div>
       <p className="text-xs text-muted-foreground">
         {toTitleCase(work.position || work.role)}
       </p>
+      {work.employment_type && (
+        <p className="text-xs text-muted-foreground">
+          {toTitleCase(work.employment_type)}
+        </p>
+      )}
       {(work.from || work.to || work.is_current) && (
         <p className="text-xs text-muted-foreground flex items-center gap-1">
           <Calendar className="w-3 h-3" />

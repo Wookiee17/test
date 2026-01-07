@@ -252,7 +252,7 @@ export function MeetingList({
       if (meeting && (!selectedMeeting || selectedMeeting.id !== meetingIdFromPath)) {
         console.log(`MeetingList - Found meeting in list, updating selection`);
         // Store meeting ID safely
-        localStorage.setItem("callId", meeting.id);
+        localStorage.setItem("currentMeetingId", meeting.id);
         handleMeetingClick(meeting);
       }
     }
@@ -352,15 +352,16 @@ export function MeetingList({
   }, []);
 
   // Function to fetch meeting details
-  const fetchMeetingDetails = useCallback(async (meetingId: string, originalMeeting: MeetingModel) => {
-    if (!meetingId) return;
+  const fetchMeetingDetails = useCallback(
+    async (meetingId: string, originalMeeting: MeetingModel) => {
+      if (!meetingId) return;
 
-    try {
-      setIsLoadingMeetingDetails(true);
-      const token = localStorage.getItem("authToken");
-      if (!token) {
-        throw new Error("No auth token found");
-      }
+      try {
+        setIsLoadingMeetingDetails(true);
+        const token = localStorage.getItem("authToken");
+        if (!token) {
+          throw new Error("No auth token found");
+        }
 
       // Track meeting details fetch attempt
       // await trackEvent({
@@ -405,8 +406,6 @@ export function MeetingList({
       // After successfully fetching meeting details, fetch the meeting summary
       try {
         console.log('Fetching meeting summary after meeting details');
-        // Always use the hardcoded callID from the example for testing
-        const callID = "84c5ab99-0920-4a44-8bc5-29f9ca492c83";
         const summaryResponse = await fetch(`https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`, {
           method: 'POST',
           headers: {
@@ -439,7 +438,7 @@ export function MeetingList({
 
               // Update the meeting in the parent component
               if (updatedMeeting && updatedMeeting.id) {
-                localStorage.setItem("callId", updatedMeeting.id);
+                localStorage.setItem("currentMeetingId", updatedMeeting.id);
               }
               handleMeetingClick(updatedMeeting);
 
@@ -465,30 +464,33 @@ export function MeetingList({
           updatedMeeting.companies = data.companies;
         }
 
-        // We no longer add meeting summary data to the MeetingModel
-        // The MeetingDetail component will fetch and manage the meeting summary data directly
-        console.log('Meeting model without summary data:', updatedMeeting);
+        console.log('Created meeting without summary data:', updatedMeeting);
 
         // Update the meeting in the parent component
         if (updatedMeeting && updatedMeeting.id) {
-          localStorage.setItem("callId", updatedMeeting.id);
+          localStorage.setItem("currentMeetingId", updatedMeeting.id);
         }
         handleMeetingClick(updatedMeeting);
-      }
 
-    } catch (error) {
-      // console.error("Error fetching meeting details:", error);
-      // setError("Failed to fetch meeting details");
+        toast({
+          title: "Meeting summary loaded",
+          description: "Meeting summary data has been successfully retrieved.",
+          duration: 3000
+        });
+        return; // Exit early since we've already handled the meeting update
+      }
 
       // Keep using the original meeting data if the API call fails
       if (originalMeeting && originalMeeting.id) {
-        localStorage.setItem("callId", originalMeeting.id);
+        localStorage.setItem("currentMeetingId", originalMeeting.id);
       }
       handleMeetingClick(originalMeeting);
-    } finally {
-      setIsLoadingMeetingDetails(false);
-    }
-  }, [handleMeetingClick, setError, setIsLoadingMeetingDetails]);
+      } finally {
+        setIsLoadingMeetingDetails(false);
+      }
+    },
+    [handleMeetingClick, setError, setIsLoadingMeetingDetails]
+  );
 
   // Function to handle meeting item click
   const handleMeetingItemClick = useCallback(async (meeting: MeetingModel) => {
@@ -504,7 +506,7 @@ export function MeetingList({
 
     // First, set the meeting in the parent component to show something immediately
     if (meeting && meeting.id) {
-      localStorage.setItem("callId", meeting.id);
+      localStorage.setItem("currentMeetingId", meeting.id);
     }
     handleMeetingClick(meeting);
     setSelectedSecondaryItem("details");

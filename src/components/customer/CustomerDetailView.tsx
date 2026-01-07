@@ -1,7 +1,7 @@
 import { GetCustomerModel, Feature, FeaturePermission, FeatureWithPermission, CustomerUserModel } from "@/types";
 import { cn, GoLang_Company_Url } from "@/lib/utils";
 import { format } from "date-fns";
-import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard, BarChart, Send, Info, MoreHorizontal, Settings } from "lucide-react";
+import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard, BarChart, Send, Info, MoreHorizontal, Settings, Linkedin } from "lucide-react";
 import { useState, useEffect } from "react";
 import ChatHeader from "../ChatHeader";
 import { API_BASE_URL } from "@/lib/utils";
@@ -82,6 +82,9 @@ export default function CustomerDetailView({
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [showUserActionsModal, setShowUserActionsModal] = useState<boolean>(false);
   const [selectedUserForActions, setSelectedUserForActions] = useState<CustomerUserModel | null>(null);
+  const [linkedInOverrides, setLinkedInOverrides] = useState<Record<string, string>>({});
+  const [linkedInDraft, setLinkedInDraft] = useState<string>("");
+  const [showLinkedInModal, setShowLinkedInModal] = useState<boolean>(false);
 
   // Card creation states
   const [showCardPopup, setShowCardPopup] = useState<boolean>(false);
@@ -106,6 +109,19 @@ export default function CustomerDetailView({
   const [email, setEmail] = useState('');
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [emailError, setEmailError] = useState('');
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("customerUserLinkedInOverrides");
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === "object") {
+        setLinkedInOverrides(parsed as Record<string, string>);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const handleSendMetricsEmail = async () => {
     if (!email) {
@@ -159,12 +175,74 @@ export default function CustomerDetailView({
 
   const openUserActions = (user: CustomerUserModel) => {
     setSelectedUserForActions(user);
+    const override = linkedInOverrides[user.userId];
+    const anyUser = user as unknown as Record<string, unknown>;
+    const rawFromApi =
+      (anyUser.linkedinUrl as string | undefined) ??
+      (anyUser.linkedInUrl as string | undefined) ??
+      (anyUser.linkedinURL as string | undefined) ??
+      (anyUser.linkedInURL as string | undefined);
+    setLinkedInDraft(override ?? rawFromApi ?? "");
     setShowUserActionsModal(true);
   };
 
   const closeUserActions = () => {
     setShowUserActionsModal(false);
     setSelectedUserForActions(null);
+    setLinkedInDraft("");
+  };
+
+  const openLinkedInModal = () => {
+    setShowUserActionsModal(false);
+    setShowLinkedInModal(true);
+  };
+
+  const closeLinkedInModal = () => {
+    setShowLinkedInModal(false);
+    setLinkedInDraft("");
+    setShowUserActionsModal(true);
+  };
+
+  const normalizeLinkedInUrl = (url?: string) => {
+    if (!url) return null;
+    const trimmed = url.trim();
+    if (!trimmed) return null;
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return `https://${trimmed}`;
+  };
+
+  const getUserLinkedInUrl = (user: CustomerUserModel) => {
+    const anyUser = user as unknown as Record<string, unknown>;
+    const override = linkedInOverrides[user.userId];
+    const raw =
+      (override as string | undefined) ??
+      (anyUser.linkedinUrl as string | undefined) ??
+      (anyUser.linkedInUrl as string | undefined) ??
+      (anyUser.linkedinURL as string | undefined) ??
+      (anyUser.linkedInURL as string | undefined);
+    return normalizeLinkedInUrl(raw);
+  };
+
+  const handleSaveLinkedInUrl = () => {
+    if (!selectedUserForActions) return;
+    const cleaned = (linkedInDraft || "").trim();
+    const next = { ...linkedInOverrides };
+
+    if (cleaned) {
+      next[selectedUserForActions.userId] = cleaned;
+    } else {
+      delete next[selectedUserForActions.userId];
+    }
+
+    setLinkedInOverrides(next);
+    try {
+      localStorage.setItem("customerUserLinkedInOverrides", JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+
+    setShowLinkedInModal(false);
+    setShowUserActionsModal(true);
   };
 
   // Sort users by access status and last access time
@@ -657,10 +735,11 @@ export default function CustomerDetailView({
                 Users
               </h3>
               <div className="bg-teams rounded-lg w-full overflow-x-auto max-h-[60vh] overflow-y-auto">
-                <table className="w-full min-w-[900px] table-fixed">
+                <table className="w-full min-w-[980px] table-fixed">
                   <colgroup>
                     <col style={{ width: "14%" }} />
-                    <col style={{ width: "22%" }} />
+                    <col style={{ width: "20%" }} />
+                    <col style={{ width: "12%" }} />
                     <col style={{ width: "12%" }} />
                     <col style={{ width: "12%" }} />
                     <col style={{ width: "20%" }} />
@@ -674,6 +753,9 @@ export default function CustomerDetailView({
                       </th>
                       <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
                         Email
+                      </th>
+                      <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
+                        LinkedIn
                       </th>
                       <th className="text-left py-2 px-4 text-sm font-medium text-muted-foreground">
                         Role
@@ -701,6 +783,21 @@ export default function CustomerDetailView({
                         <td className="py-2 px-4 text-sm">{user.name}</td>
                         <td className="py-2 px-4 text-sm text-muted-foreground">
                           {user.email}
+                        </td>
+                        <td className="py-2 px-4 text-sm text-muted-foreground truncate">
+                          {getUserLinkedInUrl(user) ? (
+                            <a
+                              href={getUserLinkedInUrl(user) as string}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-blue-400 hover:text-blue-300 underline"
+                              title={getUserLinkedInUrl(user) as string}
+                            >
+                              LinkedIn
+                            </a>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">-</span>
+                          )}
                         </td>
                         <td className="py-2 px-4 text-sm text-muted-foreground">
                           {user.role}
@@ -904,6 +1001,49 @@ export default function CustomerDetailView({
         </div>
       )}
 
+      {/* LinkedIn Modal */}
+      {showLinkedInModal && selectedUserForActions && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-teams rounded-lg shadow-lg w-full max-w-md overflow-hidden flex flex-col border border-teams-border" style={{ backgroundColor: '#292929' }}>
+            <div className="flex items-center justify-between p-4 border-b border-teams-border">
+              <h2 className="text-lg font-medium">LinkedIn for {selectedUserForActions.name}</h2>
+              <button
+                onClick={closeLinkedInModal}
+                className="p-1 rounded-full hover:bg-teams-hover teams-transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3">
+              <label className="block text-sm font-medium text-muted-foreground">LinkedIn URL</label>
+              <input
+                type="text"
+                value={linkedInDraft}
+                onChange={(e) => setLinkedInDraft(e.target.value)}
+                placeholder="https://www.linkedin.com/in/..."
+                className="w-full p-2 rounded-md bg-teams-secondary border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-primary"
+              />
+
+              <div className="flex gap-3">
+                <button
+                  onClick={closeLinkedInModal}
+                  className="flex-1 px-4 py-2 rounded-md border border-teams-border hover:bg-teams-hover teams-transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveLinkedInUrl}
+                  className="flex-1 px-4 py-2 rounded-md bg-teams-icon-hover text-white text-sm font-medium disabled:opacity-50 teams-transition"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Analytics Modal */}
       {showAnalyticsModal && (
         <CustomerAnalyticsModal
@@ -936,7 +1076,27 @@ export default function CustomerDetailView({
                 <X className="w-5 h-5" />
               </button>
             </div>
+
             <div className="p-4 space-y-3">
+              {getUserLinkedInUrl(selectedUserForActions) && (
+                <a
+                  href={getUserLinkedInUrl(selectedUserForActions) as string}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full inline-flex items-center justify-center px-3 py-2 rounded-md text-sm border border-teams-border hover:bg-teams-hover teams-transition"
+                >
+                  Open LinkedIn
+                </a>
+              )}
+
+              <button
+                onClick={openLinkedInModal}
+                className="w-full inline-flex items-center justify-center px-3 py-2 rounded-md text-sm bg-teams-icon-hover text-white disabled:opacity-50"
+              >
+                <Linkedin className="w-4 h-4 mr-2" />
+                {getUserLinkedInUrl(selectedUserForActions) ? "Update LinkedIn" : "Add LinkedIn"}
+              </button>
+
               <button
                 onClick={async () => {
                   await handleSendWelcomeEmail(selectedUserForActions.userId, selectedUserForActions.email);
@@ -960,8 +1120,8 @@ export default function CustomerDetailView({
                 }}
                 disabled={sendingOnboardingEmailTo === selectedUserForActions.userId || selectedUserForActions.isOnboardingEmailSent}
                 className={`w-full inline-flex items-center justify-center px-3 py-2 rounded-md text-sm text-white disabled:opacity-70 disabled:cursor-not-allowed ${selectedUserForActions.isOnboardingEmailSent
-                    ? 'bg-green-600'
-                    : 'bg-blue-600 hover:bg-blue-700'
+                    ? 'bg-teams-icon-hover'
+                    : 'bg-teams-icon-hover'
                   }`}
               >
                 {sendingOnboardingEmailTo === selectedUserForActions.userId ? (

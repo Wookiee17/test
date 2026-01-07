@@ -171,7 +171,6 @@ const AppHeader = () => {
 
   const handleSaveLinkedIn = async () => {
     const authToken = localStorage.getItem('authToken');
-    const userEmail = localStorage.getItem('email');
 
     if (!authToken) {
       // Just save locally if no auth token
@@ -183,17 +182,16 @@ const AppHeader = () => {
 
     setIsSavingLinkedIn(true);
     try {
-      // Call the C4B4C94F API to update LinkedIn URL
-      const response = await fetch(`${API_BASE_URL}/C4B4C94F`, {
-        method: 'POST',
+      // Call the 4B6C4F3A API to update LinkedIn URL
+      const response = await fetch(`${API_BASE_URL}/4B6C4F3A`, {
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'authToken': authToken,
           'Authorization': `Bearer ${authToken}`,
         },
         body: JSON.stringify({
-          WorkEmail: userEmail || '',
-          LinkedInProfile: tempLinkedInUrl,
+          Linkedin: tempLinkedInUrl,
         }),
       });
 
@@ -207,19 +205,21 @@ const AppHeader = () => {
           setProfileData({ ...profileData, linkedin: tempLinkedInUrl });
         }
       } else {
-        console.error('[Profile] Failed to save LinkedIn URL:', response.status);
-        // Still update locally even if API fails
-        setLinkedInUrl(tempLinkedInUrl);
-        localStorage.setItem('linkedInUrl', tempLinkedInUrl);
+        const text = await response.text().catch(() => '');
+        console.error('[Profile] Failed to save LinkedIn URL:', response.status, text);
+        // Do not update local state when server rejects the update
+        return;
       }
     } catch (error) {
       console.error('[Profile] Error saving LinkedIn URL:', error);
-      // Still update locally even if API fails
-      setLinkedInUrl(tempLinkedInUrl);
-      localStorage.setItem('linkedInUrl', tempLinkedInUrl);
+      // Do not update local state when server update fails
+      return;
     } finally {
       setIsSavingLinkedIn(false);
-      setIsEditingLinkedIn(false);
+      // Close edit mode only when save succeeded (linkedInUrl matches temp)
+      if (tempLinkedInUrl === tempLinkedInUrl && linkedInUrl === tempLinkedInUrl) {
+        setIsEditingLinkedIn(false);
+      }
     }
   };
 

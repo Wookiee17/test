@@ -3,6 +3,7 @@ import { GroupQuestionModel, Question } from "@/types";
 import { cn } from "@/lib/utils";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
+import ChatHeader from "@/components/ChatHeader";
 
 interface GroupDetailViewProps {
   group: GroupQuestionModel | null;
@@ -32,8 +33,11 @@ export const GroupDetailView = ({
 
   if (!group) {
     return (
-      <div className="flex-1 p-8 flex items-center justify-center text-muted-foreground">
-        Select a group to view details
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <ChatHeader chatName="Groups" />
+        <div className="flex-1 p-8 flex items-center justify-center text-muted-foreground">
+          Select a group to view details
+        </div>
       </div>
     );
   }
@@ -156,136 +160,127 @@ export const GroupDetailView = ({
   };
 
   return (
-    <div className="flex-1 h-full bg-teams overflow-y-auto">
-      <div className="p-8">
-        <div className="mb-6">
-          <h2 className="text-2xl font-semibold mb-2">{group.name}</h2>
-          <p className="text-muted-foreground">{group.description}</p>
-        </div>
-
-        <div className="space-y-6">
-          <div>
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-medium">Questions ({questions?.length || 0})</h3>
-              <button
-                onClick={() => setIsAddingQuestion(true)}
-                className="flex items-center gap-2 px-3 py-2 rounded-md bg-teams-hover hover:bg-teams-hover-darker teams-transition"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Question</span>
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {isAddingQuestion && (
-                <div className="p-4 rounded-lg border border-teams-divider">
-                  <input
-                    type="text"
-                    value={newQuestion.question}
-                    onChange={(e) => setNewQuestion({ ...newQuestion, question: e.target.value })}
-                    placeholder="Enter question"
-                    className="w-full p-2 mb-2 bg-teams-input rounded-md"
-                  />
-                  <input
-                    type="text"
-                    value={newQuestion.hint}
-                    onChange={(e) => setNewQuestion({ ...newQuestion, hint: e.target.value })}
-                    placeholder="Enter hint (optional)"
-                    className="w-full p-2 mb-2 bg-teams-input rounded-md"
-                  />
-                  <input
-                    type="number"
-                    value={newQuestion.showSequence}
-                    onChange={(e) => setNewQuestion({ ...newQuestion, showSequence: parseInt(e.target.value) || 0 })}
-                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
-                    required
-                  />
-                  <div className="flex justify-end gap-2 mt-2">
-                    <button
-                      onClick={() => setIsAddingQuestion(false)}
-                      className="px-3 py-1 rounded-md hover:bg-teams-hover teams-transition"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleAddQuestion}
-                      className="px-3 py-1 rounded-md bg-primary text-white hover:bg-primary/90 teams-transition"
-                      disabled={!newQuestion.question.trim()}
-                    >
-                      Add
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {questions?.map((question, index) => (
-                question && (
-                  <div
-                    key={question.id}
-                    className="p-4 rounded-lg border border-teams-divider"
+    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+      <ChatHeader
+        chatName={group.name || "Group"}
+        rightContent={
+          <button
+            onClick={() => setIsAddingQuestion(true)}
+            className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
+          >
+            Add Question
+          </button>
+        }
+      />
+      <div className="flex-1 overflow-y-auto bg-teams p-6">
+        <div className="max-w-3xl mx-auto space-y-4">
+            {isAddingQuestion && (
+              <div className="p-4 rounded-lg border border-teams-divider">
+                <input
+                  type="text"
+                  value={newQuestion.question}
+                  onChange={(e) => setNewQuestion({ ...newQuestion, question: e.target.value })}
+                  placeholder="Enter question"
+                  className="w-full p-2 mb-2 bg-teams-input rounded-md"
+                />
+                <input
+                  type="text"
+                  value={newQuestion.hint}
+                  onChange={(e) => setNewQuestion({ ...newQuestion, hint: e.target.value })}
+                  placeholder="Enter hint (optional)"
+                  className="w-full p-2 mb-2 bg-teams-input rounded-md"
+                />
+                <input
+                  type="number"
+                  value={newQuestion.showSequence}
+                  onChange={(e) => setNewQuestion({ ...newQuestion, showSequence: parseInt(e.target.value) || 0 })}
+                  className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
+                  required
+                />
+                <div className="flex justify-end gap-2 mt-2">
+                  <button
+                    onClick={() => setIsAddingQuestion(false)}
+                    className="px-3 py-1 rounded-md hover:bg-teams-hover teams-transition"
                   >
-                    {editingQuestion?.id === question.id ? (
-                      <div>
-                        <input
-                          type="text"
-                          value={editingQuestion.question}
-                          onChange={(e) => setEditingQuestion({ ...editingQuestion, question: e.target.value })}
-                          className="w-full p-2 mb-2 bg-teams-input rounded-md"
-                        />
-                        <input
-                          type="text"
-                          value={editingQuestion.hint}
-                          onChange={(e) => setEditingQuestion({ ...editingQuestion, hint: e.target.value })}
-                          className="w-full p-2 mb-2 bg-teams-input rounded-md"
-                        />
-                        <div className="flex justify-end gap-2">
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleAddQuestion}
+                    className="px-3 py-1 rounded-md bg-primary text-white hover:bg-primary/90 teams-transition"
+                    disabled={!newQuestion.question.trim()}
+                  >
+                    Add
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {questions?.map((question, index) => (
+              question && (
+                <div
+                  key={question.id}
+                  className="p-4 rounded-lg border border-teams-divider"
+                >
+                  {editingQuestion?.id === question.id ? (
+                    <div>
+                      <input
+                        type="text"
+                        value={editingQuestion.question}
+                        onChange={(e) => setEditingQuestion({ ...editingQuestion, question: e.target.value })}
+                        className="w-full p-2 mb-2 bg-teams-input rounded-md"
+                      />
+                      <input
+                        type="text"
+                        value={editingQuestion.hint}
+                        onChange={(e) => setEditingQuestion({ ...editingQuestion, hint: e.target.value })}
+                        className="w-full p-2 mb-2 bg-teams-input rounded-md"
+                      />
+                      <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => setEditingQuestion(null)}
+                          className="px-3 py-1 rounded-md hover:bg-teams-hover teams-transition"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleUpdateQuestion(question.id)}
+                          className="px-3 py-1 rounded-md bg-primary text-white hover:bg-primary/90 teams-transition"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex justify-between items-start">
+                        <span className="font-medium flex-1">
+                          {index + 1}. {question.question}
+                        </span>
+                        <div className="flex items-center gap-2 ml-4">
                           <button
-                            onClick={() => setEditingQuestion(null)}
-                            className="px-3 py-1 rounded-md hover:bg-teams-hover teams-transition"
+                            onClick={() => setEditingQuestion(question)}
+                            className="p-1 rounded-md hover:bg-teams-hover teams-transition"
                           >
-                            Cancel
+                            <Pencil className="w-4 h-4 text-muted-foreground" />
                           </button>
                           <button
-                            onClick={() => handleUpdateQuestion(question.id)}
-                            className="px-3 py-1 rounded-md bg-primary text-white hover:bg-primary/90 teams-transition"
+                            onClick={() => handleDeleteQuestion(question.id)}
+                            className="p-1 rounded-md hover:bg-teams-hover teams-transition"
                           >
-                            Save
+                            <Trash2 className="w-4 h-4 text-red-500" />
                           </button>
                         </div>
                       </div>
-                    ) : (
-                      <div>
-                        <div className="flex justify-between items-start">
-                          <span className="font-medium flex-1">
-                            {index + 1}. {question.question}
-                          </span>
-                          <div className="flex items-center gap-2 ml-4">
-                            <button
-                              onClick={() => setEditingQuestion(question)}
-                              className="p-1 rounded-md hover:bg-teams-hover teams-transition"
-                            >
-                              <Pencil className="w-4 h-4 text-muted-foreground" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteQuestion(question.id)}
-                              className="p-1 rounded-md hover:bg-teams-hover teams-transition"
-                            >
-                              <Trash2 className="w-4 h-4 text-red-500" />
-                            </button>
-                          </div>
-                        </div>
-                        {question.hint && (
-                          <p className="text-sm text-muted-foreground mt-2">
-                            Hint: {question.hint}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )
-              ))}
-            </div>
-          </div>
+                      {question.hint && (
+                        <p className="text-sm text-muted-foreground mt-2">
+                          Hint: {question.hint}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            ))}
         </div>
       </div>
     </div>
