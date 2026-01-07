@@ -242,11 +242,12 @@ interface DashboardProps {
 
 const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Get route parameters
-  const { companyId, contactId, meetingId, dealId } = useParams<{
+  const { companyId, contactId, meetingId, dealId, dmId } = useParams<{
     companyId?: string;
     contactId?: string;
     meetingId?: string;
     dealId?: string;
+    dmId?: string;
   }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -8949,7 +8950,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             )}
           </>
         ) : selectedMenu === "dms" ? (
-          <DMManager selectedMenu={selectedMenu} />
+          <DMManager selectedMenu={selectedMenu} selectedDmId={dmId} />
         ) : selectedMenu === "email-templates" ? (
           <EmailTemplateManager selectedMenu={selectedMenu} />
         ) : selectedMenu === "actions" ? (
