@@ -96,6 +96,8 @@ type SecondaryNavProps = {
   onIndustryFilterChange?: (industry: string | null) => void;
   selectedIndustryFilter?: string | null;
   onSortChange?: (sortBy: "name" | "date", order: "asc" | "desc") => void; // New prop for sorting
+  sortBy?: "name" | "date";
+  sortOrder?: "asc" | "desc";
 };
 
 export default function CompanyListSimple({
@@ -120,6 +122,8 @@ export default function CompanyListSimple({
   onIndustryFilterChange,
   selectedIndustryFilter,
   onSortChange,
+  sortBy: controlledSortBy,
+  sortOrder: controlledSortOrder,
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -132,6 +136,15 @@ export default function CompanyListSimple({
   const [showSorting, setShowSorting] = useState(false);
   const [sortBy, setSortBy] = useState<"name" | "date">("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+
+  useEffect(() => {
+    if (controlledSortBy) {
+      setSortBy(controlledSortBy);
+    }
+    if (controlledSortOrder) {
+      setSortOrder(controlledSortOrder);
+    }
+  }, [controlledSortBy, controlledSortOrder]);
 
   // Industry interfaces
   interface Industry {
@@ -387,9 +400,12 @@ export default function CompanyListSimple({
     setIndustryPopoverEditOpen(false);
   };
 
-  const [newCompany, setNewCompany] = useState<Omit<Company, "id">>({
+  const [newCompany, setNewCompany] = useState<
+    Omit<Company, "id"> & { linkedin_url?: string }
+  >({
     name: "",
     website: "",
+    linkedin_url: "",
     otherDomains: "",
     isActive: true,
     userId: "", // This should be set by the parent component
@@ -559,6 +575,7 @@ export default function CompanyListSimple({
         body: JSON.stringify({
           Name: newCompany.name,
           Website: formattedWebsite,
+          linkedin_url: (newCompany.linkedin_url || "").trim() || null,
           OtherDomains: newCompany.otherDomains,
           Industry: selectedIndustryForAdd?.name || null,
         }),
@@ -627,6 +644,7 @@ export default function CompanyListSimple({
       setNewCompany({
         name: "",
         website: "",
+        linkedin_url: "",
         otherDomains: "",
         isActive: true,
         userId: "",
@@ -953,20 +971,22 @@ export default function CompanyListSimple({
         {displayCompanies.map((company, index) => (
           <div
             key={`${company.id}-${index}`}
-            onClick={async () => {
-              // Track company tap
-              await trackEvent({
+            onClick={() => {
+              handleGroupClick(company.id);
+              if (setSelectedSecondaryItem) {
+                setSelectedSecondaryItem(company.id);
+              }
+
+              // Track company tap (non-blocking; should not break navigation)
+              void trackEvent({
                 page: "Company",
                 element: "CompanyTapped",
                 pageAction: "Viewed",
                 companyName: company.name,
                 companyId: company.id,
+              }).catch(() => {
+                // Ignore tracking errors
               });
-
-              handleGroupClick(company.id);
-              if (setSelectedSecondaryItem) {
-                setSelectedSecondaryItem(company.id);
-              }
             }}
             className={cn(
               "group px-4 py-3 cursor-pointer teams-transition",
@@ -1143,6 +1163,24 @@ export default function CompanyListSimple({
                       pattern="^[^\s]+" // Basic validation to ensure not just whitespace
                       disabled={isSubmitting}
                       placeholder="example.com or www.example.com"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">
+                      LinkedIn URL (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={newCompany.linkedin_url || ""}
+                      onChange={(e) =>
+                        setNewCompany({
+                          ...newCompany,
+                          linkedin_url: e.target.value,
+                        })
+                      }
+                      className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                      disabled={isSubmitting}
+                      placeholder="https://www.linkedin.com/company/..."
                     />
                   </div>
                   <div>
@@ -1338,6 +1376,9 @@ export default function CompanyListSimple({
                         body: JSON.stringify({
                           Name: selectedCompanyForAction.name,
                           Website: selectedCompanyForAction.website,
+                          linkedin_url:
+                            ((selectedCompanyForAction as any).linkedin_url || "").trim() ||
+                            null,
                           OtherDomains: selectedCompanyForAction.otherDomains,
                           Industry:
                             selectedIndustryForEdit?.name ||
@@ -1442,6 +1483,24 @@ export default function CompanyListSimple({
                       pattern="^[^\s]+" // Basic validation to ensure not just whitespace
                       disabled={isSubmitting}
                       placeholder="example.com or www.example.com"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">
+                      LinkedIn URL (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={(selectedCompanyForAction as any).linkedin_url || ""}
+                      onChange={(e) =>
+                        setSelectedCompanyForAction({
+                          ...(selectedCompanyForAction as any),
+                          linkedin_url: e.target.value,
+                        })
+                      }
+                      className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                      disabled={isSubmitting}
+                      placeholder="https://www.linkedin.com/company/..."
                     />
                   </div>
                   <div>

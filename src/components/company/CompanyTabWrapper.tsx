@@ -63,7 +63,7 @@ const CompanyTabWrapper: React.FC<CompanyTabWrapperProps> = ({
 
   const handleCompanyClick = (company: Company) => {
     // Navigate to the company page
-    navigate(`/c/${company.id}`);
+    navigate(`/a/${company.id}`);
   };
 
   // Handle contact click from CompanyView

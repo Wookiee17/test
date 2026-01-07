@@ -23,7 +23,6 @@ import {
   Mail,
   MapPin,
   MessageSquare,
-  Mic,
   MoreHorizontal,
   Play,
   Sparkles,
@@ -39,12 +38,12 @@ import {
   MeetingModel,
   PlaybookModel,
   MeetingAttendeeModel,
+  PlaybookResponseModel,
 } from "@/types/index";
 import ChatHeader from "../ChatHeader";
-import MeetingPlaybookView from "./MeetingPlaybookView";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
-import config from "@/config/env";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -498,18 +497,6 @@ export function MeetingDetail({
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
   const [selectedPlaybook, setSelectedPlaybook] =
     useState<PlaybookModel | null>(null);
-  const [showPlaybookPanel, setShowPlaybookPanel] = useState(() => {
-    // Initialize from localStorage if available
-    const id = selectedMeeting?.id || meetingId;
-    const storedPanelState = localStorage.getItem(`playbook_panel_${id}`);
-    return storedPanelState === "true";
-  });
-  const [isRecording, setIsRecording] = useState(() => {
-    // Initialize from localStorage if available
-    const id = selectedMeeting?.id || meetingId;
-    const storedRecordingState = localStorage.getItem(`recording_${id}`);
-    return storedRecordingState === "true";
-  });
   // Loading state is controlled by the parent component
   const [companies, setCompanies] = useState<CompanyModel[]>(
     selectedMeeting?.companies || []
@@ -818,15 +805,15 @@ export function MeetingDetail({
 
       const raw = await response.json();
       console.log("Meeting deals API response:", raw);
-
+      
       // Map API response - handle both camelCase and PascalCase
       const hasDeal: boolean = raw?.hasDeal ?? raw?.HasDeal ?? false;
       const hasMultipleDeals: boolean = raw?.hasMultipleDeals ?? raw?.HasMultipleDeals ?? false;
-      const dealsRaw: any[] = Array.isArray(raw?.deals)
-        ? raw.deals
-        : Array.isArray(raw?.Deals)
-          ? raw.Deals
-          : [];
+      const dealsRaw: any[] = Array.isArray(raw?.deals) 
+        ? raw.deals 
+        : Array.isArray(raw?.Deals) 
+        ? raw.Deals 
+        : [];
 
       const deals: MeetingDealInfo[] = dealsRaw.map((d) => ({
         id: d.id || d.Id,
@@ -837,11 +824,11 @@ export function MeetingDetail({
       const association: MeetingDealAssociationResponse = {
         hasDeal,
         hasMultipleDeals,
-        dealCrmIds: Array.isArray(raw?.dealCrmIds)
-          ? raw.dealCrmIds
-          : Array.isArray(raw?.DealCrmIds)
-            ? raw.DealCrmIds
-            : [],
+        dealCrmIds: Array.isArray(raw?.dealCrmIds) 
+          ? raw.dealCrmIds 
+          : Array.isArray(raw?.DealCrmIds) 
+          ? raw.DealCrmIds 
+          : [],
         deals,
       };
 
@@ -876,10 +863,10 @@ export function MeetingDetail({
   // Function to handle opening deal creation modal
   const handleOpenDealModal = () => {
     // Get company name from meeting companies
-    const companyName = companies && companies.length > 0
-      ? companies[0].name
+    const companyName = companies && companies.length > 0 
+      ? companies[0].name 
       : selectedMeeting?.subject || meetingData?.subject || "New";
-
+    
     // Set default deal name as "<companyname> Deal"
     setDealFormData({
       name: `${companyName} Deal`,
@@ -952,12 +939,12 @@ export function MeetingDetail({
             if (contactIds.length === 0) {
               const rawAttendees: Array<{ id?: string }> =
                 detailsJson?.eventData?.eventAttendees &&
-                  Array.isArray(detailsJson.eventData.eventAttendees) &&
-                  detailsJson.eventData.eventAttendees.length > 0
+                Array.isArray(detailsJson.eventData.eventAttendees) &&
+                detailsJson.eventData.eventAttendees.length > 0
                   ? detailsJson.eventData.eventAttendees
                   : Array.isArray(detailsJson?.eventData?.attendees)
-                    ? detailsJson.eventData.attendees
-                    : [];
+                  ? detailsJson.eventData.attendees
+                  : [];
 
               contactIds = rawAttendees.map((a) => a?.id).filter(Boolean);
             }
@@ -1052,16 +1039,16 @@ export function MeetingDetail({
       setIsSyncingToCRM(true);
 
       // Get company IDs from meeting companies
-      const companyIds = companies && companies.length > 0
-        ? companies.map(c => c.id)
+      const companyIds = companies && companies.length > 0 
+        ? companies.map(c => c.id) 
         : [];
 
       // Get contact IDs from meeting attendees
-      const contactIds = selectedMeeting?.attendees
-        ? selectedMeeting.attendees.map(a => a.id).filter(Boolean)
+      const contactIds = selectedMeeting?.attendees 
+        ? selectedMeeting.attendees.map(a => a.attendeeId).filter(Boolean)
         : meetingData?.attendees
-          ? meetingData.attendees.map(a => a.id).filter(Boolean)
-          : [];
+        ? meetingData.attendees.map(a => a.attendeeId).filter(Boolean)
+        : [];
 
       const payload = {
         Name: dealFormData.name,
@@ -1209,78 +1196,14 @@ export function MeetingDetail({
     }
   }, [selectedMeeting, meetingId]);
 
-  // Store the current meeting ID in localStorage for MeetingPlaybookView to use
-  useEffect(() => {
-    const currentId = selectedMeeting?.id || meetingId;
-    if (currentId) {
-      console.log("Storing current meeting ID in localStorage:", currentId);
-      localStorage.setItem("currentMeetingId", currentId);
-
-      // Also store the meeting ID as callId for WebSocket to use
-      console.log("Storing meeting ID as callId for WebSocket:", currentId);
-      localStorage.setItem("callId", currentId);
-    }
-  }, [selectedMeeting, meetingId]);
-
   // Force hide the playbook panel when component mounts or meeting changes
   useEffect(() => {
-    // Directly hide the playbook panel whenever the component mounts or meeting changes
-    console.log("Meeting changed or component mounted, hiding playbook panel");
-    setShowPlaybookPanel(false);
-
     // Reset the playbook dropdown
     setIsPlaybookDropdownOpen(false);
 
     // Reset the selected playbook
     setSelectedPlaybook(null);
-
-    // Also clear any recording state when changing meetings
-    setIsRecording(false);
-
-    // Clean up any localStorage recording state for the previous meeting
-    const currentId = selectedMeeting?.id || meetingId;
-    if (currentId) {
-      localStorage.setItem(`recording_${currentId}`, "false");
-      localStorage.setItem(`playbook_panel_${currentId}`, "false");
-      localStorage.removeItem(`playbook_${currentId}`);
-    }
   }, [selectedMeeting?.id, meetingId]);
-
-  // Polling mechanism to periodically fetch playbook data when recording is active
-  // This works around WebSocket connection issues
-  useEffect(() => {
-    let pollingInterval: NodeJS.Timeout | null = null;
-
-    // Only set up polling if we're recording and have a selected playbook
-    if (isRecording && selectedPlaybook) {
-      console.log(
-        `Setting up polling for playbook data (playbook: ${selectedPlaybook.id})`
-      );
-
-      // Initial fetch
-      const initialFetch = async () => {
-        console.log("Initial fetch of playbook data...");
-        await fetchPlaybookData(selectedPlaybook.id);
-      };
-      initialFetch();
-
-      // Set up polling every 30 seconds (reduced from 10s)
-      const intervalId = setInterval(() => {
-        console.log("Polling for updated playbook data...");
-        fetchPlaybookData(selectedPlaybook.id);
-      }, 30000); // Increased interval to 30 seconds
-
-      // Store the interval ID in the ref
-      pollingInterval = intervalId;
-
-      // Clean up the interval when recording stops or component unmounts
-      return () => {
-        console.log("Cleaning up playbook data polling interval");
-        clearInterval(intervalId);
-        pollingInterval = undefined;
-      };
-    }
-  }, [isRecording, selectedPlaybook?.id]); // Only depend on the ID, not the entire selectedPlaybook object
 
   // Fetch meeting summary when meeting data changes
 
@@ -1313,7 +1236,7 @@ export function MeetingDetail({
               method: "POST",
               headers: {
                 accept: "application/json",
-                Authorization: `Bearer ${authToken}`,
+                Authorization: `Bearer ${token}`,
                 "Content-Type": "application/json",
               },
             }
@@ -1469,24 +1392,10 @@ export function MeetingDetail({
         );
         if (savedPlaybook) {
           setSelectedPlaybook(savedPlaybook);
-
-          // If we restored a playbook and the panel was open, set the secondary item
-          const storedPanelState = localStorage.getItem(`playbook_panel_${id}`);
-          if (storedPanelState === "true") {
-            setShowPlaybookPanel(true);
-          }
         }
       }
     }
   }, [playbooks, localPlaybooks, selectedMeeting?.id, meetingId]);
-
-  // Handle recording state in localStorage
-  useEffect(() => {
-    const id = selectedMeeting?.id || meetingId;
-    if (id) {
-      localStorage.setItem(`recording_${id}`, isRecording.toString());
-    }
-  }, [isRecording, selectedMeeting?.id, meetingId]);
 
   // Update localStorage when selected playbook changes
   useEffect(() => {
@@ -1495,17 +1404,6 @@ export function MeetingDetail({
       localStorage.setItem(`playbook_${id}`, selectedPlaybook.id);
     }
   }, [selectedPlaybook, selectedMeeting?.id, meetingId]);
-
-  // Update localStorage when playbook panel visibility changes
-  useEffect(() => {
-    const id = selectedMeeting?.id || meetingId;
-    if (id) {
-      localStorage.setItem(
-        `playbook_panel_${id}`,
-        showPlaybookPanel.toString()
-      );
-    }
-  }, [showPlaybookPanel, selectedMeeting?.id, meetingId]);
 
   // When no playbooks are provided via props (tab context), fetch them locally
   useEffect(() => {
@@ -1629,8 +1527,6 @@ export function MeetingDetail({
           // After successfully fetching meeting details, fetch the meeting summary
           try {
             console.log("Fetching meeting summary after meeting details");
-            // Always use the hardcoded callID from the example for testing
-            const callID = "84c5ab99-0920-4a44-8bc5-29f9ca492c83";
             const summaryResponse = await fetch(
               `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingIdForApi}`,
               {
@@ -2499,10 +2395,92 @@ export function MeetingDetail({
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
         />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="flex flex-col items-center gap-4">
-            <SyncLoader color="#4F46E5" size={10} margin={2} />
-            <p className="text-muted-foreground">Loading meeting details...</p>
+        <div className="flex-1 overflow-y-auto p-4">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 space-y-4">
+                <div className="bg-card rounded-lg p-6 border border-input">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="w-full">
+                      <Skeleton className="h-6 w-3/4 mb-3" />
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-4 w-4 rounded" />
+                          <Skeleton className="h-4 w-28" />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-4 w-4 rounded" />
+                          <Skeleton className="h-4 w-24" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-2 mb-4">
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-5/6" />
+                    <Skeleton className="h-3 w-4/6" />
+                  </div>
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-24" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-3 w-full" />
+                      <Skeleton className="h-3 w-11/12" />
+                      <Skeleton className="h-3 w-10/12" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-card rounded-lg p-6 border border-input">
+                  <div className="flex items-center justify-between mb-4">
+                    <Skeleton className="h-4 w-24" />
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-4 w-4 rounded" />
+                      <Skeleton className="h-3 w-16" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <div
+                        key={`attendee-skel-${i}`}
+                        className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input"
+                      >
+                        <Skeleton className="w-10 h-10 rounded-full" />
+                        <div className="flex-1 space-y-2">
+                          <Skeleton className="h-4 w-2/3" />
+                          <Skeleton className="h-3 w-5/6" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="bg-card rounded-lg p-6 border border-input">
+                  <div className="mb-4">
+                    <Skeleton className="h-4 w-20" />
+                  </div>
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                  <div className="mt-4 space-y-2">
+                    <Skeleton className="h-3 w-12" />
+                    <Skeleton className="h-9 w-full rounded-lg" />
+                  </div>
+                </div>
+
+                <div className="bg-card rounded-lg p-6 border border-input">
+                  <div className="flex items-center justify-between mb-4">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-4 w-4 rounded" />
+                  </div>
+                  <div className="space-y-3">
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-11/12" />
+                    <Skeleton className="h-3 w-10/12" />
+                    <Skeleton className="h-3 w-9/12" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -2637,7 +2615,7 @@ export function MeetingDetail({
                           Associated Companies
                         </h2>
                       </div>
-                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {companies.map((company, index) => (
                           <div
                             key={`company-${index}-${company.name}`}
@@ -3419,30 +3397,30 @@ export function MeetingDetail({
                           </div>
                         )}
                         {/* Show Sync to CRM button if deal doesn't have crmDealId or was just created */}
-                        {(newlyCreatedDealId ||
-                          (selectedDealId && meetingDeals.length > 0 &&
-                            !meetingDeals.find(d => d.id === selectedDealId)?.crmDealId)) && (
-                            <div className="mt-2">
-                              <button
-                                type="button"
-                                className="w-full flex items-center justify-center gap-2 p-2 rounded-lg bg-teams-icon-DEFAULT text-white hover:opacity-90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                                onClick={handleSyncToCRM}
-                                disabled={isSyncingToCRM}
-                              >
-                                {isSyncingToCRM ? (
-                                  <>
-                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                    <span>Syncing to CRM...</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <CheckCircle2 className="w-4 h-4" />
-                                    <span>Sync to CRM?</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          )}
+                        {(newlyCreatedDealId || 
+                          (selectedDealId && meetingDeals.length > 0 && 
+                           !meetingDeals.find(d => d.id === selectedDealId)?.crmDealId)) && (
+                          <div className="mt-2">
+                            <button
+                              type="button"
+                              className="w-full flex items-center justify-center gap-2 p-2 rounded-lg bg-teams-icon-DEFAULT text-white hover:opacity-90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                              onClick={handleSyncToCRM}
+                              disabled={isSyncingToCRM}
+                            >
+                              {isSyncingToCRM ? (
+                                <>
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                  <span>Syncing to CRM...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <CheckCircle2 className="w-4 h-4" />
+                                  <span>Sync to CRM?</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
                       </div>
                       <div className="mt-4 space-y-4">
                         <button
@@ -3831,20 +3809,6 @@ export function MeetingDetail({
           </div>
         </div>
       </div>
-      {showPlaybookPanel && selectedPlaybook && (
-        <MeetingPlaybookView
-          playbook={selectedPlaybook}
-          onClose={() => {
-            setShowPlaybookPanel(false);
-
-            // Expand the meeting list when closing the playbook view
-            if (onToggleMeetingList && isMeetingListCollapsed) {
-              onToggleMeetingList();
-            }
-          }}
-          isRecording={isRecording}
-        />
-      )}
 
       {/* Past Meeting Details Dialog */}
       {selectedPastMeeting && (

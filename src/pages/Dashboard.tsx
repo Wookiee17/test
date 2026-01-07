@@ -143,7 +143,7 @@ import { DMManager } from "@/components/dms/DMManager";
 import { EmailTemplateManager } from "@/components/emailTemplates/EmailTemplateManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
-import { PromptsPageView } from "@/components/prompts/PromptsPageView";
+import PromptManagementView from "@/components/prompts/PromptManagementView";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
@@ -242,11 +242,11 @@ interface DashboardProps {
 
 const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Get route parameters
-  const { companyId, contactId, meetingId, dealId, dmId } = useParams<{
+  const { companyId, contactId, meetingId, dealId } = useParams<{
+    companyId?: string;
     contactId?: string;
     meetingId?: string;
     dealId?: string;
-    dmId?: string;
   }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -287,12 +287,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(
     null
   );
-
-  useEffect(() => {
-    if (initialMenu) {
-      setSelectedMenu(initialMenu);
-    }
-  }, [initialMenu]);
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
   const [selectedContactEmail, setSelectedContactEmail] = useState<string | null>(null);
   const [selectedContactPhone, setSelectedContactPhone] = useState<string | null>(null);
@@ -612,13 +606,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const handleRouteParams = async () => {
       // Check URL path to determine if we're using the new routing structure
       const path = location.pathname;
-      const isNewCompanyRoute = path.startsWith("/a/");
-      const isMainCompanyRoute = path === "/a";
-      const isNewContactRoute = path.startsWith("/c/");
-      const isNewMeetingRoute = path.startsWith("/m/");
-      const isSuccessRoute = path.startsWith("/s/") || path === "/s";
-      const isSoundBiteRoute = path.startsWith("/sb/") || path === "/sb";
-      const isDealRoute = path.startsWith("/d/") || path === "/d";
+      const pathLower = path.toLowerCase();
+      const isNewCompanyRoute = pathLower.startsWith("/a/") || pathLower.startsWith("/companies/");
+      const isMainCompanyRoute = pathLower === "/a" || pathLower === "/companies";
+      const isNewContactRoute = pathLower.startsWith("/c/") || pathLower.startsWith("/contacts/");
+      const isNewMeetingRoute = pathLower.startsWith("/m/") || pathLower.startsWith("/meetings/");
+      const isSuccessRoute = pathLower.startsWith("/s/") || pathLower === "/s" || pathLower.startsWith("/success/") || pathLower === "/success";
+      const isSoundBiteRoute = pathLower.startsWith("/sb/") || pathLower === "/sb" || pathLower.startsWith("/soundbites/") || pathLower === "/soundbites";
+      const isDealRoute = pathLower.startsWith("/d/") || pathLower === "/d" || pathLower.startsWith("/deals/") || pathLower === "/deals";
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
@@ -667,7 +662,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       } else if (companyId || isNewCompanyRoute) {
         // Set the menu to companies
         setSelectedMenu("companies");
-        const id = isNewCompanyRoute ? path.split("/")[2] : companyId;
+        const normalizedSegments = pathLower.split("/");
+        const id = isNewCompanyRoute ? normalizedSegments[2] : companyId;
 
         // If the company ID in the URL is the same as the currently selected company,
         // this is likely just a tab change (e.g., /a/{id}/financialintelligence).
@@ -776,7 +772,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedMenu("contacts");
 
         // Get the ID from either the old or new route structure
-        const id = isNewContactRoute ? path.split("/")[2] : contactId;
+        const id = isNewContactRoute ? pathLower.split("/")[2] : contactId;
 
         // First try to find the contact in the existing contacts state
         // This prevents race conditions during rapid clicking
@@ -907,13 +903,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Set the menu to meetings
         setSelectedMenu("meetings");
-
-
-        // Ensure MeetingList is expanded by default when loading meeting routes
         setIsMeetingListCollapsed(false);
 
         // Get the ID from either the old or new route structure
-        let id = isNewMeetingRoute ? path.split("/")[2] : meetingId;
+        let id = isNewMeetingRoute ? pathLower.split("/")[2] : meetingId;
 
         // If we're on the /m route without an ID, check localStorage for the last viewed meeting ID
         if (!id && path === "/m") {
@@ -1085,32 +1078,85 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   useEffect(() => {
     // Set the selected menu based on the URL path
     const path = location.pathname;
-    if (path.startsWith("/myintegrations")) {
+    const pathLower = path.toLowerCase();
+
+    if (pathLower.startsWith("/myintegrations")) {
       setSelectedMenu("my-integrations");
-    } else if (path.startsWith("/integrations")) {
+    } else if (pathLower.startsWith("/integrations")) {
       setSelectedMenu("integrations");
-    } else if (path.startsWith("/c")) {
+    } else if (
+      pathLower.startsWith("/contacts") ||
+      pathLower === "/c" ||
+      pathLower.startsWith("/c/")
+    ) {
       setSelectedMenu("contacts");
-    } else if (path.startsWith("/a")) {
+    } else if (
+      pathLower.startsWith("/companies") ||
+      pathLower === "/a" ||
+      pathLower.startsWith("/a/")
+    ) {
       setSelectedMenu("companies");
-    } else if (path.startsWith("/dms")) {
+    } else if (pathLower.startsWith("/dms") || pathLower.startsWith("/dms")) {
       // Ensure DM templates route selects the correct menu
       setSelectedMenu("dms");
-    } else if (path.startsWith("/email-templates")) {
+    } else if (pathLower.startsWith("/emailtemplates") || pathLower.startsWith("/email-templates")) {
       setSelectedMenu("email-templates");
-    } else if (path.startsWith("/playbooks")) {
+    } else if (pathLower.startsWith("/playbooks")) {
       // Ensure playbooks route selects the correct menu
       setSelectedMenu("playbooks");
-    } else if (path === "/d" || path.startsWith("/d/")) {
+    } else if (pathLower === "/deals" || pathLower === "/d" || pathLower.startsWith("/d/") || pathLower.startsWith("/deals/")) {
       setSelectedMenu("deals");
-    } else if (path.startsWith("/m")) {
+    } else if (pathLower.startsWith("/meetings") || pathLower.startsWith("/m")) {
       setSelectedMenu("meetings");
-    } else if (path.startsWith("/s")) {
+    } else if (pathLower.startsWith("/success") || pathLower.startsWith("/s")) {
       setSelectedMenu("success");
-    } else if (path.startsWith("/vivi")) {
-      setSelectedMenu("vivi");
-    } else if (path.startsWith("/dashboard")) {
+    } else if (pathLower.startsWith("/soundbites") || pathLower.startsWith("/sb")) {
+      setSelectedMenu("soundbites");
+    } else if (pathLower.startsWith("/roles")) {
+      setSelectedMenu("roles");
+    } else if (pathLower.startsWith("/users")) {
+      setSelectedMenu("users");
+    } else if (pathLower.startsWith("/customers")) {
+      setSelectedMenu("customers");
+    } else if (pathLower.startsWith("/knowledgebase")) {
+      setSelectedMenu("knowledge-base");
+    } else if (pathLower.startsWith("/groups")) {
+      setSelectedMenu("knowledge-base-groups");
+    } else if (pathLower.startsWith("/battlecards")) {
+      setSelectedMenu("battle-cards");
+    } else if (pathLower.startsWith("/managebattlecards")) {
+      setSelectedMenu("manage-battle-cards");
+    } else if (pathLower.startsWith("/battlecardtemplates")) {
+      setSelectedMenu("battle-card-template");
+    } else if (pathLower.startsWith("/dms")) {
+      setSelectedMenu("dms");
+    } else if (pathLower.startsWith("/reports")) {
+      setSelectedMenu("reports");
+    } else if (pathLower.startsWith("/dashboard")) {
       setSelectedMenu("dashboard");
+    } else if (pathLower.startsWith("/vivi")) {
+      setSelectedMenu("vivi");
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const pathLower = location.pathname.toLowerCase();
+    const isCompaniesRoute =
+      pathLower.startsWith("/companies") ||
+      pathLower === "/a" ||
+      pathLower.startsWith("/a/");
+    const isContactsRoute =
+      pathLower.startsWith("/contacts") ||
+      pathLower === "/c" ||
+      pathLower.startsWith("/c/");
+
+    if (isCompaniesRoute) {
+      setSelectedMenu("companies");
+      return;
+    }
+
+    if (isContactsRoute) {
+      setSelectedMenu("contacts");
     }
   }, [location.pathname]);
 
@@ -2058,6 +2104,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         } else if (hostname.includes("web.saleslife.ai")) {
           environment = "prod";
         } else if (hostname.includes("localhost")) {
+        } else if (hostname.includes("localhost")) {
           environment = "development";
         }
 
@@ -2545,8 +2592,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             console.log("company id", companyId);
 
             if (companyId) {
-              // Update URL to reflect the selected company using the new route structure
-              navigate(`/a/${companyId}`);
+              // Update URL to reflect the selected company using the canonical route structure
+              navigate(`/companies/${companyId}`);
 
               // Reset previous company data
               setCompanyApiResponse(null);
@@ -3957,7 +4004,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Only fetch stock and news data if we have a ticker symbol
       if (tickerSymbol) {
         // Fetch stock data
-        stockGraphData = await fetchStockData(tickerSymbol, "1h");
+        stockGraphData = await fetchStockData(tickerSymbol, "1d");
 
         // Fetch ticker news data
         try {
@@ -3993,7 +4040,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       // Update state with stock data
       setStockGraphApiResponse(stockGraphData);
       setTickerNewsResponse(tickerNewsData);
-      setCurrentInterval("5m");
+      setCurrentInterval("1d");
 
       // Save to IndexedDB
       const saveData = async (graphData: YahooFinanceStockData) => {
@@ -5203,7 +5250,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const queryParams = new URLSearchParams(window.location.search);
         const searchParam = queryParams.get("search");
 
+        const pathnameLower = window.location.pathname.toLowerCase();
+        const isCompanyRoute =
+          pathnameLower.startsWith("/companies") || pathnameLower.startsWith("/a");
+
         // Update URL to reflect the selected contact, preserving search parameter if it exists
+        if (isCompanyRoute) {
+          console.log(
+            `Skipping contact URL navigation because current route is company route: ${window.location.pathname}`
+          );
+          return;
+        }
         if (searchParam) {
           navigate(
             `/c/${contact.id}?search=${encodeURIComponent(searchParam)}`
@@ -5255,6 +5312,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Handle contact selection from meeting attendees
   const handleSelectContact = useCallback(
     (event: CustomEvent) => {
+      const pathnameLower = window.location.pathname.toLowerCase();
+      const isCompanyRoute =
+        pathnameLower.startsWith("/companies") || pathnameLower.startsWith("/a");
+      if (isCompanyRoute) {
+        console.log(
+          `Ignoring selectContact event because current route is company route: ${window.location.pathname}`
+        );
+        return;
+      }
+
       console.log(
         "Dashboard - Contact selection event received:",
         event.detail
@@ -5651,7 +5718,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   useEffect(() => {
     // Clear meeting details when navigating to meetings page
     if (selectedMenu === "meetings") {
-      setSelectedManageMeeting(null);
+      const pathLower = location.pathname.toLowerCase();
+      const isMeetingListRoute = pathLower === "/meetings" || pathLower === "/m";
+      if (isMeetingListRoute) {
+        setSelectedManageMeeting(null);
+      }
     }
 
     // Clear search values when navigating between different sections
@@ -5664,7 +5735,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setCompaniesSearchValue("");
       setCompaniesIsSearching(false);
     }
-  }, [selectedMenu]);
+  }, [location.pathname, selectedMenu]);
 
   // Flag to skip resetting contacts state when programmatically selecting the menu
   const skipContactsResetRef = useRef<boolean>(false);
@@ -5794,6 +5865,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   useEffect(() => {
     // Handle refreshContact event - this is a new event specifically for forcing data refresh
     const handleRefreshContact = (event: CustomEvent) => {
+      const pathnameLower = window.location.pathname.toLowerCase();
+      const isCompanyRoute =
+        pathnameLower.startsWith("/companies") || pathnameLower.startsWith("/a");
+      if (isCompanyRoute) {
+        console.log(
+          `Ignoring refreshContact event because current route is company route: ${window.location.pathname}`
+        );
+        return;
+      }
+
       const { contactId, contactName, contactEmail, forceRefresh } =
         event.detail;
       console.log(
@@ -5870,6 +5951,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Original handleSelectContact function
     const handleSelectContact = (event: CustomEvent) => {
+      const pathnameLower = window.location.pathname.toLowerCase();
+      const isCompanyRoute =
+        pathnameLower.startsWith("/companies") || pathnameLower.startsWith("/a");
+      if (isCompanyRoute) {
+        console.log(
+          `Ignoring selectContact event because current route is company route: ${window.location.pathname}`
+        );
+        return;
+      }
+
       const { contactId, contactName, contactEmail } = event.detail;
       console.log(
         `Dashboard - Received selectContact event: ${contactName} (${contactId}), Email: ${contactEmail}`
@@ -5969,12 +6060,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   // Process the search results
                   if (Array.isArray(data)) {
                     // Filter to active contacts only
-                    const filtered = data.filter((c) => c?.isActive === true);
+                    const filtered: Contact[] = data.filter(
+                      (c: Contact) => c?.isActive === true
+                    );
 
                     // Check if the contact is already in the results
-                    const contactExists = filtered.some((c) => c.id === contactId);
+                    const contactExists = filtered.some(
+                      (c) => c.id === contactId
+                    );
 
-                    if (!contactExists && fetchedContact && fetchedContact.isActive) {
+                    if (
+                      !contactExists &&
+                      fetchedContact &&
+                      fetchedContact.isActive &&
+                      Array.isArray(filtered)
+                    ) {
                       // Add the contact to the results if it's not already there and is active
                       filtered.unshift(fetchedContact);
                     }
@@ -6051,6 +6151,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const handleContactSearchChange = (value: string) => {
     console.log(`[handleContactSearchChange] Called with value: "${value}"`);
     console.trace("Stack trace for handleContactSearchChange");
+
+    setContactsSortBy('name');
+    setContactsSortOrder('asc');
 
     // Clear any existing timeout
     if (searchTimeoutRef.current) {
@@ -6235,6 +6338,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // First reset search-related state
     setContactsIsSearching(false);
 
+    setContactsSortBy('name');
+    setContactsSortOrder('asc');
+
     // Force page to 1 explicitly
     setContactsPage(1);
     setContactsHasMore(true);
@@ -6363,6 +6469,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   const handleCompanySearchChange = (value: string) => {
     setCompaniesSearchValue(value);
+
+    setCompaniesSortBy('name');
+    setCompaniesSortOrder('asc');
 
     // Clear any existing timeout
     if (companiesSearchTimeoutRef.current) {
@@ -6827,6 +6936,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setCompaniesIsSearching(false);
     setCompaniesPage(1);
     setCompaniesHasMore(true);
+
+    setCompaniesSortBy('name');
+    setCompaniesSortOrder('asc');
 
     // Then reset search value
     setCompaniesSearchValue("");
@@ -7877,15 +7989,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   return (
     <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
       <AppHeader />
-      <div className="flex-1 flex overflow-x-auto max-w-full">
-        <div className="flex-shrink-0">
-          <Sidebar
-            menuGroups={menuGroups}
-            setSelectedMenu={setSelectedMenu}
-            selectedMenu={selectedMenu}
-            fetchIntegrations={fetchIntegrations}
-          />
-        </div>
+      <div className="flex-1 flex overflow-hidden max-w-full">
+        <Sidebar
+          menuGroups={menuGroups}
+          setSelectedMenu={setSelectedMenu}
+          selectedMenu={selectedMenu}
+          fetchIntegrations={fetchIntegrations}
+        />
 
         {selectedMenu === "companies" ? (
           <div className="flex w-full h-full overflow-x-auto">
@@ -7898,7 +8008,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 selectedSecondaryItem={selectedSecondaryItem}
                 handleGroupClick={handleMenuItemClick}
                 refreshCompanies={async (pageNum?: number, isInitialLoad?: boolean) => {
-                  await fetchCompanies(pageNum, isInitialLoad);
+                  const nextPage = pageNum ?? 1;
+                  const initial = isInitialLoad ?? false;
+
+                  if (companiesIsSearching) {
+                    await fetchCompanies(nextPage, initial);
+                  } else if (companiesIndustryFilter) {
+                    await fetchCompaniesByIndustry(companiesIndustryFilter, nextPage, initial);
+                  } else if (companiesSortBy !== 'name' || companiesSortOrder !== 'asc') {
+                    await fetchSortedCompanies(companiesSortBy, companiesSortOrder, nextPage, initial);
+                  } else {
+                    await fetchCompanies(nextPage, initial);
+                  }
                 }}
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
                 searchValue={companiesSearchValue}
@@ -7913,6 +8034,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 onIndustryFilterChange={handleCompanyIndustryFilterChange}
                 selectedIndustryFilter={companiesIndustryFilter}
                 onSortChange={handleCompanySortChange}
+                sortBy={companiesSortBy}
+                sortOrder={companiesSortOrder}
               />
             </div>
             {/* CompanyTabWrapper with overflow handling */}
@@ -8063,7 +8186,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             {/* Always render DealTabWrapper which contains TabManager for Chrome-like tabs */}
             <div className="flex-1">
               <DealTabWrapper
-                key={selectedDeal ? `deal-${selectedDeal.id}` : 'no-deal'}
                 selectedDeal={selectedDeal}
                 fetchCompanyData={fetchCompanyData}
                 fetchContactData={fetchContactData}
@@ -8159,9 +8281,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 const nextPage = pageNum ?? 1;
                 const initial = isInitialLoad ?? false;
 
-                // Use the same decision logic as loadMoreContacts so refresh
-                // respects current filters/search/sort instead of always
-                // falling back to the default contacts API
+                if (contactsSearchValue) {
+                  setContactsSortBy('name');
+                  setContactsSortOrder('asc');
+                }
+
                 if (contactsIsSearching) {
                   await fetchContacts(nextPage, initial);
                 } else if (contactsStageFilter) {
@@ -8191,11 +8315,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 if (selectedContact === contactName) {
                   console.log(`Refreshing ContactTabularView for updated contact: ${contactName}`);
 
-
                   // Set loading state immediately
                   setLoading(true);
                   currentContactIdRef.current = updatedContact.id;
-
 
                   try {
                     // Refresh the contacts list in the background (don't wait for it)
@@ -8213,7 +8335,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       console.error('Error refreshing contacts list:', error);
                     });
 
-
                     // Directly fetch the updated contact data from API with force refresh
                     // Use the updated contact object with fresh data (including LinkedIn, etc.)
                     await fetchContactData(updatedContact, true); // Force refresh with refreshData=true
@@ -8229,6 +8350,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               onSortChange={handleContactSortChange}
               selectedIndustryFilter={contactsIndustryFilter}
               selectedStageFilter={contactsStageFilter}
+              sortBy={contactsSortBy}
+              sortOrder={contactsSortOrder}
             />
             {selectedContact ? (
               <>
@@ -8287,7 +8410,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   }}
                   onToggleContactList={toggleContactList}
                   isContactListCollapsed={isContactListCollapsed}
-                  selectedContactId={selectedContactId || undefined}
+                  selectedContactId={contacts.find(
+                    (c) => c.firstName + " " + c.lastName === selectedContact
+                  )?.id}
                   showContactDetailsPanel={showContactDetailsPanel}
                   isLoading={loading}
                   email={selectedContactEmail}
@@ -8824,7 +8949,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             )}
           </>
         ) : selectedMenu === "dms" ? (
-          <DMManager selectedMenu={selectedMenu} selectedDmId={dmId} />
+          <DMManager selectedMenu={selectedMenu} />
         ) : selectedMenu === "email-templates" ? (
           <EmailTemplateManager selectedMenu={selectedMenu} />
         ) : selectedMenu === "actions" ? (
@@ -8846,7 +8971,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             />
           </>
         ) : selectedMenu === "prompts" ? (
-          <PromptsPageView />
+          <PromptManagementView />
         ) : selectedMenu === "soundbites" ? (
           <div className="flex h-full w-full">
             <SoundBiteList
@@ -8985,7 +9110,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 setSelectedSecondaryItem={setSelectedSecondaryItem}
               />
             )}
-            <div className="flex flex-1 min-w-0 overflow-hidden">
+            <div className="flex flex-1">
               {/* MeetingTabWrapper contains TabManager for Chrome-like tabs */}
               <MeetingTabWrapper
                 selectedMeeting={selectedManageMeeting}

@@ -47,7 +47,19 @@ export default function ContactEducationCard({
 
     return (
       <div key={edu.id} className="border-l-2 border-teams-divider pl-3">
-        <p className="text-sm font-medium">{toTitleCase(edu.school_name)}</p>
+        <div className="flex items-center gap-2">
+          {!!edu.logo && (
+            <img
+              src={edu.logo}
+              alt=""
+              className="w-6 h-6 rounded-sm object-contain bg-teams-card border border-teams-border flex-shrink-0"
+            />
+          )}
+          <p className="text-sm font-medium">{toTitleCase(edu.school_name)}</p>
+        </div>
+        {edu.degree && (
+          <p className="text-xs text-muted-foreground">{toTitleCase(edu.degree)}</p>
+        )}
         <p className="text-xs text-muted-foreground">{toTitleCase(edu.study)}</p>
         {dateLabel && (
           <p className="text-xs text-muted-foreground flex items-center gap-1">

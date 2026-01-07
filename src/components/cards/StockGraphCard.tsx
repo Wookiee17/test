@@ -9,8 +9,8 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CardActions from "../ui/CardActions";
+import { useMemo, useState } from "react";
 
 interface StockGraphCardProps {
   stockData?: YahooFinanceStockData;
@@ -20,6 +20,8 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
   if (!stockData?.data?.body || Object.keys(stockData.data.body).length === 0) {
     return null;
   }
+
+  const [timelineMonths, setTimelineMonths] = useState<6 | 12 | 24>(6);
 
   // Get currency from API response
   const currencyCode = (stockData.data.meta.currency || "USD").toUpperCase();
@@ -77,12 +79,32 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
   };
 
   // Convert timestamp data to chart format
-  const timestamps = Object.keys(stockData.data.body).map(Number).sort((a, b) => a - b);
-  const chartData = timestamps.map(timestamp => ({
-    date: formatDate(timestamp),
-    close: Number(stockData.data.body[timestamp].close.toFixed(2)), // Round to 2 decimal places
-    timestamp // Keep original timestamp for tooltip
-  }));
+  const timestamps = useMemo(
+    () => Object.keys(stockData.data.body).map(Number).sort((a, b) => a - b),
+    [stockData]
+  );
+
+  const cutoffTimestamp = useMemo(() => {
+    const now = new Date();
+    const cutoff = new Date(now);
+    cutoff.setMonth(cutoff.getMonth() - timelineMonths);
+    return Math.floor(cutoff.getTime() / 1000);
+  }, [timelineMonths]);
+
+  const filteredTimestamps = useMemo(() => {
+    const filtered = timestamps.filter((t) => t >= cutoffTimestamp);
+    return filtered.length > 0 ? filtered : timestamps;
+  }, [timestamps, cutoffTimestamp]);
+
+  const chartData = useMemo(
+    () =>
+      filteredTimestamps.map((timestamp) => ({
+        date: formatDate(timestamp),
+        close: Number(stockData.data.body[timestamp].close.toFixed(2)),
+        timestamp,
+      })),
+    [filteredTimestamps, stockData]
+  );
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
@@ -91,6 +113,29 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
           <CurrencyIcon className="w-4 h-4 mr-2 text-teams-accent" />
           Stock Price
         </h2>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTimelineMonths(6)}
+            className={`px-2 py-1 rounded text-xs border ${timelineMonths === 6 ? 'bg-teams-accent text-white border-teams-accent' : 'border-teams-border text-teams-foreground'}`}
+          >
+            6M
+          </button>
+          <button
+            type="button"
+            onClick={() => setTimelineMonths(12)}
+            className={`px-2 py-1 rounded text-xs border ${timelineMonths === 12 ? 'bg-teams-accent text-white border-teams-accent' : 'border-teams-border text-teams-foreground'}`}
+          >
+            12M
+          </button>
+          <button
+            type="button"
+            onClick={() => setTimelineMonths(24)}
+            className={`px-2 py-1 rounded text-xs border ${timelineMonths === 24 ? 'bg-teams-accent text-white border-teams-accent' : 'border-teams-border text-teams-foreground'}`}
+          >
+            24M
+          </button>
+        </div>
       </div>
       <div className="space-y-4">
         <div className="h-[400px]">
