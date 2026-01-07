@@ -32,6 +32,7 @@ import {
   User,
   Users,
   BookOpen,
+  Mic,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -534,6 +535,7 @@ export function MeetingDetail({
     {}
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
 
   // Prefer playbooks passed via props (meetings page); fall back to locally fetched ones (tab context)
   const effectivePlaybooks: PlaybookModel[] =
@@ -805,15 +807,15 @@ export function MeetingDetail({
 
       const raw = await response.json();
       console.log("Meeting deals API response:", raw);
-      
+
       // Map API response - handle both camelCase and PascalCase
       const hasDeal: boolean = raw?.hasDeal ?? raw?.HasDeal ?? false;
       const hasMultipleDeals: boolean = raw?.hasMultipleDeals ?? raw?.HasMultipleDeals ?? false;
-      const dealsRaw: any[] = Array.isArray(raw?.deals) 
-        ? raw.deals 
-        : Array.isArray(raw?.Deals) 
-        ? raw.Deals 
-        : [];
+      const dealsRaw: any[] = Array.isArray(raw?.deals)
+        ? raw.deals
+        : Array.isArray(raw?.Deals)
+          ? raw.Deals
+          : [];
 
       const deals: MeetingDealInfo[] = dealsRaw.map((d) => ({
         id: d.id || d.Id,
@@ -824,11 +826,11 @@ export function MeetingDetail({
       const association: MeetingDealAssociationResponse = {
         hasDeal,
         hasMultipleDeals,
-        dealCrmIds: Array.isArray(raw?.dealCrmIds) 
-          ? raw.dealCrmIds 
-          : Array.isArray(raw?.DealCrmIds) 
-          ? raw.DealCrmIds 
-          : [],
+        dealCrmIds: Array.isArray(raw?.dealCrmIds)
+          ? raw.dealCrmIds
+          : Array.isArray(raw?.DealCrmIds)
+            ? raw.DealCrmIds
+            : [],
         deals,
       };
 
@@ -863,10 +865,10 @@ export function MeetingDetail({
   // Function to handle opening deal creation modal
   const handleOpenDealModal = () => {
     // Get company name from meeting companies
-    const companyName = companies && companies.length > 0 
-      ? companies[0].name 
+    const companyName = companies && companies.length > 0
+      ? companies[0].name
       : selectedMeeting?.subject || meetingData?.subject || "New";
-    
+
     // Set default deal name as "<companyname> Deal"
     setDealFormData({
       name: `${companyName} Deal`,
@@ -939,12 +941,12 @@ export function MeetingDetail({
             if (contactIds.length === 0) {
               const rawAttendees: Array<{ id?: string }> =
                 detailsJson?.eventData?.eventAttendees &&
-                Array.isArray(detailsJson.eventData.eventAttendees) &&
-                detailsJson.eventData.eventAttendees.length > 0
+                  Array.isArray(detailsJson.eventData.eventAttendees) &&
+                  detailsJson.eventData.eventAttendees.length > 0
                   ? detailsJson.eventData.eventAttendees
                   : Array.isArray(detailsJson?.eventData?.attendees)
-                  ? detailsJson.eventData.attendees
-                  : [];
+                    ? detailsJson.eventData.attendees
+                    : [];
 
               contactIds = rawAttendees.map((a) => a?.id).filter(Boolean);
             }
@@ -1039,16 +1041,16 @@ export function MeetingDetail({
       setIsSyncingToCRM(true);
 
       // Get company IDs from meeting companies
-      const companyIds = companies && companies.length > 0 
-        ? companies.map(c => c.id) 
+      const companyIds = companies && companies.length > 0
+        ? companies.map(c => c.id)
         : [];
 
       // Get contact IDs from meeting attendees
-      const contactIds = selectedMeeting?.attendees 
+      const contactIds = selectedMeeting?.attendees
         ? selectedMeeting.attendees.map(a => a.attendeeId).filter(Boolean)
         : meetingData?.attendees
-        ? meetingData.attendees.map(a => a.attendeeId).filter(Boolean)
-        : [];
+          ? meetingData.attendees.map(a => a.attendeeId).filter(Boolean)
+          : [];
 
       const payload = {
         Name: dealFormData.name,
@@ -3397,30 +3399,30 @@ export function MeetingDetail({
                           </div>
                         )}
                         {/* Show Sync to CRM button if deal doesn't have crmDealId or was just created */}
-                        {(newlyCreatedDealId || 
-                          (selectedDealId && meetingDeals.length > 0 && 
-                           !meetingDeals.find(d => d.id === selectedDealId)?.crmDealId)) && (
-                          <div className="mt-2">
-                            <button
-                              type="button"
-                              className="w-full flex items-center justify-center gap-2 p-2 rounded-lg bg-teams-icon-DEFAULT text-white hover:opacity-90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                              onClick={handleSyncToCRM}
-                              disabled={isSyncingToCRM}
-                            >
-                              {isSyncingToCRM ? (
-                                <>
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  <span>Syncing to CRM...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <CheckCircle2 className="w-4 h-4" />
-                                  <span>Sync to CRM?</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        )}
+                        {(newlyCreatedDealId ||
+                          (selectedDealId && meetingDeals.length > 0 &&
+                            !meetingDeals.find(d => d.id === selectedDealId)?.crmDealId)) && (
+                            <div className="mt-2">
+                              <button
+                                type="button"
+                                className="w-full flex items-center justify-center gap-2 p-2 rounded-lg bg-teams-icon-DEFAULT text-white hover:opacity-90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                                onClick={handleSyncToCRM}
+                                disabled={isSyncingToCRM}
+                              >
+                                {isSyncingToCRM ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <span>Syncing to CRM...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <CheckCircle2 className="w-4 h-4" />
+                                    <span>Sync to CRM?</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          )}
                       </div>
                       <div className="mt-4 space-y-4">
                         <button
