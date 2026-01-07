@@ -1353,7 +1353,7 @@ const DealView = ({
               </div>
               <div>
                 <h3 className="text-xs text-muted-foreground mb-1">
-                  Start Date
+                  Create Date
                 </h3>
                 <p className="text-sm text-teams-foreground">
 
