@@ -252,6 +252,11 @@ const App = () => {
                         <Dashboard initialMenu="dms" />
                       </AuthWrapper>
                     } />
+                    <Route path="/dms/:dmId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="dms" />
+                      </AuthWrapper>
+                    } />
                     <Route path="/emailtemplates" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="email-templates" />
