@@ -135,11 +135,8 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
 
             {!showAdditionalEmails && filteredAdditionalEmails.length > 1 ? (
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm text-teams-foreground/90 truncate">
+                <span className="text-sm text-teams-foreground/90 truncate max-w-[260px] min-w-0">
                   {filteredAdditionalEmails[0]?.email_address}
-                  <span className="text-teams-foreground/60">
-                    {` +${filteredAdditionalEmails.length - 1} more`}
-                  </span>
                 </span>
                 <button
                   type="button"
@@ -156,6 +153,9 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
                 >
                   <Mail className="w-4 h-4" />
                 </button>
+                <span className="text-sm text-teams-foreground/60 whitespace-nowrap">
+                  {`+${filteredAdditionalEmails.length - 1} more`}
+                </span>
               </div>
             ) : (
               <div className="space-y-1">

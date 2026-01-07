@@ -23,6 +23,11 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
 
   const [timelineMonths, setTimelineMonths] = useState<6 | 12 | 24>(6);
 
+  const selectedIntervalClass =
+    "bg-teams-icon-hover text-white border-teams-icon-hover";
+  const unselectedIntervalClass =
+    "border-teams-border text-teams-foreground hover:bg-teams-hover";
+
   // Get currency from API response
   const currencyCode = (stockData.data.meta.currency || "USD").toUpperCase();
   const currencySymbolMap: Record<string, string> = {
@@ -110,28 +115,34 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
       <div className="flex justify-between items-center mb-3">
         <h2 className="text-lg font-semibold flex items-center text-teams-foreground">
-          <CurrencyIcon className="w-4 h-4 mr-2 text-teams-accent" />
+          <CurrencyIcon className="w-4 h-4 mr-2 text-teams-icon-hover" />
           Stock Price
         </h2>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setTimelineMonths(6)}
-            className={`px-2 py-1 rounded text-xs border ${timelineMonths === 6 ? 'bg-teams-accent text-white border-teams-accent' : 'border-teams-border text-teams-foreground'}`}
+            className={`px-2 py-1 rounded text-xs border ${
+              timelineMonths === 6 ? selectedIntervalClass : unselectedIntervalClass
+            }`}
           >
             6M
           </button>
           <button
             type="button"
             onClick={() => setTimelineMonths(12)}
-            className={`px-2 py-1 rounded text-xs border ${timelineMonths === 12 ? 'bg-teams-accent text-white border-teams-accent' : 'border-teams-border text-teams-foreground'}`}
+            className={`px-2 py-1 rounded text-xs border ${
+              timelineMonths === 12 ? selectedIntervalClass : unselectedIntervalClass
+            }`}
           >
             12M
           </button>
           <button
             type="button"
             onClick={() => setTimelineMonths(24)}
-            className={`px-2 py-1 rounded text-xs border ${timelineMonths === 24 ? 'bg-teams-accent text-white border-teams-accent' : 'border-teams-border text-teams-foreground'}`}
+            className={`px-2 py-1 rounded text-xs border ${
+              timelineMonths === 24 ? selectedIntervalClass : unselectedIntervalClass
+            }`}
           >
             24M
           </button>
@@ -141,7 +152,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
         <div className="h-[400px]">
           <ResponsiveContainer width="100%" height="100%" debounce={1}>
             <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--teams-divider)" />
               <XAxis
                 dataKey="date"
                 type="category"
@@ -155,7 +166,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                         dy={16}
                         textAnchor="end"
                         transform="rotate(-45)"
-                        fill="#c8c8c8"
+                        fill="var(--teams-foreground)"
                         style={{ fontSize: '11px' }}
                       >
                         {payload.value}
@@ -166,7 +177,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                 height={65}
                 interval={Math.ceil(chartData.length / 6)}
                 padding={{ left: 20, right: 20 }}
-                stroke="#c8c8c8"
+                stroke="var(--teams-divider)"
                 allowDataOverflow={true}
               />
               <YAxis 
@@ -179,7 +190,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                         y={0}
                         dx={-10}
                         textAnchor="end"
-                        fill="#c8c8c8"
+                        fill="var(--teams-foreground)"
                         style={{ fontSize: '11px' }}
                       >
                         {currencySymbol}{Number(payload.value).toFixed(2)}
@@ -189,7 +200,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                 }}
                 domain={['auto', 'auto']}
                 width={70}
-                stroke="#c8c8c8"
+                stroke="var(--teams-divider)"
               />
               <Tooltip
                 labelFormatter={(label, payload) => {
@@ -201,7 +212,6 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                 }}
                 formatter={(value: number) => [`${currencySymbol}${value.toFixed(2)}`, 'Price']}
               />
-              <CartesianGrid stroke="#404040" strokeDasharray="3 3" />
               <Line
                 type="monotone"
                 dataKey="close"

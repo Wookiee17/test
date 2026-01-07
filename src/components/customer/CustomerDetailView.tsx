@@ -1003,13 +1003,13 @@ export default function CustomerDetailView({
 
       {/* LinkedIn Modal */}
       {showLinkedInModal && selectedUserForActions && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
-          <div className="bg-teams rounded-lg shadow-lg w-full max-w-md overflow-hidden flex flex-col border border-teams-border" style={{ backgroundColor: '#292929' }}>
-            <div className="flex items-center justify-between p-4 border-b border-teams-border">
+        <div className="fixed inset-0 bg-black/40 dark:bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-teams text-teams-foreground rounded-lg shadow-lg w-full max-w-md overflow-hidden flex flex-col border border-teams-border">
+            <div className="flex items-center justify-between p-4 border-b border-teams-border text-teams-foreground">
               <h2 className="text-lg font-medium">LinkedIn for {selectedUserForActions.name}</h2>
               <button
                 onClick={closeLinkedInModal}
-                className="p-1 rounded-full hover:bg-teams-hover teams-transition"
+                className="p-1 rounded-full hover:bg-teams-hover teams-transition text-teams-foreground"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1065,13 +1065,13 @@ export default function CustomerDetailView({
 
       {/* User Actions Modal */}
       {showUserActionsModal && selectedUserForActions && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
-          <div className="bg-teams rounded-lg shadow-lg w-full max-w-md overflow-hidden flex flex-col border border-teams-border" style={{ backgroundColor: '#292929' }}>
-            <div className="flex items-center justify-between p-4 border-b border-teams-border">
+        <div className="fixed inset-0 bg-black/40 dark:bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-teams text-teams-foreground rounded-lg shadow-lg w-full max-w-md overflow-hidden flex flex-col border border-teams-border">
+            <div className="flex items-center justify-between p-4 border-b border-teams-border text-teams-foreground">
               <h2 className="text-lg font-medium">Actions for {selectedUserForActions.name}</h2>
               <button
                 onClick={closeUserActions}
-                className="p-1 rounded-full hover:bg-teams-hover teams-transition"
+                className="p-1 rounded-full hover:bg-teams-hover teams-transition text-teams-foreground"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1158,13 +1158,13 @@ export default function CustomerDetailView({
 
       {/* Permissions Popup */}
       {showPermissionsPopup && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
-          <div className="bg-teams rounded-lg shadow-lg w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col border border-teams-border" style={{ backgroundColor: '#292929' }}>
-            <div className="flex items-center justify-between p-4 border-b border-teams-border">
+        <div className="fixed inset-0 bg-black/40 dark:bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-teams text-teams-foreground rounded-lg shadow-lg w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col border border-teams-border">
+            <div className="flex items-center justify-between p-4 border-b border-teams-border text-teams-foreground">
               <h2 className="text-lg font-medium">Permissions for {customer.name}</h2>
               <button
                 onClick={handleClosePermissionsPopup}
-                className="p-1 rounded-full hover:bg-teams-hover teams-transition"
+                className="p-1 rounded-full hover:bg-teams-hover teams-transition text-teams-foreground"
                 disabled={isSaving}
               >
                 <X className="w-5 h-5" />
