@@ -592,6 +592,32 @@ export default function CompanyListSimple({
         console.error("Failed to parse response:", error);
       }
 
+      // Call LinkedIn domain API if linkedin_url is present
+      const linkedinUrl = (newCompany.linkedin_url || "").trim();
+      if (linkedinUrl && cid) {
+        try {
+          const encodedLinkedin = encodeURIComponent(linkedinUrl);
+          const domainResponse = await fetch(
+            `${GoLang_API_BASE_URL}/0F3A1C2D?x-client=saleslife&linkedin=${encodedLinkedin}`,
+            {
+              method: "GET",
+              headers: {
+                accept: "application/json",
+                authToken: localStorage.getItem("authToken") || "",
+              },
+            }
+          );
+          if (domainResponse.ok) {
+            const domainData = await domainResponse.json();
+            console.log("[CompanyListSimple] LinkedIn domain API response:", domainData);
+          } else {
+            console.warn("[CompanyListSimple] LinkedIn domain API failed:", domainResponse.status);
+          }
+        } catch (domainError) {
+          console.error("[CompanyListSimple] Error calling LinkedIn domain API:", domainError);
+        }
+      }
+
       if (onAddCompany) {
         onAddCompany({
           ...newCompany,
@@ -1392,6 +1418,32 @@ export default function CompanyListSimple({
 
                     if (!response.ok) {
                       throw new Error("Failed to update company");
+                    }
+
+                    // Call LinkedIn domain API if linkedin_url is present
+                    const linkedinUrlEdit = ((selectedCompanyForAction as any).linkedin_url || "").trim();
+                    if (linkedinUrlEdit) {
+                      try {
+                        const encodedLinkedinEdit = encodeURIComponent(linkedinUrlEdit);
+                        const domainResponseEdit = await fetch(
+                          `${GoLang_API_BASE_URL}/0F3A1C2D?x-client=saleslife&linkedin=${encodedLinkedinEdit}`,
+                          {
+                            method: "GET",
+                            headers: {
+                              accept: "application/json",
+                              authToken: localStorage.getItem("authToken") || "",
+                            },
+                          }
+                        );
+                        if (domainResponseEdit.ok) {
+                          const domainDataEdit = await domainResponseEdit.json();
+                          console.log("[CompanyListSimple] LinkedIn domain API response (edit):", domainDataEdit);
+                        } else {
+                          console.warn("[CompanyListSimple] LinkedIn domain API failed (edit):", domainResponseEdit.status);
+                        }
+                      } catch (domainErrorEdit) {
+                        console.error("[CompanyListSimple] Error calling LinkedIn domain API (edit):", domainErrorEdit);
+                      }
                     }
 
                     // Track company update
