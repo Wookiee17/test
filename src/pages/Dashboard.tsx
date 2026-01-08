@@ -242,12 +242,15 @@ interface DashboardProps {
 
 const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Get route parameters
-  const { companyId, contactId, meetingId, dealId, dmId } = useParams<{
+  const { companyId, contactId, meetingId, dealId, dmId, emailTemplateId, playbookId, battleCardId } = useParams<{
     companyId?: string;
     contactId?: string;
     meetingId?: string;
     dealId?: string;
     dmId?: string;
+    emailTemplateId?: string;
+    playbookId?: string;
+    battleCardId?: string;
   }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -564,6 +567,34 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const currentCompanyIdRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!playbookId) return;
+    const pathLower = location.pathname.toLowerCase();
+    if (!pathLower.startsWith("/playbooks")) return;
+    if (managePlaybooks.length === 0) return;
+    if (selectedManagePlaybook?.id === playbookId) return;
+
+    const match = managePlaybooks.find((p) => p.id === playbookId) || null;
+    if (!match) return;
+
+    setSelectedManagePlaybook(match);
+    setSelectedSecondaryItem("details");
+  }, [location.pathname, managePlaybooks, playbookId, selectedManagePlaybook?.id]);
+
+  useEffect(() => {
+    if (!battleCardId) return;
+    const pathLower = location.pathname.toLowerCase();
+    if (!pathLower.startsWith("/battlecards")) return;
+    if (manageBattleCards.length === 0) return;
+    if (selectedManageBattleCard?.id === battleCardId) return;
+
+    const match = manageBattleCards.find((b) => b.id === battleCardId) || null;
+    if (!match) return;
+
+    setSelectedManageBattleCard(match);
+    setSelectedSecondaryItem("details");
+  }, [battleCardId, location.pathname, manageBattleCards, selectedManageBattleCard?.id]);
+
+  useEffect(() => {
     const init = async () => {
       try {
         // Initialize IndexedDB
@@ -615,6 +646,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const isSuccessRoute = pathLower.startsWith("/s/") || pathLower === "/s" || pathLower.startsWith("/success/") || pathLower === "/success";
       const isSoundBiteRoute = pathLower.startsWith("/sb/") || pathLower === "/sb" || pathLower.startsWith("/soundbites/") || pathLower === "/soundbites";
       const isDealRoute = pathLower.startsWith("/d/") || pathLower === "/d" || pathLower.startsWith("/deals/") || pathLower === "/deals";
+      const isEmailTemplatesRoute = pathLower.startsWith("/emailtemplates") || pathLower.startsWith("/email-templates");
+      const isPlaybooksRoute = pathLower.startsWith("/playbooks");
+      const isBattleCardsRoute = pathLower.startsWith("/battlecards");
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
@@ -1061,6 +1095,50 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             await fetchDeals();
           }
         }
+      } else if (isEmailTemplatesRoute) {
+        setSelectedMenu("email-templates");
+
+        if (emailTemplateId) {
+          // Email templates are managed inside EmailTemplateManager; force details mode via URL.
+          setSelectedSecondaryItem("details");
+        } else {
+          // Main email templates page without a specific template.
+          setSelectedSecondaryItem(null);
+        }
+      } else if (isPlaybooksRoute) {
+        setSelectedMenu("playbooks");
+
+        if (playbookId) {
+          const existingPlaybook = managePlaybooks.find((p) => p.id === playbookId) || null;
+          if (existingPlaybook) {
+            setSelectedManagePlaybook(existingPlaybook);
+            setSelectedSecondaryItem("details");
+          } else {
+            // Ensure detail view is shown; list will be fetched by the existing menu effect.
+            setSelectedManagePlaybook(null);
+            setSelectedSecondaryItem("details");
+          }
+        } else {
+          // Main playbooks page without selection.
+          setSelectedManagePlaybook(null);
+          setSelectedSecondaryItem(null);
+        }
+      } else if (isBattleCardsRoute) {
+        setSelectedMenu("battle-cards");
+
+        if (battleCardId) {
+          const existingBattleCard = manageBattleCards.find((b) => b.id === battleCardId) || null;
+          if (existingBattleCard) {
+            setSelectedManageBattleCard(existingBattleCard);
+            setSelectedSecondaryItem("details");
+          } else {
+            setSelectedManageBattleCard(null);
+            setSelectedSecondaryItem("details");
+          }
+        } else {
+          setSelectedManageBattleCard(null);
+          setSelectedSecondaryItem(null);
+        }
       }
     };
 
@@ -1070,6 +1148,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   }, [
     companyId,
     contactId,
+    emailTemplateId,
+    playbookId,
+    battleCardId,
     meetingId,
     location.pathname,
     location.search,
@@ -2352,6 +2433,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     setSelectedManageBattleCard(battleCard);
     setSelectedSecondaryItem("details");
+
+    // Keep the URL in sync with the selected battle card
+    navigate(`/battlecards/${battleCard.id}`);
   };
 
   const handleManagePlaybookClick = (playbook: PlaybookModel) => {
@@ -2364,6 +2448,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     setSelectedManagePlaybook(playbook);
     setSelectedSecondaryItem("details");
+
+    // Keep the URL in sync with the selected playbook
+    navigate(`/playbooks/${playbook.id}`);
   };
 
   const handleManageMeetingClick = (meeting: MeetingModel) => {

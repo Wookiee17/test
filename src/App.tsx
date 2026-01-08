@@ -237,6 +237,11 @@ const App = () => {
                         <Dashboard initialMenu="battle-cards" />
                       </AuthWrapper>
                     } />
+                    <Route path="/battlecards/:battleCardId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="battle-cards" />
+                      </AuthWrapper>
+                    } />
                     <Route path="/managebattlecards" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="manage-battle-cards" />
@@ -262,7 +267,17 @@ const App = () => {
                         <Dashboard initialMenu="email-templates" />
                       </AuthWrapper>
                     } />
+                    <Route path="/emailtemplates/:emailTemplateId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="email-templates" />
+                      </AuthWrapper>
+                    } />
                     <Route path="/playbooks" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="playbooks" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/playbooks/:playbookId" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="playbooks" />
                       </AuthWrapper>
