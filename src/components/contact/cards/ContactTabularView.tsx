@@ -63,6 +63,7 @@ import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 import ContactDMsCard from "./cards/ContactDMsCard";
+import EmailTemplatesCard from "./cards/EmailTemplatesCard";
 import ContactLinkedInStatsCard from "./cards/ContactLinkedInStatsCard";
 import ContactCoursesCard from "./cards/ContactCoursesCard";
 import ContactCertificationsCard from "./cards/ContactCertificationsCard";
@@ -954,6 +955,12 @@ export default function ContactTabularView({
           contactId={contactData?.data?.id}
         />
       ),
+
+      // Email templates card (DM templates only)
+      <EmailTemplatesCard
+        key="email-templates"
+        contactId={contactData?.data?.id}
+      />,
 
       // Past Meetings card
       contactData?.data?.email &&
