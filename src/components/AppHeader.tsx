@@ -25,10 +25,43 @@ const AppHeader = () => {
   const [isLoadingLinkedIn, setIsLoadingLinkedIn] = useState(false);
   const [isEditingLinkedIn, setIsEditingLinkedIn] = useState(false);
   const [tempLinkedInUrl, setTempLinkedInUrl] = useState('');
+  const [headerProfilePic, setHeaderProfilePic] = useState<string | null>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const profileButtonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTeamsTheme();
+
+  // Fetch profile picture for header avatar on mount
+  useEffect(() => {
+    const fetchProfilePicture = async () => {
+      const authToken = localStorage.getItem('authToken');
+      if (!authToken) return;
+
+      try {
+        const response = await fetch(
+          `${Person_enrichment_GoLang_API_BASE_URL}/4113F7B2?x-client=saleslife`,
+          {
+            method: 'GET',
+            headers: {
+              'accept': 'application/json',
+              'authtoken': authToken,
+            },
+          }
+        );
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data) {
+            setHeaderProfilePic(data.data);
+          }
+        }
+      } catch (error) {
+        console.error('[AppHeader] Error fetching profile picture:', error);
+      }
+    };
+
+    fetchProfilePicture();
+  }, []);
 
   // Fetch user's profile from 74683A13 API when modal opens
   useEffect(() => {
@@ -303,10 +336,18 @@ const AppHeader = () => {
           <div className="relative">
             <div
               ref={profileButtonRef}
-              className="teams-avatar w-8 h-8 cursor-pointer"
+              className="teams-avatar w-8 h-8 cursor-pointer overflow-hidden"
               onClick={() => setShowProfileMenu(!showProfileMenu)}
             >
-              <span>{localStorage.getItem('email')?.[0]?.toUpperCase() || 'U'}</span>
+              {headerProfilePic ? (
+                <img
+                  src={headerProfilePic}
+                  alt="Profile"
+                  className="w-full h-full object-cover rounded-full"
+                />
+              ) : (
+                <span>{localStorage.getItem('email')?.[0]?.toUpperCase() || 'U'}</span>
+              )}
             </div>
             {showProfileMenu && createPortal(
               <div
