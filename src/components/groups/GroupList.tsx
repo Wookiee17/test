@@ -56,7 +56,7 @@ export default function GroupList({
 
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
-      <div className="p-4 flex justify-between items-center border-b border-teams-divider">
+      <div className="p-4 flex justify-between items-center">
         <h2 className="text-xl font-semibold">Groups</h2>
         <div className="flex gap-2">
           <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">

@@ -168,8 +168,6 @@ interface DealEvent {
   subject?: string;
   start?: string;
   end?: string;
-  timestamp?: number | string;
-  date?: string;
   location?: string;
   description?: string;
   link?: string | null;
@@ -271,7 +269,7 @@ const DealView = ({
     is_contact?: boolean;
     role?: string;
     persona?: string;
-    isAlumni?: boolean | string;
+    isAlumni?: boolean;
   }
 
   type SuggestedPerson = KeyPersonnel;
@@ -1322,6 +1320,7 @@ const DealView = ({
           breakpointCols={{
             default: 3,
             1800: 3,
+            1800: 3,
             1400: 2,
             1100: 2,
             900: 1
@@ -1354,7 +1353,7 @@ const DealView = ({
               </div>
               <div>
                 <h3 className="text-xs text-muted-foreground mb-1">
-                  Create Date
+                  Start Date
                 </h3>
                 <p className="text-sm text-teams-foreground">
 
@@ -2297,7 +2296,7 @@ const DealView = ({
 
           {/* Deal Activities Timeline */}
           {dealCards.some((card) => card.name === "Deal Activities") && (
-            <Card className="deal-activity-card w-full">
+            <Card className="w-full max-w-[400px]">
               <CardHeader className="p-2 pb-4">
                 <h3 className="text-sm font-medium flex items-center">
                   <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal Activities
@@ -2319,27 +2318,26 @@ const DealView = ({
                     </p>
                   </div>
                 ) : (
-                  <div className="w-full">
-                    <div className="relative w-full max-h-[240px] overflow-y-auto overflow-x-hidden pr-1">
-                      {/* Timeline connecting line */}
-                      <div className="absolute left-[19px] top-6 bottom-2 w-[2px] bg-teams-border-light z-0"></div>
+                  <div className="relative w-full">
+                    {/* Timeline connecting line */}
+                    <div className="absolute left-[19px] top-6 bottom-10 w-[2px] bg-teams-border-light z-0"></div>
 
-                      {/* Timeline Items */}
-                      <div className="space-y-2 w-full">
-                        {activities.slice(0, 3).map((activity) => (
-                          <div key={activity.engagement.id} className="relative pl-8 w-full">
-                            {/* Timeline dot with connecting elements */}
-                            <div className="absolute left-0 w-10 flex items-center justify-center z-10">
-                              <div className="absolute w-3 h-[2px] bg-teams-border-light right-0"></div>
-                              <div
-                                className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center relative
-                                ${activity.engagement.type === "NOTE"
-                                    ? "bg-blue-100"
-                                    : activity.engagement.type === "TASK"
-                                      ? "bg-amber-100"
-                                      : "bg-green-100"
-                                  }`}
-                              >
+                    {/* Timeline Items */}
+                    <div className="space-y-2 w-full">
+                      {activities.slice(0, 3).map((activity) => (
+                        <div key={activity.engagement.id} className="relative pl-8 w-full">
+                          {/* Timeline dot with connecting elements */}
+                          <div className="absolute left-0 w-10 flex items-center justify-center z-10">
+                            <div className="absolute w-3 h-[2px] bg-teams-border-light right-0"></div>
+                            <div
+                              className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center relative
+                              ${activity.engagement.type === "NOTE"
+                                  ? "bg-blue-100"
+                                  : activity.engagement.type === "TASK"
+                                    ? "bg-amber-100"
+                                    : "bg-green-100"
+                                }`}
+                            >
                               <div
                                 className={`w-2 h-2 rounded-full 
                                 ${activity.engagement.type === "NOTE"
@@ -2402,9 +2400,8 @@ const DealView = ({
                               }}
                             />
                           </div>
-                          </div>
-                        ))}
-                      </div>
+                        </div>
+                      ))}
                     </div>
 
                     {activities.length > 3 && (

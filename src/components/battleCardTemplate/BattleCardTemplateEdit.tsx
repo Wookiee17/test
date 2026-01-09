@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { BattleCardTemplateModel } from "@/types";
-import ChatHeader from "@/components/ChatHeader";
 
 interface BattleCardTemplateEditProps {
   template: BattleCardTemplateModel;
@@ -28,32 +27,13 @@ export default function BattleCardTemplateEdit({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-      <ChatHeader
-        chatName="Edit Template"
-        rightContent={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-hover hover:bg-teams-hover/80 transition-colors whitespace-nowrap"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="battle-card-template-edit-form"
-              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
-            >
-              Save
-            </button>
-          </div>
-        }
-      />
-      <div className="flex-1 overflow-y-auto bg-background p-6">
-        <div className="max-w-3xl mx-auto">
+    <div className="flex-1 p-6 bg-background">
+      <div className="max-w-3xl mx-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-semibold">Edit Template</h1>
+        </div>
 
-        <form id="battle-card-template-edit-form" onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
           <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
             <div className="space-y-4">
               <div>
@@ -107,9 +87,24 @@ export default function BattleCardTemplateEdit({
               </div>
             </div>
           </div>
+
+          <div className="flex justify-end space-x-4">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-4 py-2 border border-input bg-background text-foreground rounded-md hover:bg-accent transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-teams-primary text-white rounded-md hover:bg-teams-primary/90 transition-colors"
+            >
+              Save Changes
+            </button>
+          </div>
         </form>
       </div>
-    </div>
     </div>
   );
 }

@@ -9,8 +9,8 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CardActions from "../ui/CardActions";
-import { useMemo, useState } from "react";
 
 interface StockGraphCardProps {
   stockData?: YahooFinanceStockData;
@@ -20,13 +20,6 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
   if (!stockData?.data?.body || Object.keys(stockData.data.body).length === 0) {
     return null;
   }
-
-  const [timelineMonths, setTimelineMonths] = useState<6 | 12 | 24>(6);
-
-  const selectedIntervalClass =
-    "bg-teams-icon-hover text-white border-teams-icon-hover";
-  const unselectedIntervalClass =
-    "border-teams-border text-teams-foreground hover:bg-teams-hover";
 
   // Get currency from API response
   const currencyCode = (stockData.data.meta.currency || "USD").toUpperCase();
@@ -84,75 +77,26 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
   };
 
   // Convert timestamp data to chart format
-  const timestamps = useMemo(
-    () => Object.keys(stockData.data.body).map(Number).sort((a, b) => a - b),
-    [stockData]
-  );
-
-  const cutoffTimestamp = useMemo(() => {
-    const now = new Date();
-    const cutoff = new Date(now);
-    cutoff.setMonth(cutoff.getMonth() - timelineMonths);
-    return Math.floor(cutoff.getTime() / 1000);
-  }, [timelineMonths]);
-
-  const filteredTimestamps = useMemo(() => {
-    const filtered = timestamps.filter((t) => t >= cutoffTimestamp);
-    return filtered.length > 0 ? filtered : timestamps;
-  }, [timestamps, cutoffTimestamp]);
-
-  const chartData = useMemo(
-    () =>
-      filteredTimestamps.map((timestamp) => ({
-        date: formatDate(timestamp),
-        close: Number(stockData.data.body[timestamp].close.toFixed(2)),
-        timestamp,
-      })),
-    [filteredTimestamps, stockData]
-  );
+  const timestamps = Object.keys(stockData.data.body).map(Number).sort((a, b) => a - b);
+  const chartData = timestamps.map(timestamp => ({
+    date: formatDate(timestamp),
+    close: Number(stockData.data.body[timestamp].close.toFixed(2)), // Round to 2 decimal places
+    timestamp // Keep original timestamp for tooltip
+  }));
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
       <div className="flex justify-between items-center mb-3">
         <h2 className="text-lg font-semibold flex items-center text-teams-foreground">
-          <CurrencyIcon className="w-4 h-4 mr-2 text-teams-icon-hover" />
+          <CurrencyIcon className="w-4 h-4 mr-2 text-teams-accent" />
           Stock Price
         </h2>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setTimelineMonths(6)}
-            className={`px-2 py-1 rounded text-xs border ${
-              timelineMonths === 6 ? selectedIntervalClass : unselectedIntervalClass
-            }`}
-          >
-            6M
-          </button>
-          <button
-            type="button"
-            onClick={() => setTimelineMonths(12)}
-            className={`px-2 py-1 rounded text-xs border ${
-              timelineMonths === 12 ? selectedIntervalClass : unselectedIntervalClass
-            }`}
-          >
-            12M
-          </button>
-          <button
-            type="button"
-            onClick={() => setTimelineMonths(24)}
-            className={`px-2 py-1 rounded text-xs border ${
-              timelineMonths === 24 ? selectedIntervalClass : unselectedIntervalClass
-            }`}
-          >
-            24M
-          </button>
-        </div>
       </div>
       <div className="space-y-4">
         <div className="h-[400px]">
           <ResponsiveContainer width="100%" height="100%" debounce={1}>
             <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--teams-divider)" />
+              <CartesianGrid strokeDasharray="3 3" />
               <XAxis
                 dataKey="date"
                 type="category"
@@ -166,7 +110,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                         dy={16}
                         textAnchor="end"
                         transform="rotate(-45)"
-                        fill="var(--teams-foreground)"
+                        fill="#c8c8c8"
                         style={{ fontSize: '11px' }}
                       >
                         {payload.value}
@@ -177,7 +121,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                 height={65}
                 interval={Math.ceil(chartData.length / 6)}
                 padding={{ left: 20, right: 20 }}
-                stroke="var(--teams-divider)"
+                stroke="#c8c8c8"
                 allowDataOverflow={true}
               />
               <YAxis 
@@ -190,7 +134,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                         y={0}
                         dx={-10}
                         textAnchor="end"
-                        fill="var(--teams-foreground)"
+                        fill="#c8c8c8"
                         style={{ fontSize: '11px' }}
                       >
                         {currencySymbol}{Number(payload.value).toFixed(2)}
@@ -200,7 +144,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                 }}
                 domain={['auto', 'auto']}
                 width={70}
-                stroke="var(--teams-divider)"
+                stroke="#c8c8c8"
               />
               <Tooltip
                 labelFormatter={(label, payload) => {
@@ -212,6 +156,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
                 }}
                 formatter={(value: number) => [`${currencySymbol}${value.toFixed(2)}`, 'Price']}
               />
+              <CartesianGrid stroke="#404040" strokeDasharray="3 3" />
               <Line
                 type="monotone"
                 dataKey="close"

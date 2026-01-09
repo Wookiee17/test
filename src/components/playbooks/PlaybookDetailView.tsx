@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { PlaybookModel, PlaybookStage } from "@/types";
 import { X, Save, Pencil, Plus, Loader2, BookOpen, ChevronDown, ChevronRight } from "lucide-react";
 import { cn, API_BASE_URL } from "@/lib/utils";
-import ChatHeader from "@/components/ChatHeader";
 
 interface PlaybookDetailViewProps {
   selectedPlaybook: PlaybookModel | null;
@@ -253,110 +252,102 @@ export function PlaybookDetailView({
 
   if (!selectedPlaybook) {
     return (
-      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-        <ChatHeader chatName="Playbooks" />
-        <div className="flex-1 flex flex-col items-center justify-center p-8">
-          <div className="text-center max-w-md">
-            <div className="w-16 h-16 bg-teams-hover rounded-full flex items-center justify-center mx-auto mb-6">
-              <BookOpen className="w-8 h-8 text-primary/70" />
-            </div>
-            <h2 className="text-xl font-semibold mb-3">No Playbook Selected</h2>
-            <p className="text-muted-foreground mb-6">
-              Select a playbook from the list to view its details or create a new playbook to get started.
-            </p>
+      <div className="flex-1 h-full bg-teams flex flex-col items-center justify-center p-8">
+        <div className="text-center max-w-md">
+          <div className="w-16 h-16 bg-teams-hover rounded-full flex items-center justify-center mx-auto mb-6">
+            <BookOpen className="w-8 h-8 text-primary/70" />
           </div>
+          <h2 className="text-xl font-semibold mb-3">No Playbook Selected</h2>
+          <p className="text-muted-foreground mb-6">
+            Select a playbook from the list to view its details or create a new playbook to get started.
+          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <div ref={containerRef} className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-      <ChatHeader
-        chatName={selectedPlaybook?.name || "Playbook"}
-        rightContent={
-          <div className="flex items-center gap-2">
-            {isEditing ? (
-              <>
-                <button
-                  type="button"
-                  onClick={addHeading}
-                  className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-hover hover:bg-teams-hover/80 transition-colors whitespace-nowrap"
-                  disabled={isSaving}
-                >
-                  <Plus className="w-4 h-4" /> Add Heading
-                </button>
-                <button
-                  onClick={onEditCancel}
-                  className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-hover hover:bg-teams-hover/80 transition-colors whitespace-nowrap"
-                  disabled={isSaving}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSave}
-                  className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
-                  disabled={isSaving}
-                >
-                  {isSaving ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : null}
-                  Save
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => setSelectedSecondaryItem("edit")}
-                className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-hover hover:bg-teams-hover/80 transition-colors whitespace-nowrap"
-              >
-                Edit
-              </button>
-            )}
-          </div>
-        }
-      />
-      <div ref={contentRef} className="flex-1 overflow-y-auto p-6 space-y-6">
+    <div ref={containerRef} className="flex-1 h-full bg-teams overflow-y-auto flex flex-col">
+      <div className="flex justify-between items-center p-4 border-b border-teams-divider">
         <div>
           <h2 className="text-xl font-semibold">
             {isEditing ? (
               <input
                 type="text"
-                value={editedPlaybook?.name || ""}
-                onChange={(e) =>
-                  setEditedPlaybook((prev) =>
-                    prev ? { ...prev, name: e.target.value } : null
-                  )
-                }
+                value={editedPlaybook?.name || ''}
+                onChange={(e) => setEditedPlaybook(prev => prev ? ({ ...prev, name: e.target.value }) : null)}
                 className="bg-teams-input px-2 py-1 rounded-md text-xl font-semibold w-full focus:outline-none focus:ring-1 focus:ring-primary"
                 disabled={isSaving}
               />
             ) : (
-              selectedPlaybook?.name || "Untitled"
+              selectedPlaybook?.name || 'Untitled'
             )}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
             {(() => {
               const headings = selectedPlaybook?.headings || [];
-              const stageIds = new Set(headings.filter((h) => h.stageId).map((h) => h.stageId));
+              const stageIds = new Set(headings.filter(h => h.stageId).map(h => h.stageId));
               const stageCount = stageIds.size;
-              const unstagedCount = headings.filter((h) => !h.stageId).length;
-
+              const unstagedCount = headings.filter(h => !h.stageId).length;
+              
               if (stageCount === 0) {
                 return `${headings.length} headings`;
               }
-
+              
               const parts = [];
               if (stageCount > 0) {
-                parts.push(`${stageCount} stage${stageCount !== 1 ? "s" : ""}`);
+                parts.push(`${stageCount} stage${stageCount !== 1 ? 's' : ''}`);
               }
               if (unstagedCount > 0) {
                 parts.push(`${unstagedCount} ungrouped`);
               }
-
-              return parts.join(", ");
+              
+              return parts.join(', ');
             })()}
           </p>
         </div>
+        <div className="flex items-center gap-2">
+          {isEditing ? (
+            <>
+              <button
+                type="button"
+                onClick={addHeading}
+                className="px-3 py-1.5 rounded-md bg-teams-hover teams-transition flex items-center gap-1.5 text-sm hover:bg-teams-hover-darker"
+                disabled={isSaving}
+              >
+                <Plus className="w-4 h-4" /> Add Heading
+              </button>
+              <button
+                onClick={onEditCancel}
+                className="p-2 rounded-md bg-teams-hover teams-transition"
+                disabled={isSaving}
+              >
+                <X className="w-5 h-5 text-foreground" />
+              </button>
+              <button
+                onClick={handleSave}
+                className="p-2 rounded-md bg-teams-hover teams-transition flex items-center gap-1"
+                disabled={isSaving}
+              >
+                {isSaving ? (
+                  <Loader2 className="w-5 h-5 animate-spin text-teams-icon-hover" />
+                ) : (
+                  <Save className="w-5 h-5 text-teams-icon-hover" />
+                )}
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => setSelectedSecondaryItem("edit")}
+              className="p-2 rounded-md bg-teams-hover teams-transition"
+            >
+              <Pencil className="w-5 h-5 text-foreground" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div ref={contentRef} className="flex-1 overflow-y-auto p-6 space-y-6">
         {(() => {
           const currentPlaybook = isEditing ? editedPlaybook : selectedPlaybook;
           const headings = currentPlaybook?.headings || [];
