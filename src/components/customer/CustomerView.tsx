@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { GetCustomerModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { X, Check } from "lucide-react";
+import ChatHeader from "@/components/ChatHeader";
 
 interface CustomerViewProps {
   customer: GetCustomerModel;
@@ -21,28 +22,28 @@ export default function CustomerView({
   }, [customer]);
 
   return (
-    <div className="flex-1 p-8 overflow-y-auto">
-      <div className="max-w-3xl mx-auto space-y-8">
-        {/* Header with Actions */}
-        <div className="flex justify-between items-start">
-          <h1 className="text-2xl font-semibold">Edit Customer</h1>
-          <div className="flex gap-2">
+    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+      <ChatHeader
+        chatName="Edit Customer"
+        rightContent={
+          <div className="flex items-center gap-2">
             <button
               onClick={() => onEdit(editedData)}
-              className="px-4 py-2 rounded-md bg-teams-icon-hover text-white text-sm font-medium teams-transition flex items-center gap-2"
+              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
             >
-              <Check className="w-4 h-4" />
               Save
             </button>
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-md text-sm font-medium hover:bg-teams-hover teams-transition flex items-center gap-2"
+              className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-hover hover:bg-teams-hover/80 transition-colors whitespace-nowrap"
             >
-              <X className="w-4 h-4" />
               Cancel
             </button>
           </div>
-        </div>
+        }
+      />
+      <div className="flex-1 overflow-y-auto bg-background p-8">
+        <div className="max-w-3xl mx-auto space-y-8">
 
         {/* Customer Information */}
         <div className="bg-teams rounded-lg p-6 space-y-6">
@@ -158,6 +159,7 @@ export default function CustomerView({
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   EmailTemplate,
   EmailTemplateVersion,
@@ -23,6 +24,8 @@ interface EmailTemplateManagerProps {
 
 export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps) {
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const { emailTemplateId } = useParams<{ emailTemplateId?: string }>();
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null);
   const [selectedTemplateVersions, setSelectedTemplateVersions] = useState<EmailTemplateVersion[]>([]);
@@ -402,6 +405,20 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
 
   useEffect(() => {
     if (selectedMenu !== "email-templates") return;
+
+    if (!emailTemplateId) {
+      setSelectedTemplate(null);
+      setMode("details");
+      return;
+    }
+
+    const existing = templates.find((t) => t.id === emailTemplateId) || null;
+    setSelectedTemplate(existing);
+    setMode("details");
+  }, [emailTemplateId, selectedMenu, templates]);
+
+  useEffect(() => {
+    if (selectedMenu !== "email-templates") return;
     if (!selectedTemplate?.id) {
       setSelectedTemplateVersions([]);
       return;
@@ -433,6 +450,7 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
         onSelect={(t) => {
           setSelectedTemplate(t);
           setMode("details");
+          navigate(`/emailtemplates/${t.id}`);
 
           trackEvent("email_template_selected", {
             id: t.id,
@@ -484,7 +502,10 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
             versions={selectedTemplateVersions}
             isVersionsLoading={isVersionsLoading}
             onMakeLive={handleMakeLive}
-            onClose={() => setSelectedTemplate(null)}
+            onClose={() => {
+              setSelectedTemplate(null);
+              navigate("/emailtemplates");
+            }}
           />
         )}
       </div>
