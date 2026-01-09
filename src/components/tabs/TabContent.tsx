@@ -88,7 +88,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onContactClick={onContactClick}
             onMeetingClick={onMeetingClick}
             onOrgChartClick={onOrgChartClick}
-            onDealHealthClick={onDealHealthClick}
+            onDealHealthClick={() => onDealHealthClick?.(dealId)}
           />
         </div>
       );

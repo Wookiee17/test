@@ -25,43 +25,10 @@ const AppHeader = () => {
   const [isLoadingLinkedIn, setIsLoadingLinkedIn] = useState(false);
   const [isEditingLinkedIn, setIsEditingLinkedIn] = useState(false);
   const [tempLinkedInUrl, setTempLinkedInUrl] = useState('');
-  const [headerProfilePic, setHeaderProfilePic] = useState<string | null>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const profileButtonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTeamsTheme();
-
-  // Fetch profile picture for header avatar on mount
-  useEffect(() => {
-    const fetchProfilePicture = async () => {
-      const authToken = localStorage.getItem('authToken');
-      if (!authToken) return;
-
-      try {
-        const response = await fetch(
-          `${Person_enrichment_GoLang_API_BASE_URL}/4113F7B2?x-client=saleslife`,
-          {
-            method: 'GET',
-            headers: {
-              'accept': 'application/json',
-              'authtoken': authToken,
-            },
-          }
-        );
-
-        if (response.ok) {
-          const data = await response.json();
-          if (data.success && data.data) {
-            setHeaderProfilePic(data.data);
-          }
-        }
-      } catch (error) {
-        console.error('[AppHeader] Error fetching profile picture:', error);
-      }
-    };
-
-    fetchProfilePicture();
-  }, []);
 
   // Fetch user's profile from 74683A13 API when modal opens
   useEffect(() => {
@@ -204,6 +171,7 @@ const AppHeader = () => {
 
   const handleSaveLinkedIn = async () => {
     const authToken = localStorage.getItem('authToken');
+    const userEmail = localStorage.getItem('email');
 
     if (!authToken) {
       // Just save locally if no auth token
@@ -215,16 +183,17 @@ const AppHeader = () => {
 
     setIsSavingLinkedIn(true);
     try {
-      // Call the 4B6C4F3A API to update LinkedIn URL
-      const response = await fetch(`${API_BASE_URL}/4B6C4F3A`, {
-        method: 'PUT',
+      // Call the C4B4C94F API to update LinkedIn URL
+      const response = await fetch(`${API_BASE_URL}/C4B4C94F`, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'authToken': authToken,
           'Authorization': `Bearer ${authToken}`,
         },
         body: JSON.stringify({
-          Linkedin: tempLinkedInUrl,
+          WorkEmail: userEmail || '',
+          LinkedInProfile: tempLinkedInUrl,
         }),
       });
 
@@ -238,21 +207,19 @@ const AppHeader = () => {
           setProfileData({ ...profileData, linkedin: tempLinkedInUrl });
         }
       } else {
-        const text = await response.text().catch(() => '');
-        console.error('[Profile] Failed to save LinkedIn URL:', response.status, text);
-        // Do not update local state when server rejects the update
-        return;
+        console.error('[Profile] Failed to save LinkedIn URL:', response.status);
+        // Still update locally even if API fails
+        setLinkedInUrl(tempLinkedInUrl);
+        localStorage.setItem('linkedInUrl', tempLinkedInUrl);
       }
     } catch (error) {
       console.error('[Profile] Error saving LinkedIn URL:', error);
-      // Do not update local state when server update fails
-      return;
+      // Still update locally even if API fails
+      setLinkedInUrl(tempLinkedInUrl);
+      localStorage.setItem('linkedInUrl', tempLinkedInUrl);
     } finally {
       setIsSavingLinkedIn(false);
-      // Close edit mode only when save succeeded (linkedInUrl matches temp)
-      if (tempLinkedInUrl === tempLinkedInUrl && linkedInUrl === tempLinkedInUrl) {
-        setIsEditingLinkedIn(false);
-      }
+      setIsEditingLinkedIn(false);
     }
   };
 
@@ -336,18 +303,10 @@ const AppHeader = () => {
           <div className="relative">
             <div
               ref={profileButtonRef}
-              className="teams-avatar w-8 h-8 cursor-pointer overflow-hidden"
+              className="teams-avatar w-8 h-8 cursor-pointer"
               onClick={() => setShowProfileMenu(!showProfileMenu)}
             >
-              {headerProfilePic ? (
-                <img
-                  src={headerProfilePic}
-                  alt="Profile"
-                  className="w-full h-full object-cover rounded-full"
-                />
-              ) : (
-                <span>{localStorage.getItem('email')?.[0]?.toUpperCase() || 'U'}</span>
-              )}
+              <span>{localStorage.getItem('email')?.[0]?.toUpperCase() || 'U'}</span>
             </div>
             {showProfileMenu && createPortal(
               <div

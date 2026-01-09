@@ -439,14 +439,7 @@ export default function ContactTabularView({
         description: "Refreshing contact data...",
         variant: "default",
       });
-      // Pass the selectedContactId to ensure the parent can find the contact
-      // even if name-based lookup fails (e.g., due to case sensitivity or stale data)
-      if (selectedContactId) {
-        onRefreshContact(true, { id: selectedContactId });
-      } else {
-        // Fallback to old behavior if no ID available
-        onRefreshContact(true);
-      }
+      onRefreshContact(true);
     }
   };
 

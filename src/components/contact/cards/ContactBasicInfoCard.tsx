@@ -92,8 +92,8 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
 
   const currentLocationLabel = currentPlace
     ? [currentPlace.city, currentPlace.state, currentPlace.country]
-      .filter(Boolean)
-      .join(", ")
+        .filter(Boolean)
+        .join(", ")
     : "";
 
   let currentWeatherTempLabel = "";
@@ -153,10 +153,9 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
             </div>
           )}
           {(contactData.email || contactData.email_ids?.length > 0) && (
-            <div className="flex flex-col gap-1 text-sm">
-              <span>{contactData.current_work?.company_name}</span>
-              <span>{contactData.current_work?.position}</span>
-            </div>
+            <p className="text-sm">
+              {contactData.current_work?.company_name} {contactData.current_work?.position} 
+            </p>
           )}
           {currentLocationLabel && (
             <p className="text-xs text-teams-foreground/80">

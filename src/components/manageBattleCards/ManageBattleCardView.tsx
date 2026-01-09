@@ -3,7 +3,6 @@ import { BattleCardModel, TemplateContentReturnModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash2, X, Check, Loader2 } from "lucide-react";
-import ChatHeader from "@/components/ChatHeader";
 
 interface ManageBattleCardViewProps {
   selectedBattleCard: BattleCardModel | null;
@@ -124,50 +123,9 @@ export function ManageBattleCardView({
   };
 
   return (
-    <div className={cn("flex-1 flex flex-col h-full bg-teams overflow-hidden", className)}>
-      <ChatHeader
-        chatName={editedData?.compititorName || "Battle Card"}
-        rightContent={
-          <div className="flex items-center gap-2">
-            {isEditing ? (
-              <>
-                <button
-                  onClick={handleSave}
-                  className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
-                  disabled={isSaving}
-                >
-                  {isSaving ? "Saving..." : "Save"}
-                </button>
-                <button
-                  onClick={onEditCancel}
-                  className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-hover hover:bg-teams-hover/80 transition-colors whitespace-nowrap"
-                  disabled={isSaving}
-                >
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => setSelectedSecondaryItem("edit")}
-                  className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-hover hover:bg-teams-hover/80 transition-colors whitespace-nowrap"
-                >
-                  Edit
-                </button>
-                <button
-                  onClick={handleDelete}
-                  className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-red-500 text-white hover:bg-red-600 transition-colors whitespace-nowrap"
-                >
-                  Delete
-                </button>
-              </>
-            )}
-          </div>
-        }
-      />
-      <div className="flex-1 overflow-y-auto bg-background p-8">
-        <div ref={contentRef}>
-          <div className="max-w-3xl mx-auto space-y-8">
+    <div className={cn("flex-1 p-8 overflow-y-auto", className)}>
+      <div ref={contentRef}>
+        <div className="max-w-3xl mx-auto space-y-8">
           {/* Header with Actions */}
           <div className="flex justify-between items-start">
             <h1 className="text-lg font-medium">Battle Card Details</h1>
@@ -359,7 +317,6 @@ export function ManageBattleCardView({
           </div>
         </div>
       </div>
-    </div>
     </div>
   );
 }

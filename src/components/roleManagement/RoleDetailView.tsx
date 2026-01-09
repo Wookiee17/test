@@ -1,7 +1,6 @@
 import { RoleResponseModel } from "@/types";
 import { format } from "date-fns";
 import { RollerCoaster, User, UserRoundCog } from "lucide-react";
-import ChatHeader from "@/components/ChatHeader";
 
 interface RoleDetailViewProps {
   role: RoleResponseModel;
@@ -12,7 +11,6 @@ export default function RoleDetailView({ role, onEdit }: RoleDetailViewProps) {
   if (!role) {
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-        <ChatHeader chatName="Roles" />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
             <UserRoundCog className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
@@ -26,20 +24,8 @@ export default function RoleDetailView({ role, onEdit }: RoleDetailViewProps) {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
-      <ChatHeader
-        chatName={role?.name || "Roles"}
-        rightContent={
-          <button
-            onClick={onEdit}
-            className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
-          >
-            Edit
-          </button>
-        }
-      />
-      <div className="flex-1 overflow-y-auto bg-background p-6">
-        <div className="max-w-3xl mx-auto">
+    <div className="flex-1 p-6 bg-background">
+      <div className="max-w-3xl pt-20 mx-auto">
         {/* <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-semibold">{role?.name}</h1>
           <button
@@ -96,7 +82,6 @@ export default function RoleDetailView({ role, onEdit }: RoleDetailViewProps) {
               </div> */}
             </dl>
           </div>
-        </div>
         </div>
       </div>
     </div>

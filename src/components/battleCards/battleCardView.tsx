@@ -3,11 +3,42 @@ import { BattleCardModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import { Shield, RefreshCw, FileText, ArrowLeft } from "lucide-react";
-import ChatHeader from "@/components/ChatHeader";
 
 interface BattleCardViewProps {
   selectedBattleCard: BattleCardModel | null;
   className?: string;
+}
+
+// Battle Card Header component
+function BattleCardHeader({ title }: { title: string }) {
+  // Utility function to convert text to title case
+  const toTitleCase = (text: string): string => {
+    return text
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
+  return (
+    <div className="h-40 border-b border-teams-divider px-4 flex items-center justify-between bg-teams">
+      <div className="flex items-center gap-3">
+        <div className="w-8 h-8 bg-teams-icon-hover flex items-center justify-center rounded-md">
+          <Shield className="w-4 h-4 text-white" />
+        </div>
+        <div className="flex items-center gap-2">
+          <h2 className="font-semibold">{toTitleCase(title)}</h2>
+        </div>
+      </div>
+      {/* <div className="flex items-center gap-2">
+        <button 
+          className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+          title="Refresh"
+        >
+          <RefreshCw className="w-4 h-4" />
+        </button>
+      </div> */}
+    </div>
+  );
 }
 
 export function BattleCardView({
@@ -33,9 +64,9 @@ export function BattleCardView({
 
   if (!selectedBattleCard) {
     return (
-      <div className={cn("flex-1 flex flex-col h-full bg-teams overflow-hidden", className)}>
-        <ChatHeader chatName="Battle Cards" />
-        <div className="p-8 flex-1 flex flex-col items-center justify-center overflow-y-auto">
+      <div className={cn("flex-1 flex flex-col", className)}>
+        {/* <BattleCardHeader title="Battle Cards" /> */}
+        <div className="p-8 flex-1 flex flex-col items-center justify-center">
           <div className="bg-teams-card border border-teams-divider rounded-xl p-8 max-w-md w-full flex flex-col items-center text-center shadow-sm">
             <div className="w-16 h-16 bg-teams-primary/10 rounded-full flex items-center justify-center mb-6">
               <FileText className="w-8 h-8 text-teams-primary" />
@@ -53,8 +84,8 @@ export function BattleCardView({
   }
 
   return (
-    <div className={cn("flex-1 flex flex-col h-full bg-teams overflow-hidden", className)}>
-      <ChatHeader chatName={selectedBattleCard.compititorName} />
+    <div className={cn("flex-1 flex flex-col", className)}>
+      <BattleCardHeader title={selectedBattleCard.compititorName} />
       <div className="p-8 overflow-y-auto">
         <div ref={contentRef}>
         <div className="max-w-6xl mx-auto">
