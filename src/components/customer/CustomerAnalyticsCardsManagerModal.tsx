@@ -165,17 +165,11 @@ export default function CustomerAnalyticsCardsManagerModal({ customerId, custome
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 dark:bg-black/80 flex items-center justify-center z-50">
-      <div className="bg-teams text-teams-foreground rounded-lg shadow-lg w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col border border-teams-border">
-        <div className="flex items-center justify-between p-4 border-b border-teams-border text-teams-foreground">
-          <h2 className="text-lg font-medium flex items-center">
-            <BarChart className="w-5 h-5 mr-2" /> Analytics Cards for {customerName}
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-full hover:bg-teams-hover teams-transition text-teams-foreground"
-            disabled={isSaving}
-          >
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+      <div className="bg-teams rounded-lg shadow-lg w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col border border-teams-border" style={{ backgroundColor: "#292929" }}>
+        <div className="flex items-center justify-between p-4 border-b border-teams-border">
+          <h2 className="text-lg font-medium flex items-center"><BarChart className="w-5 h-5 mr-2" /> Analytics Cards for {customerName}</h2>
+          <button onClick={onClose} className="p-1 rounded-full hover:bg-teams-hover teams-transition" disabled={isSaving}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -226,11 +220,7 @@ export default function CustomerAnalyticsCardsManagerModal({ customerId, custome
           <button onClick={onClose} className="px-4 py-2 rounded-md border border-teams-border hover:bg-teams-hover teams-transition" disabled={isSaving}>
             Close
           </button>
-          <button
-            onClick={handleSave}
-            disabled={isSaving || !hasChanges}
-            className="flex items-center justify-center px-4 py-2 rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 disabled:opacity-50 disabled:cursor-not-allowed teams-transition"
-          >
+          <button onClick={handleSave} disabled={isSaving || !hasChanges} className="flex items-center justify-center px-4 py-2 rounded-md bg-teams-primary text-white hover:bg-teams-primary/90 disabled:opacity-50 disabled:cursor-not-allowed teams-transition">
             {isSaving ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...

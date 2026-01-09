@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { useTagsContext } from "@/contexts/useTagsContext";
+import { useSoundbitesContext } from "@/contexts/useSoundbitesContext";
 import {
   GripVertical,
   Book,
@@ -15,7 +17,7 @@ import {
   PlaybookHeadingModel,
   HeadingQuestionModel,
 } from "@/types/index";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL3 } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 
 interface TemplateContent {
@@ -46,6 +48,23 @@ interface MeetingPlaybookViewProps {
 
 const MIN_WIDTH = 384;
 const MAX_WIDTH_PERCENTAGE = 50;
+// Primary WebSocket URL
+const WS_URL = "wss://saleslife-meetings-data-811039469089.europe-north1.run.app/ws";
+// Fallback URL in case the primary one fails - using a different URL
+const FALLBACK_WS_URL = "wss://saleslife-meetings-data-811039469089.europe-north1.run.app/ws";
+// Maximum number of reconnection attempts
+const MAX_RECONNECT_ATTEMPTS = 5;
+// Connection timeout in milliseconds
+const CONNECTION_TIMEOUT = 8000;
+// Ping interval in milliseconds
+const PING_INTERVAL = 20000;
+// Debounce delay for WebSocket setup (ms)
+const WS_SETUP_DEBOUNCE = 1000;
+
+// Extended WebSocket interface with callId tracking
+interface ExtendedWebSocket extends WebSocket {
+  callIdUsed?: string;
+}
 
 const formatTableContent = (content: string): string => {
   if (!content.includes("|")) return content;
@@ -102,12 +121,29 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   const [isBattleCardExpanded, setIsBattleCardExpanded] = useState(false);
   const [expandedBattleCards, setExpandedBattleCards] = useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [wsConnected, setWsConnected] = useState(false);
+  const [wsError, setWsError] = useState<string | null>(null);
   const [tracks, setTracks] = useState<Array<{id: string; name: string; content: string}>>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
   const startWidthRef = useRef(0);
+  const wsRef = useRef<ExtendedWebSocket | null>(null);
+  const activeWebSocketsRef = useRef<ExtendedWebSocket[]>([]);
   const prevIsRecordingRef = useRef<boolean | null>(null);
+  const pingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  // Track all ping intervals with their associated WebSocket to ensure proper cleanup
+  const pingIntervalsRef = useRef<Map<ExtendedWebSocket, NodeJS.Timeout>>(new Map());
+  const callIdRef = useRef<string | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const setupWebSocketRef = useRef<(() => void) | null>(null);
+  
+  // Get the tags context to add tags received from WebSocket
+  const { addWsTag } = useTagsContext();
+  
+  // Get the soundbites context to add soundbites received from WebSocket
+  const { addWsSoundbite } = useSoundbitesContext();
 
   // Define fetchBattleCardsByIds first since it has no dependencies on other functions
   const fetchBattleCardsByIds = useCallback(async (battleCardIds: string[]) => {
@@ -153,7 +189,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
   }, []);
 
   const fetchBattleCard = useCallback(async () => {
-    const callId = localStorage.getItem("currentMeetingId");
+    const callId = localStorage.getItem("callId");
     if (!callId) return;
 
     try {
@@ -184,6 +220,425 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
     }
   }, []);
 
+  // Function to handle reconnection logic
+  const handleReconnect = useCallback(() => {
+    // Clear any existing ping interval
+    if (pingIntervalRef.current) {
+      clearInterval(pingIntervalRef.current);
+      pingIntervalRef.current = null;
+    }
+    
+    // Reset the WebSocket reference
+    if (wsRef.current) {
+      try {
+        wsRef.current.close();
+      } catch (e) {
+        // Ignore errors during close
+      }
+      wsRef.current = null;
+    }
+    
+    // Only attempt reconnection if recording is active
+    if (!isRecording) {
+      console.log("Recording is not active, skipping reconnection");
+      return;
+    }
+    
+    // Increment reconnection attempts
+    reconnectAttemptsRef.current += 1;
+    
+    // Calculate backoff delay (exponential backoff)
+    const delay = Math.min(1000 * Math.pow(1.5, reconnectAttemptsRef.current), 10000);
+    
+    console.log(`Scheduling reconnection attempt ${reconnectAttemptsRef.current} in ${delay}ms`);
+    
+    // If we've exceeded maximum reconnection attempts, stop trying
+    if (reconnectAttemptsRef.current > MAX_RECONNECT_ATTEMPTS) {
+      console.log(`Exceeded maximum reconnection attempts (${MAX_RECONNECT_ATTEMPTS}), giving up`);
+      setWsError(`Failed to connect after ${MAX_RECONNECT_ATTEMPTS} attempts`);
+      return;
+    }
+    
+    // Schedule reconnection
+    reconnectTimeoutRef.current = setTimeout(() => {
+      console.log(`Attempting reconnection #${reconnectAttemptsRef.current}`);
+      if (setupWebSocketRef.current) {
+        setupWebSocketRef.current();
+      }
+    }, delay);
+  }, [isRecording]);
+
+  // Function to establish WebSocket connection - simplified based on working example
+  // Debounced setup function to prevent rapid reconnections
+  const setupWebSocket = useCallback(() => {
+    // Always get the latest callId from localStorage
+    const currentCallId = localStorage.getItem("callId");
+    const currentPlaybookId = currentPlaybook?.id;
+    
+    // Update our ref with the latest callId
+    callIdRef.current = currentCallId;
+    
+    console.log("Setting up WebSocket with latest callId:", currentCallId);
+    
+    // Clear any existing reconnection timeout
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+    
+    // Close all existing WebSocket connections except for the one with matching callId
+    const activeWs = activeWebSocketsRef.current;
+    if (activeWs.length > 0) {
+      console.log(`Checking ${activeWs.length} active WebSocket connections`);
+      
+      // Find if we already have a connection with the current callId
+      const matchingWs = activeWs.find(ws => 
+        ws.readyState === WebSocket.OPEN && 
+        currentCallId && 
+        ws.callIdUsed === currentCallId
+      );
+      
+      if (matchingWs) {
+        console.log("WebSocket already connected with current callId, skipping reconnection");
+        wsRef.current = matchingWs; // Ensure current ref points to the matching connection
+        return;
+      }
+      
+      // Close all existing connections as they're for old callIds
+      console.log(`Closing ${activeWs.length} old WebSocket connections`);
+      activeWs.forEach(ws => {
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+          console.log(`Closing old WebSocket with callId: ${ws.callIdUsed}`);
+          
+          // Clear ping interval for this WebSocket
+          const pingInterval = pingIntervalsRef.current.get(ws);
+          if (pingInterval) {
+            console.log(`Clearing ping interval for WebSocket with callId: ${ws.callIdUsed}`);
+            clearInterval(pingInterval);
+            pingIntervalsRef.current.delete(ws);
+          }
+          
+          try {
+            ws.close();
+          } catch (err) {
+            console.error("Error closing old WebSocket:", err);
+          }
+        }
+      });
+      
+      // Clear the active WebSockets array
+      activeWebSocketsRef.current = [];
+    }
+
+    // Debounce the actual WebSocket setup to prevent rapid reconnections
+    reconnectTimeoutRef.current = setTimeout(() => {
+      // Always get the latest callId from localStorage again (it might have changed during the debounce)
+      const latestCallId = localStorage.getItem("callId");
+      callIdRef.current = latestCallId;
+      
+      // Verify callId and playbook ID are valid
+      if (!callIdRef.current || !currentPlaybookId) {
+        console.log("WebSocket setup canceled: callId or playbook ID invalid");
+        console.log("Latest callId:", callIdRef.current);
+        console.log("Current playbook ID:", currentPlaybook?.id);
+        setWsError("Missing call ID or playbook ID");
+        return;
+      }
+
+      // Reset error state
+      setWsError(null);
+      setWsConnected(false);
+
+      // Close any existing connection
+      if (wsRef.current) {
+        console.log("Closing existing WebSocket connection");
+        try {
+          wsRef.current.close();
+        } catch (err) {
+          console.error("Error closing existing WebSocket:", err);
+        }
+        wsRef.current = null;
+      }
+
+      // Clear any existing ping interval
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
+      }
+
+    console.log(`Setting up WebSocket connection to: ${WS_URL}`);
+    console.log("Using callId for WebSocket:", callIdRef.current);
+    
+    try {
+      // Create new WebSocket connection - simplified approach from working example
+      console.log(`Creating new WebSocket connection to: ${WS_URL}`);
+      console.log("Using callId for WebSocket:", callIdRef.current);
+      
+      const ws = new WebSocket(WS_URL) as ExtendedWebSocket;
+      // Store the callId on the WebSocket instance for reference
+      ws.callIdUsed = callIdRef.current;
+      wsRef.current = ws;
+      
+      // Add to active WebSockets array for tracking
+      activeWebSocketsRef.current.push(ws);
+      
+      // Reset reconnect attempts since we're creating a new connection
+      reconnectAttemptsRef.current = 0;
+
+      ws.onopen = () => {
+        // Always get the latest callId from localStorage when subscribing
+        const latestCallId = localStorage.getItem("callId");
+        callIdRef.current = latestCallId;
+        ws.callIdUsed = latestCallId; // Update the stored callId
+        
+        console.log(
+          `WebSocket CONNECTED | callId: ${callIdRef.current} | ` +
+          `readyState: ${ws.readyState} | ` +
+          `timestamp: ${new Date().toISOString()}`
+        );
+        setWsConnected(true);
+        setWsError(null);
+        
+        // Subscribe to updates for this call - using the exact format from the working example
+        try {
+          const subscribeMessage = JSON.stringify({ 
+            action: "subscribe", 
+            call_id: callIdRef.current 
+          });
+          console.log("Sending WebSocket subscription:", subscribeMessage);
+          ws.send(subscribeMessage);
+          
+          // Set up a ping every PING_INTERVAL ms to keep the connection alive
+          if (pingIntervalRef.current) {
+            clearInterval(pingIntervalRef.current);
+          }
+          
+          // Setup ping interval to keep connection alive
+          const pingInterval = setInterval(() => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+              try {
+                console.log(
+                `Sending PING | callId: ${callIdRef.current} | WebSocket callId: ${ws.callIdUsed} | ` +
+                `readyState: ${ws.readyState} | timestamp: ${new Date().toISOString()}`
+              );
+                ws.send(JSON.stringify({ action: "ping" }));
+              } catch (pingError) {
+                console.error("Error sending ping:", pingError);
+                clearInterval(pingInterval);
+                pingIntervalsRef.current.delete(ws);
+              }
+            } else {
+              console.log("WebSocket not open, clearing ping interval");
+              clearInterval(pingInterval);
+              pingIntervalsRef.current.delete(ws);
+            }
+          }, PING_INTERVAL);
+          
+          // Store the ping interval with its associated WebSocket
+          pingIntervalsRef.current.set(ws, pingInterval);
+          pingIntervalRef.current = pingInterval; // Keep for backward compatibility
+        } catch (openError) {
+          console.error("Error in onopen handler:", openError);
+          setWsError("Error subscribing to updates");
+        }
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          console.log("Raw WebSocket message received:", event.data);
+          const message = JSON.parse(event.data);
+          console.log(
+            `WebSocket message received | Connection: ${wsConnected ? 'CONNECTED' : 'DISCONNECTED'} | ` +
+            `Current callId: ${callIdRef.current} | WebSocket callId: ${ws.callIdUsed} | ` +
+            `Message:`, message
+          );
+          
+          // Log if the message callId doesn't match our current callId
+          if (message.call_id && message.call_id !== callIdRef.current) {
+            console.warn(
+              `WebSocket message callId mismatch | Message callId: ${message.call_id} | ` +
+              `Current callId: ${callIdRef.current}`
+            );
+          }
+          
+          // Handle question_asked updates based on the specified format:
+          // {"call_id":"f64f182c-9ba0-4137-99ed-f56ef8f31d1d","question_id":"979e817d-9271-4381-8fef-a2be176901e1","question_asked":false,"type":"question_asked"}
+          if (
+            message.type === "question_asked" && 
+            message.question_id && 
+            message.call_id === callIdRef.current
+          ) {
+            // Ensure question_asked is a boolean value
+            // let questionAskedValue = false;
+            // if (typeof message.question_asked === 'boolean') {
+            //   questionAskedValue = message.question_asked;
+            // } else if (typeof message.question_asked === 'string') {
+            //   questionAskedValue = message.question_asked.toLowerCase() === 'true';
+            // }
+            
+            // console.log(`Question asked update for question ID: ${message.question_id}, status: ${questionAskedValue}`);
+            
+            // // Update the playbook with the question asked status based on the question_asked value
+            // setCurrentPlaybook((prevPlaybook) => {
+            //   if (!prevPlaybook) {
+            //     console.log("No current playbook to update");
+            //     return null;
+            //   }
+              
+            //   // Create a deep copy of the playbook
+            //   const updatedPlaybook = { ...prevPlaybook };
+            //   let questionFound = false;
+              
+            //   // Update all headings and questions
+            //   if (updatedPlaybook.headings) {
+            //     updatedPlaybook.headings = updatedPlaybook.headings.map(heading => {
+            //       if (!heading.questions) return heading;
+                  
+            //       // Update the specific question that matches the question_id
+            //       const updatedQuestions = heading.questions.map(question => {
+            //         if (question.id === message.question_id) {
+            //           questionFound = true;
+                      
+            //           // Only update if the question is not already marked as asked (true)
+            //           // or if the new value is true (marking it as asked)
+            //           if (!question.isQuestionAsked || questionAskedValue === true) {
+            //             console.log(`Updating question: ${question.question} to isQuestionAsked: ${questionAskedValue}`);
+            //             return { ...question, isQuestionAsked: questionAskedValue };
+            //           } else {
+            //             console.log(`Question: ${question.question} is already marked as asked, not changing to ${questionAskedValue}`);
+            //             return question;
+            //           }
+            //         }
+            //         return question;
+            //       });
+                  
+            //       return { ...heading, questions: updatedQuestions };
+            //     });
+            //   }
+              
+            //   if (!questionFound) {
+            //     console.log(`Question ID ${message.question_id} not found in playbook`);
+            //   }
+              
+            //   return updatedPlaybook;
+            // });
+          } else if (message.type === "battlecard" && 
+                    message.call_id === callIdRef.current && 
+                    message.battlecard_ids && 
+                    Array.isArray(message.battlecard_ids) && 
+                    message.battlecard_ids.length > 0) {
+            // Handle battlecard message format:
+            // {"call_id":"cbfa8140-6d59-4d54-8188-3f38e3cd435d","battlecard_ids":["8a498455-a3b1-47e9-b6a6-fe8f191f0b03","49ac0516-0e01-46be-b2ec-b43df96cb18a"],"type":"battlecard"}
+            console.log(`Battlecard IDs received: ${message.battlecard_ids.join(', ')}`);
+            
+            // Call the /785C48E1 API endpoint with the battlecard IDs
+            fetchBattleCardsByIds(message.battlecard_ids);
+          } else if (message.type === "tag" && 
+                    message.call_id === callIdRef.current && 
+                    message.tags && 
+                    Array.isArray(message.tags)) {
+            // Handle tag message format:
+            // {"call_id":"aec33d8f-b952-4b10-aa5f-e63770773e6f","tags":[{"id":"3bccc990-932c-4123-b772-a6777fa07bcc","name":"2021","type_id":"61168940-a661-4b27-93ce-5f3b2f81a6e4","type_name":"Year"}],"type":"tag"}
+            console.log(`Tags received: ${JSON.stringify(message.tags)}`);
+            
+            // Add each tag to the context
+            message.tags.forEach(tag => {
+              console.log(`Adding tag: ${tag.name} (${tag.type_name})`);
+              addWsTag(tag);
+            });
+          } else if (message.call_id && message.soundbites && Array.isArray(message.soundbites)) {
+            // Handle soundbites message format:
+            // { "call_id": "dbbdf32b-dc8d-4f14-94f0-815bbb50ceed", "soundbites": [ { "id": "1650e0b2-246d-490e-9d49-f722593712bf", "phrase": "AI can do it", "context": "yes, you can get a shell of an iOS app if you prompt specific AI tools properly...but you then need to spend 4 \nweeks connecting that app to data, back end, user registration, etc." }
+            console.log(`Soundbites received: ${JSON.stringify(message.soundbites)}`);
+            
+            // Add each soundbite to the context
+            message.soundbites.forEach(soundbite => {
+              console.log(`Adding soundbite: ${soundbite.phrase}`);
+              addWsSoundbite(soundbite);
+            });
+          } else if (message.type === "pong") {
+            console.log(
+              `Received PONG response | callId: ${callIdRef.current} | WebSocket callId: ${ws.callIdUsed} | ` +
+              `timestamp: ${new Date().toISOString()}`
+            );
+          } else {
+            console.log("Message does not match expected format or conditions:", message);
+          }
+        } catch (messageError) {
+          console.error("Error handling WebSocket message:", messageError);
+          console.log("Raw message that caused error:", event.data);
+        }
+      };
+
+      ws.onclose = (event) => {
+      console.log(
+        `WebSocket CLOSED | code: ${event.code} | reason: ${event.reason} | ` +
+        `callId: ${callIdRef.current} | WebSocket callId: ${ws.callIdUsed} | ` +
+        `timestamp: ${new Date().toISOString()}`
+      );
+      setWsConnected(false);
+      
+      // Remove this WebSocket from the active connections array
+      activeWebSocketsRef.current = activeWebSocketsRef.current.filter(socket => socket !== ws);
+      
+      // Clear ping interval for this WebSocket
+      const pingInterval = pingIntervalsRef.current.get(ws);
+      if (pingInterval) {
+        console.log(`Clearing ping interval for closed WebSocket with callId: ${ws.callIdUsed}`);
+        clearInterval(pingInterval);
+        pingIntervalsRef.current.delete(ws);
+      }
+      
+      console.log(`Removed closed WebSocket from active connections. Remaining: ${activeWebSocketsRef.current.length}`);
+      
+      // Only attempt to reconnect if we're still recording
+      if (isRecording) {
+        console.log("Recording is still active, attempting to reconnect...");
+        
+        // Implement reconnection with exponential backoff
+        const attempts = reconnectAttemptsRef.current || 0;
+        
+        if (attempts < MAX_RECONNECT_ATTEMPTS) {
+          const timeout = Math.min(1000 * Math.pow(2, attempts), 30000);
+          console.log(`Reconnecting in ${timeout}ms (attempt ${attempts + 1} of ${MAX_RECONNECT_ATTEMPTS})`);
+          
+          reconnectTimeoutRef.current = setTimeout(() => {
+            // Clear the callId reference to force getting the latest on reconnect
+            callIdRef.current = null;
+            reconnectAttemptsRef.current = attempts + 1;
+            setupWebSocketRef.current?.();
+          }, timeout);
+        } else {
+          console.log("Maximum reconnection attempts reached, giving up");
+          setWsError("Connection lost. Maximum reconnection attempts reached.");
+        }
+      } else {
+        console.log("Recording stopped, not attempting to reconnect");
+      }
+    };
+
+    ws.onerror = (error) => {
+      console.error(
+        `WebSocket ERROR | callId: ${callIdRef.current} | WebSocket callId: ${ws.callIdUsed} | ` +
+        `timestamp: ${new Date().toISOString()}`, 
+        error
+      );
+      setWsConnected(false);
+      setWsError("Connection error occurred");
+    };
+    } catch (error) {
+      console.error("Error setting up WebSocket:", error);
+      setWsConnected(false);
+      setWsError("Failed to create WebSocket connection");
+    }
+    }, WS_SETUP_DEBOUNCE); // Debounce delay
+  }, [currentPlaybook, isRecording, fetchBattleCardsByIds, addWsTag, addWsSoundbite, wsConnected]);
+
+  // Store the setupWebSocket function in a ref to avoid circular dependencies
+  useEffect(() => {
+    setupWebSocketRef.current = setupWebSocket;
+  }, [setupWebSocket]);
+
   // Call the fetchUpdatedPlaybook function to refresh data
   const refreshPlaybookData = useCallback(async () => {
     if (!currentPlaybook?.id) {
@@ -197,14 +652,16 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       console.log(`Fetching updated playbook data on recording start for ID: ${playbookId}`);
       
       // Get the latest callId from localStorage
-      const newCallId = localStorage.getItem("currentMeetingId");
+      const newCallId = localStorage.getItem("callId");
       if (!newCallId) {
         console.error("No callId found in localStorage");
+        setWsError("No call ID available");
         setIsLoading(false);
         return;
       }
- 
-      console.log("Using callId for API call:", newCallId);
+      
+      callIdRef.current = newCallId;
+      console.log("Using callId for API call:", callIdRef.current);
       
       const response = await fetch(
         `${API_BASE_URL}/DFF73F59/${playbookId}`,
@@ -219,6 +676,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
       if (!response.ok) {
         const errorText = await response.text();
         console.error(`Failed to fetch playbook on recording start: ${response.status} ${response.statusText}`, errorText);
+        setWsError(`Failed to fetch playbook: ${response.status}`);
         throw new Error(`Failed to fetch playbook: ${response.status} ${response.statusText}`);
       }
 
@@ -265,12 +723,25 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
         console.log("New playbook state:", updatedPlaybook);
         return updatedPlaybook;
       });
+      
+      // Reset WebSocket connection state
+      setWsConnected(false);
+      setWsError(null);
+      reconnectAttemptsRef.current = 0;
+      
+      // After fetching the updated playbook, establish the WebSocket connection
+      if (setupWebSocketRef.current) {
+        setupWebSocketRef.current();
+      }
     } catch (error) {
       console.error("Error fetching playbook on recording start:", error);
+      if (!wsError) {
+        setWsError("Failed to fetch playbook data");
+      }
     } finally {
       setIsLoading(false);
     }
-  }, [currentPlaybook]);
+  }, [currentPlaybook, wsError]);
 
   // Handle mouse events for resizing
   const handleMouseMove = useCallback((e: MouseEvent) => {
@@ -393,12 +864,155 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
     prevIsRecordingRef.current = isRecording;
   }, [isRecording, currentPlaybook, refreshPlaybookData]);
 
+  // Effect to handle WebSocket connection based on recording state
+  useEffect(() => {
+    // Only proceed if recording state has actually changed
+    if (isRecording === prevIsRecordingRef.current) {
+      return;
+    }
+    
+    // If recording is stopped, close all active WebSocket connections
+    if (!isRecording && prevIsRecordingRef.current) {
+      const activeWs = activeWebSocketsRef.current;
+      if (activeWs.length > 0) {
+        console.log(`Closing all ${activeWs.length} WebSocket connections due to recording stop`);
+        activeWs.forEach(ws => {
+          if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+            // Clear ping interval for this WebSocket
+            const pingInterval = pingIntervalsRef.current.get(ws);
+            if (pingInterval) {
+              console.log(`Clearing ping interval for WebSocket with callId: ${ws.callIdUsed} on recording stop`);
+              clearInterval(pingInterval);
+              pingIntervalsRef.current.delete(ws);
+            }
+            
+            try {
+              ws.close();
+            } catch (err) {
+              console.error("Error closing WebSocket on recording stop:", err);
+            }
+          }
+        });
+        activeWebSocketsRef.current = [];
+      }
+    }
+    
+    console.log("Recording state changed:", isRecording, "Previous:", prevIsRecordingRef.current);
+    
+    // Start WebSocket when recording starts, close it when recording stops
+    if (isRecording) {
+      console.log("Recording is active, setting up WebSocket");
+      // Always get the latest callId from localStorage
+      const latestCallId = localStorage.getItem("callId");
+      callIdRef.current = latestCallId;
+      console.log("Latest Call ID for WebSocket:", callIdRef.current);
+      
+      if (setupWebSocketRef.current) {
+        setupWebSocketRef.current();
+      }
+    } else if (!isRecording && prevIsRecordingRef.current) {
+      console.log("Recording stopped, closing WebSocket");
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+      
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
+      }
+    }
+    
+    // Capture the current refs for use in cleanup function
+    const pingIntervalsMap = pingIntervalsRef.current;
+    
+    // Cleanup function
+    return () => {
+      // Only clean up if component is unmounting, not on every dependency change
+      if (!isRecording) {
+        console.log("Component unmounting or recording stopped, cleaning up WebSocket");
+        
+        // Close all active WebSocket connections
+        const activeWs = activeWebSocketsRef.current;
+        if (activeWs.length > 0) {
+          console.log(`Cleaning up all ${activeWs.length} WebSocket connections on unmount`);
+          activeWs.forEach(ws => {
+            if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+              // Clear ping interval for this WebSocket
+              const pingInterval = pingIntervalsMap.get(ws);
+              if (pingInterval) {
+                console.log(`Clearing ping interval for WebSocket with callId: ${ws.callIdUsed} on unmount`);
+                clearInterval(pingInterval);
+                pingIntervalsMap.delete(ws);
+              }
+              
+              try {
+                ws.close();
+              } catch (err) {
+                console.error("Error closing WebSocket on unmount:", err);
+              }
+            }
+          });
+          activeWebSocketsRef.current = [];
+        }
+        
+        wsRef.current = null;
+        
+        // Clear all ping intervals
+        if (pingIntervalsMap.size > 0) {
+          console.log(`Clearing all ${pingIntervalsMap.size} ping intervals`);
+          pingIntervalsMap.forEach((interval) => {
+            clearInterval(interval);
+          });
+          pingIntervalsMap.clear();
+        }
+        
+        pingIntervalRef.current = null;
+      }
+    };
+  }, [isRecording]); // Only depend on isRecording, not on playbook ID
+
   useEffect(() => {
     // Initial fetch for battle card and playbook
     if (currentPlaybook?.id) {
       fetchBattleCard();
     }
+
+    return () => {
+      // Clean up WebSocket connection on unmount
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+    };
   }, [currentPlaybook?.id, fetchBattleCard]);
+
+  useEffect(() => {
+    // Clean up resources on unmount or when dependencies change
+    return () => {
+      // Clear any reconnection timeout
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+      
+      // Clear any ping interval
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
+      }
+      
+      // Close WebSocket connection
+      if (wsRef.current) {
+        try {
+          wsRef.current.close();
+        } catch (e) {
+          // Ignore errors during close
+        }
+        wsRef.current = null;
+      }
+    };
+  }, []);
 
   return (
     <div
@@ -555,7 +1169,8 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                             checked={question.isQuestionAsked}
                             className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
                             onChange={async (e) => {
-                              const callId = localStorage.getItem("currentMeetingId");
+                              // Get the callId from ref or localStorage
+                              const callId = callIdRef.current || localStorage.getItem("callId");
                               
                               if (!callId) {
                                 console.error("No callId available for updating question status");

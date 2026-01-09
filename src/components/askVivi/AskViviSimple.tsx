@@ -3,7 +3,6 @@ import {
   Loader2,
   Send,
   Plus,
-  Paperclip,
   ChevronLeft,
   ChevronRight,
   MessageSquare,
@@ -11,13 +10,16 @@ import {
   X,
   Mail,
   Linkedin,
+  Star,
 } from "lucide-react";
 import { cn, GoLang_Company_Url } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
+import promptIcon from "@/assets/prompt.png";
 import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { ContactApiResponse } from "@/types";
 import { useNavigate } from 'react-router-dom';
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 // Simple function to convert markdown to HTML
 const renderMessageContent = (
@@ -265,6 +267,8 @@ export function AskViviSimple({
   onContactClick2,
 }: AskViviSimpleProps) {
   const [question, setQuestion] = useState("");
+  const [promptTitle, setPromptTitle] = useState<string>("");
+  const [promptQueryText, setPromptQueryText] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [conversations, setConversations] = useState<Conversation[]>([
@@ -326,7 +330,7 @@ export function AskViviSimple({
         // document.dispatchEvent(selectContactEvent);
         // navigate(`/c/${contactId}?search=${encodeURIComponent(selectContactEvent.detail.email)}`);
         console.log("Contact created:", contactId, person.name, person.email, person.linked_in);
-        onContactClick2(contactId, person.name, person.email, person.linked_in);
+        onContactClick2?.(contactId, person.name, person.email, person.linked_in);
       }
 
     } catch (error) {
@@ -335,7 +339,7 @@ export function AskViviSimple({
     } finally {
       setNavigatingToContactId(null);
     }
-  }, [navigate]);
+  }, [onContactClick2]);
 
   // Fetch chat history function at component level
   const fetchChatHistory = useCallback(async (sessionId: string) => {
@@ -529,62 +533,9 @@ export function AskViviSimple({
     trackEvent("ask_vivi_simple_opened", {
       timestamp: new Date().toISOString(),
     });
-    
-    // Create chat session on component mount to load existing chat history
-    createChatSession();
   }, []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
-  const [isDragActive, setIsDragActive] = useState(false);
-
-  const addFiles = useCallback((files: FileList | File[]) => {
-    const list = Array.isArray(files) ? files : Array.from(files);
-    const allowedExtensions = new Set(["pdf", "docx", "pptx"]);
-
-    const valid = list.filter((f) => {
-      const ext = f.name.split(".").pop()?.toLowerCase();
-      return !!ext && allowedExtensions.has(ext);
-    });
-
-    if (valid.length === 0) return;
-
-    setAttachedFiles((prev) => {
-      const combined = [...prev, ...valid];
-      return combined.slice(0, 5);
-    });
-  }, []);
-
-  const removeAttachedFile = useCallback((index: number) => {
-    setAttachedFiles((prev) => prev.filter((_, i) => i !== index));
-  }, []);
-
-  const handleAttachClick = useCallback(() => {
-    fileInputRef.current?.click();
-  }, []);
-
-  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragActive(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragActive(false);
-  }, []);
-
-  const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      addFiles(e.dataTransfer.files);
-    }
-  }, [addFiles]);
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
@@ -599,8 +550,11 @@ export function AskViviSimple({
   const adjustTextareaHeight = () => {
     const textarea = textareaRef.current;
     if (textarea) {
+      const hasValue = textarea.value.trim().length > 0;
       textarea.style.height = "auto";
-      textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+      textarea.style.height = hasValue
+        ? `${Math.min(textarea.scrollHeight, 120)}px`
+        : "44px";
     }
   };
 
@@ -663,6 +617,9 @@ export function AskViviSimple({
     e.preventDefault();
     if (!question.trim() || isLoading) return;
 
+    const queryText = promptQueryText || question.trim();
+    const titleText = promptQueryText ? promptTitle || "" : "";
+
     // Add user message to the chat
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -693,14 +650,15 @@ export function AskViviSimple({
       });
     });
     setQuestion("");
-    setAttachedFiles([]);
+    setPromptTitle("");
+    setPromptQueryText("");
     setIsLoading(true);
-    adjustTextareaHeight();
+    requestAnimationFrame(() => adjustTextareaHeight());
 
     // Track user question
     trackEvent("ask_vivi_question", {
-      question_length: question.trim().length,
-      question_text: question.trim(),
+      question_length: queryText.length,
+      question_text: queryText,
       domain: companyDomain || "unknown",
       timestamp: new Date().toISOString(),
     });
@@ -724,8 +682,9 @@ export function AskViviSimple({
 
       // Prepare the request body with the session ID
       const requestBody = {
-        domain: companyDomain || "unknown.com",
-        query: question.trim(),
+        domain: companyDomain || "unknown",
+        query: queryText,
+        title: titleText,
         session_id: currentSessionId,
       };
 
@@ -843,9 +802,126 @@ export function AskViviSimple({
     }
   };
 
-  const handleSamplePromptClick = (prompt: string) => {
-    setQuestion(prompt);
+  const handleSamplePromptClick = (promptName: string, promptText?: string) => {
+    setQuestion(promptName);
+    setPromptTitle(promptName);
+    setPromptQueryText(promptText || "");
     adjustTextareaHeight();
+  };
+
+  type SavedPrompt = {
+    id: string;
+    name: string;
+    promptText: string;
+    isFavourite: boolean;
+  };
+
+  const [savedPrompts, setSavedPrompts] = useState<SavedPrompt[]>([]);
+  const [savedPromptsLoading, setSavedPromptsLoading] = useState(false);
+  const [isSavedPromptsOpen, setIsSavedPromptsOpen] = useState(false);
+  const [savedPromptsFavouriteLoadingById, setSavedPromptsFavouriteLoadingById] = useState<Record<string, boolean>>({});
+
+  const favouritePrompts = savedPrompts.filter((p) => p.isFavourite);
+
+  useEffect(() => {
+    const COMPANY_PROMPT_TYPE_ID = "7003143b-9a59-4e44-bf31-75bba8b36992";
+
+    const fetchSavedPrompts = async () => {
+      try {
+        setSavedPromptsLoading(true);
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const response = await fetch(
+          `${API_BASE_URL}/6B956087?promptTypeId=${encodeURIComponent(COMPANY_PROMPT_TYPE_ID)}`,
+          {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const raw = await response.json();
+        const items = (raw?.prompts ?? raw?.Prompts ?? []) as unknown;
+        const mapped = Array.isArray(items)
+          ? items
+              .map((it) => {
+                if (!it || typeof it !== "object") return null;
+                const obj = it as Record<string, unknown>;
+
+                const id = typeof obj.id === "string" ? obj.id : typeof obj.Id === "string" ? obj.Id : "";
+                const name = typeof obj.name === "string" ? obj.name : typeof obj.Name === "string" ? obj.Name : "";
+                const promptText =
+                  (typeof obj.promptText === "string" ? obj.promptText : undefined) ??
+                  (typeof obj.PromptText === "string" ? obj.PromptText : undefined) ??
+                  "";
+                const isFavourite =
+                  (typeof obj.isFavourite === "boolean" ? obj.isFavourite : undefined) ??
+                  (typeof obj.IsFavourite === "boolean" ? obj.IsFavourite : undefined) ??
+                  false;
+
+                if (!id || !promptText) return null;
+                return { id, name: name || promptText, promptText, isFavourite } satisfies SavedPrompt;
+              })
+              .filter((x): x is SavedPrompt => !!x)
+          : [];
+
+        setSavedPrompts(mapped);
+      } catch (e) {
+        console.error("Failed to fetch company sample prompts:", e);
+        setSavedPrompts([]);
+      } finally {
+        setSavedPromptsLoading(false);
+      }
+    };
+
+    fetchSavedPrompts();
+  }, []);
+
+  const toggleSavedPromptFavourite = async (promptId: string, isFavourite: boolean) => {
+    const authToken = localStorage.getItem("authToken") || "";
+    if (!authToken) return;
+
+    setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: true }));
+    let prevFavourite = false;
+    setSavedPrompts((prev) =>
+      prev.map((p) => {
+        if (p.id !== promptId) return p;
+        prevFavourite = p.isFavourite;
+        return { ...p, isFavourite };
+      })
+    );
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/BA0C4881`, {
+        method: "POST",
+        headers: {
+          accept: "*/*",
+          "Content-Type": "application/json",
+          authToken,
+        },
+        body: JSON.stringify({ promptId, isFavourite }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update favourite: ${response.status}`);
+      }
+    } catch (e) {
+      console.error("Error updating favourite:", e);
+      setSavedPrompts((prev) => prev.map((p) => (p.id === promptId ? { ...p, isFavourite: prevFavourite } : p)));
+    } finally {
+      setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: false }));
+    }
   };
 
   const startNewChatSession = async () => {
@@ -976,15 +1052,6 @@ export function AskViviSimple({
       return filtered;
     });
   };
-
-  // Sample prompts related to company research
-  const samplePrompts = [
-    `Potential contacts (ELT) at this organization`,
-    `Recent media releases and announcements`,
-    `Tell me about their competitors`,
-    `Done previous work in industry of this company?`,
-    `Summary of annual/quarterly reports (Public Orgs)`
-  ];
 
   return (
     <>
@@ -1134,117 +1201,142 @@ export function AskViviSimple({
       >
         <div className="w-full max-w-5xl mx-auto">
           <div className="w-full">
-            {/* Sample prompts */}
-            <div className="mb-4">
-              <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
-                Try asking:
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {samplePrompts.map((prompt, index) => (
-                  <button
-                    key={index}
-                    onClick={() => handleSamplePromptClick(prompt)}
-                    className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
-                               hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="max-w-3xl mx-auto mb-5">
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                multiple
-                onChange={(e) => {
-                  if (e.target.files && e.target.files.length > 0) {
-                    addFiles(e.target.files);
-                    e.target.value = "";
-                  }
-                }}
-              />
-
-              {attachedFiles.length > 0 && (
-                <div className="mb-2 flex flex-wrap gap-2">
-                  {attachedFiles.map((file, idx) => (
-                    <div
-                      key={`${file.name}-${file.size}-${idx}`}
-                      className="flex items-center gap-2 max-w-full rounded-full border border-teams-divider bg-teams-card px-3 py-1 text-sm text-teams-foreground"
-                      title={file.name}
+            {favouritePrompts.length > 0 && (
+              <div className="mb-4">
+                <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
+                  Try asking:
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {favouritePrompts.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleSamplePromptClick(p.name, p.promptText)}
+                      className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
+                                 hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
                     >
-                      <span className="truncate max-w-[260px]">{file.name}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeAttachedFile(idx)}
-                        className="p-0.5 rounded hover:bg-teams-card-hover"
-                        aria-label={`Remove ${file.name}`}
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
+                      {p.name}
+                    </button>
                   ))}
                 </div>
-              )}
-
-              <div
-                className="relative"
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-              >
-                {isDragActive && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg border-2 border-dashed border-teams-primary bg-teams-card/80 text-sm text-teams-foreground">
-                    Drop files to attach (.pdf, .docx, .pptx)
-                  </div>
-                )}
-
+              </div>
+            )}
+            <div className="max-w-3xl mx-auto mb-5">
+              <div className="flex items-center gap-2">
+                <Popover open={isSavedPromptsOpen} onOpenChange={setIsSavedPromptsOpen}>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      title="Saved prompts"
+                      className="h-[44px] w-[44px] flex-shrink-0 rounded-lg bg-teams-card flex items-center justify-center hover:bg-teams-card-hover transition-colors"
+                    >
+                      <span className="relative inline-flex">
+                        <img
+                          src={promptIcon}
+                          alt="Saved prompts"
+                          className="h-5 w-5 object-contain dark:brightness-0 dark:invert"
+                        />
+                      </span>
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-96 p-0">
+                    <div className="p-3 border-b border-teams-divider flex items-center justify-between">
+                      <div className="font-semibold text-sm text-teams-foreground">Saved prompts</div>
+                    </div>
+                    <div className="max-h-72 overflow-auto">
+                      {savedPromptsLoading ? (
+                        <div className="p-4 flex items-center gap-2 text-sm text-teams-foreground-muted">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Loading...
+                        </div>
+                      ) : savedPrompts.length === 0 ? (
+                        <div className="p-4 text-sm text-teams-foreground-muted">
+                          No prompts found
+                        </div>
+                      ) : (
+                        <div className="p-2">
+                          {savedPrompts.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => {
+                                handleSamplePromptClick(p.name, p.promptText);
+                                setIsSavedPromptsOpen(false);
+                              }}
+                              className="w-full text-left rounded-lg px-3 py-2 hover:bg-teams-card-hover teams-transition flex items-start justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-sm font-semibold text-teams-foreground truncate">{p.name}</div>
+                                <div className="text-xs text-teams-foreground-muted truncate">{p.promptText}</div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  toggleSavedPromptFavourite(p.id, !p.isFavourite);
+                                }}
+                                disabled={!!savedPromptsFavouriteLoadingById[p.id]}
+                                className="w-7 h-7 rounded-md flex items-center justify-center bg-transparent hover:bg-teams-card teams-transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                aria-label={p.isFavourite ? `Remove ${p.name} from favourites` : `Add ${p.name} to favourites`}
+                                title={p.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                              >
+                                {savedPromptsFavouriteLoadingById[p.id] ? (
+                                  <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
+                                ) : (
+                                  <Star
+                                    className={cn(
+                                      "w-4 h-4",
+                                      p.isFavourite ? "fill-yellow-400 text-yellow-400" : "text-teams-foreground-muted"
+                                    )}
+                                  />
+                                )}
+                              </button>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
                 {/* Input form */}
-                <form onSubmit={handleSubmit} className="relative">
-                  <textarea
-                    ref={textareaRef}
-                    value={question}
-                    onChange={(e) => {
-                      setQuestion(e.target.value);
-                      adjustTextareaHeight();
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        if (question.trim() && !isLoading) {
-                          handleSubmit(e);
+                <form onSubmit={handleSubmit} className="relative flex-1">
+                  <div className="prompt-editor-animated-border glow-radius-lg glow-no-before w-full">
+                    <textarea
+                      ref={textareaRef}
+                      value={question}
+                      onChange={(e) => {
+                        setQuestion(e.target.value);
+                        setPromptTitle("");
+                        setPromptQueryText("");
+                        adjustTextareaHeight();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          if (question.trim() && !isLoading) {
+                            handleSubmit(e);
+                          }
                         }
-                      }
-                    }}
-                    placeholder="Ask me anything about this company..."
-                    className="w-full rounded-lg pl-12 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground"
-                    rows={1}
-                    style={{ minHeight: "44px", maxHeight: "120px" }}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={handleAttachClick}
-                    disabled={isLoading}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-teams-foreground hover:bg-teams-card-hover disabled:opacity-50 disabled:cursor-not-allowed"
-                    aria-label="Attach files"
-                  >
-                    <Paperclip className="w-5 h-5" />
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={isLoading || !question.trim()}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-teams-card disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {isLoading ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <Send className="w-5 h-5" />
-                    )}
-                  </button>
+                      }}
+                      placeholder="Ask me anything about this company..."
+                      className="relative z-10 w-full rounded-lg pl-4 pr-12 py-3 bg-teams-card border-0 focus:outline-none focus:ring-0 resize-none text-teams-foreground disabled:opacity-50"
+                      rows={1}
+                      style={{ minHeight: "44px", maxHeight: "120px" }}
+                      disabled={isLoading}
+                    />
+                  </div>
+                <button
+                  type="submit"
+                  disabled={isLoading || !question.trim()}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-teams-primary text-teams-card disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLoading ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Send className="w-5 h-5" />
+                  )}
+                </button>
                 </form>
               </div>
             </div>
