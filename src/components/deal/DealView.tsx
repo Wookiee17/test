@@ -1508,6 +1508,9 @@ const DealView = ({
             </CardContent>
           </Card>
 
+          {/* Deal Health Card - Always shown */}
+          <DealHealthCard dealId={dealId} onDealHealthClick={onDealHealthClick} />
+
           <Card>
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
@@ -2340,68 +2343,68 @@ const DealView = ({
                                       : "bg-green-100"
                                   }`}
                               >
-                              <div
-                                className={`w-2 h-2 rounded-full 
+                                <div
+                                  className={`w-2 h-2 rounded-full 
                                 ${activity.engagement.type === "NOTE"
-                                    ? "bg-blue-500"
-                                    : activity.engagement.type === "TASK"
-                                      ? "bg-amber-500"
-                                      : "bg-green-500"
-                                  }`}
+                                      ? "bg-blue-500"
+                                      : activity.engagement.type === "TASK"
+                                        ? "bg-amber-500"
+                                        : "bg-green-500"
+                                    }`}
+                                />
+                              </div>
+                            </div>
+
+                            {/* Content */}
+                            <div
+                              onClick={() => setSelectedActivity(activity)}
+                              className={`bg-muted/30 p-1.5 rounded border-l-4 hover:shadow-sm transition-all overflow-hidden w-full cursor-pointer text-xs
+                            ${activity.engagement.type === "NOTE"
+                                  ? "border-l-blue-400"
+                                  : activity.engagement.type === "TASK"
+                                    ? "border-l-amber-400"
+                                    : "border-l-green-400"
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-1.5 mb-0.5">
+                                <Badge
+                                  variant="default"
+                                  className={`text-[9px] h-4 px-1.5 ${getActivityBadgeClass(
+                                    activity.engagement.type
+                                  )}`}
+                                >
+                                  {activity.engagement.type}
+                                </Badge>
+                                <span className="text-[9px] text-muted-foreground whitespace-nowrap">
+                                  {format(
+                                    new Date(activity.engagement.timestamp),
+                                    "MM/dd"
+                                  )}
+                                </span>
+                              </div>
+                              <h4 className="text-xs font-medium line-clamp-1">
+                                {activity.metadata.subject ||
+                                  (activity.engagement.type === "NOTE"
+                                    ? "Note"
+                                    : "Task")}
+                              </h4>
+                              <div
+                                className="text-xs text-muted-foreground break-words overflow-hidden"
+                                style={{
+                                  display: '-webkit-box',
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: 'vertical',
+                                  textOverflow: 'ellipsis',
+                                  maxHeight: '2.2em',
+                                  lineClamp: 2,
+                                  fontSize: '0.7rem',
+                                  lineHeight: '1.1'
+                                }}
+                                dangerouslySetInnerHTML={{
+                                  __html: activity.engagement.bodyPreviewHtml,
+                                }}
                               />
                             </div>
-                          </div>
-
-                          {/* Content */}
-                          <div
-                            onClick={() => setSelectedActivity(activity)}
-                            className={`bg-muted/30 p-1.5 rounded border-l-4 hover:shadow-sm transition-all overflow-hidden w-full cursor-pointer text-xs
-                            ${activity.engagement.type === "NOTE"
-                                ? "border-l-blue-400"
-                                : activity.engagement.type === "TASK"
-                                  ? "border-l-amber-400"
-                                  : "border-l-green-400"
-                              }`}
-                          >
-                            <div className="flex items-center justify-between gap-1.5 mb-0.5">
-                              <Badge
-                                variant="default"
-                                className={`text-[9px] h-4 px-1.5 ${getActivityBadgeClass(
-                                  activity.engagement.type
-                                )}`}
-                              >
-                                {activity.engagement.type}
-                              </Badge>
-                              <span className="text-[9px] text-muted-foreground whitespace-nowrap">
-                                {format(
-                                  new Date(activity.engagement.timestamp),
-                                  "MM/dd"
-                                )}
-                              </span>
-                            </div>
-                            <h4 className="text-xs font-medium line-clamp-1">
-                              {activity.metadata.subject ||
-                                (activity.engagement.type === "NOTE"
-                                  ? "Note"
-                                  : "Task")}
-                            </h4>
-                            <div
-                              className="text-xs text-muted-foreground break-words overflow-hidden"
-                              style={{
-                                display: '-webkit-box',
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: 'vertical',
-                                textOverflow: 'ellipsis',
-                                maxHeight: '2.2em',
-                                lineClamp: 2,
-                                fontSize: '0.7rem',
-                                lineHeight: '1.1'
-                              }}
-                              dangerouslySetInnerHTML={{
-                                __html: activity.engagement.bodyPreviewHtml,
-                              }}
-                            />
-                          </div>
                           </div>
                         ))}
                       </div>

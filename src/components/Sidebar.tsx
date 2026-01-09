@@ -58,7 +58,7 @@ const iconMap: Record<string, LucideIcon> = {
   "Manage battle cards": Swords,
   Documents: FileUser,
   Customers: Users,
-  "Knowledge base groups": Group, 
+  "Knowledge base groups": Group,
   Questions: MessageSquare,
   "Vivi": Bot,
   Roles: UserRoundCog,
@@ -121,17 +121,17 @@ export default function Sidebar({
       case "vivi":
         return "/vivi";
       case "contacts":
-        return "/contacts";
+        return "/c";
       case "companies":
-        return "/companies";
+        return "/a";
       case "deals":
-        return "/deals";
+        return "/d";
       case "meetings":
-        return "/meetings";
+        return "/m";
       case "success":
-        return "/success";
+        return "/s";
       case "soundbites":
-        return "/soundbites";
+        return "/sb";
       case "integrations":
         return "/integrations";
       case "my-integrations":
@@ -246,7 +246,7 @@ export default function Sidebar({
                         let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
                         if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
                         setSelectedMenu(normalized);
-                        
+
                         // Track the sidebar click
                         trackSidebarClick(item.name);
 
