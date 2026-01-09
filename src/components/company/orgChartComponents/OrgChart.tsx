@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { PersonCard } from './PersonCard';
-import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter, Grid, Workflow, Network, UserPlus } from 'lucide-react';
+import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter, Grid, Workflow, Network, UserPlus, X } from 'lucide-react';
 import { HierarchyTree } from './HierarchyTree';
 import { VisualOrgChart } from './VisualOrgChart';
 import { PersonaModal } from './PersonaModal';
@@ -306,15 +306,12 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     // First apply role, persona, and alumni filters
     const rolePersonaFiltered = applyFilters(currentData, { selectedRole, selectedPersona, showAlumni }, assignments);
 
-    // Apply matched-only filter (only those with a linked contact/externalId OR search matches)
+    // Apply matched-only filter (only those with a linked contact/externalId)
+    // Note: Search is applied separately via searchAndSortPeople, so we only check externalId here
     const matchedFiltered = showMatchedOnly
       ? rolePersonaFiltered.filter(p => {
         const hasExternalId = typeof p.externalId === 'string' && p.externalId.trim().length > 0;
-        const isSearchMatch = searchTerm ? (
-          p.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          p.title.toLowerCase().includes(searchTerm.toLowerCase())
-        ) : false;
-        return hasExternalId || isSearchMatch;
+        return hasExternalId;
       })
       : rolePersonaFiltered;
 
@@ -328,7 +325,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     return matchedFiltered.filter(person =>
       matchesGroupFilter(person.title, selectedGroupFilters)
     );
-  }, [currentData, selectedRole, selectedPersona, showAlumni, showMatchedOnly, selectedGroups, assignments, applyFilters, searchTerm]);
+  }, [currentData, selectedRole, selectedPersona, showAlumni, showMatchedOnly, selectedGroups, assignments, applyFilters]);
 
   // After filtering, apply search to the filtered results
   const filteredPeople = useMemo(() => {
@@ -818,28 +815,16 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           }));
         }
 
-        // When matched-only is ON
+        // When matched-only is ON: show only contacts with externalId (linked to CRM)
+        // and their organizational paths. Search filtering is handled separately.
         const result: OrgChartPosition[] = [];
         for (const node of nodes) {
           const filteredChildren = node.children ? applyMatchedFilter(node.children) : [];
           const hasExternalId = typeof node.externalId === 'string' && node.externalId.trim().length > 0;
 
-          // Does this node match the active search?
-          const isSearchMatch = searchTerm ? (
-            node.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            node.title.toLowerCase().includes(searchTerm.toLowerCase())
-          ) : false;
-
-          if (searchTerm) {
-            // With a search term, only show actual search matches or their paths
-            if (isSearchMatch || filteredChildren.length > 0) {
-              result.push({ ...node, children: filteredChildren });
-            }
-          } else {
-            // Without a search term, show matched contacts (externalId) and their organizational paths
-            if (hasExternalId || filteredChildren.length > 0) {
-              result.push({ ...node, children: filteredChildren });
-            }
+          // Show matched contacts (externalId) and their organizational paths
+          if (hasExternalId || filteredChildren.length > 0) {
+            result.push({ ...node, children: filteredChildren });
           }
         }
         return result;
@@ -1401,6 +1386,24 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     setShowMatchedOnly(false);
   }, [setSearchTerm, setShowMatchedOnly]);
 
+  // Clear all filters - resets everything to default state
+  const clearAllFilters = useCallback(() => {
+    setSearchTerm('');
+    setShowMatchedOnly(false);
+    setShowAlumni(false);
+    clearFilters(); // This resets role, persona, and groups
+  }, [setSearchTerm, setShowMatchedOnly, setShowAlumni, clearFilters]);
+
+  // Check if any filters are active (for showing clear button)
+  const hasAnyActiveFilter = useMemo(() => {
+    return searchTerm.length > 0 ||
+      showMatchedOnly ||
+      showAlumni ||
+      selectedRole !== null ||
+      selectedPersona !== null ||
+      selectedGroups.length < GROUP_FILTERS.length;
+  }, [searchTerm, showMatchedOnly, showAlumni, selectedRole, selectedPersona, selectedGroups]);
+
   // Handler for alumni switch that focuses on top-level person
   const handleAlumniToggle = useCallback((checked: boolean) => {
     setShowAlumni(checked);
@@ -1611,18 +1614,18 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 </SelectContent>
               </Select>
 
-              {/* Clear Filters Button */}
-              {(selectedRole || selectedPersona || selectedGroups.length < GROUP_FILTERS.length) && (
-                <Button
-                  variant="outline"
-                  onClick={clearFilters}
-                  className="order-7 flex items-center gap-2 h-9 text-sm whitespace-nowrap"
-                >
-                  <Filter className="w-4 h-4" />
-                  <span className="sm:inline hidden">Clear Filters</span>
-                  <span className="sm:hidden inline">Clear</span>
-                </Button>
-              )}
+              {/* Clear All Filters Button - Always visible when More filters are expanded */}
+              <Button
+                variant="outline"
+                onClick={clearAllFilters}
+                disabled={!hasAnyActiveFilter}
+                className="order-10 h-9 text-sm whitespace-nowrap text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Clear all filters"
+              >
+                <X className="w-4 h-4 mr-1" />
+                <span className="hidden sm:inline">Clear All</span>
+                <span className="sm:hidden">Clear</span>
+              </Button>
 
             </>
           )}
