@@ -925,6 +925,7 @@ export default function ContactTabularView({
         <ContactEmailsCard
           key="contact-emails"
           contactEmail={contactData.data.email}
+          contactEmails={(contactData.data.email_ids ?? []).map((e) => e.email_address)}
         />
       ),
 

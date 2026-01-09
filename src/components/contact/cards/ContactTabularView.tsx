@@ -33,47 +33,47 @@ import {
   Personnel,
 } from "@/types";
 import { LinkedInPost } from "@/types/linkedin";
-import ContactHeader from "./ContactHeader";
-import ContactBasicInfoCard from "./cards/ContactBasicInfoCard";
-import ContactInfoCard from "./cards/ContactInfoCard";
-import ContactWorkCard from "./cards/ContactWorkCard";
-import ContactEducationCard from "./cards/ContactEducationCard";
-import ContactLanguagesCard from "./cards/ContactLanguagesCard";
-import ContactLocationsCard from "./cards/ContactLocationsCard";
-import ContactPersonalityCard from "./cards/ContactPersonalityCard";
-import ContactCommunicationCard from "./cards/ContactCommunicationCard";
-import ContactWhatToSayCard from "./cards/ContactWhatToSayCard";
-import ContactWhatNotToSayCard from "./cards/ContactWhatNotToSayCard";
-import ContactInterestsCard from "./cards/ContactInterestsCard";
-import ContactFollowUpActionsCard from "./cards/ContactFollowUpActionsCard";
-import EmailPersonalizationCard from "./cards/EmailPersonalizationCard";
-import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
-import ContactEventsCard from "./cards/ContactEventsCard";
-import ContactEmailsCard from "./cards/ContactEmailsCard";
-import KeyPersonnelCard from "../cards/KeyPersonnelCard";
-import LinkedInPostsCard from "./cards/LinkedInPostsCard";
-import { AskViviContact } from "../askVivi/AskViviContact";
+import ContactHeader from "../ContactHeader";
+import ContactBasicInfoCard from "./ContactBasicInfoCard";
+import ContactInfoCard from "./ContactInfoCard";
+import ContactWorkCard from "./ContactWorkCard";
+import ContactEducationCard from "./ContactEducationCard";
+import ContactLanguagesCard from "./ContactLanguagesCard";
+import ContactLocationsCard from "./ContactLocationsCard";
+import ContactPersonalityCard from "./ContactPersonalityCard";
+import ContactCommunicationCard from "./ContactCommunicationCard";
+import ContactWhatToSayCard from "./ContactWhatToSayCard";
+import ContactWhatNotToSayCard from "./ContactWhatNotToSayCard";
+import ContactInterestsCard from "./ContactInterestsCard";
+import ContactFollowUpActionsCard from "./ContactFollowUpActionsCard";
+import EmailPersonalizationCard from "./EmailPersonalizationCard";
+import ContactPastMeetingsCard from "./ContactPastMeetingsCard";
+import ContactEventsCard from "./ContactEventsCard";
+import ContactEmailsCard from "./ContactEmailsCard";
+import KeyPersonnelCard from "../../cards/KeyPersonnelCard";
+import LinkedInPostsCard from "./LinkedInPostsCard";
+import { AskViviContact } from "../../askVivi/AskViviContact";
 import {
   API_BASE_URL,
   EditContact,
   GoLang_API_BASE_URL,
   cn,
 } from "@/lib/utils";
-import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
-import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
-import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
-import ContactDMsCard from "./cards/ContactDMsCard";
-import ContactLinkedInStatsCard from "./cards/ContactLinkedInStatsCard";
-import ContactCoursesCard from "./cards/ContactCoursesCard";
-import ContactCertificationsCard from "./cards/ContactCertificationsCard";
-import ContactHonorsCard from "./cards/ContactHonorsCard";
-import ContactProjectsCard from "./cards/ContactProjectsCard";
-import ContactVolunteeringCard from "./cards/ContactVolunteeringCard";
+import ContactInsideNineToFiveCard from "./ContactInsideNineToFiveCard";
+import ContactOffTheClockCard from "./ContactOffTheClockCard";
+import ContactIcebreakersCard from "./ContactIcebreakersCard";
+import ContactDMsCard from "./ContactDMsCard";
+import ContactLinkedInStatsCard from "./ContactLinkedInStatsCard";
+import ContactCoursesCard from "./ContactCoursesCard";
+import ContactCertificationsCard from "./ContactCertificationsCard";
+import ContactHonorsCard from "./ContactHonorsCard";
+import ContactProjectsCard from "./ContactProjectsCard";
+import ContactVolunteeringCard from "./ContactVolunteeringCard";
 import {
   PersonalIntelligenceSkeletons,
   BehavioralIntelligenceSkeletons,
   ProspectingIntelligenceSkeletons,
-} from "./skeletons/ContactCardSkeleton";
+} from "../skeletons/ContactCardSkeleton";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -175,6 +175,10 @@ export default function ContactTabularView({
   linkedinFromList = "",
   showOnlyPersonalIntelligence = false,
 }: ContactTabularViewProps) {
+  const ENABLE_LEGACY_DMS_CARD = false;
+  const ENABLE_LEGACY_PAST_MEETINGS_CARD = false;
+  const ENABLE_LEGACY_ICEBREAKERS_CARD = false;
+
   // State for cards and tabs from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
   const [contactTabs, setContactTabs] = useState<Card[]>([]);
@@ -741,7 +745,7 @@ export default function ContactTabularView({
       ),
 
       // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
-      false &&
+      ENABLE_LEGACY_DMS_CARD &&
       contactCards.some((card) => card.name === "DMs") &&
       (selectedContactId || contactData?.data?.id) &&
       (contactData?.data?.linkedin_url || linkedinFromList) && (
@@ -810,7 +814,7 @@ export default function ContactTabularView({
       ),
 
       // Past Meetings card
-      false &&
+      ENABLE_LEGACY_PAST_MEETINGS_CARD &&
       contactData?.data?.email &&
       contactCards.some((card) => card.name === "Past Meetings") && (
         <ContactPastMeetingsCard
@@ -894,7 +898,7 @@ export default function ContactTabularView({
 
     return [
       // Icebreakers card - combines fun facts (city/college) and conversation starters
-      false &&
+      ENABLE_LEGACY_ICEBREAKERS_CARD &&
       contactCards.some((card) => card.name === "Icebreakers") &&
       contactData?.data && (
         <ContactIcebreakersCard
@@ -944,6 +948,7 @@ export default function ContactTabularView({
         <ContactEmailsCard
           key="contact-emails"
           contactEmail={contactData.data.email}
+          contactEmails={(contactData.data.email_ids ?? []).map((e) => e.email_address)}
         />
       ),
 
