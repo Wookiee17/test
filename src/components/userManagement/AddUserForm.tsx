@@ -25,7 +25,7 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
     phone: '',
     linkedin: '',
     canAccess: false,
-    selectedRole: '' // Changed from selectedRoles array to selectedRole string
+    selectedRoles: [] as string[]
   });
 
   const [roles, setRoles] = useState<RoleResponseModel[]>([]);
@@ -33,21 +33,24 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
   const [error, setError] = useState('');
 
   useEffect(() => {
-    loadRoles();
-  }, []);
+    let isMounted = true;
+    const load = async () => {
+      setLoadingRoles(true);
+      try {
+        const rolesData = await fetchRoles();
+        if (isMounted) setRoles(rolesData);
+      } catch (err) {
+        if (isMounted) setError('Failed to load roles');
+      } finally {
+        if (isMounted) setLoadingRoles(false);
+      }
+    };
+    load();
+    return () => {
+      isMounted = false;
+    };
+  }, [fetchRoles]);
 
-  const loadRoles = async () => {
-    setLoadingRoles(true);
-    try {
-      const rolesData = await fetchRoles();
-      console.log(rolesData);
-      setRoles(rolesData);
-    } catch (err) {
-      setError('Failed to load roles');
-    } finally {
-      setLoadingRoles(false);
-    }
-  };
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit({
@@ -57,14 +60,16 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
       phone: formData.phone,
       linkedin: formData.linkedin,
       canAccess: formData.canAccess,
-      roleList: formData.selectedRole ? [{ roleId: formData.selectedRole }] : []
+      roleList: formData.selectedRoles.map((roleId) => ({ roleId }))
     });
   };
 
-  const handleRoleChange = (roleId: string) => {
+  const handleRoleToggle = (roleId: string) => {
     setFormData(prev => ({
       ...prev,
-      selectedRole: prev.selectedRole === roleId ? '' : roleId // Toggle selected role
+      selectedRoles: prev.selectedRoles.includes(roleId)
+        ? prev.selectedRoles.filter((id) => id !== roleId)
+        : [...prev.selectedRoles, roleId]
     }));
   };
 
@@ -163,11 +168,10 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
                 {roles.map((role) => (
                   <label key={role.id} className="flex items-center space-x-2 p-1 hover:bg-teams-hover rounded cursor-pointer">
                     <input
-                      type="radio"
-                      name="role-selection"
-                      checked={formData.selectedRole === role.id}
-                      onChange={() => handleRoleChange(role.id!)}
-                      className="rounded-full border-input focus:ring-ring"
+                      type="checkbox"
+                      checked={formData.selectedRoles.includes(role.id!)}
+                      onChange={() => handleRoleToggle(role.id!)}
+                      className="rounded border-input focus:ring-ring"
                       disabled={isLoading}
                     />
                     <span className="text-sm text-foreground">{role.name}</span>
