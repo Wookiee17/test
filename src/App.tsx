@@ -31,18 +31,24 @@ const LowercasePathRedirect = () => {
   const { pathname, search, hash } = location;
 
   const normalizePath = () => {
-    if (pathname === "/a") return "/companies";
-    if (pathname.startsWith("/a/")) return `/companies/${pathname.slice(3)}`;
+    // Normalize to short paths
+    if (pathname === "/companies") return "/a";
+    if (pathname.startsWith("/companies/")) return `/a/${pathname.slice(11)}`;
+
     if (pathname === "/contacts") return "/c";
     if (pathname.startsWith("/contacts/")) return `/c/${pathname.slice(10)}`;
+
     if (pathname === "/deals") return "/d";
     if (pathname.startsWith("/deals/")) return `/d/${pathname.slice(7)}`;
+
     if (pathname === "/meetings") return "/m";
     if (pathname.startsWith("/meetings/")) return `/m/${pathname.slice(10)}`;
-    if (pathname === "/s") return "/success";
-    if (pathname.startsWith("/s/")) return `/success/${pathname.slice(3)}`;
-    if (pathname === "/sb") return "/soundbites";
-    if (pathname.startsWith("/sb/")) return `/soundbites/${pathname.slice(4)}`;
+
+    if (pathname === "/success") return "/s";
+    if (pathname.startsWith("/success/")) return `/s/${pathname.slice(9)}`;
+
+    if (pathname === "/soundbites") return "/sb";
+    if (pathname.startsWith("/soundbites/")) return `/sb/${pathname.slice(12)}`;
 
     if (pathname === "/email-templates") return "/emailtemplates";
 
