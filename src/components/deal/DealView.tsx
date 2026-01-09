@@ -38,6 +38,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DealHeader from "./DealHeader";
+import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
+
+
 
 // Helper function to get initials from a name or email
 const getInitials = (name: string): string => {
@@ -203,6 +206,7 @@ interface DealViewProps {
     companyName: string,
     companyWebsite?: string
   ) => void;
+  onDealHealthClick?: () => void;
 }
 
 const DealView = ({
@@ -210,8 +214,10 @@ const DealView = ({
   dealId: propDealId,
   onCompanyClick,
   onContactClick,
+
   onMeetingClick,
   onOrgChartClick,
+  onDealHealthClick,
 }: DealViewProps) => {
   const { dealId: paramDealId } = useParams<{ dealId: string }>();
   const navigate = useNavigate();
@@ -1509,7 +1515,8 @@ const DealView = ({
           </Card>
 
           {/* Deal Health Card - Always shown */}
-          <DealHealthCard dealId={dealId} onDealHealthClick={onDealHealthClick} />
+          {/* Deal Health Card - Always shown */}
+          <DealHealthCardComponent dealId={dealId} onDealHealthClick={onDealHealthClick} />
 
           <Card>
             <CardHeader className="p-2 pb-4">

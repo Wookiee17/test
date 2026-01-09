@@ -355,6 +355,34 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     [searchTerm, filteredPeople.length, orgData.length]
   );
 
+  // Filter top connections (Board/Investors) based on search and matched contacts
+  const filteredTopConnections = useMemo(() => {
+    if (!topConnections || topConnections.length === 0) return [];
+
+    // Apply search filtering
+    let filtered = topConnections;
+    if (searchTerm) {
+      filtered = filtered.filter(p =>
+        (p.fullName && p.fullName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (p.title && p.title.toLowerCase().includes(searchTerm.toLowerCase()))
+      );
+    }
+
+    // Apply Matched contacts only filter
+    if (showMatchedOnly) {
+      filtered = filtered.filter(p => {
+        const hasExternalId = typeof p.externalId === 'string' && p.externalId.trim().length > 0;
+        // With matched-only active, we require externalId AND matching search (if present)
+        const matchesSearch = !searchTerm ||
+          (p.fullName && p.fullName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+          (p.title && p.title.toLowerCase().includes(searchTerm.toLowerCase()));
+        return hasExternalId && matchesSearch;
+      });
+    }
+
+    return filtered;
+  }, [topConnections, searchTerm, showMatchedOnly]);
+
   // Track org chart opened and time spent
   useEffect(() => {
     const startTime = Date.now();
@@ -822,8 +850,13 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           const filteredChildren = node.children ? applyMatchedFilter(node.children) : [];
           const hasExternalId = typeof node.externalId === 'string' && node.externalId.trim().length > 0;
 
-          // Show matched contacts (externalId) and their organizational paths
-          if (hasExternalId || filteredChildren.length > 0) {
+          // Check if matches search term (if present)
+          const matchesSearch = !searchTerm ||
+            (node.fullName && node.fullName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+            (node.title && node.title.toLowerCase().includes(searchTerm.toLowerCase()));
+
+          // Show matched contacts (externalId) that ALSO match search, or have matching children
+          if ((hasExternalId && matchesSearch) || filteredChildren.length > 0) {
             result.push({ ...node, children: filteredChildren });
           }
         }
@@ -1734,7 +1767,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 onContactClick={onContactClick}
                 isFullScreen={isFullScreen}
                 focusNodeId={focusNodeId}
-                topConnections={topConnections}
+                topConnections={filteredTopConnections}
                 topTargetId={topTargetId}
                 filterRowHeight={filterRowHeight}
                 searchSummaryHeight={searchSummaryHeight}
