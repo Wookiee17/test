@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Building2, FileText, Calendar } from "lucide-react";
 import TabsContainer from "./TabsContainer";
 import type { Tab } from "./TabsContainer";
@@ -66,6 +66,7 @@ interface TabManagerProps {
  */
 const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
 
@@ -76,15 +77,6 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   const prevMeetingIdRef = React.useRef<string | null>(null);
 
   useEffect(() => {
-    // Handle deal clearing - clear tabs when selectedDeal becomes null
-    if (!selectedDeal && prevDealIdRef.current !== null) {
-      console.log('TabManager - Deal cleared, clearing all deal tabs');
-      prevDealIdRef.current = null;
-      setTabs([]);
-      setActiveTabId(null);
-      return;
-    }
-
     // Handle deal selection
     if (selectedDeal && selectedDeal.id && prevDealIdRef.current !== selectedDeal.id) {
       prevDealIdRef.current = selectedDeal.id;
@@ -162,32 +154,55 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
   // Handle meeting selection - create a meeting tab when selectedMeeting changes
   useEffect(() => {
-    if (selectedMeeting && selectedMeeting.id && prevMeetingIdRef.current !== selectedMeeting.id) {
-      prevMeetingIdRef.current = selectedMeeting.id;
-      const meetingTabId = `meeting-${selectedMeeting.id}`;
+    const openMeetingTab = (meetingId: string, meeting?: MeetingModel | null) => {
+      if (!meetingId) return;
+      const meetingTabId = `meeting-${meetingId}`;
 
-      // Create new tab
+      // If we've already processed this meetingId, only short-circuit when the tab is already open/active.
+      // This prevents getting stuck on the empty state when navigating directly to /meetings/:id.
+      if (
+        prevMeetingIdRef.current === meetingId &&
+        (activeTabId === meetingTabId || tabs.some((t) => t.id === meetingTabId))
+      ) {
+        return;
+      }
+
+      prevMeetingIdRef.current = meetingId;
+
       const newTab: Tab = {
         id: meetingTabId,
-        title: selectedMeeting.subject || `Meeting`,
+        title: meeting?.subject || "Meeting",
         type: "meeting",
         data: {
-          meetingId: selectedMeeting.id,
-          subject: selectedMeeting.subject,
-          start: selectedMeeting.starttime,
-          end: selectedMeeting.endtime,
-          location: selectedMeeting.location,
-          description: selectedMeeting.description,
+          meetingId: meetingId,
+          subject: meeting?.subject,
+          start: meeting?.starttime,
+          end: meeting?.endtime,
+          location: meeting?.location,
+          description: meeting?.description,
         },
         icon: <Calendar size={16} />,
       };
 
-      // Clear all tabs and add the new meeting tab
       setTabs([newTab]);
       setActiveTabId(meetingTabId);
+    };
+
+    if (selectedMeeting?.id) {
+      openMeetingTab(selectedMeeting.id, selectedMeeting);
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMeeting]);
+
+    // Fallback: open meeting tab based on route, even if selectedMeeting isn't hydrated
+    const pathLower = location.pathname.toLowerCase();
+    const isMeetingRoute = pathLower.startsWith("/m/") || pathLower.startsWith("/meetings/");
+    if (isMeetingRoute) {
+      const meetingIdFromPath = location.pathname.split("/")[2];
+      if (meetingIdFromPath) {
+        openMeetingTab(meetingIdFromPath, null);
+      }
+    }
+  }, [activeTabId, location.pathname, selectedMeeting, tabs]);
 
   // Handle tab click (switching between tabs)
   const handleTabClick = (tabId: string) => {
@@ -505,7 +520,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   };
 
   return (
-    <div className="flex flex-col h-full flex-1 min-w-0 overflow-hidden">
+    <div className="flex flex-col h-full w-full overflow-hidden">
       {/* Tab bar */}
       {tabs.length > 0 && (
         <TabsContainer

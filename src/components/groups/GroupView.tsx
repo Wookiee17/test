@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Trash2, Save } from "lucide-react";
 import { Group, GroupQuestionModel } from "@/types";
 import { API_BASE_URL } from "@/lib/utils";
+import ChatHeader from "@/components/ChatHeader";
 
 interface GroupViewProps {  
   group: GroupQuestionModel | null;
@@ -21,8 +22,11 @@ export default function GroupView({ group, onToggleDetails, onUpdate, onDelete }
 
   if (!group || !editedGroup) {
     return (
-      <div className="flex-1 bg-teams flex items-center justify-center text-muted-foreground">
-        Select a group to view details
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <ChatHeader chatName="Groups" />
+        <div className="flex-1 bg-teams flex items-center justify-center text-muted-foreground">
+          Select a group to view details
+        </div>
       </div>
     );
   }
@@ -84,30 +88,31 @@ export default function GroupView({ group, onToggleDetails, onUpdate, onDelete }
   };
 
   return (
-    <div className="flex-1 bg-teams p-6">
-      <div className="max-w-2xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-semibold">Group Details</h2>
-          <div className="flex gap-2">
+    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+      <ChatHeader
+        chatName={editedGroup.name || "Group"}
+        rightContent={
+          <div className="flex items-center gap-2">
             {isEditing ? (
               <button
                 onClick={handleUpdate}
-                className="px-4 py-2 bg-teams-accent text-white rounded-md hover:bg-teams-accent-hover teams-transition flex items-center gap-2"
+                className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
               >
-                <Save className="w-4 h-4" />
                 Save
               </button>
             ) : (
               <button
                 onClick={handleDelete}
-                className="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 teams-transition flex items-center gap-2"
+                className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-red-500 text-white hover:bg-red-600 transition-colors whitespace-nowrap"
               >
-                <Trash2 className="w-4 h-4" />
                 Delete
               </button>
             )}
           </div>
-        </div>
+        }
+      />
+      <div className="flex-1 overflow-y-auto bg-teams p-6">
+        <div className="max-w-2xl mx-auto">
 
         <div className="space-y-4">
           <div>
@@ -136,20 +141,6 @@ export default function GroupView({ group, onToggleDetails, onUpdate, onDelete }
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Show Sequence</label>
-            <input
-              type="number"
-              value={editedGroup.showSequence}
-              onChange={(e) => {
-                setIsEditing(true);
-                setEditedGroup({ ...editedGroup, showSequence: parseInt(e.target.value) || 0 });
-              }}
-              className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
-            />
-          </div>
-
-          {/* <div>
-            <label className="block text-sm font-medium mb-1">Status</label>
             <div className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -162,7 +153,7 @@ export default function GroupView({ group, onToggleDetails, onUpdate, onDelete }
               />
               <span className="text-sm">Active</span>
             </div>
-          </div> */}
+          </div>
 
           {/* <div className="pt-4 border-t border-teams-divider">
             <div className="text-sm text-muted-foreground">
@@ -172,6 +163,7 @@ export default function GroupView({ group, onToggleDetails, onUpdate, onDelete }
           </div> */}
         </div>
       </div>
+    </div>
     </div>
   );
 }

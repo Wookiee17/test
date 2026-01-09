@@ -1,6 +1,7 @@
 import { User } from "@/types";
 import { format } from "date-fns";
 import { User as UserIcon } from "lucide-react";
+import ChatHeader from "@/components/ChatHeader";
 
 interface UserDetailViewProps {
   user?: User | null;
@@ -11,15 +12,18 @@ export default function UserDetailView({ user, onEdit }: UserDetailViewProps) {
   // If no user is selected, display a message
   if (!user) {
     return (
-      <div className="flex-1 p-6 bg-background flex flex-col items-center justify-center">
-        <div className="text-center">
-          <div className="bg-teams-hover w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-            <UserIcon className="w-8 h-8 text-teams-primary" />
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+        <ChatHeader chatName="Users" />
+        <div className="flex-1 p-6 bg-background flex flex-col items-center justify-center">
+          <div className="text-center">
+            <div className="bg-teams-hover w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+              <UserIcon className="w-8 h-8 text-teams-primary" />
+            </div>
+            <h2 className="text-xl font-semibold mb-2">No User Selected</h2>
+            <p className="text-muted-foreground max-w-md">
+              Please select a user from the list to view their details.
+            </p>
           </div>
-          <h2 className="text-xl font-semibold mb-2">No User Selected</h2>
-          <p className="text-muted-foreground max-w-md">
-            Please select a user from the list to view their details.
-          </p>
         </div>
       </div>
     );
@@ -27,19 +31,20 @@ export default function UserDetailView({ user, onEdit }: UserDetailViewProps) {
 
   // Display user details if a user is selected
   return (
-    <div className="flex-1 p-6 bg-background">
-      <div className="max-w-3xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-semibold">{user.firstName + " " + user.lastName}</h1>
+    <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+      <ChatHeader
+        chatName={user.firstName + " " + user.lastName}
+        rightContent={
           <button
             onClick={onEdit}
-            className="px-4 py-2 bg-teams-primary text-white rounded-md hover:bg-teams-primary/90 transition-colors"
+            className="flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 transition-colors whitespace-nowrap"
           >
-            Edit User
+            Edit
           </button>
-        </div>
-
-        <div className="space-y-6">
+        }
+      />
+      <div className="flex-1 overflow-y-auto bg-background p-6">
+        <div className="max-w-3xl mx-auto space-y-6">
           <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
             <h2 className="text-lg font-medium mb-4">User Details</h2>
             <dl className="space-y-4">
