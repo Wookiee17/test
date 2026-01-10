@@ -60,12 +60,12 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
         Array.isArray(raw)
           ? raw
           : (raw as { emailTemplates?: unknown; EmailTemplates?: unknown; data?: unknown })
-              ?.emailTemplates ??
-            (raw as { emailTemplates?: unknown; EmailTemplates?: unknown; data?: unknown })
-              ?.EmailTemplates ??
-            (raw as { emailTemplates?: unknown; EmailTemplates?: unknown; data?: unknown })
-              ?.data ??
-            []
+            ?.emailTemplates ??
+          (raw as { emailTemplates?: unknown; EmailTemplates?: unknown; data?: unknown })
+            ?.EmailTemplates ??
+          (raw as { emailTemplates?: unknown; EmailTemplates?: unknown; data?: unknown })
+            ?.data ??
+          []
       ) as EmailTemplate[];
       return Array.isArray(list) ? list : [];
     } catch (error) {
@@ -450,7 +450,7 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
         onSelect={(t) => {
           setSelectedTemplate(t);
           setMode("details");
-          navigate(`/emailtemplates/${t.id}`);
+          navigate(`/email-templates/${t.id}`);
 
           trackEvent("email_template_selected", {
             id: t.id,
@@ -504,7 +504,7 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
             onMakeLive={handleMakeLive}
             onClose={() => {
               setSelectedTemplate(null);
-              navigate("/emailtemplates");
+              navigate("/email-templates");
             }}
           />
         )}
