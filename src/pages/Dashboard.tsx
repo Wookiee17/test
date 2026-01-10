@@ -143,7 +143,7 @@ import { DMManager } from "@/components/dms/DMManager";
 import { EmailTemplateManager } from "@/components/emailTemplates/EmailTemplateManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
-import PromptManagementView from "@/components/prompts/PromptManagementView";
+import { PromptsPageView } from "@/components/prompts/PromptsPageView";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
@@ -1218,6 +1218,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("dashboard");
     } else if (pathLower.startsWith("/vivi")) {
       setSelectedMenu("vivi");
+    } else if (pathLower.startsWith("/prompts")) {
+      setSelectedMenu("prompts");
     }
   }, [location.pathname]);
 
@@ -9145,7 +9147,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             />
           </>
         ) : selectedMenu === "prompts" ? (
-          <PromptManagementView />
+          <PromptsPageView />
         ) : selectedMenu === "soundbites" ? (
           <div className="flex h-full w-full">
             <SoundBiteList
