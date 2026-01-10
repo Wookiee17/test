@@ -494,6 +494,7 @@ export default function ContactTabularView({
         managerId: '', // No manager context from contact page
         title,
         companyId: companyId || '',
+        contactId: selectedContactId, // Pass contact ID from D19EDEBA API
       };
 
       // Determine client environment
@@ -551,7 +552,7 @@ export default function ContactTabularView({
     } finally {
       setIsAddingToOrg(false);
     }
-  }, [contactData, companyDomain, companyId, linkedinFromList, toast]);
+  }, [contactData, companyDomain, companyId, linkedinFromList, selectedContactId, toast]);
 
   // Functions to handle edit contact popup
   const handleOpenEditContact = () => {
