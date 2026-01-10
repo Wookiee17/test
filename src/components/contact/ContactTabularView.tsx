@@ -57,6 +57,7 @@ import {
   API_BASE_URL,
   EditContact,
   GoLang_API_BASE_URL,
+  GoLang_Company_Url,
   cn,
 } from "@/lib/utils";
 import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
@@ -147,6 +148,8 @@ interface ContactTabularViewProps {
   selectedContactId?: string;
   linkedinFromList?: string; // LinkedIn URL coming from ContactListSimple when full contact data is not loaded
   showOnlyPersonalIntelligence?: boolean; // When true, only show Personal Intelligence tab (G010 error case)
+  companyDomain?: string; // Domain for org chart API
+  companyId?: string; // Company ID for org chart API
 }
 
 export default function ContactTabularView({
@@ -168,6 +171,8 @@ export default function ContactTabularView({
   selectedContactId = "",
   linkedinFromList = "",
   showOnlyPersonalIntelligence = false,
+  companyDomain = "",
+  companyId = "",
 }: ContactTabularViewProps) {
   // State for cards and tabs from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
@@ -183,6 +188,9 @@ export default function ContactTabularView({
   const [outreachCooldown, setOutreachCooldown] = useState<string | undefined>(
     undefined
   );
+  // Add to My Org Chart state
+  const [isAddingToOrg, setIsAddingToOrg] = useState(false);
+  const [isInMyOrgChart, setIsInMyOrgChart] = useState(false);
 
   // Industry interface to match API response
   interface Industry {
@@ -449,6 +457,101 @@ export default function ContactTabularView({
       }
     }
   };
+
+  // Handle Add to My Org Chart button click
+  const handleAddToOrgChart = useCallback(async () => {
+    if (!contactData?.data) {
+      toast({
+        title: "Error",
+        description: "Contact data not available",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsAddingToOrg(true);
+    try {
+      // Extract the domain from contact data or use passed prop
+      const domain = companyDomain ||
+        contactData.data.current_work?.company?.domain ||
+        "";
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+
+      // Build full name from contact data
+      const fullName = `${contactData.data.first_name || ''} ${contactData.data.last_name || ''}`.trim();
+
+      // Get LinkedIn URL
+      const linkedInUrl = contactData.data.linkedin_url || linkedinFromList || "";
+
+      // Get title
+      const title = contactData.data.current_work?.title || "";
+
+      // Build payload matching OrgChart.tsx implementation
+      const payload = {
+        domain: cleanedDomain,
+        fullName,
+        linkedInUrl,
+        managerId: '', // No manager context from contact page
+        title,
+        companyId: companyId || '',
+      };
+
+      // Determine client environment
+      const clientEnv = typeof window !== 'undefined'
+        ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+          ? 'saleslife-dev'
+          : window.location.hostname.includes('staging.')
+            ? 'saleslife-staging'
+            : 'saleslife')
+        : 'saleslife';
+
+      const response = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'Content-Type': 'application/json',
+          authToken: localStorage.getItem('authToken') || '',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.status === 409) {
+        toast({
+          title: "Already Added",
+          description: "Contact is already in your Org Chart",
+          variant: "destructive",
+        });
+        setIsInMyOrgChart(true);
+        return;
+      }
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Add to My Org Chart failed:', errorText);
+        toast({
+          title: "Error",
+          description: "Failed to add to My Org Chart",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: "Added",
+        description: "Contact added to My Org Chart",
+      });
+      setIsInMyOrgChart(true);
+    } catch (error) {
+      console.error('Error adding to My Org Chart:', error);
+      toast({
+        title: "Error",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAddingToOrg(false);
+    }
+  }, [contactData, companyDomain, companyId, linkedinFromList, toast]);
 
   // Functions to handle edit contact popup
   const handleOpenEditContact = () => {
@@ -1230,6 +1333,9 @@ export default function ContactTabularView({
           onToggleContactList={onToggleContactList}
           isContactListCollapsed={isContactListCollapsed}
           showRolePlayIcon={hasRolePlayCard}
+          onAddToOrgChart={handleAddToOrgChart}
+          isAddingToOrg={isAddingToOrg}
+          isInMyOrgChart={isInMyOrgChart}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8 max-w-md">
@@ -1262,6 +1368,9 @@ export default function ContactTabularView({
           onToggleContactList={onToggleContactList}
           isContactListCollapsed={isContactListCollapsed}
           showRolePlayIcon={hasRolePlayCard}
+          onAddToOrgChart={handleAddToOrgChart}
+          isAddingToOrg={isAddingToOrg}
+          isInMyOrgChart={isInMyOrgChart}
         />
 
         {/* Tabs with skeleton state */}
@@ -1385,6 +1494,9 @@ export default function ContactTabularView({
           onToggleContactList={onToggleContactList}
           isContactListCollapsed={isContactListCollapsed}
           showRolePlayIcon={hasRolePlayCard}
+          onAddToOrgChart={handleAddToOrgChart}
+          isAddingToOrg={isAddingToOrg}
+          isInMyOrgChart={isInMyOrgChart}
         />
 
         {/* Tabs with styling similar to CompanyTabularView */}
@@ -1722,6 +1834,9 @@ export default function ContactTabularView({
         onToggleContactList={onToggleContactList}
         isContactListCollapsed={isContactListCollapsed}
         showRolePlayIcon={hasRolePlayCard}
+        onAddToOrgChart={handleAddToOrgChart}
+        isAddingToOrg={isAddingToOrg}
+        isInMyOrgChart={isInMyOrgChart}
       />
 
       {/* Tabs with styling similar to CompanyTabularView */}
