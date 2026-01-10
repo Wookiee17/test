@@ -143,7 +143,7 @@ import { DMManager } from "@/components/dms/DMManager";
 import { EmailTemplateManager } from "@/components/emailTemplates/EmailTemplateManager";
 import { Toast, ToastType } from "@/components/common/Toast";
 import { AskVivi } from "@/components/askVivi/AskVivi";
-import PromptManagementView from "@/components/prompts/PromptManagementView";
+import { PromptsPageView } from "@/components/prompts/PromptsPageView";
 import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
@@ -1218,6 +1218,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("dashboard");
     } else if (pathLower.startsWith("/vivi")) {
       setSelectedMenu("vivi");
+    } else if (pathLower.startsWith("/prompts")) {
+      setSelectedMenu("prompts");
     }
   }, [location.pathname]);
 
@@ -8180,15 +8182,44 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       // Use updated contact data if provided, otherwise fall back to contacts list
                       let contactToUse;
                       if (updatedContact) {
-                        // Convert partial contact to full contact format for API call
-                        contactToUse = {
-                          id: updatedContact.id || '',
-                          firstName: updatedContact.firstName || '',
-                          lastName: updatedContact.lastName || '',
-                          email: updatedContact.email || '',
-                          linkedin: updatedContact.linkedin || '',
-                          designation: updatedContact.designation || '',
-                        };
+                        // If only ID is provided (from refresh button), look up full contact
+                        if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
+                          // 1. Try contacts list
+                          let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
+
+                          // 2. If not in list, check if it matches currently loaded data
+                          if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
+                            const data = contactApiResponse.data;
+                            fullContact = {
+                              id: data.id,
+                              firstName: data.first_name,
+                              lastName: data.last_name,
+                              email: data.email,
+                              linkedin: data.linkedin_url,
+                              designation: data.current_work?.title || ''
+                            };
+                          }
+
+                          if (fullContact) {
+                            contactToUse = fullContact;
+                            console.log(`Found full contact by ID: ${fullContact.id}`);
+                          } else {
+                            // Fall back to name-based lookup
+                            contactToUse = contacts.find(
+                              (c) => c.firstName + " " + c.lastName === selectedContact
+                            );
+                          }
+                        } else {
+                          // Full updated contact provided
+                          contactToUse = {
+                            id: updatedContact.id || '',
+                            firstName: updatedContact.firstName || '',
+                            lastName: updatedContact.lastName || '',
+                            email: updatedContact.email || '',
+                            linkedin: updatedContact.linkedin || '',
+                            designation: updatedContact.designation || '',
+                          };
+                        }
                       } else {
                         contactToUse = contacts.find(
                           (c) =>
@@ -8323,15 +8354,44 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       // Use updated contact data if provided, otherwise fall back to contacts list
                       let contactToUse;
                       if (updatedContact) {
-                        // Convert partial contact to full contact format for API call
-                        contactToUse = {
-                          id: updatedContact.id || '',
-                          firstName: updatedContact.firstName || '',
-                          lastName: updatedContact.lastName || '',
-                          email: updatedContact.email || '',
-                          linkedin: updatedContact.linkedin || '',
-                          designation: updatedContact.designation || '',
-                        };
+                        // If only ID is provided (from refresh button), look up full contact
+                        if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
+                          // 1. Try contacts list
+                          let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
+
+                          // 2. If not in list, check if it matches currently loaded data
+                          if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
+                            const data = contactApiResponse.data;
+                            fullContact = {
+                              id: data.id,
+                              firstName: data.first_name,
+                              lastName: data.last_name,
+                              email: data.email,
+                              linkedin: data.linkedin_url,
+                              designation: data.current_work?.title || ''
+                            };
+                          }
+
+                          if (fullContact) {
+                            contactToUse = fullContact;
+                            console.log(`Found full contact by ID: ${fullContact.id}`);
+                          } else {
+                            // Fall back to name-based lookup
+                            contactToUse = contacts.find(
+                              (c) => c.firstName + " " + c.lastName === selectedContact
+                            );
+                          }
+                        } else {
+                          // Full updated contact provided
+                          contactToUse = {
+                            id: updatedContact.id || '',
+                            firstName: updatedContact.firstName || '',
+                            lastName: updatedContact.lastName || '',
+                            email: updatedContact.email || '',
+                            linkedin: updatedContact.linkedin || '',
+                            designation: updatedContact.designation || '',
+                          };
+                        }
                       } else {
                         contactToUse = contacts.find(
                           (c) =>
@@ -8460,17 +8520,45 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       // Use updated contact data if provided, otherwise fall back to contacts list
                       let contactToUse;
                       if (updatedContact) {
-                        // Convert partial contact to full contact format for API call
-                        contactToUse = {
-                          id: updatedContact.id || '',
-                          firstName: updatedContact.firstName || '',
-                          lastName: updatedContact.lastName || '',
-                          email: updatedContact.email || '',
-                          linkedin: updatedContact.linkedin || '',
-                          designation: updatedContact.designation || '',
-                        };
+                        // If only ID is provided (from refresh button), look up full contact
+                        if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
+                          // 1. Try contacts list
+                          let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
+
+                          // 2. If not in list, check if it matches currently loaded data
+                          if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
+                            const data = contactApiResponse.data;
+                            fullContact = {
+                              id: data.id,
+                              firstName: data.first_name,
+                              lastName: data.last_name,
+                              email: data.email,
+                              linkedin: data.linkedin_url,
+                              designation: data.current_work?.title || ''
+                            };
+                          }
+
+                          if (fullContact) {
+                            contactToUse = fullContact;
+                            console.log(`Found full contact by ID: ${fullContact.id}`);
+                          } else {
+                            // Fall back to name-based lookup
+                            contactToUse = contacts.find(
+                              (c) => c.firstName + " " + c.lastName === selectedContact
+                            );
+                          }
+                        } else {
+                          // Full updated contact provided
+                          contactToUse = {
+                            id: updatedContact.id || '',
+                            firstName: updatedContact.firstName || '',
+                            lastName: updatedContact.lastName || '',
+                            email: updatedContact.email || '',
+                            linkedin: updatedContact.linkedin || '',
+                            designation: updatedContact.designation || '',
+                          };
+                        }
                       } else {
-                        // Get the most recent contact data from the contacts list
                         contactToUse = contacts.find(
                           (c) =>
                             c.firstName + " " + c.lastName === selectedContact
@@ -9059,7 +9147,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             />
           </>
         ) : selectedMenu === "prompts" ? (
-          <PromptManagementView />
+          <PromptsPageView />
         ) : selectedMenu === "soundbites" ? (
           <div className="flex h-full w-full">
             <SoundBiteList

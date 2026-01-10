@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { PromptCategorySidebar } from "./PromptCategorySidebar";
 import { PromptEditorPanel } from "./PromptEditorPanel";
 import { VariablesPanel } from "./VariablesPanel";
@@ -266,10 +266,8 @@ export function PromptsPageView() {
 
     const editorRef = useRef<HTMLTextAreaElement>(null);
     const { toast } = useToast();
-    const [searchParams, setSearchParams] = useSearchParams();
-
-    // Get prompt ID from URL
-    const urlPromptId = searchParams.get("id");
+    const { promptId: urlPromptId } = useParams<{ promptId?: string }>();
+    const navigate = useNavigate();
 
     const doesPromptExistInCategories = useCallback((promptId: string | null | undefined) => {
         if (!promptId) return false;
@@ -549,8 +547,8 @@ export function PromptsPageView() {
         setSelectedPrompt(prompt);
         setEditorContent(prompt.content);
 
-        // Update URL with prompt ID
-        setSearchParams({ id: prompt.id });
+        // Update URL with prompt ID using path parameter
+        navigate(`/prompts/${prompt.id}`);
 
         setVersions([]);
         setRawHistory([]);
@@ -653,7 +651,7 @@ export function PromptsPageView() {
             if (recovered?.id && doesPromptExistInCategories(recovered.id)) {
                 promptIdToUpdate = recovered.id;
                 setSelectedPrompt(recovered);
-                setSearchParams({ id: recovered.id });
+                navigate(`/prompts/${recovered.id}`);
             } else {
                 console.error("[Prompts] Invalid prompt id during save:", {
                     selectedPromptId: selectedPrompt.id,
