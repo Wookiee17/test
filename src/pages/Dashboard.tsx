@@ -2683,7 +2683,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
             if (companyId) {
               // Update URL to reflect the selected company using the canonical route structure
-              navigate(`/companies/${companyId}`);
+              navigate(`/a/${companyId}`);
 
               // Reset previous company data
               setCompanyApiResponse(null);
