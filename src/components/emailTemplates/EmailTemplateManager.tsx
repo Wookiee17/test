@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   EmailTemplate,
@@ -25,7 +25,7 @@ interface EmailTemplateManagerProps {
 export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { emailTemplateId } = useParams<{ emailTemplateId?: string }>();
+  const { templateId: emailTemplateId } = useParams<{ templateId?: string }>();
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null);
   const [selectedTemplateVersions, setSelectedTemplateVersions] = useState<EmailTemplateVersion[]>([]);
@@ -34,6 +34,7 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
   const [isLoading, setIsLoading] = useState(false);
   const [mode, setMode] = useState<"details" | "add" | "edit">("details");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const hasInitialLoaded = useRef(false);
 
   const sortedTemplates = useMemo(() => {
     return templates
@@ -153,7 +154,7 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
     } finally {
       setIsLoading(false);
     }
-  }, [fetchEmailTemplates, selectedTemplate?.id, templates.length, toast]);
+  }, [fetchEmailTemplates, toast]);
 
   const handleMakeLive = useCallback(
     async (version: EmailTemplateVersion) => {
@@ -399,7 +400,9 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
 
   useEffect(() => {
     if (selectedMenu !== "email-templates") return;
+    if (hasInitialLoaded.current) return;
 
+    hasInitialLoaded.current = true;
     loadEmailTemplates();
   }, [selectedMenu, loadEmailTemplates]);
 
