@@ -1065,9 +1065,9 @@ export default function ContactListSimple({
                   </div>
                   <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
                     {contact.designation || contact.email}
-                    {contact.industry && (
+                    {contact.companyName && (
                       <span className="text-xs text-muted-foreground block truncate">
-                        {contact.industry}
+                        {contact.companyName}
                       </span>
                     )}
                   </p>

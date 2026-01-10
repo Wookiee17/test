@@ -799,6 +799,7 @@ export type Contact = {
   designation: string;
   linkedin: string;
   industry?: string;
+  companyName?: string; // Company name from D19EDEBA API
   outreachCooldown?: string; // ISO date string for outreach due date
   isActive: boolean;
   userId: string; // Guid as string
