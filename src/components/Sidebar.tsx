@@ -140,7 +140,7 @@ export default function Sidebar({
       case "dms":
         return "/dms";
       case "email-templates":
-        return "/emailtemplates";
+        return "/email-templates";
       case "playbooks":
         return "/playbooks";
       case "reports":
