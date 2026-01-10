@@ -11,60 +11,123 @@ import {
 
 interface ContactEmailsCardProps {
   contactEmail?: string;
+  contactEmails?: string[];
+}
+
+function extractBodyText(value: unknown): string | null {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  if (typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    const content = obj.content ?? obj.Content;
+    if (typeof content === "string") return content;
+  }
+  return null;
 }
 
 function getEmailBody(email: RawEmail): string | null {
   const rawBody =
-    email.body ||
-    email.Body ||
-    email.htmlBody ||
-    email.HtmlBody ||
-    email.textBody ||
-    email.TextBody ||
-    email.content ||
-    email.Content ||
+    extractBodyText(email.body) ||
+    extractBodyText(email.Body) ||
+    extractBodyText(email.htmlBody) ||
+    extractBodyText(email.HtmlBody) ||
+    extractBodyText(email.textBody) ||
+    extractBodyText(email.TextBody) ||
+    extractBodyText(email.content) ||
+    extractBodyText(email.Content) ||
     null;
 
   if (!rawBody) return null;
-  if (typeof rawBody !== "string") return null;
 
   const withoutHtml = rawBody.replace(/<[^>]+>/g, " ");
   const normalized = withoutHtml.replace(/\s+/g, " ").trim();
   return normalized || null;
 }
 
-interface RawEmail {
-  [key: string]: any;
+type RawEmail = {
+  id?: string | number;
+  Id?: string | number;
+  microsoft_mail_id?: string | number;
+  subject?: string;
+  Subject?: string;
+  title?: string;
+  Topic?: string;
+  from?: string;
+  From?: string;
+  sender?: string;
+  Sender?: string;
+  fromEmail?: string;
+  fromEmailAddress?: string;
+  to?: unknown;
+  To?: unknown;
+  toEmail?: unknown;
+  toEmailAddress?: unknown;
+  recipients?: unknown;
+  Recipients?: unknown;
+  receivedAt?: string;
+  receivedDateTime?: string;
+  ReceivedDateTime?: string;
+  sentAt?: string;
+  sentOn?: string;
+  createdAt?: string;
+  CreatedDate?: string;
+  bodyPreview?: string;
+  BodyPreview?: string;
+  Preview?: string;
+  preview?: string;
+  snippet?: string;
+  textBody?: string;
+  text?: string;
+  body?: string;
+  Body?: string;
+  htmlBody?: string;
+  HtmlBody?: string;
+  content?: string;
+  Content?: string;
+  hasAttachments?: boolean;
+  HasAttachments?: boolean;
+  providerId?: string;
+  providerid?: string;
+  ProviderId?: string;
+  provider?: { id?: string };
   replies?: RawEmail[];
-}
+} & Record<string, unknown>;
 
 function normalizeEmailResponse(raw: unknown): RawEmail[] {
   if (!raw) return [];
 
   if (Array.isArray(raw)) return raw as RawEmail[];
 
-  const obj = raw as { data?: unknown; emails?: unknown; items?: unknown };
+  const obj = raw as { data?: unknown; emails?: unknown; items?: unknown; Emails?: unknown };
 
   if (Array.isArray(obj.data)) return obj.data as RawEmail[];
   if (Array.isArray(obj.emails)) return obj.emails as RawEmail[];
   if (Array.isArray(obj.items)) return obj.items as RawEmail[];
+  if (Array.isArray(obj.Emails)) return obj.Emails as RawEmail[];
 
   return [];
 }
 
-function normalizeAttachmentsResponse(raw: unknown): any[] {
+function normalizeAttachmentsResponse(raw: unknown): EmailAttachment[] {
   if (!raw) return [];
 
-  if (Array.isArray(raw)) return raw;
+  if (Array.isArray(raw)) return raw as EmailAttachment[];
 
   const obj = raw as { data?: unknown; attachments?: unknown; items?: unknown };
 
-  if (Array.isArray(obj.data)) return obj.data;
-  if (Array.isArray(obj.attachments)) return obj.attachments;
-  if (Array.isArray(obj.items)) return obj.items;
+  if (Array.isArray(obj.data)) return obj.data as EmailAttachment[];
+  if (Array.isArray(obj.attachments)) return obj.attachments as EmailAttachment[];
+  if (Array.isArray(obj.items)) return obj.items as EmailAttachment[];
 
-  return [obj];
+  return [obj as EmailAttachment];
 }
+
+type EmailAttachment = {
+  id?: string | number;
+  providerId?: string | number;
+  name?: string;
+  size?: number;
+} & Record<string, unknown>;
 
 function getEmailSubject(email: RawEmail): string {
   return (
@@ -117,18 +180,19 @@ function getEmailTo(email: RawEmail): string {
 
 function getEmailPreview(email: RawEmail): string | null {
   const rawBody =
-    email.bodyPreview ||
-    email.BodyPreview ||
-    email.preview ||
-    email.snippet ||
-    email.textBody ||
-    email.text ||
-    email.body ||
-    email.Body ||
-    email.content ||
+    extractBodyText(email.bodyPreview) ||
+    extractBodyText(email.BodyPreview) ||
+    extractBodyText(email.Preview) ||
+    extractBodyText(email.preview) ||
+    extractBodyText(email.snippet) ||
+    extractBodyText(email.textBody) ||
+    extractBodyText(email.text) ||
+    extractBodyText(email.body) ||
+    extractBodyText(email.Body) ||
+    extractBodyText(email.content) ||
     null;
 
-  if (!rawBody || typeof rawBody !== "string") return null;
+  if (!rawBody) return null;
 
   // Strip basic HTML tags and collapse whitespace
   const withoutHtml = rawBody.replace(/<[^>]+>/g, " ");
@@ -167,6 +231,7 @@ function getEmailDate(email: RawEmail): string | null {
   const value =
     email.receivedAt ||
     email.receivedDateTime ||
+    email.ReceivedDateTime ||
     email.sentAt ||
     email.sentOn ||
     email.createdAt ||
@@ -212,17 +277,19 @@ interface EmailThreadItemProps {
   email: RawEmail;
   level: number;
   isRoot: boolean;
+  showHeader?: boolean;
   selectedEmailIdForApi: string;
   selectedEmailKey: string | null;
-  selectedAttachmentsState: { loading: boolean; error: string | null; items: any[] | null } | null;
+  selectedAttachmentsState: { loading: boolean; error: string | null; items: EmailAttachment[] | null } | null;
   loadAttachments: (emailKey: string, emailId: string) => void;
-  downloadAttachment: (emailId: string, attachment: any) => void;
+  downloadAttachment: (emailId: string, attachment: EmailAttachment) => void;
 }
 
 function EmailThreadItem({
   email,
   level,
   isRoot,
+  showHeader = true,
   selectedEmailIdForApi,
   selectedEmailKey,
   selectedAttachmentsState,
@@ -231,6 +298,7 @@ function EmailThreadItem({
 }: EmailThreadItemProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const hasReplies = email.replies && Array.isArray(email.replies) && email.replies.length > 0;
+  const hasAttachments = !!(email.hasAttachments || email.HasAttachments);
 
   const marginLeft = level > 0 ? `${level * 2}rem` : "0";
   const borderLeftClass = level > 0 ? "border-l-2 border-teams-border/50 pl-4" : "";
@@ -238,56 +306,60 @@ function EmailThreadItem({
   return (
     <div className={`${borderLeftClass}`} style={{ marginLeft }}>
       <div className="rounded-lg border border-teams-border bg-teams-card p-4 mb-3">
-        {/* Email Header */}
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-start gap-3 flex-1 min-w-0">
-            {getEmailProviderIconUrl(email) ? (
-              <img
-                src={getEmailProviderIconUrl(email) as string}
-                alt=""
-                className="w-8 h-8 rounded-md object-contain bg-teams-secondary p-1 border border-teams-border flex-shrink-0"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-md bg-teams-secondary border border-teams-border flex items-center justify-center flex-shrink-0">
-                <Mail className="w-4 h-4 text-teams-primary" />
-              </div>
-            )}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-teams-foreground text-sm">
-                  {getEmailFrom(email) || "Unknown Sender"}
-                </span>
-                {getEmailDate(email) && (
-                  <span className="text-xs text-teams-foreground-muted">
-                    {getEmailDate(email)}
-                  </span>
+        {showHeader && (
+          <>
+            {/* Email Header */}
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="flex items-start gap-3 flex-1 min-w-0">
+                {getEmailProviderIconUrl(email) ? (
+                  <img
+                    src={getEmailProviderIconUrl(email) as string}
+                    alt=""
+                    className="w-8 h-8 rounded-md object-contain bg-teams-secondary p-1 border border-teams-border flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-md bg-teams-secondary border border-teams-border flex items-center justify-center flex-shrink-0">
+                    <Mail className="w-4 h-4 text-teams-primary" />
+                  </div>
                 )}
-              </div>
-              <div className="text-xs text-teams-foreground-muted mt-1">
-                <span className="font-medium">To:</span> {getEmailTo(email) || "Unknown"}
-              </div>
-              {!isRoot && (
-                <div className="text-sm font-medium text-teams-foreground mt-2">
-                  {getEmailSubject(email)}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold text-teams-foreground text-sm">
+                      {getEmailFrom(email) || "Unknown Sender"}
+                    </span>
+                    {getEmailDate(email) && (
+                      <span className="text-xs text-teams-foreground-muted">
+                        {getEmailDate(email)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-teams-foreground-muted mt-1">
+                    <span className="font-medium">To:</span> {getEmailTo(email) || "Unknown"}
+                  </div>
+                  {!isRoot && (
+                    <div className="text-sm font-medium text-teams-foreground mt-2">
+                      {getEmailSubject(email)}
+                    </div>
+                  )}
                 </div>
+              </div>
+              {hasReplies && (
+                <button
+                  type="button"
+                  onClick={() => setIsExpanded(!isExpanded)}
+                  className="flex-shrink-0 p-1.5 rounded-md hover:bg-teams-hover transition-colors"
+                  title={isExpanded ? "Collapse replies" : "Expand replies"}
+                >
+                  {isExpanded ? (
+                    <ChevronUp className="w-5 h-5 text-teams-foreground-muted" />
+                  ) : (
+                    <ChevronDown className="w-5 h-5 text-teams-foreground-muted" />
+                  )}
+                </button>
               )}
             </div>
-          </div>
-          {hasReplies && (
-            <button
-              type="button"
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="flex-shrink-0 p-1.5 rounded-md hover:bg-teams-hover transition-colors"
-              title={isExpanded ? "Collapse replies" : "Expand replies"}
-            >
-              {isExpanded ? (
-                <ChevronUp className="w-5 h-5 text-teams-foreground-muted" />
-              ) : (
-                <ChevronDown className="w-5 h-5 text-teams-foreground-muted" />
-              )}
-            </button>
-          )}
-        </div>
+          </>
+        )}
 
         {/* Email Body */}
         <div className="text-sm text-teams-foreground whitespace-pre-wrap break-words leading-relaxed">
@@ -295,7 +367,7 @@ function EmailThreadItem({
         </div>
 
         {/* Attachments */}
-        {email.hasAttachments && isRoot && (
+        {hasAttachments && isRoot && (
           <div className="mt-4 pt-4 border-t border-teams-border">
             <div className="text-xs font-medium text-teams-foreground-muted mb-2">Attachments</div>
             {selectedAttachmentsState?.items && selectedAttachmentsState.items.length > 0 ? (
@@ -351,6 +423,7 @@ function EmailThreadItem({
               email={reply}
               level={level + 1}
               isRoot={false}
+              showHeader={true}
               selectedEmailIdForApi={selectedEmailIdForApi}
               selectedEmailKey={selectedEmailKey}
               selectedAttachmentsState={null}
@@ -366,6 +439,7 @@ function EmailThreadItem({
 
 export default function ContactEmailsCard({
   contactEmail,
+  contactEmails,
 }: ContactEmailsCardProps) {
   const [emails, setEmails] = useState<RawEmail[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -373,25 +447,27 @@ export default function ContactEmailsCard({
   const [selectedEmail, setSelectedEmail] = useState<RawEmail | null>(null);
   const [emailDetailsOpen, setEmailDetailsOpen] = useState(false);
   const [attachmentsByEmail, setAttachmentsByEmail] = useState<
-    Record<string, { loading: boolean; error: string | null; items: any[] | null }>
+    Record<string, { loading: boolean; error: string | null; items: EmailAttachment[] | null }>
   >({});
 
   const selectedEmailKey = useMemo(() => {
     if (!selectedEmail) return null;
-    const id = selectedEmail.id ?? selectedEmail.microsoft_mail_id ?? null;
+    const id = selectedEmail.id ?? selectedEmail.Id ?? selectedEmail.microsoft_mail_id ?? null;
     if (id == null) return null;
     return String(id);
   }, [selectedEmail]);
 
   const selectedEmailIdForApi = useMemo(() => {
     if (!selectedEmail) return "";
-    return String(selectedEmail.id ?? "");
+    return String(selectedEmail.id ?? selectedEmail.Id ?? "");
   }, [selectedEmail]);
 
   const selectedAttachmentsState = useMemo(() => {
     if (!selectedEmailKey) return null;
     return attachmentsByEmail[selectedEmailKey] ?? null;
   }, [attachmentsByEmail, selectedEmailKey]);
+
+  const contactEmailsKey = useMemo(() => (contactEmails ?? []).join("|"), [contactEmails]);
 
   const openEmailDetails = (email: RawEmail) => {
     setSelectedEmail(email);
@@ -410,13 +486,26 @@ export default function ContactEmailsCard({
         return;
       }
 
+      const additionalEmails = (contactEmails ?? [])
+        .map((e) => (typeof e === "string" ? e.trim() : ""))
+        .filter(Boolean)
+        .filter((e) => e.toLowerCase() !== contactEmail.toLowerCase());
+
+      const dedupedAdditionalEmails = Array.from(
+        new Set(additionalEmails.map((e) => e.toLowerCase()))
+      ).map((lower) => additionalEmails.find((e) => e.toLowerCase() === lower) as string);
+
       setLoading(true);
       setError(null);
 
       try {
+        const contactEmailsParam = dedupedAdditionalEmails.length
+          ? `&contactEmails=${encodeURIComponent(dedupedAdditionalEmails.join(","))}`
+          : "";
+
         const url = `${API_BASE_URL}/F9F0A1B2?contactEmail=${encodeURIComponent(
           contactEmail
-        )}&page=1&pageSize=20`;
+        )}${contactEmailsParam}&page=1&pageSize=20`;
 
         const resp = await fetch(url, {
           method: "GET",
@@ -445,7 +534,7 @@ export default function ContactEmailsCard({
     };
 
     fetchEmails();
-  }, [contactEmail]);
+  }, [contactEmail, contactEmails, contactEmailsKey]);
 
   const hasEmails = emails && emails.length > 0;
 
@@ -507,15 +596,15 @@ export default function ContactEmailsCard({
     }
   };
 
-  const downloadAttachment = async (emailId: string, attachment: any) => {
+  const downloadAttachment = async (emailId: string, attachment: EmailAttachment) => {
     if (!emailId || !attachment?.id || !attachment?.providerId) return;
 
     try {
       const url = `${API_BASE_URL}/B7C8D9E0?emailId=${encodeURIComponent(
         emailId
       )}&attachmentId=${encodeURIComponent(
-        attachment.id
-      )}&providerId=${encodeURIComponent(attachment.providerId)}`;
+        String(attachment.id)
+      )}&providerId=${encodeURIComponent(String(attachment.providerId))}`;
 
       const resp = await fetch(url, {
         method: "GET",
@@ -593,6 +682,7 @@ export default function ContactEmailsCard({
             const attachmentState = attachmentsByEmail[emailKey];
             const emailIdForApi = String(email.id ?? "");
             const providerIconUrl = getEmailProviderIconUrl(email);
+            const hasAttachments = !!(email.hasAttachments || email.HasAttachments);
 
             return (
               <div
@@ -649,7 +739,7 @@ export default function ContactEmailsCard({
                   </div>
                 </div>
 
-                {email.hasAttachments && (
+                {hasAttachments && (
                   <div className="mt-2 pt-2 border-t border-teams-divider text-xs text-teams-foreground-muted">
                     {attachmentState?.items && attachmentState.items.length > 0 ? (
                       <div className="space-y-1">
@@ -731,13 +821,28 @@ export default function ContactEmailsCard({
                     <DialogTitle className="text-teams-foreground text-xl font-semibold">
                       {getEmailSubject(selectedEmail)}
                     </DialogTitle>
+
+                    <div className="mt-3 space-y-2 text-sm">
+                      <div className="grid grid-cols-[56px_1fr] gap-x-3 gap-y-1 items-start">
+                        <div className="text-teams-foreground-muted font-medium">From</div>
+                        <div className="text-teams-foreground break-words">
+                          {getEmailFrom(selectedEmail) || "Unknown"}
+                        </div>
+
+                        <div className="text-teams-foreground-muted font-medium">To</div>
+                        <div className="text-teams-foreground break-words">
+                          {getEmailTo(selectedEmail) || "Unknown"}
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="mt-2 flex flex-wrap gap-2 text-sm text-teams-foreground-muted">
                       {getEmailDate(selectedEmail) && (
                         <span className="inline-flex items-center rounded-full bg-teams-hover/70 px-3 py-1">
                           {getEmailDate(selectedEmail)}
                         </span>
                       )}
-                      {selectedEmail.hasAttachments && (
+                      {(selectedEmail.hasAttachments || selectedEmail.HasAttachments) && (
                         <span className="inline-flex items-center rounded-full bg-teams-hover/70 px-3 py-1">
                           📎 Attachments
                         </span>
@@ -752,6 +857,7 @@ export default function ContactEmailsCard({
                   email={selectedEmail}
                   level={0}
                   isRoot={true}
+                  showHeader={false}
                   selectedEmailIdForApi={selectedEmailIdForApi}
                   selectedEmailKey={selectedEmailKey}
                   selectedAttachmentsState={selectedAttachmentsState}
