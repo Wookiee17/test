@@ -125,7 +125,7 @@ export default function ContactHeader({
               title="Already in My Org Chart"
             >
               <Users className="w-3 h-3" />
-              <span className="hidden sm:inline">In Org Chart</span>
+              <span className="hidden sm:inline">Added to My Org Chart</span>
             </span>
           ) : (
             <button
@@ -139,7 +139,7 @@ export default function ContactHeader({
               ) : (
                 <Users className="w-4 h-4" />
               )}
-              <span className="hidden sm:inline">{isAddingToOrg ? 'Adding...' : 'Add to Org Chart'}</span>
+              <span className="hidden sm:inline">{isAddingToOrg ? 'Adding...' : 'Add to My Org Chart'}</span>
             </button>
           )
         )}
