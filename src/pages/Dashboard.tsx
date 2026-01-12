@@ -523,7 +523,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>(
     []
   );
-  const [isBattleCardsLoading, setIsBattleCardsLoading] = useState(false);
+
   const [managePlaybooks, setManagePlaybooks] = useState<PlaybookModel[]>([]);
 
   const [manageMeetings, setManageMeetings] = useState<MeetingModel[]>([]);
