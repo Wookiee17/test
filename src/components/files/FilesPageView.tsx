@@ -1,8 +1,10 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Search, Upload, Download, Trash2, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File, Loader2, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getFiles, uploadFile } from "@/api/filesApi";
+import { useToast } from "@/hooks/use-toast";
 
-// File type for mock data
+// File type for internal UI state
 interface FileItem {
     id: string;
     name: string;
@@ -18,18 +20,11 @@ interface FilesPageViewProps {
     mode: "my-files" | "content-manager";
 }
 
-// Mock data storage
+// Mock data storage for user files only
 const initialUserFiles: FileItem[] = [
     { id: "1", name: "Project Proposal.pdf", size: "2.4 MB", uploadedAt: "2 hours ago", status: "completed", companyId: null, userId: "user1" },
     { id: "2", name: "Budget Plan.xlsx", size: "1.8 MB", uploadedAt: "1 day ago", status: "completed", companyId: null, userId: "user1" },
     { id: "3", name: "Design Assets.zip", size: "45 MB", uploadedAt: "3 days ago", status: "processing", progress: 75, companyId: null, userId: "user1" }
-];
-
-const initialAdminFiles: FileItem[] = [
-    { id: "10", name: "Company Guidelines.pdf", size: "3.2 MB", uploadedAt: "1 hour ago", status: "completed", companyId: "ABC123", userId: "admin1" },
-    { id: "11", name: "Policies Document.docx", size: "2.1 MB", uploadedAt: "5 hours ago", status: "completed", companyId: "ABC123", userId: "admin1" },
-    { id: "12", name: "Training Materials.zip", size: "125 MB", uploadedAt: "1 day ago", status: "processing", progress: 45, companyId: "ABC123", userId: "admin1" },
-    { id: "13", name: "Employee Handbook.pdf", size: "5.6 MB", uploadedAt: "2 days ago", status: "processing", progress: 30, companyId: "ABC123", userId: "admin1" }
 ];
 
 const getFileIcon = (filename: string) => {
@@ -70,9 +65,32 @@ const formatFileSize = (bytes: number): string => {
     return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
 };
 
+const formatRelativeTime = (dateString: string): string => {
+    if (!dateString) return "Unknown";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "Unknown";
+
+    // Simple relative time implementation
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffSecs = Math.floor(diffMs / 1000);
+    const diffMins = Math.floor(diffSecs / 60);
+    const diffHours = Math.floor(diffMins / 60);
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffDays > 0) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+    if (diffHours > 0) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+    if (diffMins > 0) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
+    return "Just now";
+};
+
 export default function FilesPageView({ mode }: FilesPageViewProps) {
+    const { toast } = useToast();
     const [userFiles, setUserFiles] = useState<FileItem[]>(initialUserFiles);
-    const [adminFiles, setAdminFiles] = useState<FileItem[]>(initialAdminFiles);
+    // For content manager, start with empty list and fetch from API
+    const [adminFiles, setAdminFiles] = useState<FileItem[]>([]);
+    const [isLoading, setIsLoading] = useState(mode === "content-manager");
+
     const [searchValue, setSearchValue] = useState("");
     const [isDragOver, setIsDragOver] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -88,6 +106,41 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     const roleBadgeClass = mode === "my-files"
         ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
         : "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400";
+
+    // Fetch files for Content Manager
+    const fetchAdminFiles = useCallback(async () => {
+        if (mode !== "content-manager") return;
+
+        setIsLoading(true);
+        try {
+            const apiFiles = await getFiles();
+            const mappedFiles: FileItem[] = apiFiles.map(f => ({
+                id: f.id,
+                name: f.original_filename,
+                size: formatFileSize(f.size_bytes),
+                uploadedAt: formatRelativeTime(f.created_at),
+                status: "completed", // API returns "Uploading" but user wants status hidden, so defaulting to completed for now or hiding in UI
+                companyId: "ABC123", // Assuming default company for now
+                userId: "admin1"
+            }));
+            setAdminFiles(mappedFiles);
+        } catch (error) {
+            console.error("Error fetching files:", error);
+            toast({
+                title: "Error",
+                description: "Failed to fetch files.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsLoading(false);
+        }
+    }, [mode, toast]);
+
+    useEffect(() => {
+        if (mode === "content-manager") {
+            fetchAdminFiles();
+        }
+    }, [mode, fetchAdminFiles]);
 
     const handleDragOver = useCallback((e: React.DragEvent) => {
         e.preventDefault();
@@ -106,7 +159,47 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         handleFileSelect(Array.from(droppedFiles));
     }, []);
 
-    const handleFileSelect = (selectedFiles: File[]) => {
+    const handleFileSelect = async (selectedFiles: File[]) => {
+        // Handle Content Manager Upload (Real API)
+        if (mode === "content-manager") {
+            for (const file of selectedFiles) {
+                // Optimistic UI update
+                const tempId = `temp-${Date.now()}-${Math.random()}`;
+                const tempFile: FileItem = {
+                    id: tempId,
+                    name: file.name,
+                    size: formatFileSize(file.size),
+                    uploadedAt: "Just now",
+                    status: "processing",
+                    progress: 0,
+                    companyId: "ABC123",
+                    userId: "admin1"
+                };
+
+                setAdminFiles(prev => [tempFile, ...prev]);
+
+                try {
+                    await uploadFile(file);
+                    toast({
+                        title: "Success",
+                        description: `File "${file.name}" uploaded successfully.`,
+                    });
+                    // Refresh the list to get the real file ID and data
+                    fetchAdminFiles();
+                } catch (error) {
+                    console.error("Upload error:", error);
+                    setAdminFiles(prev => prev.filter(f => f.id !== tempId)); // Remove temp file on error
+                    toast({
+                        title: "Error",
+                        description: `Failed to upload "${file.name}".`,
+                        variant: "destructive",
+                    });
+                }
+            }
+            return;
+        }
+
+        // Handle My Files Upload (Mock behavior for now)
         const newFiles: FileItem[] = selectedFiles.map((file) => ({
             id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
             name: file.name,
@@ -114,11 +207,11 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
             uploadedAt: "just now",
             status: "processing" as const,
             progress: 0,
-            companyId: mode === "content-manager" ? "ABC123" : null,
-            userId: mode === "my-files" ? "user1" : "admin1"
+            companyId: null,
+            userId: "user1"
         }));
 
-        setFiles(prev => [...newFiles, ...prev]);
+        setUserFiles(prev => [...newFiles, ...prev]);
 
         // Simulate upload progress
         newFiles.forEach((file) => {
@@ -128,7 +221,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
     const simulateUpload = (fileId: string) => {
         const interval = setInterval(() => {
-            setFiles(prev => prev.map(f => {
+            setUserFiles(prev => prev.map(f => {
                 if (f.id === fileId) {
                     const newProgress = (f.progress || 0) + Math.random() * 30;
                     if (newProgress >= 100) {
@@ -231,7 +324,11 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
                 {/* Files List */}
                 <div className="bg-card border border-border rounded-lg overflow-hidden">
-                    {filteredFiles.length === 0 ? (
+                    {isLoading ? (
+                        <div className="py-12 flex justify-center">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        </div>
+                    ) : filteredFiles.length === 0 ? (
                         <div className="py-12 text-center">
                             <FileText className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" />
                             <p className="text-muted-foreground">
@@ -253,19 +350,20 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                     <div className="flex-1 min-w-0">
                                         <p className="font-medium text-foreground truncate">{file.name}</p>
                                         <p className="text-xs text-muted-foreground">{file.size} • {file.uploadedAt}</p>
-                                        {file.status === "processing" && (
+                                        {/* Status Bar removed as per request for now */
+                                        /* file.status === "processing" && (
                                             <div className="mt-2 h-1 bg-border rounded-full overflow-hidden">
                                                 <div
                                                     className="h-full bg-primary transition-all duration-300"
                                                     style={{ width: `${file.progress || 0}%` }}
                                                 />
                                             </div>
-                                        )}
+                                        ) */}
                                     </div>
                                 </div>
 
-                                {/* Status */}
-                                <div className={cn(
+                                {/* Status - Hidden for now as requested */
+                                /* <div className={cn(
                                     "flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap mx-4",
                                     file.status === "processing" && "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
                                     file.status === "completed" && "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
@@ -284,7 +382,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                         </>
                                     )}
                                     {file.status === "error" && "Error"}
-                                </div>
+                                </div> */}
 
                                 {/* Actions */}
                                 <div className="flex items-center gap-1">
