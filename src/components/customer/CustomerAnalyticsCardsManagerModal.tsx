@@ -80,10 +80,10 @@ export default function CustomerAnalyticsCardsManagerModal({ customerId, custome
       typeof c.IsVisible === "boolean"
         ? c.IsVisible
         : typeof c.isVisible === "boolean"
-        ? c.isVisible
-        : typeof c.enabled === "boolean"
-        ? c.enabled
-        : c.isActive ?? false;
+          ? c.isVisible
+          : typeof c.enabled === "boolean"
+            ? c.enabled
+            : c.isActive ?? false;
     if (edited[c.id] === undefined) return base;
     return edited[c.id];
   };
@@ -98,10 +98,10 @@ export default function CustomerAnalyticsCardsManagerModal({ customerId, custome
         typeof c.IsVisible === "boolean"
           ? c.IsVisible
           : typeof c.isVisible === "boolean"
-          ? c.isVisible
-          : typeof c.enabled === "boolean"
-          ? c.enabled
-          : c.isActive ?? false;
+            ? c.isVisible
+            : typeof c.enabled === "boolean"
+              ? c.enabled
+              : c.isActive ?? false;
       const cur = edited[c.id] === undefined ? base : edited[c.id];
       return cur !== base;
     });
@@ -119,10 +119,10 @@ export default function CustomerAnalyticsCardsManagerModal({ customerId, custome
             typeof original?.IsVisible === "boolean"
               ? original?.IsVisible
               : typeof original?.isVisible === "boolean"
-              ? original?.isVisible
-              : typeof original?.enabled === "boolean"
-              ? original?.enabled
-              : original?.isActive ?? false;
+                ? original?.isVisible
+                : typeof original?.enabled === "boolean"
+                  ? original?.enabled
+                  : original?.isActive ?? false;
           return ch.visible !== base;
         });
 
@@ -211,7 +211,7 @@ export default function CustomerAnalyticsCardsManagerModal({ customerId, custome
                             checked={getChecked(c)}
                             onChange={() => toggleCard(c)}
                           />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
                         </label>
                       </td>
                     </tr>
