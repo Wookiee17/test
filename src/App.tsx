@@ -303,6 +303,18 @@ const App = () => {
                       </AuthWrapper>
                     } />
 
+                    {/* Files routes */}
+                    <Route path="/my-files" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="my-files" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/content-manager" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="content-manager" />
+                      </AuthWrapper>
+                    } />
+
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </BrowserRouter>
