@@ -157,7 +157,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     };
 
     return (
-        <div className="flex flex-col h-full bg-background">
+        <div className="flex flex-col h-full w-full bg-background">
             {/* Header */}
             <div className="bg-card border-b border-border px-6 py-4 flex justify-between items-center">
                 <h1 className="text-xl font-semibold text-foreground">{title}</h1>
@@ -294,6 +294,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                     >
                                         <Download className="h-4 w-4" />
                                     </button>
+                                    {/* Delete button commented out for now
                                     <button
                                         className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded transition-colors"
                                         title="Delete"
@@ -301,6 +302,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </button>
+                                    */}
                                 </div>
                             </div>
                         ))

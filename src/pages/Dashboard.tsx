@@ -1217,12 +1217,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("playbooks");
     } else if (pathLower === "/deals" || pathLower === "/d" || pathLower.startsWith("/d/") || pathLower.startsWith("/deals/")) {
       setSelectedMenu("deals");
-    } else if (pathLower.startsWith("/meetings") || pathLower.startsWith("/m")) {
+    } else if (pathLower.startsWith("/meetings") || pathLower === "/m" || pathLower.startsWith("/m/")) {
       setSelectedMenu("meetings");
-    } else if (pathLower.startsWith("/success") || pathLower.startsWith("/s")) {
+    } else if (pathLower.startsWith("/success") || pathLower === "/s" || pathLower.startsWith("/s/")) {
       setSelectedMenu("success");
-    } else if (pathLower.startsWith("/soundbites") || pathLower.startsWith("/sb")) {
+    } else if (pathLower.startsWith("/soundbites") || pathLower === "/sb" || pathLower.startsWith("/sb/")) {
       setSelectedMenu("soundbites");
+    } else if (pathLower.startsWith("/my-files")) {
+      setSelectedMenu("my-files");
+    } else if (pathLower.startsWith("/content-manager")) {
+      setSelectedMenu("content-manager");
     } else if (pathLower.startsWith("/roles")) {
       setSelectedMenu("roles");
     } else if (pathLower.startsWith("/users")) {
