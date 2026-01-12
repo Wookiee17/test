@@ -150,6 +150,7 @@ interface ContactTabularViewProps {
   showOnlyPersonalIntelligence?: boolean; // When true, only show Personal Intelligence tab (G010 error case)
   companyDomain?: string; // Domain for org chart API
   companyId?: string; // Company ID for org chart API
+  designation?: string; // Designation from D19EDEBA API for org chart
 }
 
 export default function ContactTabularView({
@@ -173,6 +174,7 @@ export default function ContactTabularView({
   showOnlyPersonalIntelligence = false,
   companyDomain = "",
   companyId = "",
+  designation = "",
 }: ContactTabularViewProps) {
   // State for cards and tabs from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
@@ -483,8 +485,8 @@ export default function ContactTabularView({
       // Get LinkedIn URL
       const linkedInUrl = contactData.data.linkedin_url || linkedinFromList || "";
 
-      // Get title
-      const title = contactData.data.current_work?.title || "";
+      // Get title - prefer designation from D19EDEBA API, fallback to current_work.title
+      const title = designation || contactData.data.current_work?.title || "";
 
       // Build payload matching OrgChart.tsx implementation
       // contactId and companyId are from D19EDEBA API response
@@ -553,7 +555,7 @@ export default function ContactTabularView({
     } finally {
       setIsAddingToOrg(false);
     }
-  }, [contactData, companyDomain, companyId, linkedinFromList, selectedContactId, toast]);
+  }, [contactData, companyDomain, companyId, linkedinFromList, selectedContactId, designation, toast]);
 
   // Functions to handle edit contact popup
   const handleOpenEditContact = () => {
