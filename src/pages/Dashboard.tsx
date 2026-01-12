@@ -8603,6 +8603,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   designation={contacts.find(
                     (c) => c.firstName + " " + c.lastName === selectedContact
                   )?.designation || ""}
+                  companyDomain={contacts.find(
+                    (c) => c.firstName + " " + c.lastName === selectedContact
+                  )?.companyDomain || ""}
                 />
                 {/* View mode toggle */}
                 {/* <div className="absolute top-2 right-16 z-10 flex space-x-2">

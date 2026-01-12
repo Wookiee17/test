@@ -801,6 +801,7 @@ export type Contact = {
   industry?: string;
   companyName?: string; // Company name from D19EDEBA API
   companyId?: string; // Company ID from D19EDEBA API
+  companyDomain?: string; // Company domain from D19EDEBA API
   outreachCooldown?: string; // ISO date string for outreach due date
   isActive: boolean;
   userId: string; // Guid as string
