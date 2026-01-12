@@ -1,7 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
+  Search,
   Settings,
   Image,
+  Globe,
+  Paperclip,
+  Mic,
   Loader2,
   Send,
   Calendar,
@@ -403,11 +407,10 @@ export function AskVivi() {
   // Function to adjust content based on screen height
   const adjustContentToScreen = useCallback(() => {
     if (mainContainerRef.current) {
-      const viewportHeight = window.innerHeight;
-      // Account for mobile browser UI that may hide/show
-      const safeHeight = Math.max(viewportHeight, 400);
-      mainContainerRef.current.style.height = `${safeHeight}px`;
-      mainContainerRef.current.style.maxHeight = `${safeHeight}px`;
+      // This component is rendered inside Dashboard's fixed-height layout.
+      // Avoid forcing viewport height here, which can cause a page scroll.
+      mainContainerRef.current.style.height = "100%";
+      mainContainerRef.current.style.maxHeight = "100%";
     }
   }, []);
 
@@ -682,14 +685,13 @@ export function AskVivi() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!question.trim() || isLoading) return;
+  const submitQuestion = async (rawQuestion: string) => {
+    const trimmed = rawQuestion.trim();
+    if (!trimmed || isLoading) return;
 
-    // Add user message to the chat
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: question.trim(),
+      text: trimmed,
       isUser: true,
       timestamp: new Date(),
     };
@@ -699,24 +701,16 @@ export function AskVivi() {
     setIsLoading(true);
     adjustTextareaHeight();
 
-    // Track user question
     trackEvent("ask_vivi_question", {
-      question_length: question.trim().length,
-      question_text: question.trim(),
+      question_length: trimmed.length,
+      question_text: trimmed,
       timestamp: new Date().toISOString(),
     });
 
-    // Scroll to bottom after adding user message
-    scrollToBottom();
-
-    // Track API call start
-    const apiCallStartTime = Date.now();
-
     try {
-      // Call API
       const response = await fetch(
         `https://d92bc054.1pageplus.com/query?question=${encodeURIComponent(
-          question
+          trimmed
         )}`,
         {
           method: "GET",
@@ -742,7 +736,6 @@ export function AskVivi() {
 
       setMessages((prev) => [...prev, aiMessage]);
 
-      // Track bot response
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
         has_answer: !!data.answer,
@@ -753,12 +746,12 @@ export function AskVivi() {
     } catch (error) {
       console.error("Error fetching answer:", error);
 
-      // Add error message to the chat
       const errorMessage: Message = {
         id: Date.now().toString(),
         text:
+          error instanceof Error &&
           error.message ===
-          "Unexpected error occurred. Please contact administrator."
+            "Unexpected error occurred. Please contact administrator."
             ? error.message
             : "Sorry, there was an error processing your request. Please try again.",
         isUser: false,
@@ -767,7 +760,6 @@ export function AskVivi() {
 
       setMessages((prev) => [...prev, errorMessage]);
 
-      // Track error
       trackEvent("ask_vivi_error", {
         error_type: "fetch_error",
         error_message: error instanceof Error ? error.message : "Unknown error",
@@ -778,198 +770,271 @@ export function AskVivi() {
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitQuestion(question);
+  };
+
+  const handleDealPrompt = async (promptText: string) => {
+    await submitQuestion(promptText);
+  };
+
   return (
     <div
       ref={mainContainerRef}
-      className="flex-1 h-screen max-h-screen bg-background text-foreground flex flex-col items-center overflow-hidden"
+      className="flex-1 h-full max-h-full bg-background text-foreground flex flex-col items-center overflow-hidden"
     >
-      <div className="flex flex-col w-full max-w-2xl px-3 sm:px-4 py-4 sm:py-6 h-full">
-        {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-muted-foreground flex-1 mb-3 sm:mb-4">
-            <img
-              src={viviLogo}
-              alt="Vivi"
-              className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
-            />
-            <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
-              Hello from Vivi
-            </h2>
-            <p className="text-base sm:text-lg text-center">
-              Designed by Closers. Powered by AI.
-            </p>
-          </div>
-        ) : (
-          <div
-            ref={chatContainerRef}
-            className="w-full mb-3 sm:mb-4 flex flex-col-reverse flex-1 overflow-y-auto min-h-0"
-          >
-            <div className="space-y-4 sm:space-y-6">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={cn(
-                    "flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full",
-                    message.isUser ? "flex-row-reverse" : "flex-row"
-                  )}
-                >
+      <div className="flex flex-col w-full max-w-3xl px-3 sm:px-4 py-6 h-full">
+        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none">
+          <div className="flex flex-col items-center justify-start gap-6">
+          {messages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center text-muted-foreground">
+              <img
+                src={viviLogo}
+                alt="Vivi"
+                className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
+              />
+              <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
+                Hello from Vivi
+              </h2>
+              <p className="text-base sm:text-lg text-center">
+                Designed by Closers. Powered by AI.
+              </p>
+            </div>
+          ) : (
+            <div ref={chatContainerRef} className="w-full max-w-2xl overflow-hidden">
+              <div className="space-y-4 sm:space-y-6">
+                {messages.slice(-6).map((message) => (
                   <div
+                    key={message.id}
                     className={cn(
-                      "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0",
-                      message.isUser ? "bg-teams-icon-DEFAULT" : "bg-muted"
+                      "flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full",
+                      message.isUser ? "flex-row-reverse" : "flex-row"
                     )}
                   >
-                    {message.isUser ? (
-                      "U"
-                    ) : (
+                    <div
+                      className={cn(
+                        "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0",
+                        message.isUser ? "bg-teams-icon-DEFAULT" : "bg-muted"
+                      )}
+                    >
+                      {message.isUser ? (
+                        "U"
+                      ) : (
+                        <img
+                          src={viviLogo}
+                          alt="Vivi"
+                          className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
+                        />
+                      )}
+                    </div>
+                    <div
+                      className={cn(
+                        "rounded-lg p-3 sm:p-4 flex-1 min-w-0",
+                        message.isUser
+                          ? "bg-teams-icon-DEFAULT text-white"
+                          : "bg-muted text-foreground"
+                      )}
+                    >
+                      <p className="text-sm mb-1 break-words">{message.text}</p>
+                      <p className="text-xs opacity-70">
+                        {formatTimestamp(message.timestamp)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+                {isLoading && (
+                  <div className="flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
                       <img
                         src={viviLogo}
                         alt="Vivi"
                         className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
                       />
-                    )}
+                    </div>
+                    <div className="flex-1 rounded-lg p-3 sm:p-4 bg-muted">
+                      <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-foreground" />
+                    </div>
                   </div>
-                  <div
-                    className={cn(
-                      "rounded-lg p-3 sm:p-4 flex-1 min-w-0",
-                      message.isUser
-                        ? "bg-teams-icon-DEFAULT text-white"
-                        : "bg-muted text-foreground"
-                    )}
+                )}
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="w-full max-w-2xl">
+            <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
+                  title="Search"
+                >
+                  <Search className="h-4 w-4" />
+                </button>
+                <div className="flex-1">
+                  <input
+                    value={question}
+                    onChange={(e) => setQuestion(e.target.value)}
+                    placeholder="Ask anything..."
+                    className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                    disabled={isLoading}
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  {/* <button
+                    type="button"
+                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
+                    title="Web"
                   >
-                    <p className="text-sm mb-1 break-words">{message.text}</p>
-                    <p className="text-xs opacity-70">
-                      {formatTimestamp(message.timestamp)}
+                    <Globe className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
+                    title="Settings"
+                  >
+                    <Settings className="h-4 w-4" />
+                  </button> */}
+                  <button
+                    type="button"
+                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
+                    title="Attach"
+                  >
+                    <Paperclip className="h-4 w-4" />
+                  </button>
+                  {/* <button
+                    type="button"
+                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
+                    title="Voice"
+                  >
+                    <Mic className="h-4 w-4" />
+                  </button> */}
+                  <button
+                    type="submit"
+                    disabled={!question.trim() || isLoading}
+                    className={cn(
+                      "h-9 w-9 rounded-lg bg-teams-icon-DEFAULT text-white flex items-center justify-center teams-transition",
+                      "disabled:opacity-50 disabled:cursor-not-allowed"
+                    )}
+                    title="Send"
+                  >
+                    {isLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  handleDealPrompt(
+                    "Territory Buying Signals Monitor: Summarize recent buying signals, intent, and engagement changes across my focus territory and accounts. Highlight the strongest triggers and who is showing intent."
+                  )
+                }
+                className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+              >
+                Territory Buying Signals Monitor
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleDealPrompt(
+                    "Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why."
+                  )
+                }
+                className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+              >
+                Top & Focus Account Validation
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleDealPrompt(
+                    "Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections."
+                  )
+                }
+                className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+              >
+                Investor Network Mapping
+              </button>
+            </div>
+
+            <div className="mt-20">
+              <h3 className="text-sm font-semibold mb-2 text-foreground text-center">
+                Upcoming Meetings
+              </h3>
+              {isLoadingEvents ? (
+                <div className="w-full">
+                  <div className="flex items-center justify-center space-x-2 mb-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-blue-500 flex-shrink-0" />
+                    <p className="text-xs text-gray-600 dark:text-gray-300">
+                      {loadingMessages[loadingMessageIndex]}
                     </p>
                   </div>
+                  <SkeletonLoader />
+                  {isFetchingOnline && (
+                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 text-center px-2">
+                      This may take up to a minute while we sync with your calendar...
+                    </p>
+                  )}
                 </div>
-              ))}
-              {isLoading && (
-                <div className="flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
-                    <img
-                      src={viviLogo}
-                      alt="Vivi"
-                      className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
-                    />
-                  </div>
-                  <div className="flex-1 rounded-lg p-3 sm:p-4 bg-muted">
-                    <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-foreground" />
-                  </div>
+              ) : eventsError ? (
+                <div className="p-3 text-xs text-red-500 bg-red-50 rounded-lg">
+                  {eventsError}
+                </div>
+              ) : displayEvents.length === 0 ? (
+                <div className="p-3 text-xs text-muted-foreground bg-muted/30 rounded-lg text-center">
+                  No upcoming meetings found.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {displayEvents.map((event) => (
+                    <button
+                      key={event.id}
+                      onClick={() => handleMeetingClick(event)}
+                      className="bg-muted/50 rounded-lg p-3 text-left teams-transition hover:bg-muted w-full"
+                    >
+                      <div className="flex items-start justify-between mb-2 gap-2">
+                        <h4 className="font-medium text-sm line-clamp-2 flex-1 min-w-0">
+                          {event.subject || "Untitled Meeting"}
+                        </h4>
+                        <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50 flex-shrink-0">
+                          <span className="hidden sm:inline">
+                            {event.isorganizer ? "Organizer" : "Attendee"}
+                          </span>
+                          <span className="sm:hidden">
+                            {event.isorganizer ? "Org" : "Att"}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="space-y-1 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-3 h-3 flex-shrink-0" />
+                          <span className="truncate">{formatDate(event.start)}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-3 h-3 flex-shrink-0" />
+                          <span className="truncate">{formatTime(event.start)}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Users className="w-3 h-3 flex-shrink-0" />
+                          <span className="truncate">
+                            {event.eventAttendees?.length || 0} attendees
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
+          </form>
           </div>
-        )}
-
-        <div className="w-full flex-shrink-0 pb-4">
-          <div className="mb-3 sm:mb-4">
-            <h3 className="text-base sm:text-lg font-semibold mb-2 sm:mb-3">
-              Upcoming Meetings
-            </h3>
-            {isLoadingEvents ? (
-              <div className="w-full">
-                <div className="flex items-center space-x-2 mb-3 sm:mb-4">
-                  <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin text-blue-500 flex-shrink-0" />
-                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
-                    {loadingMessages[loadingMessageIndex]}
-                  </p>
-                </div>
-                <SkeletonLoader />
-                {isFetchingOnline && (
-                  <p className="mt-2 sm:mt-3 text-xs text-gray-500 dark:text-gray-400 text-center px-2">
-                    This may take up to a minute while we sync with your
-                    calendar...
-                  </p>
-                )}
-              </div>
-            ) : eventsError ? (
-              <div className="p-3 text-xs sm:text-sm text-red-500 bg-red-50 rounded-lg">
-                {eventsError}
-              </div>
-            ) : displayEvents.length === 0 ? (
-              <div className="p-3 text-xs sm:text-sm text-muted-foreground bg-muted/30 rounded-lg text-center">
-                No upcoming meetings found.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
-                {displayEvents.map((event) => (
-                  <button
-                    key={event.id}
-                    onClick={() => handleMeetingClick(event)}
-                    className="bg-muted/50 rounded-lg p-3 text-left teams-transition hover:bg-muted w-full"
-                  >
-                    <div className="flex items-start justify-between mb-2 gap-2">
-                      <h4 className="font-medium text-sm line-clamp-2 flex-1 min-w-0">
-                        {event.subject || "Untitled Meeting"}
-                      </h4>
-                      <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50 flex-shrink-0">
-                        <span className="hidden sm:inline">
-                          {event.isorganizer ? "Organizer" : "Attendee"}
-                        </span>
-                        <span className="sm:hidden">
-                          {event.isorganizer ? "Org" : "Att"}
-                        </span>
-                      </span>
-                    </div>
-                    <div className="space-y-1 text-xs sm:text-sm text-muted-foreground">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
-                        <span className="truncate">
-                          {formatDate(event.start)}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
-                        <span className="truncate">
-                          {formatTime(event.start)}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Users className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
-                        <span className="truncate">
-                          {event.eventAttendees?.length || 0} attendees
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* <form onSubmit={handleSubmit} className="relative">
-            <textarea
-              ref={textareaRef}
-              value={question}
-              onChange={(e) => {
-                setQuestion(e.target.value);
-                adjustTextareaHeight();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  if (question.trim() && !isLoading) {
-                    handleSubmit(e);
-                  }
-                }
-              }}
-              placeholder="Ask me anything..."
-              className="w-full rounded-lg pl-4 pr-12 py-3 bg-card border border-input focus:outline-none focus:ring-1 focus:ring-ring resize-none text-foreground"
-              rows={1}
-              style={{ minHeight: '44px', maxHeight: '120px' }}
-              disabled
-            />
-            <button
-              type="submit"
-              disabled={!question.trim() || isLoading}
-              className={cn(
-                "absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-md bg-muted teams-transition",
-                "disabled:opacity-50 disabled:cursor-not-allowed"
-              )}
-            >
-              <Send className="w-5 h-5 text-teams-icon-hover" />
-            </button>
-          </form> */}
         </div>
       </div>
     </div>

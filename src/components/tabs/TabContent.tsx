@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Tab } from './TabsContainer';
 import DealView from '../deal/DealView';
+import DealHealthTab from '../deal-health/DealHealthTab';
 import CompanyTabularView from '../company/CompanyTabularView';
 import { Deal, CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, PeopleYouKnowResponse, Personnel, KeyPersonnelResponse, ContactApiResponse, PersonalityInsightsApiResponse, Contact } from '@/types';
 import { YahooFinanceNewsData, YahooFinanceStockData } from '@/utils/indexedDB';
@@ -52,6 +53,7 @@ interface TabContentProps {
     description?: string;
   }) => void;
   onOrgChartClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
+  onDealHealthClick?: (dealId: string) => void;
   contactData?: {
     contactData: ContactApiResponse | null;
     contactApiResponseKeyPersonnel: KeyPersonnelResponse | null;
@@ -68,7 +70,7 @@ interface TabContentProps {
   };
 }
 
-const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick }) => {
+const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick }) => {
   if (!tab) return null;
 
   switch (tab.type) {
@@ -86,7 +88,20 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onContactClick={onContactClick}
             onMeetingClick={onMeetingClick}
             onOrgChartClick={onOrgChartClick}
+            onDealHealthClick={onDealHealthClick}
           />
+        </div>
+      );
+    }
+    case 'dealHealth': {
+      const dealId = tab.data?.dealId?.toString() || dealData?.deal?.id;
+      if (!dealId) {
+        return <div className="p-4">Error: Deal ID is missing</div>;
+      }
+
+      return (
+        <div className="flex-1 overflow-auto min-w-0">
+          <DealHealthTab dealId={dealId} />
         </div>
       );
     }

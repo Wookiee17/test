@@ -38,6 +38,19 @@ export async function fetchMeetingsBetweenOrgAndContacts(range: DateRange): Prom
     contactName?: string; ContactName?: string;
     dmSent?: boolean; DmSent?: boolean;
     sentOn?: string | null; SentOn?: string | null;
+    id?: string;
+    displayName?: string;
+    email?: string;
+    designation?: string;
+    linkedin?: string;
+    industry?: string;
+    domain?: string | null;
+
+    Designation?: string;
+    Linkedin?: string;
+    LinkedIn?: string;
+    Industry?: string;
+    Domain?: string | null;
   };
   type RawItem = {
     companyId?: string; CompanyId?: string;
@@ -53,29 +66,61 @@ export async function fetchMeetingsBetweenOrgAndContacts(range: DateRange): Prom
     To?: string; to?: string;
     Count?: number; count?: number;
     Items?: RawItem[]; items?: RawItem[];
+    Contacts?: RawContact[]; contacts?: RawContact[];
   };
   const raw = await apiGet<RawRes>("E1F2A3B4", params);
   const list: RawItem[] = (raw?.Items ?? raw?.items ?? []) as RawItem[];
-  const items: ProspectingStatusPerAccountItem[] = list.map((it) => {
-    const contacts = (it?.Contacts ?? it?.contacts ?? []).map((c) => ({
-      ContactId: c?.ContactId ?? c?.contactId ?? "",
-      LastDmSentOn: (
-        c?.LastDmSentOn ?? c?.lastDmSentOn ?? c?.SentOn ?? c?.sentOn ?? null
-      ) as string | null,
-      ContactName: c?.ContactName ?? c?.contactName ?? undefined,
-      DmSent: c?.DmSent ?? c?.dmSent ?? undefined,
-      SentOn: c?.SentOn ?? c?.sentOn ?? undefined,
-    }));
-    return {
-      CompanyId: it?.CompanyId ?? it?.companyId ?? "—",
-      CompanyName: it?.CompanyName ?? it?.companyName ?? undefined,
-      // Map meetings to ProspectedCount field for chart reuse
-      ProspectedCount: (it?.Meetings ?? it?.meetings ?? 0) as number,
-      TotalContacts: it?.TotalContacts ?? it?.totalContacts ?? 0,
-      LatestDmSentOn: it?.LatestDmSentOn ?? it?.latestDmSentOn ?? null,
-      Contacts: contacts,
-    } as ProspectingStatusPerAccountItem;
+
+  const normalizeContact = (c: RawContact) => ({
+    ContactId: (c?.ContactId ?? c?.contactId ?? c?.displayName ?? c?.email ?? c?.id ?? "").toString(),
+    LastDmSentOn: (
+      c?.LastDmSentOn ?? c?.lastDmSentOn ?? c?.SentOn ?? c?.sentOn ?? null
+    ) as string | null,
+    ContactName: (c?.ContactName ?? c?.contactName ?? c?.displayName ?? undefined) as string | undefined,
+    DmSent: c?.DmSent ?? c?.dmSent ?? undefined,
+    SentOn: c?.SentOn ?? c?.sentOn ?? undefined,
+    Email: (c?.email ?? undefined) as string | undefined,
+    Designation: (c?.designation ?? c?.Designation ?? undefined) as string | undefined,
+    LinkedIn: (c?.linkedin ?? c?.Linkedin ?? c?.LinkedIn ?? undefined) as string | undefined,
+    Industry: (c?.industry ?? c?.Industry ?? undefined) as string | undefined,
+    Domain: (c?.domain ?? c?.Domain ?? undefined) as string | undefined,
   });
+
+  const topContacts = (raw?.Contacts ?? raw?.contacts ?? []) as RawContact[];
+
+  const items: ProspectingStatusPerAccountItem[] = (topContacts.length > 0
+    ? (() => {
+        const byIndustry = new Map<string, RawContact[]>();
+        for (const c of topContacts) {
+          const industry = (c?.industry ?? c?.Industry ?? "Unknown") || "Unknown";
+          if (!byIndustry.has(industry)) byIndustry.set(industry, []);
+          byIndustry.get(industry)!.push(c);
+        }
+
+        const grouped: ProspectingStatusPerAccountItem[] = Array.from(byIndustry.entries()).map(([industry, contacts]) => ({
+          CompanyId: industry,
+          CompanyName: industry,
+          ProspectedCount: contacts.length,
+          TotalContacts: contacts.length,
+          LatestDmSentOn: null,
+          Contacts: contacts.map(normalizeContact),
+        })) as ProspectingStatusPerAccountItem[];
+
+        grouped.sort((a, b) => (b.ProspectedCount ?? 0) - (a.ProspectedCount ?? 0));
+        return grouped;
+      })()
+    : list.map((it) => {
+        const contacts = (it?.Contacts ?? it?.contacts ?? []).map(normalizeContact);
+        return {
+          CompanyId: it?.CompanyId ?? it?.companyId ?? "—",
+          CompanyName: it?.CompanyName ?? it?.companyName ?? undefined,
+          ProspectedCount: (it?.Meetings ?? it?.meetings ?? 0) as number,
+          TotalContacts: it?.TotalContacts ?? it?.totalContacts ?? 0,
+          LatestDmSentOn: it?.LatestDmSentOn ?? it?.latestDmSentOn ?? null,
+          Contacts: contacts,
+        } as ProspectingStatusPerAccountItem;
+      })) as ProspectingStatusPerAccountItem[];
+
   return {
     From: raw?.From ?? raw?.from,
     To: raw?.To ?? raw?.to,
@@ -121,10 +166,10 @@ export async function fetchAccountsWithOrgChartBuiltByUser(range: DateRange): Pr
   };
   type RawRes = { from?: string; to?: string; From?: string; To?: string; items?: RawItem[]; Items?: RawItem[] };
   const raw = await apiGet<RawRes>("A1B2C3D4", params);
-  const rawList = (raw as any)?.Items ?? (raw as any)?.items ?? [];
+  const rawList: RawItem[] = raw?.Items ?? raw?.items ?? [];
 
   // If new shape: items are per-user objects containing accounts[]
-  const isNestedPerUser = Array.isArray(rawList) && rawList.some((x: any) => Array.isArray(x?.accounts) || Array.isArray(x?.Accounts));
+  const isNestedPerUser = Array.isArray(rawList) && rawList.some((x) => Array.isArray(x?.accounts) || Array.isArray(x?.Accounts));
 
   const byUser = new Map<string, { name: string; accounts: Map<string, AccountsWithOrgChartBuiltByUserAccount> }>();
 
@@ -212,8 +257,8 @@ export async function fetchAccountsWithOrgChartBuiltByUser(range: DateRange): Pr
   });
 
   return {
-    From: (raw as any)?.From ?? (raw as any)?.from,
-    To: (raw as any)?.To ?? (raw as any)?.to,
+    From: raw?.From ?? raw?.from,
+    To: raw?.To ?? raw?.to,
     Items: items,
   } as AccountsWithOrgChartBuiltByUserResponse;
 }

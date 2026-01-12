@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from "recharts";
+import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from "recharts";
 import type { ValueType, NameType } from "recharts/types/component/DefaultTooltipContent";
 import { fetchMeetingsBetweenOrgAndContacts, type DateRange, type ProspectingStatusPerAccountResponse } from "@/lib/reportsApi";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,13 +11,22 @@ type ChartDatum = {
   name: string;
   meetings: number; // mapping ProspectedCount => meetings
   totalContacts: number;
-  contacts: Array<{ ContactId: string; LastDmSentOn: string | null }>;
+  contacts: Array<{
+    ContactId: string;
+    ContactName?: string;
+    Email?: string;
+    Designation?: string;
+    LinkedIn?: string;
+    Industry?: string;
+    Domain?: string;
+  }>;
 };
 
 const MeetingsBetweenOrgAndContactsCard: React.FC<Props> = ({ dateRange }) => {
   const [data, setData] = useState<ProspectingStatusPerAccountResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -55,6 +64,19 @@ const MeetingsBetweenOrgAndContactsCard: React.FC<Props> = ({ dateRange }) => {
     }));
   }, [data]);
 
+  useEffect(() => {
+    if (chartData.length === 0) {
+      setSelectedKey(null);
+      return;
+    }
+    setSelectedKey((prev) => (prev && chartData.some((d) => d.name === prev) ? prev : chartData[0].name));
+  }, [chartData]);
+
+  const selectedDatum = useMemo(() => {
+    if (!selectedKey) return null;
+    return chartData.find((d) => d.name === selectedKey) ?? null;
+  }, [chartData, selectedKey]);
+
   const CustomTooltip = ({ active, payload }: TooltipProps<ValueType, NameType>) => {
     if (!active || !payload || payload.length === 0) return null;
     const d = payload[0]?.payload as ChartDatum;
@@ -66,11 +88,12 @@ const MeetingsBetweenOrgAndContactsCard: React.FC<Props> = ({ dateRange }) => {
         {d?.contacts && d.contacts.length > 0 && (
           <div className="mt-1 max-h-40 overflow-auto pr-1">
             {d.contacts.slice(0, 6).map((c, idx) => {
-              const dateText = c.LastDmSentOn ? new Date(c.LastDmSentOn).toLocaleDateString() : "—";
+              const name = c.ContactName || c.ContactId || "—";
+              const sub = c.Designation || c.Email || "—";
               return (
-                <div key={idx} className="flex items-center justify-between gap-4 text-[11px]">
-                  <span className="text-teams-muted truncate max-w-[160px]">{c.ContactId}</span>
-                  <span className="text-emerald-300 font-semibold">{dateText}</span>
+                <div key={idx} className="text-[11px]">
+                  <div className="text-teams-muted truncate max-w-[220px]">{name}</div>
+                  <div className="text-emerald-300 font-semibold truncate max-w-[240px]">{sub}</div>
                 </div>
               );
             })}
@@ -98,13 +121,18 @@ const MeetingsBetweenOrgAndContactsCard: React.FC<Props> = ({ dateRange }) => {
         ) : chartData.length === 0 ? (
           <div className="text-xs text-teams-muted bg-teams-hover/30 px-3 py-2 rounded-lg">No data available</div>
         ) : (
-          <div className="h-64 overflow-auto" role="img" aria-label="Meetings between Org and Contacts chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
+          <div className="space-y-4">
+            <div className="h-56 overflow-auto" role="img" aria-label="Meetings between Org and Contacts chart">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
                 <defs>
                   <linearGradient id="meetingsGradient" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor="#34d399" stopOpacity={0.85}/>
                     <stop offset="100%" stopColor="#10b981" stopOpacity={1}/>
+                  </linearGradient>
+                  <linearGradient id="meetingsGradientSelected" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#a7f3d0" stopOpacity={0.95}/>
+                    <stop offset="100%" stopColor="#34d399" stopOpacity={1}/>
                   </linearGradient>
                 </defs>
                 <XAxis type="number" hide />
@@ -124,11 +152,55 @@ const MeetingsBetweenOrgAndContactsCard: React.FC<Props> = ({ dateRange }) => {
                   fill="url(#meetingsGradient)" 
                   radius={[0, 6, 6, 0]} 
                   animationDuration={1000}
+                  onClick={(payload) => {
+                    const next = (payload as unknown as { name?: string })?.name;
+                    if (next) setSelectedKey(next);
+                  }}
                 >
+                  {chartData.map((entry) => (
+                    <Cell
+                      key={`cell-${entry.name}`}
+                      fill={entry.name === selectedKey ? "url(#meetingsGradientSelected)" : "url(#meetingsGradient)"}
+                      cursor="pointer"
+                    />
+                  ))}
                   <LabelList dataKey="meetings" position="insideRight" fill="#ffffff" fontSize={11} formatter={(v: number) => `${v}`} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+          </div>
+            <div className="rounded-lg border border-teams-border/50 bg-teams-surface/60 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="text-xs font-semibold text-teams-foreground truncate">
+                  {selectedDatum?.name ?? "Contacts"}
+                </div>
+                <div className="text-[11px] text-teams-muted flex-shrink-0">
+                  {selectedDatum?.contacts?.length ?? 0} contacts
+                </div>
+              </div>
+              {(selectedDatum?.contacts?.length ?? 0) === 0 ? (
+                <div className="mt-2 text-xs text-teams-muted">No contacts available</div>
+              ) : (
+                <div className="mt-2 max-h-44 overflow-auto pr-1">
+                  {selectedDatum!.contacts.map((c, idx) => {
+                    const name = c.ContactName || c.ContactId || "—";
+                    const subLeft = c.Designation || "—";
+                    const subRight = c.Email || c.Industry || "";
+                    return (
+                      <div key={idx} className="py-1 text-[11px]">
+                        <div className="text-teams-foreground truncate max-w-[320px]">{name}</div>
+                        <div className="mt-0.5 flex items-center justify-between gap-4">
+                          <span className="text-teams-muted truncate max-w-[220px]">{subLeft}</span>
+                          {subRight ? (
+                            <span className="text-emerald-300 font-semibold truncate max-w-[220px]">{subRight}</span>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

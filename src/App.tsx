@@ -230,21 +230,47 @@ const App = () => {
                         <Dashboard initialMenu="email-templates" />
                       </AuthWrapper>
                     } />
+                    <Route path="/email-templates/:templateId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="email-templates" />
+                      </AuthWrapper>
+                    } />
 
                     <Route path="/playbooks" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="playbooks" />
                       </AuthWrapper>
                     } />
+                    <Route path="/playbooks/:playbookId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="playbooks" />
+                      </AuthWrapper>
+                    } />
 
-              <Route path="/prompts" element={
-                <AuthWrapper>
-                  <Dashboard initialMenu="prompts" />
-                </AuthWrapper>
-              } />
+                    <Route path="/battlecards" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="battle-cards" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/battlecards/:battleCardId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="battle-cards" />
+                      </AuthWrapper>
+                    } />
 
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+                    <Route path="/prompts" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="prompts" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/prompts/:promptId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="prompts" />
+                      </AuthWrapper>
+                    } />
+
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
                 </BrowserRouter>
               </SoundbitesProvider>
             </TagsProvider>

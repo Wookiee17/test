@@ -83,6 +83,7 @@ import WhyUsCard from "../cards/WhyUsCard";
 import OrgChartCard from "../cards/OrgChartCard";
 import { BoardMembersCard } from "../cards/BoardMembersCard";
 import { InvestorsCard } from "../cards/InvestorsCard";
+import CompanyEmailsCard from "../cards/CompanyEmailsCard";
 
 // Define Personnel interface before using it
 interface Personnel {
@@ -1674,7 +1675,7 @@ export default function CompanyTabularView({
       case "prospecting intelligence":
         return [
           // Row with Recent Organizational Changes and People You Know cards side by side
-          <div key="prospecting-top-row" className="grid grid-cols-1 lg:grid-cols-2 gap-6 col-span-full w-full">
+          <div key="prospecting-top-row" className="grid grid-cols-1 lg:grid-cols-3 gap-6 col-span-full w-full">
             {/* Recent Organizational Changes card */}
             {companyCards &&
               companyCards.some((card) => card.name === "Recent Organizational Changes") &&
@@ -1699,6 +1700,11 @@ export default function CompanyTabularView({
                   }))}
                   onPersonClick={handlePersonClick}
                 />
+              )}
+            {/* Emails card */}
+            {companyCards &&
+              companyCards.some((card) => card.name === "Emails") && (
+                <CompanyEmailsCard key="company-emails" domain={selectedCompanyDomain} />
               )}
           </div>,
           // Company Insights Tab content below

@@ -23,7 +23,6 @@ import {
   Mail,
   MapPin,
   MessageSquare,
-  Mic,
   MoreHorizontal,
   Play,
   Sparkles,
@@ -33,18 +32,19 @@ import {
   User,
   Users,
   BookOpen,
+  Mic,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   MeetingModel,
   PlaybookModel,
   MeetingAttendeeModel,
+  PlaybookResponseModel,
 } from "@/types/index";
 import ChatHeader from "../ChatHeader";
-import MeetingPlaybookView from "./MeetingPlaybookView";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
-import config from "@/config/env";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -498,18 +498,6 @@ export function MeetingDetail({
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
   const [selectedPlaybook, setSelectedPlaybook] =
     useState<PlaybookModel | null>(null);
-  const [showPlaybookPanel, setShowPlaybookPanel] = useState(() => {
-    // Initialize from localStorage if available
-    const id = selectedMeeting?.id || meetingId;
-    const storedPanelState = localStorage.getItem(`playbook_panel_${id}`);
-    return storedPanelState === "true";
-  });
-  const [isRecording, setIsRecording] = useState(() => {
-    // Initialize from localStorage if available
-    const id = selectedMeeting?.id || meetingId;
-    const storedRecordingState = localStorage.getItem(`recording_${id}`);
-    return storedRecordingState === "true";
-  });
   // Loading state is controlled by the parent component
   const [companies, setCompanies] = useState<CompanyModel[]>(
     selectedMeeting?.companies || []
@@ -547,6 +535,7 @@ export function MeetingDetail({
     {}
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
 
   // Prefer playbooks passed via props (meetings page); fall back to locally fetched ones (tab context)
   const effectivePlaybooks: PlaybookModel[] =
@@ -1058,9 +1047,9 @@ export function MeetingDetail({
 
       // Get contact IDs from meeting attendees
       const contactIds = selectedMeeting?.attendees
-        ? selectedMeeting.attendees.map(a => a.id).filter(Boolean)
+        ? selectedMeeting.attendees.map(a => a.attendeeId).filter(Boolean)
         : meetingData?.attendees
-          ? meetingData.attendees.map(a => a.id).filter(Boolean)
+          ? meetingData.attendees.map(a => a.attendeeId).filter(Boolean)
           : [];
 
       const payload = {
@@ -1209,78 +1198,14 @@ export function MeetingDetail({
     }
   }, [selectedMeeting, meetingId]);
 
-  // Store the current meeting ID in localStorage for MeetingPlaybookView to use
-  useEffect(() => {
-    const currentId = selectedMeeting?.id || meetingId;
-    if (currentId) {
-      console.log("Storing current meeting ID in localStorage:", currentId);
-      localStorage.setItem("currentMeetingId", currentId);
-
-      // Also store the meeting ID as callId for WebSocket to use
-      console.log("Storing meeting ID as callId for WebSocket:", currentId);
-      localStorage.setItem("callId", currentId);
-    }
-  }, [selectedMeeting, meetingId]);
-
   // Force hide the playbook panel when component mounts or meeting changes
   useEffect(() => {
-    // Directly hide the playbook panel whenever the component mounts or meeting changes
-    console.log("Meeting changed or component mounted, hiding playbook panel");
-    setShowPlaybookPanel(false);
-
     // Reset the playbook dropdown
     setIsPlaybookDropdownOpen(false);
 
     // Reset the selected playbook
     setSelectedPlaybook(null);
-
-    // Also clear any recording state when changing meetings
-    setIsRecording(false);
-
-    // Clean up any localStorage recording state for the previous meeting
-    const currentId = selectedMeeting?.id || meetingId;
-    if (currentId) {
-      localStorage.setItem(`recording_${currentId}`, "false");
-      localStorage.setItem(`playbook_panel_${currentId}`, "false");
-      localStorage.removeItem(`playbook_${currentId}`);
-    }
   }, [selectedMeeting?.id, meetingId]);
-
-  // Polling mechanism to periodically fetch playbook data when recording is active
-  // This works around WebSocket connection issues
-  useEffect(() => {
-    let pollingInterval: NodeJS.Timeout | null = null;
-
-    // Only set up polling if we're recording and have a selected playbook
-    if (isRecording && selectedPlaybook) {
-      console.log(
-        `Setting up polling for playbook data (playbook: ${selectedPlaybook.id})`
-      );
-
-      // Initial fetch
-      const initialFetch = async () => {
-        console.log("Initial fetch of playbook data...");
-        await fetchPlaybookData(selectedPlaybook.id);
-      };
-      initialFetch();
-
-      // Set up polling every 30 seconds (reduced from 10s)
-      const intervalId = setInterval(() => {
-        console.log("Polling for updated playbook data...");
-        fetchPlaybookData(selectedPlaybook.id);
-      }, 30000); // Increased interval to 30 seconds
-
-      // Store the interval ID in the ref
-      pollingInterval = intervalId;
-
-      // Clean up the interval when recording stops or component unmounts
-      return () => {
-        console.log("Cleaning up playbook data polling interval");
-        clearInterval(intervalId);
-        pollingInterval = undefined;
-      };
-    }
-  }, [isRecording, selectedPlaybook?.id]); // Only depend on the ID, not the entire selectedPlaybook object
 
   // Fetch meeting summary when meeting data changes
 
@@ -1313,7 +1238,7 @@ export function MeetingDetail({
               method: "POST",
               headers: {
                 accept: "application/json",
-                Authorization: `Bearer ${authToken}`,
+                Authorization: `Bearer ${token}`,
                 "Content-Type": "application/json",
               },
             }
@@ -1469,24 +1394,10 @@ export function MeetingDetail({
         );
         if (savedPlaybook) {
           setSelectedPlaybook(savedPlaybook);
-
-          // If we restored a playbook and the panel was open, set the secondary item
-          const storedPanelState = localStorage.getItem(`playbook_panel_${id}`);
-          if (storedPanelState === "true") {
-            setShowPlaybookPanel(true);
-          }
         }
       }
     }
   }, [playbooks, localPlaybooks, selectedMeeting?.id, meetingId]);
-
-  // Handle recording state in localStorage
-  useEffect(() => {
-    const id = selectedMeeting?.id || meetingId;
-    if (id) {
-      localStorage.setItem(`recording_${id}`, isRecording.toString());
-    }
-  }, [isRecording, selectedMeeting?.id, meetingId]);
 
   // Update localStorage when selected playbook changes
   useEffect(() => {
@@ -1495,17 +1406,6 @@ export function MeetingDetail({
       localStorage.setItem(`playbook_${id}`, selectedPlaybook.id);
     }
   }, [selectedPlaybook, selectedMeeting?.id, meetingId]);
-
-  // Update localStorage when playbook panel visibility changes
-  useEffect(() => {
-    const id = selectedMeeting?.id || meetingId;
-    if (id) {
-      localStorage.setItem(
-        `playbook_panel_${id}`,
-        showPlaybookPanel.toString()
-      );
-    }
-  }, [showPlaybookPanel, selectedMeeting?.id, meetingId]);
 
   // When no playbooks are provided via props (tab context), fetch them locally
   useEffect(() => {
@@ -1629,8 +1529,6 @@ export function MeetingDetail({
           // After successfully fetching meeting details, fetch the meeting summary
           try {
             console.log("Fetching meeting summary after meeting details");
-            // Always use the hardcoded callID from the example for testing
-            const callID = "84c5ab99-0920-4a44-8bc5-29f9ca492c83";
             const summaryResponse = await fetch(
               `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingIdForApi}`,
               {
@@ -2021,31 +1919,8 @@ export function MeetingDetail({
   }, [selectedMeeting, fetchCompanyData]);
 
   const handleRecordClick = async () => {
-    // Enforce deal selection before starting recording
-    const hasDeals = meetingDeals.length > 0;
-
-    if (!isRecording) {
-      // User is trying to start recording
-      if (!hasDeals) {
-        toast({
-          title: "No deal linked",
-          description:
-            "This meeting is not linked to any deal. Create a deal from this meeting before starting listening.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      if (!selectedDealId) {
-        toast({
-          title: "Select a deal",
-          description:
-            "Please select a deal associated with this meeting before starting listening.",
-          variant: "destructive",
-        });
-        return;
-      }
-    }
+    const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
+    const playbookToUse = selectedPlaybook || (playbooks.length > 0 ? playbooks[0] : null);
 
     const newRecordingState = !isRecording;
     setIsRecording(newRecordingState);
@@ -2070,10 +1945,21 @@ export function MeetingDetail({
 
     // If starting recording, ensure we have a selected playbook and open the playbook panel
     if (newRecordingState) {
+      if (!playbookToUse) {
+        toast({
+          title: "No playbooks available",
+          description: "Please add or load a playbook before starting listening.",
+          variant: "destructive",
+        });
+        setIsRecording(false);
+        localStorage.setItem(`recording_${id}`, "false");
+        return;
+      }
+
       // Check if we have a selected playbook
-      if (!selectedPlaybook && playbooks.length > 0) {
+      if (!selectedPlaybook) {
         // If no playbook is selected but we have playbooks available, select the first one
-        const defaultPlaybook = playbooks[0];
+        const defaultPlaybook = playbookToUse;
         console.log(
           "No playbook selected, defaulting to:",
           defaultPlaybook.name
@@ -2090,157 +1976,149 @@ export function MeetingDetail({
       }
     }
 
-    if (selectedPlaybook) {
-      if (!isRecording) {
+    if (!isRecording) {
+      if (playbookToUse) {
+        // Open protocol URL immediately (no async blocking)
+        const authToken = localStorage.getItem("authToken");
+        const envCode =
+          config.app.env === "production"
+            ? "P"
+            : config.app.env === "staging"
+              ? "S"
+              : "D";
+        const url = `saleslifeai://start?email=${localStorage.getItem(
+          "email"
+        )}&token=${authToken}&env=${envCode}`;
+
         try {
-          // Reset battle card data in localStorage before starting recording
-          // This ensures the MeetingPlaybookView will start with fresh battle card data
-          localStorage.removeItem("battleCardData");
-
-          // IMPORTANT: Set the callId to the meeting ID before starting recording
-          // This ensures the WebSocket uses the correct ID
-          const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
-          if (meetingIdForWebSocket) {
-            console.log(
-              "Setting callId for WebSocket to meeting ID:",
-              meetingIdForWebSocket
-            );
-            localStorage.setItem("callId", meetingIdForWebSocket);
-          }
-
-          const response = await fetch(
-            `${API_BASE_URL}/36946D9B?playbookId=${selectedPlaybook.id}&meetingId=${meetingIdForWebSocket}`,
-            {
-              method: "POST",
-              headers: {
-                authToken: localStorage.getItem("authToken") || "",
-                "Content-Type": "application/json",
-              },
-            }
-          );
-
-          if (!response.ok) {
-            throw new Error("Failed to start recording");
-          }
-
-          const data = await response.json();
-          if (data.message === "Success") {
-            // Only set callId from API if it's not empty or default
-            if (
-              data.callId &&
-              data.callId !== "00000000-0000-0000-0000-000000000000"
-            ) {
-              localStorage.setItem("callId", data.callId);
-            } else {
-              // If API returns empty callId, ensure we're still using the meeting ID
-              console.log(
-                "API returned empty callId, using meeting ID instead"
-              );
-              localStorage.setItem("callId", meetingIdForWebSocket || "");
-            }
-
-            // Fetch the playbook data using meeting ID
-            console.log("Fetching playbook data using meeting ID");
-            await fetchPlaybookData(selectedPlaybook.id);
-          }
-
-          const authToken = localStorage.getItem("authToken");
-          const envCode = config.app.env === 'production' ? 'P' : config.app.env === 'staging' ? 'S' : 'D';
-
-          const url = `saleslifeai://start?email=${localStorage.getItem(
-            "email"
-          )}&token=${authToken}&env=${envCode}`;
-          try {
-            window.open(url, "_blank");
-            const link = document.createElement("a");
-            link.href = url;
-            link.click();
-          } catch (e) {
-            console.error("Error opening Electron app:", e);
-            setIsRecording(false);
-          }
-        } catch (error) {
-          console.error("Error starting recording:", error);
-          setIsRecording(false);
-        }
-      } else {
-        try {
-          const url = "saleslifeai://stop";
           window.open(url, "_blank");
           const link = document.createElement("a");
           link.href = url;
           link.click();
-          setIsRecording(false);
+        } catch (e) {
+          console.error("Error opening Electron app:", e);
+        }
 
-          // When stopping, we don't close the playbook panel
-          // Just update the recording state in localStorage
-          const id = selectedMeeting?.id || meetingId;
-          if (id) {
-            localStorage.setItem(`recording_${id}`, "false");
+        // Start backend setup in background (do not delay UI/protocol open)
+        (async () => {
+          try {
+            // Reset battle card data in localStorage before starting recording
+            // This ensures the MeetingPlaybookView will start with fresh battle card data
+            localStorage.removeItem("battleCardData");
 
-            // Show toast notification that meeting summary will be generated
-            // toast({
-            //   title: "Meeting Summary",
-            //   description: "Your meeting summary will be generated shortly.",
-            //   duration: 5000,
-            // });
-
-            // Set loading state for summary
-            setSummaryLoading(true);
-
-            try {
-              // Call the Meeting summary API after stopping recording
-              const summaryResponse = await fetch(
-                `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${id}`,
-                {
-                  method: "POST",
-                  headers: {
-                    accept: "application/json",
-                    Authorization:
-                      `Bearer ${localStorage.getItem("authToken")}`,
-                    "Content-Type": "application/json",
-                  },
-                }
+            // IMPORTANT: Set the callId to the meeting ID before starting recording
+            // This ensures the WebSocket uses the correct ID
+            if (meetingIdForWebSocket) {
+              console.log(
+                "Setting callId for WebSocket to meeting ID:",
+                meetingIdForWebSocket
               );
+              localStorage.setItem("callId", meetingIdForWebSocket);
+            }
 
-              // if (!summaryResponse.ok) {
-              //   throw new Error("Failed to fetch meeting summary");
-              // }
-
-              const summaryData = await summaryResponse.json();
-
-              if (summaryData.success) {
-                // Update the meeting data with summary information
-                if (summaryData.data) {
-                  console.log("Meeting summary data loaded:", summaryData.data);
-                  // Update the cards with the summary data
-                  setMeetingSummaryData(summaryData.data);
-                }
-              } else {
-                console.error(
-                  "Meeting summary API error:",
-                  summaryData.message
-                );
-                throw new Error(
-                  summaryData.message || "Failed to generate meeting summary"
-                );
+            const response = await fetch(
+              `${API_BASE_URL}/36946D9B?playbookId=${playbookToUse.id}&meetingId=${meetingIdForWebSocket}`,
+              {
+                method: "POST",
+                headers: {
+                  authToken: localStorage.getItem("authToken") || "",
+                  "Content-Type": "application/json",
+                },
               }
-            } catch (error) {
-              console.error("Error fetching meeting summary:", error);
-              // toast({
-              //   title: "Error",
-              //   description:
-              //     "Failed to generate meeting summary. Please try again later.",
-              //   variant: "destructive",
-              //   duration: 5000,
-              // });
-            } finally {
-              setSummaryLoading(false);
+            );
+
+            if (!response.ok) {
+              throw new Error("Failed to start recording");
+            }
+
+            const data = await response.json();
+            if (data.message === "Success") {
+              // Only set callId from API if it's not empty or default
+              if (
+                data.callId &&
+                data.callId !== "00000000-0000-0000-0000-000000000000"
+              ) {
+                localStorage.setItem("callId", data.callId);
+              } else {
+                // If API returns empty callId, ensure we're still using the meeting ID
+                console.log(
+                  "API returned empty callId, using meeting ID instead"
+                );
+                localStorage.setItem("callId", meetingIdForWebSocket || "");
+              }
+
+              // Fetch the playbook data using meeting ID
+              console.log("Fetching playbook data using meeting ID");
+              await fetchPlaybookData(playbookToUse.id);
+            }
+          } catch (error) {
+            console.error("Error starting recording:", error);
+            setIsRecording(false);
+            if (id) {
+              localStorage.setItem(`recording_${id}`, "false");
             }
           }
-        } catch (e) {
-          console.error("Error stopping recording:", e);
+        })();
+      }
+    } else {
+      try {
+        const url = "saleslifeai://stop";
+        window.open(url, "_blank");
+        const link = document.createElement("a");
+        link.href = url;
+        link.click();
+        setIsRecording(false);
+
+        // When stopping, we don't close the playbook panel
+        // Just update the recording state in localStorage
+        const id = selectedMeeting?.id || meetingId;
+        if (id) {
+          localStorage.setItem(`recording_${id}`, "false");
+
+          // Set loading state for summary
+          setSummaryLoading(true);
+
+          try {
+            // Call the Meeting summary API after stopping recording
+            const summaryResponse = await fetch(
+              `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${id}`,
+              {
+                method: "POST",
+                headers: {
+                  accept: "application/json",
+                  Authorization:
+                    `Bearer ${localStorage.getItem("authToken")}`,
+                  "Content-Type": "application/json",
+                },
+              }
+            );
+
+            const summaryData = await summaryResponse.json();
+
+            if (summaryData.success) {
+              // Update the meeting data with summary information
+              if (summaryData.data) {
+                console.log("Meeting summary data loaded:", summaryData.data);
+                // Update the cards with the summary data
+                setMeetingSummaryData(summaryData.data);
+              }
+            } else {
+              console.error(
+                "Meeting summary API error:",
+                summaryData.message
+              );
+              throw new Error(
+                summaryData.message || "Failed to generate meeting summary"
+              );
+            }
+          } catch (error) {
+            console.error("Error fetching meeting summary:", error);
+          } finally {
+            setSummaryLoading(false);
+          }
         }
+      } catch (e) {
+        console.error("Error stopping recording:", e);
       }
     }
   };
@@ -2259,7 +2137,28 @@ export function MeetingDetail({
     // Close the dropdown immediately after selection
     setIsPlaybookDropdownOpen(false);
 
-    // Fetch playbook data using meeting ID first, before setting the selected playbook
+    // Update selection immediately for responsive UI
+    setSelectedPlaybook(playbook);
+
+    // Store the selected playbook ID in localStorage
+    const id = selectedMeeting?.id || meetingId;
+    if (id) {
+      localStorage.setItem(`playbook_${id}`, playbook.id);
+    }
+
+    // Show the playbook panel
+    setShowPlaybookPanel(true);
+
+    // Hide the meeting list when showing the playbook panel
+    if (onToggleMeetingList && !isMeetingListCollapsed) {
+      onToggleMeetingList();
+    }
+
+    if (id) {
+      localStorage.setItem(`playbook_panel_${id}`, "true");
+    }
+
+    // Fetch full playbook data in the background
     console.log("Fetching playbook data using meeting ID");
     const playbookData = await fetchPlaybookData(playbook.id);
 
@@ -2292,24 +2191,6 @@ export function MeetingDetail({
 
       // Set the selected playbook with the processed data
       setSelectedPlaybook(processedPlaybook);
-
-      // Store the selected playbook ID in localStorage
-      const id = selectedMeeting?.id || meetingId;
-      if (id) {
-        localStorage.setItem(`playbook_${id}`, playbook.id);
-      }
-
-      // Show the playbook panel
-      setShowPlaybookPanel(true);
-
-      // Hide the meeting list when showing the playbook panel
-      if (onToggleMeetingList && !isMeetingListCollapsed) {
-        onToggleMeetingList();
-      }
-
-      if (id) {
-        localStorage.setItem(`playbook_panel_${id}`, "true");
-      }
 
       return processedPlaybook;
     }
@@ -2516,10 +2397,92 @@ export function MeetingDetail({
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
         />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="flex flex-col items-center gap-4">
-            <SyncLoader color="#4F46E5" size={10} margin={2} />
-            <p className="text-muted-foreground">Loading meeting details...</p>
+        <div className="flex-1 overflow-y-auto p-4">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 space-y-4">
+                <div className="bg-card rounded-lg p-6 border border-input">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="w-full">
+                      <Skeleton className="h-6 w-3/4 mb-3" />
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-4 w-4 rounded" />
+                          <Skeleton className="h-4 w-28" />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-4 w-4 rounded" />
+                          <Skeleton className="h-4 w-24" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-2 mb-4">
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-5/6" />
+                    <Skeleton className="h-3 w-4/6" />
+                  </div>
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-24" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-3 w-full" />
+                      <Skeleton className="h-3 w-11/12" />
+                      <Skeleton className="h-3 w-10/12" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-card rounded-lg p-6 border border-input">
+                  <div className="flex items-center justify-between mb-4">
+                    <Skeleton className="h-4 w-24" />
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-4 w-4 rounded" />
+                      <Skeleton className="h-3 w-16" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <div
+                        key={`attendee-skel-${i}`}
+                        className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input"
+                      >
+                        <Skeleton className="w-10 h-10 rounded-full" />
+                        <div className="flex-1 space-y-2">
+                          <Skeleton className="h-4 w-2/3" />
+                          <Skeleton className="h-3 w-5/6" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="bg-card rounded-lg p-6 border border-input">
+                  <div className="mb-4">
+                    <Skeleton className="h-4 w-20" />
+                  </div>
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                  <div className="mt-4 space-y-2">
+                    <Skeleton className="h-3 w-12" />
+                    <Skeleton className="h-9 w-full rounded-lg" />
+                  </div>
+                </div>
+
+                <div className="bg-card rounded-lg p-6 border border-input">
+                  <div className="flex items-center justify-between mb-4">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-4 w-4 rounded" />
+                  </div>
+                  <div className="space-y-3">
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-11/12" />
+                    <Skeleton className="h-3 w-10/12" />
+                    <Skeleton className="h-3 w-9/12" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -2654,7 +2617,7 @@ export function MeetingDetail({
                           Associated Companies
                         </h2>
                       </div>
-                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {companies.map((company, index) => (
                           <div
                             key={`company-${index}-${company.name}`}
@@ -3461,22 +3424,19 @@ export function MeetingDetail({
                             </div>
                           )}
                       </div>
-                      {selectedPlaybook && (
-                        <div className="mt-4 space-y-4">
-                          <button
-                            onClick={handleRecordClick}
-                            className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${isRecording ? "bg-red-600" : "bg-teams-icon-hover"
-                              } text-white hover:opacity-90 transition-colors`}
-                          >
-                            <Mic className="w-5 h-5" />
-                            <span className="font-medium text-sm">
-                              {isRecording
-                                ? "Stop Listening"
-                                : "Start Listening"}
-                            </span>
-                          </button>
-                        </div>
-                      )}
+                      <div className="mt-4 space-y-4">
+                        <button
+                          onClick={handleRecordClick}
+                          disabled={!selectedPlaybook && playbooks.length === 0}
+                          className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${isRecording ? "bg-red-600" : "bg-teams-icon-hover"
+                            } text-white hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
+                        >
+                          <Mic className="w-5 h-5" />
+                          <span className="font-medium text-sm">
+                            {isRecording ? "Stop Listening" : "Start Listening"}
+                          </span>
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -3851,20 +3811,6 @@ export function MeetingDetail({
           </div>
         </div>
       </div>
-      {showPlaybookPanel && selectedPlaybook && (
-        <MeetingPlaybookView
-          playbook={selectedPlaybook}
-          onClose={() => {
-            setShowPlaybookPanel(false);
-
-            // Expand the meeting list when closing the playbook view
-            if (onToggleMeetingList && isMeetingListCollapsed) {
-              onToggleMeetingList();
-            }
-          }}
-          isRecording={isRecording}
-        />
-      )}
 
       {/* Past Meeting Details Dialog */}
       {selectedPastMeeting && (

@@ -439,7 +439,14 @@ export default function ContactTabularView({
         description: "Refreshing contact data...",
         variant: "default",
       });
-      onRefreshContact(true);
+      // Pass the selectedContactId to ensure the parent can find the contact
+      // even if name-based lookup fails (e.g., due to case sensitivity or stale data)
+      if (selectedContactId) {
+        onRefreshContact(true, { id: selectedContactId });
+      } else {
+        // Fallback to old behavior if no ID available
+        onRefreshContact(true);
+      }
     }
   };
 
@@ -925,6 +932,7 @@ export default function ContactTabularView({
         <ContactEmailsCard
           key="contact-emails"
           contactEmail={contactData.data.email}
+          contactEmails={(contactData.data.email_ids ?? []).map((e) => e.email_address)}
         />
       ),
 
@@ -1718,7 +1726,7 @@ export default function ContactTabularView({
       />
 
       {/* Tabs with styling similar to CompanyTabularView */}
-      <div className="flex-shrink-0 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
+      <div className="flex-shrink-0 flex flex-wrap min-w-0 px-4 pt-2 bg-teams-background border-b border-teams-divider">
         {contactTabs
           .filter((tabCard) => {
             // If G010 error, only show Personal Intelligence tab

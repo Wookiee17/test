@@ -122,25 +122,25 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
           <div className="text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</div>
         ) : (
           <div className="h-64 overflow-auto" role="img" aria-label="DMs by Title bar chart">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" debounce={50}>
               <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
                 <defs>
                   <linearGradient id="titleGradient" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.8}/>
-                    <stop offset="100%" stopColor="#22c55e" stopOpacity={1}/>
+                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.8} />
+                    <stop offset="100%" stopColor="#22c55e" stopOpacity={1} />
                   </linearGradient>
                 </defs>
                 <XAxis type="number" hide />
-                <YAxis 
-                  type="category" 
-                  dataKey="name" 
-                  width={120} 
-                  tick={{ fontSize: 11, fill: '#9ca3af' }} 
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={120}
+                  tick={{ fontSize: 11, fill: '#9ca3af' }}
                 />
-                <Tooltip 
-                  wrapperClassName="text-xs" 
-                  contentStyle={{ 
-                    borderRadius: 8, 
+                <Tooltip
+                  wrapperClassName="text-xs"
+                  contentStyle={{
+                    borderRadius: 8,
                     border: '1px solid rgba(34, 197, 94, 0.3)',
                     backgroundColor: 'transparent',
                     backdropFilter: 'none',
@@ -151,10 +151,10 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
                   itemStyle={{ color: '#22c55e', fontSize: 11, fontWeight: 700 }}
                   cursor={{ fill: 'rgba(34, 197, 94, 0.1)' }}
                 />
-                <Bar 
-                  dataKey="value" 
-                  fill="url(#titleGradient)" 
-                  radius={[0, 6, 6, 0]} 
+                <Bar
+                  dataKey="value"
+                  fill="url(#titleGradient)"
+                  radius={[0, 6, 6, 0]}
                   animationDuration={1000}
                   onClick={(entry) => {
                     const name = (entry as any)?.payload?.name as string | undefined;
@@ -253,26 +253,26 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
                                         {selectedDetailsRole.Users.flatMap((u) =>
                                           u.Contacts.length === 0
                                             ? [
-                                                <tr key={`${u.UserId}-empty`} className="border-b border-teams-border/40 last:border-0">
-                                                  <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
-                                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
-                                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
-                                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
-                                                  <td className="py-1.5 pr-3 text-right align-middle font-semibold">{u.DmCount}</td>
-                                                </tr>,
-                                              ]
+                                              <tr key={`${u.UserId}-empty`} className="border-b border-teams-border/40 last:border-0">
+                                                <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
+                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
+                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
+                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
+                                                <td className="py-1.5 pr-3 text-right align-middle font-semibold">{u.DmCount}</td>
+                                              </tr>,
+                                            ]
                                             : u.Contacts.map((c) => (
-                                                <tr key={`${u.UserId}-${c.ContactId}`} className="border-b border-teams-border/40 last:border-0">
-                                                  <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
-                                                  <td className="py-1.5 pr-2 align-middle">{c.Name || "—"}</td>
-                                                  <td className="py-1.5 pr-2 align-middle text-teams-muted">{c.Title || "—"}</td>
-                                                  <td className="py-1.5 pr-2 align-middle flex items-center gap-1 text-teams-muted">
-                                                    {c.Email || "—"}
-                                                    {c.Email && <Mail className="h-3 w-3" />}
-                                                  </td>
-                                                  <td className="py-1.5 pr-3 text-right align-middle font-semibold">{c.DmCount}</td>
-                                                </tr>
-                                              ))
+                                              <tr key={`${u.UserId}-${c.ContactId}`} className="border-b border-teams-border/40 last:border-0">
+                                                <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
+                                                <td className="py-1.5 pr-2 align-middle">{c.Name || "—"}</td>
+                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">{c.Title || "—"}</td>
+                                                <td className="py-1.5 pr-2 align-middle flex items-center gap-1 text-teams-muted">
+                                                  {c.Email || "—"}
+                                                  {c.Email && <Mail className="h-3 w-3" />}
+                                                </td>
+                                                <td className="py-1.5 pr-3 text-right align-middle font-semibold">{c.DmCount}</td>
+                                              </tr>
+                                            ))
                                         )}
                                       </tbody>
                                     </table>
