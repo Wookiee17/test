@@ -238,9 +238,21 @@ const App = () => {
                       </AuthWrapper>
                     } />
 
+
                     <Route path="/customers" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="customers" />
+                      </AuthWrapper>
+                    } />
+
+                    <Route path="/battlecards" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="battlecards" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/battlecards/:battleCardId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="battlecards" />
                       </AuthWrapper>
                     } />
 

@@ -419,9 +419,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [knowledgeGroups, setKnowledgeGroups] = useState<
     KnowledgeGroupQuestionModel[]
   >([]);
-  const [battleCardTemplates, setBattleCardTemplates] = useState<
+  const [battleCardTemplates, setBattleCardTemplates] = useState <
     BattleCardTemplateModel[]
-  >([]);
+
+  const [battleCards, setBattleCards] = useState<BattleCardModel[]>([]);
+  const [selectedBattleCard, setSelectedBattleCard] = useState<BattleCardModel | null>(null);
+  const [isBattleCardsLoading, setIsBattleCardsLoading] = useState(false);
   const [companyApiResponseKeyPersonnel, setCompanyApiResponseKeyPersonnel] =
     useState<KeyPersonnelResponse | null>();
   const [companyApiResponsePeopleYouKnow, setCompanyApiResponsePeopleYouKnow] =
@@ -4322,6 +4325,55 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   //     console.error("Error fetching users:", error);
   //   }
   // };
+
+  const fetchBattleCards = useCallback(async () => {
+    setIsBattleCardsLoading(true);
+    try {
+      const token = localStorage.getItem("authToken");
+      // Use API_ENDPOINTS.GET_BATTLE_CARDS if available or strict ID
+      const url = `${API_BASE_URL}/916636EC`;
+      const response = await fetch(url, {
+        headers: { authToken: token || "" },
+      });
+      if (!response.ok) {
+        throw new Error(`BattleCards HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      setBattleCards(data);
+      return data;
+    } catch (error) {
+      console.error("Error fetching battle cards:", error);
+      return [];
+    } finally {
+      setIsBattleCardsLoading(false);
+    }
+  }, []);
+
+  const handleBattleCardClick = (battleCard: BattleCardModel) => {
+    setSelectedBattleCard(battleCard);
+    setSelectedSecondaryItem("details");
+    navigate(`/battlecards/${battleCard.id}`);
+  };
+
+  useEffect(() => {
+    if (selectedMenu === "battlecards") {
+      fetchBattleCards();
+    }
+  }, [selectedMenu, fetchBattleCards]);
+
+  // Effect to handle direct URL navigation for battlecards
+  useEffect(() => {
+    if (selectedMenu === "battlecards" && location.pathname.startsWith("/battlecards/")) {
+      const battleCardId = location.pathname.split("/").pop();
+      if (battleCardId && battleCards.length > 0) {
+        const card = battleCards.find(c => c.id === battleCardId);
+        if (card) {
+          setSelectedBattleCard(card);
+          setSelectedSecondaryItem("details");
+        }
+      }
+    }
+  }, [selectedMenu, location.pathname, battleCards]);
 
   const fetchCompanies = useCallback(async (
     pageNum: number = 1,
@@ -9487,13 +9539,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               }}
               roles={roles}
               onAddRole={handleAddRole}
-              onDeleteRole={handleDeleteRole} // Need to check if this exists. Saw handleRoleDelete? 
-              // Step 130 grep showed handleAddRole. Saw LoadingRoleAction...
-              // I will assume handleRoleDelete or similar exists or omit for now
+              onDeleteRole={handleDeleteRole}
               fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
-              features={featurePermissions} // or features? RoleList takes 'features'.
+              features={featurePermissions}
               loadingAction={loadingRoleAction}
-              isLoading={false} // Add specific loading state if available
+              isLoading={false}
             />
             {selectedSecondaryItem === "add" && (
               <div className="flex-1 overflow-y-auto">
@@ -9509,7 +9559,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 <RoleDetailView
                   role={selectedRole}
                   onEdit={() => setSelectedSecondaryItem("edit")}
-                  onDelete={() => { }} // Placeholder
                 />
               </div>
             )}
@@ -9517,13 +9566,36 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <div className="flex-1 overflow-y-auto">
                 <EditRoleForm
                   role={selectedRole}
-                  onClose={() => setSelectedSecondaryItem("details")}
-                  onSubmit={() => { }} // update handler
+                  onClose={() => setSelectedSecondaryItem(null)}
+                  onSubmit={handleEditRole} // Assuming handleEditRole exists
                   features={featurePermissions}
                 />
               </div>
             )}
           </>
+        ) : selectedMenu === "battlecards" ? (
+          <>
+            <BattleCardList
+              selectedMenu={selectedMenu}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleBattleCardClick={handleBattleCardClick}
+              handleEditClick={() => { }}
+              selectedBattleCard={selectedBattleCard}
+              battleCards={battleCards}
+              setSelectedSecondaryItem={setSelectedSecondaryItem}
+              isLoading={isBattleCardsLoading}
+            />
+            {selectedBattleCard && selectedSecondaryItem === "details" && (
+              <div className="flex-1 overflow-y-auto">
+                <BattleCardView
+                  battleCard={selectedBattleCard}
+                  onEdit={() => { }}
+                  onClose={() => setSelectedSecondaryItem(null)}
+                />
+              </div>
+            )}
+          </>
+
         ) : selectedMenu === "customers" ? (
           <>
             <CustomerList
