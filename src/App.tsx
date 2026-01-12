@@ -219,6 +219,11 @@ const App = () => {
                         <Dashboard initialMenu="dms" />
                       </AuthWrapper>
                     } />
+                    <Route path="/dms/:dmId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="dms" />
+                      </AuthWrapper>
+                    } />
 
                     <Route path="/playbooks" element={
                       <AuthWrapper>
