@@ -2683,7 +2683,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
             if (companyId) {
               // Update URL to reflect the selected company using the canonical route structure
-              navigate(`/companies/${companyId}`);
+              navigate(`/a/${companyId}`);
 
               // Reset previous company data
               setCompanyApiResponse(null);
@@ -8597,6 +8597,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     (c) => c.firstName + " " + c.lastName === selectedContact
                   )?.linkedin || ""}
                   showOnlyPersonalIntelligence={showOnlyPersonalIntelligence}
+                  companyId={contacts.find(
+                    (c) => c.firstName + " " + c.lastName === selectedContact
+                  )?.companyId || ""}
+                  designation={contacts.find(
+                    (c) => c.firstName + " " + c.lastName === selectedContact
+                  )?.designation || ""}
+                  companyDomain={contacts.find(
+                    (c) => c.firstName + " " + c.lastName === selectedContact
+                  )?.companyDomain || ""}
                 />
                 {/* View mode toggle */}
                 {/* <div className="absolute top-2 right-16 z-10 flex space-x-2">
