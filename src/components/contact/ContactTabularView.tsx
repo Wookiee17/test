@@ -487,14 +487,15 @@ export default function ContactTabularView({
       const title = contactData.data.current_work?.title || "";
 
       // Build payload matching OrgChart.tsx implementation
+      // contactId and companyId are from D19EDEBA API response
       const payload = {
         domain: cleanedDomain,
         fullName,
         linkedInUrl,
         managerId: '', // No manager context from contact page
         title,
-        companyId: companyId || '',
-        contactId: selectedContactId, // Pass contact ID from D19EDEBA API
+        contactId: selectedContactId || '', // Contact ID from D19EDEBA
+        companyId: companyId || '', // Company ID from D19EDEBA
       };
 
       // Determine client environment
