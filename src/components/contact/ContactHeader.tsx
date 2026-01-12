@@ -1,4 +1,4 @@
-import { User, RefreshCw, Headset } from "lucide-react";
+import { User, RefreshCw, Headset, Users, Loader2 } from "lucide-react";
 import { useEffect } from "react";
 
 // Custom SVG component for the toggle button
@@ -64,6 +64,9 @@ interface ContactHeaderProps {
   isContactListCollapsed?: boolean;
   onToggleContactList?: () => void;
   showRolePlayIcon?: boolean;
+  onAddToOrgChart?: () => void;
+  isAddingToOrg?: boolean;
+  isInMyOrgChart?: boolean;
 }
 
 // Utility function to convert text to title case
@@ -81,6 +84,9 @@ export default function ContactHeader({
   isContactListCollapsed,
   onToggleContactList,
   showRolePlayIcon = false,
+  onAddToOrgChart,
+  isAddingToOrg = false,
+  isInMyOrgChart = false,
 }: ContactHeaderProps) {
   // Log the values using useEffect to avoid rendering issues
   useEffect(() => {
@@ -111,6 +117,32 @@ export default function ContactHeader({
       </div>
 
       <div className="flex items-center gap-2">
+        {/* Add to My Org Chart button/badge */}
+        {onAddToOrgChart && (
+          isInMyOrgChart ? (
+            <span
+              className="flex items-center gap-1 h-8 px-2 rounded-md bg-green-600/20 text-green-500 text-xs font-medium"
+              title="Already in My Org Chart"
+            >
+              <Users className="w-3 h-3" />
+              <span className="hidden sm:inline">Added to My Org Chart</span>
+            </span>
+          ) : (
+            <button
+              onClick={onAddToOrgChart}
+              disabled={isAddingToOrg}
+              className="flex items-center gap-1 h-8 px-2 rounded-md hover:bg-teams-hover teams-transition text-xs text-teams-icon-hover disabled:opacity-50"
+              title="Add to My Org Chart"
+            >
+              {isAddingToOrg ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Users className="w-4 h-4" />
+              )}
+              <span className="hidden sm:inline">{isAddingToOrg ? 'Adding...' : 'Add to My Org Chart'}</span>
+            </button>
+          )
+        )}
         {onRefresh && (
           <button
             onClick={onRefresh}

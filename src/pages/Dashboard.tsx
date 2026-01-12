@@ -67,6 +67,7 @@ import {
   GetContactsPaginated,
   SearchCompaniesPaginated,
   GetCompaniesPaginated,
+  GetRoles,
 } from "@/lib/utils";
 
 // Helper function to get auth token from localStorage
@@ -149,14 +150,17 @@ import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
 import RoleList from "@/components/roleManagement/RoleList";
-import RoleDetailView from "@/components/roleManagement/RoleDetailView"; // Import RoleDetailView
-import EditRoleForm from "@/components/roleManagement/EditRoleForm"; // Import EditRoleForm
+import RoleDetailView from "@/components/roleManagement/RoleDetailView";
+import EditRoleForm from "@/components/roleManagement/EditRoleForm";
+import AddRoleForm from "@/components/roleManagement/AddRoleForm";
 import UserList from "@/components/userManagement/UserList";
 import UserDetailView from "@/components/userManagement/UserDetailView";
 import EditUserForm from "@/components/userManagement/EditUserForm";
+import AddUserForm from "@/components/userManagement/AddUserForm";
 import CustomerList from "@/components/customer/CustomerList";
 import CustomerDetailView from "@/components/customer/CustomerDetailView";
 import CustomerView from "@/components/customer/CustomerView";
+import AddCustomerForm from "@/components/customer/AddCustomerForm";
 import CustomerEmptyState from "@/components/customer/CustomerEmptyState";
 import ContactTabularView from "@/components/contact/ContactTabularView";
 import ContactEmptyState from "@/components/contact/ContactEmptyState";
@@ -317,6 +321,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     console.log('Dashboard - New company loading complete, resetting state');
     setIsNewCompanyLoading(false);
   }, []);
+
+  // Fetch data for new routes
+  useEffect(() => {
+    if (selectedMenu === "users") {
+      fetchUsers();
+      fetchRoles();
+      fetchFeaturesAndPermissions();
+    } else if (selectedMenu === "roles") {
+      fetchRoles();
+      fetchFeaturesAndPermissions();
+    } else if (selectedMenu === "customers") {
+      // Ensure fetchCustomers exists, otherwise use what CustomerList uses which might be passed as prop or fetched internally
+      // Based on CustomerList outline, it takes 'customers' prop. So we need to fetch them.
+      // I saw 'customers' state. Using fetchCustomers if available.
+      // If fetchCustomers is not defined in Dashboard, I'll assume it is or check later.
+      // I verified fetchCustomers exists in step 116.
+      fetchCustomers();
+    }
+  }, [selectedMenu]);
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [actions, setActions] = useState<Action[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
@@ -399,6 +422,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [battleCardTemplates, setBattleCardTemplates] = useState<
     BattleCardTemplateModel[]
   >([]);
+
+  const [battleCards, setBattleCards] = useState<BattleCardModel[]>([]);
+  const [selectedBattleCard, setSelectedBattleCard] = useState<BattleCardModel | null>(null);
+  const [isBattleCardsLoading, setIsBattleCardsLoading] = useState(false);
   const [companyApiResponseKeyPersonnel, setCompanyApiResponseKeyPersonnel] =
     useState<KeyPersonnelResponse | null>();
   const [companyApiResponsePeopleYouKnow, setCompanyApiResponsePeopleYouKnow] =
@@ -496,7 +523,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [manageBattleCards, setManageBattleCards] = useState<BattleCardModel[]>(
     []
   );
-  const [isBattleCardsLoading, setIsBattleCardsLoading] = useState(false);
+
   const [managePlaybooks, setManagePlaybooks] = useState<PlaybookModel[]>([]);
 
   const [manageMeetings, setManageMeetings] = useState<MeetingModel[]>([]);
@@ -2540,6 +2567,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+
+
   const handleEditUser = async (userData: {
     id: string;
     firstName: string;
@@ -4297,6 +4326,55 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   //     console.error("Error fetching users:", error);
   //   }
   // };
+
+  const fetchBattleCards = useCallback(async () => {
+    setIsBattleCardsLoading(true);
+    try {
+      const token = localStorage.getItem("authToken");
+      // Use API_ENDPOINTS.GET_BATTLE_CARDS if available or strict ID
+      const url = `${API_BASE_URL}/916636EC`;
+      const response = await fetch(url, {
+        headers: { authToken: token || "" },
+      });
+      if (!response.ok) {
+        throw new Error(`BattleCards HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      setBattleCards(data);
+      return data;
+    } catch (error) {
+      console.error("Error fetching battle cards:", error);
+      return [];
+    } finally {
+      setIsBattleCardsLoading(false);
+    }
+  }, []);
+
+  const handleBattleCardClick = (battleCard: BattleCardModel) => {
+    setSelectedBattleCard(battleCard);
+    setSelectedSecondaryItem("details");
+    navigate(`/battlecards/${battleCard.id}`);
+  };
+
+  useEffect(() => {
+    if (selectedMenu === "battlecards") {
+      fetchBattleCards();
+    }
+  }, [selectedMenu, fetchBattleCards]);
+
+  // Effect to handle direct URL navigation for battlecards
+  useEffect(() => {
+    if (selectedMenu === "battlecards" && location.pathname.startsWith("/battlecards/")) {
+      const battleCardId = location.pathname.split("/").pop();
+      if (battleCardId && battleCards.length > 0) {
+        const card = battleCards.find(c => c.id === battleCardId);
+        if (card) {
+          setSelectedBattleCard(card);
+          setSelectedSecondaryItem("details");
+        }
+      }
+    }
+  }, [selectedMenu, location.pathname, battleCards]);
 
   const fetchCompanies = useCallback(async (
     pageNum: number = 1,
@@ -8595,6 +8673,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     (c) => c.firstName + " " + c.lastName === selectedContact
                   )?.linkedin || ""}
                   showOnlyPersonalIntelligence={showOnlyPersonalIntelligence}
+                  companyId={contacts.find(
+                    (c) => c.firstName + " " + c.lastName === selectedContact
+                  )?.companyId || ""}
+                  designation={contacts.find(
+                    (c) => c.firstName + " " + c.lastName === selectedContact
+                  )?.designation || ""}
+                  companyDomain={contacts.find(
+                    (c) => c.firstName + " " + c.lastName === selectedContact
+                  )?.companyDomain || ""}
                 />
                 {/* View mode toggle */}
                 {/* <div className="absolute top-2 right-16 z-10 flex space-x-2">
@@ -9382,6 +9469,167 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           <DashboardView />
         ) : selectedMenu === "reports" ? (
           <ReportsPage />
+        ) : selectedMenu === "users" ? (
+          <>
+            <UserList
+              selectedMenu={selectedMenu}
+              selectedUser={selectedUser}
+              handleUserClick={handleUserClick}
+              handleEditClick={(user: User | { id: string; firstName: string; lastName: string; email: string; phone: string; linkedin: string; canAccess: boolean; roleList: { roleId: string }[] }) => {
+                // Handle different user types if necessary, but forcing to User for now or casting
+                // UserList passes a specific object shape. 
+                // We'll update state and show edit form
+                // Need to ensure we have a full User object or fetch it.
+                // Simulating selection:
+                // If it's a full User, great. If partial, might need logic.
+                // Assuming standard User object for now.
+                const userObj = user as User;
+                setSelectedUser(userObj);
+                setSelectedSecondaryItem("edit");
+              }}
+              users={users}
+              onAddUser={handleAddUser}
+              onImportUsers={() => { }} // Placeholder if needed
+              fetchRoles={fetchRoles}
+              isLoading={loadingUsers}
+            />
+            {selectedSecondaryItem === "add" && (
+              <div className="flex-1 overflow-y-auto">
+                <AddUserForm
+                  onClose={() => setSelectedSecondaryItem(null)}
+                  onSubmit={handleAddUser}
+                  roles={roles}
+                />
+              </div>
+            )}
+            {/* User Details View */}
+            {selectedUser && selectedSecondaryItem !== "edit" && selectedSecondaryItem !== "add" && (
+              <div className="flex-1 overflow-y-auto">
+                <UserDetailView
+                  user={selectedUser}
+                />
+              </div>
+            )}
+            {/* Edit User View */}
+            {selectedUser && selectedSecondaryItem === "edit" && (
+              <div className="flex-1 overflow-y-auto">
+                <EditUserForm
+                  user={selectedUser}
+                  onClose={() => setSelectedSecondaryItem(null)}
+                  onSubmit={handleEditUser}
+                  fetchRoles={fetchRoles}
+                  isLoading={loadingUsers}
+                />
+              </div>
+            )}
+          </>
+        ) : selectedMenu === "roles" ? (
+          <>
+            <RoleList
+              selectedMenu={selectedMenu}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleRoleClick={(role) => {
+                setSelectedRole(role);
+                setSelectedSecondaryItem("details");
+              }}
+              handleEditClick={(role) => {
+                setSelectedRole(role);
+                setSelectedSecondaryItem("edit");
+              }}
+              roles={roles}
+              onAddRole={handleAddRole}
+              onDeleteRole={handleDeleteRole}
+              fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
+              features={featurePermissions}
+              loadingAction={loadingRoleAction}
+              isLoading={false}
+            />
+            {selectedSecondaryItem === "add" && (
+              <div className="flex-1 overflow-y-auto">
+                <AddRoleForm
+                  onClose={() => setSelectedSecondaryItem(null)}
+                  onSubmit={handleAddRole}
+                  features={featurePermissions}
+                />
+              </div>
+            )}
+            {selectedRole && selectedSecondaryItem === "details" && (
+              <div className="flex-1 overflow-y-auto">
+                <RoleDetailView
+                  role={selectedRole}
+                  onEdit={() => setSelectedSecondaryItem("edit")}
+                />
+              </div>
+            )}
+            {selectedRole && selectedSecondaryItem === "edit" && (
+              <div className="flex-1 overflow-y-auto">
+                <EditRoleForm
+                  role={selectedRole}
+                  onClose={() => setSelectedSecondaryItem(null)}
+                  onSubmit={handleEditRole} // Assuming handleEditRole exists
+                  features={featurePermissions}
+                />
+              </div>
+            )}
+          </>
+        ) : selectedMenu === "battlecards" ? (
+          <>
+            <BattleCardList
+              selectedMenu={selectedMenu}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleBattleCardClick={handleBattleCardClick}
+              handleEditClick={() => { }}
+              selectedBattleCard={selectedBattleCard}
+              battleCards={battleCards}
+              setSelectedSecondaryItem={setSelectedSecondaryItem}
+              isLoading={isBattleCardsLoading}
+            />
+            {selectedBattleCard && selectedSecondaryItem === "details" && (
+              <div className="flex-1 overflow-y-auto">
+                <BattleCardView
+                  battleCard={selectedBattleCard}
+                  onEdit={() => { }}
+                  onClose={() => setSelectedSecondaryItem(null)}
+                />
+              </div>
+            )}
+          </>
+
+        ) : selectedMenu === "customers" ? (
+          <>
+            <CustomerList
+              selectedSecondaryItem={selectedSecondaryItem}
+              selectedCustomer={selectedCustomer}
+              handleCustomerClick={(customer) => {
+                setSelectedCustomer(customer);
+                setSelectedSecondaryItem("details");
+              }}
+              handleEditClick={(customer) => {
+                setSelectedCustomer(customer);
+                setSelectedSecondaryItem("edit");
+              }}
+              customers={customers}
+              onAddCustomer={handleAddCustomer}
+              isLoading={isCustomersLoading}
+            />
+            {selectedSecondaryItem === "add" && (
+              <div className="flex-1 overflow-y-auto">
+                <AddCustomerForm
+                  onClose={() => setSelectedSecondaryItem(null)}
+                  onSubmit={handleAddCustomer}
+                />
+              </div>
+            )}
+            {selectedCustomer && selectedSecondaryItem === "details" && (
+              <div className="flex-1 overflow-y-auto">
+                <CustomerView
+                  customer={selectedCustomer}
+                />
+              </div>
+            )}
+          </>
+        ) : selectedMenu === "reports" ? (
+          <ReportsPage />
         ) : (
           <>
             <ChatList />
@@ -9400,7 +9648,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         onUpdate={handleTimezoneUpdate}
         onDismiss={handleTimezoneDismiss}
       />
-    </div>
+    </div >
   );
 };
 

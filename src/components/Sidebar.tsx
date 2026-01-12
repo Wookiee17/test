@@ -1,6 +1,5 @@
 import {
   MessageSquare,
-  Mail,
   Users,
   Handshake,
   BookCheck,
@@ -68,7 +67,6 @@ const iconMap: Record<string, LucideIcon> = {
   Success: CheckCircle2,
   SoundBites: AudioLines,
   DM: MessageSquare,
-  "Email Templates": Mail,
   Reports: LayoutDashboard
 };
 
@@ -113,58 +111,6 @@ export default function Sidebar({
   fetchCompanies?: () => void;
 }) {
   const navigate = useNavigate();
-
-  const routeForMenu = (menu: string) => {
-    switch (menu) {
-      case "dashboard":
-        return "/dashboard";
-      case "vivi":
-        return "/vivi";
-      case "contacts":
-        return "/c";
-      case "companies":
-        return "/a";
-      case "deals":
-        return "/d";
-      case "meetings":
-        return "/m";
-      case "success":
-        return "/s";
-      case "soundbites":
-        return "/sb";
-      case "integrations":
-        return "/integrations";
-      case "my-integrations":
-      case "my-integration":
-        return "/myintegrations";
-      case "dms":
-        return "/dms";
-      case "email-templates":
-        return "/email-templates";
-      case "playbooks":
-        return "/playbooks";
-      case "reports":
-        return "/reports";
-      case "roles":
-        return "/roles";
-      case "users":
-        return "/users";
-      case "customers":
-        return "/customers";
-      case "knowledge-base":
-        return "/knowledgebase";
-      case "knowledge-base-groups":
-        return "/groups";
-      case "battle-cards":
-        return "/battlecards";
-      case "manage-battle-cards":
-        return "/managebattlecards";
-      case "battle-card-template":
-        return "/battlecardtemplates";
-      default:
-        return null;
-    }
-  };
 
   const SidebarItem = ({
     icon,
@@ -250,10 +196,41 @@ export default function Sidebar({
                         // Track the sidebar click
                         trackSidebarClick(item.name);
 
-                        const route = routeForMenu(normalized);
-                        if (route) {
-                          navigate(route);
-                        }
+                        // Navigate to the new routes for specific menu items
+                        if (normalized === "dashboard") {
+                          navigate("/dashboard");
+                        } else
+                          if (normalized === "vivi") {
+                            navigate("/vivi");
+                          } else if (normalized === "contacts") {
+                            navigate("/c");
+                          } else if (normalized === "companies") {
+                            navigate("/a");
+                          } else if (normalized === "meetings") {
+                            navigate("/m");
+                          } else if (normalized === "success") {
+                            navigate("/s");
+                          } else if (normalized === "deals") {
+                            navigate("/d");
+                          } else if (normalized === "soundbites") {
+                            navigate("/sb");
+                          } else if (normalized === "integrations") {
+                            navigate("/integrations");
+                          } else if (normalized === "my-integrations" || normalized === "my-integration") {
+                            navigate("/myintegrations");
+                          } else if (normalized === "dms") {
+                            navigate("/dms");
+                          } else if (normalized === "playbooks") {
+                            navigate("/playbooks");
+                          } else if (normalized === "reports") {
+                            navigate("/reports");
+                          } else if (normalized === "users") {
+                            navigate("/users");
+                          } else if (normalized === "roles") {
+                            navigate("/roles");
+                          } else if (normalized === "customers") {
+                            navigate("/customers");
+                          }
                       }}
                     />
                   </li>

@@ -103,7 +103,7 @@ const App = () => {
                     <Route path="/auth/onboarding" element={<OnboardingForm />} />
                     <Route path="/auth/welcome" element={<WelcomePage />} />
                     <Route path="/auth/callback" element={<SamlCallback />} />
-                    <Route path="/auth/google-callback" element={<GoogleSamlHandler />} />
+                    <Route path="/auth/google-callback" element={<GoogleSamlCallback />} />
                     <Route path="/auth/saml-loading" element={<SamlLoading />} />
                     <Route path="/auth/oauth-loading" element={<OAuthLoading />} />
                     <Route path="/auth/extension-bridge" element={<ExtensionBridge />} />
@@ -225,47 +225,39 @@ const App = () => {
                       </AuthWrapper>
                     } />
 
-                    <Route path="/email-templates" element={
-                      <AuthWrapper>
-                        <Dashboard initialMenu="email-templates" />
-                      </AuthWrapper>
-                    } />
-                    <Route path="/email-templates/:templateId" element={
-                      <AuthWrapper>
-                        <Dashboard initialMenu="email-templates" />
-                      </AuthWrapper>
-                    } />
-
                     <Route path="/playbooks" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="playbooks" />
                       </AuthWrapper>
                     } />
-                    <Route path="/playbooks/:playbookId" element={
+
+                    {/* Added User Management Routes */}
+                    <Route path="/users" element={
                       <AuthWrapper>
-                        <Dashboard initialMenu="playbooks" />
+                        <Dashboard initialMenu="users" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/roles" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="roles" />
+                      </AuthWrapper>
+                    } />
+
+
+                    <Route path="/customers" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="customers" />
                       </AuthWrapper>
                     } />
 
                     <Route path="/battlecards" element={
                       <AuthWrapper>
-                        <Dashboard initialMenu="battle-cards" />
+                        <Dashboard initialMenu="battlecards" />
                       </AuthWrapper>
                     } />
                     <Route path="/battlecards/:battleCardId" element={
                       <AuthWrapper>
-                        <Dashboard initialMenu="battle-cards" />
-                      </AuthWrapper>
-                    } />
-
-                    <Route path="/prompts" element={
-                      <AuthWrapper>
-                        <Dashboard initialMenu="prompts" />
-                      </AuthWrapper>
-                    } />
-                    <Route path="/prompts/:promptId" element={
-                      <AuthWrapper>
-                        <Dashboard initialMenu="prompts" />
+                        <Dashboard initialMenu="battlecards" />
                       </AuthWrapper>
                     } />
 
