@@ -2563,31 +2563,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const fetchRoles = async () => {
-    try {
-      const token = localStorage.getItem("authToken");
-      // Use GetRoles if available, else fallback to "roles" or check utils
-      // Assuming GetRoles is imported. 
-      const url = `${API_BASE_URL}/${GetRoles || "roles"}`;
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          authToken: token || "",
-          "Content-Type": "application/json",
-        },
-      });
 
-      if (!response.ok) {
-        throw new Error(`Error fetching roles: ${response.status}`);
-      }
-      const data = await response.json();
-      setRoles(data);
-      return data;
-    } catch (error) {
-      console.error("Dashboard - Error fetching roles:", error);
-      return [];
-    }
-  };
 
   const handleEditUser = async (userData: {
     id: string;
@@ -9496,112 +9472,111 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               </div>
             )}
           </>
+        ) : selectedMenu === "roles" ? (
+          <>
+            <RoleList
+              selectedMenu={selectedMenu}
+              selectedSecondaryItem={selectedSecondaryItem}
+              handleRoleClick={(role) => {
+                setSelectedRole(role);
+                setSelectedSecondaryItem("details");
+              }}
+              handleEditClick={(role) => {
+                setSelectedRole(role);
+                setSelectedSecondaryItem("edit");
+              }}
+              roles={roles}
+              onAddRole={handleAddRole}
+              onDeleteRole={handleDeleteRole} // Need to check if this exists. Saw handleRoleDelete? 
+              // Step 130 grep showed handleAddRole. Saw LoadingRoleAction...
+              // I will assume handleRoleDelete or similar exists or omit for now
+              fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
+              features={featurePermissions} // or features? RoleList takes 'features'.
+              loadingAction={loadingRoleAction}
+              isLoading={false} // Add specific loading state if available
+            />
+            {selectedSecondaryItem === "add" && (
+              <div className="flex-1 overflow-y-auto">
+                <AddRoleForm
+                  onClose={() => setSelectedSecondaryItem(null)}
+                  onSubmit={handleAddRole}
+                  features={featurePermissions}
+                />
+              </div>
+            )}
+            {selectedRole && selectedSecondaryItem === "details" && (
+              <div className="flex-1 overflow-y-auto">
+                <RoleDetailView
+                  role={selectedRole}
+                  onEdit={() => setSelectedSecondaryItem("edit")}
+                  onDelete={() => { }} // Placeholder
+                />
+              </div>
+            )}
+            {selectedRole && selectedSecondaryItem === "edit" && (
+              <div className="flex-1 overflow-y-auto">
+                <EditRoleForm
+                  role={selectedRole}
+                  onClose={() => setSelectedSecondaryItem("details")}
+                  onSubmit={() => { }} // update handler
+                  features={featurePermissions}
+                />
+              </div>
+            )}
           </>
-      ) : selectedMenu === "roles" ? (
-      <>
-        <RoleList
-          selectedMenu={selectedMenu}
-          selectedSecondaryItem={selectedSecondaryItem}
-          handleRoleClick={(role) => {
-            setSelectedRole(role);
-            setSelectedSecondaryItem("details");
-          }}
-          handleEditClick={(role) => {
-            setSelectedRole(role);
-            setSelectedSecondaryItem("edit");
-          }}
-          roles={roles}
-          onAddRole={handleAddRole}
-          onDeleteRole={handleDeleteRole} // Need to check if this exists. Saw handleRoleDelete? 
-          // Step 130 grep showed handleAddRole. Saw LoadingRoleAction...
-          // I will assume handleRoleDelete or similar exists or omit for now
-          fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
-          features={featurePermissions} // or features? RoleList takes 'features'.
-          loadingAction={loadingRoleAction}
-          isLoading={false} // Add specific loading state if available
-        />
-        {selectedSecondaryItem === "add" && (
-          <div className="flex-1 overflow-y-auto">
-            <AddRoleForm
-              onClose={() => setSelectedSecondaryItem(null)}
-              onSubmit={handleAddRole}
-              features={featurePermissions}
+        ) : selectedMenu === "customers" ? (
+          <>
+            <CustomerList
+              selectedSecondaryItem={selectedSecondaryItem}
+              selectedCustomer={selectedCustomer}
+              handleCustomerClick={(customer) => {
+                setSelectedCustomer(customer);
+                setSelectedSecondaryItem("details");
+              }}
+              handleEditClick={(customer) => {
+                setSelectedCustomer(customer);
+                setSelectedSecondaryItem("edit");
+              }}
+              customers={customers}
+              onAddCustomer={handleAddCustomer}
+              isLoading={isCustomersLoading}
             />
-          </div>
+            {selectedSecondaryItem === "add" && (
+              <div className="flex-1 overflow-y-auto">
+                <AddCustomerForm
+                  onClose={() => setSelectedSecondaryItem(null)}
+                  onSubmit={handleAddCustomer}
+                />
+              </div>
+            )}
+            {selectedCustomer && selectedSecondaryItem === "details" && (
+              <div className="flex-1 overflow-y-auto">
+                <CustomerView
+                  customer={selectedCustomer}
+                />
+              </div>
+            )}
+          </>
+        ) : selectedMenu === "reports" ? (
+          <ReportsPage />
+        ) : (
+          <>
+            <ChatList />
+            <ChatView onToggleDetails={toggleDetailsPanel} />
+            {showDetailsPanel && <ChatDetailsPanel />}
+          </>
         )}
-        {selectedRole && selectedSecondaryItem === "details" && (
-          <div className="flex-1 overflow-y-auto">
-            <RoleDetailView
-              role={selectedRole}
-              onEdit={() => setSelectedSecondaryItem("edit")}
-              onDelete={() => { }} // Placeholder
-            />
-          </div>
-        )}
-        {selectedRole && selectedSecondaryItem === "edit" && (
-          <div className="flex-1 overflow-y-auto">
-            <EditRoleForm
-              role={selectedRole}
-              onClose={() => setSelectedSecondaryItem("details")}
-              onSubmit={() => { }} // update handler
-              features={featurePermissions}
-            />
-          </div>
-        )}
-      </>
-      ) : selectedMenu === "customers" ? (
-      <>
-        <CustomerList
-          selectedSecondaryItem={selectedSecondaryItem}
-          selectedCustomer={selectedCustomer}
-          handleCustomerClick={(customer) => {
-            setSelectedCustomer(customer);
-            setSelectedSecondaryItem("details");
-          }}
-          handleEditClick={(customer) => {
-            setSelectedCustomer(customer);
-            setSelectedSecondaryItem("edit");
-          }}
-          customers={customers}
-          onAddCustomer={handleAddCustomer}
-          isLoading={isCustomersLoading}
-        />
-        {selectedSecondaryItem === "add" && (
-          <div className="flex-1 overflow-y-auto">
-            <AddCustomerForm
-              onClose={() => setSelectedSecondaryItem(null)}
-              onSubmit={handleAddCustomer}
-            />
-          </div>
-        )}
-        {selectedCustomer && selectedSecondaryItem === "details" && (
-          <div className="flex-1 overflow-y-auto">
-            <CustomerView
-              customer={selectedCustomer}
-            />
-          </div>
-        )}
-      </>
-      ) : selectedMenu === "reports" ? (
-      <ReportsPage />
-      ) : (
-      <>
-        <ChatList />
-        <ChatView onToggleDetails={toggleDetailsPanel} />
-        {showDetailsPanel && <ChatDetailsPanel />}
-      </>
-        )}
-    </div>
+      </div>
 
-      {/* Timezone Update Modal */ }
-  <TimezoneUpdateModal
-    isOpen={showTimezoneModal}
-    storedTimezone={timezoneData?.stored || ""}
-    currentTimezone={timezoneData?.current || ""}
-    isUpdating={isUpdatingTimezone}
-    onUpdate={handleTimezoneUpdate}
-    onDismiss={handleTimezoneDismiss}
-  />
+      {/* Timezone Update Modal */}
+      <TimezoneUpdateModal
+        isOpen={showTimezoneModal}
+        storedTimezone={timezoneData?.stored || ""}
+        currentTimezone={timezoneData?.current || ""}
+        isUpdating={isUpdatingTimezone}
+        onUpdate={handleTimezoneUpdate}
+        onDismiss={handleTimezoneDismiss}
+      />
     </div >
   );
 };
