@@ -419,8 +419,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [knowledgeGroups, setKnowledgeGroups] = useState<
     KnowledgeGroupQuestionModel[]
   >([]);
-  const [battleCardTemplates, setBattleCardTemplates] = useState <
+  const [battleCardTemplates, setBattleCardTemplates] = useState<
     BattleCardTemplateModel[]
+  >([]);
 
   const [battleCards, setBattleCards] = useState<BattleCardModel[]>([]);
   const [selectedBattleCard, setSelectedBattleCard] = useState<BattleCardModel | null>(null);
