@@ -3,11 +3,7 @@ import { ContactData, CurrentWork } from "@/types";
 import CardActions from "@/components/ui/CardActions";
 import { useMemo, useState } from "react";
 
-// Function to open URLs without referrer
-const openWithoutReferrer = (url: string) => {
-  const newWindow = window.open(url, '_blank', 'noreferrer');
-  if (newWindow) newWindow.opener = null; // extra security
-};
+
 
 
 
@@ -16,6 +12,17 @@ interface ContactInfoCardProps {
   onEdit?: () => void;
   isEditable?: boolean;
 }
+
+// Helper to format URLs
+const formatUrl = (url?: string) => {
+  if (!url) return undefined;
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+};
 
 export default function ContactInfoCard({ data, onEdit, isEditable = false }: ContactInfoCardProps) {
   // Filter out additional emails that match the primary email
@@ -35,12 +42,17 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
   const phoneFromWork = (data.current_work as (CurrentWork & { phone?: string }) | undefined)?.phone;
   const phone: string | undefined = phoneFromRoot || phoneFromWork;
 
+  const linkedinUrl = formatUrl(data.linkedin_url);
+  const twitterUrl = formatUrl(data.current_work?.twitter);
+  const companyUrl = formatUrl(data.current_work?.domain);
+  const facebookUrl = formatUrl(data.current_work?.facebook);
+
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex justify-between items-center mb-3">
         <h2 className="text-lg font-semibold text-teams-foreground">Contact Information</h2>
         {isEditable && onEdit && (
-          <button 
+          <button
             onClick={(e) => {
               e.stopPropagation();
               onEdit();
@@ -54,7 +66,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
       </div>
       <div className="space-y-3">
         {/* Message about adding LinkedIn URL */}
-        {!data.linkedin_url && isEditable && (
+        {!linkedinUrl && isEditable && (
           <div className="bg-teams-secondary border-l-4 border-teams-border-strong p-4 mb-4 rounded-r">
             <div className="flex">
               <div className="flex-shrink-0">
@@ -73,25 +85,23 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
         {/* Primary Email */}
         {data.email && (
           <div className="flex items-center gap-2">
-            {/* <span className="text-sm font-medium text-teams-foreground/80">Email:</span> */}
-            <span className="text-sm text-teams-foreground">{data.email}</span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const addr = data.email as string;
-                const mailto = `mailto:${addr}`;
-                
-                // Use top-level window location to avoid browser interference
-                window.top!.location.href = mailto;
-              }}
-              className="ml-1 p-1 rounded hover:bg-teams-hover text-teams-link hover:text-teams-link-hover transition-colors"
+            <a
+              href={`mailto:${data.email}`}
+              onClick={(e) => e.stopPropagation()}
+              className="text-sm text-teams-foreground hover:text-teams-link hover:underline transition-colors truncate"
+              title="Send Email"
+            >
+              {data.email}
+            </a>
+            <a
+              href={`mailto:${data.email}`}
+              onClick={(e) => e.stopPropagation()}
+              className="ml-1 p-1 rounded hover:bg-teams-hover text-teams-link hover:text-teams-link-hover transition-colors flex-shrink-0"
               title="Open in Mail App"
               aria-label="Open in Mail App"
             >
               <Mail className="w-4 h-4" />
-            </button>
+            </a>
           </div>
         )}
 
@@ -102,7 +112,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
             <span className="text-sm text-teams-foreground">{phone}</span>
           </div>
         )}
-        
+
         {/* Additional Emails */}
         {filteredAdditionalEmails.length > 0 && (
           <div className="space-y-2">
@@ -138,21 +148,15 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
                 <span className="text-sm text-teams-foreground/90 truncate max-w-[260px] min-w-0">
                   {filteredAdditionalEmails[0]?.email_address}
                 </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const addr = filteredAdditionalEmails[0]?.email_address;
-                    if (!addr) return;
-                    window.top!.location.href = `mailto:${addr}`;
-                  }}
+                <a
+                  href={`mailto:${filteredAdditionalEmails[0]?.email_address}`}
+                  onClick={(e) => e.stopPropagation()}
                   className="p-1 rounded hover:bg-teams-hover text-teams-link hover:text-teams-link-hover transition-colors"
                   title="Open in Mail App"
                   aria-label="Open in Mail App"
                 >
                   <Mail className="w-4 h-4" />
-                </button>
+                </a>
                 <span className="text-sm text-teams-foreground/60 whitespace-nowrap">
                   {`+${filteredAdditionalEmails.length - 1} more`}
                 </span>
@@ -165,20 +169,15 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
                       <span className="text-sm text-teams-foreground truncate">
                         {email.email_address}
                       </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          const addr = email.email_address;
-                          window.top!.location.href = `mailto:${addr}`;
-                        }}
+                      <a
+                        href={`mailto:${email.email_address}`}
+                        onClick={(e) => e.stopPropagation()}
                         className="p-1 rounded hover:bg-teams-hover text-teams-link hover:text-teams-link-hover transition-colors"
                         title="Open in Mail App"
                         aria-label="Open in Mail App"
                       >
                         <Mail className="w-4 h-4" />
-                      </button>
+                      </a>
                     </div>
                     {(email.is_personal || !email.is_active) && (
                       <div className="text-xs text-teams-foreground/60">
@@ -193,46 +192,60 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
             )}
           </div>
         )}
-          <div className="flex items-center gap-4 mt-4">
-            {data.linkedin_url && (
-              <button
-                onClick={() => openWithoutReferrer(data.linkedin_url!)}
-                className="text-teams-link hover:text-teams-link-hover transition-colors"
-                title="LinkedIn Profile"
-              >
-                <Linkedin className="w-5 h-5" />
-              </button>
-            )}
-            {data.current_work?.twitter && (
-              <button
-                onClick={() => openWithoutReferrer(data.current_work!.twitter!)}
-                className="text-teams-link hover:text-teams-link-hover transition-colors"
-                title="Twitter Profile"
-              >
-                <Twitter className="w-5 h-5" />
-              </button>
-            )}
-            {data.current_work?.domain && (
-              <button
-                onClick={() => openWithoutReferrer(`https://${data.current_work!.domain}`)}
-                className="text-teams-link hover:text-teams-link-hover transition-colors"
-                title="Company Website"
-              >
-                <Globe className="w-5 h-5" />
-              </button>
-            )}
-            {data.current_work?.facebook && (
-              <button
-                onClick={() => openWithoutReferrer(data.current_work!.facebook!)}
-                className="text-teams-link hover:text-teams-link-hover transition-colors"
-                title="Facebook Profile"
-              >
-                <Facebook className="w-5 h-5" />
-              </button>
-            )}
-          </div>
+        <div className="flex items-center gap-4 mt-4">
+          {linkedinUrl && (
+            <a
+              href={linkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
+              className="text-teams-link hover:text-teams-link-hover transition-colors relative z-10 p-1"
+              title="LinkedIn Profile"
+            >
+              <Linkedin className="w-5 h-5" />
+            </a>
+          )}
+          {twitterUrl && (
+            <a
+              href={twitterUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="text-teams-link hover:text-teams-link-hover transition-colors"
+              title="Twitter Profile"
+            >
+              <Twitter className="w-5 h-5" />
+            </a>
+          )}
+          {companyUrl && (
+            <a
+              href={companyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="text-teams-link hover:text-teams-link-hover transition-colors"
+              title="Company Website"
+            >
+              <Globe className="w-5 h-5" />
+            </a>
+          )}
+          {facebookUrl && (
+            <a
+              href={facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="text-teams-link hover:text-teams-link-hover transition-colors"
+              title="Facebook Profile"
+            >
+              <Facebook className="w-5 h-5" />
+            </a>
+          )}
         </div>
-        <CardActions cardName="Contact Information" />
+      </div>
+      <CardActions cardName="Contact Information" />
     </div>
   );
 }
