@@ -136,7 +136,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
                     </>
                   ) : (
                     <>
-                      Show <ChevronDown className="w-4 h-4" />
+                      Show more <ChevronDown className="w-4 h-4" />
                     </>
                   )}
                 </button>
@@ -157,9 +157,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
                 >
                   <Mail className="w-4 h-4" />
                 </a>
-                <span className="text-sm text-teams-foreground/60 whitespace-nowrap">
-                  {`+${filteredAdditionalEmails.length - 1} more`}
-                </span>
+
               </div>
             ) : (
               <div className="space-y-1">
