@@ -73,15 +73,16 @@ export const uploadFile = async (file: File): Promise<void> => {
 /**
  * Fetches the list of files from the File Search Service.
  * Endpoint: GET /1BBE34A2
+ * @param myFiles - If true, fetches "my files". If false, fetches "content manager" files.
  */
-export const getFiles = async (): Promise<FileItem[]> => {
+export const getFiles = async (myFiles: boolean): Promise<FileItem[]> => {
     const token = localStorage.getItem("authToken");
     if (!token) {
         throw new Error("No authentication token found");
     }
 
     // Using the ID provided in the user request for the endpoint
-    const url = `${getBaseUrl()}/1BBE34A2`;
+    const url = `${getBaseUrl()}/1BBE34A2?my_files=${myFiles}`;
 
     try {
         const response = await fetch(url, {
