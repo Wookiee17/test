@@ -137,6 +137,11 @@ const App = () => {
                         <Dashboard initialMenu="contacts" />
                       </AuthWrapper>
                     } />
+                    <Route path="/c/:contactId/:tabPath" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="contacts" />
+                      </AuthWrapper>
+                    } />
                     <Route path="/c/:contactId" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="contacts" />
@@ -228,6 +233,33 @@ const App = () => {
                     <Route path="/playbooks" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="playbooks" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/playbooks/:playbookId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="playbooks" />
+                      </AuthWrapper>
+                    } />
+
+                    <Route path="/email-templates" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="email-templates" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/email-templates/:emailTemplateId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="email-templates" />
+                      </AuthWrapper>
+                    } />
+
+                    <Route path="/prompts" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="prompts" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/prompts/:promptId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="prompts" />
                       </AuthWrapper>
                     } />
 
