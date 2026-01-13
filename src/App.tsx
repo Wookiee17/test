@@ -137,6 +137,11 @@ const App = () => {
                         <Dashboard initialMenu="contacts" />
                       </AuthWrapper>
                     } />
+                    <Route path="/c/:contactId/:tabPath" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="contacts" />
+                      </AuthWrapper>
+                    } />
                     <Route path="/c/:contactId" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="contacts" />
