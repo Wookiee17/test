@@ -515,6 +515,68 @@ export default function ContactTabularView({
     }
   };
 
+  // Check if contact is already in org chart
+  useEffect(() => {
+    // Reset state when contact changes
+    setIsInMyOrgChart(false);
+
+    const checkOrgChartStatus = async () => {
+      // Need at least one identifier and domain
+      const currentLinkedIn = (contactData?.data?.linkedin_url || linkedinFromList || "").toLowerCase();
+      const currentName = `${contactData?.data?.first_name || ''} ${contactData?.data?.last_name || ''}`.trim().toLowerCase();
+
+      if (!currentLinkedIn && !currentName) return;
+
+      const domain = companyDomain || contactData?.data?.current_work?.company?.domain || "";
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+
+      if (!cleanedDomain) return;
+
+      try {
+        const clientEnv = typeof window !== 'undefined'
+          ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+            ? 'saleslife-dev'
+            : window.location.hostname.includes('staging.')
+              ? 'saleslife-staging'
+              : 'saleslife')
+          : 'saleslife';
+
+        const response = await fetch(`${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, {
+          method: 'GET',
+          headers: {
+            accept: '*/*',
+            authToken: localStorage.getItem('authToken') || '',
+          }
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success && Array.isArray(result.data?.data)) {
+            const isPresent = result.data.data.some((item: any) => {
+              const itemLinkedIn = (item.linkedInUrl || "").toLowerCase();
+              // Check LinkedIn match (if both exist)
+              if (currentLinkedIn && itemLinkedIn && (currentLinkedIn === itemLinkedIn || itemLinkedIn.includes(currentLinkedIn) || currentLinkedIn.includes(itemLinkedIn))) return true;
+
+              // Check Name match
+              const itemName = (item.fullName || "").toLowerCase();
+              if (currentName && itemName && itemName === currentName) return true;
+
+              return false;
+            });
+
+            if (isPresent) {
+              setIsInMyOrgChart(true);
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Error checking org chart status:", error);
+      }
+    };
+
+    checkOrgChartStatus();
+  }, [contactData, companyDomain, linkedinFromList, selectedContactId]);
+
   // Handle Add to My Org Chart button click
   const handleAddToOrgChart = useCallback(async () => {
     if (!contactData?.data) {
