@@ -230,6 +230,10 @@ export default function Sidebar({
                             navigate("/roles");
                           } else if (normalized === "customers") {
                             navigate("/customers");
+                          } else if (normalized === "email-templates") {
+                            navigate("/email-templates");
+                          } else if (normalized === "prompts") {
+                            navigate("/prompts");
                           }
                       }}
                     />

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
 import { X, User2, ChevronsUpDown, Check } from "lucide-react";
@@ -126,6 +127,22 @@ interface Card {
 // Define tab categories - fully dynamic from API
 type TabCategory = string;
 
+// Map tab categories to URL paths
+const tabToUrlMap: Record<string, string> = {
+  "personal intelligence": "personal-intelligence",
+  "behavioral intelligence": "behavioral-intelligence",
+  "prospecting intelligence": "prospecting-intelligence",
+  "ask vivi": "ask-vivi",
+};
+
+// Map URL paths to tab categories
+const urlToTabMap: Record<string, string> = {
+  "personal-intelligence": "personal intelligence",
+  "behavioral-intelligence": "behavioral intelligence",
+  "prospecting-intelligence": "prospecting intelligence",
+  "ask-vivi": "ask vivi",
+};
+
 interface ContactTabularViewProps {
   onToggleDetails: () => void;
   selectedItemName: string | null;
@@ -176,13 +193,28 @@ export default function ContactTabularView({
   companyId = "",
   designation = "",
 }: ContactTabularViewProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { tabPath } = useParams<{ tabPath?: string }>();
+
+  // Extract the current tab from the URL path
+  const getTabFromUrl = useCallback((): TabCategory | null => {
+    if (tabPath && urlToTabMap[tabPath]) {
+      return urlToTabMap[tabPath];
+    }
+    // Fallback: check last segment of URL if useParams doesn't capture it (e.g. if rendered outside strict route match)
+    const pathSegments = location.pathname.split("/");
+    const lastSegment = pathSegments[pathSegments.length - 1];
+    return urlToTabMap[lastSegment] || null;
+  }, [tabPath, location.pathname]);
+
   // State for cards and tabs from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
   const [contactTabs, setContactTabs] = useState<Card[]>([]);
   const [loading, setLoading] = useState(false);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const [activeTab, setActiveTab] = useState<TabCategory>(
-    "personal intelligence"
+    getTabFromUrl() || "personal intelligence"
   );
   const [showEditContactPopup, setShowEditContactPopup] = useState(false);
   const { toast } = useToast();
@@ -242,12 +274,18 @@ export default function ContactTabularView({
         console.log(`❌ HIDDEN TABS (${inactiveTabs.length}):`, inactiveTabs.map(t => `"${t.name}"`));
         console.log("=========================================");
 
-        // Set default active tab to the tab with showSequence 2, fallback to first if not found
+        // Set default active tab
+        // Priority: 1. URL tab, 2. "Personal Intelligence", 3. Sequence 2, 4. First available
+        const urlTab = getTabFromUrl();
         const personalIntelligenceTab = activeTabs.find(
           (tab) => tab.name.toLowerCase() === "personal intelligence"
         );
         const secondSequenceTab = activeTabs.find((tab) => tab.showSequence === 2);
-        if (personalIntelligenceTab) {
+
+        if (urlTab && activeTabs.some(tab => tab.name.toLowerCase() === urlTab)) {
+          setActiveTab(urlTab);
+          console.log(`🎯 Active tab set from URL: "${urlTab}"`);
+        } else if (personalIntelligenceTab) {
           setActiveTab(personalIntelligenceTab.name.toLowerCase());
           console.log(
             `🎯 Default active tab set to: "${personalIntelligenceTab.name}" (preferred)`
@@ -441,6 +479,23 @@ export default function ContactTabularView({
     setIndustryPopoverOpen(false);
   };
 
+  // Handle tab change and URL update
+  const handleTabChange = (tabName: string) => {
+    console.log("handleTabChange called", { tabName, selectedContactId });
+    setActiveTab(tabName);
+
+    // Update URL
+    const urlSlug = tabToUrlMap[tabName];
+    console.log("urlSlug lookup", { tabName, urlSlug, tabToUrlMap });
+
+    if (urlSlug && selectedContactId) {
+      console.log("Navigating to:", `/c/${selectedContactId}/${urlSlug}`);
+      navigate(`/c/${selectedContactId}/${urlSlug}`);
+    } else {
+      console.warn("Navigation skipped", { urlSlug, selectedContactId });
+    }
+  };
+
   // Handle refresh button click
   const handleRefresh = () => {
     if (onRefreshContact) {
@@ -459,6 +514,68 @@ export default function ContactTabularView({
       }
     }
   };
+
+  // Check if contact is already in org chart
+  useEffect(() => {
+    // Reset state when contact changes
+    setIsInMyOrgChart(false);
+
+    const checkOrgChartStatus = async () => {
+      // Need at least one identifier and domain
+      const currentLinkedIn = (contactData?.data?.linkedin_url || linkedinFromList || "").toLowerCase();
+      const currentName = `${contactData?.data?.first_name || ''} ${contactData?.data?.last_name || ''}`.trim().toLowerCase();
+
+      if (!currentLinkedIn && !currentName) return;
+
+      const domain = companyDomain || contactData?.data?.current_work?.company?.domain || "";
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+
+      if (!cleanedDomain) return;
+
+      try {
+        const clientEnv = typeof window !== 'undefined'
+          ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+            ? 'saleslife-dev'
+            : window.location.hostname.includes('staging.')
+              ? 'saleslife-staging'
+              : 'saleslife')
+          : 'saleslife';
+
+        const response = await fetch(`${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, {
+          method: 'GET',
+          headers: {
+            accept: '*/*',
+            authToken: localStorage.getItem('authToken') || '',
+          }
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success && Array.isArray(result.data?.data)) {
+            const isPresent = result.data.data.some((item: any) => {
+              const itemLinkedIn = (item.linkedInUrl || "").toLowerCase();
+              // Check LinkedIn match (if both exist)
+              if (currentLinkedIn && itemLinkedIn && (currentLinkedIn === itemLinkedIn || itemLinkedIn.includes(currentLinkedIn) || currentLinkedIn.includes(itemLinkedIn))) return true;
+
+              // Check Name match
+              const itemName = (item.fullName || "").toLowerCase();
+              if (currentName && itemName && itemName === currentName) return true;
+
+              return false;
+            });
+
+            if (isPresent) {
+              setIsInMyOrgChart(true);
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Error checking org chart status:", error);
+      }
+    };
+
+    checkOrgChartStatus();
+  }, [contactData, companyDomain, linkedinFromList, selectedContactId]);
 
   // Handle Add to My Org Chart button click
   const handleAddToOrgChart = useCallback(async () => {
@@ -1405,7 +1522,7 @@ export default function ContactTabularView({
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setActiveTab(tabName as TabCategory);
+                    handleTabChange(tabName);
                   }}
                 >
                   <span
@@ -1510,6 +1627,11 @@ export default function ContactTabularView({
             const tabName = tabCard.name.toLowerCase();
             return (
               <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleTabChange(tabName);
+                }}
                 key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}
                 className={`
                 px-3 py-2 font-medium text-sm relative overflow-visible
@@ -1520,11 +1642,6 @@ export default function ContactTabularView({
                   }
                 focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
               `}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setActiveTab(tabName as TabCategory);
-                }}
               >
                 {/* Tab text with scale animation on active */}
                 <span
@@ -1871,7 +1988,7 @@ export default function ContactTabularView({
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  setActiveTab(tabName as TabCategory);
+                  handleTabChange(tabName);
                 }}
               >
                 {/* Tab text with scale animation on active */}
