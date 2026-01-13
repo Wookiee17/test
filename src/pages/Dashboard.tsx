@@ -255,6 +255,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     emailTemplateId?: string;
     playbookId?: string;
     battleCardId?: string;
+    promptId?: string;
   }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -9632,6 +9633,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           </>
         ) : selectedMenu === "reports" ? (
           <ReportsPage />
+        ) : selectedMenu === "prompts" ? (
+          <PromptsPageView />
         ) : (
           <>
             <ChatList />

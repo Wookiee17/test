@@ -230,6 +230,33 @@ const App = () => {
                         <Dashboard initialMenu="playbooks" />
                       </AuthWrapper>
                     } />
+                    <Route path="/playbooks/:playbookId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="playbooks" />
+                      </AuthWrapper>
+                    } />
+
+                    <Route path="/email-templates" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="email-templates" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/email-templates/:emailTemplateId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="email-templates" />
+                      </AuthWrapper>
+                    } />
+
+                    <Route path="/prompts" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="prompts" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/prompts/:promptId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="prompts" />
+                      </AuthWrapper>
+                    } />
 
                     {/* Added User Management Routes */}
                     <Route path="/users" element={
