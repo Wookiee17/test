@@ -1,8 +1,16 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Search, Upload, Download, Trash2, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File, Loader2, CheckCircle, AlertCircle, Clock } from "lucide-react";
+import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getFiles, uploadFile } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 
 // File type for internal UI state
 interface FileItem {
@@ -48,7 +56,7 @@ const getFileIcon = (filename: string) => {
         case 'avi':
             return <FileVideo {...iconProps} className="text-pink-500" />;
         default:
-            return <File {...iconProps} />;
+            return <FileIcon {...iconProps} />;
     }
 };
 
@@ -202,10 +210,10 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     };
 
     return (
-        <div className="flex flex-col h-full w-full bg-background">
+        <div className="flex flex-col h-full w-full bg-teams">
             {/* Header */}
-            <div className="bg-card border-b border-border px-6 py-4 flex justify-between items-center">
-                <h1 className="text-xl font-semibold text-foreground">{title}</h1>
+            <div className="px-6 py-4 flex justify-between items-center border-b border-teams-divider">
+                <h1 className="text-xl font-semibold text-teams-foreground">{title}</h1>
                 <div className="flex items-center gap-3">
                     <span className={cn("px-3 py-1.5 rounded-full text-xs font-semibold", roleBadgeClass)}>
                         {roleBadge}
@@ -215,10 +223,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
             {/* Content */}
             <div className="flex-1 overflow-y-auto p-6">
-                {/* Feature Note */}
-                <div className="bg-amber-50 dark:bg-amber-900/20 border-l-4 border-amber-400 dark:border-amber-500 px-4 py-3 mb-6 rounded-r text-sm text-amber-800 dark:text-amber-200">
-                    <span className="font-medium">⚙️ Feature Note:</span> Upload percentage and processing percentage indicators to be implemented in next phase.
-                </div>
+
 
                 {/* Search */}
                 <div className="mb-6">
@@ -230,10 +235,10 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                 placeholder={mode === "my-files" ? "Search your files..." : "Search company files..."}
                                 value={searchValue}
                                 onChange={(e) => setSearchValue(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2.5 bg-background border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                                className="w-full pl-10 pr-4 py-2 bg-teams-hover border border-teams-divider rounded-md text-sm text-teams-foreground focus:outline-none focus:ring-1 focus:ring-teams-brand focus:border-teams-brand transition-all"
                             />
                         </div>
-                        <button className="px-4 py-2.5 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary/90 transition-colors">
+                        <button className="px-4 py-2 bg-teams-icon-hover text-white rounded-md text-sm font-medium hover:bg-teams-icon-hover/90 transition-colors">
                             Search
                         </button>
                     </div>
@@ -247,10 +252,10 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                     onClick={() => fileInputRef.current?.click()}
                     className={cn(
                         "border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-all mb-8",
-                        "bg-card hover:bg-accent/50",
+                        "bg-teams-hover/30 hover:bg-teams-hover",
                         isDragOver
-                            ? "border-primary bg-primary/5 dark:bg-primary/10"
-                            : "border-border hover:border-primary/50"
+                            ? "border-teams-brand bg-teams-brand/10"
+                            : "border-teams-divider hover:border-teams-brand/50"
                     )}
                 >
                     <input
@@ -261,115 +266,108 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                         onChange={handleFileInputChange}
                     />
                     <Upload className="mx-auto h-10 w-10 text-muted-foreground mb-3" />
-                    <p className="text-base font-medium text-foreground mb-1">{uploadText}</p>
+                    <p className="text-base font-medium text-teams-foreground mb-1">{uploadText}</p>
                     <p className="text-sm text-muted-foreground mb-4">{uploadSubtext}</p>
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
                             fileInputRef.current?.click();
                         }}
-                        className="px-5 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
+                        className="px-5 py-2 bg-teams-icon-hover text-white rounded-md text-sm font-medium hover:bg-teams-icon-hover/90 transition-colors"
                     >
                         Select Files
                     </button>
                 </div>
 
                 {/* Files List */}
-                <div className="bg-card border border-border rounded-lg overflow-hidden">
-                    {/* Header Row */}
-                    <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-muted/50 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                        <div className="col-span-4">Name</div>
-                        <div className="col-span-2">Size</div>
-                        <div className="col-span-2">Status</div>
-                        <div className="col-span-2">Updated</div>
-                        <div className="col-span-2 text-right">Actions</div>
-                    </div>
-
-                    {isLoading ? (
-                        <div className="py-12 flex justify-center">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                        </div>
-                    ) : filteredFiles.length === 0 ? (
-                        <div className="py-12 text-center">
-                            <FileText className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" />
-                            <p className="text-muted-foreground">
-                                {searchValue ? "No files match your search" : "No files uploaded yet"}
-                            </p>
-                        </div>
-                    ) : (
-                        filteredFiles.map((file, index) => (
-                            <div
-                                key={file.id}
-                                className={cn(
-                                    "grid grid-cols-12 gap-4 items-center px-4 py-3 hover:bg-accent/50 transition-colors text-sm",
-                                    index !== filteredFiles.length - 1 && "border-b border-border"
-                                )}
-                            >
-                                {/* Name */}
-                                <div className="col-span-4 flex items-center gap-3 overflow-hidden">
-                                    {getFileIcon(file.name)}
-                                    <div className="truncate font-medium text-foreground" title={file.name}>
-                                        {file.name}
-                                    </div>
-                                </div>
-
-                                {/* Size */}
-                                <div className="col-span-2 text-muted-foreground">
-                                    {file.size}
-                                </div>
-
-                                {/* Status */}
-                                <div className="col-span-2">
-                                    <div className={cn(
-                                        "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border",
-                                        file.status === "Ready" && "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
-                                        file.status === "Failed" && "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
-                                        file.status === "Uploading" && "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
-                                        !["Ready", "Failed", "Uploading"].includes(file.status) && "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
-                                    )}>
-                                        {file.status === "Uploading" && <Loader2 className="h-3 w-3 animate-spin" />}
-                                        {file.status === "Ready" && <CheckCircle className="h-3 w-3" />}
-                                        {file.status === "Failed" && <AlertCircle className="h-3 w-3" />}
-                                        {file.status}
-                                    </div>
-                                    {file.status === "Failed" && file.errorMessage && (
-                                        <div className="text-[10px] text-red-500 mt-1 truncate" title={file.errorMessage}>
-                                            {file.errorMessage}
+                <div className="border border-teams-divider rounded-lg overflow-hidden bg-teams-card">
+                    <Table>
+                        <TableHeader>
+                            <TableRow className="border-teams-divider hover:bg-transparent">
+                                <TableHead className="w-[40%] text-muted-foreground">Name</TableHead>
+                                <TableHead className="text-muted-foreground">Size</TableHead>
+                                <TableHead className="text-muted-foreground">Status</TableHead>
+                                <TableHead className="text-muted-foreground">Updated</TableHead>
+                                <TableHead className="text-right text-muted-foreground">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {isLoading ? (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="h-24 text-center">
+                                        <div className="flex justify-center">
+                                            <Loader2 className="h-8 w-8 animate-spin text-teams-brand" />
                                         </div>
-                                    )}
-                                </div>
-
-                                {/* Dates */}
-                                <div className="col-span-2 flex flex-col text-xs text-muted-foreground">
-                                    <span title={`Updated: ${formatDate(file.updatedAt)}`}>{formatDate(file.updatedAt)}</span>
-                                    {/* Optional: Show Created date as well if there's space, or just updated is fine for list view. User asked for both, so maybe tooltip or second line? */}
-                                    {/* User asked to show BOTH dates. */}
-                                    <span className="text-[10px] opacity-70" title={`Created: ${formatDate(file.createdAt)}`}>
-                                        Cr: {formatDate(file.createdAt)}
-                                    </span>
-                                </div>
-
-                                {/* Actions */}
-                                <div className="col-span-2 flex items-center justify-end gap-1">
-                                    <button
-                                        className="p-2 text-muted-foreground hover:text-foreground hover:bg-accent rounded transition-colors"
-                                        title="Download"
+                                    </TableCell>
+                                </TableRow>
+                            ) : filteredFiles.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="h-24 text-center">
+                                        <div className="py-6 text-center">
+                                            <FileText className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" />
+                                            <p className="text-muted-foreground">
+                                                {searchValue ? "No files match your search" : "No files uploaded yet"}
+                                            </p>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                                filteredFiles.map((file) => (
+                                    <TableRow
+                                        key={file.id}
+                                        className="border-teams-divider hover:bg-teams-hover/50"
                                     >
-                                        <Download className="h-4 w-4" />
-                                    </button>
-                                    {/* Delete button commented out for now
-                                    <button
-                                        className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded transition-colors"
-                                        title="Delete"
-                                        onClick={() => handleDelete(file.id)}
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </button>
-                                    */}
-                                </div>
-                            </div>
-                        ))
-                    )}
+                                        <TableCell className="font-medium">
+                                            <div className="flex items-center gap-3 overflow-hidden">
+                                                {getFileIcon(file.name)}
+                                                <div className="truncate text-teams-foreground" title={file.name}>
+                                                    {file.name}
+                                                </div>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">{file.size}</TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-col">
+                                                <div className={cn(
+                                                    "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border w-fit",
+                                                    file.status === "Ready" && "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
+                                                    file.status === "Failed" && "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
+                                                    file.status === "Uploading" && "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
+                                                    !["Ready", "Failed", "Uploading"].includes(file.status) && "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
+                                                )}>
+                                                    {file.status === "Uploading" && <Loader2 className="h-3 w-3 animate-spin" />}
+                                                    {file.status === "Ready" && <CheckCircle className="h-3 w-3" />}
+                                                    {file.status === "Failed" && <AlertCircle className="h-3 w-3" />}
+                                                    {file.status}
+                                                </div>
+                                                {file.status === "Failed" && file.errorMessage && (
+                                                    <div className="text-[10px] text-red-500 mt-1 truncate max-w-[150px]" title={file.errorMessage}>
+                                                        {file.errorMessage}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-col text-xs text-muted-foreground">
+                                                <span title={`Updated: ${formatDate(file.updatedAt)}`}>{formatDate(file.updatedAt)}</span>
+                                                <span className="text-[10px] opacity-70" title={`Created: ${formatDate(file.createdAt)}`}>
+                                                    Cr: {formatDate(file.createdAt)}
+                                                </span>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <button
+                                                className="p-2 text-muted-foreground hover:text-teams-foreground hover:bg-teams-hover rounded transition-colors"
+                                                title="Download"
+                                            >
+                                                <Download className="h-4 w-4" />
+                                            </button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
                 </div>
             </div>
         </div>
