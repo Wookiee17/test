@@ -359,28 +359,24 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const filteredTopConnections = useMemo(() => {
     if (!topConnections || topConnections.length === 0) return [];
 
-    // Apply search filtering
-    let filtered = topConnections;
-    if (searchTerm) {
-      filtered = filtered.filter(p =>
+    // If Matched contacts only is FALSE:
+    // We want to show ALL top connections (Board/Investors), even if they don't match the search term.
+    // This preserves the context/structure of the org chart. The VisualOrgChart component handles 
+    // dimming/highlighting of individual nodes based on the search term.
+    if (!showMatchedOnly) {
+      return topConnections;
+    }
+
+    // If Matched contacts only is TRUE:
+    // We strictly filter top connections to only show those that are matched AND match the search term.
+    return topConnections.filter(p => {
+      const hasExternalId = typeof p.externalId === 'string' && p.externalId.trim().length > 0;
+      // With matched-only active, we require externalId AND matching search (if present)
+      const matchesSearch = !searchTerm ||
         (p.fullName && p.fullName.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (p.title && p.title.toLowerCase().includes(searchTerm.toLowerCase()))
-      );
-    }
-
-    // Apply Matched contacts only filter
-    if (showMatchedOnly) {
-      filtered = filtered.filter(p => {
-        const hasExternalId = typeof p.externalId === 'string' && p.externalId.trim().length > 0;
-        // With matched-only active, we require externalId AND matching search (if present)
-        const matchesSearch = !searchTerm ||
-          (p.fullName && p.fullName.toLowerCase().includes(searchTerm.toLowerCase())) ||
-          (p.title && p.title.toLowerCase().includes(searchTerm.toLowerCase()));
-        return hasExternalId && matchesSearch;
-      });
-    }
-
-    return filtered;
+        (p.title && p.title.toLowerCase().includes(searchTerm.toLowerCase()));
+      return hasExternalId && matchesSearch;
+    });
   }, [topConnections, searchTerm, showMatchedOnly]);
 
   // Track org chart opened and time spent
