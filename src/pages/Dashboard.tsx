@@ -3224,6 +3224,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       console.log('G010 error detected - showing only Personal Intelligence tab');
                       // Set flag to show only Personal Intelligence tab
                       if (currentContactIdRef.current === fetchingForContactId) {
+                        toast({
+                          variant: "destructive",
+                          title: "Invalid LinkedIn URL or Email",
+                          description: "The LinkedIn URL or email for this contact appears to be incorrect. Please update the contact's profile information.",
+                        });
                         setShowOnlyPersonalIntelligence(true);
                         setLoading(false);
                         setError("");
