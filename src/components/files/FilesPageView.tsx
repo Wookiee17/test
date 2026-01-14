@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getFiles, uploadFile } from "@/api/filesApi";
+import { getFiles, uploadFile, deleteFile } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
 import {
     Table,
@@ -23,6 +23,7 @@ interface FileItem {
     progress?: number;
     companyId: string | null;
     userId: string;
+    downloadUrl?: string | null;
 }
 
 interface FilesPageViewProps {
@@ -113,7 +114,8 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                 status: f.status,
                 errorMessage: f.error_message,
                 companyId: isMyFiles ? null : "ABC123",
-                userId: isMyFiles ? "user1" : "admin1"
+                userId: isMyFiles ? "user1" : "admin1",
+                downloadUrl: f.download_url
             }));
             setFiles(mappedFiles);
         } catch (error) {
@@ -198,13 +200,70 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         }
     };
 
+    const handleDownload = async (file: FileItem) => {
+        if (!file.downloadUrl) {
+            toast({
+                title: "Wait",
+                description: "Download URL not available yet. Please try again later.",
+            });
+            return;
+        }
+
+        try {
+            // Show loading toast or indicator if needed, for small files it's fast.
+            // For better UX during download of large files, we might want to show a toast.
+
+            const response = await fetch(file.downloadUrl);
+            if (!response.ok) throw new Error("Download failed");
+
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', file.name); // Force download with filename
+            document.body.appendChild(link);
+            link.click();
+
+            // Cleanup
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error("Download failed:", error);
+            // Fallback
+            window.open(file.downloadUrl, '_blank');
+        }
+    };
+
+    const handleDelete = async (fileId: string) => {
+        if (!confirm("Are you sure you want to delete this file?")) return;
+
+        // Optimistic UI update
+        const previousFiles = [...files];
+        setFiles(prev => prev.filter(f => f.id !== fileId));
+
+        try {
+            await deleteFile(fileId);
+            toast({
+                title: "Success",
+                description: "File deleted successfully.",
+            });
+            // Refetch to ensure sync
+            fetchFilesData();
+        } catch (error) {
+            console.error("Delete error:", error);
+            // Revert changes
+            setFiles(previousFiles);
+            toast({
+                title: "Error",
+                description: "Failed to delete file.",
+                variant: "destructive",
+            });
+        }
+    };
+
     const filteredFiles = files.filter(file =>
         file.name.toLowerCase().includes(searchValue.toLowerCase())
     );
-
-    const handleDelete = (fileId: string) => {
-        setFiles(prev => prev.filter(f => f.id !== fileId));
-    };
 
     return (
         <div className="flex flex-col h-full w-full bg-teams">
@@ -220,26 +279,6 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
             {/* Content */}
             <div className="flex-1 overflow-y-auto p-6">
-
-
-                {/* Search */}
-                <div className="mb-6">
-                    <div className="flex gap-3">
-                        <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <input
-                                type="text"
-                                placeholder={mode === "my-files" ? "Search your files..." : "Search company files..."}
-                                value={searchValue}
-                                onChange={(e) => setSearchValue(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-teams-hover border border-teams-divider rounded-md text-sm text-teams-foreground focus:outline-none focus:ring-1 focus:ring-teams-brand focus:border-teams-brand transition-all"
-                            />
-                        </div>
-                        <button className="px-4 py-2 bg-teams-icon-hover text-white rounded-md text-sm font-medium hover:bg-teams-icon-hover/90 transition-colors">
-                            Search
-                        </button>
-                    </div>
-                </div>
 
                 {/* Upload Area */}
                 <div
@@ -274,6 +313,29 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                     >
                         Select Files
                     </button>
+                </div>
+
+                {/* Search */}
+                <div className="mb-4 flex justify-end">
+                    <div className="flex gap-2">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <input
+                                type="text"
+                                placeholder="Search..."
+                                value={searchValue}
+                                onChange={(e) => setSearchValue(e.target.value)}
+                                className="w-64 pl-9 pr-4 py-1.5 bg-teams-hover border border-teams-divider rounded-md text-sm text-teams-foreground focus:outline-none focus:ring-1 focus:ring-teams-brand focus:border-teams-brand transition-all"
+                            />
+                        </div>
+                        <button
+                            onClick={fetchFilesData}
+                            className="p-1.5 bg-teams-hover border border-teams-divider rounded-md text-muted-foreground hover:text-teams-foreground transition-colors focus:outline-none"
+                            title="Refresh List"
+                        >
+                            <RefreshCcw className={cn("h-4 w-4", isLoading && "animate-spin")} />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Files List */}
@@ -348,12 +410,22 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                             <span className="text-sm text-muted-foreground">{formatDate(file.createdAt)}</span>
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <button
-                                                className="p-2 text-muted-foreground hover:text-teams-foreground hover:bg-teams-hover rounded transition-colors"
-                                                title="Download"
-                                            >
-                                                <Download className="h-4 w-4" />
-                                            </button>
+                                            <div className="flex justify-end gap-1">
+                                                <button
+                                                    onClick={() => handleDownload(file)}
+                                                    className="p-2 text-muted-foreground hover:text-teams-foreground hover:bg-teams-hover rounded transition-colors"
+                                                    title="Download"
+                                                >
+                                                    <Download className="h-4 w-4" />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDelete(file.id)}
+                                                    className="p-2 text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                                                    title="Delete"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 ))

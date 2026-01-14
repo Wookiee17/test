@@ -21,6 +21,7 @@ export interface FileItem {
     error_message: string | null;
     created_at: string;
     updated_at: string;
+    download_url?: string | null;
 }
 
 export interface GetFilesResponse {
@@ -67,6 +68,43 @@ export const uploadFile = async (file: File, myFiles: boolean): Promise<void> =>
         }
     } catch (error) {
         console.error("Error uploading file:", error);
+        throw error;
+    }
+};
+
+/**
+ * Deletes a file from the File Search Service.
+ * Endpoint: DELETE /0D2EE8A1/{file_id}
+ */
+export const deleteFile = async (fileId: string): Promise<void> => {
+    const token = localStorage.getItem("authToken");
+    if (!token) {
+        throw new Error("No authentication token found");
+    }
+
+    const url = `${getBaseUrl()}/0D2EE8A1/${fileId}`;
+
+    try {
+        const response = await fetch(url, {
+            method: "DELETE",
+            headers: {
+                authToken: token,
+                accept: "application/json",
+            },
+        });
+
+        if (!response.ok) {
+            let errorMessage = "Failed to delete file";
+            try {
+                const errorData = await response.json();
+                errorMessage = errorData.message || errorData.error || errorMessage;
+            } catch (e) {
+                // Ignore JSON parsing error
+            }
+            throw new ApiError(errorMessage, { status: response.status });
+        }
+    } catch (error) {
+        console.error("Error deleting file:", error);
         throw error;
     }
 };
