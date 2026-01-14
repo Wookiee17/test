@@ -30,8 +30,9 @@ export interface GetFilesResponse {
 /**
  * Uploads a file to the File Search Service.
  * Endpoint: POST /AEE22A80
+ * @param myFiles - If true, uploads as "my file". If false, uploads as "content manager" file.
  */
-export const uploadFile = async (file: File): Promise<void> => {
+export const uploadFile = async (file: File, myFiles: boolean): Promise<void> => {
     const token = localStorage.getItem("authToken");
     if (!token) {
         throw new Error("No authentication token found");
@@ -41,7 +42,7 @@ export const uploadFile = async (file: File): Promise<void> => {
     formData.append("upload", file);
 
     // Using the ID provided in the user request for the endpoint
-    const url = `${getBaseUrl()}/AEE22A80`;
+    const url = `${getBaseUrl()}/AEE22A80?my_files=${myFiles}`;
 
     try {
         const response = await fetch(url, {

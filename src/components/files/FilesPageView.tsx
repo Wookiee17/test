@@ -18,7 +18,6 @@ interface FileItem {
     name: string;
     size: string;
     createdAt: string;
-    updatedAt: string;
     status: string; // "Ready", "Failed", "Uploading", etc.
     errorMessage?: string | null;
     progress?: number;
@@ -76,8 +75,6 @@ const formatDate = (dateString: string): string => {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
     }).format(date);
 };
 
@@ -113,7 +110,6 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                 name: f.original_filename,
                 size: formatFileSize(f.size_bytes),
                 createdAt: f.created_at,
-                updatedAt: f.updated_at,
                 status: f.status,
                 errorMessage: f.error_message,
                 companyId: isMyFiles ? null : "ABC123",
@@ -162,7 +158,6 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                 name: file.name,
                 size: formatFileSize(file.size),
                 createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
                 status: "Uploading",
                 progress: 0,
                 companyId: mode === "content-manager" ? "ABC123" : null,
@@ -172,7 +167,8 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
             setFiles(prev => [tempFile, ...prev]);
 
             try {
-                await uploadFile(file);
+                // Pass myFiles parameter based on mode
+                await uploadFile(file, mode === "my-files");
 
                 toast({
                     title: "Success",
@@ -196,6 +192,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         if (e.target.files) {
             handleFileSelect(Array.from(e.target.files));
         }
+        // Reset input value to allow selecting the same file again if needed
         if (e.target) {
             e.target.value = "";
         }
@@ -287,7 +284,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                 <TableHead className="w-[40%] text-muted-foreground">Name</TableHead>
                                 <TableHead className="text-muted-foreground">Size</TableHead>
                                 <TableHead className="text-muted-foreground">Status</TableHead>
-                                <TableHead className="text-muted-foreground">Updated</TableHead>
+                                <TableHead className="text-muted-foreground">Date</TableHead>
                                 <TableHead className="text-right text-muted-foreground">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -348,12 +345,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <div className="flex flex-col text-xs text-muted-foreground">
-                                                <span title={`Updated: ${formatDate(file.updatedAt)}`}>{formatDate(file.updatedAt)}</span>
-                                                <span className="text-[10px] opacity-70" title={`Created: ${formatDate(file.createdAt)}`}>
-                                                    Cr: {formatDate(file.createdAt)}
-                                                </span>
-                                            </div>
+                                            <span className="text-sm text-muted-foreground">{formatDate(file.createdAt)}</span>
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <button
