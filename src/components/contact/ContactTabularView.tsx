@@ -197,6 +197,74 @@ export default function ContactTabularView({
   const location = useLocation();
   const { tabPath } = useParams<{ tabPath?: string }>();
 
+  type CurrentWorkWithCompany = {
+    company?: {
+      domain?: string | null;
+    } | null;
+    domain?: string | null;
+    title?: string | null;
+  };
+
+  const getCompanyDomainForOrgChart = useCallback((): string => {
+    const currentWork = (contactData?.data?.current_work as unknown as CurrentWorkWithCompany | null) || null;
+    return companyDomain || currentWork?.domain || currentWork?.company?.domain || "";
+  }, [companyDomain, contactData?.data?.current_work]);
+
+  const [isAddToOrgChartDisabled, setIsAddToOrgChartDisabled] = useState(false);
+  const [fetchedCompanyInfo, setFetchedCompanyInfo] = useState<{
+    companyId: string;
+    companyName: string;
+    companyDomain: string;
+  } | null>(null);
+
+  // Fetch company information from the new API endpoint
+  useEffect(() => {
+    const fetchCompanyInfo = async () => {
+      if (!selectedContactId) {
+        setIsAddToOrgChartDisabled(true);
+        return;
+      }
+
+      try {
+        const authToken = localStorage.getItem('authToken');
+        const response = await fetch(
+          `${API_BASE_URL}/7B2F4C19?contactId=${selectedContactId}&createIfMissing=true`,
+          {
+            method: 'GET',
+            headers: {
+              accept: 'application/json',
+              authToken: authToken || '',
+            },
+          }
+        );
+
+        if (response.ok) {
+          const result = await response.json();
+          if (result.hasCompany && result.company) {
+            setFetchedCompanyInfo({
+              companyId: result.company.id || '',
+              companyName: result.company.name || '',
+              companyDomain: result.company.domain || '',
+            });
+            setIsAddToOrgChartDisabled(false);
+          } else {
+            setFetchedCompanyInfo(null);
+            setIsAddToOrgChartDisabled(true);
+          }
+        } else {
+          setFetchedCompanyInfo(null);
+          setIsAddToOrgChartDisabled(true);
+        }
+      } catch (error) {
+        console.error('Error fetching company info:', error);
+        setFetchedCompanyInfo(null);
+        setIsAddToOrgChartDisabled(true);
+      }
+    };
+
+    fetchCompanyInfo();
+  }, [selectedContactId]);
+
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory | null => {
     if (tabPath && urlToTabMap[tabPath]) {
@@ -484,6 +552,15 @@ export default function ContactTabularView({
     console.log("handleTabChange called", { tabName, selectedContactId });
     setActiveTab(tabName);
 
+    // If this ContactTabularView is opened within a meeting context (via TabManager),
+    // do not navigate to the standalone contact route (/c/:contactId/...).
+    // We must stay on the meeting detail page; only the active tab content should change.
+    const pathLower = location.pathname.toLowerCase();
+    if (pathLower.startsWith('/m/')) {
+      console.log('Skipping /c route navigation because current route is a meeting route:', location.pathname);
+      return;
+    }
+
     // Update URL
     const urlSlug = tabToUrlMap[tabName];
     console.log("urlSlug lookup", { tabName, urlSlug, tabToUrlMap });
@@ -527,7 +604,8 @@ export default function ContactTabularView({
 
       if (!currentLinkedIn && !currentName) return;
 
-      const domain = companyDomain || contactData?.data?.current_work?.company?.domain || "";
+      // Use domain from the new API endpoint
+      const domain = fetchedCompanyInfo?.companyDomain || "";
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
 
       if (!cleanedDomain) return;
@@ -552,13 +630,15 @@ export default function ContactTabularView({
         if (response.ok) {
           const result = await response.json();
           if (result.success && Array.isArray(result.data?.data)) {
-            const isPresent = result.data.data.some((item: any) => {
-              const itemLinkedIn = (item.linkedInUrl || "").toLowerCase();
+            type OrgChartPerson = { linkedInUrl?: string | null; fullName?: string | null };
+            const isPresent = (result.data.data as unknown[]).some((item) => {
+              const person = item as OrgChartPerson;
+              const itemLinkedIn = (person.linkedInUrl || "").toLowerCase();
               // Check LinkedIn match (if both exist)
               if (currentLinkedIn && itemLinkedIn && (currentLinkedIn === itemLinkedIn || itemLinkedIn.includes(currentLinkedIn) || currentLinkedIn.includes(itemLinkedIn))) return true;
 
               // Check Name match
-              const itemName = (item.fullName || "").toLowerCase();
+              const itemName = (person.fullName || "").toLowerCase();
               if (currentName && itemName && itemName === currentName) return true;
 
               return false;
@@ -575,7 +655,7 @@ export default function ContactTabularView({
     };
 
     checkOrgChartStatus();
-  }, [contactData, companyDomain, linkedinFromList, selectedContactId]);
+  }, [contactData, fetchedCompanyInfo, linkedinFromList, selectedContactId]);
 
   // Handle Add to My Org Chart button click
   const handleAddToOrgChart = useCallback(async () => {
@@ -588,13 +668,25 @@ export default function ContactTabularView({
       return;
     }
 
+    // Use company info from the new API endpoint
+    if (!fetchedCompanyInfo || !fetchedCompanyInfo.companyDomain) {
+      toast({
+        title: "Company not found",
+        description: "Add email to fetch company",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsAddingToOrg(true);
     try {
-      // Extract the domain from contact data or use passed prop
-      const domain = companyDomain ||
-        contactData.data.current_work?.company?.domain ||
-        "";
-      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+      const currentWork = (contactData.data.current_work as unknown as CurrentWorkWithCompany | null) || null;
+      
+      // Use domain from the new API endpoint
+      const cleanedDomain = fetchedCompanyInfo.companyDomain
+        .replace(/^https?:\/\//i, '')
+        .replace(/^www\./i, '')
+        .replace(/\/+$/, '');
 
       // Build full name from contact data
       const fullName = `${contactData.data.first_name || ''} ${contactData.data.last_name || ''}`.trim();
@@ -603,18 +695,18 @@ export default function ContactTabularView({
       const linkedInUrl = contactData.data.linkedin_url || linkedinFromList || "";
 
       // Get title - prefer designation from D19EDEBA API, fallback to current_work.title
-      const title = designation || contactData.data.current_work?.title || "";
+      const title = designation || currentWork?.title || "";
 
       // Build payload matching OrgChart.tsx implementation
-      // contactId and companyId are from D19EDEBA API response
+      // Use companyId from the new API endpoint
       const payload = {
         domain: cleanedDomain,
         fullName,
         linkedInUrl,
         managerId: '', // No manager context from contact page
         title,
-        contactId: selectedContactId || '', // Contact ID from D19EDEBA
-        companyId: companyId || '', // Company ID from D19EDEBA
+        contactId: selectedContactId || '',
+        companyId: fetchedCompanyInfo.companyId || '',
       };
 
       // Determine client environment
@@ -672,7 +764,7 @@ export default function ContactTabularView({
     } finally {
       setIsAddingToOrg(false);
     }
-  }, [contactData, companyDomain, companyId, linkedinFromList, selectedContactId, designation, toast]);
+  }, [contactData, fetchedCompanyInfo, linkedinFromList, selectedContactId, designation, toast]);
 
   // Functions to handle edit contact popup
   const handleOpenEditContact = () => {
@@ -1456,6 +1548,14 @@ export default function ContactTabularView({
           isContactListCollapsed={isContactListCollapsed}
           showRolePlayIcon={hasRolePlayCard}
           onAddToOrgChart={handleAddToOrgChart}
+          isAddToOrgChartDisabled={isAddToOrgChartDisabled}
+          onAddToOrgChartDisabledClick={() => {
+            toast({
+              title: "Company information required",
+              description: "Please add an email ID for this contact to fetch company details",
+              variant: "destructive",
+            });
+          }}
           isAddingToOrg={isAddingToOrg}
           isInMyOrgChart={isInMyOrgChart}
         />
@@ -1491,6 +1591,14 @@ export default function ContactTabularView({
           isContactListCollapsed={isContactListCollapsed}
           showRolePlayIcon={hasRolePlayCard}
           onAddToOrgChart={handleAddToOrgChart}
+          isAddToOrgChartDisabled={isAddToOrgChartDisabled}
+          onAddToOrgChartDisabledClick={() => {
+            toast({
+              title: "Company information required",
+              description: "Please add an email ID for this contact to fetch company details",
+              variant: "destructive",
+            });
+          }}
           isAddingToOrg={isAddingToOrg}
           isInMyOrgChart={isInMyOrgChart}
         />
@@ -1617,6 +1725,14 @@ export default function ContactTabularView({
           isContactListCollapsed={isContactListCollapsed}
           showRolePlayIcon={hasRolePlayCard}
           onAddToOrgChart={handleAddToOrgChart}
+          isAddToOrgChartDisabled={isAddToOrgChartDisabled}
+          onAddToOrgChartDisabledClick={() => {
+            toast({
+              title: "Company information required",
+              description: "Please add an email ID for this contact to fetch company details",
+              variant: "destructive",
+            });
+          }}
           isAddingToOrg={isAddingToOrg}
           isInMyOrgChart={isInMyOrgChart}
         />
@@ -1957,6 +2073,14 @@ export default function ContactTabularView({
         isContactListCollapsed={isContactListCollapsed}
         showRolePlayIcon={hasRolePlayCard}
         onAddToOrgChart={handleAddToOrgChart}
+        isAddToOrgChartDisabled={isAddToOrgChartDisabled}
+        onAddToOrgChartDisabledClick={() => {
+          toast({
+            title: "Company information required",
+            description: "Please add an email ID for this contact to fetch company details",
+            variant: "destructive",
+          });
+        }}
         isAddingToOrg={isAddingToOrg}
         isInMyOrgChart={isInMyOrgChart}
       />

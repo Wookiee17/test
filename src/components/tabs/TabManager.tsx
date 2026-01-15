@@ -70,6 +70,17 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
 
+  const meetingRouteContext = useMemo(() => {
+    const parts = location.pathname.split('/');
+    const isMeetingRoute = (parts[1] || '').toLowerCase() === 'm' && !!parts[2];
+    return {
+      isMeetingRoute,
+      meetingId: isMeetingRoute ? parts[2] : null,
+      nestedType: isMeetingRoute ? (parts[3] || null) : null,
+      nestedId: isMeetingRoute ? (parts[4] || null) : null,
+    };
+  }, [location.pathname]);
+
   // Effect to create a tab when a deal is selected
   // Use refs to track previous selections to avoid infinite loops
   const prevDealIdRef = React.useRef<string | null>(null);
@@ -204,6 +215,49 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     }
   }, [activeTabId, location.pathname, selectedMeeting, tabs]);
 
+  // Handle nested meeting routes (deep links): /m/:meetingId/c/:contactId and /m/:meetingId/a/:companyId
+  // This opens/selects the appropriate tab while keeping MeetingDetail as the active view.
+  useEffect(() => {
+    if (!meetingRouteContext.isMeetingRoute || !meetingRouteContext.meetingId) return;
+    if (!meetingRouteContext.nestedType || !meetingRouteContext.nestedId) return;
+
+    const nestedType = meetingRouteContext.nestedType.toLowerCase();
+    const nestedId = meetingRouteContext.nestedId;
+
+    if (nestedType === 'c') {
+      const contactTabId = `contact-${nestedId}`;
+      const exists = tabs.some((t) => t.id === contactTabId);
+      if (!exists) {
+        const newTab: Tab = {
+          id: contactTabId,
+          title: `Contact ${nestedId}`,
+          type: 'contact',
+          data: { contactId: nestedId, contactName: `Contact ${nestedId}` },
+          icon: <Building2 size={16} />,
+        };
+        setTabs((prevTabs) => [...prevTabs, newTab]);
+      }
+      setActiveTabId(contactTabId);
+      return;
+    }
+
+    if (nestedType === 'a') {
+      const companyTabId = `company-${nestedId}`;
+      const exists = tabs.some((t) => t.id === companyTabId);
+      if (!exists) {
+        const newTab: Tab = {
+          id: companyTabId,
+          title: `Company ${nestedId}`,
+          type: 'company',
+          data: { companyId: nestedId, companyName: `Company ${nestedId}` },
+          icon: <Building2 size={16} />,
+        };
+        setTabs((prevTabs) => [...prevTabs, newTab]);
+      }
+      setActiveTabId(companyTabId);
+    }
+  }, [meetingRouteContext.isMeetingRoute, meetingRouteContext.meetingId, meetingRouteContext.nestedId, meetingRouteContext.nestedType, tabs]);
+
   // Handle tab click (switching between tabs)
   const handleTabClick = (tabId: string) => {
     setActiveTabId(tabId);
@@ -215,6 +269,25 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     // Only update deal navigation - keep company tabs within tab interface
     if (tab.type === "deal") {
       navigate(`/d/${tab.data.dealId}`);
+    }
+
+    // When inside a meeting, keep the MeetingDetail page but update the URL to reflect the active nested tab.
+    if (meetingRouteContext.isMeetingRoute && meetingRouteContext.meetingId) {
+      if (tab.type === 'meeting') {
+        navigate(`/m/${meetingRouteContext.meetingId}`);
+      }
+      if (tab.type === 'contact') {
+        const { contactId } = tab.data as { contactId: string };
+        if (contactId) {
+          navigate(`/m/${meetingRouteContext.meetingId}/c/${contactId}`);
+        }
+      }
+      if (tab.type === 'company') {
+        const { companyId } = tab.data as { companyId: string };
+        if (companyId) {
+          navigate(`/m/${meetingRouteContext.meetingId}/a/${companyId}`);
+        }
+      }
     }
     // if (tab.type === "company") {
     //   navigate(`/a/${tab.data.companyId}`);
@@ -283,6 +356,10 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       // Choose a new active tab
       if (tabs.length === 1) {
         setActiveTabId(null);
+        if (meetingRouteContext.isMeetingRoute && meetingRouteContext.meetingId) {
+          navigate(`/m/${meetingRouteContext.meetingId}`);
+          return;
+        }
         if (tab.type === "deal") {
           navigate("/d");
         }
@@ -297,11 +374,32 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       const newActiveTab = tabs[newActiveTabIndex];
       setActiveTabId(newActiveTab.id);
 
-      if (newActiveTab.type === "deal") {
-        navigate(`/d/${newActiveTab.data.dealId}`);
+      if (meetingRouteContext.isMeetingRoute && meetingRouteContext.meetingId) {
+        if (newActiveTab.type === 'meeting') {
+          navigate(`/m/${meetingRouteContext.meetingId}`);
+        }
+        if (newActiveTab.type === 'contact') {
+          const { contactId } = newActiveTab.data as { contactId: string };
+          if (contactId) {
+            navigate(`/m/${meetingRouteContext.meetingId}/c/${contactId}`);
+          }
+        }
+        if (newActiveTab.type === 'company') {
+          const { companyId } = newActiveTab.data as { companyId: string };
+          if (companyId) {
+            navigate(`/m/${meetingRouteContext.meetingId}/a/${companyId}`);
+          }
+        }
+        // Continue to remove the tab below (but do not navigate to non-meeting routes)
       }
-      if (newActiveTab.type === "company") {
-        navigate(`/a/${newActiveTab.data.companyId}`);
+
+      if (!meetingRouteContext.isMeetingRoute) {
+        if (newActiveTab.type === "deal") {
+          navigate(`/d/${newActiveTab.data.dealId}`);
+        }
+        if (newActiveTab.type === "company") {
+          navigate(`/a/${newActiveTab.data.companyId}`);
+        }
       }
       // We no longer navigate for company tabs, content will load in the tab
     }
@@ -357,6 +455,16 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
   // Handle company click from DealView
   const handleCompanyClick = async (companyId: string, companyName: string, companyWebsite?: string) => {
+    // If we're currently inside a meeting route, update the URL to reflect the nested company selection
+    // while keeping the MeetingDetail UI in place.
+    const pathLower = location.pathname.toLowerCase();
+    if (pathLower.startsWith('/m/')) {
+      const meetingIdFromPath = location.pathname.split('/')[2];
+      if (meetingIdFromPath) {
+        navigate(`/m/${meetingIdFromPath}/a/${companyId}`);
+      }
+    }
+
     // Create a new tab for the company
     const companyTabId = `company-${companyId}`;
 
@@ -412,6 +520,17 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       contactEmail,
       linkedinUrl,
     });
+
+    // If we're currently inside a meeting route, update the URL to reflect the nested contact selection
+    // while keeping the MeetingDetail UI in place.
+    const pathLower = location.pathname.toLowerCase();
+    if (pathLower.startsWith('/m/')) {
+      const meetingIdFromPath = location.pathname.split('/')[2];
+      if (meetingIdFromPath) {
+        navigate(`/m/${meetingIdFromPath}/c/${contactId}`);
+      }
+    }
+
     // Create a new tab for the contact
     const contactTabId = `contact-${contactId}`;
 
