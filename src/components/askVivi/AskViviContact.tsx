@@ -10,10 +10,13 @@ import {
   MessageSquare,
   Trash2,
   Copy,
+  Star,
 } from "lucide-react";
-import { cn, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, cn, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
+import promptIcon from "@/assets/prompt.png";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 // Simple function to convert markdown to HTML
 const renderMarkdown = (text: string) => {
@@ -126,6 +129,8 @@ export function AskViviContact({
   personId,
 }: AskViviContactProps) {
   const [question, setQuestion] = useState("");
+  const [promptTitle, setPromptTitle] = useState<string>("");
+  const [promptQueryText, setPromptQueryText] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [conversations, setConversations] = useState<Conversation[]>([
@@ -343,6 +348,9 @@ export function AskViviContact({
     e.preventDefault();
     if (!question.trim() || isLoading) return;
 
+    const queryText = promptQueryText || question.trim();
+    const titleText = promptQueryText ? promptTitle || "" : "";
+
     // Add user message to the chat
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -379,8 +387,8 @@ export function AskViviContact({
 
     // Track user question
     trackEvent("ask_vivi_question", {
-      question_length: question.trim().length,
-      question_text: question.trim(),
+      question_length: queryText.length,
+      question_text: queryText,
       domain: contactId || "unknown",
       timestamp: new Date().toISOString(),
     });
@@ -403,7 +411,8 @@ export function AskViviContact({
       // Prepare the request body with the session ID
       const requestBody = {
         person_id: personId,
-        query: question.trim(),
+        query: queryText,
+        title: titleText,
         session_id: currentSessionId,
       };
 
@@ -516,6 +525,123 @@ export function AskViviContact({
   const handleSamplePromptClick = (prompt: string) => {
     setQuestion(prompt);
     adjustTextareaHeight();
+  };
+
+  type SavedPrompt = {
+    id: string;
+    name: string;
+    promptText: string;
+    isFavourite: boolean;
+  };
+
+  const [savedPrompts, setSavedPrompts] = useState<SavedPrompt[]>([]);
+  const [savedPromptsLoading, setSavedPromptsLoading] = useState(false);
+  const [isSavedPromptsOpen, setIsSavedPromptsOpen] = useState(false);
+  const [savedPromptsFavouriteLoadingById, setSavedPromptsFavouriteLoadingById] = useState<Record<string, boolean>>({});
+
+  const favouritePrompts = savedPrompts.filter((p) => p.isFavourite);
+
+  useEffect(() => {
+    const CONTACT_PROMPT_TYPE_ID = "cadcd07d-66cf-48de-b5dd-8fea414cbbee";
+
+    const fetchSavedPrompts = async () => {
+      try {
+        setSavedPromptsLoading(true);
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const response = await fetch(
+          `${API_BASE_URL}/6B956087?promptTypeId=${encodeURIComponent(CONTACT_PROMPT_TYPE_ID)}`,
+          {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const raw = await response.json();
+        const items = (raw?.prompts ?? raw?.Prompts ?? []) as unknown;
+
+        const mapped = Array.isArray(items)
+          ? items
+              .map((it) => {
+                if (!it || typeof it !== "object") return null;
+                const obj = it as Record<string, unknown>;
+
+                const id = typeof obj.id === "string" ? obj.id : typeof obj.Id === "string" ? obj.Id : "";
+                const name = typeof obj.name === "string" ? obj.name : typeof obj.Name === "string" ? obj.Name : "";
+                const promptText =
+                  (typeof obj.promptText === "string" ? obj.promptText : undefined) ??
+                  (typeof obj.PromptText === "string" ? obj.PromptText : undefined) ??
+                  "";
+                const isFavourite =
+                  (typeof obj.isFavourite === "boolean" ? obj.isFavourite : undefined) ??
+                  (typeof obj.IsFavourite === "boolean" ? obj.IsFavourite : undefined) ??
+                  false;
+
+                if (!id || !promptText) return null;
+                return { id, name: name || promptText, promptText, isFavourite } satisfies SavedPrompt;
+              })
+              .filter((x): x is SavedPrompt => !!x)
+          : [];
+
+        setSavedPrompts(mapped);
+      } catch (e) {
+        console.error("Failed to fetch contact sample prompts:", e);
+        setSavedPrompts([]);
+      } finally {
+        setSavedPromptsLoading(false);
+      }
+    };
+
+    fetchSavedPrompts();
+  }, []);
+
+  const toggleSavedPromptFavourite = async (promptId: string, isFavourite: boolean) => {
+    const authToken = localStorage.getItem("authToken") || "";
+    if (!authToken) return;
+
+    setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: true }));
+
+    let prevFavourite = false;
+    setSavedPrompts((prev) =>
+      prev.map((p) => {
+        if (p.id !== promptId) return p;
+        prevFavourite = p.isFavourite;
+        return { ...p, isFavourite };
+      })
+    );
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/BA0C4881`, {
+        method: "POST",
+        headers: {
+          accept: "*/*",
+          "Content-Type": "application/json",
+          authToken,
+        },
+        body: JSON.stringify({ promptId, isFavourite }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update favourite: ${response.status}`);
+      }
+    } catch (e) {
+      console.error("Error updating favourite:", e);
+      setSavedPrompts((prev) => prev.map((p) => (p.id === promptId ? { ...p, isFavourite: prevFavourite } : p)));
+    } finally {
+      setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: false }));
+    }
   };
 
   const startNewChatSession = async () => {
@@ -807,25 +933,33 @@ export function AskViviContact({
       >
         <div className="max-w-7xl mx-auto">
           <div className="max-w-7xl mx-auto">
-            {/* Sample prompts */}
-            <div className="mb-4">
-              <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
-                Try asking:
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {samplePrompts.map((prompt, index) => (
-                  <button
-                    key={index}
-                    onClick={() => handleSamplePromptClick(prompt)}
-                    className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
-                               hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
-                  >
-                    {prompt}
-                  </button>
-                ))}
+            {favouritePrompts.length > 0 && (
+              <div className="mb-4">
+                <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
+                  Try asking:
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {favouritePrompts.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setQuestion(p.name);
+                        setPromptTitle(p.name);
+                        setPromptQueryText(p.promptText);
+                        adjustTextareaHeight();
+                      }}
+                      className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
+                                 hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
+                    >
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-            <div className="">
+            )}
+
+            <div className="max-w-3xl mx-auto mb-5">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -875,12 +1009,93 @@ export function AskViviContact({
                 )}
 
                 {/* Input form */}
-                <form onSubmit={handleSubmit} className="relative">
+                <div className="flex items-center gap-2">
+                  <Popover open={isSavedPromptsOpen} onOpenChange={setIsSavedPromptsOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        title="Saved prompts"
+                        className="h-[44px] w-[44px] flex-shrink-0 rounded-lg bg-teams-card flex items-center justify-center hover:bg-teams-card-hover transition-colors"
+                      >
+                        <span className="relative inline-flex">
+                          <img
+                            src={promptIcon}
+                            alt="Saved prompts"
+                            className="h-5 w-5 object-contain dark:brightness-0 dark:invert"
+                          />
+                        </span>
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-96 p-0">
+                      <div className="p-3 border-b border-teams-divider flex items-center justify-between">
+                        <div className="font-semibold text-sm text-teams-foreground">Saved prompts</div>
+                      </div>
+                      <div className="max-h-72 overflow-auto">
+                        {savedPromptsLoading ? (
+                          <div className="p-4 flex items-center gap-2 text-sm text-teams-foreground-muted">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Loading...
+                          </div>
+                        ) : savedPrompts.length === 0 ? (
+                          <div className="p-4 text-sm text-teams-foreground-muted">No prompts found</div>
+                        ) : (
+                          <div className="p-2">
+                            {savedPrompts.map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => {
+                                  setQuestion(p.name);
+                                  setPromptTitle(p.name);
+                                  setPromptQueryText(p.promptText);
+                                  adjustTextareaHeight();
+                                  setIsSavedPromptsOpen(false);
+                                }}
+                                className="w-full text-left rounded-lg px-3 py-2 hover:bg-teams-card-hover teams-transition flex items-start justify-between gap-3"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-sm font-semibold text-teams-foreground truncate">{p.name}</div>
+                                  <div className="text-xs text-teams-foreground-muted truncate">{p.promptText}</div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    toggleSavedPromptFavourite(p.id, !p.isFavourite);
+                                  }}
+                                  disabled={!!savedPromptsFavouriteLoadingById[p.id]}
+                                  className="w-7 h-7 rounded-md flex items-center justify-center bg-transparent hover:bg-teams-card teams-transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  aria-label={p.isFavourite ? `Remove ${p.name} from favourites` : `Add ${p.name} to favourites`}
+                                  title={p.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                                >
+                                  {savedPromptsFavouriteLoadingById[p.id] ? (
+                                    <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
+                                  ) : (
+                                    <Star
+                                      className={cn(
+                                        "w-4 h-4",
+                                        p.isFavourite ? "fill-yellow-400 text-yellow-400" : "text-teams-foreground-muted"
+                                      )}
+                                    />
+                                  )}
+                                </button>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+
+                  <form onSubmit={handleSubmit} className="relative flex-1">
                   <textarea
                     ref={textareaRef}
                     value={question}
                     onChange={(e) => {
                       setQuestion(e.target.value);
+                      setPromptTitle("");
+                      setPromptQueryText("");
                       adjustTextareaHeight();
                     }}
                     onKeyDown={(e) => {
@@ -920,6 +1135,7 @@ export function AskViviContact({
                     )}
                   </button>
                 </form>
+                </div>
               </div>
             </div>
           </div>
