@@ -20,20 +20,9 @@ import {
   Copy,
   Check,
   ArrowDown,
-  Trash2,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   API_BASE_URL,
   cn,
@@ -300,7 +289,6 @@ export function AskVivi() {
 
   // New Features State
   const [showScrollBottom, setShowScrollBottom] = useState(false);
-  const [showClearModal, setShowClearModal] = useState(false);
 
   // Auto-save draft
   useEffect(() => {
@@ -327,9 +315,11 @@ export function AskVivi() {
     const container = chatContainerRef.current;
     if (container) {
       container.addEventListener('scroll', handleScroll);
+      // Check initial scroll position
+      handleScroll();
       return () => container.removeEventListener('scroll', handleScroll);
     }
-  }, [handleScroll]);
+  }, [handleScroll, messages.length]);
 
   // Attach menu ref for click outside
   const attachMenuRef = useRef<HTMLDivElement>(null);
@@ -1019,6 +1009,7 @@ export function AskVivi() {
           },
           body: JSON.stringify({
             query: trimmed,
+            file_ids: selectedFileIds.length > 0 ? selectedFileIds : undefined
           }),
         }
       );
@@ -1086,18 +1077,7 @@ export function AskVivi() {
     await submitQuestion(promptText);
   };
 
-  const handleClearChat = useCallback(() => {
-    setMessages([]);
-    localStorage.removeItem("vivi_draft_question");
-    if (currentSessionId) {
-      setChatSessions(prev => prev.map(s => s.id === currentSessionId ? { ...s, messages: [], updatedAt: new Date() } : s));
-    }
-    setShowClearModal(false);
-    toast({
-      title: "Chat Cleared",
-      description: "Conversation history has been cleared.",
-    });
-  }, [currentSessionId, toast]);
+
 
   return (
     <div
@@ -1134,7 +1114,7 @@ export function AskVivi() {
                 onClick={() => setShowFilesSidebar(!showFilesSidebar)}
                 className={cn(
                   "p-2 rounded-md hover:bg-muted transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm",
-                  showFilesSidebar ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"
+                  showFilesSidebar ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
                 title={showFilesSidebar ? "Close Files" : "Open Files"}
               >
@@ -1383,17 +1363,10 @@ export function AskVivi() {
 
               <div className="flex items-center gap-1">
                 <button
-                  onClick={() => setShowClearModal(true)}
-                  className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-red-500 transition-colors"
-                  title="Clear Chat"
-                >
-                  <Trash2 className="w-5 h-5" />
-                </button>
-                <button
                   onClick={() => setShowFilesSidebar(!showFilesSidebar)}
                   className={cn(
                     "p-1.5 rounded-md hover:bg-muted transition-colors",
-                    showFilesSidebar ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"
+                    showFilesSidebar ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
                   )}
                   title={showFilesSidebar ? "Close Files" : "Open Files"}
                 >
@@ -1590,7 +1563,7 @@ export function AskVivi() {
                   messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
                   setShowScrollBottom(false);
                 }}
-                className="absolute bottom-24 right-6 p-2 bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-primary/90 transition-all animate-in fade-in zoom-in z-20"
+                className="absolute bottom-24 right-6 p-2 bg-[#6264A7] text-white rounded-full shadow-lg hover:bg-[#53558F] transition-all animate-in fade-in zoom-in z-20"
                 title="Scroll to bottom"
               >
                 <ArrowDown className="w-5 h-5" />
@@ -1709,21 +1682,7 @@ export function AskVivi() {
           />
         </div>
       )}
-      {/* Clear Chat Confirmation Modal */}
-      <AlertDialog open={showClearModal} onOpenChange={setShowClearModal}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Clear Chat History?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will remove all messages from the current conversation. This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleClearChat} className="bg-red-600 hover:bg-red-700 text-white">Continue</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
 
       {/* File Preview Modal */}
       <Dialog

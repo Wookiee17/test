@@ -214,7 +214,7 @@ export function FilesSidebar({
                                 {myFiles.length > 0 && isMyFilesExpanded && (
                                     <button
                                         onClick={() => handleSelectAll(myFiles)}
-                                        className="text-xs text-primary hover:underline ml-2"
+                                        className="text-xs text-blue-500 hover:underline ml-2"
                                     >
                                         {myFiles.every(f => selectedFileIds.includes(f.id)) ? "Deselect All" : "Select All"}
                                     </button>
@@ -270,7 +270,7 @@ export function FilesSidebar({
                                 {managerFiles.length > 0 && isManagerFilesExpanded && (
                                     <button
                                         onClick={() => handleSelectAll(managerFiles)}
-                                        className="text-xs text-primary hover:underline ml-2"
+                                        className="text-xs text-blue-500 hover:underline ml-2"
                                     >
                                         {managerFiles.every(f => selectedFileIds.includes(f.id)) ? "Deselect All" : "Select All"}
                                     </button>
