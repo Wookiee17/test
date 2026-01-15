@@ -26,6 +26,7 @@ export interface FileItem {
 
 export interface GetFilesResponse {
     items: FileItem[];
+    count: number;
 }
 
 /**
@@ -110,18 +111,78 @@ export const deleteFile = async (fileId: string): Promise<void> => {
 };
 
 /**
+ * Fetches the list of valid file statuses.
+ * Endpoint: GET /83F8D0B1
+ */
+export const getFileStatuses = async (): Promise<string[]> => {
+    const token = localStorage.getItem("authToken");
+    if (!token) {
+        throw new Error("No authentication token found");
+    }
+
+    const url = `${getBaseUrl()}/83F8D0B1`;
+
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            headers: {
+                authToken: token,
+                accept: "application/json",
+            },
+        });
+
+        if (!response.ok) {
+            let errorMessage = "Failed to fetch file statuses";
+            try {
+                const errorData = await response.json();
+                errorMessage = errorData.message || errorData.error || errorMessage;
+            } catch (e) {
+                // Ignore JSON parsing error
+            }
+            throw new ApiError(errorMessage, { status: response.status });
+        }
+
+        const data: { items: { name: string; description: string }[] } = await response.json();
+        return data.items?.map(item => item.name) || [];
+    } catch (error) {
+        console.error("Error fetching file statuses:", error);
+        return []; // Return empty array on error to avoid breaking UI
+    }
+};
+
+/**
  * Fetches the list of files from the File Search Service.
  * Endpoint: GET /1BBE34A2
  * @param myFiles - If true, fetches "my files". If false, fetches "content manager" files.
+ * @param search - Optional search term (q).
+ * @param fileStatus - Optional status filter.
  */
-export const getFiles = async (myFiles: boolean): Promise<FileItem[]> => {
+export const getFiles = async (
+    myFiles: boolean,
+    search?: string,
+    fileStatus?: string,
+    limit: number = 20,
+    offset: number = 0
+): Promise<{ items: FileItem[], count: number }> => {
     const token = localStorage.getItem("authToken");
     if (!token) {
         throw new Error("No authentication token found");
     }
 
     // Using the ID provided in the user request for the endpoint
-    const url = `${getBaseUrl()}/1BBE34A2?my_files=${myFiles}`;
+    let url = `${getBaseUrl()}/1BBE34A2?my_files=${myFiles}`;
+
+    if (search) {
+        url += `&q=${encodeURIComponent(search)}`;
+    }
+
+    if (fileStatus && fileStatus !== "All") {
+        url += `&file_status=${encodeURIComponent(fileStatus)}`;
+    }
+
+    url += `&limit=${limit}&offset=${offset}`;
+
+
 
     try {
         const response = await fetch(url, {
@@ -144,7 +205,7 @@ export const getFiles = async (myFiles: boolean): Promise<FileItem[]> => {
         }
 
         const data: GetFilesResponse = await response.json();
-        return data.items || [];
+        return { items: data.items || [], count: data.count || 0 };
     } catch (error) {
         console.error("Error fetching files:", error);
         throw error;
