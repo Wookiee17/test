@@ -598,17 +598,18 @@ export default function ContactTabularView({
     setIsInMyOrgChart(false);
 
     const checkOrgChartStatus = async () => {
-      // Need at least one identifier and domain
-      const currentLinkedIn = (contactData?.data?.linkedin_url || linkedinFromList || "").toLowerCase();
-      const currentName = `${contactData?.data?.first_name || ''} ${contactData?.data?.last_name || ''}`.trim().toLowerCase();
-
-      if (!currentLinkedIn && !currentName) return;
+      // Only proceed if we have selectedContactId and company info
+      if (!selectedContactId || !fetchedCompanyInfo?.companyDomain) return;
 
       // Use domain from the new API endpoint
-      const domain = fetchedCompanyInfo?.companyDomain || "";
-      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+      const cleanedDomain = fetchedCompanyInfo.companyDomain
+        .replace(/^https?:\/\//i, '')
+        .replace(/^www\./i, '')
+        .replace(/\/+$/, '');
 
-      if (!cleanedDomain) return;
+      // Get email and LinkedIn URL
+      const currentEmail = contactData?.data?.email || email || "";
+      const currentLinkedIn = contactData?.data?.linkedin_url || linkedinFromList || "";
 
       try {
         const clientEnv = typeof window !== 'undefined'
@@ -619,34 +620,24 @@ export default function ContactTabularView({
               : 'saleslife')
           : 'saleslife';
 
-        const response = await fetch(`${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, {
-          method: 'GET',
+        const response = await fetch(`${GoLang_Company_Url}/api/v1/9F0E1D2C?x-client=${clientEnv}`, {
+          method: 'POST',
           headers: {
-            accept: '*/*',
+            accept: 'application/json',
+            'Content-Type': 'application/json',
             authToken: localStorage.getItem('authToken') || '',
-          }
+          },
+          body: JSON.stringify({
+            domain: cleanedDomain,
+            email: currentEmail,
+            linkedInUrl: currentLinkedIn,
+          }),
         });
 
         if (response.ok) {
           const result = await response.json();
-          if (result.success && Array.isArray(result.data?.data)) {
-            type OrgChartPerson = { linkedInUrl?: string | null; fullName?: string | null };
-            const isPresent = (result.data.data as unknown[]).some((item) => {
-              const person = item as OrgChartPerson;
-              const itemLinkedIn = (person.linkedInUrl || "").toLowerCase();
-              // Check LinkedIn match (if both exist)
-              if (currentLinkedIn && itemLinkedIn && (currentLinkedIn === itemLinkedIn || itemLinkedIn.includes(currentLinkedIn) || currentLinkedIn.includes(itemLinkedIn))) return true;
-
-              // Check Name match
-              const itemName = (person.fullName || "").toLowerCase();
-              if (currentName && itemName && itemName === currentName) return true;
-
-              return false;
-            });
-
-            if (isPresent) {
-              setIsInMyOrgChart(true);
-            }
+          if (result.success && result.data?.exists) {
+            setIsInMyOrgChart(true);
           }
         }
       } catch (error) {
@@ -655,7 +646,7 @@ export default function ContactTabularView({
     };
 
     checkOrgChartStatus();
-  }, [contactData, fetchedCompanyInfo, linkedinFromList, selectedContactId]);
+  }, [selectedContactId, fetchedCompanyInfo?.companyDomain]);
 
   // Handle Add to My Org Chart button click
   const handleAddToOrgChart = useCallback(async () => {
