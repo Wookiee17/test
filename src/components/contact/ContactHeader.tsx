@@ -65,6 +65,8 @@ interface ContactHeaderProps {
   onToggleContactList?: () => void;
   showRolePlayIcon?: boolean;
   onAddToOrgChart?: () => void;
+  isAddToOrgChartDisabled?: boolean;
+  onAddToOrgChartDisabledClick?: () => void;
   isAddingToOrg?: boolean;
   isInMyOrgChart?: boolean;
 }
@@ -85,6 +87,8 @@ export default function ContactHeader({
   onToggleContactList,
   showRolePlayIcon = false,
   onAddToOrgChart,
+  isAddToOrgChartDisabled = false,
+  onAddToOrgChartDisabledClick,
   isAddingToOrg = false,
   isInMyOrgChart = false,
 }: ContactHeaderProps) {
@@ -128,19 +132,35 @@ export default function ContactHeader({
               <span className="hidden sm:inline">Added to My Org Chart</span>
             </span>
           ) : (
-            <button
-              onClick={onAddToOrgChart}
-              disabled={isAddingToOrg}
-              className="flex items-center gap-1 h-8 px-2 rounded-md hover:bg-teams-hover teams-transition text-xs text-teams-icon-hover disabled:opacity-50"
-              title="Add to My Org Chart"
+            <span
+              onClick={() => {
+                if (isAddingToOrg || isAddToOrgChartDisabled) {
+                  onAddToOrgChartDisabledClick?.();
+                }
+              }}
+              className="inline-flex"
+              title={isAddToOrgChartDisabled ? "Add email to fetch company" : "Add to My Org Chart"}
             >
-              {isAddingToOrg ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Users className="w-4 h-4" />
-              )}
-              <span className="hidden sm:inline">{isAddingToOrg ? 'Adding...' : 'Add to My Org Chart'}</span>
-            </button>
+              <button
+                onClick={(e) => {
+                  if (isAddingToOrg || isAddToOrgChartDisabled) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return;
+                  }
+                  onAddToOrgChart();
+                }}
+                disabled={isAddingToOrg || isAddToOrgChartDisabled}
+                className="flex items-center gap-1 h-8 px-2 rounded-md hover:bg-teams-hover teams-transition text-xs text-teams-icon-hover disabled:opacity-50"
+              >
+                {isAddingToOrg ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Users className="w-4 h-4" />
+                )}
+                <span className="hidden sm:inline">{isAddingToOrg ? 'Adding...' : 'Add to My Org Chart'}</span>
+              </button>
+            </span>
           )
         )}
         {onRefresh && (
