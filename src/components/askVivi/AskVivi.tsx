@@ -1,17 +1,39 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Search,
-  Settings,
-  Image,
-  Globe,
   Paperclip,
-  Mic,
   Loader2,
   Send,
   Calendar,
   Users,
   Clock,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  Plus,
+  X,
+  Maximize2,
+  Minimize2,
+  Eye,
+  PanelLeft,
+  PanelRight,
+  Copy,
+  Check,
+  ArrowDown,
+  Trash2,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   API_BASE_URL,
   cn,
@@ -25,22 +47,33 @@ import { shouldForceRefresh } from "@/utils/weeklyRefresh";
 import { useNavigate } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
 import { MeetingModel } from "@/types";
+import { ChatHistorySidebar, ChatSession } from "./ChatHistorySidebar";
+import { FilesSidebar } from "./FilesSidebar";
+import { uploadFile } from "@/api/filesApi";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+// Source from API response
+interface Source {
+  file_id: string;
+  filename: string;
+  page_number: number;
+  excerpt: string;
+  similarity_score: number;
+  download_url?: string;
+}
 
 interface Message {
   id: string;
   text: string;
   isUser: boolean;
   timestamp: Date;
-}
-
-interface CalendarCard {
-  id: string;
-  title: string;
-  date: string;
-  time: string;
-  attendees: number;
-  type: string;
-  description: string;
+  sources?: Source[]; // Sources from AI response
 }
 
 // Event API response types
@@ -160,6 +193,81 @@ interface Card {
   orgId: string;
 }
 
+// Chat history storage key
+const CHAT_HISTORY_KEY = "vivi_chat_history";
+
+// Load chat sessions from localStorage
+const loadChatSessions = (): ChatSession[] => {
+  try {
+    const stored = localStorage.getItem(CHAT_HISTORY_KEY);
+    if (stored) {
+      const sessions = JSON.parse(stored);
+      return sessions.map((s: ChatSession) => ({
+        ...s,
+        createdAt: new Date(s.createdAt),
+        updatedAt: new Date(s.updatedAt),
+        messages: s.messages.map((m) => ({
+          ...m,
+          timestamp: new Date(m.timestamp),
+        })),
+      }));
+    }
+  } catch (e) {
+    console.error("Failed to load chat history:", e);
+  }
+  return [];
+};
+
+// Save chat sessions to localStorage
+const saveChatSessions = (sessions: ChatSession[]) => {
+  try {
+    localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(sessions));
+  } catch (e) {
+    console.error("Failed to save chat history:", e);
+  }
+};
+
+// Generate title from first user message
+const generateTitle = (messages: Message[]): string => {
+  const firstUserMessage = messages.find((m) => m.isUser);
+  if (firstUserMessage) {
+    const text = firstUserMessage.text.trim();
+    return text.length > 50 ? text.slice(0, 47) + "..." : text;
+  }
+  return "New Chat";
+};
+
+// Copy Button Component
+const CopyButton = ({ text, className }: { text: string; className?: string }) => {
+  const [isCopied, setIsCopied] = useState(false);
+
+  const handleCopy = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(text);
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    } catch (err) {
+      console.error("Failed to copy:", err);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      className={cn(
+        "p-1.5 rounded-md transition-all duration-200 opacity-0 group-hover:opacity-100 focus:opacity-100",
+        "hover:bg-background/20 text-inherit",
+        className
+      )}
+      title={isCopied ? "Copied" : "Copy"}
+    >
+      {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+    </button>
+  );
+};
+
 export function AskVivi() {
   const navigate = useNavigate();
   const [question, setQuestion] = useState("");
@@ -171,6 +279,136 @@ export function AskVivi() {
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+
+  // Chat history state
+  const [chatSessions, setChatSessions] = useState<ChatSession[]>(() =>
+    loadChatSessions()
+  );
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+
+  // File Preview State
+  const [previewFile, setPreviewFile] = useState<{ url: string; name: string; type: string } | null>(null);
+  const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false);
+
+  // File selection state
+  const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
+
+  // Attach menu and files sidebar visibility
+  const [showAttachMenu, setShowAttachMenu] = useState(false);
+  const [showFilesSidebar, setShowFilesSidebar] = useState(false);
+  const [showHistorySidebar, setShowHistorySidebar] = useState(true);
+
+  // New Features State
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [showClearModal, setShowClearModal] = useState(false);
+
+  // Auto-save draft
+  useEffect(() => {
+    const savedDraft = localStorage.getItem("vivi_draft_question");
+    if (savedDraft) {
+      setQuestion(savedDraft);
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("vivi_draft_question", question);
+  }, [question]);
+
+  // Scroll tracking
+  const handleScroll = useCallback(() => {
+    if (chatContainerRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
+      const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
+      setShowScrollBottom(!isNearBottom);
+    }
+  }, []);
+
+  useEffect(() => {
+    const container = chatContainerRef.current;
+    if (container) {
+      container.addEventListener('scroll', handleScroll);
+      return () => container.removeEventListener('scroll', handleScroll);
+    }
+  }, [handleScroll]);
+
+  // Attach menu ref for click outside
+  const attachMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (attachMenuRef.current && !attachMenuRef.current.contains(event.target as Node)) {
+        setShowAttachMenu(false);
+      }
+    };
+
+    if (showAttachMenu) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showAttachMenu]);
+
+  // Track expanded sources for each message
+  const [expandedSources, setExpandedSources] = useState<Set<string>>(new Set());
+
+  // File upload state
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploading(true);
+      // Upload as "My File" (true)
+      await uploadFile(file, true);
+
+      toast({
+        title: "Success",
+        description: "File uploaded successfully",
+      });
+
+      // If Files Sidebar is open, we might want to refresh it
+      // For now, we'll just open it so the user can see the new file
+      setShowFilesSidebar(true);
+
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({
+        title: "Error",
+        description: "Failed to upload file",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      setShowAttachMenu(false); // Close menu after selection
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
+  // Track if user has started typing (for dynamic UI)
+  const hasUserInput = question.trim().length > 0;
+  const showPrompts = !hasUserInput && messages.length === 0;
+
+  // Get user initial from localStorage (matching AppHeader)
+  const getUserInitial = () => {
+    try {
+      const email = localStorage.getItem("email");
+      if (email && email.length > 0) {
+        return email[0].toUpperCase();
+      }
+    } catch {
+      // ignore
+    }
+    return "U";
+  };
+  const userInitials = getUserInitial();
+
   // Track component mount and make silent API calls
   useEffect(() => {
     trackEvent("ask_vivi_opened", {
@@ -402,6 +640,14 @@ export function AskVivi() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const mainContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Maintain focus on input when layout switches
+  useEffect(() => {
+    if (hasUserInput && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [showPrompts]);
 
   // Function to adjust content based on screen height
   const adjustContentToScreen = useCallback(() => {
@@ -684,6 +930,60 @@ export function AskVivi() {
     }
   };
 
+  // Save current session when messages change
+  useEffect(() => {
+    if (messages.length > 0) {
+      const now = new Date();
+      if (currentSessionId) {
+        // Update existing session
+        setChatSessions((prev) => {
+          const updated = prev.map((s) =>
+            s.id === currentSessionId
+              ? {
+                ...s,
+                messages,
+                title: generateTitle(messages),
+                updatedAt: now,
+              }
+              : s
+          );
+          saveChatSessions(updated);
+          return updated;
+        });
+      } else {
+        // Create new session
+        const newSession: ChatSession = {
+          id: `session-${Date.now()}`,
+          title: generateTitle(messages),
+          messages,
+          createdAt: now,
+          updatedAt: now,
+        };
+        setCurrentSessionId(newSession.id);
+        setChatSessions((prev) => {
+          const updated = [newSession, ...prev];
+          saveChatSessions(updated);
+          return updated;
+        });
+      }
+    }
+  }, [messages, currentSessionId]);
+
+  const handleNewChat = () => {
+    setMessages([]);
+    setCurrentSessionId(null);
+    setQuestion("");
+  };
+
+  const handleSelectSession = (sessionId: string) => {
+    const session = chatSessions.find((s) => s.id === sessionId);
+    if (session) {
+      setCurrentSessionId(sessionId);
+      setMessages(session.messages);
+      setQuestion("");
+    }
+  };
+
   const submitQuestion = async (rawQuestion: string) => {
     const trimmed = rawQuestion.trim();
     if (!trimmed || isLoading) return;
@@ -738,6 +1038,7 @@ export function AskVivi() {
         text: data.answer || "I'm sorry, I couldn't find an answer to that.",
         isUser: false,
         timestamp: new Date(),
+        sources: data.sources || [],
       };
 
       setMessages((prev) => [...prev, aiMessage]);
@@ -785,156 +1086,79 @@ export function AskVivi() {
     await submitQuestion(promptText);
   };
 
+  const handleClearChat = useCallback(() => {
+    setMessages([]);
+    localStorage.removeItem("vivi_draft_question");
+    if (currentSessionId) {
+      setChatSessions(prev => prev.map(s => s.id === currentSessionId ? { ...s, messages: [], updatedAt: new Date() } : s));
+    }
+    setShowClearModal(false);
+    toast({
+      title: "Chat Cleared",
+      description: "Conversation history has been cleared.",
+    });
+  }, [currentSessionId, toast]);
+
   return (
     <div
       ref={mainContainerRef}
-      className="flex-1 h-full max-h-full bg-background text-foreground flex flex-col items-center overflow-hidden"
+      className="flex w-full h-full max-h-full bg-background text-foreground overflow-hidden"
     >
-      <div className="flex flex-col w-full max-w-3xl px-3 sm:px-4 py-6 h-full">
-        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none">
-          <div className="flex flex-col items-center justify-start gap-6">
-            {messages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center text-muted-foreground">
-                <img
-                  src={viviLogo}
-                  alt="Vivi"
-                  className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
-                />
-                <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
-                  Hello from Vivi
-                </h2>
-                <p className="text-base sm:text-lg text-center">
-                  Designed by Closers. Powered by AI.
-                </p>
-              </div>
-            ) : (
-              <div ref={chatContainerRef} className="w-full max-w-2xl overflow-hidden">
-                <div className="space-y-4 sm:space-y-6">
-                  {messages.slice(-6).map((message) => (
-                    <div
-                      key={message.id}
-                      className={cn(
-                        "flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full",
-                        message.isUser ? "flex-row-reverse" : "flex-row"
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0",
-                          message.isUser ? "bg-teams-icon-DEFAULT" : "bg-muted"
-                        )}
-                      >
-                        {message.isUser ? (
-                          "U"
-                        ) : (
-                          <img
-                            src={viviLogo}
-                            alt="Vivi"
-                            className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
-                          />
-                        )}
-                      </div>
-                      <div
-                        className={cn(
-                          "rounded-lg p-3 sm:p-4 flex-1 min-w-0",
-                          message.isUser
-                            ? "bg-teams-icon-DEFAULT text-white"
-                            : "bg-muted text-foreground"
-                        )}
-                      >
-                        <p className="text-sm mb-1 break-words">{message.text}</p>
-                        <p className="text-xs opacity-70">
-                          {formatTimestamp(message.timestamp)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                  {isLoading && (
-                    <div className="flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full">
-                      <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
-                        <img
-                          src={viviLogo}
-                          alt="Vivi"
-                          className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
-                        />
-                      </div>
-                      <div className="flex-1 rounded-lg p-3 sm:p-4 bg-muted">
-                        <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-foreground" />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+      {/* Left Sidebar - Chat History */}
+      {showHistorySidebar && (
+        <ChatHistorySidebar
+          sessions={chatSessions}
+          currentSessionId={currentSessionId}
+          onNewChat={handleNewChat}
+          onSelectSession={handleSelectSession}
+        />
+      )}
+
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col overflow-hidden h-full">
+        {showPrompts ? (
+          /* Welcome Screen - Centered Layout */
+          <div className="flex-1 flex flex-col items-center justify-center px-3 sm:px-4 py-6 animate-in fade-in duration-300 relative">
+            {/* Sidebar Toggles */}
+            <div className="absolute top-4 left-4 z-10">
+              <button
+                onClick={() => setShowHistorySidebar(!showHistorySidebar)}
+                className="p-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm"
+                title={showHistorySidebar ? "Close Sidebar" : "Open Sidebar"}
+              >
+                <PanelLeft className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="absolute top-4 right-4 z-10">
+              <button
+                onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                className={cn(
+                  "p-2 rounded-md hover:bg-muted transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm",
+                  showFilesSidebar ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"
+                )}
+                title={showFilesSidebar ? "Close Files" : "Open Files"}
+              >
+                <PanelRight className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-col items-center justify-center text-muted-foreground mb-8">
+              <img
+                src={viviLogo}
+                alt="Vivi"
+                className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
+              />
+              <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
+                Hello from Vivi
+              </h2>
+              <p className="text-base sm:text-lg text-center">
+                Designed by Closers. Powered by AI.
+              </p>
+            </div>
 
             <form onSubmit={handleSubmit} className="w-full max-w-2xl">
-              <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
-                    title="Search"
-                  >
-                    <Search className="h-4 w-4" />
-                  </button>
-                  <div className="flex-1">
-                    <input
-                      value={question}
-                      onChange={(e) => setQuestion(e.target.value)}
-                      placeholder="Ask anything..."
-                      className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
-                      disabled={isLoading}
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {/* <button
-                    type="button"
-                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
-                    title="Web"
-                  >
-                    <Globe className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
-                    title="Settings"
-                  >
-                    <Settings className="h-4 w-4" />
-                  </button> */}
-                    <button
-                      type="button"
-                      className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
-                      title="Attach"
-                    >
-                      <Paperclip className="h-4 w-4" />
-                    </button>
-                    {/* <button
-                    type="button"
-                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
-                    title="Voice"
-                  >
-                    <Mic className="h-4 w-4" />
-                  </button> */}
-                    <button
-                      type="submit"
-                      disabled={!question.trim() || isLoading}
-                      className={cn(
-                        "h-9 w-9 rounded-lg bg-teams-icon-DEFAULT text-white flex items-center justify-center teams-transition",
-                        "disabled:opacity-50 disabled:cursor-not-allowed"
-                      )}
-                      title="Send"
-                    >
-                      {isLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Send className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {/* Prompt Buttons */}
+              <div className="mb-4 flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
                   onClick={() =>
@@ -970,7 +1194,104 @@ export function AskVivi() {
                 </button>
               </div>
 
-              <div className="mt-20">
+              {/* Chat Input */}
+              <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
+                    title="Search"
+                  >
+                    <Search className="h-4 w-4" />
+                  </button>
+                  <div className="flex-1">
+                    <input
+                      ref={inputRef}
+                      value={question}
+                      onChange={(e) => setQuestion(e.target.value)}
+                      placeholder="Ask anything..."
+                      className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {/* Attach Menu */}
+                    <div className="relative" ref={attachMenuRef}>
+                      <button
+                        type="button"
+                        onClick={() => setShowAttachMenu(!showAttachMenu)}
+                        className={cn(
+                          "h-9 w-9 rounded-lg flex items-center justify-center teams-transition",
+                          showAttachMenu ? "bg-muted" : "hover:bg-muted"
+                        )}
+                        title="Attach"
+                      >
+                        {showAttachMenu ? (
+                          <X className="h-4 w-4" />
+                        ) : (
+                          <Plus className="h-4 w-4" />
+                        )}
+                      </button>
+
+                      {/* Dropdown Menu */}
+                      {showAttachMenu && (
+                        <div className="absolute bottom-full mb-2 left-0 w-48 bg-card border border-border rounded-lg shadow-lg py-2 z-50">
+                          <button
+                            type="button"
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted teams-transition"
+                            onClick={() => {
+                              // Handle attach file action
+                              // Don't close immediately so file picker can open
+                              fileInputRef.current?.click();
+                            }}
+                          >
+                            <Paperclip className="h-4 w-4" />
+                            Attach
+                          </button>
+                          <div className="border-t border-border my-1" />
+                          <div className="flex items-center justify-between px-3 py-2">
+                            <span className="text-sm text-foreground">Attach Files</span>
+                            <button
+                              type="button"
+                              onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                              className={cn(
+                                "relative w-11 h-6 rounded-full transition-colors flex-shrink-0",
+                                showFilesSidebar ? "bg-[#6264A7]" : "bg-gray-300"
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow-md transition-all duration-200",
+                                  showFilesSidebar && "translate-x-5"
+                                )}
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={!question.trim() || isLoading}
+                      className={cn(
+                        "h-9 w-9 rounded-lg bg-[#6264A7] text-white flex items-center justify-center teams-transition",
+                        "disabled:opacity-50 disabled:cursor-not-allowed"
+                      )}
+                      title="Send"
+                    >
+                      {isLoading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Send className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Upcoming Meetings */}
+              <div className="mt-8">
                 <h3 className="text-sm font-semibold mb-2 text-foreground text-center">
                   Upcoming Meetings
                 </h3>
@@ -1041,8 +1362,442 @@ export function AskVivi() {
               </div>
             </form>
           </div>
-        </div>
+        ) : (
+          /* Chat Mode - Input at Bottom */
+          <div className="flex-1 flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-300 relative">
+            {/* Chat Title Header */}
+            <div className="flex-shrink-0 px-3 sm:px-4 py-4 border-b border-border bg-background flex items-center justify-between gap-4">
+              <button
+                onClick={() => setShowHistorySidebar(!showHistorySidebar)}
+                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                title={showHistorySidebar ? "Close Sidebar" : "Open Sidebar"}
+              >
+                <PanelLeft className="w-5 h-5" />
+              </button>
+
+              <h2 className="text-base sm:text-lg font-semibold text-foreground text-center truncate flex-1 min-w-0">
+                {currentSessionId
+                  ? chatSessions.find(s => s.id === currentSessionId)?.title || "Chat"
+                  : "New Chat"}
+              </h2>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setShowClearModal(true)}
+                  className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-red-500 transition-colors"
+                  title="Clear Chat"
+                >
+                  <Trash2 className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                  className={cn(
+                    "p-1.5 rounded-md hover:bg-muted transition-colors",
+                    showFilesSidebar ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"
+                  )}
+                  title={showFilesSidebar ? "Close Files" : "Open Files"}
+                >
+                  <PanelRight className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Messages Area - Scrollable */}
+            <div
+              ref={chatContainerRef}
+              className="flex-1 overflow-y-auto px-3 sm:px-4 py-6"
+            >
+              <div className="w-full space-y-4 sm:space-y-6">
+                {/* Empty State Placeholder */}
+                {messages.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-20 h-full animate-in fade-in zoom-in-95 duration-500">
+                    <img
+                      src={viviLogo}
+                      alt="Vivi"
+                      className="w-20 h-20 mb-4"
+                    />
+                    <p className="text-lg font-medium text-muted-foreground">
+                      Ask Vivi anything...
+                    </p>
+                  </div>
+                )}
+
+                {messages.map((message) => (
+                  <div key={message.id} className="space-y-2">
+                    <div
+                      className={cn(
+                        "flex gap-3 sm:gap-4 items-start w-full",
+                        message.isUser ? "flex-row-reverse" : "flex-row"
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium",
+                          message.isUser
+                            ? "bg-[#6264A7] text-white"
+                            : "bg-muted text-muted-foreground"
+                        )}
+                      >
+                        {message.isUser ? (
+                          userInitials
+                        ) : (
+                          <img
+                            src={viviLogo}
+                            alt="Vivi"
+                            className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
+                          />
+                        )}
+                      </div>
+                      <div
+                        className={cn(
+                          "rounded-lg p-3 sm:p-4 min-w-0 bg-muted text-foreground relative group",
+                          message.isUser ? "max-w-[80%]" : "max-w-[80%]"
+                        )}
+                      >
+                        {message.isUser ? (
+                          <p className="text-sm mb-1 break-words">{message.text}</p>
+                        ) : (
+                          <div className="text-sm mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                              {message.text}
+                            </ReactMarkdown>
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between gap-4 mt-1">
+                          <p className="text-xs text-muted-foreground">
+                            {formatTimestamp(message.timestamp)}
+                          </p>
+                          <CopyButton text={message.text} className="-mr-1.5 -mb-1.5" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Sources Section - Only for AI messages with sources */}
+                    {!message.isUser && message.sources && message.sources.length > 0 && (
+                      <div className="ml-11 sm:ml-14">
+                        <button
+                          onClick={() => {
+                            setExpandedSources((prev) => {
+                              const newSet = new Set(prev);
+                              if (newSet.has(message.id)) {
+                                newSet.delete(message.id);
+                              } else {
+                                newSet.add(message.id);
+                              }
+                              return newSet;
+                            });
+                          }}
+                          className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground teams-transition"
+                        >
+                          {expandedSources.has(message.id) ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                          <span>
+                            {expandedSources.has(message.id) ? "Hide" : "Show"} Sources ({message.sources.length})
+                          </span>
+                        </button>
+
+                        {expandedSources.has(message.id) && (
+                          <div className="mt-2 space-y-2">
+                            {message.sources.map((source, idx) => {
+                              // Calculate color based on similarity score (0-100)
+                              // Green for high scores, yellow for medium, red for low
+                              const getScoreColor = (score: number) => {
+                                if (score >= 80) return { bg: 'bg-green-100', border: 'border-green-300', text: 'text-green-700' };
+                                if (score >= 60) return { bg: 'bg-lime-100', border: 'border-lime-300', text: 'text-lime-700' };
+                                if (score >= 40) return { bg: 'bg-yellow-100', border: 'border-yellow-300', text: 'text-yellow-700' };
+                                if (score >= 20) return { bg: 'bg-orange-100', border: 'border-orange-300', text: 'text-orange-700' };
+                                return { bg: 'bg-red-100', border: 'border-red-300', text: 'text-red-700' };
+                              };
+                              const scoreColors = getScoreColor(source.similarity_score);
+
+                              return (
+                                <div
+                                  key={`${source.file_id}-${idx}`}
+                                  className={cn(
+                                    "rounded-lg border-2 bg-card p-3 relative group",
+                                    scoreColors.border,
+                                    source.download_url && "cursor-pointer hover:shadow-md transition-shadow"
+                                  )}
+                                  onClick={() => {
+                                    if (source.download_url) {
+                                      const ext = source.filename.split('.').pop()?.toLowerCase() || 'unknown';
+                                      setPreviewFile({
+                                        url: source.download_url,
+                                        name: source.filename,
+                                        type: ext
+                                      });
+                                    }
+                                  }}
+                                >
+                                  {source.download_url && (
+                                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                                      <div className="flex items-center justify-center w-6 h-6 bg-background/90 backdrop-blur rounded-full shadow-sm border border-border" title="Preview">
+                                        <Eye className="w-3.5 h-3.5 text-primary" />
+                                      </div>
+                                    </div>
+                                  )}
+                                  <div className="flex items-start gap-2 mb-2">
+                                    <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm font-medium truncate">
+                                        {source.filename}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">
+                                        Page {source.page_number} •
+                                        <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
+                                          {source.similarity_score.toFixed(1)}% match
+                                        </span>
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground line-clamp-3">
+                                    {source.excerpt}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {isLoading && (
+                  <div className="flex gap-3 sm:gap-4 items-start w-full">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                      <img
+                        src={viviLogo}
+                        alt="Vivi"
+                        className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
+                      />
+                    </div>
+                    <div className="rounded-lg p-3 sm:p-4 bg-muted">
+                      <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-foreground" />
+                    </div>
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+            </div>
+
+            {/* Scroll to Bottom Button */}
+            {showScrollBottom && (
+              <button
+                onClick={() => {
+                  messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+                  setShowScrollBottom(false);
+                }}
+                className="absolute bottom-24 right-6 p-2 bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-primary/90 transition-all animate-in fade-in zoom-in z-20"
+                title="Scroll to bottom"
+              >
+                <ArrowDown className="w-5 h-5" />
+              </button>
+            )}
+
+            {/* Input Area - Pinned at Bottom */}
+            <div className="flex-shrink-0 px-3 sm:px-4 py-4 border-t border-border bg-background">
+              <form onSubmit={handleSubmit} className="max-w-2xl mx-auto">
+                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
+                      title="Search"
+                    >
+                      <Search className="h-4 w-4" />
+                    </button>
+                    <div className="flex-1">
+                      <input
+                        ref={inputRef}
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                        placeholder="Ask anything..."
+                        className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                        disabled={isLoading}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {/* Attach Menu */}
+                      <div className="relative" ref={attachMenuRef}>
+                        <button
+                          type="button"
+                          onClick={() => setShowAttachMenu(!showAttachMenu)}
+                          className={cn(
+                            "h-9 w-9 rounded-lg flex items-center justify-center teams-transition",
+                            showAttachMenu ? "bg-muted" : "hover:bg-muted"
+                          )}
+                          title="Attach"
+                        >
+                          {showAttachMenu ? (
+                            <X className="h-4 w-4" />
+                          ) : (
+                            <Plus className="h-4 w-4" />
+                          )}
+                        </button>
+
+                        {/* Dropdown Menu */}
+                        {showAttachMenu && (
+                          <div className="absolute bottom-full mb-2 right-0 w-48 bg-card border border-border rounded-lg shadow-lg py-2 z-50">
+                            <button
+                              type="button"
+                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted teams-transition"
+                              onClick={() => {
+                                // Handle attach file action
+                                // Don't close immediately so file picker can open
+                                fileInputRef.current?.click();
+                              }}
+                            >
+                              <Paperclip className="h-4 w-4" />
+                              Attach
+                            </button>
+                            <div className="border-t border-border my-1" />
+                            <div className="flex items-center justify-between px-3 py-2">
+                              <span className="text-sm text-foreground">Attach Files</span>
+                              <button
+                                type="button"
+                                onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                                className={cn(
+                                  "relative w-11 h-6 rounded-full transition-colors flex-shrink-0",
+                                  showFilesSidebar ? "bg-[#6264A7]" : "bg-gray-300"
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow-md transition-all duration-200",
+                                    showFilesSidebar && "translate-x-5"
+                                  )}
+                                />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={!question.trim() || isLoading}
+                        className={cn(
+                          "h-9 w-9 rounded-lg bg-[#6264A7] text-white flex items-center justify-center teams-transition",
+                          "disabled:opacity-50 disabled:cursor-not-allowed"
+                        )}
+                        title="Send"
+                      >
+                        {isLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Right Sidebar - Files (conditionally shown) */}
+      {showFilesSidebar && (
+        <div className="animate-in slide-in-from-right duration-300">
+          <FilesSidebar
+            selectedFileIds={selectedFileIds}
+            onSelectionChange={setSelectedFileIds}
+          />
+        </div>
+      )}
+      {/* Clear Chat Confirmation Modal */}
+      <AlertDialog open={showClearModal} onOpenChange={setShowClearModal}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear Chat History?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will remove all messages from the current conversation. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleClearChat} className="bg-red-600 hover:bg-red-700 text-white">Continue</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* File Preview Modal */}
+      <Dialog
+        open={!!previewFile}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPreviewFile(null);
+            setIsPreviewFullscreen(false);
+          }
+        }}
+      >
+        <DialogContent
+          className={cn(
+            "flex flex-col p-0 gap-0 bg-background transition-all duration-200",
+            isPreviewFullscreen
+              ? "w-screen h-screen max-w-none rounded-none border-0"
+              : "max-w-5xl w-[90vw] h-[85vh]"
+          )}
+        >
+          <DialogHeader className="px-4 py-3 border-b flex-shrink-0 flex-row items-center justify-between space-y-0">
+            <DialogTitle className="truncate pr-4 text-base font-semibold flex-1">{previewFile?.name}</DialogTitle>
+            <button
+              onClick={() => setIsPreviewFullscreen(!isPreviewFullscreen)}
+              className="p-1 rounded-md hover:bg-muted transition-colors mr-6"
+              title={isPreviewFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            >
+              {isPreviewFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          </DialogHeader>
+          <div className="flex-1 w-full h-full bg-muted/10 relative overflow-hidden">
+            {previewFile && (
+              (() => {
+                const { type, url } = previewFile;
+                const cleanType = type.toLowerCase();
+
+                if (['pdf', 'txt'].includes(cleanType)) {
+                  return <iframe src={url} className="w-full h-full border-none" title="Preview" />;
+                }
+                if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(cleanType)) {
+                  return <img src={url} alt="Preview" className="w-full h-full object-contain" />;
+                }
+                if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(cleanType)) {
+                  const viewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
+                  // Alternative: Google Docs Viewer
+                  // const viewerUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
+                  return <iframe src={viewerUrl} className="w-full h-full border-none" title="Preview" />;
+                }
+                return (
+                  <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-4">
+                    <FileText className="w-16 h-16 mb-4 opacity-20" />
+                    <p className="mb-2">Preview not available for this file type.</p>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+                    >
+                      Download File
+                    </a>
+                  </div>
+                );
+              })()
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Hidden File Input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileUpload}
+        className="hidden"
+      />
     </div>
   );
 }
