@@ -1529,7 +1529,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       {/* Search and Filters Container */}
       <div ref={filterRowRef} className="flex flex-wrap items-stretch gap-2 relative">
         {/* Controls wrapper - Disabled when org chart is empty (G010) */}
-        <div className={`flex flex-wrap items-stretch gap-2 flex-1 ${isG010Empty && orgData.length === 0 ? 'opacity-50 pointer-events-none' : ''}`}>
+        <div className={`flex flex-wrap items-stretch gap-2 flex-1`}>
           <SearchBar
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
