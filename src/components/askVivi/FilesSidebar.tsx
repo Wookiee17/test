@@ -71,24 +71,19 @@ export function FilesSidebar({
     onSelectionChange,
 }: FilesSidebarProps) {
     const [myFiles, setMyFiles] = useState<FileItemDisplay[]>([]);
-    const [managerFiles, setManagerFiles] = useState<FileItemDisplay[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
     const [error, setError] = useState<string | null>(null);
 
     // Expansion state
     const [isMyFilesExpanded, setIsMyFilesExpanded] = useState(true);
-    const [isManagerFilesExpanded, setIsManagerFilesExpanded] = useState(true);
 
     const fetchFilesData = useCallback(async () => {
         setIsLoading(true);
         setError(null);
         try {
-            // Fetch both lists in parallel
-            const [myRes, managerRes] = await Promise.all([
-                getFiles(true, searchQuery, "Ready", 50, 0),
-                getFiles(false, searchQuery, "Ready", 50, 0)
-            ]);
+            // Fetch only my files
+            const myRes = await getFiles(true, searchQuery, "Ready", 50, 0);
 
             const mapFiles = (items: ApiFileItem[]): FileItemDisplay[] => items.map(f => ({
                 id: f.id,
@@ -99,7 +94,6 @@ export function FilesSidebar({
             }));
 
             setMyFiles(mapFiles(myRes.items));
-            setManagerFiles(mapFiles(managerRes.items));
         } catch (err) {
             console.error("Error fetching files:", err);
             setError("Failed to load files");
@@ -257,63 +251,9 @@ export function FilesSidebar({
                             )}
                         </div>
 
-                        {/* Content Manager Section */}
-                        <div className="border-b border-border">
-                            <div className="flex items-center justify-between px-3 py-2 bg-muted/20 sticky top-0 z-10 backdrop-blur-sm">
-                                <button
-                                    onClick={() => setIsManagerFilesExpanded(!isManagerFilesExpanded)}
-                                    className="flex items-center gap-2 text-sm font-semibold text-foreground hover:text-primary transition-colors flex-1 text-left"
-                                >
-                                    {isManagerFilesExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                                    Content Manager ({managerFiles.length})
-                                </button>
-                                {managerFiles.length > 0 && isManagerFilesExpanded && (
-                                    <button
-                                        onClick={() => handleSelectAll(managerFiles)}
-                                        className="text-xs text-blue-500 hover:underline ml-2"
-                                    >
-                                        {managerFiles.every(f => selectedFileIds.includes(f.id)) ? "Deselect All" : "Select All"}
-                                    </button>
-                                )}
-                            </div>
+                        {/* Content Manager Section Removed */}
 
-                            {isManagerFilesExpanded && (
-                                <div className="py-1">
-                                    {managerFiles.length === 0 ? (
-                                        <div className="p-3 text-center text-xs text-muted-foreground">
-                                            No files found
-                                        </div>
-                                    ) : (
-                                        managerFiles.map((file) => (
-                                            <label
-                                                key={file.id}
-                                                className={cn(
-                                                    "flex items-center gap-3 px-3 py-2 cursor-pointer",
-                                                    "hover:bg-muted transition-colors",
-                                                    selectedFileIds.includes(file.id) && "bg-primary/10"
-                                                )}
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedFileIds.includes(file.id)}
-                                                    onChange={() => handleToggleFile(file.id)}
-                                                    className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-                                                />
-                                                {getFileIcon(file.name)}
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="text-sm truncate text-foreground" title={file.name}>
-                                                        {file.name}
-                                                    </div>
-                                                    <div className="text-xs text-muted-foreground">{file.size}</div>
-                                                </div>
-                                            </label>
-                                        ))
-                                    )}
-                                </div>
-                            )}
-                        </div>
-
-                        {myFiles.length === 0 && managerFiles.length === 0 && (
+                        {myFiles.length === 0 && (
                             <div className="p-8 text-center text-sm text-muted-foreground">
                                 {searchQuery ? "No files found matching your search." : "No files available."}
                             </div>

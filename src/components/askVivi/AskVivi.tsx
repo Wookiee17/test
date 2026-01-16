@@ -33,7 +33,7 @@ import { trackEvent } from "@/utils/analytics";
 import { trackEvent as trackEventObj } from "@/utils/tracking";
 import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
 import { shouldForceRefresh } from "@/utils/weeklyRefresh";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
 import { MeetingModel } from "@/types";
 import { ChatHistorySidebar, ChatSession } from "./ChatHistorySidebar";
@@ -259,6 +259,8 @@ const CopyButton = ({ text, className }: { text: string; className?: string }) =
 
 export function AskVivi() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { sessionId } = useParams();
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -274,6 +276,26 @@ export function AskVivi() {
     loadChatSessions()
   );
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+
+  // Sync state with URL param
+  useEffect(() => {
+    if (sessionId && sessionId !== currentSessionId) {
+      // Trying to load a specific session
+      const session = chatSessions.find(s => s.id === sessionId);
+      if (session) {
+        setCurrentSessionId(sessionId);
+        setMessages(session.messages);
+      } else {
+        // Session not found, redirect to new chat
+        navigate('/vivi', { replace: true });
+      }
+    } else if (!sessionId && currentSessionId) {
+      // URL is /vivi but we have a session ID in state -> Clear it (New Chat)
+      setCurrentSessionId(null);
+      setMessages([]);
+      setQuestion("");
+    }
+  }, [sessionId, chatSessions, navigate]);
 
   // File Preview State
   const [previewFile, setPreviewFile] = useState<{ url: string; name: string; type: string } | null>(null);
@@ -949,29 +971,27 @@ export function AskVivi() {
           createdAt: now,
           updatedAt: now,
         };
-        setCurrentSessionId(newSession.id);
+        // Update local state and storage first
         setChatSessions((prev) => {
           const updated = [newSession, ...prev];
           saveChatSessions(updated);
           return updated;
         });
+
+        // Then navigate to the new session URL
+        navigate(`/vivi/${newSession.id}`, { replace: true });
+        // NOTE: We don't set currentSessionId here because the useEffect will catch the URL change
+        // However, for immediate feedback while navigating we can retain the messages which are already set
       }
     }
   }, [messages, currentSessionId]);
 
   const handleNewChat = () => {
-    setMessages([]);
-    setCurrentSessionId(null);
-    setQuestion("");
+    navigate('/vivi');
   };
 
   const handleSelectSession = (sessionId: string) => {
-    const session = chatSessions.find((s) => s.id === sessionId);
-    if (session) {
-      setCurrentSessionId(sessionId);
-      setMessages(session.messages);
-      setQuestion("");
-    }
+    navigate(`/vivi/${sessionId}`);
   };
 
   const submitQuestion = async (rawQuestion: string) => {
@@ -1098,7 +1118,7 @@ export function AskVivi() {
       <div className="flex-1 flex flex-col overflow-hidden h-full">
         {showPrompts ? (
           /* Welcome Screen - Centered Layout */
-          <div className="flex-1 flex flex-col items-center justify-center px-3 sm:px-4 py-6 animate-in fade-in duration-300 relative">
+          <div className="flex-1 flex flex-col items-center px-3 sm:px-4 py-6 animate-in fade-in duration-300 relative overflow-y-auto w-full">
             {/* Sidebar Toggles */}
             <div className="absolute top-4 left-4 z-10">
               <button
@@ -1122,225 +1142,227 @@ export function AskVivi() {
               </button>
             </div>
 
-            <div className="flex flex-col items-center justify-center text-muted-foreground mb-8">
-              <img
-                src={viviLogo}
-                alt="Vivi"
-                className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
-              />
-              <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
-                Hello from Vivi
-              </h2>
-              <p className="text-base sm:text-lg text-center">
-                Designed by Closers. Powered by AI.
-              </p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="w-full max-w-2xl">
-              {/* Prompt Buttons */}
-              <div className="mb-4 flex flex-wrap justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleDealPrompt(
-                      "Territory Buying Signals Monitor: Summarize recent buying signals, intent, and engagement changes across my focus territory and accounts. Highlight the strongest triggers and who is showing intent."
-                    )
-                  }
-                  className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-                >
-                  Territory Buying Signals Monitor
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleDealPrompt(
-                      "Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why."
-                    )
-                  }
-                  className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-                >
-                  Top & Focus Account Validation
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleDealPrompt(
-                      "Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections."
-                    )
-                  }
-                  className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-                >
-                  Investor Network Mapping
-                </button>
+            <div className="w-full flex flex-col items-center my-auto">
+              <div className="flex flex-col items-center justify-center text-muted-foreground mb-8">
+                <img
+                  src={viviLogo}
+                  alt="Vivi"
+                  className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
+                />
+                <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
+                  Hello from Vivi
+                </h2>
+                <p className="text-base sm:text-lg text-center">
+                  Designed by Closers. Powered by AI.
+                </p>
               </div>
 
-              {/* Chat Input */}
-              <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
-                <div className="flex items-center gap-3">
+              <form onSubmit={handleSubmit} className="w-full max-w-2xl">
+                {/* Prompt Buttons */}
+                <div className="mb-4 flex flex-wrap justify-center gap-2">
                   <button
                     type="button"
-                    className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
-                    title="Search"
+                    onClick={() =>
+                      handleDealPrompt(
+                        "Territory Buying Signals Monitor: Summarize recent buying signals, intent, and engagement changes across my focus territory and accounts. Highlight the strongest triggers and who is showing intent."
+                      )
+                    }
+                    className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
-                    <Search className="h-4 w-4" />
+                    Territory Buying Signals Monitor
                   </button>
-                  <div className="flex-1">
-                    <input
-                      ref={inputRef}
-                      value={question}
-                      onChange={(e) => setQuestion(e.target.value)}
-                      placeholder="Ask anything..."
-                      className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
-                      disabled={isLoading}
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {/* Attach Menu */}
-                    <div className="relative" ref={attachMenuRef}>
-                      <button
-                        type="button"
-                        onClick={() => setShowAttachMenu(!showAttachMenu)}
-                        className={cn(
-                          "h-9 w-9 rounded-lg flex items-center justify-center teams-transition",
-                          showAttachMenu ? "bg-muted" : "hover:bg-muted"
-                        )}
-                        title="Attach"
-                      >
-                        {showAttachMenu ? (
-                          <X className="h-4 w-4" />
-                        ) : (
-                          <Plus className="h-4 w-4" />
-                        )}
-                      </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDealPrompt(
+                        "Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why."
+                      )
+                    }
+                    className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                  >
+                    Top & Focus Account Validation
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDealPrompt(
+                        "Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections."
+                      )
+                    }
+                    className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                  >
+                    Investor Network Mapping
+                  </button>
+                </div>
 
-                      {/* Dropdown Menu */}
-                      {showAttachMenu && (
-                        <div className="absolute bottom-full mb-2 left-0 w-48 bg-card border border-border rounded-lg shadow-lg py-2 z-50">
-                          <button
-                            type="button"
-                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted teams-transition"
-                            onClick={() => {
-                              // Handle attach file action
-                              // Don't close immediately so file picker can open
-                              fileInputRef.current?.click();
-                            }}
-                          >
-                            <Paperclip className="h-4 w-4" />
-                            Attach
-                          </button>
-                          <div className="border-t border-border my-1" />
-                          <div className="flex items-center justify-between px-3 py-2">
-                            <span className="text-sm text-foreground">Attach Files</span>
+                {/* Chat Input */}
+                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
+                      title="Search"
+                    >
+                      <Search className="h-4 w-4" />
+                    </button>
+                    <div className="flex-1">
+                      <input
+                        ref={inputRef}
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                        placeholder="Ask anything..."
+                        className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                        disabled={isLoading}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {/* Attach Menu */}
+                      <div className="relative" ref={attachMenuRef}>
+                        <button
+                          type="button"
+                          onClick={() => setShowAttachMenu(!showAttachMenu)}
+                          className={cn(
+                            "h-9 w-9 rounded-lg flex items-center justify-center teams-transition",
+                            showAttachMenu ? "bg-muted" : "hover:bg-muted"
+                          )}
+                          title="Attach"
+                        >
+                          {showAttachMenu ? (
+                            <X className="h-4 w-4" />
+                          ) : (
+                            <Plus className="h-4 w-4" />
+                          )}
+                        </button>
+
+                        {/* Dropdown Menu */}
+                        {showAttachMenu && (
+                          <div className="absolute bottom-full mb-2 right-0 w-48 bg-card border border-border rounded-lg shadow-lg py-2 z-[100]">
                             <button
                               type="button"
-                              onClick={() => setShowFilesSidebar(!showFilesSidebar)}
-                              className={cn(
-                                "relative w-11 h-6 rounded-full transition-colors flex-shrink-0",
-                                showFilesSidebar ? "bg-[#6264A7]" : "bg-gray-300"
-                              )}
+                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted teams-transition"
+                              onClick={() => {
+                                // Handle attach file action
+                                // Don't close immediately so file picker can open
+                                fileInputRef.current?.click();
+                              }}
                             >
-                              <span
-                                className={cn(
-                                  "absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow-md transition-all duration-200",
-                                  showFilesSidebar && "translate-x-5"
-                                )}
-                              />
+                              <Paperclip className="h-4 w-4" />
+                              Attach
                             </button>
+                            <div className="border-t border-border my-1" />
+                            <div className="flex items-center justify-between px-3 py-2">
+                              <span className="text-sm text-foreground">Attach Files</span>
+                              <button
+                                type="button"
+                                onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                                className={cn(
+                                  "relative w-11 h-6 rounded-full transition-colors flex-shrink-0",
+                                  showFilesSidebar ? "bg-[#6264A7]" : "bg-gray-300"
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow-md transition-all duration-200",
+                                    showFilesSidebar && "translate-x-5"
+                                  )}
+                                />
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </div>
+                        )}
+                      </div>
 
-                    <button
-                      type="submit"
-                      disabled={!question.trim() || isLoading}
-                      className={cn(
-                        "h-9 w-9 rounded-lg bg-[#6264A7] text-white flex items-center justify-center teams-transition",
-                        "disabled:opacity-50 disabled:cursor-not-allowed"
-                      )}
-                      title="Send"
-                    >
-                      {isLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Send className="h-4 w-4" />
-                      )}
-                    </button>
+                      <button
+                        type="submit"
+                        disabled={!question.trim() || isLoading}
+                        className={cn(
+                          "h-9 w-9 rounded-lg bg-[#6264A7] text-white flex items-center justify-center teams-transition",
+                          "disabled:opacity-50 disabled:cursor-not-allowed"
+                        )}
+                        title="Send"
+                      >
+                        {isLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Upcoming Meetings */}
-              <div className="mt-8">
-                <h3 className="text-sm font-semibold mb-2 text-foreground text-center">
-                  Upcoming Meetings
-                </h3>
-                {isLoadingEvents ? (
-                  <div className="w-full">
-                    <div className="flex items-center justify-center space-x-2 mb-2">
-                      <Loader2 className="h-4 w-4 animate-spin text-blue-500 flex-shrink-0" />
-                      <p className="text-xs text-gray-600 dark:text-gray-300">
-                        {loadingMessages[loadingMessageIndex]}
-                      </p>
+                {/* Upcoming Meetings */}
+                <div className="mt-8">
+                  <h3 className="text-sm font-semibold mb-2 text-foreground text-center">
+                    Upcoming Meetings
+                  </h3>
+                  {isLoadingEvents ? (
+                    <div className="w-full">
+                      <div className="flex items-center justify-center space-x-2 mb-2">
+                        <Loader2 className="h-4 w-4 animate-spin text-blue-500 flex-shrink-0" />
+                        <p className="text-xs text-gray-600 dark:text-gray-300">
+                          {loadingMessages[loadingMessageIndex]}
+                        </p>
+                      </div>
+                      <SkeletonLoader />
+                      {isFetchingOnline && (
+                        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 text-center px-2">
+                          This may take up to a minute while we sync with your calendar...
+                        </p>
+                      )}
                     </div>
-                    <SkeletonLoader />
-                    {isFetchingOnline && (
-                      <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 text-center px-2">
-                        This may take up to a minute while we sync with your calendar...
-                      </p>
-                    )}
-                  </div>
-                ) : eventsError ? (
-                  <div className="p-3 text-xs text-red-500 bg-red-50 rounded-lg">
-                    {eventsError}
-                  </div>
-                ) : displayEvents.length === 0 ? (
-                  <div className="p-3 text-xs text-muted-foreground bg-muted/30 rounded-lg text-center">
-                    No upcoming meetings found.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                    {displayEvents.map((event) => (
-                      <button
-                        key={event.id}
-                        onClick={() => handleMeetingClick(event)}
-                        className="bg-muted/50 rounded-lg p-3 text-left teams-transition hover:bg-muted w-full"
-                      >
-                        <div className="flex items-start justify-between mb-2 gap-2">
-                          <h4 className="font-medium text-sm line-clamp-2 flex-1 min-w-0">
-                            {event.subject || "Untitled Meeting"}
-                          </h4>
-                          <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50 flex-shrink-0">
-                            <span className="hidden sm:inline">
-                              {event.isorganizer ? "Organizer" : "Attendee"}
-                            </span>
-                            <span className="sm:hidden">
-                              {event.isorganizer ? "Org" : "Att"}
-                            </span>
-                          </span>
-                        </div>
-                        <div className="space-y-1 text-xs text-muted-foreground">
-                          <div className="flex items-center gap-2">
-                            <Calendar className="w-3 h-3 flex-shrink-0" />
-                            <span className="truncate">{formatDate(event.start)}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Clock className="w-3 h-3 flex-shrink-0" />
-                            <span className="truncate">{formatTime(event.start)}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Users className="w-3 h-3 flex-shrink-0" />
-                            <span className="truncate">
-                              {event.eventAttendees?.length || 0} attendees
+                  ) : eventsError ? (
+                    <div className="p-3 text-xs text-red-500 bg-red-50 rounded-lg">
+                      {eventsError}
+                    </div>
+                  ) : displayEvents.length === 0 ? (
+                    <div className="p-3 text-xs text-muted-foreground bg-muted/30 rounded-lg text-center">
+                      No upcoming meetings found.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {displayEvents.map((event) => (
+                        <button
+                          key={event.id}
+                          onClick={() => handleMeetingClick(event)}
+                          className="bg-muted/50 rounded-lg p-3 text-left teams-transition hover:bg-muted w-full"
+                        >
+                          <div className="flex items-start justify-between mb-2 gap-2">
+                            <h4 className="font-medium text-sm line-clamp-2 flex-1 min-w-0">
+                              {event.subject || "Untitled Meeting"}
+                            </h4>
+                            <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50 flex-shrink-0">
+                              <span className="hidden sm:inline">
+                                {event.isorganizer ? "Organizer" : "Attendee"}
+                              </span>
+                              <span className="sm:hidden">
+                                {event.isorganizer ? "Org" : "Att"}
+                              </span>
                             </span>
                           </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </form>
+                          <div className="space-y-1 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-2">
+                              <Calendar className="w-3 h-3 flex-shrink-0" />
+                              <span className="truncate">{formatDate(event.start)}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Clock className="w-3 h-3 flex-shrink-0" />
+                              <span className="truncate">{formatTime(event.start)}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Users className="w-3 h-3 flex-shrink-0" />
+                              <span className="truncate">
+                                {event.eventAttendees?.length || 0} attendees
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </form>
+            </div>
           </div>
         ) : (
           /* Chat Mode - Input at Bottom */
