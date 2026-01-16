@@ -9,14 +9,16 @@ interface SearchResultsSummaryProps {
   totalCount: number;
   className?: string;
   onClick?: () => void;
+  hintText?: string;
 }
 
-export function SearchResultsSummary({ 
-  searchTerm, 
-  resultCount, 
-  totalCount, 
+export function SearchResultsSummary({
+  searchTerm,
+  resultCount,
+  totalCount,
   className = "",
   onClick,
+  hintText,
 }: SearchResultsSummaryProps) {
   if (!searchTerm.trim()) return null;
 
@@ -41,6 +43,7 @@ export function SearchResultsSummary({
       <span className="font-medium text-blue-900">Search Results:</span>
       <span className="text-blue-800">
         Found {resultCount} of {totalCount} people matching "{searchTerm}"
+        {hintText && <span className="ml-2 text-xs opacity-75 sm:inline hidden">{hintText}</span>}
       </span>
       {searchTerms.length > 1 && (
         <span className="text-blue-700">

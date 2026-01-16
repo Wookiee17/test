@@ -16,6 +16,7 @@ interface HierarchyTreeProps {
   highlightPersona?: PersonaType | null;
   isPersonMatching?: (person: OrgChartPosition) => boolean;
   searchTerm?: string;
+  focusNodeId?: string | null;
   handleCreateContact?: (
     personId: string,
     personName: string,
@@ -36,6 +37,7 @@ interface TreeNodeProps {
   searchTerm?: string;
   isDirectMatch: boolean;
   hasActiveFilters: boolean;
+  focusNodeId?: string | null;
   handleCreateContact?: (
     personId: string,
     personName: string,
@@ -43,12 +45,12 @@ interface TreeNodeProps {
   ) => Promise<ContactResponse | null>;
 }
 
-function TreeNode({ 
-  node, 
-  onPersonClick, 
-  getPersonRole, 
-  getPersonPersona, 
-  highlightRole, 
+function TreeNode({
+  node,
+  onPersonClick,
+  getPersonRole,
+  getPersonPersona,
+  highlightRole,
   highlightPersona,
   isExpanded = true,
   onToggle,
@@ -56,17 +58,33 @@ function TreeNode({
   searchTerm,
   isDirectMatch = false,
   hasActiveFilters = false,
+  focusNodeId,
   handleCreateContact
 }: TreeNodeProps) {
   const [expanded, setExpanded] = React.useState(isExpanded);
   const [isNavigating, setIsNavigating] = useState(false);
   // Guard against duplicate navigations (state updates are async)
   const navigatingRef = useRef(false);
-  
+  const nodeRef = useRef<HTMLDivElement>(null);
+
+  // Scroll into view when focusNodeId matches
+  React.useEffect(() => {
+    if (focusNodeId === node.id && nodeRef.current) {
+      nodeRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Add a temporary highlight effect
+      nodeRef.current.classList.add('ring-4', 'ring-blue-400');
+      setTimeout(() => {
+        if (nodeRef.current) {
+          nodeRef.current.classList.remove('ring-4', 'ring-blue-400');
+        }
+      }, 2000);
+    }
+  }, [focusNodeId, node.id]);
+
   const role = getPersonRole(node.id);
   const persona = getPersonPersona(node.id);
-  
-  const isHighlighted = 
+
+  const isHighlighted =
     (highlightRole && role === highlightRole) ||
     (highlightPersona && persona === highlightPersona);
 
@@ -112,29 +130,27 @@ function TreeNode({
       // No filters active, normal display
       return '';
     }
-    
+
     if (isDirectMatch) {
       // This node directly matches the filter/search - highlight it
       return 'ring-2 ring-primary/50 shadow-md bg-primary/10 border-primary';
     }
-    
+
     // This node doesn't match - dim it significantly
     return 'opacity-30 grayscale';
   };
 
   const nodeFiltering = getNodeStyling();
-  
+
   // Use the already defined children array
   const nodeChildren = hasChildren ? node.children : [];
 
   return (
-    <div className="relative">
-      <div 
-        className={`flex items-center space-x-3 p-3 rounded-lg border transition-all duration-200 cursor-pointer hover:shadow-md bg-card border-border hover:border-primary/50 ${
-          isHighlighted && isDirectMatch ? 'bg-primary/10 border-primary shadow-md' : ''
-        } ${
-          isAlumni ? 'opacity-60' : ''
-        } ${nodeFiltering}`}
+    <div className="relative" ref={nodeRef}>
+      <div
+        className={`flex items-center space-x-3 p-3 rounded-lg border transition-all duration-200 cursor-pointer hover:shadow-md bg-card border-border hover:border-primary/50 ${isHighlighted && isDirectMatch ? 'bg-primary/10 border-primary shadow-md' : ''
+          } ${isAlumni ? 'opacity-60' : ''
+          } ${nodeFiltering}`}
         onClick={handlePersonClick}
       >
         {hasChildren && (
@@ -151,11 +167,11 @@ function TreeNode({
             )}
           </Button>
         )}
-        
+
         <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-primary-foreground font-semibold text-sm">
           {node.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
         </div>
-        
+
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="font-semibold truncate text-foreground flex items-center">
@@ -190,7 +206,7 @@ function TreeNode({
               </Badge>
             )}
           </div>
-          
+
           <div className="flex items-center space-x-1 mt-2">
             <Button
               variant="ghost"
@@ -236,7 +252,7 @@ function TreeNode({
         <div className="ml-8 mt-2 space-y-2 border-l-2 border-border pl-4">
           {nodeChildren.map((child) => {
             const childMatches = isPersonMatching ? isPersonMatching(child) : false;
-            
+
             return (
               <TreeNode
                 key={child.id}
@@ -250,6 +266,7 @@ function TreeNode({
                 searchTerm={searchTerm}
                 isDirectMatch={childMatches}
                 hasActiveFilters={hasActiveFilters}
+                focusNodeId={focusNodeId}
                 handleCreateContact={handleCreateContact}
               />
             );
@@ -273,9 +290,9 @@ function highlightSearchTerms(text: string, searchTerm?: string): React.ReactNod
 
   // Create a regex that matches any of the search terms (case-insensitive)
   const regex = new RegExp(`(${terms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
-  
+
   const parts = text.split(regex);
-  
+
   return parts.map((part, index) => {
     const isMatch = terms.some(term => part.toLowerCase() === term.toLowerCase());
     return isMatch ? (
@@ -288,15 +305,16 @@ function highlightSearchTerms(text: string, searchTerm?: string): React.ReactNod
   });
 }
 
-export function HierarchyTree({ 
-  data, 
-  onPersonClick, 
-  getPersonRole, 
-  getPersonPersona, 
-  highlightRole, 
+export function HierarchyTree({
+  data,
+  onPersonClick,
+  getPersonRole,
+  getPersonPersona,
+  highlightRole,
   highlightPersona,
   isPersonMatching = () => true,
   searchTerm,
+  focusNodeId,
   handleCreateContact
 }: HierarchyTreeProps) {
   const hasActiveFilters = !!(highlightRole || highlightPersona || searchTerm);
@@ -323,7 +341,7 @@ export function HierarchyTree({
     return displayData.filter(node => {
       // If no managerId, it's a root node
       if (!node.managerId) return true;
-      
+
       // If managerId exists but manager is not in the data, it's a root node
       return !displayData.some(p => p.id === node.managerId);
     });
@@ -349,7 +367,7 @@ export function HierarchyTree({
     <div className="space-y-4">
       {nodesToRender.map((node) => {
         const nodeMatches = isPersonMatching ? isPersonMatching(node) : false;
-        
+
         return (
           <TreeNode
             key={node.id}
@@ -363,6 +381,7 @@ export function HierarchyTree({
             searchTerm={searchTerm}
             isDirectMatch={nodeMatches}
             hasActiveFilters={hasActiveFilters}
+            focusNodeId={focusNodeId}
             handleCreateContact={handleCreateContact}
           />
         );
