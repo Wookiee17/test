@@ -132,6 +132,11 @@ const App = () => {
                         <Dashboard initialMenu="vivi" />
                       </AuthWrapper>
                     } />
+                    <Route path="/vivi/:sessionId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="vivi" />
+                      </AuthWrapper>
+                    } />
                     <Route path="/c" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="contacts" />
