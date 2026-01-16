@@ -90,8 +90,8 @@ export function ChatHistorySidebar({
                     onClick={onNewChat}
                     className={cn(
                         "w-full flex items-center gap-2 px-3 py-2 rounded-lg",
-                        "bg-[#6264A7] text-white",
-                        "hover:bg-[#5558a0] transition-colors",
+                        "bg-background border border-border text-foreground",
+                        "hover:bg-muted transition-colors",
                         "text-sm font-medium"
                     )}
                 >
