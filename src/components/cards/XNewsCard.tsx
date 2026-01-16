@@ -1,11 +1,18 @@
 import React from "react";
 import { News } from "@/types";
-import { Twitter } from "lucide-react";
+import { News } from "@/types";
 import CardActions from "../ui/CardActions";
 
 interface XNewsCardProps {
   data: News[];
 }
+
+
+const XIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+);
 
 export const XNewsCard = ({ data }: XNewsCardProps) => {
   if (!data?.length) return null;
@@ -13,7 +20,7 @@ export const XNewsCard = ({ data }: XNewsCardProps) => {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
       <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
-        <Twitter className="w-5 h-5 mr-2 text-teams-accent" />
+        <XIcon className="w-5 h-5 mr-2 text-teams-accent" />
         X (Twitter) News
       </h2>
       <div className="space-y-4">

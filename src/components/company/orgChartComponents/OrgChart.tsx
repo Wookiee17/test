@@ -86,6 +86,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
   const [filterRowHeight, setFilterRowHeight] = useState<number>(0);
   const [searchSummaryHeight, setSearchSummaryHeight] = useState<number>(0);
+  const [currentResultIndex, setCurrentResultIndex] = useState<number>(0);
   // Org view filter (UI only for now)
   const [orgView, setOrgView] = useState<'default' | 'my' | 'buying'>(() => initialOrgView ?? 'default');
   // Track if org chart is empty due to G010 error (404 - no data exists yet)
@@ -256,6 +257,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     if (!searchTerm) {
       setSearchSummaryHeight(0);
     }
+    setCurrentResultIndex(0);
   }, [searchTerm]);
 
   // Get all the data and state from useOrgChart
@@ -1672,12 +1674,29 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             searchTerm={searchSummary.searchTerm}
             resultCount={searchSummary.resultCount}
             totalCount={searchSummary.totalCount}
+            hintText={viewMode === 'hierarchy' ? " (Click for next match)" : undefined}
             onClick={() => {
               if (filteredPeople.length > 0) {
-                const id = filteredPeople[0].id;
-                // Toggle to null first so the same id can trigger focusing again
-                setFocusNodeId(null);
-                setTimeout(() => setFocusNodeId(id), 0);
+                // If we are in Hierarchy Tree view, we want to cycle through results
+                // Logic:
+                // 1. Calculate next index (wrap around)
+                // 2. Get the person at that index
+                // 3. Focus that person
+
+                const nextIndex = currentResultIndex >= filteredPeople.length - 1 ? 0 : currentResultIndex + 1;
+                setCurrentResultIndex(nextIndex);
+
+                const nextPerson = filteredPeople[nextIndex];
+                if (nextPerson) {
+                  // Toggle to null first so the same id can trigger focusing again (scrolling effect re-trigger)
+                  setFocusNodeId(null);
+                  setTimeout(() => setFocusNodeId(nextPerson.id), 0);
+
+                  // Optional: Show toast or indicator of which result this is? 
+                  // "Showing 2 of 5" - already in banner maybe? 
+                  // But banner "Found X of Y" is static summary. 
+                  // This feature request specifically asked for "show next result in tree".
+                }
               }
             }}
           />
@@ -1794,6 +1813,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 highlightPersona={selectedPersona}
                 isPersonMatching={isPersonMatching}
                 searchTerm={searchTerm}
+                focusNodeId={focusNodeId}
                 handleCreateContact={handleCreateContact}
               />
             </div>
