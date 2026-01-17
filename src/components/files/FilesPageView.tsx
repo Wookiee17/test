@@ -1,0 +1,569 @@
+import { useState, useRef, useCallback, useEffect } from "react";
+import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { getFiles, uploadFile, deleteFile, getFileStatuses } from "@/api/filesApi";
+import { useToast } from "@/hooks/use-toast";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+// File type for internal UI state
+interface FileItem {
+    id: string;
+    name: string;
+    size: string;
+    createdAt: string;
+    status: string; // "Ready", "Failed", "Uploading", etc.
+    errorMessage?: string | null;
+    progress?: number;
+    companyId: string | null;
+    userId: string;
+    downloadUrl?: string | null;
+}
+
+interface FilesPageViewProps {
+    mode: "my-files" | "content-manager";
+}
+
+const getFileIcon = (filename: string) => {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    const iconProps = { size: 24, className: "text-muted-foreground" };
+
+    switch (ext) {
+        case 'pdf':
+            return <FileText {...iconProps} className="text-red-500" />;
+        case 'doc':
+        case 'docx':
+            return <FileText {...iconProps} className="text-blue-500" />;
+        case 'xls':
+        case 'xlsx':
+            return <FileSpreadsheet {...iconProps} className="text-green-500" />;
+        case 'zip':
+        case 'rar':
+            return <FileArchive {...iconProps} className="text-yellow-500" />;
+        case 'jpg':
+        case 'png':
+        case 'gif':
+        case 'svg':
+            return <FileImage {...iconProps} className="text-purple-500" />;
+        case 'mp4':
+        case 'mov':
+        case 'avi':
+            return <FileVideo {...iconProps} className="text-pink-500" />;
+        default:
+            return <FileIcon {...iconProps} />;
+    }
+};
+
+const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+};
+
+const formatDate = (dateString: string): string => {
+    if (!dateString) return "-";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "-";
+    return new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+    }).format(date);
+};
+
+export default function FilesPageView({ mode }: FilesPageViewProps) {
+    const { toast } = useToast();
+    const [files, setFiles] = useState<FileItem[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    // Search and Filter State
+    const [searchValue, setSearchValue] = useState("");
+    const [statusFilter, setStatusFilter] = useState("All");
+    const [availableStatuses, setAvailableStatuses] = useState<string[]>([]);
+
+    // Pagination State
+    const [page, setPage] = useState(1);
+    const [limit] = useState(20);
+    const [totalCount, setTotalCount] = useState(0);
+
+    // Delete Modal State
+    const [fileToDelete, setFileToDelete] = useState<FileItem | null>(null);
+
+    const [isDragOver, setIsDragOver] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const title = mode === "my-files" ? "My Files" : "Content Manager";
+    const uploadText = mode === "my-files" ? "Upload Your Files" : "Upload Company Files";
+    const uploadSubtext = mode === "my-files"
+        ? "Drag and drop files here or click to select"
+        : "Drag and drop files for company (Company ID: ABC123) or click to select";
+    const roleBadge = mode === "my-files" ? "User" : "Content Admin";
+    const roleBadgeClass = mode === "my-files"
+        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+        : "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400";
+
+    // Fetch available statuses on mount
+    useEffect(() => {
+        const fetchStatuses = async () => {
+            const statuses = await getFileStatuses();
+            setAvailableStatuses(["All", ...statuses]);
+        };
+        fetchStatuses();
+    }, []);
+
+    // Reset pagination when mode, search, or filter changes
+    useEffect(() => {
+        setPage(1);
+    }, [mode, searchValue, statusFilter]);
+
+    const fetchFilesData = useCallback(async () => {
+        setIsLoading(true);
+        try {
+            // mode === "my-files" -> myFiles=true
+            // mode === "content-manager" -> myFiles=false
+            const isMyFiles = mode === "my-files";
+            const offset = (page - 1) * limit;
+
+            // Pass search, filter, limit, offset
+            const { items: apiFiles, count } = await getFiles(isMyFiles, searchValue, statusFilter, limit, offset);
+
+            const mappedFiles: FileItem[] = apiFiles.map(f => ({
+                id: f.id,
+                name: f.original_filename,
+                size: formatFileSize(f.size_bytes),
+                createdAt: f.created_at,
+                status: f.status,
+                errorMessage: f.error_message,
+                companyId: isMyFiles ? null : "ABC123",
+                userId: isMyFiles ? "user1" : "admin1",
+                downloadUrl: f.download_url
+            }));
+
+            setFiles(mappedFiles);
+            setTotalCount(count);
+        } catch (error) {
+            console.error("Error fetching files:", error);
+            toast({
+                title: "Error",
+                description: "Failed to fetch files.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsLoading(false);
+        }
+    }, [mode, toast, searchValue, statusFilter, page, limit]);
+
+    useEffect(() => {
+        // Simple debounce
+        const timeoutId = setTimeout(() => {
+            fetchFilesData();
+        }, 300);
+        return () => clearTimeout(timeoutId);
+    }, [fetchFilesData]);
+
+    const handleDragOver = useCallback((e: React.DragEvent) => {
+        e.preventDefault();
+        setIsDragOver(true);
+    }, []);
+
+    const handleDragLeave = useCallback((e: React.DragEvent) => {
+        e.preventDefault();
+        setIsDragOver(false);
+    }, []);
+
+    const handleDrop = useCallback((e: React.DragEvent) => {
+        e.preventDefault();
+        setIsDragOver(false);
+        const droppedFiles = e.dataTransfer.files;
+        handleFileSelect(Array.from(droppedFiles));
+    }, [mode]);
+
+    const handleFileSelect = async (selectedFiles: File[]) => {
+        for (const file of selectedFiles) {
+            // Optimistic UI update
+            const tempId = `temp-${Date.now()}-${Math.random()}`;
+            const tempFile: FileItem = {
+                id: tempId,
+                name: file.name,
+                size: formatFileSize(file.size),
+                createdAt: new Date().toISOString(),
+                status: "Uploading",
+                progress: 0,
+                companyId: mode === "content-manager" ? "ABC123" : null,
+                userId: mode === "my-files" ? "user1" : "admin1"
+            };
+
+            setFiles(prev => [tempFile, ...prev]);
+
+            try {
+                // Pass myFiles parameter based on mode
+                await uploadFile(file, mode === "my-files");
+
+                toast({
+                    title: "Success",
+                    description: `File "${file.name}" uploaded successfully.`,
+                });
+                // Refresh the list to get the real file ID and data
+                fetchFilesData();
+            } catch (error) {
+                console.error("Upload error:", error);
+                setFiles(prev => prev.map(f => f.id === tempId ? { ...f, status: "Failed", errorMessage: "Upload failed" } : f));
+                toast({
+                    title: "Error",
+                    description: `Failed to upload "${file.name}".`,
+                    variant: "destructive",
+                });
+            }
+        }
+    };
+
+    const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files) {
+            handleFileSelect(Array.from(e.target.files));
+        }
+        // Reset input value to allow selecting the same file again if needed
+        if (e.target) {
+            e.target.value = "";
+        }
+    };
+
+    const handleDownload = async (file: FileItem) => {
+        if (!file.downloadUrl) {
+            toast({
+                title: "Wait",
+                description: "Download URL not available yet. Please try again later.",
+            });
+            return;
+        }
+
+        try {
+            const response = await fetch(file.downloadUrl);
+            if (!response.ok) throw new Error("Download failed");
+
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', file.name); // Force download with filename
+            document.body.appendChild(link);
+            link.click();
+
+            // Cleanup
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error("Download failed:", error);
+            // Fallback
+            window.open(file.downloadUrl, '_blank');
+        }
+    };
+
+    const initiateDelete = (file: FileItem) => {
+        setFileToDelete(file);
+    };
+
+    const confirmDelete = async () => {
+        if (!fileToDelete) return;
+
+        const fileId = fileToDelete.id;
+
+        // Optimistic UI update
+        const previousFiles = [...files];
+        setFiles(prev => prev.filter(f => f.id !== fileId));
+        setFileToDelete(null); // Close modal immediately
+
+        try {
+            await deleteFile(fileId);
+            toast({
+                title: "Success",
+                description: "File deleted successfully.",
+            });
+            // Refetch to ensure sync
+            fetchFilesData();
+        } catch (error) {
+            console.error("Delete error:", error);
+            // Revert changes
+            setFiles(previousFiles);
+            toast({
+                title: "Error",
+                description: "Failed to delete file.",
+                variant: "destructive",
+            });
+        }
+    };
+
+    const totalPages = Math.ceil(totalCount / limit);
+
+    return (
+        <div className="flex flex-col h-full w-full bg-teams">
+            {/* Header */}
+            <div className="px-6 py-4 flex justify-between items-center border-b border-teams-divider">
+                <h1 className="text-xl font-semibold text-teams-foreground">{title}</h1>
+                <div className="flex items-center gap-3">
+                    <span className={cn("px-3 py-1.5 rounded-full text-xs font-semibold", roleBadgeClass)}>
+                        {roleBadge}
+                    </span>
+                </div>
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto p-6 flex flex-col">
+
+                {/* Upload Area */}
+                <div
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={cn(
+                        "border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-all mb-8 flex-shrink-0",
+                        "bg-teams-hover/30 hover:bg-teams-hover",
+                        isDragOver
+                            ? "border-teams-brand bg-teams-brand/10"
+                            : "border-teams-divider hover:border-teams-brand/50"
+                    )}
+                >
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        className="hidden"
+                        onChange={handleFileInputChange}
+                    />
+                    <Upload className="mx-auto h-10 w-10 text-muted-foreground mb-3" />
+                    <p className="text-base font-medium text-teams-foreground mb-1">{uploadText}</p>
+                    <p className="text-sm text-muted-foreground mb-4">{uploadSubtext}</p>
+                    <button
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            fileInputRef.current?.click();
+                        }}
+                        className="px-5 py-2 bg-teams-icon-hover text-white rounded-md text-sm font-medium hover:bg-teams-icon-hover/90 transition-colors"
+                    >
+                        Select Files
+                    </button>
+                </div>
+
+                {/* Search and Filters */}
+                <div className="mb-4 flex justify-end items-center gap-3 flex-shrink-0">
+                    {/* Status Filter */}
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="w-[180px] bg-teams-hover border-teams-divider h-9">
+                            <SelectValue placeholder="Filter by status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {availableStatuses.map((status) => (
+                                <SelectItem key={status} value={status}>
+                                    {status === "All" ? "All Statuses" : status}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    <div className="flex gap-2">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <input
+                                type="text"
+                                placeholder="Search..."
+                                value={searchValue}
+                                onChange={(e) => setSearchValue(e.target.value)}
+                                className="w-64 pl-9 pr-4 py-1.5 bg-teams-hover border border-teams-divider rounded-md text-sm text-teams-foreground focus:outline-none focus:ring-1 focus:ring-teams-brand focus:border-teams-brand transition-all"
+                            />
+                        </div>
+                        <button
+                            onClick={fetchFilesData}
+                            className="p-1.5 bg-teams-hover border border-teams-divider rounded-md text-muted-foreground hover:text-teams-foreground transition-colors focus:outline-none"
+                            title="Refresh List"
+                        >
+                            <RefreshCcw className={cn("h-4 w-4", isLoading && "animate-spin")} />
+                        </button>
+                    </div>
+                </div>
+
+                {/* Files List */}
+                <div className="border border-teams-divider rounded-lg overflow-hidden bg-teams-card flex-1 flex flex-col">
+                    <div className="flex-1 overflow-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow className="border-teams-divider hover:bg-transparent sticky top-0 bg-teams-card z-10">
+                                    <TableHead className="w-[40%] text-muted-foreground">Name</TableHead>
+                                    <TableHead className="text-muted-foreground">Size</TableHead>
+                                    <TableHead className="text-muted-foreground">Status</TableHead>
+                                    <TableHead className="text-muted-foreground">Date</TableHead>
+                                    <TableHead className="text-right text-muted-foreground">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {isLoading ? (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="h-24 text-center">
+                                            <div className="flex justify-center">
+                                                <Loader2 className="h-8 w-8 animate-spin text-teams-brand" />
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ) : files.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="h-24 text-center">
+                                            <div className="py-6 text-center">
+                                                <FileText className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" />
+                                                <p className="text-muted-foreground">
+                                                    {searchValue || statusFilter !== "All" ? "No files find matching your filters" : "No files uploaded yet"}
+                                                </p>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ) : (
+                                    files.map((file) => (
+                                        <TableRow
+                                            key={file.id}
+                                            className="border-teams-divider hover:bg-teams-hover/50"
+                                        >
+                                            <TableCell className="font-medium">
+                                                <div className="flex items-center gap-3 overflow-hidden">
+                                                    {getFileIcon(file.name)}
+                                                    <div className="truncate text-teams-foreground" title={file.name}>
+                                                        {file.name}
+                                                    </div>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="text-muted-foreground">{file.size}</TableCell>
+                                            <TableCell>
+                                                <div className="flex flex-col">
+                                                    <div className={cn(
+                                                        "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border w-fit",
+                                                        file.status === "Ready" && "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
+                                                        file.status === "Failed" && "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
+                                                        file.status === "Uploading" && "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
+                                                        !["Ready", "Failed", "Uploading"].includes(file.status) && "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
+                                                    )}>
+                                                        {file.status === "Uploading" && <Loader2 className="h-3 w-3 animate-spin" />}
+                                                        {file.status === "Ready" && <CheckCircle className="h-3 w-3" />}
+                                                        {file.status === "Failed" && <AlertCircle className="h-3 w-3" />}
+                                                        {file.status}
+                                                    </div>
+                                                    {file.status === "Failed" && file.errorMessage && (
+                                                        <div className="text-[10px] text-red-500 mt-1 truncate max-w-[150px]" title={file.errorMessage}>
+                                                            {file.errorMessage}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="text-sm text-muted-foreground">{formatDate(file.createdAt)}</span>
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <div className="flex justify-end gap-1">
+                                                    <button
+                                                        onClick={() => handleDownload(file)}
+                                                        className="p-2 text-muted-foreground hover:text-teams-foreground hover:bg-teams-hover rounded transition-colors"
+                                                        title="Download"
+                                                    >
+                                                        <Download className="h-4 w-4" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => initiateDelete(file)}
+                                                        className="p-2 text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                                                        title="Delete"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </button>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+
+                    {/* Pagination */}
+                    <div className="border-t border-teams-divider p-4 flex items-center justify-between bg-teams-card">
+                        <div className="text-sm text-muted-foreground">
+                            {totalCount > 0 ? (
+                                <>
+                                    Showing <span className="font-medium">{Math.min((page - 1) * limit + 1, totalCount)}</span> to{" "}
+                                    <span className="font-medium">{Math.min(page * limit, totalCount)}</span> of{" "}
+                                    <span className="font-medium">{totalCount}</span> results
+                                </>
+                            ) : (
+                                "No results"
+                            )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setPage(p => Math.max(1, p - 1))}
+                                disabled={page === 1 || isLoading}
+                                className="h-8 px-2 lg:px-3 bg-teams-hover border-teams-divider"
+                            >
+                                <ChevronLeft className="h-4 w-4 lg:mr-2" />
+                                <span className="hidden lg:inline">Previous</span>
+                            </Button>
+                            <span className="text-sm font-medium mx-2 dark:text-gray-300">
+                                Page {page} of {Math.max(1, totalPages)}
+                            </span>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                disabled={page >= totalPages || isLoading}
+                                className="h-8 px-2 lg:px-3 bg-teams-hover border-teams-divider"
+                            >
+                                <span className="hidden lg:inline">Next</span>
+                                <ChevronRight className="h-4 w-4 lg:ml-2" />
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Delete Confirmation Dialog */}
+                <AlertDialog open={!!fileToDelete} onOpenChange={(open) => !open && setFileToDelete(null)}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure you want to delete this file?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete the file "{fileToDelete?.name}" from the system.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={confirmDelete} className="bg-red-500 hover:bg-red-600 text-white">
+                                Delete
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+
+            </div>
+        </div>
+    );
+}

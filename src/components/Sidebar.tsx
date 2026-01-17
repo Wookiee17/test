@@ -21,6 +21,8 @@ import {
   CheckCircle2,
   AudioLines,
   LayoutDashboard,
+  FileBox,
+  FolderKanban,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -67,7 +69,9 @@ const iconMap: Record<string, LucideIcon> = {
   Success: CheckCircle2,
   SoundBites: AudioLines,
   DM: MessageSquare,
-  Reports: LayoutDashboard
+  Reports: LayoutDashboard,
+  "My Files": FileBox,
+  "Content Manager": FolderKanban,
 };
 
 // Robust icon resolver to handle casing/pluralization/whitespace
@@ -111,6 +115,62 @@ export default function Sidebar({
   fetchCompanies?: () => void;
 }) {
   const navigate = useNavigate();
+
+  const routeForMenu = (menu: string) => {
+    switch (menu) {
+      case "dashboard":
+        return "/dashboard";
+      case "vivi":
+        return "/vivi";
+      case "contacts":
+        return "/c";
+      case "companies":
+        return "/a";
+      case "deals":
+        return "/d";
+      case "meetings":
+        return "/m";
+      case "success":
+        return "/s";
+      case "soundbites":
+        return "/sb";
+      case "integrations":
+        return "/integrations";
+      case "my-integrations":
+      case "my-integration":
+        return "/myintegrations";
+      case "dms":
+        return "/dms";
+      case "email-templates":
+        return "/email-templates";
+      case "playbooks":
+        return "/playbooks";
+      case "reports":
+        return "/reports";
+      case "roles":
+        return "/roles";
+      case "users":
+        return "/users";
+      case "customers":
+        return "/customers";
+      case "knowledge-base":
+        return "/knowledgebase";
+      case "knowledge-base-groups":
+        return "/groups";
+      case "battle-cards":
+        return "/battlecards";
+      case "manage-battle-cards":
+        return "/managebattlecards";
+      case "battle-card-template":
+        return "/battlecardtemplates";
+      case "my-files":
+        return "/my-files";
+      case "content-manager":
+        return "/content-manager";
+      default:
+        return null;
+    }
+  };
 
   const SidebarItem = ({
     icon,
@@ -246,6 +306,53 @@ export default function Sidebar({
             )}
           </div>
         ))}
+
+        {/* Hardcoded Files Section */}
+        <hr className="my-3 border-border" />
+        <div className="transform-3d w-full">
+          <ul className="space-y-4">
+            <li>
+              <SidebarItem
+                icon={
+                  <FileBox
+                    size={18}
+                    className={cn(
+                      "text-gray-500",
+                      selectedMenu === "my-files" && "text-teams-primary"
+                    )}
+                  />
+                }
+                label="My Files"
+                active={selectedMenu === "my-files"}
+                onClick={() => {
+                  setSelectedMenu("my-files");
+                  trackSidebarClick("My Files");
+                  navigate("/my-files");
+                }}
+              />
+            </li>
+            <li>
+              <SidebarItem
+                icon={
+                  <FolderKanban
+                    size={18}
+                    className={cn(
+                      "text-gray-500",
+                      selectedMenu === "content-manager" && "text-teams-primary"
+                    )}
+                  />
+                }
+                label="Content Manager"
+                active={selectedMenu === "content-manager"}
+                onClick={() => {
+                  setSelectedMenu("content-manager");
+                  trackSidebarClick("Content Manager");
+                  navigate("/content-manager");
+                }}
+              />
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   );

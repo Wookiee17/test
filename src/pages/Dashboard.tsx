@@ -202,6 +202,7 @@ import DealTabWrapper from "@/components/deal/DealTabWrapper";
 import ContactListSimple from "@/components/contact/ContactListSimple";
 import CompanyTabWrapper from "@/components/company/CompanyTabWrapper";
 import ReportsPage from "@/components/reports/ReportsPage";
+import FilesPageView from "@/components/files/FilesPageView";
 
 // Define the HubSpot success entry interface
 interface TagType {
@@ -1216,12 +1217,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("playbooks");
     } else if (pathLower === "/deals" || pathLower === "/d" || pathLower.startsWith("/d/") || pathLower.startsWith("/deals/")) {
       setSelectedMenu("deals");
-    } else if (pathLower.startsWith("/meetings") || pathLower.startsWith("/m")) {
+    } else if (pathLower.startsWith("/meetings") || pathLower === "/m" || pathLower.startsWith("/m/")) {
       setSelectedMenu("meetings");
-    } else if (pathLower.startsWith("/success") || pathLower.startsWith("/s")) {
+    } else if (pathLower.startsWith("/success") || pathLower === "/s" || pathLower.startsWith("/s/")) {
       setSelectedMenu("success");
-    } else if (pathLower.startsWith("/soundbites") || pathLower.startsWith("/sb")) {
+    } else if (pathLower.startsWith("/soundbites") || pathLower === "/sb" || pathLower.startsWith("/sb/")) {
       setSelectedMenu("soundbites");
+    } else if (pathLower.startsWith("/my-files")) {
+      setSelectedMenu("my-files");
+    } else if (pathLower.startsWith("/content-manager")) {
+      setSelectedMenu("content-manager");
     } else if (pathLower.startsWith("/roles")) {
       setSelectedMenu("roles");
     } else if (pathLower.startsWith("/users")) {
@@ -9638,6 +9643,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           <ReportsPage />
         ) : selectedMenu === "prompts" ? (
           <PromptsPageView />
+        ) : selectedMenu === "my-files" ? (
+          <FilesPageView mode="my-files" />
+        ) : selectedMenu === "content-manager" ? (
+          <FilesPageView mode="content-manager" />
         ) : (
           <>
             <ChatList />

@@ -1,17 +1,28 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Search,
-  Settings,
-  Image,
-  Globe,
   Paperclip,
-  Mic,
   Loader2,
   Send,
   Calendar,
   Users,
   Clock,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  Plus,
+  X,
+  Maximize2,
+  Minimize2,
+  Eye,
+  PanelLeft,
+  PanelRight,
+  Copy,
+  Check,
+  ArrowDown,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   API_BASE_URL,
   cn,
@@ -22,26 +33,31 @@ import { trackEvent } from "@/utils/analytics";
 import { trackEvent as trackEventObj } from "@/utils/tracking";
 import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
 import { shouldForceRefresh } from "@/utils/weeklyRefresh";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
 import { MeetingModel } from "@/types";
+import { ChatHistorySidebar, ChatSession } from "./ChatHistorySidebar";
+import { FilesSidebar } from "./FilesSidebar";
+import { uploadFile } from "@/api/filesApi";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
-interface Message {
-  id: string;
-  text: string;
-  isUser: boolean;
-  timestamp: Date;
-}
-
-interface CalendarCard {
-  id: string;
-  title: string;
-  date: string;
-  time: string;
-  attendees: number;
-  type: string;
-  description: string;
-}
+import { chatApi, ChatSession, Message, Source } from "@/api/chatApi";
 
 // Event API response types
 interface EventReturnModel {
@@ -160,8 +176,41 @@ interface Card {
   orgId: string;
 }
 
+// Copy Button Component
+const CopyButton = ({ text, className }: { text: string; className?: string }) => {
+  const [isCopied, setIsCopied] = useState(false);
+
+  const handleCopy = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(text);
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    } catch (err) {
+      console.error("Failed to copy:", err);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      className={cn(
+        "p-1.5 rounded-md transition-all duration-200 opacity-0 group-hover:opacity-100 focus:opacity-100",
+        "hover:bg-background/20 text-inherit",
+        className
+      )}
+      title={isCopied ? "Copied" : "Copy"}
+    >
+      {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+    </button>
+  );
+};
+
 export function AskVivi() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { sessionId } = useParams();
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -171,6 +220,237 @@ export function AskVivi() {
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+
+  // Chat history state
+  const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+  const [sessionsOffset, setSessionsOffset] = useState(0);
+  const [sessionsHasMore, setSessionsHasMore] = useState(true);
+  const [isSessionsLoading, setIsSessionsLoading] = useState(false);
+  const [sessionsSearchQuery, setSessionsSearchQuery] = useState("");
+  const [sessionToDelete, setSessionToDelete] = useState<string | null>(null);
+  const SESSIONS_LIMIT = 50;
+
+  const loadSessions = async (reset: boolean = false, query: string = "") => {
+    setIsSessionsLoading(true);
+    try {
+      const offset = reset ? 0 : sessionsOffset;
+      const { sessions: newSessions } = await chatApi.getSessions(
+        localStorage.getItem("authToken") || "",
+        query,
+        SESSIONS_LIMIT,
+        offset
+      );
+
+      setChatSessions(prev => reset ? newSessions : [...prev, ...newSessions]);
+      setSessionsOffset(prev => (reset ? 0 : prev) + newSessions.length);
+      setSessionsHasMore(newSessions.length === SESSIONS_LIMIT);
+      if (reset) setSessionsSearchQuery(query);
+
+    } catch (error) {
+      console.error("Failed to load sessions:", error);
+    } finally {
+      setIsSessionsLoading(false);
+    }
+  };
+
+  // Fetch sessions on mount
+  useEffect(() => {
+    loadSessions(true);
+  }, []);
+
+  const handleSearchSessions = (query: string) => {
+    loadSessions(true, query);
+  };
+
+  const handleLoadMoreSessions = () => {
+    if (sessionsHasMore && !isSessionsLoading) {
+      loadSessions(false, sessionsSearchQuery);
+    }
+  };
+
+  const initiateDeleteSession = (sessionId: string) => {
+    setSessionToDelete(sessionId);
+  };
+
+  const executeDeleteSession = async () => {
+    if (!sessionToDelete) return;
+
+    const sessionId = sessionToDelete;
+
+    try {
+      await chatApi.deleteSession(localStorage.getItem("authToken") || "", sessionId);
+
+      setChatSessions(prev => prev.filter(s => s.id !== sessionId));
+
+      // If deleted session was active, clear view
+      if (currentSessionId === sessionId) {
+        setCurrentSessionId(null);
+        setMessages([]);
+        setQuestion("");
+        navigate('/vivi');
+      }
+
+      toast({
+        title: "Chat deleted",
+        description: "The chat session has been permanently removed.",
+      });
+    } catch (error) {
+      console.error("Failed to delete session:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete chat session.",
+        variant: "destructive",
+      });
+    } finally {
+      setSessionToDelete(null);
+    }
+  };
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+
+  // Sync state with URL param
+  useEffect(() => {
+    if (sessionId && sessionId !== currentSessionId) {
+      // Trying to load a specific session
+      const session = chatSessions.find(s => s.id === sessionId);
+      if (session) {
+        setCurrentSessionId(sessionId);
+        setMessages(session.messages);
+      } else {
+        // Session not found, redirect to new chat
+        navigate('/vivi', { replace: true });
+      }
+    } else if (!sessionId && currentSessionId) {
+      // URL is /vivi but we have a session ID in state -> Clear it (New Chat)
+      setCurrentSessionId(null);
+      setMessages([]);
+      setQuestion("");
+    }
+  }, [sessionId, chatSessions, navigate]);
+
+  // File Preview State
+  const [previewFile, setPreviewFile] = useState<{ url: string; name: string; type: string } | null>(null);
+  const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false);
+
+  // File selection state
+  const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
+
+  // Attach menu and files sidebar visibility
+  const [showAttachMenu, setShowAttachMenu] = useState(false);
+  const [showFilesSidebar, setShowFilesSidebar] = useState(false);
+  const [showHistorySidebar, setShowHistorySidebar] = useState(true);
+
+  // New Features State
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+
+  // Auto-save draft
+  useEffect(() => {
+    const savedDraft = localStorage.getItem("vivi_draft_question");
+    if (savedDraft) {
+      setQuestion(savedDraft);
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("vivi_draft_question", question);
+  }, [question]);
+
+  // Scroll tracking
+  const handleScroll = useCallback(() => {
+    if (chatContainerRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
+      const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
+      setShowScrollBottom(!isNearBottom);
+    }
+  }, []);
+
+  useEffect(() => {
+    const container = chatContainerRef.current;
+    if (container) {
+      container.addEventListener('scroll', handleScroll);
+      // Check initial scroll position
+      handleScroll();
+      return () => container.removeEventListener('scroll', handleScroll);
+    }
+  }, [handleScroll, messages.length]);
+
+  // Attach menu ref for click outside
+  const attachMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (attachMenuRef.current && !attachMenuRef.current.contains(event.target as Node)) {
+        setShowAttachMenu(false);
+      }
+    };
+
+    if (showAttachMenu) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showAttachMenu]);
+
+  // Track expanded sources for each message
+  const [expandedSources, setExpandedSources] = useState<Set<string>>(new Set());
+
+  // File upload state
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploading(true);
+      // Upload as "My File" (true)
+      await uploadFile(file, true);
+
+      toast({
+        title: "Success",
+        description: "File uploaded successfully",
+      });
+
+      // If Files Sidebar is open, we might want to refresh it
+      // For now, we'll just open it so the user can see the new file
+      setShowFilesSidebar(true);
+
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({
+        title: "Error",
+        description: "Failed to upload file",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      setShowAttachMenu(false); // Close menu after selection
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
+  // Track if user has started typing (for dynamic UI)
+  const hasUserInput = question.trim().length > 0;
+  const showPrompts = !hasUserInput && messages.length === 0;
+
+  // Get user initial from localStorage (matching AppHeader)
+  const getUserInitial = () => {
+    try {
+      const email = localStorage.getItem("email");
+      if (email && email.length > 0) {
+        return email[0].toUpperCase();
+      }
+    } catch {
+      // ignore
+    }
+    return "U";
+  };
+  const userInitials = getUserInitial();
+
   // Track component mount and make silent API calls
   useEffect(() => {
     trackEvent("ask_vivi_opened", {
@@ -247,8 +527,8 @@ export function AskVivi() {
               data.Cached !== undefined
                 ? data.Cached
                 : data.cached !== undefined
-                ? data.cached
-                : null;
+                  ? data.cached
+                  : null;
 
             // Store server total count for final logging (only update if we get a valid value)
             if (totalCount !== null && serverTotalCount === null) {
@@ -314,10 +594,9 @@ export function AskVivi() {
         }
 
         console.log(
-          `[${endpoint}] Pagination complete. Total pages: ${page}, Total records fetched: ${totalRecords}${
-            serverTotalCount !== null
-              ? `, Server total count: ${serverTotalCount}`
-              : ""
+          `[${endpoint}] Pagination complete. Total pages: ${page}, Total records fetched: ${totalRecords}${serverTotalCount !== null
+            ? `, Server total count: ${serverTotalCount}`
+            : ""
           }`
         );
       } catch (error) {
@@ -403,6 +682,14 @@ export function AskVivi() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const mainContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Maintain focus on input when layout switches
+  useEffect(() => {
+    if (hasUserInput && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [showPrompts]);
 
   // Function to adjust content based on screen height
   const adjustContentToScreen = useCallback(() => {
@@ -685,6 +972,24 @@ export function AskVivi() {
     }
   };
 
+  // Legacy local storage effect removed
+
+  const handleNewChat = () => {
+    navigate('/vivi');
+  };
+
+  const handleSelectSession = async (sessionId: string) => {
+    navigate(`/vivi/${sessionId}`);
+    try {
+      const session = await chatApi.getSession(localStorage.getItem("authToken") || "", sessionId);
+      if (session) {
+        setMessages(session.messages);
+      }
+    } catch (error) {
+      console.error("Failed to fetch session", error);
+    }
+  };
+
   const submitQuestion = async (rawQuestion: string) => {
     const trimmed = rawQuestion.trim();
     if (!trimmed || isLoading) return;
@@ -708,30 +1013,47 @@ export function AskVivi() {
     });
 
     try {
-      const response = await fetch(
-        `https://d92bc054.1pageplus.com/query?question=${encodeURIComponent(
-          trimmed
-        )}`,
-        {
-          method: "GET",
-        }
-      );
+      let activeSessionId = currentSessionId;
 
-      if (!response.ok) {
-        if (response.status === 400) {
-          throw new Error(
-            "Unexpected error occurred. Please contact administrator."
-          );
-        }
-        throw new Error(`API request failed with status ${response.status}`);
+      if (!activeSessionId) {
+        // Create new server session
+        activeSessionId = await chatApi.createSession();
+
+        // Create local session object
+        const now = new Date();
+        const newSession: ChatSession = {
+          id: activeSessionId,
+          title: trimmed.length > 50 ? trimmed.slice(0, 47) + "..." : trimmed,
+          messages: [userMessage],
+          createdAt: now,
+          updatedAt: now,
+        };
+
+        // Update local state (API sync happens on refresh, but we update local state for immediate feedback)
+        setChatSessions((prev) => {
+          return [newSession, ...prev];
+        });
+
+        // Fetch fresh list from server as requested
+        chatApi.getSessions().then(response => {
+          setChatSessions(response.sessions);
+        }).catch(err => console.error("Failed to refresh sessions after creation", err));
+
+        setCurrentSessionId(activeSessionId);
+
+        // Navigate to new URL
+        navigate(`/vivi/${activeSessionId}`, { replace: true });
       }
 
-      const data = await response.json();
+      const data = await chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds);
+
+      // const data = await response.json(); // Handled by chatApi
       const aiMessage: Message = {
         id: Date.now().toString(),
         text: data.answer || "I'm sorry, I couldn't find an answer to that.",
         isUser: false,
         timestamp: new Date(),
+        sources: data.sources || [],
       };
 
       setMessages((prev) => [...prev, aiMessage]);
@@ -750,7 +1072,7 @@ export function AskVivi() {
         id: Date.now().toString(),
         text:
           error instanceof Error &&
-          error.message ===
+            error.message ===
             "Unexpected error occurred. Please contact administrator."
             ? error.message
             : "Sorry, there was an error processing your request. Please try again.",
@@ -779,72 +1101,476 @@ export function AskVivi() {
     await submitQuestion(promptText);
   };
 
+
+
   return (
     <div
       ref={mainContainerRef}
-      className="flex-1 h-full max-h-full bg-background text-foreground flex flex-col items-center overflow-hidden"
+      className="flex w-full h-full max-h-full bg-background text-foreground overflow-hidden"
     >
-      <div className="flex flex-col w-full max-w-3xl px-3 sm:px-4 py-6 h-full">
-        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none">
-          <div className="flex flex-col items-center justify-start gap-6">
-          {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center text-muted-foreground">
-              <img
-                src={viviLogo}
-                alt="Vivi"
-                className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
-              />
-              <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
-                Hello from Vivi
-              </h2>
-              <p className="text-base sm:text-lg text-center">
-                Designed by Closers. Powered by AI.
-              </p>
+      {/* Left Sidebar - Chat History */}
+      {showHistorySidebar && (
+        <ChatHistorySidebar
+          sessions={chatSessions}
+          currentSessionId={currentSessionId}
+          onNewChat={handleNewChat}
+          onSelectSession={handleSelectSession}
+          onDeleteSession={initiateDeleteSession}
+          onSearch={handleSearchSessions}
+          onLoadMore={handleLoadMoreSessions}
+          hasMore={sessionsHasMore}
+          isLoading={isSessionsLoading}
+        />
+      )}
+
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col overflow-hidden h-full">
+        {showPrompts ? (
+          /* Welcome Screen - Centered Layout */
+          <div className="flex-1 flex flex-col items-center px-3 sm:px-4 py-6 animate-in fade-in duration-300 relative overflow-y-auto w-full">
+            {/* Sidebar Toggles */}
+            <div className="absolute top-4 left-4 z-10">
+              <button
+                onClick={() => setShowHistorySidebar(!showHistorySidebar)}
+                className="p-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm"
+                title={showHistorySidebar ? "Close Sidebar" : "Open Sidebar"}
+              >
+                <PanelLeft className="w-5 h-5" />
+              </button>
             </div>
-          ) : (
-            <div ref={chatContainerRef} className="w-full max-w-2xl overflow-hidden">
-              <div className="space-y-4 sm:space-y-6">
-                {messages.slice(-6).map((message) => (
-                  <div
-                    key={message.id}
-                    className={cn(
-                      "flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full",
-                      message.isUser ? "flex-row-reverse" : "flex-row"
-                    )}
+            <div className="absolute top-4 right-4 z-10">
+              <button
+                onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                className={cn(
+                  "p-2 rounded-md hover:bg-muted transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm",
+                  showFilesSidebar ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
+                title={showFilesSidebar ? "Close Files" : "Open Files"}
+              >
+                <PanelRight className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="w-full flex flex-col items-center my-auto">
+              <div className="flex flex-col items-center justify-center text-muted-foreground mb-8">
+                <img
+                  src={viviLogo}
+                  alt="Vivi"
+                  className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
+                />
+                <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
+                  Hello from Vivi
+                </h2>
+                <p className="text-base sm:text-lg text-center">
+                  Designed by Closers. Powered by AI.
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmit} className="w-full max-w-2xl">
+                {/* Prompt Buttons */}
+                <div className="mb-4 flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDealPrompt(
+                        "what spin selling"
+                      )
+                    }
+                    className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
-                    <div
-                      className={cn(
-                        "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0",
-                        message.isUser ? "bg-teams-icon-DEFAULT" : "bg-muted"
-                      )}
+                    what spin selling
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDealPrompt(
+                        "Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why."
+                      )
+                    }
+                    className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                  >
+                    Top & Focus Account Validation
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDealPrompt(
+                        "Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections."
+                      )
+                    }
+                    className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                  >
+                    Investor Network Mapping
+                  </button>
+                </div>
+
+                {/* Chat Input */}
+                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
+                      title="Search"
                     >
-                      {message.isUser ? (
-                        "U"
-                      ) : (
-                        <img
-                          src={viviLogo}
-                          alt="Vivi"
-                          className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
-                        />
+                      <Search className="h-4 w-4" />
+                    </button>
+                    <div className="flex-1">
+                      <input
+                        ref={inputRef}
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                        placeholder="Ask anything..."
+                        className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                        disabled={isLoading}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {/* Attach Menu */}
+                      <div className="relative" ref={attachMenuRef}>
+                        <button
+                          type="button"
+                          onClick={() => setShowAttachMenu(!showAttachMenu)}
+                          className={cn(
+                            "h-9 w-9 rounded-lg flex items-center justify-center teams-transition",
+                            showAttachMenu ? "bg-muted" : "hover:bg-muted"
+                          )}
+                          title="Attach"
+                        >
+                          {showAttachMenu ? (
+                            <X className="h-4 w-4" />
+                          ) : (
+                            <Plus className="h-4 w-4" />
+                          )}
+                        </button>
+
+                        {/* Dropdown Menu */}
+                        {showAttachMenu && (
+                          <div className="absolute bottom-full mb-2 right-0 w-48 bg-card border border-border rounded-lg shadow-lg py-2 z-[100]">
+                            <button
+                              type="button"
+                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted teams-transition"
+                              onClick={() => {
+                                // Handle attach file action
+                                // Don't close immediately so file picker can open
+                                fileInputRef.current?.click();
+                              }}
+                            >
+                              <Paperclip className="h-4 w-4" />
+                              Attach
+                            </button>
+                            <div className="border-t border-border my-1" />
+                            <div className="flex items-center justify-between px-3 py-2">
+                              <span className="text-sm text-foreground">Attach Files</span>
+                              <button
+                                type="button"
+                                onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                                className={cn(
+                                  "relative w-11 h-6 rounded-full transition-colors flex-shrink-0",
+                                  showFilesSidebar ? "bg-[#6264A7]" : "bg-gray-300"
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow-md transition-all duration-200",
+                                    showFilesSidebar && "translate-x-5"
+                                  )}
+                                />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={!question.trim() || isLoading}
+                        className={cn(
+                          "h-9 w-9 rounded-lg bg-[#6264A7] text-white flex items-center justify-center teams-transition",
+                          "disabled:opacity-50 disabled:cursor-not-allowed"
+                        )}
+                        title="Send"
+                      >
+                        {isLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Upcoming Meetings */}
+                <div className="mt-8">
+                  <h3 className="text-sm font-semibold mb-2 text-foreground text-center">
+                    Upcoming Meetings
+                  </h3>
+                  {isLoadingEvents ? (
+                    <div className="w-full">
+                      <div className="flex items-center justify-center space-x-2 mb-2">
+                        <Loader2 className="h-4 w-4 animate-spin text-blue-500 flex-shrink-0" />
+                        <p className="text-xs text-gray-600 dark:text-gray-300">
+                          {loadingMessages[loadingMessageIndex]}
+                        </p>
+                      </div>
+                      <SkeletonLoader />
+                      {isFetchingOnline && (
+                        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 text-center px-2">
+                          This may take up to a minute while we sync with your calendar...
+                        </p>
                       )}
                     </div>
+                  ) : eventsError ? (
+                    <div className="p-3 text-xs text-red-500 bg-red-50 rounded-lg">
+                      {eventsError}
+                    </div>
+                  ) : displayEvents.length === 0 ? (
+                    <div className="p-3 text-xs text-muted-foreground bg-muted/30 rounded-lg text-center">
+                      No upcoming meetings found.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {displayEvents.map((event) => (
+                        <button
+                          key={event.id}
+                          onClick={() => handleMeetingClick(event)}
+                          className="bg-muted/50 rounded-lg p-3 text-left teams-transition hover:bg-muted w-full"
+                        >
+                          <div className="flex items-start justify-between mb-2 gap-2">
+                            <h4 className="font-medium text-sm line-clamp-2 flex-1 min-w-0">
+                              {event.subject || "Untitled Meeting"}
+                            </h4>
+                            <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50 flex-shrink-0">
+                              <span className="hidden sm:inline">
+                                {event.isorganizer ? "Organizer" : "Attendee"}
+                              </span>
+                              <span className="sm:hidden">
+                                {event.isorganizer ? "Org" : "Att"}
+                              </span>
+                            </span>
+                          </div>
+                          <div className="space-y-1 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-2">
+                              <Calendar className="w-3 h-3 flex-shrink-0" />
+                              <span className="truncate">{formatDate(event.start)}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Clock className="w-3 h-3 flex-shrink-0" />
+                              <span className="truncate">{formatTime(event.start)}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Users className="w-3 h-3 flex-shrink-0" />
+                              <span className="truncate">
+                                {event.eventAttendees?.length || 0} attendees
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </form>
+            </div>
+          </div>
+        ) : (
+          /* Chat Mode - Input at Bottom */
+          <div className="flex-1 flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-300 relative">
+            {/* Chat Title Header */}
+            <div className="flex-shrink-0 px-3 sm:px-4 py-4 border-b border-border bg-background flex items-center justify-between gap-4">
+              <button
+                onClick={() => setShowHistorySidebar(!showHistorySidebar)}
+                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                title={showHistorySidebar ? "Close Sidebar" : "Open Sidebar"}
+              >
+                <PanelLeft className="w-5 h-5" />
+              </button>
+
+              <h2 className="text-base sm:text-lg font-semibold text-foreground text-center truncate flex-1 min-w-0">
+                {currentSessionId
+                  ? chatSessions.find(s => s.id === currentSessionId)?.title || "Chat"
+                  : "New Chat"}
+              </h2>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                  className={cn(
+                    "p-1.5 rounded-md hover:bg-muted transition-colors",
+                    showFilesSidebar ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+                  )}
+                  title={showFilesSidebar ? "Close Files" : "Open Files"}
+                >
+                  <PanelRight className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Messages Area - Scrollable */}
+            <div
+              ref={chatContainerRef}
+              className="flex-1 overflow-y-auto px-3 sm:px-4 py-6"
+            >
+              <div className="w-full space-y-4 sm:space-y-6">
+                {/* Empty State Placeholder */}
+                {messages.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-20 h-full animate-in fade-in zoom-in-95 duration-500">
+                    <img
+                      src={viviLogo}
+                      alt="Vivi"
+                      className="w-20 h-20 mb-4"
+                    />
+                    <p className="text-lg font-medium text-muted-foreground">
+                      Ask Vivi anything...
+                    </p>
+                  </div>
+                )}
+
+                {messages.map((message) => (
+                  <div key={message.id} className="space-y-2">
                     <div
                       className={cn(
-                        "rounded-lg p-3 sm:p-4 flex-1 min-w-0",
-                        message.isUser
-                          ? "bg-teams-icon-DEFAULT text-white"
-                          : "bg-muted text-foreground"
+                        "flex gap-3 sm:gap-4 items-start w-full",
+                        message.isUser ? "flex-row-reverse" : "flex-row"
                       )}
                     >
-                      <p className="text-sm mb-1 break-words">{message.text}</p>
-                      <p className="text-xs opacity-70">
-                        {formatTimestamp(message.timestamp)}
-                      </p>
+                      <div
+                        className={cn(
+                          "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium",
+                          message.isUser
+                            ? "bg-[#6264A7] text-white"
+                            : "bg-muted text-muted-foreground"
+                        )}
+                      >
+                        {message.isUser ? (
+                          userInitials
+                        ) : (
+                          <img
+                            src={viviLogo}
+                            alt="Vivi"
+                            className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
+                          />
+                        )}
+                      </div>
+                      <div
+                        className={cn(
+                          "rounded-lg p-3 sm:p-4 min-w-0 bg-muted text-foreground relative group",
+                          message.isUser ? "max-w-[80%]" : "max-w-[80%]"
+                        )}
+                      >
+                        {message.isUser ? (
+                          <p className="text-sm mb-1 break-words">{message.text}</p>
+                        ) : (
+                          <div className="text-sm mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                              {message.text}
+                            </ReactMarkdown>
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between gap-4 mt-1">
+                          <p className="text-xs text-muted-foreground">
+                            {formatTimestamp(message.timestamp)}
+                          </p>
+                          <CopyButton text={message.text} className="-mr-1.5 -mb-1.5" />
+                        </div>
+                      </div>
                     </div>
+
+                    {/* Sources Section - Only for AI messages with sources */}
+                    {!message.isUser && message.sources && message.sources.length > 0 && (
+                      <div className="ml-11 sm:ml-14">
+                        <button
+                          onClick={() => {
+                            setExpandedSources((prev) => {
+                              const newSet = new Set(prev);
+                              if (newSet.has(message.id)) {
+                                newSet.delete(message.id);
+                              } else {
+                                newSet.add(message.id);
+                              }
+                              return newSet;
+                            });
+                          }}
+                          className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground teams-transition"
+                        >
+                          {expandedSources.has(message.id) ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                          <span>
+                            {expandedSources.has(message.id) ? "Hide" : "Show"} Sources ({message.sources.length})
+                          </span>
+                        </button>
+
+                        {expandedSources.has(message.id) && (
+                          <div className="mt-2 space-y-2">
+                            {message.sources.map((source, idx) => {
+                              // Calculate color based on similarity score (0-100)
+                              // Green for high scores, yellow for medium, red for low
+                              const getScoreColor = (score: number) => {
+                                if (score >= 80) return { bg: 'bg-green-100', border: 'border-green-300', text: 'text-green-700' };
+                                if (score >= 60) return { bg: 'bg-lime-100', border: 'border-lime-300', text: 'text-lime-700' };
+                                if (score >= 40) return { bg: 'bg-yellow-100', border: 'border-yellow-300', text: 'text-yellow-700' };
+                                if (score >= 20) return { bg: 'bg-orange-100', border: 'border-orange-300', text: 'text-orange-700' };
+                                return { bg: 'bg-red-100', border: 'border-red-300', text: 'text-red-700' };
+                              };
+                              const scoreColors = getScoreColor(source.similarity_score);
+
+                              return (
+                                <div
+                                  key={`${source.file_id}-${idx}`}
+                                  className={cn(
+                                    "rounded-lg border-2 bg-card p-3 relative group",
+                                    scoreColors.border,
+                                    source.download_url && "cursor-pointer hover:shadow-md transition-shadow"
+                                  )}
+                                  onClick={() => {
+                                    if (source.download_url) {
+                                      const ext = source.filename.split('.').pop()?.toLowerCase() || 'unknown';
+                                      setPreviewFile({
+                                        url: source.download_url,
+                                        name: source.filename,
+                                        type: ext
+                                      });
+                                    }
+                                  }}
+                                >
+                                  {source.download_url && (
+                                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                                      <div className="flex items-center justify-center w-6 h-6 bg-background/90 backdrop-blur rounded-full shadow-sm border border-border" title="Preview">
+                                        <Eye className="w-3.5 h-3.5 text-primary" />
+                                      </div>
+                                    </div>
+                                  )}
+                                  <div className="flex items-start gap-2 mb-2">
+                                    <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm font-medium truncate">
+                                        {source.filename}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">
+                                        Page {source.page_number} •
+                                        <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
+                                          {source.similarity_score.toFixed(1)}% match
+                                        </span>
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground line-clamp-3">
+                                    {source.excerpt}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
                 {isLoading && (
-                  <div className="flex gap-3 sm:gap-4 items-start max-w-2xl mx-auto w-full">
+                  <div className="flex gap-3 sm:gap-4 items-start w-full">
                     <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
                       <img
                         src={viviLogo}
@@ -852,191 +1578,234 @@ export function AskVivi() {
                         className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
                       />
                     </div>
-                    <div className="flex-1 rounded-lg p-3 sm:p-4 bg-muted">
+                    <div className="rounded-lg p-3 sm:p-4 bg-muted">
                       <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-foreground" />
                     </div>
                   </div>
                 )}
-              </div>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="w-full max-w-2xl">
-            <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
-                  title="Search"
-                >
-                  <Search className="h-4 w-4" />
-                </button>
-                <div className="flex-1">
-                  <input
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                    placeholder="Ask anything..."
-                    className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
-                    disabled={isLoading}
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  {/* <button
-                    type="button"
-                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
-                    title="Web"
-                  >
-                    <Globe className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
-                    title="Settings"
-                  >
-                    <Settings className="h-4 w-4" />
-                  </button> */}
-                  <button
-                    type="button"
-                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
-                    title="Attach"
-                  >
-                    <Paperclip className="h-4 w-4" />
-                  </button>
-                  {/* <button
-                    type="button"
-                    className="h-9 w-9 rounded-lg flex items-center justify-center teams-transition hover:bg-muted"
-                    title="Voice"
-                  >
-                    <Mic className="h-4 w-4" />
-                  </button> */}
-                  <button
-                    type="submit"
-                    disabled={!question.trim() || isLoading}
-                    className={cn(
-                      "h-9 w-9 rounded-lg bg-teams-icon-DEFAULT text-white flex items-center justify-center teams-transition",
-                      "disabled:opacity-50 disabled:cursor-not-allowed"
-                    )}
-                    title="Send"
-                  >
-                    {isLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Send className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
+                <div ref={messagesEndRef} />
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {/* Scroll to Bottom Button */}
+            {showScrollBottom && (
               <button
-                type="button"
-                onClick={() =>
-                  handleDealPrompt(
-                    "Territory Buying Signals Monitor: Summarize recent buying signals, intent, and engagement changes across my focus territory and accounts. Highlight the strongest triggers and who is showing intent."
-                  )
-                }
-                className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                onClick={() => {
+                  messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+                  setShowScrollBottom(false);
+                }}
+                className="absolute bottom-24 right-6 p-2 bg-[#6264A7] text-white rounded-full shadow-lg hover:bg-[#53558F] transition-all animate-in fade-in zoom-in z-20"
+                title="Scroll to bottom"
               >
-                Territory Buying Signals Monitor
+                <ArrowDown className="w-5 h-5" />
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  handleDealPrompt(
-                    "Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why."
-                  )
-                }
-                className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-              >
-                Top & Focus Account Validation
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  handleDealPrompt(
-                    "Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections."
-                  )
-                }
-                className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-              >
-                Investor Network Mapping
-              </button>
-            </div>
+            )}
 
-            <div className="mt-20">
-              <h3 className="text-sm font-semibold mb-2 text-foreground text-center">
-                Upcoming Meetings
-              </h3>
-              {isLoadingEvents ? (
-                <div className="w-full">
-                  <div className="flex items-center justify-center space-x-2 mb-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-blue-500 flex-shrink-0" />
-                    <p className="text-xs text-gray-600 dark:text-gray-300">
-                      {loadingMessages[loadingMessageIndex]}
-                    </p>
-                  </div>
-                  <SkeletonLoader />
-                  {isFetchingOnline && (
-                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 text-center px-2">
-                      This may take up to a minute while we sync with your calendar...
-                    </p>
-                  )}
-                </div>
-              ) : eventsError ? (
-                <div className="p-3 text-xs text-red-500 bg-red-50 rounded-lg">
-                  {eventsError}
-                </div>
-              ) : displayEvents.length === 0 ? (
-                <div className="p-3 text-xs text-muted-foreground bg-muted/30 rounded-lg text-center">
-                  No upcoming meetings found.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {displayEvents.map((event) => (
+            {/* Input Area - Pinned at Bottom */}
+            <div className="flex-shrink-0 px-3 sm:px-4 py-4 border-t border-border bg-background">
+              <form onSubmit={handleSubmit} className="max-w-2xl mx-auto">
+                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
+                  <div className="flex items-center gap-3">
                     <button
-                      key={event.id}
-                      onClick={() => handleMeetingClick(event)}
-                      className="bg-muted/50 rounded-lg p-3 text-left teams-transition hover:bg-muted w-full"
+                      type="button"
+                      className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
+                      title="Search"
                     >
-                      <div className="flex items-start justify-between mb-2 gap-2">
-                        <h4 className="font-medium text-sm line-clamp-2 flex-1 min-w-0">
-                          {event.subject || "Untitled Meeting"}
-                        </h4>
-                        <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50 flex-shrink-0">
-                          <span className="hidden sm:inline">
-                            {event.isorganizer ? "Organizer" : "Attendee"}
-                          </span>
-                          <span className="sm:hidden">
-                            {event.isorganizer ? "Org" : "Att"}
-                          </span>
-                        </span>
-                      </div>
-                      <div className="space-y-1 text-xs text-muted-foreground">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-3 h-3 flex-shrink-0" />
-                          <span className="truncate">{formatDate(event.start)}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Clock className="w-3 h-3 flex-shrink-0" />
-                          <span className="truncate">{formatTime(event.start)}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Users className="w-3 h-3 flex-shrink-0" />
-                          <span className="truncate">
-                            {event.eventAttendees?.length || 0} attendees
-                          </span>
-                        </div>
-                      </div>
+                      <Search className="h-4 w-4" />
                     </button>
-                  ))}
+                    <div className="flex-1">
+                      <input
+                        ref={inputRef}
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                        placeholder="Ask anything..."
+                        className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                        disabled={isLoading}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {/* Attach Menu */}
+                      <div className="relative" ref={attachMenuRef}>
+                        <button
+                          type="button"
+                          onClick={() => setShowAttachMenu(!showAttachMenu)}
+                          className={cn(
+                            "h-9 w-9 rounded-lg flex items-center justify-center teams-transition",
+                            showAttachMenu ? "bg-muted" : "hover:bg-muted"
+                          )}
+                          title="Attach"
+                        >
+                          {showAttachMenu ? (
+                            <X className="h-4 w-4" />
+                          ) : (
+                            <Plus className="h-4 w-4" />
+                          )}
+                        </button>
+
+                        {/* Dropdown Menu */}
+                        {showAttachMenu && (
+                          <div className="absolute bottom-full mb-2 right-0 w-48 bg-card border border-border rounded-lg shadow-lg py-2 z-50">
+                            <button
+                              type="button"
+                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted teams-transition"
+                              onClick={() => {
+                                // Handle attach file action
+                                // Don't close immediately so file picker can open
+                                fileInputRef.current?.click();
+                              }}
+                            >
+                              <Paperclip className="h-4 w-4" />
+                              Attach
+                            </button>
+                            <div className="border-t border-border my-1" />
+                            <div className="flex items-center justify-between px-3 py-2">
+                              <span className="text-sm text-foreground">Attach Files</span>
+                              <button
+                                type="button"
+                                onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                                className={cn(
+                                  "relative w-11 h-6 rounded-full transition-colors flex-shrink-0",
+                                  showFilesSidebar ? "bg-[#6264A7]" : "bg-gray-300"
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow-md transition-all duration-200",
+                                    showFilesSidebar && "translate-x-5"
+                                  )}
+                                />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={!question.trim() || isLoading}
+                        className={cn(
+                          "h-9 w-9 rounded-lg bg-[#6264A7] text-white flex items-center justify-center teams-transition",
+                          "disabled:opacity-50 disabled:cursor-not-allowed"
+                        )}
+                        title="Send"
+                      >
+                        {isLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              )}
+              </form>
             </div>
-          </form>
           </div>
-        </div>
+        )}
       </div>
+
+      {/* Right Sidebar - Files (conditionally shown) */}
+      {showFilesSidebar && (
+        <div className="animate-in slide-in-from-right duration-300">
+          <FilesSidebar
+            selectedFileIds={selectedFileIds}
+            onSelectionChange={setSelectedFileIds}
+          />
+        </div>
+      )}
+
+
+      {/* File Preview Modal */}
+      <Dialog
+        open={!!previewFile}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPreviewFile(null);
+            setIsPreviewFullscreen(false);
+          }
+        }}
+      >
+        <DialogContent
+          className={cn(
+            "flex flex-col p-0 gap-0 bg-background transition-all duration-200",
+            isPreviewFullscreen
+              ? "w-screen h-screen max-w-none rounded-none border-0"
+              : "max-w-5xl w-[90vw] h-[85vh]"
+          )}
+        >
+          <DialogHeader className="px-4 py-3 border-b flex-shrink-0 flex-row items-center justify-between space-y-0">
+            <DialogTitle className="truncate pr-4 text-base font-semibold flex-1">{previewFile?.name}</DialogTitle>
+            <button
+              onClick={() => setIsPreviewFullscreen(!isPreviewFullscreen)}
+              className="p-1 rounded-md hover:bg-muted transition-colors mr-6"
+              title={isPreviewFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            >
+              {isPreviewFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          </DialogHeader>
+          <div className="flex-1 w-full h-full bg-muted/10 relative overflow-hidden">
+            {previewFile && (
+              (() => {
+                const { type, url } = previewFile;
+                const cleanType = type.toLowerCase();
+
+                if (['pdf', 'txt'].includes(cleanType)) {
+                  return <iframe src={url} className="w-full h-full border-none" title="Preview" />;
+                }
+                if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(cleanType)) {
+                  return <img src={url} alt="Preview" className="w-full h-full object-contain" />;
+                }
+                if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(cleanType)) {
+                  const viewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
+                  // Alternative: Google Docs Viewer
+                  // const viewerUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
+                  return <iframe src={viewerUrl} className="w-full h-full border-none" title="Preview" />;
+                }
+                return (
+                  <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-4">
+                    <FileText className="w-16 h-16 mb-4 opacity-20" />
+                    <p className="mb-2">Preview not available for this file type.</p>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+                    >
+                      Download File
+                    </a>
+                  </div>
+                );
+              })()
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Modal */}
+      <AlertDialog open={!!sessionToDelete} onOpenChange={() => setSessionToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the chat session.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={executeDeleteSession} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Hidden File Input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileUpload}
+        className="hidden"
+      />
     </div>
   );
 }
