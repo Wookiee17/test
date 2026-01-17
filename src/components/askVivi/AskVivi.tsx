@@ -213,19 +213,49 @@ export function AskVivi() {
 
   // Chat history state
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+  const [sessionsOffset, setSessionsOffset] = useState(0);
+  const [sessionsHasMore, setSessionsHasMore] = useState(true);
+  const [isSessionsLoading, setIsSessionsLoading] = useState(false);
+  const [sessionsSearchQuery, setSessionsSearchQuery] = useState("");
+  const SESSIONS_LIMIT = 50;
+
+  const loadSessions = async (reset: boolean = false, query: string = "") => {
+    setIsSessionsLoading(true);
+    try {
+      const offset = reset ? 0 : sessionsOffset;
+      const { sessions: newSessions } = await chatApi.getSessions(
+        localStorage.getItem("authToken") || "",
+        query,
+        SESSIONS_LIMIT,
+        offset
+      );
+
+      setChatSessions(prev => reset ? newSessions : [...prev, ...newSessions]);
+      setSessionsOffset(prev => (reset ? 0 : prev) + newSessions.length);
+      setSessionsHasMore(newSessions.length === SESSIONS_LIMIT);
+      if (reset) setSessionsSearchQuery(query);
+
+    } catch (error) {
+      console.error("Failed to load sessions:", error);
+    } finally {
+      setIsSessionsLoading(false);
+    }
+  };
 
   // Fetch sessions on mount
   useEffect(() => {
-    const fetchSessions = async () => {
-      try {
-        const sessions = await chatApi.getSessions();
-        setChatSessions(sessions);
-      } catch (error) {
-        console.error("Failed to load sessions:", error);
-      }
-    };
-    fetchSessions();
+    loadSessions(true);
   }, []);
+
+  const handleSearchSessions = (query: string) => {
+    loadSessions(true, query);
+  };
+
+  const handleLoadMoreSessions = () => {
+    if (sessionsHasMore && !isSessionsLoading) {
+      loadSessions(false, sessionsSearchQuery);
+    }
+  };
 
   const handleDeleteSession = async (sessionIdToDelete: string) => {
     try {
@@ -1065,6 +1095,10 @@ export function AskVivi() {
           onNewChat={handleNewChat}
           onSelectSession={handleSelectSession}
           onDeleteSession={handleDeleteSession}
+          onSearch={handleSearchSessions}
+          onLoadMore={handleLoadMoreSessions}
+          hasMore={sessionsHasMore}
+          isLoading={isSessionsLoading}
         />
       )}
 

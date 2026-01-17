@@ -9,6 +9,10 @@ interface ChatHistorySidebarProps {
     onNewChat: () => void;
     onSelectSession: (sessionId: string) => void;
     onDeleteSession?: (sessionId: string) => void;
+    onSearch?: (query: string) => void;
+    onLoadMore?: () => void;
+    hasMore?: boolean;
+    isLoading?: boolean;
 }
 
 // Group sessions by date
@@ -54,24 +58,38 @@ export function ChatHistorySidebar({
     onNewChat,
     onSelectSession,
     onDeleteSession,
+    onSearch,
+    onLoadMore,
+    hasMore = false,
+    isLoading = false,
 }: ChatHistorySidebarProps) {
     const [searchQuery, setSearchQuery] = useState("");
 
-    const filteredSessions = useMemo(() => {
-        if (!searchQuery.trim()) return sessions;
-        const query = searchQuery.toLowerCase();
-        return sessions.filter(
-            (session) =>
-                session.title.toLowerCase().includes(query) ||
-                session.messages.some((m) => m.text.toLowerCase().includes(query))
-        );
-    }, [sessions, searchQuery]);
+    // Debounce search
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (onSearch) {
+                onSearch(searchQuery);
+            }
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchQuery, onSearch]);
 
+    // Use sessions directly, grouping them
     const groupedSessions = useMemo(
-        () => groupSessionsByDate(filteredSessions),
-        [filteredSessions]
+        () => groupSessionsByDate(sessions),
+        [sessions]
     );
 
+    const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+        const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
+        // Check if scrolled near bottom (e.g. within 50px)
+        if (scrollHeight - scrollTop - clientHeight < 50) {
+            if (hasMore && !isLoading && onLoadMore) {
+                onLoadMore();
+            }
+        }
+    };
     const handleDelete = (e: React.MouseEvent, sessionId: string) => {
         e.stopPropagation();
         if (onDeleteSession) {
@@ -117,10 +135,13 @@ export function ChatHistorySidebar({
             </div>
 
             {/* Chat History List */}
-            <div className="flex-1 overflow-y-auto scrollbar-thin">
+            <div
+                className="flex-1 overflow-y-auto scrollbar-thin"
+                onScroll={handleScroll}
+            >
                 {groupedSessions.length === 0 ? (
                     <div className="p-4 text-center text-sm text-muted-foreground">
-                        {searchQuery ? "No chats found" : "No chat history yet"}
+                        {isLoading ? "Loading..." : (searchQuery ? "No chats found" : "No chat history yet")}
                     </div>
                 ) : (
                     groupedSessions.map((group) => (
@@ -157,6 +178,11 @@ export function ChatHistorySidebar({
                             ))}
                         </div>
                     ))
+                )}
+                {isLoading && (
+                    <div className="p-2 text-center text-xs text-muted-foreground">
+                        Loading more...
+                    </div>
                 )}
             </div>
         </div>

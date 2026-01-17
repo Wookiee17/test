@@ -55,7 +55,7 @@ interface ApiMessage {
 export const chatApi = {
     // Existing functionality preserved
     createSession: async (): Promise<string> => {
-        const response = await fetch(`${CHAT_API_BASE_URL}/sessions`, {
+        const response = await fetch(`${CHAT_API_BASE_URL}/7A3C9F12`, {
             method: "POST",
             headers: {
                 "accept": "application/json",
@@ -72,9 +72,19 @@ export const chatApi = {
         return data.session_id || data.id || data;
     },
 
-    getSessions: async (authToken: string = getAuthToken()): Promise<ChatSession[]> => {
+    getSessions: async (
+        authToken: string = getAuthToken(),
+        query: string = "",
+        limit: number = 50,
+        offset: number = 0
+    ): Promise<{ sessions: ChatSession[], total: number }> => {
         try {
-            const response = await fetch(`${CHAT_API_BASE_URL}/sessions`, {
+            const params = new URLSearchParams();
+            if (query) params.append("q", query);
+            params.append("limit", limit.toString());
+            params.append("offset", offset.toString());
+
+            const response = await fetch(`${CHAT_API_BASE_URL}/5D8B1A44?${params.toString()}`, {
                 method: "GET",
                 headers: {
                     "accept": "application/json",
@@ -88,14 +98,18 @@ export const chatApi = {
 
             const data = await response.json();
             const items: ApiSessionItem[] = data.items || [];
+            const total = data.total || 0; // Assuming API returns total, or we just rely on items.length
 
-            return items.map((item) => ({
-                id: item.session_id,
-                title: item.title || "Untitled Chat",
-                messages: [], // List endpoint doesn't return messages
-                createdAt: new Date(item.created_at),
-                updatedAt: new Date(item.updated_at),
-            }));
+            return {
+                sessions: items.map((item) => ({
+                    id: item.session_id,
+                    title: item.title || "Untitled Chat",
+                    messages: [], // List endpoint doesn't return messages
+                    createdAt: new Date(item.created_at),
+                    updatedAt: new Date(item.updated_at),
+                })),
+                total: total
+            };
         } catch (error) {
             console.error("Error fetching sessions:", error);
             throw error;
@@ -104,7 +118,7 @@ export const chatApi = {
 
     getSession: async (authToken: string = getAuthToken(), sessionId: string): Promise<ChatSession | null> => {
         try {
-            const response = await fetch(`${CHAT_API_BASE_URL}/sessions/${sessionId}`, {
+            const response = await fetch(`${CHAT_API_BASE_URL}/3E0F6C8B/${sessionId}`, {
                 method: "GET",
                 headers: {
                     "accept": "application/json",
@@ -146,7 +160,7 @@ export const chatApi = {
 
     deleteSession: async (authToken: string = getAuthToken(), sessionId: string): Promise<void> => {
         try {
-            const response = await fetch(`${CHAT_API_BASE_URL}/sessions/${sessionId}`, {
+            const response = await fetch(`${CHAT_API_BASE_URL}/9C12D7E0/${sessionId}`, {
                 method: "DELETE",
                 headers: {
                     "accept": "application/json",
