@@ -46,6 +46,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import { chatApi, ChatSession, Message, Source } from "@/api/chatApi";
 
@@ -217,6 +227,7 @@ export function AskVivi() {
   const [sessionsHasMore, setSessionsHasMore] = useState(true);
   const [isSessionsLoading, setIsSessionsLoading] = useState(false);
   const [sessionsSearchQuery, setSessionsSearchQuery] = useState("");
+  const [sessionToDelete, setSessionToDelete] = useState<string | null>(null);
   const SESSIONS_LIMIT = 50;
 
   const loadSessions = async (reset: boolean = false, query: string = "") => {
@@ -257,14 +268,22 @@ export function AskVivi() {
     }
   };
 
-  const handleDeleteSession = async (sessionIdToDelete: string) => {
-    try {
-      await chatApi.deleteSession(localStorage.getItem("authToken") || "", sessionIdToDelete);
+  const initiateDeleteSession = (sessionId: string) => {
+    setSessionToDelete(sessionId);
+  };
 
-      setChatSessions(prev => prev.filter(s => s.id !== sessionIdToDelete));
+  const executeDeleteSession = async () => {
+    if (!sessionToDelete) return;
+
+    const sessionId = sessionToDelete;
+
+    try {
+      await chatApi.deleteSession(localStorage.getItem("authToken") || "", sessionId);
+
+      setChatSessions(prev => prev.filter(s => s.id !== sessionId));
 
       // If deleted session was active, clear view
-      if (currentSessionId === sessionIdToDelete) {
+      if (currentSessionId === sessionId) {
         setCurrentSessionId(null);
         setMessages([]);
         setQuestion("");
@@ -279,9 +298,11 @@ export function AskVivi() {
       console.error("Failed to delete session:", error);
       toast({
         title: "Error",
-        description: "Failed to delete chat session",
+        description: "Failed to delete chat session.",
         variant: "destructive",
       });
+    } finally {
+      setSessionToDelete(null);
     }
   };
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
@@ -1094,7 +1115,7 @@ export function AskVivi() {
           currentSessionId={currentSessionId}
           onNewChat={handleNewChat}
           onSelectSession={handleSelectSession}
-          onDeleteSession={handleDeleteSession}
+          onDeleteSession={initiateDeleteSession}
           onSearch={handleSearchSessions}
           onLoadMore={handleLoadMoreSessions}
           hasMore={sessionsHasMore}
@@ -1759,6 +1780,24 @@ export function AskVivi() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Modal */}
+      <AlertDialog open={!!sessionToDelete} onOpenChange={() => setSessionToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the chat session.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={executeDeleteSession} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Hidden File Input */}
       <input
