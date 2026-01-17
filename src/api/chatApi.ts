@@ -98,7 +98,7 @@ export const chatApi = {
 
             const data = await response.json();
             const items: ApiSessionItem[] = data.items || [];
-            const total = data.total || 0; // Assuming API returns total, or we just rely on items.length
+            const total = data.count || data.total || 0;
 
             return {
                 sessions: items.map((item) => ({
