@@ -1014,8 +1014,8 @@ export function AskVivi() {
         });
 
         // Fetch fresh list from server as requested
-        chatApi.getSessions().then(sessions => {
-          setChatSessions(sessions);
+        chatApi.getSessions().then(response => {
+          setChatSessions(response.sessions);
         }).catch(err => console.error("Failed to refresh sessions after creation", err));
 
         setCurrentSessionId(activeSessionId);

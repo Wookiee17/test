@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Search, Plus, MessageSquare, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatSession } from "@/api/chatApi";
@@ -73,7 +73,7 @@ export function ChatHistorySidebar({
             }
         }, 500);
         return () => clearTimeout(timer);
-    }, [searchQuery, onSearch]);
+    }, [searchQuery]);
 
     // Use sessions directly, grouping them
     const groupedSessions = useMemo(
