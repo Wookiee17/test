@@ -47,23 +47,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-// Source from API response
-interface Source {
-  file_id: string;
-  filename: string;
-  page_number: number;
-  excerpt: string;
-  similarity_score: number;
-  download_url?: string;
-}
-
-interface Message {
-  id: string;
-  text: string;
-  isUser: boolean;
-  timestamp: Date;
-  sources?: Source[]; // Sources from AI response
-}
+import { chatApi, ChatSession, Message, Source } from "@/api/chatApi";
 
 // Event API response types
 interface EventReturnModel {
@@ -182,50 +166,6 @@ interface Card {
   orgId: string;
 }
 
-// Chat history storage key
-const CHAT_HISTORY_KEY = "vivi_chat_history";
-
-// Load chat sessions from localStorage
-const loadChatSessions = (): ChatSession[] => {
-  try {
-    const stored = localStorage.getItem(CHAT_HISTORY_KEY);
-    if (stored) {
-      const sessions = JSON.parse(stored);
-      return sessions.map((s: ChatSession) => ({
-        ...s,
-        createdAt: new Date(s.createdAt),
-        updatedAt: new Date(s.updatedAt),
-        messages: s.messages.map((m) => ({
-          ...m,
-          timestamp: new Date(m.timestamp),
-        })),
-      }));
-    }
-  } catch (e) {
-    console.error("Failed to load chat history:", e);
-  }
-  return [];
-};
-
-// Save chat sessions to localStorage
-const saveChatSessions = (sessions: ChatSession[]) => {
-  try {
-    localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(sessions));
-  } catch (e) {
-    console.error("Failed to save chat history:", e);
-  }
-};
-
-// Generate title from first user message
-const generateTitle = (messages: Message[]): string => {
-  const firstUserMessage = messages.find((m) => m.isUser);
-  if (firstUserMessage) {
-    const text = firstUserMessage.text.trim();
-    return text.length > 50 ? text.slice(0, 47) + "..." : text;
-  }
-  return "New Chat";
-};
-
 // Copy Button Component
 const CopyButton = ({ text, className }: { text: string; className?: string }) => {
   const [isCopied, setIsCopied] = useState(false);
@@ -272,9 +212,48 @@ export function AskVivi() {
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
 
   // Chat history state
-  const [chatSessions, setChatSessions] = useState<ChatSession[]>(() =>
-    loadChatSessions()
-  );
+  const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+
+  // Fetch sessions on mount
+  useEffect(() => {
+    const fetchSessions = async () => {
+      try {
+        const sessions = await chatApi.getSessions();
+        setChatSessions(sessions);
+      } catch (error) {
+        console.error("Failed to load sessions:", error);
+      }
+    };
+    fetchSessions();
+  }, []);
+
+  const handleDeleteSession = async (sessionIdToDelete: string) => {
+    try {
+      await chatApi.deleteSession(localStorage.getItem("authToken") || "", sessionIdToDelete);
+
+      setChatSessions(prev => prev.filter(s => s.id !== sessionIdToDelete));
+
+      // If deleted session was active, clear view
+      if (currentSessionId === sessionIdToDelete) {
+        setCurrentSessionId(null);
+        setMessages([]);
+        setQuestion("");
+        navigate('/vivi');
+      }
+
+      toast({
+        title: "Chat deleted",
+        description: "The chat session has been permanently removed.",
+      });
+    } catch (error) {
+      console.error("Failed to delete session:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete chat session",
+        variant: "destructive",
+      });
+    }
+  };
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
 
   // Sync state with URL param
@@ -942,56 +921,22 @@ export function AskVivi() {
     }
   };
 
-  // Save current session when messages change
-  useEffect(() => {
-    if (messages.length > 0) {
-      const now = new Date();
-      if (currentSessionId) {
-        // Update existing session
-        setChatSessions((prev) => {
-          const updated = prev.map((s) =>
-            s.id === currentSessionId
-              ? {
-                ...s,
-                messages,
-                title: generateTitle(messages),
-                updatedAt: now,
-              }
-              : s
-          );
-          saveChatSessions(updated);
-          return updated;
-        });
-      } else {
-        // Create new session
-        const newSession: ChatSession = {
-          id: `session-${Date.now()}`,
-          title: generateTitle(messages),
-          messages,
-          createdAt: now,
-          updatedAt: now,
-        };
-        // Update local state and storage first
-        setChatSessions((prev) => {
-          const updated = [newSession, ...prev];
-          saveChatSessions(updated);
-          return updated;
-        });
-
-        // Then navigate to the new session URL
-        navigate(`/vivi/${newSession.id}`, { replace: true });
-        // NOTE: We don't set currentSessionId here because the useEffect will catch the URL change
-        // However, for immediate feedback while navigating we can retain the messages which are already set
-      }
-    }
-  }, [messages, currentSessionId]);
+  // Legacy local storage effect removed
 
   const handleNewChat = () => {
     navigate('/vivi');
   };
 
-  const handleSelectSession = (sessionId: string) => {
+  const handleSelectSession = async (sessionId: string) => {
     navigate(`/vivi/${sessionId}`);
+    try {
+      const session = await chatApi.getSession(localStorage.getItem("authToken") || "", sessionId);
+      if (session) {
+        setMessages(session.messages);
+      }
+    } catch (error) {
+      console.error("Failed to fetch session", error);
+    }
   };
 
   const submitQuestion = async (rawQuestion: string) => {
@@ -1017,33 +962,41 @@ export function AskVivi() {
     });
 
     try {
-      const authToken = localStorage.getItem("authToken") || "";
-      const response = await fetch(
-        "https://saleslife-file-search-dev-811039469089.europe-north1.run.app/2FFCDDD8",
-        {
-          method: "POST",
-          headers: {
-            "accept": "application/json",
-            "authToken": authToken,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            query: trimmed,
-            file_ids: selectedFileIds.length > 0 ? selectedFileIds : undefined
-          }),
-        }
-      );
+      let activeSessionId = currentSessionId;
 
-      if (!response.ok) {
-        if (response.status === 400) {
-          throw new Error(
-            "Unexpected error occurred. Please contact administrator."
-          );
-        }
-        throw new Error(`API request failed with status ${response.status}`);
+      if (!activeSessionId) {
+        // Create new server session
+        activeSessionId = await chatApi.createSession();
+
+        // Create local session object
+        const now = new Date();
+        const newSession: ChatSession = {
+          id: activeSessionId,
+          title: trimmed.length > 50 ? trimmed.slice(0, 47) + "..." : trimmed,
+          messages: [userMessage],
+          createdAt: now,
+          updatedAt: now,
+        };
+
+        // Update local state (API sync happens on refresh, but we update local state for immediate feedback)
+        setChatSessions((prev) => {
+          return [newSession, ...prev];
+        });
+
+        // Fetch fresh list from server as requested
+        chatApi.getSessions().then(sessions => {
+          setChatSessions(sessions);
+        }).catch(err => console.error("Failed to refresh sessions after creation", err));
+
+        setCurrentSessionId(activeSessionId);
+
+        // Navigate to new URL
+        navigate(`/vivi/${activeSessionId}`, { replace: true });
       }
 
-      const data = await response.json();
+      const data = await chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds);
+
+      // const data = await response.json(); // Handled by chatApi
       const aiMessage: Message = {
         id: Date.now().toString(),
         text: data.answer || "I'm sorry, I couldn't find an answer to that.",
@@ -1111,6 +1064,7 @@ export function AskVivi() {
           currentSessionId={currentSessionId}
           onNewChat={handleNewChat}
           onSelectSession={handleSelectSession}
+          onDeleteSession={handleDeleteSession}
         />
       )}
 
@@ -1164,12 +1118,12 @@ export function AskVivi() {
                     type="button"
                     onClick={() =>
                       handleDealPrompt(
-                        "Territory Buying Signals Monitor: Summarize recent buying signals, intent, and engagement changes across my focus territory and accounts. Highlight the strongest triggers and who is showing intent."
+                        "what spin selling"
                       )
                     }
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
-                    Territory Buying Signals Monitor
+                    what spin selling
                   </button>
                   <button
                     type="button"

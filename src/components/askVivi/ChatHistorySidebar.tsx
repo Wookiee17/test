@@ -1,19 +1,7 @@
 import { useState, useMemo } from "react";
-import { Search, Plus, MessageSquare } from "lucide-react";
+import { Search, Plus, MessageSquare, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-export interface ChatSession {
-    id: string;
-    title: string;
-    messages: Array<{
-        id: string;
-        text: string;
-        isUser: boolean;
-        timestamp: Date;
-    }>;
-    createdAt: Date;
-    updatedAt: Date;
-}
+import { ChatSession } from "@/api/chatApi";
 
 interface ChatHistorySidebarProps {
     sessions: ChatSession[];
@@ -38,6 +26,7 @@ const groupSessionsByDate = (sessions: ChatSession[]) => {
     ];
 
     sessions.forEach((session) => {
+        // Ensure updatedAt is a Date object (fetch might return string if not parsed correctly, but api/chatApi parses it)
         const sessionDate = new Date(session.updatedAt);
         const sessionDay = new Date(
             sessionDate.getFullYear(),
@@ -64,6 +53,7 @@ export function ChatHistorySidebar({
     currentSessionId,
     onNewChat,
     onSelectSession,
+    onDeleteSession,
 }: ChatHistorySidebarProps) {
     const [searchQuery, setSearchQuery] = useState("");
 
@@ -81,6 +71,13 @@ export function ChatHistorySidebar({
         () => groupSessionsByDate(filteredSessions),
         [filteredSessions]
     );
+
+    const handleDelete = (e: React.MouseEvent, sessionId: string) => {
+        e.stopPropagation();
+        if (onDeleteSession) {
+            onDeleteSession(sessionId);
+        }
+    };
 
     return (
         <div className="flex flex-col h-full w-[250px] border-r border-border bg-muted/30">
@@ -136,7 +133,7 @@ export function ChatHistorySidebar({
                                     key={session.id}
                                     onClick={() => onSelectSession(session.id)}
                                     className={cn(
-                                        "w-full flex items-center gap-3 px-4 py-2.5 text-left",
+                                        "w-full flex items-center gap-3 px-4 py-2.5 text-left group relative",
                                         "hover:bg-muted transition-colors",
                                         "text-sm",
                                         currentSessionId === session.id &&
@@ -144,9 +141,18 @@ export function ChatHistorySidebar({
                                     )}
                                 >
                                     <MessageSquare className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                                    <span className="truncate text-foreground">
+                                    <span className="truncate text-foreground flex-1 pr-6">
                                         {session.title || "New Chat"}
                                     </span>
+                                    {onDeleteSession && (
+                                        <div
+                                            onClick={(e) => handleDelete(e, session.id)}
+                                            className="absolute right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-background/80"
+                                            title="Delete chat"
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
+                                        </div>
+                                    )}
                                 </button>
                             ))}
                         </div>
