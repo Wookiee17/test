@@ -217,6 +217,16 @@ const App = () => {
                         <Dashboard initialMenu="soundbites" />
                       </AuthWrapper>
                     } />
+                    <Route path="/content-manager" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="content-manager" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/my-files" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="my-files" />
+                      </AuthWrapper>
+                    } />
                     <Route path="/sb/:soundBiteId" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="soundbites" />
