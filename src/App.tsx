@@ -187,12 +187,7 @@ const App = () => {
                         <Dashboard initialMenu="meetings" />
                       </AuthWrapper>
                     } />
-                    <Route path="/m/:meetingId/c/:contactId" element={
-                      <AuthWrapper>
-                        <Dashboard initialMenu="meetings" />
-                      </AuthWrapper>
-                    } />
-                    <Route path="/m/:meetingId/a/:companyId" element={
+                    <Route path="/m/:meetingId/*" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="meetings" />
                       </AuthWrapper>
