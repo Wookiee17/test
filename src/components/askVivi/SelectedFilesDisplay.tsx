@@ -77,9 +77,9 @@ export function SelectedFilesDisplay({
   }
 
   return (
-    <div className="px-4 py-3 bg-primary/5 border-b border-primary/20 rounded-t-lg">
+    <div className="px-4 py-3 bg-muted/50 dark:bg-muted/30 border-b border-border rounded-t-lg">
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-xs font-semibold text-primary">
+        <span className="text-xs font-semibold text-foreground dark:text-foreground/90">
           Files selected for this chat ({selectedFileIds.length})
         </span>
       </div>
@@ -90,8 +90,8 @@ export function SelectedFilesDisplay({
             <div
               key={fileId}
               className={cn(
-                "flex items-center gap-2 px-3 py-1.5 bg-white border border-primary/30 rounded-full text-xs",
-                "hover:bg-primary/5 transition-colors group"
+                "flex items-center gap-2 px-3 py-1.5 bg-background dark:bg-muted/40 border border-border dark:border-border/60 rounded-full text-xs",
+                "hover:bg-muted/50 dark:hover:bg-muted/60 transition-colors group"
               )}
             >
               {getFileIcon(fileName)}
