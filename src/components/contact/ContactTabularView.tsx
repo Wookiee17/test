@@ -267,12 +267,19 @@ export default function ContactTabularView({
 
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory | null => {
+    // Don't use URL for Ask Vivi tab - keep it as inline only
+    if (tabPath === "ask-vivi") {
+      return null;
+    }
     if (tabPath && urlToTabMap[tabPath]) {
       return urlToTabMap[tabPath];
     }
     // Fallback: check last segment of URL if useParams doesn't capture it (e.g. if rendered outside strict route match)
     const pathSegments = location.pathname.split("/");
     const lastSegment = pathSegments[pathSegments.length - 1];
+    if (lastSegment === "ask-vivi") {
+      return null;
+    }
     return urlToTabMap[lastSegment] || null;
   }, [tabPath, location.pathname]);
 
@@ -558,6 +565,13 @@ export default function ContactTabularView({
     const pathLower = location.pathname.toLowerCase();
     if (pathLower.startsWith('/m/')) {
       console.log('Skipping /c route navigation because current route is a meeting route:', location.pathname);
+      return;
+    }
+
+    // Don't navigate for Ask Vivi tab - just keep it as an inline tab
+    const normalizedTabName = tabName.toLowerCase().trim();
+    if (normalizedTabName === "ask vivi" || normalizedTabName === "ask-vivi") {
+      console.log('Skipping navigation for Ask Vivi tab - keeping it inline');
       return;
     }
 
