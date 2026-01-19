@@ -58,6 +58,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { chatApi, ChatSession, Message, Source } from "@/api/chatApi";
+import { SelectedFilesDisplay } from "./SelectedFilesDisplay";
 
 // Event API response types
 interface EventReturnModel {
@@ -1173,12 +1174,12 @@ export function AskVivi() {
                     type="button"
                     onClick={() =>
                       handleDealPrompt(
-                        "what spin selling"
+                        "what is spin selling"
                       )
                     }
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
-                    what spin selling
+                    what is spin selling
                   </button>
                   <button
                     type="button"
@@ -1203,6 +1204,18 @@ export function AskVivi() {
                     Investor Network Mapping
                   </button>
                 </div>
+
+                {/* Selected Files Display */}
+                {selectedFileIds.length > 0 && (
+                  <div className="mb-4">
+                    <SelectedFilesDisplay
+                      selectedFileIds={selectedFileIds}
+                      onRemoveFile={(fileId) => {
+                        setSelectedFileIds(selectedFileIds.filter(id => id !== fileId));
+                      }}
+                    />
+                  </div>
+                )}
 
                 {/* Chat Input */}
                 <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
@@ -1604,6 +1617,15 @@ export function AskVivi() {
             {/* Input Area - Pinned at Bottom */}
             <div className="flex-shrink-0 px-3 sm:px-4 py-4 border-t border-border bg-background">
               <form onSubmit={handleSubmit} className="max-w-2xl mx-auto">
+                {/* Selected Files Display */}
+                {selectedFileIds.length > 0 && (
+                  <SelectedFilesDisplay
+                    selectedFileIds={selectedFileIds}
+                    onRemoveFile={(fileId) => {
+                      setSelectedFileIds(selectedFileIds.filter(id => id !== fileId));
+                    }}
+                  />
+                )}
                 <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
                   <div className="flex items-center gap-3">
                     <button

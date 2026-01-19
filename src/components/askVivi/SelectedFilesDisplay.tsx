@@ -1,0 +1,119 @@
+import { useState, useEffect } from "react";
+import { X, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { getFiles, FileItem as ApiFileItem } from "@/api/filesApi";
+
+// Remove unused isLoading variable warning
+
+interface SelectedFilesDisplayProps {
+  selectedFileIds: string[];
+  onRemoveFile: (fileId: string) => void;
+}
+
+const getFileIcon = (filename: string) => {
+  const ext = filename.split(".").pop()?.toLowerCase() || "";
+  const iconProps = { size: 14, className: "flex-shrink-0" };
+
+  switch (ext) {
+    case "pdf":
+      return <FileText {...iconProps} className="text-red-500 flex-shrink-0" />;
+    case "doc":
+    case "docx":
+      return <FileText {...iconProps} className="text-blue-500 flex-shrink-0" />;
+    case "xls":
+    case "xlsx":
+      return <FileSpreadsheet {...iconProps} className="text-green-500 flex-shrink-0" />;
+    case "zip":
+    case "rar":
+      return <FileArchive {...iconProps} className="text-yellow-500 flex-shrink-0" />;
+    case "jpg":
+    case "png":
+    case "gif":
+    case "svg":
+      return <FileImage {...iconProps} className="text-purple-500 flex-shrink-0" />;
+    case "mp4":
+    case "mov":
+    case "avi":
+      return <FileVideo {...iconProps} className="text-pink-500 flex-shrink-0" />;
+    default:
+      return <FileIcon {...iconProps} className="text-muted-foreground flex-shrink-0" />;
+  }
+};
+
+export function SelectedFilesDisplay({
+  selectedFileIds,
+  onRemoveFile,
+}: SelectedFilesDisplayProps) {
+  const [fileMap, setFileMap] = useState<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    if (selectedFileIds.length === 0) {
+      setFileMap(new Map());
+      return;
+    }
+
+    const fetchFileNames = async () => {
+      try {
+        const response = await getFiles(true, "", "Ready", 100, 0);
+        const newMap = new Map<string, string>();
+        
+        response.items.forEach((file: ApiFileItem) => {
+          if (selectedFileIds.includes(file.id)) {
+            newMap.set(file.id, file.original_filename);
+          }
+        });
+        
+        setFileMap(newMap);
+      } catch (error) {
+        console.error("Error fetching file names:", error);
+      }
+    };
+
+    fetchFileNames();
+  }, [selectedFileIds]);
+
+  if (selectedFileIds.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="px-4 py-3 bg-primary/5 border-b border-primary/20 rounded-t-lg">
+      <div className="flex items-center gap-2 mb-2">
+        <span className="text-xs font-semibold text-primary">
+          Files selected for this chat ({selectedFileIds.length})
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {selectedFileIds.map((fileId) => {
+          const fileName = fileMap.get(fileId) || "Loading...";
+          return (
+            <div
+              key={fileId}
+              className={cn(
+                "flex items-center gap-2 px-3 py-1.5 bg-white border border-primary/30 rounded-full text-xs",
+                "hover:bg-primary/5 transition-colors group"
+              )}
+            >
+              {getFileIcon(fileName)}
+              <span className="truncate max-w-[150px]" title={fileName}>
+                {fileName}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onRemoveFile(fileId);
+                }}
+                className="ml-1 p-0.5 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition-colors"
+                title="Remove file"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
