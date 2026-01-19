@@ -58,6 +58,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { chatApi, ChatSession, Message, Source } from "@/api/chatApi";
+import { SelectedFilesDisplay } from "./SelectedFilesDisplay";
 
 // Event API response types
 interface EventReturnModel {
@@ -1173,12 +1174,12 @@ export function AskVivi() {
                     type="button"
                     onClick={() =>
                       handleDealPrompt(
-                        "what spin selling"
+                        "what is spin selling"
                       )
                     }
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
-                    what spin selling
+                    what is spin selling
                   </button>
                   <button
                     type="button"
@@ -1203,6 +1204,18 @@ export function AskVivi() {
                     Investor Network Mapping
                   </button>
                 </div>
+
+                {/* Selected Files Display */}
+                {selectedFileIds.length > 0 && (
+                  <div className="mb-4">
+                    <SelectedFilesDisplay
+                      selectedFileIds={selectedFileIds}
+                      onRemoveFile={(fileId) => {
+                        setSelectedFileIds(selectedFileIds.filter(id => id !== fileId));
+                      }}
+                    />
+                  </div>
+                )}
 
                 {/* Chat Input */}
                 <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
@@ -1412,17 +1425,54 @@ export function AskVivi() {
               className="flex-1 overflow-y-auto px-3 sm:px-4 py-6"
             >
               <div className="w-full space-y-4 sm:space-y-6">
-                {/* Empty State Placeholder */}
+                {/* Empty State Placeholder with Prompts */}
                 {messages.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-20 h-full animate-in fade-in zoom-in-95 duration-500">
+                  <div className="flex flex-col items-center justify-center py-12 h-full animate-in fade-in zoom-in-95 duration-500">
                     <img
                       src={viviLogo}
                       alt="Vivi"
                       className="w-20 h-20 mb-4"
                     />
-                    <p className="text-lg font-medium text-muted-foreground">
+                    <p className="text-lg font-medium text-muted-foreground mb-6">
                       Ask Vivi anything...
                     </p>
+                    
+                    {/* Prompt Buttons in Chat */}
+                    <div className="w-full max-w-2xl flex flex-wrap justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleDealPrompt(
+                            "what is spin selling"
+                          )
+                        }
+                        className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                      >
+                        what is spin selling
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleDealPrompt(
+                            "Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why."
+                          )
+                        }
+                        className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                      >
+                        Top & Focus Account Validation
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleDealPrompt(
+                            "Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections."
+                          )
+                        }
+                        className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                      >
+                        Investor Network Mapping
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -1604,6 +1654,15 @@ export function AskVivi() {
             {/* Input Area - Pinned at Bottom */}
             <div className="flex-shrink-0 px-3 sm:px-4 py-4 border-t border-border bg-background">
               <form onSubmit={handleSubmit} className="max-w-2xl mx-auto">
+                {/* Selected Files Display */}
+                {selectedFileIds.length > 0 && (
+                  <SelectedFilesDisplay
+                    selectedFileIds={selectedFileIds}
+                    onRemoveFile={(fileId) => {
+                      setSelectedFileIds(selectedFileIds.filter(id => id !== fileId));
+                    }}
+                  />
+                )}
                 <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
                   <div className="flex items-center gap-3">
                     <button
