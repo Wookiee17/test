@@ -120,9 +120,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
     const title = mode === "my-files" ? "My Files" : "Content Manager";
     const uploadText = mode === "my-files" ? "Upload Your Files" : "Upload Company Files";
-    const uploadSubtext = mode === "my-files"
-        ? "Drag and drop files here or click to select"
-        : "Drag and drop files for company (Company ID: ABC123) or click to select";
+    const uploadSubtext = "Drag and drop files here or click to select";
     const roleBadge = mode === "my-files" ? "User" : "Content Admin";
     const roleBadgeClass = mode === "my-files"
         ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
@@ -342,7 +340,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
                     className={cn(
-                        "border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-all mb-8 flex-shrink-0",
+                        "border-2 border-dashed rounded-lg px-3 py-2 sm:p-4 text-center cursor-pointer transition-all mb-4 sm:mb-6 flex-shrink-0",
                         "bg-teams-hover/30 hover:bg-teams-hover",
                         isDragOver
                             ? "border-teams-brand bg-teams-brand/10"
@@ -356,25 +354,25 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                         className="hidden"
                         onChange={handleFileInputChange}
                     />
-                    <Upload className="mx-auto h-10 w-10 text-muted-foreground mb-3" />
-                    <p className="text-base font-medium text-teams-foreground mb-1">{uploadText}</p>
-                    <p className="text-sm text-muted-foreground mb-4">{uploadSubtext}</p>
+                    <Upload className="mx-auto h-8 sm:h-10 w-8 sm:w-10 text-muted-foreground mb-1 sm:mb-2" />
+                    <p className="text-sm sm:text-base font-medium text-teams-foreground mb-0.5 sm:mb-1">{uploadText}</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">{uploadSubtext}</p>
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
                             fileInputRef.current?.click();
                         }}
-                        className="px-5 py-2 bg-teams-icon-hover text-white rounded-md text-sm font-medium hover:bg-teams-icon-hover/90 transition-colors"
+                        className="px-4 py-1.5 sm:px-5 sm:py-2 bg-teams-icon-hover text-white rounded-md text-xs sm:text-sm font-medium hover:bg-teams-icon-hover/90 transition-colors"
                     >
                         Select Files
                     </button>
                 </div>
 
                 {/* Search and Filters */}
-                <div className="mb-4 flex justify-end items-center gap-3 flex-shrink-0">
+                <div className="mb-3 sm:mb-4 flex flex-col sm:flex-row justify-end items-stretch sm:items-center gap-2 sm:gap-3 flex-shrink-0">
                     {/* Status Filter */}
                     <Select value={statusFilter} onValueChange={setStatusFilter}>
-                        <SelectTrigger className="w-[180px] bg-teams-hover border-teams-divider h-9">
+                        <SelectTrigger className="w-full sm:w-[180px] bg-teams-hover border-teams-divider h-8 sm:h-9 text-xs sm:text-sm">
                             <SelectValue placeholder="Filter by status" />
                         </SelectTrigger>
                         <SelectContent>
@@ -386,37 +384,37 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                         </SelectContent>
                     </Select>
 
-                    <div className="flex gap-2">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <div className="flex gap-2 w-full sm:w-auto">
+                        <div className="relative flex-1 sm:flex-none">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
                             <input
                                 type="text"
                                 placeholder="Search..."
                                 value={searchValue}
                                 onChange={(e) => setSearchValue(e.target.value)}
-                                className="w-64 pl-9 pr-4 py-1.5 bg-teams-hover border border-teams-divider rounded-md text-sm text-teams-foreground focus:outline-none focus:ring-1 focus:ring-teams-brand focus:border-teams-brand transition-all"
+                                className="w-full sm:w-64 pl-8 sm:pl-9 pr-3 sm:pr-4 py-1 sm:py-1.5 bg-teams-hover border border-teams-divider rounded-md text-xs sm:text-sm text-teams-foreground focus:outline-none focus:ring-1 focus:ring-teams-brand focus:border-teams-brand transition-all"
                             />
                         </div>
                         <button
                             onClick={fetchFilesData}
-                            className="p-1.5 bg-teams-hover border border-teams-divider rounded-md text-muted-foreground hover:text-teams-foreground transition-colors focus:outline-none"
+                            className="p-1 sm:p-1.5 bg-teams-hover border border-teams-divider rounded-md text-muted-foreground hover:text-teams-foreground transition-colors focus:outline-none flex-shrink-0"
                             title="Refresh List"
                         >
-                            <RefreshCcw className={cn("h-4 w-4", isLoading && "animate-spin")} />
+                            <RefreshCcw className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4", isLoading && "animate-spin")} />
                         </button>
                     </div>
                 </div>
 
                 {/* Files List */}
                 <div className="border border-teams-divider rounded-lg overflow-hidden bg-teams-card flex-1 flex flex-col">
-                    <div className="flex-1 overflow-auto">
-                        <Table>
+                    <div className="flex-1 overflow-x-auto">
+                        <Table className="min-w-full">
                             <TableHeader>
                                 <TableRow className="border-teams-divider hover:bg-transparent sticky top-0 bg-teams-card z-10">
-                                    <TableHead className="w-[40%] text-muted-foreground">Name</TableHead>
-                                    <TableHead className="text-muted-foreground">Size</TableHead>
-                                    <TableHead className="text-muted-foreground">Status</TableHead>
-                                    <TableHead className="text-muted-foreground">Date</TableHead>
+                                    <TableHead className="min-w-[200px] text-muted-foreground">Name</TableHead>
+                                    <TableHead className="hidden sm:table-cell text-muted-foreground">Size</TableHead>
+                                    <TableHead className="min-w-[100px] text-muted-foreground">Status</TableHead>
+                                    <TableHead className="hidden md:table-cell text-muted-foreground">Date</TableHead>
                                     <TableHead className="text-right text-muted-foreground">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -446,19 +444,19 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                             key={file.id}
                                             className="border-teams-divider hover:bg-teams-hover/50"
                                         >
-                                            <TableCell className="font-medium">
-                                                <div className="flex items-center gap-3 overflow-hidden">
+                                            <TableCell className="font-medium min-w-[200px]">
+                                                <div className="flex items-center gap-2 overflow-hidden">
                                                     {getFileIcon(file.name)}
-                                                    <div className="truncate text-teams-foreground" title={file.name}>
+                                                    <div className="truncate text-teams-foreground text-sm" title={file.name}>
                                                         {file.name}
                                                     </div>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-muted-foreground">{file.size}</TableCell>
-                                            <TableCell>
+                                            <TableCell className="hidden sm:table-cell text-muted-foreground text-sm">{file.size}</TableCell>
+                                            <TableCell className="min-w-[100px]">
                                                 <div className="flex flex-col">
                                                     <div className={cn(
-                                                        "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border w-fit",
+                                                        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border w-fit",
                                                         file.status === "Ready" && "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
                                                         file.status === "Failed" && "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
                                                         file.status === "Uploading" && "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
@@ -467,7 +465,8 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                         {file.status === "Uploading" && <Loader2 className="h-3 w-3 animate-spin" />}
                                                         {file.status === "Ready" && <CheckCircle className="h-3 w-3" />}
                                                         {file.status === "Failed" && <AlertCircle className="h-3 w-3" />}
-                                                        {file.status}
+                                                        <span className="hidden sm:inline">{file.status}</span>
+                                                        <span className="sm:hidden">{file.status.slice(0, 3)}</span>
                                                     </div>
                                                     {file.status === "Failed" && file.errorMessage && (
                                                         <div className="text-[10px] text-red-500 mt-1 truncate max-w-[150px]" title={file.errorMessage}>
@@ -476,21 +475,21 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                     )}
                                                 </div>
                                             </TableCell>
-                                            <TableCell>
-                                                <span className="text-sm text-muted-foreground">{formatDate(file.createdAt)}</span>
+                                            <TableCell className="hidden md:table-cell text-sm">
+                                                <span className="text-muted-foreground">{formatDate(file.createdAt)}</span>
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-1">
                                                     <button
                                                         onClick={() => handleDownload(file)}
-                                                        className="p-2 text-muted-foreground hover:text-teams-foreground hover:bg-teams-hover rounded transition-colors"
+                                                        className="p-1.5 text-muted-foreground hover:text-teams-foreground hover:bg-teams-hover rounded transition-colors"
                                                         title="Download"
                                                     >
                                                         <Download className="h-4 w-4" />
                                                     </button>
                                                     <button
                                                         onClick={() => initiateDelete(file)}
-                                                        className="p-2 text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                                                        className="p-1.5 text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
                                                         title="Delete"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
@@ -502,45 +501,45 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                 )}
                             </TableBody>
                         </Table>
-                    </div>
 
-                    {/* Pagination */}
-                    <div className="border-t border-teams-divider p-4 flex items-center justify-between bg-teams-card">
-                        <div className="text-sm text-muted-foreground">
-                            {totalCount > 0 ? (
-                                <>
-                                    Showing <span className="font-medium">{Math.min((page - 1) * limit + 1, totalCount)}</span> to{" "}
-                                    <span className="font-medium">{Math.min(page * limit, totalCount)}</span> of{" "}
-                                    <span className="font-medium">{totalCount}</span> results
-                                </>
-                            ) : (
-                                "No results"
-                            )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setPage(p => Math.max(1, p - 1))}
-                                disabled={page === 1 || isLoading}
-                                className="h-8 px-2 lg:px-3 bg-teams-hover border-teams-divider"
-                            >
-                                <ChevronLeft className="h-4 w-4 lg:mr-2" />
-                                <span className="hidden lg:inline">Previous</span>
-                            </Button>
-                            <span className="text-sm font-medium mx-2 dark:text-gray-300">
-                                Page {page} of {Math.max(1, totalPages)}
-                            </span>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                                disabled={page >= totalPages || isLoading}
-                                className="h-8 px-2 lg:px-3 bg-teams-hover border-teams-divider"
-                            >
-                                <span className="hidden lg:inline">Next</span>
-                                <ChevronRight className="h-4 w-4 lg:ml-2" />
-                            </Button>
+                        {/* Pagination - Inside scrollable area */}
+                        <div className="border-t border-teams-divider p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-teams-card">
+                            <div className="text-xs sm:text-sm text-muted-foreground">
+                                {totalCount > 0 ? (
+                                    <>
+                                        Showing <span className="font-medium">{Math.min((page - 1) * limit + 1, totalCount)}</span> to{" "}
+                                        <span className="font-medium">{Math.min(page * limit, totalCount)}</span> of{" "}
+                                        <span className="font-medium">{totalCount}</span> results
+                                    </>
+                                ) : (
+                                    "No results"
+                                )}
+                            </div>
+                            <div className="flex items-center gap-1 sm:gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                                    disabled={page === 1 || isLoading}
+                                    className="h-7 sm:h-8 px-1.5 sm:px-2 lg:px-3 bg-teams-hover border-teams-divider text-xs sm:text-sm"
+                                >
+                                    <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:mr-2" />
+                                    <span className="hidden lg:inline">Previous</span>
+                                </Button>
+                                <span className="text-xs sm:text-sm font-medium mx-1 sm:mx-2 dark:text-gray-300 whitespace-nowrap">
+                                    Page {page} of {Math.max(1, totalPages)}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={page >= totalPages || isLoading}
+                                    className="h-7 sm:h-8 px-1.5 sm:px-2 lg:px-3 bg-teams-hover border-teams-divider text-xs sm:text-sm"
+                                >
+                                    <span className="hidden lg:inline">Next</span>
+                                    <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:ml-2" />
+                                </Button>
+                            </div>
                         </div>
                     </div>
                 </div>
