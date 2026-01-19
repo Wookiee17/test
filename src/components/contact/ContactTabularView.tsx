@@ -559,19 +559,33 @@ export default function ContactTabularView({
     console.log("handleTabChange called", { tabName, selectedContactId });
     setActiveTab(tabName);
 
+    // Don't navigate for Ask Vivi tab - just keep it as an inline tab
+    const normalizedTabName = tabName.toLowerCase().trim();
+    if (normalizedTabName === "ask vivi" || normalizedTabName === "ask-vivi") {
+      console.log('Skipping navigation for Ask Vivi tab - keeping it inline');
+      // Navigate back to remove ask-vivi from URL
+      const pathLower = location.pathname.toLowerCase();
+      if (pathLower.includes('/ask-vivi')) {
+        if (pathLower.startsWith('/m/')) {
+          // Meeting context: /m/:meetingId/c/:contactId/ask-vivi -> /m/:meetingId/c/:contactId
+          const pathParts = location.pathname.split('/');
+          if (pathParts[3] === 'c' && pathParts[4]) {
+            navigate(`/m/${pathParts[2]}/c/${pathParts[4]}`, { replace: true });
+          }
+        } else {
+          // Contact context: /c/:contactId/ask-vivi -> /c/:contactId
+          navigate(`/c/${selectedContactId}`, { replace: true });
+        }
+      }
+      return;
+    }
+
     // If this ContactTabularView is opened within a meeting context (via TabManager),
     // do not navigate to the standalone contact route (/c/:contactId/...).
     // We must stay on the meeting detail page; only the active tab content should change.
     const pathLower = location.pathname.toLowerCase();
     if (pathLower.startsWith('/m/')) {
       console.log('Skipping /c route navigation because current route is a meeting route:', location.pathname);
-      return;
-    }
-
-    // Don't navigate for Ask Vivi tab - just keep it as an inline tab
-    const normalizedTabName = tabName.toLowerCase().trim();
-    if (normalizedTabName === "ask vivi" || normalizedTabName === "ask-vivi") {
-      console.log('Skipping navigation for Ask Vivi tab - keeping it inline');
       return;
     }
 
