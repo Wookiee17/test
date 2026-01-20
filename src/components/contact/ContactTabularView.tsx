@@ -65,7 +65,7 @@ import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 import ContactDMsCard from "./cards/ContactDMsCard";
-import {
+import ContactCardSkeleton, {
   PersonalIntelligenceSkeletons,
   BehavioralIntelligenceSkeletons,
   ProspectingIntelligenceSkeletons,
@@ -193,6 +193,9 @@ export default function ContactTabularView({
   companyId = "",
   designation = "",
 }: ContactTabularViewProps) {
+  
+  // Track if personality API is actively loading (not just missing)
+  const [isPersonalityLoading, setIsPersonalityLoading] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { tabPath } = useParams<{ tabPath?: string }>();
@@ -1147,8 +1150,44 @@ export default function ContactTabularView({
 
   // Get personality insights cards
   const getPersonalityInsightsCards = () => {
+    // Debug personality insights loading state
+    console.log("🔍 getPersonalityInsightsCards Debug:", {
+      personalityInsightsData_exists: !!personalityInsightsData,
+      personalityInsightsData_value: personalityInsightsData,
+      personalityInsightsData_data_exists: !!personalityInsightsData?.data,
+      contactData_exists: !!contactData?.data,
+      should_show_skeleton: (!personalityInsightsData || personalityInsightsData === null || !personalityInsightsData?.data) && contactData?.data,
+      activeTab
+    });
+
+    // Show skeletons when we have contact data but no personality data OR external loading is active
+    const shouldShowPersonalitySkeletons = (contactData?.data && !personalityInsightsData?.data) || 
+                                          (contactData?.data && externalLoading);
+    
+    if (shouldShowPersonalitySkeletons) {
+      console.log("🎯 Showing personality insights skeletons (loading state)", {
+        hasContactData: !!contactData?.data,
+        hasPersonalityData: !!personalityInsightsData?.data,
+        externalLoading
+      });
+      return [
+        contactCards.some((card) => card.name === "Personality Traits") && (
+          <ContactCardSkeleton key="personality-skeleton" variant="personality" />
+        ),
+        contactCards.some((card) => card.name === "Follow-up Actions") && (
+          <ContactCardSkeleton key="follow-up-skeleton" variant="generic" />
+        ),
+        contactCards.some((card) => card.name === "Inside the 9-to-5") && (
+          <ContactCardSkeleton key="inside-9-to-5-skeleton" variant="inside-9-to-5" />
+        ),
+      ].filter(Boolean);
+    }
+
     // If personality insights data is not available at all, return empty array
-    if (!personalityInsightsData?.data) return [];
+    if (!personalityInsightsData?.data) {
+      console.log("🔍 No personality insights data, returning empty array");
+      return [];
+    }
 
     return [
       // Personality traits card
@@ -1191,9 +1230,20 @@ export default function ContactTabularView({
 
   // Get communication cards
   const getCommunicationCards = () => {
-    // Debug logging for ContactDMsCard
+    // Debug logging for ContactDMsCard and personality insights loading
     const hasDMsCard = contactCards.some((card) => card.name === "DMs");
     const effectiveContactId = selectedContactId || contactData?.data?.id || "";
+    
+    // Debug personality insights loading state
+    console.log("🔍 Personality Insights Debug:", {
+      personalityInsightsData_exists: !!personalityInsightsData,
+      personalityInsightsData_value: personalityInsightsData,
+      personalityInsightsData_data_exists: !!personalityInsightsData?.data,
+      contactData_exists: !!contactData?.data,
+      should_show_skeleton: !personalityInsightsData?.data && contactData?.data,
+      activeTab
+    });
+    
     console.log("ContactDMsCard debug:", {
       hasDMsCard,
       selectedContactId,
@@ -1211,6 +1261,32 @@ export default function ContactTabularView({
         : "null/undefined",
       hasIcebreakersCard,
     });
+
+    // If personality insights data is loading (null, undefined, or no data but contactData exists), show skeletons for communication cards
+    if ((!personalityInsightsData?.data && contactData?.data) || (contactData?.data && externalLoading)) {
+      console.log("🎯 Showing communication skeletons + icebreakers card");
+      return [
+        // Icebreakers card - show actual card since it loads from contactData, not personalityInsightsData
+        contactCards.some((card) => card.name === "Icebreakers") &&
+        contactData?.data && (
+          <ContactIcebreakersCard
+            key="icebreakers"
+            data={contactData.data}
+            contactId={selectedContactId}
+          />
+        ),
+        // Show skeletons for cards that depend on personality insights API
+        contactCards.some((card) => card.name === "Communication Style") && (
+          <ContactCardSkeleton key="communication-skeleton" variant="communication" />
+        ),
+        contactCards.some((card) => card.name === "What to Say") && (
+          <ContactCardSkeleton key="what-to-say-skeleton" variant="what-to-say" />
+        ),
+        contactCards.some((card) => card.name === "What Not to Say") && (
+          <ContactCardSkeleton key="what-not-to-say-skeleton" variant="what-to-say" />
+        ),
+      ].filter(Boolean);
+    }
 
     // If personality insights are not available and no icebreakers card and no DMs card, return empty
     if (!personalityInsightsData?.data && !hasIcebreakersCard && !hasDMsCard)
