@@ -211,7 +211,14 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
             try {
                 const authToken = localStorage.getItem("authToken") || "";
                 if (!authToken) throw new Error("Not authenticated");
-                let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=test&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
+                
+                const clientEnv = typeof window !== 'undefined'
+                    ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+                        ? 'saleslife-dev'
+                        : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+                    : 'saleslife';
+                
+                let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
                 if (companyId) {
                     url += `&company_id=${encodeURIComponent(companyId)}`;
                 }
