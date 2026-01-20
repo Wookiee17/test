@@ -31,16 +31,7 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-- [ ] **Modular Authentication**: Confirm authentication mechanisms (email/password, Google OAuth, SAML) are designed as reusable components with consistent state management
-- [ ] **Responsive and Accessible UI**: Verify UI follows Microsoft Teams design system, is responsive across devices, and meets WCAG 2.1 accessibility standards
-- [ ] **Maintainable API Integration**: Ensure API calls use consistent patterns with try/catch + finally cleanup, user-safe error handling, loading states, cache-first reads with background refresh (when safe), and a local fallback path to avoid blank screens
-- [ ] **Separation of Concerns**: Validate that core modules (Dashboard, Contacts, Accounts, Deals, Meetings) have clear interfaces and uniform data handling
-- [ ] **Scalable Architecture**: Confirm performance optimizations, consistent error handling, and resilient caching (expiry-bounded reads, write-on-success only, preserve last-known-good UI on failures)
-- [ ] **Teams 3‑Pane Information Architecture**: Verify a persistent three‑pane layout (nav, list, details) with deep links and keyboard navigation, aligned to Teams patterns for Contacts, Companies, Meetings, Deals, Playbooks, Battlecards
-- [ ] **Theming Governance (Dark/Light)**: Confirm only approved theme tokens are used (no hard‑coded hex), DM Templates styling patterns/tokens are reused where applicable, icons come from the approved set, contrast meets WCAG AA in both themes, and components respond to theme changes without layout shifts
-- [ ] **Analytics & Reporting Governance**: Validate charts/tables follow data‑viz best practices, use theme tokens and semantic colors, label axes/units/timezones, and provide accessible summaries and keyboard navigation
-- [ ] **Security Requirements**: Verify secure token storage, HTTPS usage, data encryption, and security audits
-- [ ] **Development Standards**: Ensure TypeScript usage, comprehensive testing, code reviews, and documentation maintenance
+[Gates determined based on constitution file]
 
 ## Project Structure
 

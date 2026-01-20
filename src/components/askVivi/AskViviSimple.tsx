@@ -1098,13 +1098,7 @@ export function AskViviSimple({
   };
 
   // Sample prompts related to company research
-  const samplePrompts = [
-    `Potential contacts (ELT) at this organization`,
-    `Recent media releases and announcements`,
-    `Tell me about their competitors`,
-    `Done previous work in industry of this company?`,
-    `Summary of annual/quarterly reports (Public Orgs)`
-  ];
+  const samplePrompts: string[] = [];
 
   return (
     <>
@@ -1255,51 +1249,53 @@ export function AskViviSimple({
         <div className="w-full max-w-5xl mx-auto">
           <div className="w-full">
             {/* Sample prompts */}
-            <div className="mb-4">
-              {favouritePrompts.length > 0 ? (
-                <>
-                  <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
-                    Try asking:
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {favouritePrompts.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => {
-                          setQuestion(p.name);
-                          setPromptQueryText(p.promptText);
-                          adjustTextareaHeight();
-                        }}
-                        className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
-                                   hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
-                      >
-                        {p.name}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
-                    Try asking:
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {samplePrompts.map((prompt, index) => (
-                      <button
-                        key={index}
-                        type="button"
-                        onClick={() => handleSamplePromptClick(prompt)}
-                        className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
-                                   hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
-                      >
-                        {prompt}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+            {(favouritePrompts.length > 0 || samplePrompts.length > 0) && (
+              <div className="mb-4">
+                {favouritePrompts.length > 0 ? (
+                  <>
+                    <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
+                      Try asking:
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {favouritePrompts.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setQuestion(p.name);
+                            setPromptQueryText(p.promptText);
+                            adjustTextareaHeight();
+                          }}
+                          className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
+                                     hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
+                        >
+                          {p.name}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
+                      Try asking:
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {samplePrompts.map((prompt, index) => (
+                        <button
+                          key={index}
+                          type="button"
+                          onClick={() => handleSamplePromptClick(prompt)}
+                          className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
+                                     hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             <div className="max-w-3xl mx-auto mb-5">
               <input

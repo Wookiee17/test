@@ -267,12 +267,19 @@ export default function ContactTabularView({
 
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory | null => {
+    // Don't use URL for Ask Vivi tab - keep it as inline only
+    if (tabPath === "ask-vivi") {
+      return null;
+    }
     if (tabPath && urlToTabMap[tabPath]) {
       return urlToTabMap[tabPath];
     }
     // Fallback: check last segment of URL if useParams doesn't capture it (e.g. if rendered outside strict route match)
     const pathSegments = location.pathname.split("/");
     const lastSegment = pathSegments[pathSegments.length - 1];
+    if (lastSegment === "ask-vivi") {
+      return null;
+    }
     return urlToTabMap[lastSegment] || null;
   }, [tabPath, location.pathname]);
 
@@ -551,6 +558,27 @@ export default function ContactTabularView({
   const handleTabChange = (tabName: string) => {
     console.log("handleTabChange called", { tabName, selectedContactId });
     setActiveTab(tabName);
+
+    // Don't navigate for Ask Vivi tab - just keep it as an inline tab
+    const normalizedTabName = tabName.toLowerCase().trim();
+    if (normalizedTabName === "ask vivi" || normalizedTabName === "ask-vivi") {
+      console.log('Skipping navigation for Ask Vivi tab - keeping it inline');
+      // Navigate back to remove ask-vivi from URL
+      const pathLower = location.pathname.toLowerCase();
+      if (pathLower.includes('/ask-vivi')) {
+        if (pathLower.startsWith('/m/')) {
+          // Meeting context: /m/:meetingId/c/:contactId/ask-vivi -> /m/:meetingId/c/:contactId
+          const pathParts = location.pathname.split('/');
+          if (pathParts[3] === 'c' && pathParts[4]) {
+            navigate(`/m/${pathParts[2]}/c/${pathParts[4]}`, { replace: true });
+          }
+        } else {
+          // Contact context: /c/:contactId/ask-vivi -> /c/:contactId
+          navigate(`/c/${selectedContactId}`, { replace: true });
+        }
+      }
+      return;
+    }
 
     // If this ContactTabularView is opened within a meeting context (via TabManager),
     // do not navigate to the standalone contact route (/c/:contactId/...).
