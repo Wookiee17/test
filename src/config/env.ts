@@ -13,6 +13,7 @@ interface EnvConfig {
   VITE_GOOGLE_AI_API_BASE_URL: string;
   VITE_NEO4J_API_BASE_URL: string;
   VITE_ROLEPLAY_API_BASE_URL: string;
+  VITE_FILE_SEARCH_API_URL: string;
   
   // API Endpoints (IDs)
   VITE_API_ENDPOINT_GET_MENU_ITEMS: string;
@@ -53,6 +54,7 @@ const requiredEnvVars: (keyof EnvConfig)[] = [
   'VITE_GOOGLE_AI_API_BASE_URL',
   'VITE_NEO4J_API_BASE_URL',
   'VITE_ROLEPLAY_API_BASE_URL',
+  'VITE_FILE_SEARCH_API_URL',
   // Add other required environment variables here
 ];
 
@@ -129,6 +131,7 @@ export const config = {
     googleAI: env.VITE_GOOGLE_AI_API_BASE_URL,
     neo4j: env.VITE_NEO4J_API_BASE_URL,
     roleplay: env.VITE_ROLEPLAY_API_BASE_URL,
+    fileSearch: env.VITE_FILE_SEARCH_API_URL,
   },
   
   // PostHog
