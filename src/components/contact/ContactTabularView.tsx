@@ -1668,14 +1668,16 @@ export default function ContactTabularView({
             })}
         </div>
 
-        {/* Skeleton cards content */}
-        <div className="flex-1 p-4 overflow-y-auto">
-          <div className="transition-opacity duration-300 ease-in-out">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
-              {getActiveTabSkeletons()}
+        {/* Skeleton cards content - shown during loading */}
+        {shouldShowSkeletons && (
+          <div className="flex-1 p-4 overflow-y-auto">
+            <div className="transition-opacity duration-300 ease-in-out">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
+                {getActiveTabSkeletons()}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     );
   }
