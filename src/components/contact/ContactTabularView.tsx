@@ -291,8 +291,9 @@ export default function ContactTabularView({
   const [contactTabs, setContactTabs] = useState<Card[]>([]);
   const [loading, setLoading] = useState(false);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+  const [isFirstLoad, setIsFirstLoad] = useState(true);
   const [activeTab, setActiveTab] = useState<TabCategory>(
-    getTabFromUrl() || "personal intelligence"
+    getTabFromUrl() || ""
   );
   const [showEditContactPopup, setShowEditContactPopup] = useState(false);
   const { toast } = useToast();
@@ -353,30 +354,15 @@ export default function ContactTabularView({
         console.log("=========================================");
 
         // Set default active tab
-        // Priority: 1. URL tab, 2. "Personal Intelligence", 3. Sequence 2, 4. First available
+        // On first load, keep activeTab empty so no tab is highlighted
+        // Priority: 1. URL tab, 2. Keep empty for first load
         const urlTab = getTabFromUrl();
-        const personalIntelligenceTab = activeTabs.find(
-          (tab) => tab.name.toLowerCase() === "personal intelligence"
-        );
-        const secondSequenceTab = activeTabs.find((tab) => tab.showSequence === 2);
 
         if (urlTab && activeTabs.some(tab => tab.name.toLowerCase() === urlTab)) {
           setActiveTab(urlTab);
           console.log(`🎯 Active tab set from URL: "${urlTab}"`);
-        } else if (personalIntelligenceTab) {
-          setActiveTab(personalIntelligenceTab.name.toLowerCase());
-          console.log(
-            `🎯 Default active tab set to: "${personalIntelligenceTab.name}" (preferred)`
-          );
-        } else if (secondSequenceTab) {
-          setActiveTab(secondSequenceTab.name.toLowerCase());
-          console.log(
-            `🎯 Default active tab set to: "${secondSequenceTab.name}" (showSequence: 2)`
-          );
-        } else if (activeTabs.length > 0) {
-          setActiveTab(activeTabs[0].name.toLowerCase());
-          console.log(`🎯 Default active tab set to: "${activeTabs[0].name}" (first available)`);
         }
+        // On first load, don't set a default tab - keep it empty so all cards show without tab selection
 
         // Filter cards that belong to Contacts feature
         const filteredCards = cards.filter(
@@ -561,6 +547,7 @@ export default function ContactTabularView({
   const handleTabChange = (tabName: string) => {
     console.log("handleTabChange called", { tabName, selectedContactId });
     setActiveTab(tabName);
+    setIsFirstLoad(false);
 
     // Don't navigate for Ask Vivi tab - just keep it as an inline tab
     const normalizedTabName = tabName.toLowerCase().trim();
@@ -1511,6 +1498,19 @@ export default function ContactTabularView({
     return [...personalityCards, ...communicationCards];
   };
 
+  // Aggregate all cards for first load
+  const getAllContactCards = () => {
+    const personalIntelligenceCards = getPersonalIntelligenceCards();
+    const behavioralIntelligenceCards = getBehavioralIntelligenceCards();
+    const outreachCards = getOutreachCards();
+
+    return [
+      ...personalIntelligenceCards,
+      ...behavioralIntelligenceCards,
+      ...outreachCards,
+    ];
+  };
+
   // Get cards/content based on active tab
   const getActiveTabCards = () => {
     // If G010 error, only show Personal Intelligence cards
@@ -1527,6 +1527,11 @@ export default function ContactTabularView({
           contactEmail={contactData?.data?.email}
         />
       );
+    }
+
+    // On first load, show all cards
+    if (isFirstLoad) {
+      return getAllContactCards();
     }
 
     switch (activeTab) {
