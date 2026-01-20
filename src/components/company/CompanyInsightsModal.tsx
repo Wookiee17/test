@@ -143,6 +143,7 @@ interface CompanyInsightsModalProps {
     linkedinUrl: string;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    companyId?: string;
 }
 
 // Helper to format month name
@@ -178,6 +179,7 @@ export default function CompanyInsightsModal({
     linkedinUrl,
     open,
     onOpenChange,
+    companyId,
 }: CompanyInsightsModalProps) {
     const [data, setData] = useState<CompanyInsightsData | null>(null);
     const [loading, setLoading] = useState(false);
@@ -194,7 +196,10 @@ export default function CompanyInsightsModal({
                 const authToken = localStorage.getItem("authToken") || "";
                 if (!authToken) throw new Error("Not authenticated");
 
-                const url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=test&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
+                let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=test&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
+                if (companyId) {
+                    url += `&company_id=${encodeURIComponent(companyId)}`;
+                }
                 const res = await fetch(url, {
                     method: "GET",
                     headers: { accept: "application/json", authToken },
@@ -218,7 +223,7 @@ export default function CompanyInsightsModal({
 
         fetchData();
         return () => controller.abort();
-    }, [open, linkedinUrl]);
+    }, [open, linkedinUrl, companyId]);
 
     // Find specific growth periods
     const getGrowthByMonths = (periods: GrowthPeriod[] | undefined, months: number) => {
