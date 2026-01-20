@@ -1,5 +1,6 @@
+import { config } from "@/config/env";
 
-export const CHAT_API_BASE_URL = "https://saleslife-file-search-dev-811039469089.europe-north1.run.app";
+export const CHAT_API_BASE_URL = config.apis.fileSearch;
 
 function getAuthToken(): string {
     return localStorage.getItem("authToken") || "";
