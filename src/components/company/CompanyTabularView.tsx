@@ -666,9 +666,19 @@ export default function CompanyTabularView({
       try {
         const authToken = localStorage.getItem("authToken") || "";
         if (!authToken) return;
-        const url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=test&linkedin_url=${encodeURIComponent(
+        
+        const clientEnv = typeof window !== 'undefined'
+          ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+            ? 'saleslife-dev'
+            : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+          : 'saleslife';
+        
+        let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(
           linkedinUrl
         )}`;
+        if (companyId) {
+          url += `&company_id=${encodeURIComponent(companyId)}`;
+        }
         const res = await fetch(url, {
           method: "GET",
           headers: {
@@ -701,7 +711,7 @@ export default function CompanyTabularView({
 
     fetchWorkforceOverview();
     return () => controller.abort();
-  }, [setBData?.digital_presence?.linkedin]);
+  }, [setBData?.digital_presence?.linkedin, companyId]);
 
   // Fire additional OrgChart-related APIs in parallel (board members, investors)
   useEffect(() => {

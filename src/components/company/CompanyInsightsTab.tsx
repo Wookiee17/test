@@ -136,6 +136,7 @@ interface CompanyInsightsData {
 
 interface CompanyInsightsTabProps {
     linkedinUrl: string | null | undefined;
+    companyId?: string;
 }
 
 const getMonthName = (month: number): string => {
@@ -196,7 +197,7 @@ const GrowthBadge = ({ value, label }: { value: string; label: string }) => {
     );
 };
 
-export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabProps) {
+export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyInsightsTabProps) {
     const [data, setData] = useState<CompanyInsightsData | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -210,7 +211,17 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
             try {
                 const authToken = localStorage.getItem("authToken") || "";
                 if (!authToken) throw new Error("Not authenticated");
-                const url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=test&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
+                
+                const clientEnv = typeof window !== 'undefined'
+                    ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+                        ? 'saleslife-dev'
+                        : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+                    : 'saleslife';
+                
+                let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
+                if (companyId) {
+                    url += `&company_id=${encodeURIComponent(companyId)}`;
+                }
                 const res = await fetch(url, { method: "GET", headers: { accept: "application/json", authToken }, signal: controller.signal });
                 if (!res.ok) throw new Error(`API failed: ${res.status}`);
                 const json = await res.json();
@@ -225,7 +236,7 @@ export default function CompanyInsightsTab({ linkedinUrl }: CompanyInsightsTabPr
         };
         fetchData();
         return () => controller.abort();
-    }, [linkedinUrl]);
+    }, [linkedinUrl, companyId]);
 
     const getGrowthByMonths = (periods: GrowthPeriod[] | undefined, months: number) => periods?.find((p) => p.monthDifference === months);
 
