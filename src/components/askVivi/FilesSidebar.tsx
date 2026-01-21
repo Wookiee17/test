@@ -59,7 +59,7 @@ const formatFileSize = (bytes: number): string => {
 };
 
 // Helper function to get status badge styling
-const getStatusBadgeStyle = (status: string): { bgColor: string; textColor: string; label: string } => {
+const getStatusBadgeStyle = (status: string): { bgColor: string; textColor: string; label: string; itemBgColor: string } => {
     const statusLower = status?.toLowerCase() || "unknown";
     
     switch (statusLower) {
@@ -67,30 +67,42 @@ const getStatusBadgeStyle = (status: string): { bgColor: string; textColor: stri
             return {
                 bgColor: "bg-green-100 dark:bg-green-900/30",
                 textColor: "text-green-800 dark:text-green-300",
+                itemBgColor: "bg-green-50 dark:bg-green-950/20",
                 label: "Ready"
             };
         case "processing":
             return {
                 bgColor: "bg-blue-100 dark:bg-blue-900/30",
                 textColor: "text-blue-800 dark:text-blue-300",
+                itemBgColor: "bg-blue-50 dark:bg-blue-950/20",
                 label: "Processing"
+            };
+        case "uploading":
+            return {
+                bgColor: "bg-amber-100 dark:bg-amber-900/30",
+                textColor: "text-amber-800 dark:text-amber-300",
+                itemBgColor: "bg-amber-50 dark:bg-amber-950/20",
+                label: "Uploading"
             };
         case "failed":
             return {
                 bgColor: "bg-red-100 dark:bg-red-900/30",
                 textColor: "text-red-800 dark:text-red-300",
+                itemBgColor: "bg-red-50 dark:bg-red-950/20",
                 label: "Failed"
             };
         case "pending":
             return {
                 bgColor: "bg-yellow-100 dark:bg-yellow-900/30",
                 textColor: "text-yellow-800 dark:text-yellow-300",
+                itemBgColor: "bg-yellow-50 dark:bg-yellow-950/20",
                 label: "Pending"
             };
         default:
             return {
                 bgColor: "bg-gray-100 dark:bg-gray-900/30",
                 textColor: "text-gray-800 dark:text-gray-300",
+                itemBgColor: "bg-gray-50 dark:bg-gray-950/20",
                 label: statusLower.charAt(0).toUpperCase() + statusLower.slice(1)
             };
     }
@@ -268,21 +280,29 @@ export function FilesSidebar({
                                     ) : (
                                         myFiles.map((file) => {
                                             const statusStyle = getStatusBadgeStyle(file.status);
+                                            const isReady = file.status?.toLowerCase() === "ready";
                                             return (
                                                 <label
                                                     key={file.id}
                                                     className={cn(
-                                                        "flex items-center gap-3 px-3 py-2 cursor-pointer",
-                                                        "hover:bg-muted transition-colors",
-                                                        selectedFileIds.includes(file.id) && "bg-primary/10"
+                                                        "flex items-center gap-3 px-3 py-2 rounded-md m-1",
+                                                        "transition-colors",
+                                                        statusStyle.itemBgColor,
+                                                        isReady && "cursor-pointer",
+                                                        !isReady && "cursor-default opacity-70",
+                                                        selectedFileIds.includes(file.id) && "ring-2 ring-primary"
                                                     )}
                                                 >
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={selectedFileIds.includes(file.id)}
-                                                        onChange={() => handleToggleFile(file.id)}
-                                                        className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-                                                    />
+                                                    {isReady ? (
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={selectedFileIds.includes(file.id)}
+                                                            onChange={() => handleToggleFile(file.id)}
+                                                            className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
+                                                        />
+                                                    ) : (
+                                                        <div className="h-4 w-4 rounded border border-input opacity-30" />
+                                                    )}
                                                     {getFileIcon(file.name)}
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex items-center gap-2 mb-1">
