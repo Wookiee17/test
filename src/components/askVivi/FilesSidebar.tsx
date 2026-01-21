@@ -168,16 +168,18 @@ export function FilesSidebar({
     };
 
     const handleSelectAll = (sectionFiles: FileItemDisplay[]) => {
-        const sectionIds = sectionFiles.map(f => f.id);
-        const allSelected = sectionIds.every(id => selectedFileIds.includes(id));
+        // Only select Ready files
+        const readyFiles = sectionFiles.filter(f => f.status?.toLowerCase() === "ready");
+        const readyIds = readyFiles.map(f => f.id);
+        const allReadySelected = readyIds.every(id => selectedFileIds.includes(id));
 
-        if (allSelected) {
-            // Deselect all from this section
-            onSelectionChange(selectedFileIds.filter(id => !sectionIds.includes(id)));
+        if (allReadySelected) {
+            // Deselect all ready files from this section
+            onSelectionChange(selectedFileIds.filter(id => !readyIds.includes(id)));
         } else {
-            // Select all from this section (add missing ones)
+            // Select all ready files from this section (add missing ones)
             const newIds = [...selectedFileIds];
-            sectionIds.forEach(id => {
+            readyIds.forEach(id => {
                 if (!newIds.includes(id)) newIds.push(id);
             });
             onSelectionChange(newIds);
