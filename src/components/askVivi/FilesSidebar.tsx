@@ -218,8 +218,14 @@ export function FilesSidebar({
                             {isMyFilesExpanded && (
                                 <div className="py-1">
                                     {myFiles.length === 0 ? (
-                                        <div className="p-3 text-center text-xs text-muted-foreground">
-                                            No files found
+                                        <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+                                            <FileText className="h-12 w-12 text-muted-foreground/40 mb-3" />
+                                            <p className="text-sm font-medium text-foreground mb-1">
+                                                {searchQuery ? "No files found" : "No files uploaded yet"}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {searchQuery ? "Try adjusting your search" : "Upload files to get started"}
+                                            </p>
                                         </div>
                                     ) : (
                                         myFiles.map((file) => (
@@ -250,14 +256,6 @@ export function FilesSidebar({
                                 </div>
                             )}
                         </div>
-
-                        {/* Content Manager Section Removed */}
-
-                        {myFiles.length === 0 && (
-                            <div className="p-8 text-center text-sm text-muted-foreground">
-                                {searchQuery ? "No files found matching your search." : "No files available."}
-                            </div>
-                        )}
                     </>
                 )}
             </div>
