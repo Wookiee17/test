@@ -163,7 +163,7 @@ const PIE_COLORS = [
 const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; dataKey: string; color: string; name?: string }>; label?: string }) => {
     if (!active || !payload || payload.length === 0) return null;
     return (
-        <div className="rounded-lg border border-teams-border bg-teams-surface px-3 py-2 text-xs shadow-lg">
+        <div className="rounded-lg border border-teams-border bg-teams-surface px-3 py-2 text-xs shadow-lg z-50 pointer-events-auto">
             <div className="font-semibold text-teams-foreground mb-1">{label}</div>
             {payload.map((entry, index) => (
                 <div key={index} className="flex items-center gap-2">
