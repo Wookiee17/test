@@ -58,6 +58,44 @@ const formatFileSize = (bytes: number): string => {
     return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
 };
 
+// Helper function to get status badge styling
+const getStatusBadgeStyle = (status: string): { bgColor: string; textColor: string; label: string } => {
+    const statusLower = status?.toLowerCase() || "unknown";
+    
+    switch (statusLower) {
+        case "ready":
+            return {
+                bgColor: "bg-green-100 dark:bg-green-900/30",
+                textColor: "text-green-800 dark:text-green-300",
+                label: "Ready"
+            };
+        case "processing":
+            return {
+                bgColor: "bg-blue-100 dark:bg-blue-900/30",
+                textColor: "text-blue-800 dark:text-blue-300",
+                label: "Processing"
+            };
+        case "failed":
+            return {
+                bgColor: "bg-red-100 dark:bg-red-900/30",
+                textColor: "text-red-800 dark:text-red-300",
+                label: "Failed"
+            };
+        case "pending":
+            return {
+                bgColor: "bg-yellow-100 dark:bg-yellow-900/30",
+                textColor: "text-yellow-800 dark:text-yellow-300",
+                label: "Pending"
+            };
+        default:
+            return {
+                bgColor: "bg-gray-100 dark:bg-gray-900/30",
+                textColor: "text-gray-800 dark:text-gray-300",
+                label: statusLower.charAt(0).toUpperCase() + statusLower.slice(1)
+            };
+    }
+};
+
 interface FileItemDisplay {
     id: string;
     name: string;
@@ -82,8 +120,8 @@ export function FilesSidebar({
         setIsLoading(true);
         setError(null);
         try {
-            // Fetch only my files
-            const myRes = await getFiles(true, searchQuery, "Ready", 50, 0);
+            // Fetch all my files (no status filter)
+            const myRes = await getFiles(true, searchQuery, "", 50, 0);
 
             const mapFiles = (items: ApiFileItem[]): FileItemDisplay[] => items.map(f => ({
                 id: f.id,
@@ -228,30 +266,42 @@ export function FilesSidebar({
                                             </p>
                                         </div>
                                     ) : (
-                                        myFiles.map((file) => (
-                                            <label
-                                                key={file.id}
-                                                className={cn(
-                                                    "flex items-center gap-3 px-3 py-2 cursor-pointer",
-                                                    "hover:bg-muted transition-colors",
-                                                    selectedFileIds.includes(file.id) && "bg-primary/10"
-                                                )}
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedFileIds.includes(file.id)}
-                                                    onChange={() => handleToggleFile(file.id)}
-                                                    className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-                                                />
-                                                {getFileIcon(file.name)}
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="text-sm truncate text-foreground" title={file.name}>
-                                                        {file.name}
+                                        myFiles.map((file) => {
+                                            const statusStyle = getStatusBadgeStyle(file.status);
+                                            return (
+                                                <label
+                                                    key={file.id}
+                                                    className={cn(
+                                                        "flex items-center gap-3 px-3 py-2 cursor-pointer",
+                                                        "hover:bg-muted transition-colors",
+                                                        selectedFileIds.includes(file.id) && "bg-primary/10"
+                                                    )}
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedFileIds.includes(file.id)}
+                                                        onChange={() => handleToggleFile(file.id)}
+                                                        className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
+                                                    />
+                                                    {getFileIcon(file.name)}
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-center gap-2 mb-1">
+                                                            <div className="text-sm truncate text-foreground" title={file.name}>
+                                                                {file.name}
+                                                            </div>
+                                                            <span className={cn(
+                                                                "px-2 py-0.5 rounded text-xs font-medium flex-shrink-0",
+                                                                statusStyle.bgColor,
+                                                                statusStyle.textColor
+                                                            )}>
+                                                                {statusStyle.label}
+                                                            </span>
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">{file.size}</div>
                                                     </div>
-                                                    <div className="text-xs text-muted-foreground">{file.size}</div>
-                                                </div>
-                                            </label>
-                                        ))
+                                                </label>
+                                            );
+                                        })
                                     )}
                                 </div>
                             )}
