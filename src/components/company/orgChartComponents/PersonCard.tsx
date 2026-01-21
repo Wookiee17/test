@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { ExternalLink, User, Loader2 } from 'lucide-react';
+import { ExternalLink, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -184,51 +184,23 @@ export function PersonCard({
           )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between">
-          <div className="flex items-center space-x-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={isNavigating}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!isNavigating) navigateToContact();
-              }}
-              className={`p-1 h-auto ${!isMatching ? 'opacity-50' : ''} ${isNavigating ? 'cursor-wait pointer-events-none' : ''}`}
-              title="Open in new tab"
-            >
-              {isNavigating ? (
-                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-              ) : (
-                <User className="w-4 h-4 text-muted-foreground hover:text-primary" />
-              )}
-            </Button>
-            {person.linkedInUrl && (
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={isNavigating}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!isNavigating) navigateToContact();
-                }}
-                className={`p-1 h-auto ${!isMatching ? 'opacity-50' : ''} ${isNavigating ? 'cursor-wait pointer-events-none' : ''}`}
-                title="Open contact details"
-              >
-                {isNavigating ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                ) : (
-                  <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary" />
-                )}
-              </Button>
-            )}
-          </div>
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className={`text-xs ${!isMatching ? 'opacity-50' : ''}`}
+        <div className="mt-3 flex items-center justify-end">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={isNavigating}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!isNavigating) navigateToContact();
+            }}
+            className={`p-1 h-auto ${!isMatching ? 'opacity-50' : ''} ${isNavigating ? 'cursor-wait pointer-events-none' : ''}`}
+            title="Open contact details"
           >
-            View Details
+            {isNavigating ? (
+              <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+            ) : (
+              <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary" />
+            )}
           </Button>
         </div>
       </CardContent>
