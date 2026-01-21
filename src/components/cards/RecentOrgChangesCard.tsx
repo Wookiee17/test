@@ -7,6 +7,57 @@ interface RecentOrgChangesCardProps {
   changes: RecentOrgChange[];
 }
 
+// Helper function to extract domain name from URL
+const extractDomainName = (url: string): string => {
+  try {
+    const urlObj = new URL(url.startsWith('http') ? url : `https://${url}`);
+    return urlObj.hostname.replace('www.', '');
+  } catch {
+    return url;
+  }
+};
+
+// Helper function to parse and format source string
+const parseSourceString = (sourceStr: string): { text: string; url: string }[] => {
+  if (!sourceStr) return [];
+  
+  // Extract all URLs/domains from the string
+  const urlPattern = /(?:https?:\/\/)?(?:www\.)?([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+)/g;
+  const urls: { text: string; url: string }[] = [];
+  let match;
+  
+  while ((match = urlPattern.exec(sourceStr)) !== null) {
+    const domain = match[0];
+    urls.push({
+      text: extractDomainName(domain),
+      url: domain.startsWith('http') ? domain : `https://${domain}`
+    });
+  }
+  
+  // If we found URLs, return them
+  if (urls.length > 0) {
+    return urls;
+  }
+  
+  // Fallback: split by common separators if no URLs found
+  const parts = sourceStr.split(/,|;/).map(s => s.trim()).filter(Boolean);
+  
+  return parts.map(part => {
+    // Check if part is a URL
+    if (part.startsWith('http://') || part.startsWith('https://') || part.includes('.com') || part.includes('.org') || part.includes('.net')) {
+      return {
+        text: extractDomainName(part),
+        url: part.startsWith('http') ? part : `https://${part}`
+      };
+    }
+    // Otherwise treat as text label
+    return {
+      text: part,
+      url: ''
+    };
+  });
+};
+
 const OrgChangesList = ({
   changes,
 }: {
@@ -35,14 +86,54 @@ const OrgChangesList = ({
           </p>
         )}
         {change?.source && (
-          <a
-            href={change?.source}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 text-xs text-teams-link hover:underline block"
-          >
-            Source: {change?.source}
-          </a>
+          <div className="mt-2">
+            {(() => {
+              const sources = parseSourceString(change.source);
+              
+              if (sources.length === 0) return null;
+              
+              if (sources.length === 1) {
+                const source = sources[0];
+                return source.url ? (
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-teams-link hover:underline"
+                  >
+                    Source: {source.text}
+                  </a>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Source: {source.text}</p>
+                );
+              }
+              
+              // Multiple sources - display as list
+              return (
+                <div className="text-xs">
+                  <p className="text-muted-foreground mb-1">Sources:</p>
+                  <ul className="list-disc list-inside space-y-1">
+                    {sources.map((source, idx) => (
+                      <li key={idx}>
+                        {source.url ? (
+                          <a
+                            href={source.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-teams-link hover:underline"
+                          >
+                            {source.text}
+                          </a>
+                        ) : (
+                          <span className="text-teams-foreground">{source.text}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
+          </div>
         )}
       </div>
     ))}

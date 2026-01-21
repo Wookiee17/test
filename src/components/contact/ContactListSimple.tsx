@@ -696,6 +696,7 @@ export default function ContactListSimple({
                   setShowAddModal(true);
                 }}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+                title="Add Contact"
               >
                 <Plus className="w-5 h-5 text-foreground" />
               </button>

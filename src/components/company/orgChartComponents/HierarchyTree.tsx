@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { ChevronDown, ChevronRight, Filter, User, ExternalLink, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Filter, User, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { BuyerRole, OrgChartPosition, PersonaType } from './types';
@@ -225,25 +225,6 @@ function TreeNode({
                 <User className="w-4 h-4 text-muted-foreground hover:text-primary" />
               )}
             </Button>
-            {node.linkedInUrl && (
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={isNavigating}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!isNavigating) navigateToContact();
-                }}
-                className={`p-1 h-auto ${!isDirectMatch ? 'opacity-50' : ''} ${isNavigating ? 'cursor-wait pointer-events-none' : ''}`}
-                title="Open contact details"
-              >
-                {isNavigating ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                ) : (
-                  <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary" />
-                )}
-              </Button>
-            )}
           </div>
         </div>
       </div>

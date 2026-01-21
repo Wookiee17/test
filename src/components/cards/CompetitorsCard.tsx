@@ -140,17 +140,36 @@ const CompetitorDetails = ({
 export default function CompetitorsCard({ data }: CompetitorsCardProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [showMore, setShowMore] = useState(false);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const checkHeight = () => {
       if (contentRef.current) {
-        setShowMore(contentRef.current.offsetHeight > 450);
+        setShowMore(contentRef.current.scrollHeight > 450);
       }
     };
 
     checkHeight();
-    window.addEventListener("resize", checkHeight);
-    return () => window.removeEventListener("resize", checkHeight);
+
+    const resizeObserver = new ResizeObserver(() => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      debounceTimerRef.current = setTimeout(() => {
+        checkHeight();
+      }, 150);
+    });
+
+    if (contentRef.current) {
+      resizeObserver.observe(contentRef.current);
+    }
+
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      resizeObserver.disconnect();
+    };
   }, [data]);
 
   if (!data?.length) return null;
