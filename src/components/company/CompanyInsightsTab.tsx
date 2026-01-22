@@ -150,12 +150,12 @@ const HISTORICAL_COLORS = ["#ec4899", "#3b82f6", "#22c55e"]; // Pink, Blue, Gree
 const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; dataKey: string; color: string; name?: string }>; label?: string }) => {
     if (!active || !payload || payload.length === 0) return null;
     return (
-        <div className="rounded-lg border border-teams-border bg-teams-surface px-3 py-2 text-xs shadow-xl z-50 pointer-events-auto">
-            <div className="font-semibold text-teams-foreground mb-1">{label}</div>
+        <div className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-xs shadow-2xl z-50 pointer-events-auto">
+            <div className="font-bold text-slate-900 mb-2">{label}</div>
             {payload.map((entry, index) => (
-                <div key={index} className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-                    <span className="text-teams-foreground">{entry.name || entry.dataKey}: {typeof entry.value === 'number' ? entry.value.toLocaleString() : entry.value}</span>
+                <div key={index} className="flex items-center gap-2.5">
+                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: entry.color }} />
+                    <span className="text-slate-700">{entry.name || entry.dataKey}: <span className="font-semibold">{typeof entry.value === 'number' ? entry.value.toLocaleString() : entry.value}</span></span>
                 </div>
             ))}
         </div>
