@@ -464,10 +464,11 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
   // Handle company click from DealView
   const handleCompanyClick = async (companyId: string, companyName: string, companyWebsite?: string) => {
-    // If we're currently inside a meeting route, update the URL to reflect the nested company selection
+    // If we're currently inside a meeting route (but NOT a deal route), update the URL to reflect the nested company selection
     // while keeping the MeetingDetail UI in place.
+    // If we're in a deal route, don't navigate - just open the company tab within the current context.
     const pathLower = location.pathname.toLowerCase();
-    if (pathLower.startsWith('/m/')) {
+    if (pathLower.startsWith('/m/') && !pathLower.startsWith('/d/')) {
       const meetingIdFromPath = location.pathname.split('/')[2];
       if (meetingIdFromPath) {
         navigate(`/m/${meetingIdFromPath}/a/${companyId}`);
@@ -530,10 +531,11 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       linkedinUrl,
     });
 
-    // If we're currently inside a meeting route, update the URL to reflect the nested contact selection
+    // If we're currently inside a meeting route (but NOT a deal route), update the URL to reflect the nested contact selection
     // while keeping the MeetingDetail UI in place.
+    // If we're in a deal route, don't navigate - just open the contact tab within the current context.
     const pathLower = location.pathname.toLowerCase();
-    if (pathLower.startsWith('/m/')) {
+    if (pathLower.startsWith('/m/') && !pathLower.startsWith('/d/')) {
       const meetingIdFromPath = location.pathname.split('/')[2];
       if (meetingIdFromPath) {
         navigate(`/m/${meetingIdFromPath}/c/${contactId}`);
