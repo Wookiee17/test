@@ -202,6 +202,7 @@ import DealTabWrapper from "@/components/deal/DealTabWrapper";
 import ContactListSimple from "@/components/contact/ContactListSimple";
 import CompanyTabWrapper from "@/components/company/CompanyTabWrapper";
 import ReportsPage from "@/components/reports/ReportsPage";
+import FilesPageView from "@/components/files/FilesPageView";
 
 // Define the HubSpot success entry interface
 interface TagType {
@@ -937,7 +938,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedContact(contact.firstName + " " + contact.lastName);
           setSelectedContactEmail(contact.email);
           setSelectedContactPhone(contact.phone);
-          fetchContactData(contact);
+          fetchContactData(contact, options?.refreshData ?? false);
 
           // If we have a search parameter and need to show search results,
           // fetch contacts only after setting up the contact view
@@ -1046,6 +1047,47 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
         // If we have meetings but not this specific one, the MeetingDetail component
         // will handle fetching the specific meeting data
+
+        // Handle nested meeting routes such as /m/:meetingId/c/:contactId
+        if (pathLower.startsWith("/m/")) {
+          const pathSegments = path.split("/").filter(Boolean);
+          const nestedType = pathSegments[2];
+          const nestedId = pathSegments[3];
+
+          if (nestedType?.toLowerCase() === "c" && nestedId) {
+            console.log(
+              `Dashboard - Handling nested meeting contact route for contact ${nestedId}`
+            );
+
+            // Prevent contact reset effects from clearing state while we hydrate data
+            skipContactsResetRef.current = true;
+
+            const existingContact = contacts.find((c) => c.id === nestedId);
+
+            if (existingContact) {
+              setSelectedContact(
+                `${existingContact.firstName} ${existingContact.lastName}`.trim()
+              );
+              setSelectedContactId(existingContact.id);
+              setSelectedContactEmail(existingContact.email);
+              setSelectedContactPhone(existingContact.phone);
+
+              // Force refresh to ensure APIs run even if we already have cached data
+              fetchContactData(existingContact, true);
+            } else {
+              // Track the contact so ContactTabularView knows which record to render
+              setSelectedContact(null);
+              setSelectedContactEmail(null);
+              setSelectedContactPhone(null);
+              setSelectedContactId(nestedId);
+
+              await fetchContactById(nestedId, undefined, undefined, {
+                skipNavigation: true,
+                refreshData: true,
+              });
+            }
+          }
+        }
       } else if (isSoundBiteRoute) {
         // Handle SoundBite route
         setSelectedMenu("soundbites");
@@ -1092,8 +1134,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Set the menu to deals
         setSelectedMenu("deals");
 
-        // Get the deal ID from the route if available
-        const dealIdFromPath = path.startsWith("/d/") ? path.split("/")[2] : null;
+        // Get the deal ID from the route if available (case-insensitive check)
+        const dealIdFromPath = pathLower.startsWith("/d/") ? path.split("/")[2] : null;
         console.log(`Dashboard - Deal ID from route: ${dealIdFromPath || "none"}`);
 
         // If we have a deal ID, fetch and set it
@@ -1111,12 +1153,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             console.log(`Dashboard - Fetching deal with ID: ${dealIdFromPath}`);
             await fetchDealById(dealIdFromPath);
           }
-        } else if (path === "/d") {
+        } else if (pathLower === "/d" || pathLower === "/deals") {
           // On the main deals page without a specific deal, clear selection
           console.log("Dashboard - On main deals page, clearing selection");
+          console.log("Dashboard - Current selectedDeal before clear:", selectedDeal);
           setSelectedDeal(null);
           setSelectedDealId(null);
           setSelectedSecondaryItem(null);
+          console.log("Dashboard - Cleared deal selection");
 
           // Fetch deals list if not already loaded
           if (deals.length === 0) {
@@ -1216,12 +1260,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("playbooks");
     } else if (pathLower === "/deals" || pathLower === "/d" || pathLower.startsWith("/d/") || pathLower.startsWith("/deals/")) {
       setSelectedMenu("deals");
-    } else if (pathLower.startsWith("/meetings") || pathLower.startsWith("/m")) {
+    } else if (pathLower.startsWith("/meetings") || pathLower === "/m" || pathLower.startsWith("/m/")) {
       setSelectedMenu("meetings");
-    } else if (pathLower.startsWith("/success") || pathLower.startsWith("/s")) {
+    } else if (pathLower.startsWith("/success") || pathLower === "/s" || pathLower.startsWith("/s/")) {
       setSelectedMenu("success");
-    } else if (pathLower.startsWith("/soundbites") || pathLower.startsWith("/sb")) {
+    } else if (pathLower.startsWith("/soundbites") || pathLower === "/sb" || pathLower.startsWith("/sb/")) {
       setSelectedMenu("soundbites");
+    } else if (pathLower.startsWith("/my-files")) {
+      setSelectedMenu("my-files");
+    } else if (pathLower.startsWith("/content-manager")) {
+      setSelectedMenu("content-manager");
     } else if (pathLower.startsWith("/roles")) {
       setSelectedMenu("roles");
     } else if (pathLower.startsWith("/users")) {
@@ -5310,11 +5358,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     [contactsPageSize]
   );
 
+  type FetchContactByIdOptions = {
+    skipNavigation?: boolean;
+    refreshData?: boolean;
+  };
+
   const fetchContactById = useCallback(
     async (
       contactId: string,
       attendeeEmail?: string,
-      attendeeName?: string
+      attendeeName?: string,
+      options?: FetchContactByIdOptions
     ) => {
       try {
         // Set the current contact ID to track which contact we're fetching data for
@@ -5325,6 +5379,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         setLoading(true);
         const token = localStorage.getItem("authToken");
+        const shouldSkipNavigation = options?.skipNavigation ?? false;
 
         console.log(`Dashboard - Fetching contact by ID: ${contactId}`);
 
@@ -5384,7 +5439,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             if (attendeeContact) {
               setSelectedContactId(attendeeContact.id);
             }
-            fetchContactData(tempContact);
+            fetchContactData(tempContact, options?.refreshData ?? false);
 
             // Show notification that this is a temporary contact
             setNotification({
@@ -5428,22 +5483,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const isCompanyRoute =
           pathnameLower.startsWith("/companies") || pathnameLower.startsWith("/a");
 
-        // Update URL to reflect the selected contact, preserving search parameter if it exists
-        if (isCompanyRoute) {
-          console.log(
-            `Skipping contact URL navigation because current route is company route: ${window.location.pathname}`
-          );
-          return;
-        }
-        if (searchParam) {
-          navigate(
-            `/c/${contact.id}?search=${encodeURIComponent(searchParam)}`
-          );
-          // Set the search value but don't trigger a search here
-          // The search will be triggered by handleRouteParams if needed
+        if (!shouldSkipNavigation) {
+          // Update URL to reflect the selected contact, preserving search parameter if it exists
+          if (isCompanyRoute) {
+            console.log(
+              `Skipping contact URL navigation because current route is company route: ${window.location.pathname}`
+            );
+          } else if (searchParam) {
+            navigate(
+              `/c/${contact.id}?search=${encodeURIComponent(searchParam)}`
+            );
+            // Set the search value but don't trigger a search here
+            // The search will be triggered by handleRouteParams if needed
+            setContactsSearchValue(searchParam);
+          } else {
+            navigate(`/c/${contact.id}`);
+          }
+        } else if (searchParam) {
+          // Preserve the search value so the contact list can stay in sync when needed
           setContactsSearchValue(searchParam);
-        } else {
-          navigate(`/c/${contact.id}`);
         }
 
         // Update the contacts list to include this contact if it's not already there
@@ -5462,7 +5520,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactId(contact.id);
         setSelectedContactEmail(contact.email);
         setSelectedContactPhone(contact.phone);
-        fetchContactData(contact);
+        fetchContactData(contact, options?.refreshData ?? false);
       } catch (error) {
         // Handle error fetching contact by ID - only if this is still the current contact
         if (currentContactIdRef.current === contactId) {
@@ -9425,28 +9483,87 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   linkedInPostsData: linkedInPostsApiResponse,
                   onAddContact: handleAddContactFromPersonnel,
                   onRefreshContact: (refreshData, updatedContact) => {
-                    if (selectedContact) {
-                      let contactToUse;
-                      if (updatedContact) {
-                        contactToUse = {
-                          id: updatedContact.id || '',
-                          firstName: updatedContact.firstName || '',
-                          lastName: updatedContact.lastName || '',
-                          email: updatedContact.email || '',
-                          linkedin: updatedContact.linkedin || '',
-                          designation: updatedContact.designation || '',
-                        };
-                      } else {
-                        contactToUse = contacts.find(
-                          (c) =>
-                            c.firstName + " " + c.lastName === selectedContact
-                        );
+                    const buildContactFromApi = (id?: string) => {
+                      if (!id) return undefined;
+                      if (contactApiResponse?.data?.id === id) {
+                        const data = contactApiResponse.data;
+                        return {
+                          id: data.id,
+                          firstName: data.first_name || "",
+                          lastName: data.last_name || "",
+                          email: data.email || "",
+                          phone: data.phone || "",
+                          linkedin: data.linkedin_url || "",
+                          designation: data.current_work?.title || "",
+                          isActive: true,
+                          userId: data.user_id || "",
+                          orgId: data.org_id || "",
+                          createdDate: data.created_at || new Date().toISOString(),
+                          modifiedDate: data.updated_at || new Date().toISOString(),
+                        } satisfies Contact;
                       }
-                      if (contactToUse) {
-                        currentContactIdRef.current = contactToUse.id;
-                        fetchContactData(contactToUse, refreshData);
-                      }
+                      return undefined;
+                    };
+
+                    const findContactById = (id?: string | null) => {
+                      if (!id) return undefined;
+                      return contacts.find((c) => c.id === id) || buildContactFromApi(id);
+                    };
+
+                    let contactToUse = findContactById(updatedContact?.id);
+
+                    if (!contactToUse && selectedContactId) {
+                      contactToUse = findContactById(selectedContactId);
                     }
+
+                    if (!contactToUse && selectedContact) {
+                      contactToUse = contacts.find(
+                        (c) =>
+                          `${c.firstName} ${c.lastName}`.trim() === selectedContact.trim()
+                      );
+                    }
+
+                    if (contactToUse) {
+                      currentContactIdRef.current = contactToUse.id;
+                      setSelectedContact(
+                        `${contactToUse.firstName} ${contactToUse.lastName}`.trim()
+                      );
+                      setSelectedContactId(contactToUse.id);
+                      setSelectedContactEmail(contactToUse.email);
+                      setSelectedContactPhone(contactToUse.phone);
+                      fetchContactData(contactToUse, refreshData);
+                      return;
+                    }
+
+                    const contactIdToFetch = updatedContact?.id || selectedContactId;
+                    if (!contactIdToFetch) {
+                      console.warn(
+                        "Meeting contact refresh skipped - no contact ID available"
+                      );
+                      return;
+                    }
+
+                    const fallbackName =
+                      updatedContact?.firstName || updatedContact?.lastName
+                        ? `${updatedContact?.firstName ?? ""} ${updatedContact?.lastName ?? ""}`.trim() ||
+                          undefined
+                        : selectedContact || undefined;
+                    const fallbackEmail = updatedContact?.email || selectedContactEmail || undefined;
+
+                    setSelectedContactId(contactIdToFetch);
+                    if (fallbackName) {
+                      setSelectedContact(fallbackName);
+                    }
+                    if (fallbackEmail) {
+                      setSelectedContactEmail(fallbackEmail);
+                    }
+
+                    currentContactIdRef.current = contactIdToFetch;
+
+                    fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, {
+                      skipNavigation: true,
+                      refreshData: refreshData ?? false,
+                    });
                   },
                   onToggleContactList: toggleContactList,
                   isContactListCollapsed: isContactListCollapsed,
@@ -9638,6 +9755,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           <ReportsPage />
         ) : selectedMenu === "prompts" ? (
           <PromptsPageView />
+        ) : selectedMenu === "my-files" ? (
+          <FilesPageView mode="my-files" />
+        ) : selectedMenu === "content-manager" ? (
+          <FilesPageView mode="content-manager" />
         ) : (
           <>
             <ChatList />

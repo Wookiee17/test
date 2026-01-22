@@ -65,7 +65,7 @@ import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 import ContactDMsCard from "./cards/ContactDMsCard";
-import {
+import ContactCardSkeleton, {
   PersonalIntelligenceSkeletons,
   BehavioralIntelligenceSkeletons,
   ProspectingIntelligenceSkeletons,
@@ -193,6 +193,9 @@ export default function ContactTabularView({
   companyId = "",
   designation = "",
 }: ContactTabularViewProps) {
+  
+  // Track if personality API is actively loading (not just missing)
+  const [isPersonalityLoading, setIsPersonalityLoading] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { tabPath } = useParams<{ tabPath?: string }>();
@@ -267,12 +270,19 @@ export default function ContactTabularView({
 
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory | null => {
+    // Don't use URL for Ask Vivi tab - keep it as inline only
+    if (tabPath === "ask-vivi") {
+      return null;
+    }
     if (tabPath && urlToTabMap[tabPath]) {
       return urlToTabMap[tabPath];
     }
     // Fallback: check last segment of URL if useParams doesn't capture it (e.g. if rendered outside strict route match)
     const pathSegments = location.pathname.split("/");
     const lastSegment = pathSegments[pathSegments.length - 1];
+    if (lastSegment === "ask-vivi") {
+      return null;
+    }
     return urlToTabMap[lastSegment] || null;
   }, [tabPath, location.pathname]);
 
@@ -281,8 +291,9 @@ export default function ContactTabularView({
   const [contactTabs, setContactTabs] = useState<Card[]>([]);
   const [loading, setLoading] = useState(false);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+  const [isFirstLoad, setIsFirstLoad] = useState(true);
   const [activeTab, setActiveTab] = useState<TabCategory>(
-    getTabFromUrl() || "personal intelligence"
+    getTabFromUrl() || ""
   );
   const [showEditContactPopup, setShowEditContactPopup] = useState(false);
   const { toast } = useToast();
@@ -343,30 +354,15 @@ export default function ContactTabularView({
         console.log("=========================================");
 
         // Set default active tab
-        // Priority: 1. URL tab, 2. "Personal Intelligence", 3. Sequence 2, 4. First available
+        // On first load, keep activeTab empty so no tab is highlighted
+        // Priority: 1. URL tab, 2. Keep empty for first load
         const urlTab = getTabFromUrl();
-        const personalIntelligenceTab = activeTabs.find(
-          (tab) => tab.name.toLowerCase() === "personal intelligence"
-        );
-        const secondSequenceTab = activeTabs.find((tab) => tab.showSequence === 2);
 
         if (urlTab && activeTabs.some(tab => tab.name.toLowerCase() === urlTab)) {
           setActiveTab(urlTab);
           console.log(`🎯 Active tab set from URL: "${urlTab}"`);
-        } else if (personalIntelligenceTab) {
-          setActiveTab(personalIntelligenceTab.name.toLowerCase());
-          console.log(
-            `🎯 Default active tab set to: "${personalIntelligenceTab.name}" (preferred)`
-          );
-        } else if (secondSequenceTab) {
-          setActiveTab(secondSequenceTab.name.toLowerCase());
-          console.log(
-            `🎯 Default active tab set to: "${secondSequenceTab.name}" (showSequence: 2)`
-          );
-        } else if (activeTabs.length > 0) {
-          setActiveTab(activeTabs[0].name.toLowerCase());
-          console.log(`🎯 Default active tab set to: "${activeTabs[0].name}" (first available)`);
         }
+        // On first load, don't set a default tab - keep it empty so all cards show without tab selection
 
         // Filter cards that belong to Contacts feature
         const filteredCards = cards.filter(
@@ -551,6 +547,28 @@ export default function ContactTabularView({
   const handleTabChange = (tabName: string) => {
     console.log("handleTabChange called", { tabName, selectedContactId });
     setActiveTab(tabName);
+    setIsFirstLoad(false);
+
+    // Don't navigate for Ask Vivi tab - just keep it as an inline tab
+    const normalizedTabName = tabName.toLowerCase().trim();
+    if (normalizedTabName === "ask vivi" || normalizedTabName === "ask-vivi") {
+      console.log('Skipping navigation for Ask Vivi tab - keeping it inline');
+      // Navigate back to remove ask-vivi from URL
+      const pathLower = location.pathname.toLowerCase();
+      if (pathLower.includes('/ask-vivi')) {
+        if (pathLower.startsWith('/m/')) {
+          // Meeting context: /m/:meetingId/c/:contactId/ask-vivi -> /m/:meetingId/c/:contactId
+          const pathParts = location.pathname.split('/');
+          if (pathParts[3] === 'c' && pathParts[4]) {
+            navigate(`/m/${pathParts[2]}/c/${pathParts[4]}`, { replace: true });
+          }
+        } else {
+          // Contact context: /c/:contactId/ask-vivi -> /c/:contactId
+          navigate(`/c/${selectedContactId}`, { replace: true });
+        }
+      }
+      return;
+    }
 
     // If this ContactTabularView is opened within a meeting context (via TabManager),
     // do not navigate to the standalone contact route (/c/:contactId/...).
@@ -1119,8 +1137,44 @@ export default function ContactTabularView({
 
   // Get personality insights cards
   const getPersonalityInsightsCards = () => {
+    // Debug personality insights loading state
+    console.log("🔍 getPersonalityInsightsCards Debug:", {
+      personalityInsightsData_exists: !!personalityInsightsData,
+      personalityInsightsData_value: personalityInsightsData,
+      personalityInsightsData_data_exists: !!personalityInsightsData?.data,
+      contactData_exists: !!contactData?.data,
+      should_show_skeleton: (!personalityInsightsData || personalityInsightsData === null || !personalityInsightsData?.data) && contactData?.data,
+      activeTab
+    });
+
+    // Show skeletons when we have contact data but no personality data OR external loading is active
+    const shouldShowPersonalitySkeletons = (contactData?.data && !personalityInsightsData?.data) || 
+                                          (contactData?.data && externalLoading);
+    
+    if (shouldShowPersonalitySkeletons) {
+      console.log("🎯 Showing personality insights skeletons (loading state)", {
+        hasContactData: !!contactData?.data,
+        hasPersonalityData: !!personalityInsightsData?.data,
+        externalLoading
+      });
+      return [
+        contactCards.some((card) => card.name === "Personality Traits") && (
+          <ContactCardSkeleton key="personality-skeleton" variant="personality" />
+        ),
+        contactCards.some((card) => card.name === "Follow-up Actions") && (
+          <ContactCardSkeleton key="follow-up-skeleton" variant="generic" />
+        ),
+        contactCards.some((card) => card.name === "Inside the 9-to-5") && (
+          <ContactCardSkeleton key="inside-9-to-5-skeleton" variant="inside-9-to-5" />
+        ),
+      ].filter(Boolean);
+    }
+
     // If personality insights data is not available at all, return empty array
-    if (!personalityInsightsData?.data) return [];
+    if (!personalityInsightsData?.data) {
+      console.log("🔍 No personality insights data, returning empty array");
+      return [];
+    }
 
     return [
       // Personality traits card
@@ -1163,9 +1217,20 @@ export default function ContactTabularView({
 
   // Get communication cards
   const getCommunicationCards = () => {
-    // Debug logging for ContactDMsCard
+    // Debug logging for ContactDMsCard and personality insights loading
     const hasDMsCard = contactCards.some((card) => card.name === "DMs");
     const effectiveContactId = selectedContactId || contactData?.data?.id || "";
+    
+    // Debug personality insights loading state
+    console.log("🔍 Personality Insights Debug:", {
+      personalityInsightsData_exists: !!personalityInsightsData,
+      personalityInsightsData_value: personalityInsightsData,
+      personalityInsightsData_data_exists: !!personalityInsightsData?.data,
+      contactData_exists: !!contactData?.data,
+      should_show_skeleton: !personalityInsightsData?.data && contactData?.data,
+      activeTab
+    });
+    
     console.log("ContactDMsCard debug:", {
       hasDMsCard,
       selectedContactId,
@@ -1183,6 +1248,32 @@ export default function ContactTabularView({
         : "null/undefined",
       hasIcebreakersCard,
     });
+
+    // If personality insights data is loading (null, undefined, or no data but contactData exists), show skeletons for communication cards
+    if ((!personalityInsightsData?.data && contactData?.data) || (contactData?.data && externalLoading)) {
+      console.log("🎯 Showing communication skeletons + icebreakers card");
+      return [
+        // Icebreakers card - show actual card since it loads from contactData, not personalityInsightsData
+        contactCards.some((card) => card.name === "Icebreakers") &&
+        contactData?.data && (
+          <ContactIcebreakersCard
+            key="icebreakers"
+            data={contactData.data}
+            contactId={selectedContactId}
+          />
+        ),
+        // Show skeletons for cards that depend on personality insights API
+        contactCards.some((card) => card.name === "Communication Style") && (
+          <ContactCardSkeleton key="communication-skeleton" variant="communication" />
+        ),
+        contactCards.some((card) => card.name === "What to Say") && (
+          <ContactCardSkeleton key="what-to-say-skeleton" variant="what-to-say" />
+        ),
+        contactCards.some((card) => card.name === "What Not to Say") && (
+          <ContactCardSkeleton key="what-not-to-say-skeleton" variant="what-to-say" />
+        ),
+      ].filter(Boolean);
+    }
 
     // If personality insights are not available and no icebreakers card and no DMs card, return empty
     if (!personalityInsightsData?.data && !hasIcebreakersCard && !hasDMsCard)
@@ -1407,6 +1498,19 @@ export default function ContactTabularView({
     return [...personalityCards, ...communicationCards];
   };
 
+  // Aggregate all cards for first load
+  const getAllContactCards = () => {
+    const personalIntelligenceCards = getPersonalIntelligenceCards();
+    const behavioralIntelligenceCards = getBehavioralIntelligenceCards();
+    const outreachCards = getOutreachCards();
+
+    return [
+      ...personalIntelligenceCards,
+      ...behavioralIntelligenceCards,
+      ...outreachCards,
+    ];
+  };
+
   // Get cards/content based on active tab
   const getActiveTabCards = () => {
     // If G010 error, only show Personal Intelligence cards
@@ -1423,6 +1527,11 @@ export default function ContactTabularView({
           contactEmail={contactData?.data?.email}
         />
       );
+    }
+
+    // On first load, show all cards
+    if (isFirstLoad) {
+      return getAllContactCards();
     }
 
     switch (activeTab) {
@@ -1640,14 +1749,16 @@ export default function ContactTabularView({
             })}
         </div>
 
-        {/* Skeleton cards content */}
-        <div className="flex-1 p-4 overflow-y-auto">
-          <div className="transition-opacity duration-300 ease-in-out">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
-              {getActiveTabSkeletons()}
+        {/* Skeleton cards content - shown during loading */}
+        {shouldShowSkeletons && (
+          <div className="flex-1 p-4 overflow-y-auto">
+            <div className="transition-opacity duration-300 ease-in-out">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
+                {getActiveTabSkeletons()}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     );
   }

@@ -143,6 +143,7 @@ interface CompanyInsightsModalProps {
     linkedinUrl: string;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    companyId?: string;
 }
 
 // Helper to format month name
@@ -162,7 +163,7 @@ const PIE_COLORS = [
 const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; dataKey: string; color: string; name?: string }>; label?: string }) => {
     if (!active || !payload || payload.length === 0) return null;
     return (
-        <div className="rounded-lg border border-teams-border bg-teams-surface px-3 py-2 text-xs shadow-lg">
+        <div className="rounded-lg border border-teams-border bg-teams-surface px-3 py-2 text-xs shadow-lg z-50 pointer-events-auto">
             <div className="font-semibold text-teams-foreground mb-1">{label}</div>
             {payload.map((entry, index) => (
                 <div key={index} className="flex items-center gap-2">
@@ -178,6 +179,7 @@ export default function CompanyInsightsModal({
     linkedinUrl,
     open,
     onOpenChange,
+    companyId,
 }: CompanyInsightsModalProps) {
     const [data, setData] = useState<CompanyInsightsData | null>(null);
     const [loading, setLoading] = useState(false);
@@ -194,7 +196,16 @@ export default function CompanyInsightsModal({
                 const authToken = localStorage.getItem("authToken") || "";
                 if (!authToken) throw new Error("Not authenticated");
 
-                const url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=test&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
+                const clientEnv = typeof window !== 'undefined'
+                    ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+                        ? 'saleslife-dev'
+                        : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+                    : 'saleslife';
+
+                let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
+                if (companyId) {
+                    url += `&company_id=${encodeURIComponent(companyId)}`;
+                }
                 const res = await fetch(url, {
                     method: "GET",
                     headers: { accept: "application/json", authToken },
@@ -218,7 +229,7 @@ export default function CompanyInsightsModal({
 
         fetchData();
         return () => controller.abort();
-    }, [open, linkedinUrl]);
+    }, [open, linkedinUrl, companyId]);
 
     // Find specific growth periods
     const getGrowthByMonths = (periods: GrowthPeriod[] | undefined, months: number) => {

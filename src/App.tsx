@@ -132,6 +132,11 @@ const App = () => {
                         <Dashboard initialMenu="vivi" />
                       </AuthWrapper>
                     } />
+                    <Route path="/vivi/:sessionId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="vivi" />
+                      </AuthWrapper>
+                    } />
                     <Route path="/c" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="contacts" />
@@ -182,12 +187,7 @@ const App = () => {
                         <Dashboard initialMenu="meetings" />
                       </AuthWrapper>
                     } />
-                    <Route path="/m/:meetingId/c/:contactId" element={
-                      <AuthWrapper>
-                        <Dashboard initialMenu="meetings" />
-                      </AuthWrapper>
-                    } />
-                    <Route path="/m/:meetingId/a/:companyId" element={
+                    <Route path="/m/:meetingId/*" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="meetings" />
                       </AuthWrapper>
@@ -210,6 +210,16 @@ const App = () => {
                     <Route path="/sb" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="soundbites" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/content-manager" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="content-manager" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/my-files" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="my-files" />
                       </AuthWrapper>
                     } />
                     <Route path="/sb/:soundBiteId" element={
@@ -300,6 +310,18 @@ const App = () => {
                     <Route path="/battlecards/:battleCardId" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="battlecards" />
+                      </AuthWrapper>
+                    } />
+
+                    {/* Files routes */}
+                    <Route path="/my-files" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="my-files" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/content-manager" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="content-manager" />
                       </AuthWrapper>
                     } />
 
