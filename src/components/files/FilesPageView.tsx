@@ -148,6 +148,10 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
             const isMyFiles = mode === "my-files";
             const offset = (page - 1) * limit;
 
+            // Get user ID from localStorage
+            const userId = localStorage.getItem("userId") || "";
+            const companyId = localStorage.getItem("companyId") || null;
+
             // Pass search, filter, limit, offset
             const { items: apiFiles, count } = await getFiles(isMyFiles, searchValue, statusFilter, limit, offset);
 
@@ -158,8 +162,8 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                 createdAt: f.created_at,
                 status: f.status,
                 errorMessage: f.error_message,
-                companyId: isMyFiles ? null : "ABC123",
-                userId: isMyFiles ? "user1" : "admin1",
+                companyId: isMyFiles ? null : companyId,
+                userId: userId,
                 downloadUrl: f.download_url
             }));
 
@@ -203,6 +207,10 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     }, [mode]);
 
     const handleFileSelect = async (selectedFiles: File[]) => {
+        // Get user ID and company ID from localStorage
+        const userId = localStorage.getItem("userId") || "";
+        const companyId = localStorage.getItem("companyId") || null;
+
         for (const file of selectedFiles) {
             // Optimistic UI update
             const tempId = `temp-${Date.now()}-${Math.random()}`;
@@ -213,8 +221,8 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                 createdAt: new Date().toISOString(),
                 status: "Uploading",
                 progress: 0,
-                companyId: mode === "content-manager" ? "ABC123" : null,
-                userId: mode === "my-files" ? "user1" : "admin1"
+                companyId: mode === "content-manager" ? companyId : null,
+                userId: userId
             };
 
             setFiles(prev => [tempFile, ...prev]);
