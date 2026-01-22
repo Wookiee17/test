@@ -8,6 +8,7 @@ import { getFiles, FileItem as ApiFileItem } from "@/api/filesApi";
 interface SelectedFilesDisplayProps {
   selectedFileIds: string[];
   onRemoveFile: (fileId: string) => void;
+  onSelectionChange?: (fileIds: string[]) => void;
 }
 
 const getFileIcon = (filename: string) => {
@@ -43,6 +44,7 @@ const getFileIcon = (filename: string) => {
 export function SelectedFilesDisplay({
   selectedFileIds,
   onRemoveFile,
+  onSelectionChange,
 }: SelectedFilesDisplayProps) {
   const [fileMap, setFileMap] = useState<Map<string, string>>(new Map());
   const [showAll, setShowAll] = useState(false);
@@ -89,7 +91,7 @@ export function SelectedFilesDisplay({
           Files selected for this chat ({selectedFileIds.length})
         </span>
         <button
-          onClick={() => onSelectionChange([])}
+          onClick={() => onSelectionChange?.([])}
           className="text-xs font-medium transition-colors hover:opacity-80"
           style={{ color: "#444791" }}
         >
