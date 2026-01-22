@@ -1218,6 +1218,9 @@ export function AskVivi() {
                       onRemoveFile={(fileId) => {
                         setSelectedFileIds(selectedFileIds.filter(id => id !== fileId));
                       }}
+                      onSelectionChange={(fileIds) => {
+                        setSelectedFileIds(fileIds);
+                      }}
                     />
                   </div>
                 )}
@@ -1665,6 +1668,9 @@ export function AskVivi() {
                     selectedFileIds={selectedFileIds}
                     onRemoveFile={(fileId) => {
                       setSelectedFileIds(selectedFileIds.filter(id => id !== fileId));
+                    }}
+                    onSelectionChange={(fileIds) => {
+                      setSelectedFileIds(fileIds);
                     }}
                   />
                 )}
