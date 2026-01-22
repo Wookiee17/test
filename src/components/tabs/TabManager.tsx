@@ -88,6 +88,15 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   const prevMeetingIdRef = React.useRef<string | null>(null);
 
   useEffect(() => {
+    // Handle deal deletion - clear tabs when selectedDeal becomes null
+    if (!selectedDeal && prevDealIdRef.current !== null) {
+      console.log('TabManager - Deal cleared, clearing all tabs');
+      prevDealIdRef.current = null;
+      setTabs([]);
+      setActiveTabId(null);
+      return;
+    }
+
     // Handle deal selection
     if (selectedDeal && selectedDeal.id && prevDealIdRef.current !== selectedDeal.id) {
       prevDealIdRef.current = selectedDeal.id;

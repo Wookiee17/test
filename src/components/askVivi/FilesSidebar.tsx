@@ -11,6 +11,7 @@ import {
     ChevronDown,
     ChevronRight,
     RefreshCcw,
+    X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getFiles, FileItem as ApiFileItem } from "@/api/filesApi";
@@ -58,6 +59,74 @@ const formatFileSize = (bytes: number): string => {
     return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
 };
 
+// Helper function to get status badge styling
+const getStatusBadgeStyle = (status: string): { bgColor: string; textColor: string; label: string; itemBgColor: string } => {
+    const statusLower = status?.toLowerCase() || "unknown";
+    
+    switch (statusLower) {
+        case "ready":
+            return {
+                bgColor: "bg-green-100 dark:bg-green-900/30",
+                textColor: "text-green-800 dark:text-green-300",
+                itemBgColor: "",
+                label: "Ready"
+            };
+        case "processing":
+            return {
+                bgColor: "bg-blue-100 dark:bg-blue-900/30",
+                textColor: "text-blue-800 dark:text-blue-300",
+                itemBgColor: "",
+                label: "Processing"
+            };
+        case "uploading":
+            return {
+                bgColor: "bg-amber-100 dark:bg-amber-900/30",
+                textColor: "text-amber-800 dark:text-amber-300",
+                itemBgColor: "",
+                label: "Uploading"
+            };
+        case "failed":
+            return {
+                bgColor: "bg-red-100 dark:bg-red-900/30",
+                textColor: "text-red-800 dark:text-red-300",
+                itemBgColor: "",
+                label: "Failed"
+            };
+        case "pending":
+            return {
+                bgColor: "bg-yellow-100 dark:bg-yellow-900/30",
+                textColor: "text-yellow-800 dark:text-yellow-300",
+                itemBgColor: "",
+                label: "Pending"
+            };
+        default:
+            return {
+                bgColor: "bg-gray-100 dark:bg-gray-900/30",
+                textColor: "text-gray-800 dark:text-gray-300",
+                itemBgColor: "",
+                label: statusLower.charAt(0).toUpperCase() + statusLower.slice(1)
+            };
+    }
+};
+
+// Helper function to get disable reason
+const getDisableReason = (status: string): string => {
+    const statusLower = status?.toLowerCase() || "unknown";
+    
+    switch (statusLower) {
+        case "uploading":
+            return "File is still uploading";
+        case "processing":
+            return "File is being processed";
+        case "pending":
+            return "File is pending";
+        case "failed":
+            return "File upload failed";
+        default:
+            return "File is not ready";
+    }
+};
+
 interface FileItemDisplay {
     id: string;
     name: string;
@@ -82,8 +151,8 @@ export function FilesSidebar({
         setIsLoading(true);
         setError(null);
         try {
-            // Fetch only my files
-            const myRes = await getFiles(true, searchQuery, "Ready", 50, 0);
+            // Fetch all my files (no status filter)
+            const myRes = await getFiles(true, searchQuery, "", 50, 0);
 
             const mapFiles = (items: ApiFileItem[]): FileItemDisplay[] => items.map(f => ({
                 id: f.id,
@@ -118,16 +187,18 @@ export function FilesSidebar({
     };
 
     const handleSelectAll = (sectionFiles: FileItemDisplay[]) => {
-        const sectionIds = sectionFiles.map(f => f.id);
-        const allSelected = sectionIds.every(id => selectedFileIds.includes(id));
+        // Only select Ready files
+        const readyFiles = sectionFiles.filter(f => f.status?.toLowerCase() === "ready");
+        const readyIds = readyFiles.map(f => f.id);
+        const allReadySelected = readyIds.every(id => selectedFileIds.includes(id));
 
-        if (allSelected) {
-            // Deselect all from this section
-            onSelectionChange(selectedFileIds.filter(id => !sectionIds.includes(id)));
+        if (allReadySelected) {
+            // Deselect all ready files from this section
+            onSelectionChange(selectedFileIds.filter(id => !readyIds.includes(id)));
         } else {
-            // Select all from this section (add missing ones)
+            // Select all ready files from this section (add missing ones)
             const newIds = [...selectedFileIds];
-            sectionIds.forEach(id => {
+            readyIds.forEach(id => {
                 if (!newIds.includes(id)) newIds.push(id);
             });
             onSelectionChange(newIds);
@@ -172,13 +243,14 @@ export function FilesSidebar({
             {/* Selection Summary */}
             {/* Selection Summary - Total Selected */}
             {selectedFileIds.length > 0 && (
-                <div className="px-3 py-2 border-b border-border flex items-center justify-between bg-primary/5">
-                    <span className="text-xs font-medium text-primary">
+                <div className="px-3 py-2 border-b border-border flex items-center justify-between" style={{ backgroundColor: "rgba(68, 71, 145, 0.05)" }}>
+                    <span className="text-xs font-medium" style={{ color: "#444791" }}>
                         {selectedFileIds.length} files selected
                     </span>
                     <button
                         onClick={() => onSelectionChange([])}
-                        className="text-xs text-primary hover:underline"
+                        className="text-xs hover:underline transition-colors"
+                        style={{ color: "#444791" }}
                     >
                         Clear All
                     </button>
@@ -200,7 +272,10 @@ export function FilesSidebar({
                             <div className="flex items-center justify-between px-3 py-2 bg-muted/20 sticky top-0 z-10 backdrop-blur-sm">
                                 <button
                                     onClick={() => setIsMyFilesExpanded(!isMyFilesExpanded)}
-                                    className="flex items-center gap-2 text-sm font-semibold text-foreground hover:text-primary transition-colors flex-1 text-left"
+                                    className="flex items-center gap-2 text-sm font-semibold text-foreground transition-colors flex-1 text-left"
+                                    style={{ color: isMyFilesExpanded ? "#444791" : "inherit" }}
+                                    onMouseEnter={(e) => e.currentTarget.style.color = "#444791"}
+                                    onMouseLeave={(e) => e.currentTarget.style.color = isMyFilesExpanded ? "#444791" : "inherit"}
                                 >
                                     {isMyFilesExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                                     My Files ({myFiles.length})
@@ -208,7 +283,8 @@ export function FilesSidebar({
                                 {myFiles.length > 0 && isMyFilesExpanded && (
                                     <button
                                         onClick={() => handleSelectAll(myFiles)}
-                                        className="text-xs text-blue-500 hover:underline ml-2"
+                                        className="text-xs hover:underline ml-2 transition-colors"
+                                        style={{ color: "#444791" }}
                                     >
                                         {myFiles.every(f => selectedFileIds.includes(f.id)) ? "Deselect All" : "Select All"}
                                     </button>
@@ -218,46 +294,71 @@ export function FilesSidebar({
                             {isMyFilesExpanded && (
                                 <div className="py-1">
                                     {myFiles.length === 0 ? (
-                                        <div className="p-3 text-center text-xs text-muted-foreground">
-                                            No files found
+                                        <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+                                            <FileText className="h-12 w-12 text-muted-foreground/40 mb-3" />
+                                            <p className="text-sm font-medium text-foreground mb-1">
+                                                {searchQuery ? "No files found" : "No files uploaded yet"}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {searchQuery ? "Try adjusting your search" : "Upload files to get started"}
+                                            </p>
                                         </div>
                                     ) : (
-                                        myFiles.map((file) => (
-                                            <label
-                                                key={file.id}
-                                                className={cn(
-                                                    "flex items-center gap-3 px-3 py-2 cursor-pointer",
-                                                    "hover:bg-muted transition-colors",
-                                                    selectedFileIds.includes(file.id) && "bg-primary/10"
-                                                )}
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedFileIds.includes(file.id)}
-                                                    onChange={() => handleToggleFile(file.id)}
-                                                    className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-                                                />
-                                                {getFileIcon(file.name)}
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="text-sm truncate text-foreground" title={file.name}>
-                                                        {file.name}
+                                        myFiles.map((file) => {
+                                            const statusStyle = getStatusBadgeStyle(file.status);
+                                            const isReady = file.status?.toLowerCase() === "ready";
+                                            return (
+                                                <label
+                                                    key={file.id}
+                                                    className={cn(
+                                                        "flex items-center gap-3 px-3 py-2 rounded-md m-1",
+                                                        "transition-colors",
+                                                        statusStyle.itemBgColor,
+                                                        isReady && "cursor-pointer",
+                                                        !isReady && "cursor-default opacity-70"
+                                                    )}
+                                                    style={selectedFileIds.includes(file.id) ? { border: "2px solid #444791" } : {}}
+                                                >
+                                                    {isReady ? (
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={selectedFileIds.includes(file.id)}
+                                                            onChange={() => handleToggleFile(file.id)}
+                                                            className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
+                                                        />
+                                                    ) : (
+                                                        <div 
+                                                            className="h-4 w-4 rounded border-2 border-destructive bg-destructive/10 flex items-center justify-center group relative"
+                                                        >
+                                                            <X className="w-3 h-3 text-destructive" />
+                                                            <div className="absolute left-full ml-2 px-2 py-1 bg-foreground text-background text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+                                                                {getDisableReason(file.status)}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                    {getFileIcon(file.name)}
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-center gap-2 mb-1">
+                                                            <div className="text-sm truncate text-foreground" title={file.name}>
+                                                                {file.name}
+                                                            </div>
+                                                            <span className={cn(
+                                                                "px-2 py-0.5 rounded text-xs font-medium flex-shrink-0",
+                                                                statusStyle.bgColor,
+                                                                statusStyle.textColor
+                                                            )}>
+                                                                {statusStyle.label}
+                                                            </span>
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">{file.size}</div>
                                                     </div>
-                                                    <div className="text-xs text-muted-foreground">{file.size}</div>
-                                                </div>
-                                            </label>
-                                        ))
+                                                </label>
+                                            );
+                                        })
                                     )}
                                 </div>
                             )}
                         </div>
-
-                        {/* Content Manager Section Removed */}
-
-                        {myFiles.length === 0 && (
-                            <div className="p-8 text-center text-sm text-muted-foreground">
-                                {searchQuery ? "No files found matching your search." : "No files available."}
-                            </div>
-                        )}
                     </>
                 )}
             </div>

@@ -1134,8 +1134,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Set the menu to deals
         setSelectedMenu("deals");
 
-        // Get the deal ID from the route if available
-        const dealIdFromPath = path.startsWith("/d/") ? path.split("/")[2] : null;
+        // Get the deal ID from the route if available (case-insensitive check)
+        const dealIdFromPath = pathLower.startsWith("/d/") ? path.split("/")[2] : null;
         console.log(`Dashboard - Deal ID from route: ${dealIdFromPath || "none"}`);
 
         // If we have a deal ID, fetch and set it
@@ -1153,12 +1153,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             console.log(`Dashboard - Fetching deal with ID: ${dealIdFromPath}`);
             await fetchDealById(dealIdFromPath);
           }
-        } else if (path === "/d") {
+        } else if (pathLower === "/d" || pathLower === "/deals") {
           // On the main deals page without a specific deal, clear selection
           console.log("Dashboard - On main deals page, clearing selection");
+          console.log("Dashboard - Current selectedDeal before clear:", selectedDeal);
           setSelectedDeal(null);
           setSelectedDealId(null);
           setSelectedSecondaryItem(null);
+          console.log("Dashboard - Cleared deal selection");
 
           // Fetch deals list if not already loaded
           if (deals.length === 0) {
