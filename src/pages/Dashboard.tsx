@@ -1156,9 +1156,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         } else if (pathLower === "/d" || pathLower === "/deals") {
           // On the main deals page without a specific deal, clear selection
           console.log("Dashboard - On main deals page, clearing selection");
+          console.log("Dashboard - Current selectedDeal before clear:", selectedDeal);
           setSelectedDeal(null);
           setSelectedDealId(null);
           setSelectedSecondaryItem(null);
+          console.log("Dashboard - Cleared deal selection");
 
           // Fetch deals list if not already loaded
           if (deals.length === 0) {
