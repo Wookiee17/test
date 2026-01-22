@@ -1035,9 +1035,14 @@ export function AskVivi() {
           return [newSession, ...prev];
         });
 
-        // Fetch fresh list from server as requested
+        // Fetch fresh list from server and merge with new session
         chatApi.getSessions().then(response => {
-          setChatSessions(response.sessions);
+          setChatSessions((prev) => {
+            // Check if the new session is already in the fetched list
+            const sessionExists = response.sessions.some(s => s.id === activeSessionId);
+            // If not, prepend it to ensure it stays visible
+            return sessionExists ? response.sessions : [newSession, ...response.sessions];
+          });
         }).catch(err => console.error("Failed to refresh sessions after creation", err));
 
         setCurrentSessionId(activeSessionId);
