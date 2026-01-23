@@ -12,9 +12,12 @@ import {
     ChevronRight,
     RefreshCcw,
     X,
+    RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getFiles, FileItem as ApiFileItem } from "@/api/filesApi";
+import { getFiles, FileItem as ApiFileItem, retryFileProcessing } from "@/api/filesApi";
+import { useFileProgressPolling } from "@/hooks/useFileProgressPolling";
+import { useToast } from "@/hooks/use-toast";
 
 interface FilesSidebarProps {
     selectedFileIds: string[];
@@ -133,6 +136,7 @@ interface FileItemDisplay {
     size: string;
     sizeBytes: number;
     status: string;
+    progress?: number;
 }
 
 export function FilesSidebar({
@@ -143,9 +147,19 @@ export function FilesSidebar({
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const [retryingFileId, setRetryingFileId] = useState<string | null>(null);
 
     // Expansion state
     const [isMyFilesExpanded, setIsMyFilesExpanded] = useState(true);
+
+    const { toast } = useToast();
+
+    // Use progress polling hook (10 second interval)
+    useFileProgressPolling(
+        myFiles,
+        setMyFiles,
+        { pollingInterval: 10000, enabled: true }
+    );
 
     const fetchFilesData = useCallback(async () => {
         setIsLoading(true);
@@ -204,6 +218,29 @@ export function FilesSidebar({
             onSelectionChange(newIds);
         }
     };
+
+    const handleRetryFile = useCallback(async (fileId: string) => {
+        setRetryingFileId(fileId);
+        try {
+            await retryFileProcessing(fileId);
+            setMyFiles(prev => prev.map(f => 
+                f.id === fileId ? { ...f, status: "processing" } : f
+            ));
+            toast({
+                title: "Success",
+                description: "File processing restarted. It might take some time.",
+            });
+        } catch (error) {
+            console.error("Error retrying file:", error);
+            toast({
+                title: "Error",
+                description: "Failed to retry file processing",
+                variant: "destructive",
+            });
+        } finally {
+            setRetryingFileId(null);
+        }
+    }, [toast]);
 
     return (
         <div className="flex flex-col h-full w-[300px] border-l border-border bg-muted/30">
@@ -350,8 +387,41 @@ export function FilesSidebar({
                                                                 {statusStyle.label}
                                                             </span>
                                                         </div>
-                                                        <div className="text-xs text-muted-foreground">{file.size}</div>
+                                                        {file.status?.toLowerCase() === "processing" && typeof file.progress === "number" ? (
+                                                            <div className="w-full">
+                                                                <div className="flex items-center justify-between mb-1">
+                                                                    <div className="text-xs text-muted-foreground">{file.size}</div>
+                                                                    <div className="text-xs font-medium text-foreground">{Math.round(file.progress)}%</div>
+                                                                </div>
+                                                                <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                                                                    <div 
+                                                                        className="h-full bg-gradient-to-r from-blue-400 to-blue-600 transition-all duration-300"
+                                                                        style={{ width: `${Math.min(100, Math.max(0, file.progress))}%` }}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="text-xs text-muted-foreground">{file.size}</div>
+                                                        )}
                                                     </div>
+                                                    {file.status?.toLowerCase() === "processing" && (
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                e.stopPropagation();
+                                                                handleRetryFile(file.id);
+                                                            }}
+                                                            disabled={retryingFileId === file.id}
+                                                            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                                                            title="Retry processing"
+                                                        >
+                                                            {retryingFileId === file.id ? (
+                                                                <Loader2 className="w-4 h-4 animate-spin" />
+                                                            ) : (
+                                                                <RotateCcw className="w-4 h-4" />
+                                                            )}
+                                                        </button>
+                                                    )}
                                                 </label>
                                             );
                                         })

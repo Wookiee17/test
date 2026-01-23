@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getFiles, uploadFile, deleteFile, getFileStatuses } from "@/api/filesApi";
+import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
+import { useFileProgressPolling } from "@/hooks/useFileProgressPolling";
 import {
     Table,
     TableBody,
@@ -101,6 +102,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     const { toast } = useToast();
     const [files, setFiles] = useState<FileItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [retryingFileId, setRetryingFileId] = useState<string | null>(null);
 
     // Search and Filter State
     const [searchValue, setSearchValue] = useState("");
@@ -117,6 +119,13 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
     const [isDragOver, setIsDragOver] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Use progress polling hook (10 second interval)
+    useFileProgressPolling(
+        files,
+        setFiles,
+        { pollingInterval: 10000, enabled: true }
+    );
 
     const title = mode === "my-files" ? "My Files" : "Content Manager";
     const uploadText = mode === "my-files" ? "Upload Your Files" : "Upload Company Files";
@@ -258,6 +267,29 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
             e.target.value = "";
         }
     };
+
+    const handleRetryFile = useCallback(async (fileId: string) => {
+        setRetryingFileId(fileId);
+        try {
+            await retryFileProcessing(fileId);
+            setFiles(prev => prev.map(f => 
+                f.id === fileId ? { ...f, status: "processing" } : f
+            ));
+            toast({
+                title: "Success",
+                description: "File processing restarted. It might take some time.",
+            });
+        } catch (error) {
+            console.error("Error retrying file:", error);
+            toast({
+                title: "Error",
+                description: "Failed to retry file processing",
+                variant: "destructive",
+            });
+        } finally {
+            setRetryingFileId(null);
+        }
+    }, [toast]);
 
     const handleDownload = async (file: FileItem) => {
         if (!file.downloadUrl) {
@@ -461,21 +493,37 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                 </div>
                                             </TableCell>
                                             <TableCell className="hidden sm:table-cell text-muted-foreground text-sm">{file.size}</TableCell>
-                                            <TableCell className="min-w-[100px]">
-                                                <div className="flex flex-col">
+                                            <TableCell className="min-w-[150px]">
+                                                <div className="flex flex-col gap-1">
                                                     <div className={cn(
                                                         "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border w-fit",
                                                         file.status === "Ready" && "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
                                                         file.status === "Failed" && "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
                                                         file.status === "Uploading" && "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
-                                                        !["Ready", "Failed", "Uploading"].includes(file.status) && "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
+                                                        file.status?.toLowerCase() === "processing" && "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
+                                                        !["Ready", "Failed", "Uploading", "Processing"].includes(file.status) && "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
                                                     )}>
                                                         {file.status === "Uploading" && <Loader2 className="h-3 w-3 animate-spin" />}
                                                         {file.status === "Ready" && <CheckCircle className="h-3 w-3" />}
                                                         {file.status === "Failed" && <AlertCircle className="h-3 w-3" />}
+                                                        {file.status?.toLowerCase() === "processing" && <Loader2 className="h-3 w-3 animate-spin" />}
                                                         <span className="hidden sm:inline">{file.status}</span>
                                                         <span className="sm:hidden">{file.status.slice(0, 3)}</span>
                                                     </div>
+                                                    {file.status?.toLowerCase() === "processing" && typeof file.progress === "number" && (
+                                                        <div className="w-full">
+                                                            <div className="flex items-center justify-between mb-0.5">
+                                                                <div className="text-xs text-muted-foreground">Progress</div>
+                                                                <div className="text-xs font-medium text-foreground">{Math.round(file.progress)}%</div>
+                                                            </div>
+                                                            <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                                                                <div 
+                                                                    className="h-full bg-gradient-to-r from-blue-400 to-blue-600 transition-all duration-300"
+                                                                    style={{ width: `${Math.min(100, Math.max(0, file.progress))}%` }}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    )}
                                                     {file.status === "Failed" && file.errorMessage && (
                                                         <div className="text-[10px] text-red-500 mt-1 truncate max-w-[150px]" title={file.errorMessage}>
                                                             {file.errorMessage}
@@ -488,6 +536,20 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-1">
+                                                    {file.status?.toLowerCase() === "processing" && (
+                                                        <button
+                                                            onClick={() => handleRetryFile(file.id)}
+                                                            disabled={retryingFileId === file.id}
+                                                            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-teams-hover rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                                            title="Retry processing"
+                                                        >
+                                                            {retryingFileId === file.id ? (
+                                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                                            ) : (
+                                                                <RotateCcw className="h-4 w-4" />
+                                                            )}
+                                                        </button>
+                                                    )}
                                                     <button
                                                         onClick={() => handleDownload(file)}
                                                         className="p-1.5 text-muted-foreground hover:text-teams-foreground hover:bg-teams-hover rounded transition-colors"

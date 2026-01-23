@@ -29,6 +29,13 @@ export interface GetFilesResponse {
     count: number;
 }
 
+export interface FileProgress {
+    id: string;
+    progress?: number;
+    status?: string;
+    error?: string;
+}
+
 /**
  * Uploads a file to the File Search Service.
  * Endpoint: POST /AEE22A80
@@ -208,6 +215,90 @@ export const getFiles = async (
         return { items: data.items || [], count: data.count || 0 };
     } catch (error) {
         console.error("Error fetching files:", error);
+        throw error;
+    }
+};
+
+/**
+ * Fetches file processing progress for multiple files.
+ * Endpoint: GET /C2F0D6A9
+ * @param fileIds - Array of file IDs to fetch progress for
+ */
+export const getFileProgress = async (fileIds: string[]): Promise<FileProgress[]> => {
+    const token = localStorage.getItem("authToken");
+    if (!token) {
+        throw new Error("No authentication token found");
+    }
+
+    if (!fileIds || fileIds.length === 0) {
+        return [];
+    }
+
+    const fileIdsParam = fileIds.join(",");
+    const url = `${getBaseUrl()}/C2F0D6A9?file_ids=${encodeURIComponent(fileIdsParam)}`;
+
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            headers: {
+                authToken: token,
+                accept: "application/json",
+            },
+        });
+
+        if (!response.ok) {
+            let errorMessage = "Failed to fetch file progress";
+            try {
+                const errorData = await response.json();
+                errorMessage = errorData.message || errorData.error || errorMessage;
+            } catch (e) {
+                // Ignore JSON parsing error
+            }
+            throw new ApiError(errorMessage, { status: response.status });
+        }
+
+        const data = await response.json();
+        return data.items || data || [];
+    } catch (error) {
+        console.error("Error fetching file progress:", error);
+        return [];
+    }
+};
+
+/**
+ * Retries file processing for a file stuck in processing state.
+ * Endpoint: POST /F3A7B9C2/{file_id}
+ * @param fileId - ID of the file to retry processing
+ */
+export const retryFileProcessing = async (fileId: string): Promise<void> => {
+    const token = localStorage.getItem("authToken");
+    if (!token) {
+        throw new Error("No authentication token found");
+    }
+
+    const url = `${getBaseUrl()}/F3A7B9C2/${fileId}`;
+
+    try {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: {
+                authToken: token,
+                accept: "application/json",
+            },
+        });
+
+        if (!response.ok) {
+            let errorMessage = "Failed to retry file processing";
+            try {
+                const errorData = await response.json();
+                errorMessage = errorData.message || errorData.error || errorMessage;
+            } catch (e) {
+                // Ignore JSON parsing error
+            }
+            throw new ApiError(errorMessage, { status: response.status });
+        }
+    } catch (error) {
+        console.error("Error retrying file processing:", error);
         throw error;
     }
 };
