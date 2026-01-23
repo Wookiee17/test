@@ -154,11 +154,11 @@ export function FilesSidebar({
 
     const { toast } = useToast();
 
-    // Use progress polling hook (10 second interval)
+    // Use progress polling hook (30 second interval)
     useFileProgressPolling(
         myFiles,
         setMyFiles,
-        { pollingInterval: 10000, enabled: true }
+        { pollingInterval: 30000, enabled: true }
     );
 
     const fetchFilesData = useCallback(async () => {

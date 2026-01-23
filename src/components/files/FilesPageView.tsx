@@ -120,11 +120,11 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     const [isDragOver, setIsDragOver] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // Use progress polling hook (10 second interval)
+    // Use progress polling hook (30 second interval)
     useFileProgressPolling(
         files,
         setFiles,
-        { pollingInterval: 10000, enabled: true }
+        { pollingInterval: 30000, enabled: true }
     );
 
     const title = mode === "my-files" ? "My Files" : "Content Manager";
