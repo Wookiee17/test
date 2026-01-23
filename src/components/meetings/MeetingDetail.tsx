@@ -536,6 +536,7 @@ export function MeetingDetail({
   );
   const [isSaving, setIsSaving] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
+  const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
 
   // Prefer playbooks passed via props (meetings page); fall back to locally fetched ones (tab context)
   const effectivePlaybooks: PlaybookModel[] =

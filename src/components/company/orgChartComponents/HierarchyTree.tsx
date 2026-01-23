@@ -174,8 +174,9 @@ function TreeNode({
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="font-semibold truncate text-foreground flex items-center">
+            <h3 className="font-semibold truncate text-foreground flex items-center text-sm">
               {highlightSearchTerms(node.fullName || 'Unknown', searchTerm)}
+              <User className="w-4 h-4 ml-2 text-muted-foreground flex-shrink-0" />
               {node.isAlumniPending && (
                 <span
                   className="ml-1 text-xs font-semibold text-muted-foreground"
@@ -191,10 +192,10 @@ function TreeNode({
               </Badge>
             )}
           </div>
-          <p className="text-sm truncate text-body text-muted-foreground">
+          <p className="text-xs truncate text-body text-muted-foreground">
             {highlightSearchTerms(node.title || '', searchTerm)}
           </p>
-          <div className="flex items-center space-x-2 mt-1">
+          <div className="flex items-center space-x-2 mt-1 mb-1">
             {shouldShowRole && (
               <Badge variant="secondary" className="text-xs">
                 {roleValue}
@@ -206,8 +207,7 @@ function TreeNode({
               </Badge>
             )}
           </div>
-
-          <div className="flex items-center space-x-1 mt-2">
+          <div className="flex items-center space-x-1 mt-2 hidden">
             <Button
               variant="ghost"
               size="sm"
@@ -231,7 +231,7 @@ function TreeNode({
 
       {expanded && hasChildren && nodeChildren.length > 0 && (
         <div className="ml-8 mt-2 space-y-2 border-l-2 border-border pl-4">
-          {nodeChildren.map((child) => {
+          {nodeChildren.map((child, index) => {
             const childMatches = isPersonMatching ? isPersonMatching(child) : false;
 
             return (
