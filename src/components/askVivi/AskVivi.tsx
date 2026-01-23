@@ -1179,12 +1179,12 @@ export function AskVivi() {
                     type="button"
                     onClick={() =>
                       handleDealPrompt(
-                        "what is spin selling"
+                        "Territory Buying Signals"
                       )
                     }
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
-                    what is spin selling
+                    Territory Buying Signals
                   </button>
                   <button
                     type="button"
@@ -1451,12 +1451,12 @@ export function AskVivi() {
                         type="button"
                         onClick={() =>
                           handleDealPrompt(
-                            "what is spin selling"
+                            "Territory Buying Signals"
                           )
                         }
                         className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                       >
-                        what is spin selling
+                        Territory Buying Signals
                       </button>
                       <button
                         type="button"
