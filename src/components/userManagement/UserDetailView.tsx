@@ -2,6 +2,7 @@ import { User } from "@/types";
 import { format } from "date-fns";
 import { User as UserIcon } from "lucide-react";
 import ChatHeader from "@/components/ChatHeader";
+import { getStatusBadgeClasses } from "@/lib/colors";
 
 interface UserDetailViewProps {
   user?: User | null;
@@ -83,7 +84,7 @@ export default function UserDetailView({ user, onEdit }: UserDetailViewProps) {
                 <dt className="text-sm font-medium text-muted-foreground">Status</dt>
                 <dd className="mt-1 text-sm">
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    user.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    user.isActive ? getStatusBadgeClasses('success') : getStatusBadgeClasses('error')
                   }`}>
                     {user.isActive ? 'Active' : 'Inactive'}
                   </span>
