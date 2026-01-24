@@ -1,6 +1,5 @@
 import React from "react";
 import { News } from "@/types";
-import { News } from "@/types";
 import CardActions from "../ui/CardActions";
 
 interface XNewsCardProps {
