@@ -57,7 +57,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import { chatApi, ChatSession, Message, Source } from "@/api/chatApi";
+import { chatApi, Message, Source } from "@/api/chatApi";
 import { SelectedFilesDisplay } from "./SelectedFilesDisplay";
 
 // Event API response types
@@ -1179,7 +1179,7 @@ export function AskVivi() {
                     type="button"
                     onClick={() =>
                       handleDealPrompt(
-                        "what is spin selling"
+                        "Territory Buying Signals"
                       )
                     }
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
@@ -1875,6 +1875,7 @@ export function AskVivi() {
         ref={fileInputRef}
         onChange={handleFileUpload}
         className="hidden"
+        accept=".pdf,.docx,.xlsx,.ppt,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain"
       />
     </div>
   );
