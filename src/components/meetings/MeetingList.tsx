@@ -4,91 +4,12 @@ import { GridLoader, SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
 import { cn } from "@/lib/utils";
 import { getEventsApiUrl } from "@/lib/eventCache";
-import { MeetingModel, PlaybookModel, SampleTemplateModel } from "@/types";
+import { MeetingModel, PlaybookModel, SampleTemplateModel, MeetingSummaryData } from "@/types";
 import { MeetingDetail } from "./MeetingDetail";
 import { API_BASE_URL } from "@/lib/utils";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
-
-// Types for the API response
-interface EventReturnModel {
-  nowList: Event[];
-  todayList: Event[];
-  reminderList: Event[];
-  tomorrowList: Event[];
-  attendeesList: EventAttendee[];
-}
-
-interface EventDetailReturnModel {
-  eventData: Event;
-  companies: EventCompanyModel[];
-}
-
-// Meeting Summary interfaces
-interface MeetingPurpose {
-  objective: string;
-  type: string;
-}
-
-interface PainPointsAndOutcomes {
-  pain_points: string[];
-  desired_outcomes: string[];
-}
-
-interface TimelineAndUrgency {
-  timeline: string;
-  urgency: string;
-}
-
-interface AttendeeInitialReaction {
-  liked_most: string[];
-  concerns: string[];
-}
-
-interface NextSteps {
-  [key: string]: string;
-}
-
-interface Stakeholder {
-  name: string;
-  role: string;
-}
-
-interface ActionItem {
-  task: string;
-  sentence: string;
-}
-
-interface SmallTalk {
-  topic: string;
-  question: string;
-  answer: string;
-  sentiment: string;
-}
-
-interface SentimentAnalysis {
-  sentiment: string;
-  emotion_level: string;
-  details: string;
-}
-
-interface MeetingSummaryData {
-  meeting_purpose: MeetingPurpose;
-  key_takeaways: string[];
-  topics_discussed: string[];
-  pain_points_and_outcomes: PainPointsAndOutcomes;
-  timeline_and_urgency: TimelineAndUrgency;
-  meeting_demo_highlights: string[];
-  attendee_initial_reaction: AttendeeInitialReaction;
-  feedback: string[];
-  next_steps: NextSteps;
-  stakeholders: Stakeholder[];
-  action_item: ActionItem[];
-  small_talk: SmallTalk[];
-  sentiment_analysis: SentimentAnalysis;
-  overview: string;
-  unanswered_questions: string[];
-}
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 interface MeetingSummaryResponse {
   success: boolean;
@@ -101,6 +22,20 @@ interface EventCompanyModel {
   id: string;
   name: string;
   domain?: string;
+}
+
+interface EventAttendee {
+  id: string;
+  eventid?: string;
+  name?: string;
+  email?: string;
+  isorganizer?: boolean;
+}
+
+interface EventAttachment {
+  id: string;
+  eventid?: string;
+  name?: string;
 }
 
 interface Event {
@@ -132,85 +67,65 @@ interface Event {
   eventAttachments: EventAttachment[];
 }
 
-interface EventAttendee {
-  id: string;
-  eventid?: string;
-  name?: string;
-  email?: string;
-  isorganizer?: boolean;
-  isuser?: boolean;
-  contactid?: string;
-  createddate: Date;
-  modifieddate: Date;
-  userid?: string;
-  isactive?: boolean;
-  profileimage?: string;
-}
-
-interface EventAttachment {
-  id: string;
-  eventid?: string;
-  attachid?: string;
-  lastmodifieddate?: string;
-  name?: string;
-  contenttype?: string;
-  size?: number;
-  contentbytes?: string;
-}
-
 interface MeetingListProps {
+  selectedSecondaryItem: string;
   selectedMenu: string;
+  selectedMeeting?: MeetingModel | null;
+  playbooks?: PlaybookModel[];
   handleMeetingClick: (meeting: MeetingModel) => void;
-  selectedMeeting: MeetingModel | null;
   meetings?: MeetingModel[];
   className?: string;
-  playbooks?: PlaybookModel[];
-  selectedSecondaryItem: string | null;
-  setSelectedSecondaryItem: (item: string | null) => void;
+  setSelectedSecondaryItem: (item: string) => void;
 }
 
-// Function to convert Event to MeetingModel
-const convertEventToMeetingModel = (event: Event): MeetingModel => {
-  // Use the event's own eventAttendees array
-  const mappedAttendees = (event.eventAttendees || []).map(attendee => {
-    // Convert name to title case or use email if name is not available
-    const rawName = attendee.name || attendee.email?.split('@')[0] || 'Unknown';
-    const titleCaseName = rawName.split(' ')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(' ');
+ const convertEventToMeetingModel = (event: Event): MeetingModel => {
+   const startDate = event.start
+     ? new Date(event.start as unknown as string)
+     : typeof event.lstart === "number"
+       ? new Date(event.lstart)
+       : new Date();
+ 
+   const endDate = event.end
+     ? new Date(event.end as unknown as string)
+     : typeof event.lend === "number"
+       ? new Date(event.lend)
+       : new Date(startDate.getTime() + 30 * 60 * 1000);
+ 
+   return {
+     id: event.id,
+     eventid: event.eventid,
+     subject: event.subject || "Untitled meeting",
+     starttime: startDate.toISOString(),
+     endtime: endDate.toISOString(),
+     description: event.description || "",
+     attendees: (event.eventAttendees || []).map((a) => ({
+       attendeeId: a.id,
+       attendeeName: a.name || "",
+       attendeeEmail: a.email || "",
+       attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
+     })),
+     location: event.location,
+     onlineMeetingLink: event.onlinemeetinglink,
+     notes: event.notes,
+   };
+ };
 
-    return {
-      attendeeId: attendee.id,
-      attendeeName: titleCaseName,
-      attendeeEmail: attendee.email || '',
-      attendeeRole: attendee.isorganizer ? 'Organizer' : 'Attendee',
-      contactId: attendee.contactid
-    };
-  });
+// Types for the API response
+interface EventReturnModel {
+  nowList: Event[];
+  todayList: Event[];
+  reminderList: Event[];
+  tomorrowList: Event[];
+  attendeesList: EventAttendee[];
+  pastEventList?: Event[];
+}
 
-  // Ensure the meetingId is a valid GUID
-  let meetingId = event.id;
+interface EventDetailReturnModel {
+  eventData: Event;
+  companies: EventCompanyModel[];
+}
 
-  // Check if the ID is numeric or not in GUID format
-  if (/^\d+$/.test(meetingId) || !meetingId.includes('-')) {
-    // Convert to a valid GUID format if it's numeric
-    meetingId = crypto.randomUUID();
-    console.log(`Converting numeric ID ${event.id} to GUID: ${meetingId}`);
-  }
-
-  return {
-    id: meetingId,
-    subject: event.subject || 'Untitled Meeting',
-    starttime: event.start ? new Date(event.start).toISOString() : new Date().toISOString(),
-    endtime: event.end ? new Date(event.end).toISOString() : new Date().toISOString(),
-    description: event.description || '',
-    attendees: mappedAttendees,
-    eventid: event.eventid || '',
-    location: event.location || '',
-    onlineMeetingLink: event.onlinemeetinglink || '',
-    notes: event.notes || '',
-  };
-};
+// ... (rest of the code remains the same)
 
 export function MeetingList({
   selectedSecondaryItem,
@@ -225,12 +140,14 @@ export function MeetingList({
   const navigate = useNavigate();
   const location = useLocation();
   const [searchValue, setSearchValue] = useState("");
-  const [localMeetings, setLocalMeetings] = useState<MeetingModel[]>(meetings);
+  const [localUpcomingMeetings, setLocalUpcomingMeetings] = useState<MeetingModel[]>(meetings);
+  const [localPastMeetings, setLocalPastMeetings] = useState<MeetingModel[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoadingMeetingDetails, setIsLoadingMeetingDetails] = useState(false);
   const [meetingSummary, setMeetingSummary] = useState<MeetingSummaryData | null>(null);
 
+  // ... (rest of the code remains the same)
   // Track meetings page view
   useEffect(() => {
     trackEvent({
@@ -248,7 +165,7 @@ export function MeetingList({
       console.log(`MeetingList - URL changed to meeting ID: ${meetingIdFromPath}`);
 
       // Find the meeting in our local list
-      const meeting = localMeetings.find(m => m.id === meetingIdFromPath);
+      const meeting = [...localUpcomingMeetings, ...localPastMeetings].find(m => m.id === meetingIdFromPath);
       if (meeting && (!selectedMeeting || selectedMeeting.id !== meetingIdFromPath)) {
         console.log(`MeetingList - Found meeting in list, updating selection`);
         // Store meeting ID safely
@@ -256,7 +173,7 @@ export function MeetingList({
         handleMeetingClick(meeting);
       }
     }
-  }, [location.pathname, localMeetings, selectedMeeting, handleMeetingClick]);
+  }, [location.pathname, localUpcomingMeetings, localPastMeetings, selectedMeeting, handleMeetingClick]);
 
   // Function to fetch events from the API
   const fetchEvents = useCallback(async (forceOnline = false) => {
@@ -310,8 +227,13 @@ export function MeetingList({
         .filter(event => event && typeof event === 'object')
         .map(event => convertEventToMeetingModel(event));
 
+      const pastMeetings = (data.pastEventList || [])
+        .filter(event => event && typeof event === 'object')
+        .map(event => convertEventToMeetingModel(event));
+
       // Update state with all meetings
-      setLocalMeetings(upcomingMeetings);
+      setLocalUpcomingMeetings(upcomingMeetings);
+      setLocalPastMeetings(pastMeetings);
     } catch (err) {
       console.error('Error fetching events:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch meetings');
@@ -325,7 +247,8 @@ export function MeetingList({
         });
       } else if (meetings.length > 0) {
         // For other errors, use provided meetings as fallback if available
-        setLocalMeetings(meetings);
+        setLocalUpcomingMeetings(meetings);
+        setLocalPastMeetings([]);
       }
     } finally {
       setIsLoading(false);
@@ -489,7 +412,7 @@ export function MeetingList({
         setIsLoadingMeetingDetails(false);
       }
     },
-    [handleMeetingClick, setError, setIsLoadingMeetingDetails]
+    [handleMeetingClick, setIsLoadingMeetingDetails]
   );
 
   // Function to handle meeting item click
@@ -524,16 +447,32 @@ export function MeetingList({
 
 
   // Filter meetings based on search value
-  const filteredMeetings = localMeetings.filter(meeting => {
-    const searchLower = searchValue.toLowerCase();
-    return (
-      meeting.subject.toLowerCase().includes(searchLower) ||
-      meeting.description.toLowerCase().includes(searchLower)
-    );
-  });
+  const filterMeetings = (list: MeetingModel[]) =>
+    list.filter((meeting) => {
+      const searchLower = searchValue.toLowerCase();
+      return (
+        meeting.subject.toLowerCase().includes(searchLower) ||
+        meeting.description.toLowerCase().includes(searchLower)
+      );
+    });
+
+  const filteredUpcomingMeetings = filterMeetings(localUpcomingMeetings);
+  const filteredPastMeetings = filterMeetings(localPastMeetings);
+
+  const filteredMeetings = [...filteredUpcomingMeetings, ...filteredPastMeetings];
+
+  const hasUpcomingMeetings = filteredUpcomingMeetings.length > 0;
+  const hasPastMeetings = filteredPastMeetings.length > 0;
+
+  const hasAnyMeetings = localUpcomingMeetings.length > 0 || localPastMeetings.length > 0;
 
   const hasFilteredMeetings = filteredMeetings.length > 0;
   const isSearching = searchValue.trim() !== "";
+
+  const _deprecatedFilteredMeetings = filteredMeetings;
+  {
+    void _deprecatedFilteredMeetings;
+  }
 
   // Helper function to format date
   const formatDate = (dateString: string) => {
@@ -688,16 +627,47 @@ export function MeetingList({
             <div className="flex flex-col justify-center items-center h-32">
               <p className="text-sm text-muted-foreground">No meetings found matching "{searchValue}"</p>
             </div>
-          ) : !hasFilteredMeetings ? (
+          ) : !hasAnyMeetings ? (
             <div className="flex flex-col justify-center items-center h-32">
               <p className="text-sm text-muted-foreground">No meetings available</p>
             </div>
           ) : (
             <div className="mb-4">
-              <div className="px-4 py-2 bg-teams-hover/30">
-                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Upcoming Meetings</h2>
-              </div>
-              {filteredMeetings.map(meeting => renderMeetingItem(meeting))}
+              <Accordion type="multiple" defaultValue={["upcoming", "past"]} className="w-full">
+                <AccordionItem value="upcoming" className="border-0">
+                  <div className="px-4 py-2 bg-teams-hover/30">
+                    <AccordionTrigger className="py-0 hover:no-underline">
+                      <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Upcoming Meetings</h2>
+                    </AccordionTrigger>
+                  </div>
+                  <AccordionContent className="pb-0">
+                    {hasUpcomingMeetings ? (
+                      filteredUpcomingMeetings.map((meeting) => renderMeetingItem(meeting))
+                    ) : (
+                      <div className="flex flex-col justify-center items-center h-20">
+                        <p className="text-sm text-muted-foreground">No upcoming meetings available</p>
+                      </div>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+
+                <AccordionItem value="past" className="border-0">
+                  <div className="px-4 py-2 bg-teams-hover/30">
+                    <AccordionTrigger className="py-0 hover:no-underline">
+                      <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Past Meetings</h2>
+                    </AccordionTrigger>
+                  </div>
+                  <AccordionContent className="pb-0">
+                    {hasPastMeetings ? (
+                      filteredPastMeetings.map((meeting) => renderMeetingItem(meeting))
+                    ) : (
+                      <div className="flex flex-col justify-center items-center h-20">
+                        <p className="text-sm text-muted-foreground">No past meetings available</p>
+                      </div>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
             </div>
           )}
         </div>
