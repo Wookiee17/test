@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Search, Filter, Plus, MoreHorizontal, Loader2, AudioLines } from "lucide-react";
 import { cn, API_BASE_URL } from "@/lib/utils";
 import AddSoundBiteForm from "./AddSoundBiteForm";
@@ -71,7 +71,7 @@ export default function SoundBiteList({
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center">
-        <h2 className="text-xl font-semibold">Sound Bites</h2>
+        <h2 className="text-xs font-semibold">Sound Bites</h2>
         <div className="flex gap-2">
           {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
@@ -105,11 +105,11 @@ export default function SoundBiteList({
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-full">
             <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
-            <p className="text-sm text-muted-foreground">Loading sound bites...</p>
+            <p className="text-xs text-muted-foreground">Loading sound bites...</p>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center h-full p-4 text-center">
-            <p className="text-sm text-red-500 mb-2">{error}</p>
+            <p className="text-xs text-red-500 mb-2">{error}</p>
             <button 
               onClick={fetchSoundBites}
               className="px-4 py-2 rounded-md text-sm bg-teams-hover text-foreground teams-transition"
@@ -135,7 +135,7 @@ export default function SoundBiteList({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-center">
-                    <h3 className="text-sm font-medium truncate">
+                    <h3 className="text-xs font-medium truncate">
                       {soundBite.phrase}
                     </h3>
                   </div>

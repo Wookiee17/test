@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+﻿import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search,
   X,
@@ -886,11 +886,11 @@ export function SuccessStoriesCard({
     <div
       className={`bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors ${className}`}
     >
-      <h2 className="text-sm font-semibold mb-4">Success Stories</h2>
+      <h2 className="text-xs font-semibold mb-4">Success Stories</h2>
 
       {/* Section 1: Keywords in the call */}
       <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
-        <h3 className="text-sm font-medium text-teams-foreground mb-3">
+        <h3 className="text-xs font-medium text-teams-foreground mb-3">
         Associated Tags
         </h3>
 
@@ -931,7 +931,7 @@ export function SuccessStoriesCard({
             })
           ) : (
             <div className="text-center w-full py-2">
-              <p className="text-sm text-teams-foreground/70">
+              <p className="text-xs text-teams-foreground/70">
                 No keywords detected yet
               </p>
             </div>
@@ -941,7 +941,7 @@ export function SuccessStoriesCard({
 
       {/* Section 2: Search bar with active success stories */}
       <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
-        <h3 className="text-sm font-medium text-teams-foreground mb-3">
+        <h3 className="text-xs font-medium text-teams-foreground mb-3">
           Search success stories
         </h3>
 
@@ -1104,11 +1104,11 @@ export function SuccessStoriesCard({
           </div>
         ) : error ? (
           <div className="text-center py-4">
-            <p className="text-sm text-destructive">{error}</p>
+            <p className="text-xs text-destructive">{error}</p>
           </div>
         ) : successStories.length === 0 ? (
           <div className="text-center py-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {activeSuccessTags.length > 0
                 ? "No success stories found for the selected tags"
                 : "No success stories available"}
@@ -1158,7 +1158,7 @@ export function SuccessStoriesCard({
                 onClick={() => handleStorySelect(story)}
               >
                 <div className="flex flex-col gap-1">
-                  <h3 className="text-sm font-medium">{story.dealName}</h3>
+                  <h3 className="text-xs font-medium">{story.dealName}</h3>
                   {story.companyName && (
                     <p className="text-xs text-muted-foreground">
                       {story.companyName}
@@ -1214,7 +1214,7 @@ export function SuccessStoriesCard({
       {successStories.length > 1 && (
         <button
           onClick={() => setShowAll((prev) => !prev)}
-          className="text-sm text-teams-primary hover:underline mb-2"
+          className="text-xs text-teams-primary hover:underline mb-2"
         >
           {showAll ? "Show Less" : "Show All"}
         </button>
@@ -1225,7 +1225,7 @@ export function SuccessStoriesCard({
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
+            <DialogTitle className="text-xs font-semibold">
               {selectedStory?.dealName}
             </DialogTitle>
           </DialogHeader>
@@ -1237,8 +1237,8 @@ export function SuccessStoriesCard({
                 <div className="flex items-start gap-2">
                   <Building className="h-5 w-5 text-muted-foreground mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium">Company</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-xs font-medium">Company</p>
+                    <p className="text-xs text-muted-foreground">
                       {selectedStory.companyName}
                     </p>
                   </div>
@@ -1250,8 +1250,8 @@ export function SuccessStoriesCard({
                 <div className="flex items-start gap-2">
                   <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium">Won On</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-xs font-medium">Won On</p>
+                    <p className="text-xs text-muted-foreground">
                       {formatDateOnly(selectedStory.wonOn)}
                     </p>
                   </div>
@@ -1290,7 +1290,7 @@ export function SuccessStoriesCard({
               {/* Description */}
               {selectedStory.dealDescription && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">Description</p>
+                  <p className="text-xs font-medium mb-1">Description</p>
                   <p className="text-xs text-teams-foreground/70 line-clamp-2 mt-1 ml-8">
                     {selectedStory.dealDescription}
                   </p>
@@ -1300,8 +1300,8 @@ export function SuccessStoriesCard({
               {/* What was built */}
               {selectedStory.whatWasBuilt && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">What was built</p>
-                  <p className="text-sm text-teams-foreground/70">
+                  <p className="text-xs font-medium mb-1">What was built</p>
+                  <p className="text-xs text-teams-foreground/70">
                     {selectedStory.whatWasBuilt}
                   </p>
                 </div>
@@ -1310,8 +1310,8 @@ export function SuccessStoriesCard({
               {/* What was achieved */}
               {selectedStory.whatWasAchived && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">What was achieved</p>
-                  <p className="text-sm text-teams-foreground/70">
+                  <p className="text-xs font-medium mb-1">What was achieved</p>
+                  <p className="text-xs text-teams-foreground/70">
                     {selectedStory.whatWasAchived}
                   </p>
                 </div>
@@ -1321,7 +1321,7 @@ export function SuccessStoriesCard({
               {/* <div className="mt-6 border-t pt-4">
                 <div className="flex items-center gap-2 mb-3">
                   <FileText className="h-5 w-5 text-muted-foreground" />
-                  <h3 className="text-sm font-medium">Documents</h3>
+                  <h3 className="text-xs font-medium">Documents</h3>
                 </div>
 
                 {isLoadingDocuments ? (
@@ -1340,7 +1340,7 @@ export function SuccessStoriesCard({
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
                           <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                          <span className="text-sm truncate">{doc.name}</span>
+                          <span className="text-xs truncate">{doc.name}</span>
                         </div>
                         <Button
                           variant="ghost"
@@ -1363,7 +1363,7 @@ export function SuccessStoriesCard({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     No documents available
                   </p>
                 )}
@@ -1375,3 +1375,4 @@ export function SuccessStoriesCard({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-
+﻿
 import { CheckCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -11,7 +11,7 @@ export function SuccessView() {
         <CheckCircle className="h-8 w-8 text-primary" />
       </div>
       
-      <h1 className="text-2xl font-bold tracking-tight">Successfully signed in</h1>
+      <h1 className="text-xs font-bold tracking-tight">Successfully signed in</h1>
       <p className="mt-2 text-muted-foreground">
         You have been successfully authenticated
       </p>
@@ -27,3 +27,4 @@ export function SuccessView() {
     </div>
   );
 }
+

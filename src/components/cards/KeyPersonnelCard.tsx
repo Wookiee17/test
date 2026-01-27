@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { Users2, UserPlus2, ChevronDown, MoreHorizontal, Loader2, User } from "lucide-react";
 import { Personnel } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -224,7 +224,7 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
               )}
             </div>
             <div className="ml-3 min-w-0 flex-1">
-              <h3 className="text-sm font-medium text-teams-foreground break-words">
+              <h3 className="text-xs font-medium text-teams-foreground break-words">
                 {person?.name}
               </h3>
               <p className="text-xs text-muted-foreground truncate">
@@ -270,7 +270,7 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
   return (
     <>
       <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md mb-3">
-        <h2 className="text-lg font-semibold mb-2 flex items-center text-teams-foreground">
+        <h2 className="text-xs font-semibold mb-2 flex items-center text-teams-foreground">
           <Users2 className="w-4 h-4 mr-2 text-teams-accent" />
           ELT (Executive Leadership Team)
         </h2>
@@ -315,3 +315,4 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
     </>
   );
 }
+

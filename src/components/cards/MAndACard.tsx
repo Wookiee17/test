@@ -1,4 +1,4 @@
-import { MAndAData } from "@/types";
+﻿import { MAndAData } from "@/types";
 import CardActions from "../ui/CardActions";
 
 interface MAndACardProps {
@@ -8,7 +8,7 @@ interface MAndACardProps {
 export const MAndACard = ({ data }: MAndACardProps) => {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
       M&A
       </h2>
       <div className="space-y-4">
@@ -17,7 +17,7 @@ export const MAndACard = ({ data }: MAndACardProps) => {
             <div className="flex justify-between items-start">
               <div>
                 <h4 className="font-medium text-teams-foreground">
-                  {item?.acquiring_company} → {item?.target_company}
+                  {item?.acquiring_company} â†’ {item?.target_company}
                 </h4>
                 <p className="text-xs text-muted-foreground">
                   {item?.transaction_type} - {item?.announcement_date}
@@ -27,7 +27,7 @@ export const MAndACard = ({ data }: MAndACardProps) => {
                 <p className="font-medium text-teams-foreground">
                   {item?.deal_value} {item?.deal_currency}
                 </p>
-                <p className="text-sm text-teams-foreground">{item?.payment_type}</p>
+                <p className="text-xs text-teams-foreground">{item?.payment_type}</p>
               </div>
             </div>
             <p className="mt-2 text-sm text-teams-foreground">{item?.strategic_rationale}</p>
@@ -41,7 +41,7 @@ export const MAndACard = ({ data }: MAndACardProps) => {
             </div>
             <p className="mt-2 text-xs font-medium text-teams-foreground">
               Impact:{" "}
-              <span className="text-sm text-teams-foreground">
+              <span className="text-xs text-teams-foreground">
                 {item?.impact_summary}
               </span>
             </p>
@@ -52,3 +52,4 @@ export const MAndACard = ({ data }: MAndACardProps) => {
     </div>
   );
 };
+

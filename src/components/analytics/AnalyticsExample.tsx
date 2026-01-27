@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { trackEvent } from '@/utils/tracking';
 import { Button } from '@/components/ui/button';
 
@@ -16,7 +16,7 @@ export function AnalyticsExample() {
   
   return (
     <div className="p-4 border rounded-md">
-      <h2 className="text-lg font-semibold mb-4">Analytics Example</h2>
+      <h2 className="text-xs font-semibold mb-4">Analytics Example</h2>
       <p className="mb-4">Count: {count}</p>
       
       <div className="flex gap-4">
@@ -27,3 +27,4 @@ export function AnalyticsExample() {
     </div>
   );
 }
+

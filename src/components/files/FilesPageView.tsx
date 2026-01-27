@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+﻿import { useState, useRef, useCallback, useEffect } from "react";
 import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing } from "@/api/filesApi";
@@ -362,7 +362,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         <div className="flex flex-col h-full w-full bg-teams">
             {/* Header */}
             <div className="px-6 py-4 flex justify-between items-center border-b border-teams-divider">
-                <h1 className="text-xl font-semibold text-teams-foreground">{title}</h1>
+                <h1 className="text-xs font-semibold text-teams-foreground">{title}</h1>
                 <div className="flex items-center gap-3">
                     <span className={cn("px-3 py-1.5 rounded-full text-xs font-semibold", roleBadgeClass)}>
                         {roleBadge}
@@ -395,7 +395,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                         onChange={handleFileInputChange}
                     />
                     <Upload className="mx-auto h-8 sm:h-10 w-8 sm:w-10 text-muted-foreground mb-1 sm:mb-2" />
-                    <p className="text-sm sm:text-base font-medium text-teams-foreground mb-0.5 sm:mb-1">{uploadText}</p>
+                    <p className="text-xs sm:text-base font-medium text-teams-foreground mb-0.5 sm:mb-1">{uploadText}</p>
                     <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">{uploadSubtext}</p>
                     <button
                         onClick={(e) => {
@@ -636,3 +636,4 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         </div>
     );
 }
+

@@ -1,4 +1,4 @@
-import { MoreHorizontal, Newspaper } from "lucide-react";
+﻿import { MoreHorizontal, Newspaper } from "lucide-react";
 import { News } from "@/types";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -52,7 +52,7 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
         <Newspaper className="w-5 h-5 text-teams-accent" />
         News
       </h2>
@@ -70,7 +70,7 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
             className="border-b border-teams-border last:border-b-0 pb-4 last:pb-0"
           >
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-medium text-teams-foreground">
+              <h3 className="text-xs font-medium text-teams-foreground">
                 {news.news_title}
               </h3>
               <span
@@ -92,7 +92,7 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
                 })}
               </div>
             )}
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {news.news_description}
             </p>
             {news.citations && news.citations.length > 0 && (
@@ -139,7 +139,7 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
                       className="border-b border-teams-border last:border-b-0 pb-4 last:pb-0"
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-sm font-medium text-teams-foreground">
+                        <h3 className="text-xs font-medium text-teams-foreground">
                           {news.news_title}
                         </h3>
                         <span
@@ -161,7 +161,7 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
                           })}
                         </div>
                       )}
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {news.news_description}
                       </p>
                       {news.citations && news.citations.length > 0 && (
@@ -190,3 +190,4 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
     </div>
   );
 };
+

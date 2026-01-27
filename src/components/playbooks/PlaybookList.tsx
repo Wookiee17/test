@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { trackEvent } from "@/utils/analytics";
 import { Search, Filter, Plus, X, Loader2 } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
@@ -75,7 +75,7 @@ export function PlaybookList({
         )}
       >
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-          <h2 className="text-xl font-semibold">Playbooks</h2>
+          <h2 className="text-xs font-semibold">Playbooks</h2>
           <div className="flex gap-2">
             {/* <button className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition">
               <Filter className="w-5 h-5 text-foreground" />
@@ -128,7 +128,7 @@ export function PlaybookList({
                 size={10}
                 margin={2}
               />
-              <p className="text-sm text-muted-foreground mt-2">Loading playbooks...</p>
+              <p className="text-xs text-muted-foreground mt-2">Loading playbooks...</p>
             </div>
           ) : filteredPlaybooks.length > 0 ? (
             filteredPlaybooks?.map((playbook) => (
@@ -157,7 +157,7 @@ export function PlaybookList({
                     }}
                   >
                     <div className="flex justify-between items-center">
-                      <h3 className="text-sm font-medium truncate">
+                      <h3 className="text-xs font-medium truncate">
                         {playbook?.name}
                       </h3>
                     </div>
@@ -203,7 +203,7 @@ export function PlaybookList({
             ))
           ) : (
             <div className="flex flex-col items-center justify-center h-64 py-8">
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {searchValue ? "No playbooks found matching your search" : "No playbooks found"}
               </p>
             </div>
@@ -230,7 +230,7 @@ export function PlaybookList({
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Delete Playbook</h3>
+              <h3 className="text-xs font-semibold">Delete Playbook</h3>
               <button
                 onClick={() => {
                   setShowDeleteConfirm(false);
@@ -242,7 +242,7 @@ export function PlaybookList({
                 <X className="w-5 h-5 text-foreground" />
               </button>
             </div>
-            <p className="text-sm mb-6">
+            <p className="text-xs mb-6">
               Are you sure you want to delete the playbook <strong>"{selectedPlaybookForDelete.name}"</strong>? 
               <br /><br />
               This action cannot be undone and will permanently remove all headings and questions associated with this playbook.
@@ -287,3 +287,4 @@ export function PlaybookList({
     </>
   );
 }
+

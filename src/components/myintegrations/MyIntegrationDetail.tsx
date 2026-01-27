@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/lib/utils";
+﻿import { API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
 import { Provider, LoggedinDetailModel } from "@/types";
 import { toast } from "@/hooks/use-toast";
@@ -249,7 +249,7 @@ export default function MyIntegrationDetail({
             />
           </div>
           <div>
-            <h2 className="text-base font-semibold">{provider.name}</h2>
+            <h2 className="text-xs font-semibold">{provider.name}</h2>
             <p className="text-xs text-muted-foreground">Installed integration</p>
           </div>
         </div>
@@ -257,8 +257,8 @@ export default function MyIntegrationDetail({
 
       <div className="flex-1 overflow-y-auto p-6 space-y-6">
         <div className="bg-teams rounded-lg p-4 border border-teams-border">
-          <h3 className="text-sm font-semibold mb-2">Details</h3>
-          <div className="text-sm text-muted-foreground space-y-1">
+          <h3 className="text-xs font-semibold mb-2">Details</h3>
+          <div className="text-xs text-muted-foreground space-y-1">
             <p><span className="text-foreground">Provider:</span> {provider.name}</p>
             {provider.providerTypeName && (
               <p><span className="text-foreground">Type:</span> {provider.providerTypeName}</p>
@@ -271,7 +271,7 @@ export default function MyIntegrationDetail({
 
         {/* Logged-in Accounts */}
         <div className="bg-teams rounded-lg p-4 border border-teams-border">
-          <h3 className="text-sm font-semibold mb-2">Connected Accounts</h3>
+          <h3 className="text-xs font-semibold mb-2">Connected Accounts</h3>
           {loading ? (
             <div className="flex items-center justify-center py-4">
               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-teams-primary"></div>
@@ -282,7 +282,7 @@ export default function MyIntegrationDetail({
             <div className="space-y-3">
               {loggedinDetails.map((detail, index) => (
                 <div key={index} className="flex items-center justify-between p-3 bg-teams-input rounded-md">
-                  <div className="text-sm">
+                  <div className="text-xs">
                     <p className="text-foreground font-medium">{detail.emailAddress}</p>
                     <p className="text-muted-foreground text-xs">Connected account</p>
                   </div>
@@ -307,7 +307,7 @@ export default function MyIntegrationDetail({
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">No connected accounts found</p>
+              <p className="text-xs text-muted-foreground">No connected accounts found</p>
               
               {/* Install button when no devices are connected */}
               {onInstall && (
@@ -325,7 +325,7 @@ export default function MyIntegrationDetail({
 
         {provider.features && provider.features.length > 0 && (
           <div className="bg-teams rounded-lg p-4 border border-teams-border">
-            <h3 className="text-sm font-semibold mb-2">Features</h3>
+            <h3 className="text-xs font-semibold mb-2">Features</h3>
             <ul className="list-disc pl-5 space-y-1 text-sm">
               {provider.features.map((f, idx) => (
                 <li key={idx}>{f}</li>
@@ -337,7 +337,7 @@ export default function MyIntegrationDetail({
         {/* File Upload UI for CRM integrations */}
         {isCrmProvider && (
           <div className="bg-teams rounded-lg p-4 border border-teams-border">
-            <h3 className="text-sm font-semibold mb-2">Data Upload</h3>
+            <h3 className="text-xs font-semibold mb-2">Data Upload</h3>
             {/* Hidden input used by sync buttons to pick files on demand */}
             <input
               ref={fileInputRef}
@@ -349,7 +349,7 @@ export default function MyIntegrationDetail({
             
             {uploadType ? (
               <div className="space-y-4">
-                <p className="text-sm font-medium">Upload {uploadType} file</p>
+                <p className="text-xs font-medium">Upload {uploadType} file</p>
                 
                 <div
                   {...getRootProps()}
@@ -361,7 +361,7 @@ export default function MyIntegrationDetail({
                 >
                   <input {...getInputProps()} />
                   <Upload className="w-8 h-8 mx-auto mb-4 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {isDragActive
                       ? "Drop the file here"
                       : "Drag and drop a file here, or click to select"}
@@ -373,7 +373,7 @@ export default function MyIntegrationDetail({
                 
                 {selectedFile && (
                   <div className="p-3 bg-teams-input rounded-md">
-                    <p className="text-sm truncate">{selectedFile.name}</p>
+                    <p className="text-xs truncate">{selectedFile.name}</p>
                   </div>
                 )}
                 
@@ -450,21 +450,21 @@ export default function MyIntegrationDetail({
                     className="p-4 bg-teams-input hover:bg-teams-hover rounded-md teams-transition flex flex-col items-center gap-2"
                   >
                     <Upload className="w-6 h-6 text-teams-icon-hover" />
-                    <span className="text-sm font-medium">Upload Contacts</span>
+                    <span className="text-xs font-medium">Upload Contacts</span>
                   </button>
                   <button
                     onClick={() => setUploadType('companies')}
                     className="p-4 bg-teams-input hover:bg-teams-hover rounded-md teams-transition flex flex-col items-center gap-2"
                   >
                     <Upload className="w-6 h-6 text-teams-icon-hover" />
-                    <span className="text-sm font-medium">Upload Companies</span>
+                    <span className="text-xs font-medium">Upload Companies</span>
                   </button>
                   <button
                     onClick={() => setUploadType('deals')}
                     className="p-4 bg-teams-input hover:bg-teams-hover rounded-md teams-transition flex flex-col items-center gap-2"
                   >
                     <Upload className="w-6 h-6 text-teams-icon-hover" />
-                    <span className="text-sm font-medium">Upload Deals</span>
+                    <span className="text-xs font-medium">Upload Deals</span>
                   </button>
                 </div>
 
@@ -503,3 +503,4 @@ export default function MyIntegrationDetail({
     </div>
   );
 }
+

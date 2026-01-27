@@ -20,21 +20,21 @@
 }
 
 .meeting-description h1 {
-  font-size: 1.25rem;
+  font-size: 0.875rem;
 }
 
 .meeting-description h2 {
-  font-size: 1.125rem;
+  font-size: 0.875rem;
 }
 
 .meeting-description h3 {
-  font-size: 1rem;
+  font-size: 0.875rem;
 }
 
 .meeting-description h4,
 .meeting-description h5,
 .meeting-description h6 {
-  font-size: 0.875rem;
+  font-size: 0.75rem;
 }
 
 /* Paragraphs */

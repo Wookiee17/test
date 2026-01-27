@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { MoreHorizontal, Info, BotMessageSquare } from 'lucide-react';
 
 // Custom SVG component for the toggle button
@@ -93,7 +93,7 @@ const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingLi
           </button>
         )}
         <div className="teams-avatar w-8 h-8 bg-primary/80 flex items-center justify-center rounded-md">
-          <span className="text-sm font-medium text-white">{initials}</span>
+          <span className="text-xs font-medium text-white">{initials}</span>
         </div>
         <div>
           <div className="flex items-center gap-2">
@@ -124,3 +124,4 @@ const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingLi
 };
 
 export default ChatHeader;
+

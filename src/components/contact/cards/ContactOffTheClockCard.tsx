@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Coffee, ExternalLink } from "lucide-react";
 import { PersonalityInsightsResponse } from "@/types";
 
@@ -21,7 +21,7 @@ export default function ContactOffTheClockCard({ data }: Props) {
     <div className="bg-teams-hover rounded-lg shadow-sm p-4 border border-teams-divider flex flex-col  mb-4">
       <div className="flex items-center mb-3">
         <Coffee className="h-5 w-5 text-teams-primary mr-2" />
-        <h3 className="text-base font-semibold">Off the Clock</h3>
+        <h3 className="text-xs font-semibold">Off the Clock</h3>
       </div>
 
       <div className="space-y-4">
@@ -30,11 +30,11 @@ export default function ContactOffTheClockCard({ data }: Props) {
             key={`${item.topic}-${idx}`}
             className="rounded-md border border-teams-border p-3 bg-teams"
           >
-            <div className="text-sm font-medium text-teams-foreground">
+            <div className="text-xs font-medium text-teams-foreground">
               {item.topic}
             </div>
             {item.what_to_talk_about && (
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {item.what_to_talk_about}
               </p>
             )}
@@ -53,3 +53,4 @@ export default function ContactOffTheClockCard({ data }: Props) {
     </div>
   );
 }
+

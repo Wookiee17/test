@@ -1,4 +1,4 @@
-import type { DragEvent } from "react";
+﻿import type { DragEvent } from "react";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import type { PromptVariable } from "./PromptsPageView";
@@ -36,7 +36,7 @@ export function VariablesPanel({ variables, onVariableClick }: VariablesPanelPro
                 <div className={isCollapsed ? "flex items-center justify-center" : "flex items-start justify-between gap-2"}>
                     {!isCollapsed && (
                         <div>
-                            <h2 className="text-sm font-bold text-foreground">Variables</h2>
+                            <h2 className="text-xs font-bold text-foreground">Variables</h2>
                             <p className="text-xs text-muted-foreground mt-0.5">Click or drag to insert</p>
                         </div>
                     )}
@@ -94,3 +94,4 @@ export function VariablesPanel({ variables, onVariableClick }: VariablesPanelPro
 }
 
 export default VariablesPanel;
+

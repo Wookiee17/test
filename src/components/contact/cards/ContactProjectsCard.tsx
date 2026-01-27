@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import { Briefcase } from "lucide-react";
 import CardActions from "@/components/ui/CardActions";
 import { GoLang_Person_Url } from "@/lib/utils";
@@ -110,7 +110,7 @@ export default function ContactProjectsCard({ linkedinUrl, refresh = false }: Pr
       <div className="flex items-center gap-2 mb-3">
         <Briefcase className="h-4 w-4 text-teams-primary" />
         <div className="flex items-baseline gap-2">
-          <h3 className="text-base font-semibold text-teams-foreground">Projects</h3>
+          <h3 className="text-xs font-semibold text-teams-foreground">Projects</h3>
           {typeof total === "number" && (
             <span className="text-xs text-teams-foreground/70">({total})</span>
           )}
@@ -118,23 +118,23 @@ export default function ContactProjectsCard({ linkedinUrl, refresh = false }: Pr
       </div>
 
       {loading ? (
-        <div className="text-sm text-teams-foreground/80">Loading...</div>
+        <div className="text-xs text-teams-foreground/80">Loading...</div>
       ) : error ? (
-        <div className="text-sm text-teams-foreground/80">Unavailable</div>
+        <div className="text-xs text-teams-foreground/80">Unavailable</div>
       ) : items.length === 0 ? (
-        <div className="text-sm text-teams-foreground/80">No projects found.</div>
+        <div className="text-xs text-teams-foreground/80">No projects found.</div>
       ) : (
         <div className="space-y-3">
           {items.map((it, idx) => {
             const title = (it.title || "").trim();
             const start = formatMonthYear(it.start);
             const end = formatMonthYear(it.end);
-            const range = [start, end].filter(Boolean).join(" → ");
+            const range = [start, end].filter(Boolean).join(" â†’ ");
 
             return (
               <div key={idx} className="rounded-md border border-teams-border bg-teams-hover p-3">
-                <div className="text-sm font-medium text-teams-foreground break-words">
-                  {title || "—"}
+                <div className="text-xs font-medium text-teams-foreground break-words">
+                  {title || "â€”"}
                 </div>
                 {range && (
                   <div className="mt-1 text-xs text-teams-foreground/70">{range}</div>
@@ -154,3 +154,4 @@ export default function ContactProjectsCard({ linkedinUrl, refresh = false }: Pr
     </div>
   );
 }
+

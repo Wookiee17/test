@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { trackEvent, trackDashboardPage } from "@/utils/analytics";
 import AppHeader from "@/components/AppHeader";
@@ -8889,7 +8889,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 {selectedProvider ? (
                   selectedProvider.authType === 1 ? (
                     <div className="flex justify-center items-center h-full">
-                      <div className="text-lg text-gray-600">
+                      <div className="text-xs text-gray-600">
                         Please wait while we redirect you to the authentication
                         page...
                       </div>
@@ -8939,7 +8939,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <div className="flex-1 overflow-hidden">
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center text-muted-foreground">
-                    <p className="text-sm">No selection yet.</p>
+                    <p className="text-xs">No selection yet.</p>
                     <p className="text-xs mt-1">Choose an integration type from the left to get started.</p>
                   </div>
                 </div>
@@ -8969,7 +8969,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 {selectedProvider ? (
                   selectedProvider.authType === 1 ? (
                     <div className="flex justify-center items-center h-full">
-                      <div className="text-lg text-gray-600">
+                      <div className="text-xs text-gray-600">
                         Please wait while we redirect you to the authentication
                         page...
                       </div>
@@ -9019,7 +9019,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <div className="flex-1 overflow-hidden">
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center text-muted-foreground">
-                    <p className="text-sm">No selection yet.</p>
+                    <p className="text-xs">No selection yet.</p>
                     <p className="text-xs mt-1">Choose an integration type from the left to get started.</p>
                   </div>
                 </div>
@@ -9782,3 +9782,4 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 };
 
 export default Dashboard;
+

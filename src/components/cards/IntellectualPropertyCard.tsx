@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import {
   Dialog,
@@ -34,7 +34,7 @@ const IntellectualPropertyContent = ({
           }`}
         >
           {data?.patents_intellectual?.map((patent, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {patent}
             </li>
           ))}
@@ -51,7 +51,7 @@ const IntellectualPropertyContent = ({
           }`}
         >
           {data?.patent_details?.map((detail, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {detail}
             </li>
           ))}
@@ -85,7 +85,7 @@ const IntellectualPropertyContent = ({
           }`}
         >
           {data?.licensing_options?.map((option, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {option}
             </li>
           ))}
@@ -104,7 +104,7 @@ const IntellectualPropertyContent = ({
           }`}
         >
           {data?.protected_markets?.map((market, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {market}
             </li>
           ))}
@@ -143,7 +143,7 @@ export default function IntellectualPropertyCard({
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Intellectual Property
       </h2>
       <div
@@ -184,3 +184,4 @@ export default function IntellectualPropertyCard({
     </div>
   );
 }
+

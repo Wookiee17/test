@@ -1,4 +1,4 @@
-import { Calendar, MoreHorizontal } from "lucide-react";
+﻿import { Calendar, MoreHorizontal } from "lucide-react";
 import { ContactData } from "@/types";
 import {
   Dialog,
@@ -33,7 +33,7 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
             className="w-6 h-6 rounded-sm object-contain bg-teams-card border border-teams-border flex-shrink-0"
           />
         )}
-        <p className="text-sm font-medium">{toTitleCase(work.company_name)}</p>
+        <p className="text-xs font-medium">{toTitleCase(work.company_name)}</p>
       </div>
       <p className="text-xs text-muted-foreground">
         {toTitleCase(work.position || work.role)}
@@ -68,7 +68,7 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Work Experience
       </h2>
       <div className="space-y-4">
@@ -108,3 +108,4 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
     </div>
   );
 }
+

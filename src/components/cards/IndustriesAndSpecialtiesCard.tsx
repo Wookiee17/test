@@ -1,4 +1,4 @@
-import { Briefcase, Tags } from "lucide-react";
+﻿import { Briefcase, Tags } from "lucide-react";
 import CardActions from "../ui/CardActions";
 
 interface IndustriesAndSpecialtiesCardProps {
@@ -19,7 +19,7 @@ export default function IndustriesAndSpecialtiesCard({
 
     return (
         <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
+            <h2 className="text-xs font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
                 <Briefcase className="w-5 h-5 text-teams-accent" />
                 Industries & Specialties
             </h2>
@@ -68,3 +68,4 @@ export default function IndustriesAndSpecialtiesCard({
         </div>
     );
 }
+

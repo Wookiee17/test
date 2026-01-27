@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import type { DealHealthTabContent } from '@/types/dealHealth';
 
@@ -10,7 +10,7 @@ const DealScoreFactorsCard: React.FC<DealScoreFactorsCardProps> = ({ data }) => 
   return (
     <Card>
       <CardHeader className="p-2 pb-4">
-        <h3 className="text-sm font-medium">Deal Score Factors</h3>
+        <h3 className="text-xs font-medium">Deal Score Factors</h3>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="text-xs text-teams-foreground-muted">Total possible score: {data.totalPossibleScore}</div>
@@ -42,11 +42,11 @@ const DealScoreFactorsCard: React.FC<DealScoreFactorsCardProps> = ({ data }) => 
             {data.buckets.map((b) => (
               <div key={b.id} className="flex items-start justify-between gap-3 rounded-md border border-teams-divider p-3 bg-teams-bg-secondary/40">
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-teams-foreground">{b.label}</div>
+                  <div className="text-xs font-medium text-teams-foreground">{b.label}</div>
                   <div className="text-xs text-teams-foreground-muted mt-1">{b.meaning}</div>
                 </div>
                 <div className="text-xs text-teams-foreground-muted whitespace-nowrap">
-                  {b.range.min}–{b.range.max}
+                  {b.range.min}â€“{b.range.max}
                 </div>
               </div>
             ))}
@@ -58,3 +58,4 @@ const DealScoreFactorsCard: React.FC<DealScoreFactorsCardProps> = ({ data }) => 
 };
 
 export default DealScoreFactorsCard;
+

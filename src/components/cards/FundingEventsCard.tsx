@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { ArrowRightSquare, MoreHorizontal } from "lucide-react";
 import { FundingEvent } from "@/types";
 import {
@@ -31,7 +31,7 @@ const FundingEventsList = ({
         <div className={`space-y-3 ${truncate ? "line-clamp-4" : ""}`}>
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Date</h3>
-            <p className="text-sm text-teams-foreground">
+            <p className="text-xs text-teams-foreground">
               {event.date?.split("T")[0]}
             </p>
           </div>
@@ -39,14 +39,14 @@ const FundingEventsList = ({
           {event?.type && (
             <div>
               <h3 className="text-xs text-muted-foreground mb-1">Type</h3>
-              <p className="text-sm text-teams-foreground">{event?.type}</p>
+              <p className="text-xs text-teams-foreground">{event?.type}</p>
             </div>
           )}
 
           {event?.investors && (
             <div>
               <h3 className="text-xs text-muted-foreground mb-1">Investors</h3>
-              <p className="text-sm text-teams-foreground">
+              <p className="text-xs text-teams-foreground">
                 {event?.investors}
               </p>
             </div>
@@ -55,7 +55,7 @@ const FundingEventsList = ({
           {(event?.amount || event?.currency) && (
             <div>
               <h3 className="text-xs text-muted-foreground mb-1">Amount</h3>
-              <p className="text-sm text-teams-foreground">
+              <p className="text-xs text-teams-foreground">
                 {event?.amount && event?.currency
                   ? `${event?.amount} ${event?.currency}`
                   : event?.amount || event?.currency || ""}
@@ -103,7 +103,7 @@ export default function FundingEventsCard({ data }: FundingEventsCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Funding Events
       </h2>
       <div
@@ -144,3 +144,4 @@ export default function FundingEventsCard({ data }: FundingEventsCardProps) {
     </div>
   );
 }
+

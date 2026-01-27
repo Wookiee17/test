@@ -149,7 +149,7 @@ const ContactEventsCard: React.FC<ContactEventsCardProps> = ({ email }) => {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex justify-between items-center mb-3">
-        <h2 className="text-lg font-semibold flex items-center text-teams-foreground">
+        <h2 className="text-xs font-semibold flex items-center text-teams-foreground">
           <Calendar className="w-5 h-5 mr-2 text-teams-accent" />
           Events
         </h2>
@@ -165,11 +165,11 @@ const ContactEventsCard: React.FC<ContactEventsCardProps> = ({ email }) => {
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-teams-accent" />
         </div>
       ) : error ? (
-        <div className="text-sm text-red-500 p-3 text-center bg-red-50/40 rounded-md">
+        <div className="text-xs text-red-500 p-3 text-center bg-red-50/40 rounded-md">
           {error}
         </div>
       ) : events.length === 0 ? (
-        <div className="text-sm text-muted-foreground p-3 text-center">
+        <div className="text-xs text-muted-foreground p-3 text-center">
           No events found for this contact
         </div>
       ) : (
@@ -241,5 +241,6 @@ const ContactEventsCard: React.FC<ContactEventsCardProps> = ({ email }) => {
 };
 
 export default ContactEventsCard;
+
 
 

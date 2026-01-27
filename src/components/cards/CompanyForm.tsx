@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Company } from "@/types";
@@ -46,7 +46,7 @@ export default function CompanyForm({ onSubmit, onCancel }: CompanyFormProps) {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-semibold text-gray-800">Add New Company</h2>
+      <h2 className="text-xs font-semibold text-gray-800">Add New Company</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">

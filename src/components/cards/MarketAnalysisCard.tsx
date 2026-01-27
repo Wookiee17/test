@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import {
   Dialog,
@@ -145,7 +145,7 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Industry insights
       </h2>
       <div
@@ -186,3 +186,4 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
     </div>
   );
 }
+

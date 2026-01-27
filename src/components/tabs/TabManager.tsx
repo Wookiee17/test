@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+﻿import React, { useState, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Building2, FileText, Calendar } from "lucide-react";
 import TabsContainer from "./TabsContainer";
@@ -692,8 +692,8 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         />
       ) : (
         <div className="flex flex-col items-center justify-center h-full p-6 bg-teams-bg text-teams-foreground-muted">
-          <div className="text-6xl mb-4">📑</div>
-          <h3 className="text-xl font-medium mb-2">No tabs open</h3>
+          <div className="text-6xl mb-4">ðŸ“‘</div>
+          <h3 className="text-xs font-medium mb-2">No tabs open</h3>
           <p>Select a item from the list to get started</p>
         </div>
       )}
@@ -702,3 +702,4 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 };
 
 export default TabManager;
+

@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Loader2, Search, ChevronDown, ChevronRight, FileText, Plus, Star, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PromptCategory, PromptTemplate } from "./PromptsPageView";
@@ -64,7 +64,7 @@ export function PromptCategorySidebar({
             <div className="p-5 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h2 className="text-xl font-bold text-foreground">Prompts</h2>
+                        <h2 className="text-xs font-bold text-foreground">Prompts</h2>
                         <p className="text-xs text-muted-foreground mt-0.5">{totalPrompts} templates</p>
                     </div>
                     <div className="w-10 h-10 rounded-xl bg-teams-hover flex items-center justify-center">
@@ -114,7 +114,7 @@ export function PromptCategorySidebar({
                                             ) : (
                                                 <ChevronRight className="w-4 h-4 text-muted-foreground" />
                                             )}
-                                            <span className="text-sm font-semibold text-foreground">
+                                            <span className="text-xs font-semibold text-foreground">
                                                 {category.name}
                                             </span>
                                             <span className="text-xs text-muted-foreground bg-teams-hover px-2 py-0.5 rounded-full">
@@ -243,7 +243,7 @@ export function PromptCategorySidebar({
 
                         {filteredCategories.every(c => c.prompts.length === 0) && searchValue && (
                             <div className="text-center py-8 text-muted-foreground">
-                                <p className="text-sm">No prompts match "{searchValue}"</p>
+                                <p className="text-xs">No prompts match "{searchValue}"</p>
                             </div>
                         )}
                     </div>
@@ -254,3 +254,4 @@ export function PromptCategorySidebar({
 }
 
 export default PromptCategorySidebar;
+

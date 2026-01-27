@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Search, Plus, Pencil, Trash2, Star, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Prompt } from "@/types";
@@ -35,7 +35,7 @@ export function PromptList({
   return (
     <div className={cn("w-80 min-w-[320px] flex-shrink-0 flex flex-col h-full border-r border-teams-divider bg-teams", className)}>
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-        <h2 className="text-xl font-semibold">Prompts</h2>
+        <h2 className="text-xs font-semibold">Prompts</h2>
         <button
           onClick={() => {
             onAddPrompt();
@@ -78,7 +78,7 @@ export function PromptList({
                 <div className="flex items-start gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-center">
-                      <h3 className="text-sm font-medium truncate">
+                      <h3 className="text-xs font-medium truncate">
                         {prompt.name}
                       </h3>
                       <div className="flex gap-2">
@@ -150,3 +150,4 @@ export function PromptList({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -81,7 +81,7 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
                 <AlertTriangle className="w-5 h-5 text-orange-600 mt-0.5 flex-shrink-0" />
                 <div>
                   <h4 className="font-medium text-orange-900">Mark as Alumni</h4>
-                  <p className="text-sm text-orange-700 mt-1">
+                  <p className="text-xs text-orange-700 mt-1">
                     This person will be marked as no longer with the organization. They will appear dimmed 
                     in all views with an "Alumni" tag and won't appear in active filters by default.
                   </p>
@@ -132,7 +132,7 @@ export function AlumniModal({ isOpen, onClose, person, onMarkAlumni, onUnmarkAlu
                 <GraduationCap className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
                 <div>
                   <h4 className="font-medium text-blue-900">Alumni Status</h4>
-                  <p className="text-sm text-blue-700 mt-1">
+                  <p className="text-xs text-blue-700 mt-1">
                     This person is currently marked as alumni. You can restore them to active status 
                     if they've rejoined the organization.
                   </p>

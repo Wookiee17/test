@@ -1,4 +1,4 @@
-import { YahooFinanceStockData } from "@/utils/indexedDB";
+﻿import { YahooFinanceStockData } from "@/utils/indexedDB";
 import { DollarSign, IndianRupee, Euro, PoundSterling, JapaneseYen } from "lucide-react";
 import {
   LineChart,
@@ -32,13 +32,13 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
   const currencyCode = (stockData.data.meta.currency || "USD").toUpperCase();
   const currencySymbolMap: Record<string, string> = {
     USD: "$",
-    INR: "₹",
-    EUR: "€",
-    GBP: "£",
-    JPY: "¥",
+    INR: "â‚¹",
+    EUR: "â‚¬",
+    GBP: "Â£",
+    JPY: "Â¥",
     AUD: "A$",
     CAD: "C$",
-    CNY: "¥",
+    CNY: "Â¥",
     HKD: "HK$",
     SGD: "S$",
     CHF: "CHF",
@@ -114,7 +114,7 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
       <div className="flex justify-between items-center mb-3">
-        <h2 className="text-lg font-semibold flex items-center text-teams-foreground">
+        <h2 className="text-xs font-semibold flex items-center text-teams-foreground">
           <CurrencyIcon className="w-4 h-4 mr-2 text-teams-icon-hover" />
           Stock Price
         </h2>
@@ -229,3 +229,4 @@ export default function StockGraphCard({ stockData }: StockGraphCardProps) {
     </div>
   );
 }
+

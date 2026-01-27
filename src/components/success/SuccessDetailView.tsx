@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
+﻿import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import { ChevronLeft, Pencil, Loader2, Save, Users, X, Plus, Tag as TagIcon, Upload, FileText, Download, Check, ChevronsUpDown } from "lucide-react";
 import { trackEvent } from "@/utils/analytics";
 import { cn, API_ENDPOINTS, GoLang_API_BASE_URL, API_BASE_URL } from "@/lib/utils";
@@ -876,7 +876,7 @@ export function SuccessDetailView({
           <>
             <div className="flex flex-col items-center mb-6">
               <FileText className="w-16 h-16 text-muted-foreground opacity-50 mb-4" />
-              <h3 className="text-xl font-medium mb-2">No Success Story Selected</h3>
+              <h3 className="text-xs font-medium mb-2">No Success Story Selected</h3>
               <p className="text-muted-foreground text-center max-w-md">
                 Please select a success story from the list to view its details and make edits.
               </p>
@@ -899,7 +899,7 @@ export function SuccessDetailView({
             >
               <ChevronLeft className="w-5 h-5 text-foreground" />
             </button>
-            <h2 className="text-xl font-semibold truncate">Edit {success.name}</h2>
+            <h2 className="text-xs font-semibold truncate">Edit {success.name}</h2>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={onCancel} disabled={isSaving}>Cancel</Button>
@@ -917,19 +917,19 @@ export function SuccessDetailView({
         <div className="flex-1 overflow-y-auto p-6">
           {/* Deal info */}
           <div className="bg-teams p-4 rounded-md mb-6">
-            <h3 className="text-lg font-medium mb-3">Deal Information</h3>
+            <h3 className="text-xs font-medium mb-3">Deal Information</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Deal Name</p>
-                <p className="text-sm font-medium">{success.name}</p>
+                <p className="text-xs text-muted-foreground mb-1">Deal Name</p>
+                <p className="text-xs font-medium">{success.name}</p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Won On</p>
-                <p className="text-sm font-medium">{formatDateOnly(success.wonOn)}</p>
+                <p className="text-xs text-muted-foreground mb-1">Won On</p>
+                <p className="text-xs font-medium">{formatDateOnly(success.wonOn)}</p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Amount</p>
-                <p className="text-sm font-medium">
+                <p className="text-xs text-muted-foreground mb-1">Amount</p>
+                <p className="text-xs font-medium">
                   {success.amount !== undefined 
                     ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(success.amount))
                     : "Not specified"}
@@ -937,14 +937,14 @@ export function SuccessDetailView({
               </div>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Description</p>
-              <p className="text-sm">{success.description || 'No description provided.'}</p>
+              <p className="text-xs text-muted-foreground mb-1">Description</p>
+              <p className="text-xs">{success.description || 'No description provided.'}</p>
             </div>
           </div>
 
            {/* What was built and achieved */}
            <div className="bg-teams p-4 rounded-md mb-6">
-            <h3 className="text-lg font-medium mb-4">Success Details</h3>
+            <h3 className="text-xs font-medium mb-4">Success Details</h3>
             <div className="space-y-6">
               <div className="space-y-2">
                 <label className="block text-sm font-medium">What was built?</label>
@@ -969,7 +969,7 @@ export function SuccessDetailView({
 
           {/* Company info */}
           <div className="bg-teams p-4 rounded-md mb-6">
-            <h3 className="text-lg font-medium mb-3">Company Information</h3>
+            <h3 className="text-xs font-medium mb-3">Company Information</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm text-muted-foreground mb-1">Company Name</label>
@@ -1147,7 +1147,7 @@ export function SuccessDetailView({
             <div className="bg-teams p-4 rounded-md mb-6">
               <div className="flex items-center gap-2 mb-3">
                 <Users className="w-5 h-5 text-primary" />
-                <h3 className="text-lg font-medium">People Involved</h3>
+                <h3 className="text-xs font-medium">People Involved</h3>
               </div>
               <div className="space-y-2">
                 {success.contactNames.split(',').map((name, index) => (
@@ -1156,7 +1156,7 @@ export function SuccessDetailView({
                       <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
                         {name.trim()[0]}
                       </div>
-                      <span className="text-sm">{name.trim()}</span>
+                      <span className="text-xs">{name.trim()}</span>
                     </div>
                   )
                 ))}
@@ -1168,7 +1168,7 @@ export function SuccessDetailView({
           <div className="bg-teams p-4 rounded-md mb-6">
             <div className="flex items-center gap-2 mb-3">
               <TagIcon className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-medium">Tags</h3>
+              <h3 className="text-xs font-medium">Tags</h3>
             </div>
 
             {/* Tag list */}
@@ -1191,7 +1191,7 @@ export function SuccessDetailView({
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground">No tags added yet</p>
+                <p className="text-xs text-muted-foreground">No tags added yet</p>
               )}
             </div>
 
@@ -1249,7 +1249,7 @@ export function SuccessDetailView({
 
           {/* Document upload section */}
           {/* <div className="bg-teams p-4 rounded-md mb-6">
-            <h3 className="text-lg font-medium mb-4">Attachments</h3>
+            <h3 className="text-xs font-medium mb-4">Attachments</h3>
             <div className="space-y-4">
               <div
                 className={cn(
@@ -1269,7 +1269,7 @@ export function SuccessDetailView({
                   accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.json"
                 />
                 <Upload className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-base text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {dragActive ? "Drop the file here" : "Drag and drop a file here, or click to select"}
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -1278,19 +1278,19 @@ export function SuccessDetailView({
                 {isUploading && (
                   <div className="mt-4 flex items-center justify-center">
                     <Loader2 className="w-5 h-5 animate-spin mr-2" />
-                    <span className="text-sm">Uploading...</span>
+                    <span className="text-xs">Uploading...</span>
                   </div>
                 )}
               </div>
 
               {documents.length > 0 && (
                 <div className="mt-4 space-y-2">
-                  <h4 className="text-sm font-medium">Uploaded Attachments</h4>
+                  <h4 className="text-xs font-medium">Uploaded Attachments</h4>
                   {documents.map((doc) => (
                     <div key={doc.id} className="flex items-center justify-between p-3 bg-teams-secondary rounded-md">
                       <div className="flex items-center gap-2">
                         <FileText className="w-4 h-4 text-primary" />
-                        <span className="text-sm truncate max-w-[200px]">{doc.name}</span>
+                        <span className="text-xs truncate max-w-[200px]">{doc.name}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <TooltipProvider>
@@ -1340,11 +1340,11 @@ export function SuccessDetailView({
 
               {success?.documentUrl && (
                 <div className="mt-4">
-                  <h4 className="text-sm font-medium mb-2">Current Document</h4>
+                  <h4 className="text-xs font-medium mb-2">Current Document</h4>
                   <div className="flex items-center justify-between p-3 bg-teams-secondary rounded-md">
                     <div className="flex items-center gap-2">
                       <FileText className="w-4 h-4 text-primary" />
-                      <span className="text-sm truncate max-w-[300px]">{success.documentUrl}</span>
+                      <span className="text-xs truncate max-w-[300px]">{success.documentUrl}</span>
                     </div>
                     <div className="flex items-center gap-1">
                       <TooltipProvider>
@@ -1390,7 +1390,7 @@ export function SuccessDetailView({
           >
             <ChevronLeft className="w-5 h-5 text-foreground" />
           </button>
-          <h2 className="text-xl font-semibold truncate">{success.name}</h2>
+          <h2 className="text-xs font-semibold truncate">{success.name}</h2>
         </div>
         <button
           onClick={() => {
@@ -1412,19 +1412,19 @@ export function SuccessDetailView({
       <div className="flex-1 overflow-y-auto p-6">
         {/* Deal info */}
         <div className="bg-teams p-4 rounded-md mb-6">
-          <h3 className="text-lg font-medium mb-3">Deal Information</h3>
+          <h3 className="text-xs font-medium mb-3">Deal Information</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Deal Name</p>
-              <p className="text-sm font-medium">{success.name || "Not specified"}</p>
+              <p className="text-xs text-muted-foreground mb-1">Deal Name</p>
+              <p className="text-xs font-medium">{success.name || "Not specified"}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Won On</p>
-              <p className="text-sm font-medium">{formatDateOnly(success.wonOn)}</p>
+              <p className="text-xs text-muted-foreground mb-1">Won On</p>
+              <p className="text-xs font-medium">{formatDateOnly(success.wonOn)}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Amount</p>
-              <p className="text-sm font-medium">
+              <p className="text-xs text-muted-foreground mb-1">Amount</p>
+              <p className="text-xs font-medium">
                 {success.amount !== undefined 
                   ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(success.amount))
                   : "Not specified"}
@@ -1432,26 +1432,26 @@ export function SuccessDetailView({
             </div>
           </div>
           <div>
-            <p className="text-sm text-muted-foreground mb-1">Description</p>
-            <p className="text-sm">{success.description || "No description provided."}</p>
+            <p className="text-xs text-muted-foreground mb-1">Description</p>
+            <p className="text-xs">{success.description || "No description provided."}</p>
           </div>
         </div>
 
          {/* What was built and achieved */}
          <div className="bg-teams p-4 rounded-md mb-6">
-          <h3 className="text-lg font-medium mb-4">Success Details</h3>
+          <h3 className="text-xs font-medium mb-4">Success Details</h3>
           <div className="space-y-6">
             <div className="space-y-2">
-              <p className="text-sm font-medium">What was built?</p>
+              <p className="text-xs font-medium">What was built?</p>
               <div className="bg-teams-secondary p-3 rounded-md">
-                <div className="text-sm text-muted-foreground"
+                <div className="text-xs text-muted-foreground"
                   dangerouslySetInnerHTML={{ __html: success.whatWasBuilt || "Not specified" }} />
               </div>
             </div>
             <div className="space-y-2">
-              <p className="text-sm font-medium">What was achieved?</p>
+              <p className="text-xs font-medium">What was achieved?</p>
               <div className="bg-teams-secondary p-3 rounded-md">
-                <div className="text-sm text-muted-foreground"
+                <div className="text-xs text-muted-foreground"
                   dangerouslySetInnerHTML={{ __html: success.whatWasAchieved || "Not specified" }} />
               </div>
             </div>
@@ -1460,15 +1460,15 @@ export function SuccessDetailView({
 
         {/* Company info */}
         <div className="bg-teams p-4 rounded-md mb-6">
-          <h3 className="text-lg font-medium mb-3">Company Information</h3>
+          <h3 className="text-xs font-medium mb-3">Company Information</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Company Name</p>
-              <p className="text-sm">{success.companyName || "Not specified"}</p>
+              <p className="text-xs text-muted-foreground mb-1">Company Name</p>
+              <p className="text-xs">{success.companyName || "Not specified"}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Industry</p>
-              <p className="text-sm">{success.IndustryId || "Not specified"}</p>
+              <p className="text-xs text-muted-foreground mb-1">Industry</p>
+              <p className="text-xs">{success.IndustryId || "Not specified"}</p>
             </div>
           </div>
         </div>
@@ -1478,7 +1478,7 @@ export function SuccessDetailView({
           <div className="bg-teams p-4 rounded-md mb-6">
             <div className="flex items-center gap-2 mb-3">
               <Users className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-medium">People Involved</h3>
+              <h3 className="text-xs font-medium">People Involved</h3>
             </div>
             <div className="space-y-2">
               {success.contactNames.split(',').map((name, index) => (
@@ -1487,7 +1487,7 @@ export function SuccessDetailView({
                     <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
                       {name.trim()[0]}
                     </div>
-                    <span className="text-sm">{name.trim()}</span>
+                    <span className="text-xs">{name.trim()}</span>
                   </div>
                 )
               ))}
@@ -1500,7 +1500,7 @@ export function SuccessDetailView({
           <div className="bg-teams p-4 rounded-md mb-6">
             <div className="flex items-center gap-2 mb-3">
               <TagIcon className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-medium">Tags</h3>
+              <h3 className="text-xs font-medium">Tags</h3>
             </div>
             <div className="flex flex-wrap gap-2">
               {Array.from(
@@ -1540,7 +1540,7 @@ export function SuccessDetailView({
           <div className="bg-teams p-4 rounded-md mb-6">
             <div className="flex items-center gap-2 mb-3">
               <FileText className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-medium">Attachments</h3>
+              <h3 className="text-xs font-medium">Attachments</h3>
             </div>
             <div className="space-y-3">
               {documents.length > 0 && (
@@ -1549,7 +1549,7 @@ export function SuccessDetailView({
                     <div key={doc.id} className="flex items-center justify-between p-3 bg-teams-secondary rounded-md">
                       <div className="flex items-center gap-2">
                         <FileText className="w-4 h-4 text-primary" />
-                        <span className="text-sm truncate max-w-[300px]">{doc.name}</span>
+                        <span className="text-xs truncate max-w-[300px]">{doc.name}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <TooltipProvider>
@@ -1583,7 +1583,7 @@ export function SuccessDetailView({
                 <div className="flex items-center justify-between p-3 bg-teams-secondary rounded-md">
                   <div className="flex items-center gap-2">
                     <FileText className="w-4 h-4 text-primary" />
-                    <span className="text-sm truncate max-w-[300px]">{success.documentUrl}</span>
+                    <span className="text-xs truncate max-w-[300px]">{success.documentUrl}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <TooltipProvider>
@@ -1619,3 +1619,4 @@ export function SuccessDetailView({
     </div>
   );
 }
+

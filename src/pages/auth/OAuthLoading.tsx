@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
@@ -180,7 +180,7 @@ export function OAuthLoading() {
       <AuthLayout>
         <div className="flex flex-col space-y-6">
           <div className="flex flex-col space-y-2 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight">Google Authentication</h1>
+            <h1 className="text-xs font-semibold tracking-tight">Google Authentication</h1>
           </div>
 
           <div className="flex flex-col items-center space-y-4">
@@ -227,3 +227,4 @@ export function OAuthLoading() {
     </GoogleOAuthProvider>
   );
 }
+

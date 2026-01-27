@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+﻿import { useState, useEffect, useCallback, useRef } from "react";
 import { X, Loader2, ChevronsUpDown, Check } from "lucide-react";
 import { DMTemplate, DMPayload } from "@/types";
 import { useToast } from "@/hooks/use-toast";
@@ -311,7 +311,7 @@ export function DMForm({
     <div className="flex-1 h-full bg-teams overflow-y-auto">
       <div className="mx-auto w-full max-w-5xl">
         <div className="p-6 border-b border-teams-divider flex items-center justify-between">
-          <h2 className="text-xl font-semibold">
+          <h2 className="text-xs font-semibold">
             {editingDM ? 'Edit DM Template' : 'Add New DM Template'}
           </h2>
           <button
@@ -329,7 +329,7 @@ export function DMForm({
             <div className="flex-1 space-y-6 min-w-0">
               {/* Title Field */}
               <div className="space-y-2">
-                <label htmlFor="title" className="text-sm font-medium">
+                <label htmlFor="title" className="text-xs font-medium">
                   Title <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -345,7 +345,7 @@ export function DMForm({
 
               {/* Industry Field */}
               <div className="space-y-2">
-                <label className="text-sm font-medium">
+                <label className="text-xs font-medium">
                   Industry <span className="text-red-500">*</span>
                 </label>
                 <Popover open={industryPopoverOpen} onOpenChange={(open) => {
@@ -431,7 +431,7 @@ export function DMForm({
 
               {/* Show Sequence Field */}
               <div className="space-y-2">
-                <label htmlFor="showSequence" className="text-sm font-medium">
+                <label htmlFor="showSequence" className="text-xs font-medium">
                   Show Sequence
                 </label>
                 <input
@@ -456,7 +456,7 @@ export function DMForm({
                     disabled={isSaving}
                     className="w-4 h-4 text-teams-icon-hover bg-teams-input border-teams-divider rounded focus:ring-primary focus:ring-1 disabled:opacity-50"
                   />
-                  <label htmlFor="isConnectTemplate" className="text-sm font-medium cursor-pointer">
+                  <label htmlFor="isConnectTemplate" className="text-xs font-medium cursor-pointer">
                     Connect Template
                   </label>
                 </div>
@@ -467,7 +467,7 @@ export function DMForm({
 
               {/* Content Field */}
               <div className="space-y-2">
-                <label htmlFor="content" className="text-sm font-medium">
+                <label htmlFor="content" className="text-xs font-medium">
                   Content <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -499,14 +499,14 @@ export function DMForm({
             <div className="w-full lg:w-80 xl:w-96 shrink-0">
               <div className="lg:sticky lg:top-6 space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">DM Variables</label>
+                  <label className="text-xs font-medium">DM Variables</label>
                   <div className="rounded-md border border-teams-divider bg-teams p-3">
                     {isLoadingDmVariables ? (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Loader2 className="h-4 w-4 animate-spin" /> Loading variables...
                       </div>
                     ) : dmVariables.length === 0 ? (
-                      <div className="text-sm text-muted-foreground">No variables available.</div>
+                      <div className="text-xs text-muted-foreground">No variables available.</div>
                     ) : (
                       <div className="space-y-3">
                         {/* Contact Variables */}
@@ -618,3 +618,4 @@ export function DMForm({
     </div>
   );
 }
+

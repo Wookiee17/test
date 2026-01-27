@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import {
   Search,
   Filter,
@@ -121,7 +121,7 @@ export default function RoleList({
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-        <h2 className="text-xl font-semibold">Roles</h2>
+        <h2 className="text-xs font-semibold">Roles</h2>
         <div className="flex gap-2">
           {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
@@ -155,7 +155,7 @@ export default function RoleList({
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-full py-8">
             <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
-            <p className="text-sm text-muted-foreground">Loading roles...</p>
+            <p className="text-xs text-muted-foreground">Loading roles...</p>
           </div>
         ) : filteredRoles && filteredRoles.length > 0 ? (
           filteredRoles.map((role) => (
@@ -206,7 +206,7 @@ export default function RoleList({
           ))
         ) : (
           <div className="flex flex-col items-center justify-center h-full py-8">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {searchValue ? `No roles found matching "${searchValue}"` : "No roles found. Add your first role using the + button above."}
             </p>
           </div>
@@ -227,10 +227,10 @@ export default function RoleList({
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-background w-full max-w-md rounded-lg shadow-lg overflow-hidden">
             <div className="p-4 border-b border-teams-divider">
-              <h2 className="text-lg font-semibold text-foreground">Confirm Delete</h2>
+              <h2 className="text-xs font-semibold text-foreground">Confirm Delete</h2>
             </div>
             <div className="p-4">
-              <p className="text-sm text-foreground mb-4">
+              <p className="text-xs text-foreground mb-4">
                 Are you sure you want to delete the role <span className="font-semibold">{deleteConfirmation.roleName}</span>? This action cannot be undone.
               </p>
               <div className="flex justify-end gap-3">

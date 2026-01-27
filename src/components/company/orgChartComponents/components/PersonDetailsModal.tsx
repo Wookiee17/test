@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { GraduationCap, Users2, Linkedin, Pencil, Trash2, Loader2 } from 'lucide-react';
@@ -145,7 +145,7 @@ export function PersonDetailsModal({
               <div className="flex-1 min-w-0">
                 <div className="flex items-start gap-2 justify-between">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-xl font-semibold text-foreground flex items-center gap-1">
+                    <h3 className="text-xs font-semibold text-foreground flex items-center gap-1">
                       {person.fullName}
                       {onEdit && (
                         <button
@@ -205,8 +205,8 @@ export function PersonDetailsModal({
                           className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
                           title="Add to My Org Chart"
                         >
-                          <span className="hidden sm:inline">{isAddingToOrg ? 'Adding…' : 'Add to My Org Chart'}</span>
-                          <span className="sm:hidden">{isAddingToOrg ? 'Adding…' : 'Add to Org'}</span>
+                          <span className="hidden sm:inline">{isAddingToOrg ? 'Addingâ€¦' : 'Add to My Org Chart'}</span>
+                          <span className="sm:hidden">{isAddingToOrg ? 'Addingâ€¦' : 'Add to Org'}</span>
                         </Button>
                       )}
                       {/*
@@ -274,7 +274,7 @@ export function PersonDetailsModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label className="text-sm font-medium text-foreground">Current Buyer Role</Label>
+                <Label className="text-xs font-medium text-foreground">Current Buyer Role</Label>
                 <div className="mt-1">
                   {hasRole ? (
                     <Badge variant="secondary">{roleValue}</Badge>
@@ -284,7 +284,7 @@ export function PersonDetailsModal({
                 </div>
               </div>
               <div>
-                <Label className="text-sm font-medium text-foreground">Persona Type</Label>
+                <Label className="text-xs font-medium text-foreground">Persona Type</Label>
                 <div className="mt-1">
                   {hasPersona ? (
                     <Badge variant="outline">{personaValue}</Badge>
@@ -325,7 +325,7 @@ export function PersonDetailsModal({
                 <CardHeader className="pb-2">
                   <div className="flex items-center space-x-2">
                     <Users2 className="w-5 h-5 text-muted-foreground" />
-                    <CardTitle className="text-lg">Direct Reports</CardTitle>
+                    <CardTitle className="text-xs">Direct Reports</CardTitle>
                     <Badge variant="outline" className="ml-auto">
                       {directReports.length}
                     </Badge>
@@ -341,7 +341,7 @@ export function PersonDetailsModal({
                           </AvatarFallback>
                         </Avatar>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{report.fullName}</p>
+                          <p className="text-xs font-medium truncate">{report.fullName}</p>
                           <p className="text-xs text-muted-foreground truncate">{report.title}</p>
                         </div>
                         {/* Removed LinkedIn icon for direct reports as per requirements */}
@@ -371,7 +371,7 @@ export function PersonDetailsModal({
               {deleteError}
             </div>
           )}
-          <p className="text-sm mb-6">
+          <p className="text-xs mb-6">
             Are you sure you want to remove <strong>{personToDelete?.fullName}</strong> from
             {onDeleteFromMyOrgChart ? ' My Org Chart' : ' the Buying Committee'}? This action cannot be undone.
           </p>

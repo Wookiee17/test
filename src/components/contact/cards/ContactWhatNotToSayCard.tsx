@@ -1,4 +1,4 @@
-import { PersonalityInsightsApiResponse } from "@/types";
+﻿import { PersonalityInsightsApiResponse } from "@/types";
 import CardActions from "@/components/ui/CardActions";
 
 interface ContactWhatNotToSayCardProps {
@@ -18,12 +18,12 @@ export default function ContactWhatNotToSayCard({ data }: ContactWhatNotToSayCar
   
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">What Not to Say</h2>
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">What Not to Say</h2>
       <div className="space-y-4">
         <ul className="space-y-2">
           {data.what_to_avoid.map((tip, index) => (
-            <li key={index} className="text-sm text-teams-foreground flex items-start gap-2">
-              <span className="text-red-500">✗</span>
+            <li key={index} className="text-xs text-teams-foreground flex items-start gap-2">
+              <span className="text-red-500">âœ—</span>
               {tip}
             </li>
           ))}
@@ -33,3 +33,4 @@ export default function ContactWhatNotToSayCard({ data }: ContactWhatNotToSayCar
     </div>
   );
 }
+

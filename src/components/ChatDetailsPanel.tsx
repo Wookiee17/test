@@ -1,4 +1,4 @@
-
+﻿
 import { X, Search } from 'lucide-react';
 
 const ChatDetailsPanel = () => {
@@ -55,7 +55,7 @@ const ChatDetailsPanel = () => {
       
       <div className="overflow-y-auto flex-1">
         <div className="p-4">
-          <h4 className="text-sm font-medium mb-2">People (4), agents, and bots</h4>
+          <h4 className="text-xs font-medium mb-2">People (4), agents, and bots</h4>
           <div className="flex flex-wrap gap-2 mb-3">
             {participants.map((participant, index) => (
               <div key={index} className="teams-avatar w-8 h-8 relative" style={{ backgroundColor: getAvatarColor(participant.avatar) }}>
@@ -70,7 +70,7 @@ const ChatDetailsPanel = () => {
         </div>
         
         <div className="border-t border-teams-divider p-4">
-          <h4 className="text-sm font-medium mb-2">Shared</h4>
+          <h4 className="text-xs font-medium mb-2">Shared</h4>
           <div className="space-y-3">
             {links.map((link, index) => (
               <div key={index} className="flex gap-3">
@@ -82,7 +82,7 @@ const ChatDetailsPanel = () => {
                     {link.title}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {link.author} · {link.date}
+                    {link.author} Â· {link.date}
                   </p>
                 </div>
               </div>
@@ -128,3 +128,4 @@ const LinkIcon = ({ className }: { className?: string }) => (
 );
 
 export default ChatDetailsPanel;
+

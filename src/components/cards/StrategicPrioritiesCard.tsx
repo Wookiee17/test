@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExternalLink, Loader2 } from "lucide-react";
 import CardActions from "../ui/CardActions";
@@ -31,7 +31,7 @@ export default function StrategicPrioritiesCard({
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
       CEO Outlook/Strategic plans
       </h2>
       <div className="space-y-4">
@@ -41,7 +41,7 @@ export default function StrategicPrioritiesCard({
             {data.strategic_priority.map((priority, index) => (
               <div key={index} className="space-y-1">
                 <h4 className="font-medium">{priority.name}</h4>
-                <p className="text-sm text-teams-foreground">{priority.description}</p>
+                <p className="text-xs text-teams-foreground">{priority.description}</p>
                 {priority.citations.length > 0 && (
                   <div className="text-xs text-gray-500 mt-1">
                     <div>Source:</div>
@@ -71,7 +71,7 @@ export default function StrategicPrioritiesCard({
             <h3 className="font-semibold text-lg">Growth Areas</h3>
             <ul className="list-disc list-inside space-y-1">
               {data.growth_areas.map((area, index) => (
-                <li key={index} className="text-sm">
+                <li key={index} className="text-xs">
                   {area}
                 </li>
               ))}
@@ -84,7 +84,7 @@ export default function StrategicPrioritiesCard({
             <h3 className="font-semibold text-lg">Financial Goals</h3>
             <ul className="list-disc list-inside space-y-1">
               {data.financial_goals.map((goal, index) => (
-                <li key={index} className="text-sm">
+                <li key={index} className="text-xs">
                   {goal}
                 </li>
               ))}
@@ -96,3 +96,4 @@ export default function StrategicPrioritiesCard({
     </div>
   );
 }
+

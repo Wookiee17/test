@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Search, Filter, Plus, MoreHorizontal, Pencil, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
@@ -117,7 +117,7 @@ export default function UserList({
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-        <h2 className="text-xl font-semibold">Users</h2>
+        <h2 className="text-xs font-semibold">Users</h2>
         <div className="flex gap-2">
           {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
@@ -162,12 +162,12 @@ export default function UserList({
           <div className="flex items-center justify-center h-32">
             <div className="flex flex-col items-center gap-2">
               <RefreshCw className="w-6 h-6 animate-spin text-teams-icon-hover" />
-              <p className="text-sm text-muted-foreground">Loading users...</p>
+              <p className="text-xs text-muted-foreground">Loading users...</p>
             </div>
           </div>
         ) : filteredUsers?.length === 0 ? (
           <div className="flex items-center justify-center h-32">
-            <p className="text-sm text-muted-foreground">No users found</p>
+            <p className="text-xs text-muted-foreground">No users found</p>
           </div>
         ) : (
           filteredUsers?.map((user) => (
@@ -242,3 +242,4 @@ export default function UserList({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import {
   Dialog,
@@ -28,7 +28,7 @@ const ProductsContent = ({
         <h3 className="text-xs text-muted-foreground mb-1">Product Types</h3>
         <div className={`space-y-2 ${truncate ? "line-clamp-4" : ""}`}>
           {data?.product_types?.map((product, index) => (
-            <div key={index} className="text-sm text-teams-foreground">
+            <div key={index} className="text-xs text-teams-foreground">
               <span className="font-medium">{product.name}:</span>{" "}
               {product.description}
             </div>
@@ -46,7 +46,7 @@ const ProductsContent = ({
           }`}
         >
           {data?.product_features?.map((feature, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {feature}
             </li>
           ))}
@@ -76,7 +76,7 @@ const ProductsContent = ({
           }`}
         >
           {data?.product_roadmap?.map((item, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {item}
             </li>
           ))}
@@ -93,7 +93,7 @@ const ProductsContent = ({
           }`}
         >
           {data?.target_audience?.map((item, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {item}
             </li>
           ))}
@@ -110,7 +110,7 @@ const ProductsContent = ({
           }`}
         >
           {data?.competitive_edge?.map((item, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {item}
             </li>
           ))}
@@ -127,7 +127,7 @@ const ProductsContent = ({
           }`}
         >
           {data?.roi_metrics?.map((item, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {item}
             </li>
           ))}
@@ -146,7 +146,7 @@ const ProductsContent = ({
           }`}
         >
           {data?.integration_options?.map((item, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {item}
             </li>
           ))}
@@ -185,7 +185,7 @@ export default function ProductsCard({ data }: ProductsCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Products
       </h2>
       <div
@@ -226,3 +226,4 @@ export default function ProductsCard({ data }: ProductsCardProps) {
     </div>
   );
 }
+

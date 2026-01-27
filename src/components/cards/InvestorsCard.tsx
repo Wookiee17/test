@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Building2, DollarSign, ExternalLink, MoreHorizontal } from "lucide-react";
 import { GoLang_Company_Url } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -165,7 +165,7 @@ export const InvestorsCard = ({ domain }: InvestorsCardProps) => {
     if (loading) {
         return (
             <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md">
-                <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Investors</h2>
+                <h2 className="text-xs font-semibold mb-3 text-teams-foreground">Investors</h2>
                 <div className="space-y-3">
                     {[1, 2, 3].map((i) => (
                         <div key={i} className="flex items-center gap-3">
@@ -189,7 +189,7 @@ export const InvestorsCard = ({ domain }: InvestorsCardProps) => {
     return (
         <>
             <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md">
-                <h2 className="text-lg font-semibold mb-3 text-teams-foreground flex items-center gap-2">
+                <h2 className="text-xs font-semibold mb-3 text-teams-foreground flex items-center gap-2">
                     <DollarSign className="w-5 h-5 text-green-500" />
                     Investors
                 </h2>
@@ -232,3 +232,4 @@ export const InvestorsCard = ({ domain }: InvestorsCardProps) => {
         </>
     );
 };
+

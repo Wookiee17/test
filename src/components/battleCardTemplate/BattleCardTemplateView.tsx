@@ -1,4 +1,4 @@
-import { BattleCardTemplateModel } from "@/types";
+﻿import { BattleCardTemplateModel } from "@/types";
 import { format } from "date-fns";
 import ChatHeader from "@/components/ChatHeader";
 
@@ -15,7 +15,7 @@ export default function BattleCardTemplateView({ template, onEdit }: BattleCardT
         <ChatHeader chatName="Templates" />
         <div className="flex-1 p-6 bg-background flex items-center justify-center">
           <div className="text-center p-8 max-w-md bg-card rounded-lg shadow-sm border border-border">
-            <h2 className="text-xl font-semibold mb-3 text-foreground">No Template Selected</h2>
+            <h2 className="text-xs font-semibold mb-3 text-foreground">No Template Selected</h2>
             <p className="text-muted-foreground mb-6">
               Please select a battle card template from the list to view its details.
             </p>
@@ -63,14 +63,14 @@ export default function BattleCardTemplateView({ template, onEdit }: BattleCardT
         <div className="max-w-3xl mx-auto">
           <div className="space-y-6">
             <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
-              <h2 className="text-lg font-medium mb-4">Template Details</h2>
+              <h2 className="text-xs font-medium mb-4">Template Details</h2>
               <dl className="space-y-4">
                 <div>
-                  <dt className="text-sm font-medium text-muted-foreground">Template Name</dt>
+                  <dt className="text-xs font-medium text-muted-foreground">Template Name</dt>
                   <dd className="mt-1 text-sm">{template.templateName}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-muted-foreground">Status</dt>
+                  <dt className="text-xs font-medium text-muted-foreground">Status</dt>
                   <dd className="mt-1 text-sm">
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -84,17 +84,17 @@ export default function BattleCardTemplateView({ template, onEdit }: BattleCardT
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-muted-foreground">Sequence Number</dt>
+                  <dt className="text-xs font-medium text-muted-foreground">Sequence Number</dt>
                   <dd className="mt-1 text-sm">{template.showSequence}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-muted-foreground">Created Date</dt>
+                  <dt className="text-xs font-medium text-muted-foreground">Created Date</dt>
                   <dd className="mt-1 text-sm">
                     {format(new Date(template.createdDate), "MMM d, yyyy h:mm a")}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-muted-foreground">Last Modified</dt>
+                  <dt className="text-xs font-medium text-muted-foreground">Last Modified</dt>
                   <dd className="mt-1 text-sm">
                     {format(new Date(template.modifiedDate), "MMM d, yyyy h:mm a")}
                   </dd>

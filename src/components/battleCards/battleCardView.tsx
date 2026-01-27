@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+﻿import { useRef, useEffect } from "react";
 import { BattleCardModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
@@ -40,7 +40,7 @@ export function BattleCardView({
             <div className="w-16 h-16 bg-teams-primary/10 rounded-full flex items-center justify-center mb-6">
               <FileText className="w-8 h-8 text-teams-primary" />
             </div>
-            <h3 className="text-xl font-semibold mb-2">No Battle Card Selected</h3>
+            <h3 className="text-xs font-semibold mb-2">No Battle Card Selected</h3>
             <p className="text-muted-foreground mb-6">Please select a battle card from the list to view detailed information about competitors.</p>
             <div className="flex items-center text-teams-primary text-sm">
               <ArrowLeft className="w-4 h-4 mr-2" />
@@ -79,8 +79,8 @@ export function BattleCardView({
                     />
                   </div>
                   <div className="space-y-1">
-                    <h2 className="text-2xl font-semibold">{selectedBattleCard.compititorName}</h2>
-                    <p className="text-sm text-muted-foreground">{selectedBattleCard.compititorDomain}</p>
+                    <h2 className="text-xs font-semibold">{selectedBattleCard.compititorName}</h2>
+                    <p className="text-xs text-muted-foreground">{selectedBattleCard.compititorDomain}</p>
                   </div>
                 </div>
               </div>
@@ -115,7 +115,7 @@ export function BattleCardView({
                     {/* Template Content */}
                     <div className="relative p-4">
                       <div className="flex flex-col">
-                        <h3 className="text-base font-medium mb-3 group-hover:text-primary transition-colors duration-300">{template.templateName}</h3>
+                        <h3 className="text-xs font-medium mb-3 group-hover:text-primary transition-colors duration-300">{template.templateName}</h3>
                         <div className="prose prose-sm max-w-none prose-teams whitespace-pre-wrap text-muted-foreground">
                           {template.content}
                         </div>

@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { MessageSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
@@ -55,17 +55,17 @@ export default function ContactConversationStartersCard({ contactId }: Props) {
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4 flex flex-col">
       <div className="flex items-center mb-3">
         <MessageSquare className="h-5 w-5 text-teams-primary mr-2" />
-        <h3 className="text-base font-semibold">Conversation starters</h3>
+        <h3 className="text-xs font-semibold">Conversation starters</h3>
       </div>
 
       {loading ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <div className="text-xs text-muted-foreground">Loading...</div>
       ) : summary.length === 0 ? (
-        <div className="text-sm text-muted-foreground">No conversation starters available.</div>
+        <div className="text-xs text-muted-foreground">No conversation starters available.</div>
       ) : (
         <ul className="list-disc pl-5 space-y-2">
           {summary.map((item, idx) => (
-            <li key={idx} className="text-sm text-teams-foreground">
+            <li key={idx} className="text-xs text-teams-foreground">
               {item}
             </li>
           ))}
@@ -74,3 +74,4 @@ export default function ContactConversationStartersCard({ contactId }: Props) {
     </div>
   );
 }
+

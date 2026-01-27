@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import {
   Dialog,
@@ -58,7 +58,7 @@ const ServicesContent = ({
           }`}
         >
           {data?.support_tiers?.map((tier, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {tier}
             </li>
           ))}
@@ -88,7 +88,7 @@ const ServicesContent = ({
           }`}
         >
           {data?.success_metrics?.map((metric, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {metric}
             </li>
           ))}
@@ -105,7 +105,7 @@ const ServicesContent = ({
           }`}
         >
           {data?.customization?.map((option, index) => (
-            <li key={index} className="text-sm text-teams-foreground">
+            <li key={index} className="text-xs text-teams-foreground">
               {option}
             </li>
           ))}
@@ -143,7 +143,7 @@ export default function ServicesCard({ data }: ServicesCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Services
       </h2>
       <div
@@ -184,3 +184,4 @@ export default function ServicesCard({ data }: ServicesCardProps) {
     </div>
   );
 }
+

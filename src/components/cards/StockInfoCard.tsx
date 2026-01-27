@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { DollarSign } from "lucide-react";
 import { StockInfo } from "@/types";
 import CardActions from "../ui/CardActions";
@@ -32,7 +32,7 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 flex items-center text-teams-foreground">
         <DollarSign className="w-4 h-4 mr-2 text-teams-accent" />
         Stock Information
       </h2>
@@ -43,7 +43,7 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
             <h3 className="text-xs text-muted-foreground mb-1">Stock Symbols</h3>
             <div className="space-y-1">
               {Object.entries(data.ticker_info.stock_ticker_symbols).map(([exchange, symbol]) => (
-                <p key={exchange} className="text-sm text-teams-foreground">
+                <p key={exchange} className="text-xs text-teams-foreground">
                   <span className="font-medium">{exchange?.toUpperCase()}</span>: {symbol}
                 </p>
               ))}
@@ -57,12 +57,12 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
             <h3 className="text-xs text-muted-foreground mb-1">Market Performance</h3>
             <div className="space-y-1">
               {data?.market_performance?.market_cap && (
-                <p className="text-sm text-teams-foreground">
+                <p className="text-xs text-teams-foreground">
                   <span className="font-medium">Market Cap:</span> {data?.market_performance?.market_cap}
                 </p>
               )}
               {data?.market_performance?.current_price && (
-                <p className="text-sm text-teams-foreground">
+                <p className="text-xs text-teams-foreground">
                   <span className="font-medium">Current Price:</span> {data?.market_performance?.current_price}
                 </p>
               )}
@@ -78,7 +78,7 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
               {Object.entries(data?.financial_reports?.quarterly_reports[0]).map(([key, value]) => {
                 if (key !== "report_link" && value) {
                   return (
-                    <p key={key} className="text-sm text-teams-foreground">
+                    <p key={key} className="text-xs text-teams-foreground">
                       <span className="font-medium">
                         {key.split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}:
                       </span>{" "}
@@ -106,7 +106,7 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
         {data?.strategic_moves?.recent_activities !== "" && (
           <div>
             <h3 className="text-xs text-muted-foreground mb-1">Strategic Moves</h3>
-            <p className="text-sm text-teams-foreground">{data?.strategic_moves?.recent_activities}</p>
+            <p className="text-xs text-teams-foreground">{data?.strategic_moves?.recent_activities}</p>
           </div>
         )}
       </div>
@@ -114,3 +114,4 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
     </div>
   );
 }
+

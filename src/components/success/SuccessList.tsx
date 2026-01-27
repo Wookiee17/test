@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { trackEvent } from "@/utils/analytics";
 import { Search, Plus, Loader2, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -164,7 +164,7 @@ export function SuccessList({
         )}
       >
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-          <h2 className="text-xl font-semibold">Success Stories</h2>
+          <h2 className="text-xs font-semibold">Success Stories</h2>
           <div className="flex gap-2">
             <button
               onClick={() => {
@@ -254,7 +254,7 @@ export function SuccessList({
                     }}
                   >
                     <div className="flex justify-between items-center">
-                      <h3 className="text-sm font-medium truncate">
+                      <h3 className="text-xs font-medium truncate">
                         {success?.dealName || success?.name}
                       </h3>
                     </div>
@@ -351,7 +351,7 @@ export function SuccessList({
               {isLoading ? (
                 <div className="flex items-center">
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  <span className="text-sm text-muted-foreground">Loading more stories...</span>
+                  <span className="text-xs text-muted-foreground">Loading more stories...</span>
                 </div>
               ) : (
                 <div className="h-10 w-full" /> 

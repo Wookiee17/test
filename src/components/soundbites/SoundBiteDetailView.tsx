@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Loader2, AudioLines, Edit, Save, X, Trash2, AlertCircle } from 'lucide-react';
 import { API_BASE_URL } from '@/lib/utils';
 import { SoundBite } from './SoundBiteList';
@@ -139,7 +139,7 @@ export default function SoundBiteDetailView({ soundBite, onUpdate }: SoundBiteDe
           <div className="text-center p-8">
             <div className="flex flex-col items-center justify-center gap-4">
               <AudioLines className="w-12 h-12 text-muted-foreground opacity-50" />
-              <h3 className="text-lg font-medium">No Sound Bite Selected</h3>
+              <h3 className="text-xs font-medium">No Sound Bite Selected</h3>
               <p className="text-muted-foreground max-w-md">
                 Select a sound bite to view details.
               </p>
@@ -159,7 +159,7 @@ export default function SoundBiteDetailView({ soundBite, onUpdate }: SoundBiteDe
       )}
       
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-semibold flex items-center gap-3">
+        <h2 className="text-xs font-semibold flex items-center gap-3">
           <AudioLines className="w-6 h-6 text-teams-primary" />
           {isEditing ? 'Edit Sound Bite' : 'Sound Bite Details'}
         </h2>
@@ -250,7 +250,7 @@ export default function SoundBiteDetailView({ soundBite, onUpdate }: SoundBiteDe
           <div className="bg-background w-full max-w-md rounded-lg shadow-lg p-6">
             <div className="flex items-center gap-3 mb-4 text-red-600">
               <AlertCircle className="w-6 h-6" />
-              <h3 className="text-lg font-semibold">Delete Sound Bite</h3>
+              <h3 className="text-xs font-semibold">Delete Sound Bite</h3>
             </div>
             
             <p className="mb-6 text-muted-foreground">
@@ -280,3 +280,4 @@ export default function SoundBiteDetailView({ soundBite, onUpdate }: SoundBiteDe
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import { PersonalityInsightsApiResponse } from "@/types";
+﻿import { PersonalityInsightsApiResponse } from "@/types";
 import CardActions from "@/components/ui/CardActions";
 
 interface ContactInteractionTipsCardProps {
@@ -8,15 +8,15 @@ interface ContactInteractionTipsCardProps {
 export default function ContactInteractionTipsCard({ data }: ContactInteractionTipsCardProps) {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Interaction Tips</h2>
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">Interaction Tips</h2>
       <div className="space-y-4">
         {data.what_to_say.length > 0 && (
           <div>
-            <h3 className="text-sm font-medium mb-2 text-green-500">What to Say</h3>
+            <h3 className="text-xs font-medium mb-2 text-green-500">What to Say</h3>
             <ul className="space-y-2">
               {data.what_to_say.map((tip, index) => (
-                <li key={index} className="text-sm text-teams-foreground flex items-start gap-2">
-                  <span className="text-green-500">✓</span>
+                <li key={index} className="text-xs text-teams-foreground flex items-start gap-2">
+                  <span className="text-green-500">âœ“</span>
                   {tip}
                 </li>
               ))}
@@ -25,11 +25,11 @@ export default function ContactInteractionTipsCard({ data }: ContactInteractionT
         )}
         {data.what_to_avoid.length > 0 && (
           <div>
-            <h3 className="text-sm font-medium mb-2 text-red-500">What not to say</h3>
+            <h3 className="text-xs font-medium mb-2 text-red-500">What not to say</h3>
             <ul className="space-y-2">
               {data.what_to_avoid.map((tip, index) => (
-                <li key={index} className="text-sm text-teams-foreground flex items-start gap-2">
-                  <span className="text-red-500">✗</span>
+                <li key={index} className="text-xs text-teams-foreground flex items-start gap-2">
+                  <span className="text-red-500">âœ—</span>
                   {tip}
                 </li>
               ))}
@@ -41,3 +41,4 @@ export default function ContactInteractionTipsCard({ data }: ContactInteractionT
     </div>
   );
 }
+

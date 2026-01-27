@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { Search, Loader2, Tag as TagIcon, X, Building, Calendar, CheckCircle, FileText, ExternalLink, Download } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -338,7 +338,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <TagIcon className="w-4 h-4 text-teams-icon-DEFAULT" />
-          <h2 className="text-sm font-semibold">Success Stories</h2>
+          <h2 className="text-xs font-semibold">Success Stories</h2>
           {/* <span className="text-xs text-muted-foreground ml-1">
             ({filteredEntries.length})
           </span> */}
@@ -370,11 +370,11 @@ export function SuccessCard({ className }: SuccessCardProps) {
           </div>
         ) : error ? (
           <div className="text-center py-4">
-            <p className="text-sm text-destructive">{error}</p>
+            <p className="text-xs text-destructive">{error}</p>
           </div>
         ) : filteredEntries.length === 0 ? (
           <div className="text-center py-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {searchValue ? "No success stories found matching your search" : "No success stories found"}
             </p>
           </div>
@@ -390,7 +390,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
               }}
             >
               <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">{success.name}</h3>
+                <h3 className="text-xs font-medium">{success.name}</h3>
                 {success.companyName && (
                   <p className="text-xs text-muted-foreground">
                     {success.companyName}
@@ -435,7 +435,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
+            <DialogTitle className="text-xs font-semibold">
               {selectedSuccess?.name}
             </DialogTitle>
           </DialogHeader>
@@ -447,15 +447,15 @@ export function SuccessCard({ className }: SuccessCardProps) {
                 <div className="flex items-start gap-2">
                   <Building className="h-5 w-5 text-muted-foreground mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium">Company</p>
-                    <p className="text-sm text-muted-foreground">{selectedSuccess.companyName || 'Not specified'}</p>
+                    <p className="text-xs font-medium">Company</p>
+                    <p className="text-xs text-muted-foreground">{selectedSuccess.companyName || 'Not specified'}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2">
                   <TagIcon className="h-5 w-5 text-muted-foreground mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium">Industry</p>
-                    <p className="text-sm text-muted-foreground">{selectedSuccess.IndustryId || 'Not specified'}</p>
+                    <p className="text-xs font-medium">Industry</p>
+                    <p className="text-xs text-muted-foreground">{selectedSuccess.IndustryId || 'Not specified'}</p>
                   </div>
                 </div>
               </div>
@@ -464,8 +464,8 @@ export function SuccessCard({ className }: SuccessCardProps) {
               <div className="flex items-start gap-2">
                 <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium">Won On</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs font-medium">Won On</p>
+                  <p className="text-xs text-muted-foreground">
                     {selectedSuccess.wonOn
                       ? new Date(selectedSuccess.wonOn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
                       : 'Not specified'}
@@ -476,7 +476,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
               {/* Tags */}
               {selectedSuccess.tags && selectedSuccess.tags.length > 0 && (
                 <div className="mt-4">
-                  {/* <p className="text-sm font-medium mb-2">Tags</p> */}
+                  {/* <p className="text-xs font-medium mb-2">Tags</p> */}
                   <div className="flex flex-wrap gap-2">
                     {selectedSuccess.tags.map(tag => (
                       <span
@@ -497,16 +497,16 @@ export function SuccessCard({ className }: SuccessCardProps) {
               {/* Description */}
               {selectedSuccess.description && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">Description</p>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedSuccess.description}</p>
+                  <p className="text-xs font-medium mb-1">Description</p>
+                  <p className="text-xs text-muted-foreground whitespace-pre-wrap">{selectedSuccess.description}</p>
                 </div>
               )}
 
               {/* What was built */}
               {selectedSuccess.whatWasBuilt && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">What was built</p>
-                  <div className="text-sm text-muted-foreground">
+                  <p className="text-xs font-medium mb-1">What was built</p>
+                  <div className="text-xs text-muted-foreground">
                     {selectedSuccess.whatWasBuilt.includes('<') ? (
                       <div dangerouslySetInnerHTML={{ __html: selectedSuccess.whatWasBuilt }} />
                     ) : (
@@ -519,8 +519,8 @@ export function SuccessCard({ className }: SuccessCardProps) {
               {/* What was achieved */}
               {selectedSuccess.whatWasAchieved && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">What was achieved</p>
-                  <div className="text-sm text-muted-foreground">
+                  <p className="text-xs font-medium mb-1">What was achieved</p>
+                  <div className="text-xs text-muted-foreground">
                     {selectedSuccess.whatWasAchieved.includes('<') ? (
                       <div dangerouslySetInnerHTML={{ __html: selectedSuccess.whatWasAchieved }} />
                     ) : (
@@ -533,8 +533,8 @@ export function SuccessCard({ className }: SuccessCardProps) {
               {/* Contact Names */}
               {selectedSuccess.contactNames && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">Contacts</p>
-                  <p className="text-sm text-muted-foreground">{selectedSuccess.contactNames}</p>
+                  <p className="text-xs font-medium mb-1">Contacts</p>
+                  <p className="text-xs text-muted-foreground">{selectedSuccess.contactNames}</p>
                 </div>
               )}
 
@@ -547,14 +547,14 @@ export function SuccessCard({ className }: SuccessCardProps) {
                 <div className="mt-4">
                   <div className="flex items-center gap-2 mb-2">
                     <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
-                    <p className="text-sm font-medium">Documents</p>
+                    <p className="text-xs font-medium">Documents</p>
                   </div>
                   <div className="space-y-2">
                     {documents.map((doc) => (
                       <div key={doc.id} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
                         <div className="flex items-center gap-2">
                           <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <span className="text-sm truncate max-w-[300px]">{doc.name}</span>
+                          <span className="text-xs truncate max-w-[300px]">{doc.name}</span>
                         </div>
                         <div className="flex items-center gap-1">
                           <TooltipProvider>
@@ -608,3 +608,4 @@ export function SuccessCard({ className }: SuccessCardProps) {
     </div>
   );
 }
+
