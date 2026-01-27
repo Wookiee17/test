@@ -312,21 +312,47 @@ export function AskVivi() {
   useEffect(() => {
     if (sessionId && sessionId !== currentSessionId) {
       // Trying to load a specific session
-      const session = chatSessions.find(s => s.id === sessionId);
-      if (session) {
-        setCurrentSessionId(sessionId);
-        setMessages(session.messages);
-      } else {
-        // Session not found, redirect to new chat
-        navigate('/vivi', { replace: true });
-      }
+      const loadSessionData = async () => {
+        try {
+          const authToken = localStorage.getItem("authToken") || "";
+          const fullSession = await chatApi.getSession(authToken, sessionId);
+          
+          if (fullSession) {
+            setCurrentSessionId(sessionId);
+            setMessages(fullSession.messages);
+            
+            // Extract file IDs from message sources
+            const fileIds = new Set<string>();
+            fullSession.messages.forEach(msg => {
+              if (msg.sources && msg.sources.length > 0) {
+                msg.sources.forEach(source => {
+                  fileIds.add(source.file_id);
+                });
+              }
+            });
+            
+            if (fileIds.size > 0) {
+              setSelectedFileIds(Array.from(fileIds));
+            }
+          } else {
+            // Session not found, redirect to new chat
+            navigate('/vivi', { replace: true });
+          }
+        } catch (error) {
+          console.error("Failed to load session:", error);
+          navigate('/vivi', { replace: true });
+        }
+      };
+      
+      loadSessionData();
     } else if (!sessionId && currentSessionId) {
       // URL is /vivi but we have a session ID in state -> Clear it (New Chat)
       setCurrentSessionId(null);
       setMessages([]);
       setQuestion("");
+      setSelectedFileIds([]);
     }
-  }, [sessionId, chatSessions, navigate]);
+  }, [sessionId, navigate]);
 
   // File Preview State
   const [previewFile, setPreviewFile] = useState<{ url: string; name: string; type: string } | null>(null);
@@ -1064,6 +1090,13 @@ export function AskVivi() {
 
       setMessages((prev) => [...prev, aiMessage]);
 
+      // Auto-add file IDs from sources to selected files
+      if (data.sources && data.sources.length > 0) {
+        const sourceFileIds = data.sources.map(source => source.file_id);
+        const newSelectedFileIds = Array.from(new Set([...selectedFileIds, ...sourceFileIds]));
+        setSelectedFileIds(newSelectedFileIds);
+      }
+
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
         has_answer: !!data.answer,
@@ -1608,7 +1641,7 @@ export function AskVivi() {
                                         {source.filename}
                                       </p>
                                       <p className="text-xs text-muted-foreground">
-                                        Page {source.page_number} â€¢
+                                        {source.page_number && `Page ${source.page_number} •`}
                                         <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
                                           {source.similarity_score.toFixed(1)}% match
                                         </span>

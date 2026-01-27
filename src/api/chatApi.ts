@@ -25,7 +25,7 @@ export interface Message {
 export interface Source {
     file_id: string;
     filename: string;
-    page_number: number;
+    page_number: number | null;
     excerpt: string;
     similarity_score: number;
     download_url?: string;
