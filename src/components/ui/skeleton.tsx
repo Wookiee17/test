@@ -1,3 +1,4 @@
+import { Skeleton as FluentSkeleton } from "@fluentui/react-components"
 import { cn } from "@/lib/utils"
 
 function Skeleton({
@@ -6,18 +7,15 @@ function Skeleton({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
+    <FluentSkeleton
       className={cn(
-        "relative overflow-hidden rounded-md bg-muted",
+        "rounded-md",
         className
       )}
       {...props}
     >
-      <div
-        className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-[shimmer_1.2s_linear_infinite]"
-      />
       {children}
-    </div>
+    </FluentSkeleton>
   )
 }
 
