@@ -190,7 +190,8 @@ export function PersonDetailsModal({
                       {isInMyOrg || !!person.isInMyOrgChart ? (
                         <Badge
                           variant="secondary"
-                          className="bg-green-600/20 text-green-500 border-green-600/30 h-7 px-2 py-0 text-[11px] font-medium"
+                          className="h-7 px-2 py-0 text-[11px] font-medium"
+                          style={{ backgroundColor: 'rgba(85, 88, 182, 0.15)', color: '#5558b6', border: '1px solid rgba(85, 88, 182, 0.3)' }}
                           title="Already in my org chart"
                         >
                           <span className="hidden sm:inline">Added to my org chart</span>
