@@ -578,7 +578,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       
       {/* Section 1: Phrases in the call */}
       <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
-        <h3 className="text-xs font-medium text-teams-foreground mb-3">Phrases in the call</h3>
+        <h3 className="font-medium text-teams-foreground mb-3">Phrases in the call</h3>
         
         <div className="flex flex-wrap gap-2">
           {isLoadingCompanySoundBites ? (
@@ -693,7 +693,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       
       {/* Section 2: Search bar with active sound bites */}
       <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
-        <h3 className="text-xs font-medium text-teams-foreground mb-3">Search sound bites</h3>
+        <h3 className="font-medium text-teams-foreground mb-3">Search sound bites</h3>
         
         {/* Search input with selected phrases */}
         <div className="relative mb-3" id="phrase-search-container">

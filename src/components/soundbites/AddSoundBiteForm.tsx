@@ -59,7 +59,7 @@ export default function AddSoundBiteForm({ onClose, onSuccess }: AddSoundBiteFor
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-background w-full max-w-md rounded-lg shadow-lg">
         <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-          <h2 className="text-xs font-semibold text-foreground">Add New Sound Bite</h2>
+          <h2 className="font-semibold text-foreground">Add New Sound Bite</h2>
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"

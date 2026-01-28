@@ -35,13 +35,13 @@ export default function HistoryCard({ data }: HistoryCardProps) {
       </h2>
       {data?.history && (
         <div className="mb-4">
-          <h3 className="text-xs text-muted-foreground mb-1">Company History</h3>
+          <h3 className="text-sm text-muted-foreground mb-1">Company History</h3>
           <p className="text-xs text-teams-foreground">{data?.history}</p>
         </div>
       )}
       {formattedTimelines.length > 0 && (
         <div>
-          <h3 className="text-xs text-muted-foreground mb-1">Key Milestones</h3>
+          <h3 className="text-sm text-muted-foreground mb-1">Key Milestones</h3>
           <div className="space-y-3">
             {formattedTimelines.map((timeline, index) => (
               <div key={index} className="flex items-start">

@@ -21,7 +21,7 @@ export default function ContactOffTheClockCard({ data }: Props) {
     <div className="bg-teams-hover rounded-lg shadow-sm p-4 border border-teams-divider flex flex-col  mb-4">
       <div className="flex items-center mb-3">
         <Coffee className="h-5 w-5 text-teams-primary mr-2" />
-        <h3 className="text-xs font-semibold">Off the Clock</h3>
+        <h3 className="font-semibold">Off the Clock</h3>
       </div>
 
       <div className="space-y-4">

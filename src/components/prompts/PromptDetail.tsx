@@ -34,7 +34,7 @@ export default function PromptDetail({
   return (
     <div className="p-6 bg-teams overflow-x-hidden">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-xs font-bold">{prompt.name}</h1>
+        <h1 className="font-bold">{prompt.name}</h1>
         <div className="flex items-center gap-2">
           {onToggleFavourite && (
             <button

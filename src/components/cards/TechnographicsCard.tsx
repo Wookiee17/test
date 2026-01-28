@@ -21,28 +21,28 @@ export default function TechnographicsCard({ data }: TechnographicsCardProps) {
       <div className="space-y-4">
         {data?.crm?.length > 0 && (
           <div>
-            <h3 className="text-xs text-muted-foreground mb-1">CRM</h3>
+            <h3 className="text-sm text-muted-foreground mb-1">CRM</h3>
             <p className="text-xs text-teams-foreground">{data?.crm?.join(", ")}</p>
           </div>
         )}
 
         {data?.tech_stack?.length > 0 && (
           <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Tech Stack</h3>
+            <h3 className="text-sm text-muted-foreground mb-1">Tech Stack</h3>
             <p className="text-xs text-teams-foreground">{data?.tech_stack?.join(", ")}</p>
           </div>
         )}
 
         {data?.ai_and_automation?.length > 0 && (
           <div>
-            <h3 className="text-xs text-muted-foreground mb-1">AI and Automation</h3>
+            <h3 className="text-sm text-muted-foreground mb-1">AI and Automation</h3>
             <p className="text-xs text-teams-foreground">{data?.ai_and_automation?.join(", ")}</p>
           </div>
         )}
 
         {data?.customer_support_systems?.length > 0 && (
           <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Customer Support Systems</h3>
+            <h3 className="text-sm text-muted-foreground mb-1">Customer Support Systems</h3>
             <p className="text-xs text-teams-foreground">{data?.customer_support_systems?.join(", ")}</p>
           </div>
         )}

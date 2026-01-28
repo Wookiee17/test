@@ -1338,7 +1338,7 @@ const DealView = ({
           {/* Deal Overview */}
           <Card>
             <CardHeader className="p-2 pb-4">
-              <h3 className="text-xs font-medium flex items-center">
+              <h3 className="text-14px font-medium flex items-center">
                 <FileText className="w-4 h-4 mr-2 text-teams-accent" /> Deal
                 Overview
               </h3>
@@ -1520,7 +1520,7 @@ const DealView = ({
 
           <Card>
             <CardHeader className="p-2 pb-4">
-              <h3 className="text-xs font-medium flex items-center">
+              <h3 className="text-14px font-medium flex items-center">
                 <CalendarIcon className="w-4 h-4 mr-2 text-teams-accent" />
                 Events
                 {!isDealEventsLoading && !dealEventsError && dealEventsCount > 0 && (
@@ -1679,7 +1679,7 @@ const DealView = ({
           {/* Company Information */}
           <Card>
             <CardHeader className="p-2 pb-4">
-              <h3 className="text-xs font-medium flex items-center">
+              <h3 className="text-14px font-medium flex items-center">
                 <Building className="w-4 h-4 mr-2 text-teams-accent" /> Company
                 Information
                 {(deal.companies?.length > 0 || deal.Companies?.length > 0) && (
@@ -1894,7 +1894,7 @@ const DealView = ({
           ) && (
               <Card>
                 <CardHeader className="p-2 pb-4">
-                  <h3 className="text-xs font-medium flex items-center">
+                  <h3 className="text-14px font-medium flex items-center">
                     <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
                     Know
                     {peopleYouKnow.length > 0 && (
@@ -2035,7 +2035,7 @@ const DealView = ({
           {dealCards.some((card) => card.name === "ELT" || card.name === "People You Should Know") && (
             <Card>
               <CardHeader className="p-2 pb-4">
-                <h3 className="text-xs font-medium flex items-center">
+                <h3 className="text-14px font-medium flex items-center">
                   <User className="w-4 h-4 mr-2 text-teams-accent" /> ELT
                 </h3>
               </CardHeader>
@@ -2162,7 +2162,7 @@ const DealView = ({
           {dealCards.some((card) => card.name === "People You Should Know") && (
             <Card>
               <CardHeader className="p-2 pb-4">
-                <h3 className="text-xs font-medium flex items-center">
+                <h3 className="text-14px font-medium flex items-center">
                   <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Should Know
                 </h3>
               </CardHeader>
@@ -2309,7 +2309,7 @@ const DealView = ({
           {dealCards.some((card) => card.name === "Deal Activities") && (
             <Card className="deal-activity-card w-full">
               <CardHeader className="p-2 pb-4">
-                <h3 className="text-xs font-medium flex items-center">
+                <h3 className="text-14px font-medium flex items-center">
                   <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal Activities
                 </h3>
               </CardHeader>

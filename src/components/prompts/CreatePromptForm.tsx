@@ -86,7 +86,7 @@ export function CreatePromptForm({
       <div className="p-6 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xs font-bold text-foreground">Create New Prompt</h2>
+            <h2 className="font-bold text-foreground">Create New Prompt</h2>
             <p className="text-xs text-muted-foreground mt-1">
               Add a new prompt to {categoryName}
             </p>

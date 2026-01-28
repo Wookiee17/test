@@ -37,7 +37,7 @@ export default function StrategicPrioritiesCard({
       <div className="space-y-4">
         {data.strategic_priority.length > 0 && (
           <div className="space-y-2">
-            <h3 className="font-semibold text-lg">Strategic Priorities</h3>
+            <h3 className="font-semibold text-sm">Strategic Priorities</h3>
             {data.strategic_priority.map((priority, index) => (
               <div key={index} className="space-y-1">
                 <h4 className="font-medium">{priority.name}</h4>
@@ -68,7 +68,7 @@ export default function StrategicPrioritiesCard({
 
         {data.growth_areas.length > 0 && (
           <div className="space-y-2">
-            <h3 className="font-semibold text-lg">Growth Areas</h3>
+            <h3 className="font-semibold text-sm">Growth Areas</h3>
             <ul className="list-disc list-inside space-y-1">
               {data.growth_areas.map((area, index) => (
                 <li key={index} className="text-xs">
@@ -81,7 +81,7 @@ export default function StrategicPrioritiesCard({
 
         {data.financial_goals.length > 0 && (
           <div className="space-y-2">
-            <h3 className="font-semibold text-lg">Financial Goals</h3>
+            <h3 className="font-semibold text-sm">Financial Goals</h3>
             <ul className="list-disc list-inside space-y-1">
               {data.financial_goals.map((goal, index) => (
                 <li key={index} className="text-xs">

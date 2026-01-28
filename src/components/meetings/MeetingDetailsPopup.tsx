@@ -275,7 +275,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                 <div className="flex items-start gap-3">
                   <Calendar className="w-5 h-5 text-teams-icon-DEFAULT mt-0.5" />
                   <div>
-                    <h3 className="text-xs font-medium">Date & Time</h3>
+                    <h3 className="font-medium">Date & Time</h3>
                     <div className="text-xs text-muted-foreground">
                       {new Date(meeting.start).toLocaleDateString('en-US', {
                         weekday: 'long',
@@ -297,7 +297,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                   <div className="flex items-start gap-3">
                     <MapPin className="w-5 h-5 text-teams-icon-DEFAULT mt-0.5" />
                     <div>
-                      <h3 className="text-xs font-medium">Location</h3>
+                      <h3 className="font-medium">Location</h3>
                       <div className="text-xs text-muted-foreground">
                         {meeting.location}
                       </div>
@@ -310,7 +310,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                   <div className="flex items-start gap-3">
                     <LinkIcon className="w-5 h-5 text-teams-icon-DEFAULT mt-0.5" />
                     <div>
-                      <h3 className="text-xs font-medium">Meeting Link</h3>
+                      <h3 className="font-medium">Meeting Link</h3>
                       <a
                         href={meeting.onlinemeetinglink.startsWith('http') ? meeting.onlinemeetinglink : `https://${meeting.onlinemeetinglink}`}
                         target="_blank"
@@ -369,7 +369,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
             <div className="prose prose-sm max-w-none text-muted-foreground">
               {meeting.subject && (
                 <div className="mb-4">
-                  <h3 className="text-xs font-medium mb-2">Subject</h3>
+                  <h3 className="font-medium mb-2">Subject</h3>
                   <p className="text-xs">{meeting.subject}</p>
                 </div>
               )}

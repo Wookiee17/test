@@ -95,7 +95,7 @@ export default function ContactLinkedInStatsCard({
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex items-center gap-2 mb-3">
         <Linkedin className="h-4 w-4 text-blue-600" />
-        <h3 className="text-xs font-semibold text-teams-foreground">
+        <h3 className="font-semibold text-teams-foreground">
           LinkedIn Stats
         </h3>
       </div>

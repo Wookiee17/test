@@ -35,7 +35,7 @@ export function PromptList({
   return (
     <div className={cn("w-80 min-w-[320px] flex-shrink-0 flex flex-col h-full border-r border-teams-divider bg-teams", className)}>
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-        <h2 className="text-xs font-semibold">Prompts</h2>
+        <h2 className="font-semibold">Prompts</h2>
         <button
           onClick={() => {
             onAddPrompt();

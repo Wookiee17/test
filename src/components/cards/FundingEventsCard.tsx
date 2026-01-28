@@ -30,7 +30,7 @@ const FundingEventsList = ({
       >
         <div className={`space-y-3 ${truncate ? "line-clamp-4" : ""}`}>
           <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Date</h3>
+            <h3 className="text-sm text-muted-foreground mb-1">Date</h3>
             <p className="text-xs text-teams-foreground">
               {event.date?.split("T")[0]}
             </p>
@@ -54,7 +54,7 @@ const FundingEventsList = ({
 
           {(event?.amount || event?.currency) && (
             <div>
-              <h3 className="text-xs text-muted-foreground mb-1">Amount</h3>
+              <h3 className="text-sm text-muted-foreground mb-1">Amount</h3>
               <p className="text-xs text-teams-foreground">
                 {event?.amount && event?.currency
                   ? `${event?.amount} ${event?.currency}`

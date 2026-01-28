@@ -122,12 +122,14 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
     const [isDragOver, setIsDragOver] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const abortControllerRef = useRef<AbortController | null>(null);
 
-    // Use progress polling hook (30 second interval)
+    // Only enable polling if there are files with "processing" status
+    const hasProcessingFiles = files.some(f => f.status?.toLowerCase() === "processing");
     useFileProgressPolling(
         files,
         setFiles,
-        { pollingInterval: 30000, enabled: true }
+        { pollingInterval: 15000, enabled: hasProcessingFiles }
     );
 
     const title = mode === "my-files" ? "My Files" : "Content Manager";
@@ -138,34 +140,51 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
         : "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400";
 
-    // Fetch available statuses on mount
+    // Fetch available statuses on mount (cached in sessionStorage)
     useEffect(() => {
-        const fetchStatuses = async () => {
-            const statuses = await getFileStatuses();
-            setAvailableStatuses(["All", ...statuses]);
-        };
-        fetchStatuses();
-    }, []);
+        const cacheKey = `fileStatuses_${mode}`;
+        const cached = sessionStorage.getItem(cacheKey);
+        
+        if (cached) {
+            setAvailableStatuses(JSON.parse(cached));
+        } else {
+            const fetchStatuses = async () => {
+                const statuses = await getFileStatuses();
+                const statusList = ["All", ...statuses];
+                sessionStorage.setItem(cacheKey, JSON.stringify(statusList));
+                setAvailableStatuses(statusList);
+            };
+            fetchStatuses();
+        }
+    }, [mode]);
 
     // Reset pagination when mode, search, or filter changes
     useEffect(() => {
         setPage(1);
     }, [mode, searchValue, statusFilter]);
 
-    const fetchFilesData = useCallback(async () => {
+    const fetchFilesData = useCallback(async (searchVal?: string, statusVal?: string, pageNum?: number) => {
         setIsLoading(true);
-        try {
-            // mode === "my-files" -> myFiles=true
-            // mode === "content-manager" -> myFiles=false
-            const isMyFiles = mode === "my-files";
-            const offset = (page - 1) * limit;
+        
+        // Cancel previous request if still pending
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        abortControllerRef.current = new AbortController();
 
-            // Get user ID from localStorage
+        try {
+            const isMyFiles = mode === "my-files";
+            const offset = ((pageNum ?? page) - 1) * limit;
             const userId = localStorage.getItem("userId") || "";
             const companyId = localStorage.getItem("companyId") || null;
 
-            // Pass search, filter, limit, offset
-            const { items: apiFiles, count } = await getFiles(isMyFiles, searchValue, statusFilter, limit, offset);
+            const { items: apiFiles, count } = await getFiles(
+                isMyFiles,
+                searchVal ?? searchValue,
+                statusVal ?? statusFilter,
+                limit,
+                offset
+            );
 
             const mappedFiles: FileItem[] = apiFiles.map(f => ({
                 id: f.id,
@@ -182,24 +201,26 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
             setFiles(mappedFiles);
             setTotalCount(count);
         } catch (error) {
-            console.error("Error fetching files:", error);
-            toast({
-                title: "Error",
-                description: "Failed to fetch files.",
-                variant: "destructive",
-            });
+            if (error instanceof Error && error.name !== 'AbortError') {
+                console.error("Error fetching files:", error);
+                toast({
+                    title: "Error",
+                    description: "Failed to fetch files.",
+                    variant: "destructive",
+                });
+            }
         } finally {
             setIsLoading(false);
         }
-    }, [mode, toast, searchValue, statusFilter, page, limit]);
+    }, [mode, page, limit, searchValue, statusFilter, toast]);
 
     useEffect(() => {
-        // Simple debounce
+        // Debounce with shorter interval for better UX
         const timeoutId = setTimeout(() => {
             fetchFilesData();
-        }, 300);
+        }, 150);
         return () => clearTimeout(timeoutId);
-    }, [fetchFilesData]);
+    }, [searchValue, statusFilter, page, mode]);
 
     const handleDragOver = useCallback((e: React.DragEvent) => {
         e.preventDefault();

@@ -164,7 +164,7 @@ export function SuccessList({
         )}
       >
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-          <h2 className="text-xs font-semibold">Success Stories</h2>
+          <h2 className="font-semibold">Success Stories</h2>
           <div className="flex gap-2">
             <button
               onClick={() => {

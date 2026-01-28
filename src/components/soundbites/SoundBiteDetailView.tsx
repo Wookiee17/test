@@ -159,7 +159,7 @@ export default function SoundBiteDetailView({ soundBite, onUpdate }: SoundBiteDe
       )}
       
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xs font-semibold flex items-center gap-3">
+        <h2 className="font-semibold flex items-center gap-3">
           <AudioLines className="w-6 h-6 text-teams-primary" />
           {isEditing ? 'Edit Sound Bite' : 'Sound Bite Details'}
         </h2>

@@ -44,7 +44,7 @@ const IntellectualPropertyContent = ({
 
     {data?.patent_details?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Patent Details</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Patent Details</h3>
         <ul
           className={`list-disc pl-4 space-y-1 ${
             truncate ? "line-clamp-3" : ""

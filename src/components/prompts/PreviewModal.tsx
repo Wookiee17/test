@@ -392,7 +392,7 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
                 {/* Header */}
                 <div className="flex items-center justify-between p-5 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
                     <div>
-                        <h2 className="text-xs font-bold text-foreground">Preview</h2>
+                        <h2 className="font-bold text-foreground">Preview</h2>
                         <p className="text-xs text-muted-foreground mt-0.5">Run this prompt against an LLM and see the output</p>
                     </div>
                     <button

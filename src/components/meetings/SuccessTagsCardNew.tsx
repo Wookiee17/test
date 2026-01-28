@@ -246,7 +246,7 @@ export function SuccessTagsCard({ className }: SuccessTagsCardProps) {
       
       {/* Keywords in the call section */}
       <div className="bg-[#1e1e1e] rounded-lg p-4 mb-4">
-        <h3 className="text-xs font-medium text-white mb-3">Keywords in the call</h3>
+        <h3 className="font-medium text-white mb-3">Keywords in the call</h3>
         
         {/* Search input with selected tags */}
         <div className="relative mb-3" id="tag-search-container">

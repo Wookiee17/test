@@ -77,14 +77,14 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
         Workforce Overview
       </h2>
       <div className="mb-4">
-        <h3 className="text-xs text-muted-foreground mb-1">Total Headcount</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Total Headcount</h3>
         <p className="text-xs font-semibold text-teams-foreground">
           {data?.total_headcount}
         </p>
       </div>
       {sortedDepts && sortedDepts.length > 0 && (
         <>
-          <h3 className="text-xs text-muted-foreground mb-2">
+          <h3 className="text-sm text-muted-foreground mb-2">
             Department Headcount
           </h3>
           <div

@@ -104,7 +104,7 @@ export default function ContactVolunteeringCard({
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex items-center gap-2 mb-3">
         <HandHeart className="h-4 w-4 text-teams-primary" />
-        <h3 className="text-xs font-semibold text-teams-foreground">
+        <h3 className="font-semibold text-teams-foreground">
           Volunteering
         </h3>
       </div>

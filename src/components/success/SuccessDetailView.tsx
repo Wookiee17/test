@@ -873,11 +873,11 @@ export function SuccessDetailView({
             >
               <ChevronLeft className="w-5 h-5 text-foreground" />
             </button>
-            <h2 className="text-xs font-semibold truncate">Edit {success.name}</h2>
+            <h2 className="font-semibold truncate">Edit {success.name}</h2>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={onCancel} disabled={isSaving}>Cancel</Button>
-            <Button onClick={handleSave} disabled={isSaving}>
+            <Button onClick={handleSave} disabled={isSaving} style={{ backgroundColor: '#5558b6', color: 'white', borderColor: '#5558b6' }}>
               {isSaving ? (
                 <>
                   <span className="mr-2">Saving...</span>
@@ -1364,7 +1364,7 @@ export function SuccessDetailView({
           >
             <ChevronLeft className="w-5 h-5 text-foreground" />
           </button>
-          <h2 className="text-xs font-semibold truncate">{success.name}</h2>
+          <h2 className="font-semibold truncate">{success.name}</h2>
         </div>
         <button
           onClick={() => {

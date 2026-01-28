@@ -25,7 +25,7 @@ const ServicesContent = ({
   <div className="space-y-4">
     {data?.pricing?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Pricing</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Pricing</h3>
         <p
           className={`text-sm text-teams-foreground ${
             truncate ? "line-clamp-2" : ""
@@ -38,7 +38,7 @@ const ServicesContent = ({
 
     {data?.subscription?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Subscription</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Subscription</h3>
         <p
           className={`text-sm text-teams-foreground ${
             truncate ? "line-clamp-2" : ""
@@ -51,7 +51,7 @@ const ServicesContent = ({
 
     {data?.support_tiers?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Support Tiers</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Support Tiers</h3>
         <ul
           className={`list-disc pl-4 space-y-1 ${
             truncate ? "line-clamp-3" : ""
@@ -68,7 +68,7 @@ const ServicesContent = ({
 
     {data?.implementation && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Implementation</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Implementation</h3>
         <p
           className={`text-sm text-teams-foreground ${
             truncate ? "line-clamp-2" : ""
@@ -81,7 +81,7 @@ const ServicesContent = ({
 
     {data?.success_metrics?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Success Metrics</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Success Metrics</h3>
         <ul
           className={`list-disc pl-4 space-y-1 ${
             truncate ? "line-clamp-3" : ""
@@ -98,7 +98,7 @@ const ServicesContent = ({
 
     {data?.customization?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Customization</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Customization</h3>
         <ul
           className={`list-disc pl-4 space-y-1 ${
             truncate ? "line-clamp-3" : ""

@@ -25,7 +25,7 @@ const ProductsContent = ({
   <div className="space-y-4">
     {data?.product_types?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Product Types</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Product Types</h3>
         <div className={`space-y-2 ${truncate ? "line-clamp-4" : ""}`}>
           {data?.product_types?.map((product, index) => (
             <div key={index} className="text-xs text-teams-foreground">
@@ -39,7 +39,7 @@ const ProductsContent = ({
 
     {data?.product_features?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Features</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Features</h3>
         <ul
           className={`list-disc pl-4 space-y-1 ${
             truncate ? "line-clamp-4" : ""
@@ -56,7 +56,7 @@ const ProductsContent = ({
 
     {data?.usp_uvp && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">USP/UVP</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">USP/UVP</h3>
         <p
           className={`text-sm text-teams-foreground ${
             truncate ? "line-clamp-2" : ""
@@ -69,7 +69,7 @@ const ProductsContent = ({
 
     {data?.product_roadmap?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Product Roadmap</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Product Roadmap</h3>
         <ul
           className={`list-disc pl-4 space-y-1 ${
             truncate ? "line-clamp-3" : ""
@@ -86,7 +86,7 @@ const ProductsContent = ({
 
     {data?.target_audience?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Target Audience</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Target Audience</h3>
         <ul
           className={`list-disc pl-4 space-y-1 ${
             truncate ? "line-clamp-3" : ""
@@ -103,7 +103,7 @@ const ProductsContent = ({
 
     {data?.competitive_edge?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Competitive Edge</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Competitive Edge</h3>
         <ul
           className={`list-disc pl-4 space-y-1 ${
             truncate ? "line-clamp-3" : ""
@@ -120,7 +120,7 @@ const ProductsContent = ({
 
     {data?.roi_metrics?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">ROI Metrics</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">ROI Metrics</h3>
         <ul
           className={`list-disc pl-4 space-y-1 ${
             truncate ? "line-clamp-3" : ""
@@ -137,7 +137,7 @@ const ProductsContent = ({
 
     {data?.integration_options?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">
+        <h3 className="text-sm text-muted-foreground mb-1">
           Integration Options
         </h3>
         <ul

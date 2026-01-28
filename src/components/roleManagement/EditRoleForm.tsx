@@ -268,7 +268,7 @@ export default function EditRoleForm({
     <div className="flex-1 p-6 bg-background">
       <div className="max-w-3xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-xs font-semibold text-foreground">Edit Role</h1>
+          <h1 className="font-semibold text-foreground">Edit Role</h1>
           <button
             onClick={onClose}
             disabled={isLoading}

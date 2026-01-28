@@ -121,7 +121,7 @@ export default function RoleList({
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-        <h2 className="text-xs font-semibold">Roles</h2>
+        <h2 className="font-semibold">Roles</h2>
         <div className="flex gap-2">
           {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
@@ -227,7 +227,7 @@ export default function RoleList({
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-background w-full max-w-md rounded-lg shadow-lg overflow-hidden">
             <div className="p-4 border-b border-teams-divider">
-              <h2 className="text-xs font-semibold text-foreground">Confirm Delete</h2>
+              <h2 className="font-semibold text-foreground">Confirm Delete</h2>
             </div>
             <div className="p-4">
               <p className="text-xs text-foreground mb-4">

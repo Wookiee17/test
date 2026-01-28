@@ -31,7 +31,7 @@ export function SaveModal({ onSave, onCancel, isSaving = false }: SaveModalProps
                             <Save className="w-5 h-5 text-foreground" />
                         </div>
                         <div>
-                            <h2 className="text-xs font-bold text-foreground">Save Changes</h2>
+                            <h2 className="font-bold text-foreground">Save Changes</h2>
                             <p className="text-xs text-muted-foreground mt-0.5">
                                 Add a note describing your changes
                             </p>

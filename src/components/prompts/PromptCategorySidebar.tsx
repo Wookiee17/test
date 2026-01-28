@@ -64,7 +64,7 @@ export function PromptCategorySidebar({
             <div className="p-5 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h2 className="text-xs font-bold text-foreground">Prompts</h2>
+                        <h2 className="font-bold text-foreground">Prompts</h2>
                         <p className="text-xs text-muted-foreground mt-0.5">{totalPrompts} templates</p>
                     </div>
                     <div className="w-10 h-10 rounded-xl bg-teams-hover flex items-center justify-center">

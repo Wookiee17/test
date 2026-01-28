@@ -18,7 +18,7 @@ export default function RevenueCard({ data }: RevenueCardProps) {
       </h2>
       <div className="space-y-4">
         <div>
-          <h3 className="text-xs text-muted-foreground mb-1">Total Funding Received</h3>
+          <h3 className="text-sm text-muted-foreground mb-1">Total Funding Received</h3>
           <p className="text-xs text-teams-foreground">{data?.total_funding_received}</p>
         </div>
       </div>

@@ -41,7 +41,7 @@ export default function RoleDetailView({ role, onEdit }: RoleDetailViewProps) {
       <div className="flex-1 overflow-y-auto bg-background p-6">
         <div className="max-w-3xl mx-auto">
         {/* <div className="flex justify-between items-center mb-6">
-          <h1 className="text-xs font-semibold">{role?.name}</h1>
+          <h1 className="font-semibold">{role?.name}</h1>
           <button
             onClick={onEdit}
             className="px-4 py-2 bg-teams-primary text-white rounded-md hover:bg-teams-primary/90 transition-colors"
@@ -52,7 +52,7 @@ export default function RoleDetailView({ role, onEdit }: RoleDetailViewProps) {
 
         <div className="space-y-6">
           <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
-            <h2 className="text-xs font-medium mb-4">Role Details</h2>
+            <h2 className="font-medium mb-4">Role Details</h2>
             <dl className="space-y-4">
               <div>
                 <dt className="text-xs font-medium text-muted-foreground">

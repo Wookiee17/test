@@ -274,7 +274,7 @@ export default function AddRoleForm({
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-background w-full max-w-3xl rounded-lg shadow-lg max-h-[90vh] overflow-hidden">
         <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-          <h2 className="text-xs font-semibold text-foreground">
+          <h2 className="font-semibold text-foreground">
             Add New Role
           </h2>
           <button

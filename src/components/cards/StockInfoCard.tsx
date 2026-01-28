@@ -40,7 +40,7 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
         {/* Ticker Info */}
         {Object.keys(data.ticker_info.stock_ticker_symbols).length > 0 && (
           <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Stock Symbols</h3>
+            <h3 className="text-sm text-muted-foreground mb-1">Stock Symbols</h3>
             <div className="space-y-1">
               {Object.entries(data.ticker_info.stock_ticker_symbols).map(([exchange, symbol]) => (
                 <p key={exchange} className="text-xs text-teams-foreground">
@@ -54,7 +54,7 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
         {/* Market Performance */}
         {(data.market_performance.market_cap !== "" || data.market_performance.current_price !== "") && (
           <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Market Performance</h3>
+            <h3 className="text-sm text-muted-foreground mb-1">Market Performance</h3>
             <div className="space-y-1">
               {data?.market_performance?.market_cap && (
                 <p className="text-xs text-teams-foreground">
@@ -73,7 +73,7 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
         {/* Latest Quarterly Report */}
         {data?.financial_reports?.quarterly_reports?.length > 0 && (
           <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Latest Quarterly Report</h3>
+            <h3 className="text-sm text-muted-foreground mb-1">Latest Quarterly Report</h3>
             <div className="space-y-1">
               {Object.entries(data?.financial_reports?.quarterly_reports[0]).map(([key, value]) => {
                 if (key !== "report_link" && value) {
@@ -105,7 +105,7 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
         {/* Strategic Moves */}
         {data?.strategic_moves?.recent_activities !== "" && (
           <div>
-            <h3 className="text-xs text-muted-foreground mb-1">Strategic Moves</h3>
+            <h3 className="text-sm text-muted-foreground mb-1">Strategic Moves</h3>
             <p className="text-xs text-teams-foreground">{data?.strategic_moves?.recent_activities}</p>
           </div>
         )}

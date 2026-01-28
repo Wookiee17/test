@@ -31,7 +31,7 @@ export function DeleteConfirmModal({
                             <AlertTriangle className="w-5 h-5 text-red-500" />
                         </div>
                         <div>
-                            <h2 className="text-xs font-bold text-foreground">Delete Prompt</h2>
+                            <h2 className="font-bold text-foreground">Delete Prompt</h2>
                             <p className="text-xs text-muted-foreground mt-0.5">
                                 This action cannot be undone
                             </p>

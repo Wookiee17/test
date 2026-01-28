@@ -430,7 +430,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                 <TabsContent value="headcount" className="space-y-6 mt-4">
                     {headcountTrendData.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-xs font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                 <TrendingUp className="w-5 h-5 text-teams-accent" /> Headcount Growth Over Time
                             </h3>
                             <div className="h-72">
@@ -450,7 +450,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                     <div className="grid grid-cols-1 gap-6">
                         {distributionData.length > 0 && (
                             <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                                <h3 className="text-xs font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                                <h3 className="text-14px font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                     <Users className="w-5 h-5 text-teams-accent" /> Employee Distribution by Function
                                 </h3>
                                 <div className="flex gap-4">
@@ -481,7 +481,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
 
                         {headcountGrowthByFunctionData.length > 0 && (
                             <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                                <h3 className="text-xs font-semibold text-teams-foreground mb-4">Growth by Function (6M & 1Y)</h3>
+                                <h3 className="text-14px font-semibold text-teams-foreground mb-4">Growth by Function (6M & 1Y)</h3>
                                 <div className="h-64">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={headcountGrowthByFunctionData} layout="vertical" margin={{ top: 5, right: 20, left: 5, bottom: 5 }}>
@@ -509,7 +509,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
 
                     {hiringTrendsData.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-xs font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                 <Briefcase className="w-5 h-5 text-green-500" /> Monthly Hiring Trends
                             </h3>
                             <div className="h-72">
@@ -550,7 +550,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
 
                     {jobTrendData.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-xs font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                 <TrendingUp className="w-5 h-5 text-amber-500" /> Job Openings Trend
                             </h3>
                             <div className="h-64">
@@ -576,8 +576,8 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                     {/* Historical Job Openings by Function - Grouped Bar Chart */}
                     {historicalJobOpeningsData && historicalJobOpeningsData.data && historicalJobOpeningsData.data.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-xs font-semibold text-teams-foreground mb-4">
-                                Historical Job Openings by Function ({historicalJobOpeningsData.months[0]} â€“ {historicalJobOpeningsData.months[2]})
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4">
+                                Historical Job Openings by Function ({historicalJobOpeningsData.months[0]} – {historicalJobOpeningsData.months[2]})
                             </h3>
                             <div className="h-96">
                                 <ResponsiveContainer width="100%" height="100%">
@@ -612,7 +612,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
 
                     {jobGrowthData.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-xs font-semibold text-teams-foreground mb-4">Openings Growth by Function</h3>
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4">Openings Growth by Function</h3>
                             <div className="h-auto">
                                 <ResponsiveContainer width="100%" height={Math.max(300, jobGrowthData.length * 32)}>
                                     <BarChart data={jobGrowthData} layout="vertical" margin={{ top: 5, right: 30, left: 120, bottom: 5 }}>
@@ -671,7 +671,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                 <TabsContent value="people" className="space-y-6 mt-4">
                     {data.hiresInsights?.seniorHires && data.hiresInsights.seniorHires.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-xs font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                 <Briefcase className="w-5 h-5 text-green-500" /> Recent Senior Hires
                                 <span className="text-xs text-muted-foreground ml-2">({data.hiresInsights.totalNumberOfSeniorHires} total)</span>
                             </h3>

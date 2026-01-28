@@ -19,7 +19,7 @@ export default function UserDetailView({ user, onEdit }: UserDetailViewProps) {
             <div className="bg-teams-hover w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
               <UserIcon className="w-8 h-8 text-teams-primary" />
             </div>
-            <h2 className="text-xs font-semibold mb-2">No User Selected</h2>
+            <h2 className="font-semibold mb-2">No User Selected</h2>
             <p className="text-muted-foreground max-w-md">
               Please select a user from the list to view their details.
             </p>
@@ -46,7 +46,7 @@ export default function UserDetailView({ user, onEdit }: UserDetailViewProps) {
       <div className="flex-1 overflow-y-auto bg-background p-6">
         <div className="max-w-3xl mx-auto space-y-6">
           <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
-            <h2 className="text-xs font-medium mb-4">User Details</h2>
+            <h2 className="font-medium mb-4">User Details</h2>
             <dl className="space-y-4">
               <div>
                 <dt className="text-xs font-medium text-muted-foreground">Name</dt>

@@ -15,7 +15,7 @@ export function VersionsPanel({ versions, selectedVersion, onVersionSelect }: Ve
             <div className="p-4 border-b border-teams-divider shrink-0 bg-gradient-to-r from-teams-hover/30 to-transparent">
                 <div className="flex items-center gap-2">
                     <GitBranch className="w-4 h-4 text-foreground" />
-                    <h2 className="text-xs font-bold text-foreground">Versions</h2>
+                    <h2 className="font-bold text-foreground">Versions</h2>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">Click to load version</p>
             </div>

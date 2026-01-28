@@ -110,7 +110,7 @@ export default function ContactProjectsCard({ linkedinUrl, refresh = false }: Pr
       <div className="flex items-center gap-2 mb-3">
         <Briefcase className="h-4 w-4 text-teams-primary" />
         <div className="flex items-baseline gap-2">
-          <h3 className="text-xs font-semibold text-teams-foreground">Projects</h3>
+          <h3 className="font-semibold text-teams-foreground">Projects</h3>
           {typeof total === "number" && (
             <span className="text-xs text-teams-foreground/70">({total})</span>
           )}

@@ -891,7 +891,7 @@ export function SuccessStoriesCard({
 
       {/* Section 1: Keywords in the call */}
       <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
-        <h3 className="text-xs font-medium text-teams-foreground mb-3">
+        <h3 className="font-medium text-teams-foreground mb-3">
         Associated Tags
         </h3>
 
@@ -942,7 +942,7 @@ export function SuccessStoriesCard({
 
       {/* Section 2: Search bar with active success stories */}
       <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
-        <h3 className="text-xs font-medium text-teams-foreground mb-3">
+        <h3 className="font-medium text-teams-foreground mb-3">
           Search success stories
         </h3>
 
