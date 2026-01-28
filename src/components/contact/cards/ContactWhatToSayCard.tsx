@@ -23,7 +23,7 @@ export default function ContactWhatToSayCard({ data }: ContactWhatToSayCardProps
         <ul className="space-y-2">
           {data.what_to_say.map((tip, index) => (
             <li key={index} className="text-xs text-teams-foreground flex items-start gap-2">
-              <span className="text-green-500">âœ“</span>
+              <span className="text-green-500">✓</span>
               {tip}
             </li>
           ))}

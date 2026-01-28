@@ -497,12 +497,13 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                 <div className="flex flex-col gap-1">
                                                     <div className={cn(
                                                         "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border w-fit",
-                                                        file.status === "Ready" && "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
+                                                        file.status === "Ready" && "bg-blue-100 text-white border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700",
                                                         file.status === "Failed" && "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
                                                         file.status === "Uploading" && "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
                                                         file.status?.toLowerCase() === "processing" && "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
                                                         !["Ready", "Failed", "Uploading", "Processing"].includes(file.status) && "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
-                                                    )}>
+                                                    )}
+                                                    style={file.status === "Ready" ? { backgroundColor: "#5558b6", borderColor: "#5558b6" } : undefined}>
                                                         {file.status === "Uploading" && <Loader2 className="h-3 w-3 animate-spin" />}
                                                         {file.status === "Ready" && <CheckCircle className="h-3 w-3" />}
                                                         {file.status === "Failed" && <AlertCircle className="h-3 w-3" />}

@@ -9,7 +9,7 @@ function Skeleton({
   return (
     <FluentSkeleton
       className={cn(
-        "rounded-md",
+        "rounded-md bg-gray-200 dark:bg-slate-700",
         className
       )}
       {...props}

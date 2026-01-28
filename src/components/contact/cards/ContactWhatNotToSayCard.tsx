@@ -23,7 +23,7 @@ export default function ContactWhatNotToSayCard({ data }: ContactWhatNotToSayCar
         <ul className="space-y-2">
           {data.what_to_avoid.map((tip, index) => (
             <li key={index} className="text-xs text-teams-foreground flex items-start gap-2">
-              <span className="text-red-500">âœ—</span>
+              <span className="text-red-500">✗</span>
               {tip}
             </li>
           ))}
