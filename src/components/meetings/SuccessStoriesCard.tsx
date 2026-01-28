@@ -22,6 +22,7 @@ import { toast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/utils/tracking";
 import CardActions from "../ui/CardActions";
+import { useDownload } from "@/hooks/useDownload";
 
 // Utility function to format date to show only the date part (YYYY-MM-DD)
 const formatDateOnly = (dateString: string | undefined): string => {

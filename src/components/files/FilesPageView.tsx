@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
 import { useFileProgressPolling } from "@/hooks/useFileProgressPolling";
+import { useDownload } from "@/hooks/useDownload";
 import {
     Table,
     TableBody,
@@ -100,9 +101,11 @@ const formatDate = (dateString: string): string => {
 
 export default function FilesPageView({ mode }: FilesPageViewProps) {
     const { toast } = useToast();
+    const { download, state: downloadState } = useDownload();
     const [files, setFiles] = useState<FileItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [retryingFileId, setRetryingFileId] = useState<string | null>(null);
+    const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
 
     // Search and Filter State
     const [searchValue, setSearchValue] = useState("");
@@ -291,7 +294,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         }
     }, [toast]);
 
-    const handleDownload = async (file: FileItem) => {
+    const handleDownload = useCallback(async (file: FileItem) => {
         if (!file.downloadUrl) {
             toast({
                 title: "Wait",
@@ -300,27 +303,24 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
             return;
         }
 
+        setDownloadingFileId(file.id);
         try {
-            const response = await fetch(file.downloadUrl);
-            if (!response.ok) throw new Error("Download failed");
-
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', file.name); // Force download with filename
-            document.body.appendChild(link);
-            link.click();
-
-            // Cleanup
-            link.remove();
-            window.URL.revokeObjectURL(url);
+            await download(file.downloadUrl, file.name);
+            toast({
+                title: "Success",
+                description: `File "${file.name}" downloaded successfully.`,
+            });
         } catch (error) {
             console.error("Download failed:", error);
-            // Fallback
-            window.open(file.downloadUrl, '_blank');
+            toast({
+                title: "Download Failed",
+                description: error instanceof Error ? error.message : "Failed to download file. Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setDownloadingFileId(null);
         }
-    };
+    }, [download, toast]);
 
     const initiateDelete = (file: FileItem) => {
         setFileToDelete(file);
