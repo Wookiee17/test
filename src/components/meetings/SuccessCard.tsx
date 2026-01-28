@@ -6,6 +6,7 @@ import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SuccessModel, Tag } from "../success/SuccessList";
 import { useToast } from "@/hooks/use-toast";
+import { useDownload } from "@/hooks/useDownload";
 
 interface SuccessTag {
   id: string;
@@ -60,6 +61,7 @@ interface SuccessCardProps {
 
 export function SuccessCard({ className }: SuccessCardProps) {
   const { toast } = useToast();
+  const { download } = useDownload();
   const [successEntries, setSuccessEntries] = useState<SuccessModel[]>([]);
   const [filteredEntries, setFilteredEntries] = useState<SuccessModel[]>([]);
   const [searchValue, setSearchValue] = useState("");
@@ -225,42 +227,14 @@ export function SuccessCard({ className }: SuccessCardProps) {
   }, [searchValue, debouncedSearch, fetchSuccessEntries]);
 
   // Function to download a document
-  const handleDownloadDocument = async (documentId: string, fileName: string) => {
+  const handleDownloadDocument = useCallback(async (documentId: string, fileName: string) => {
     if (!documentId) return;
 
     setIsDownloading(documentId);
     try {
-      // Call the download API
-      const response = await fetch(`https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/download/document/${documentId}`, {
-        method: 'GET',
-        headers: {
-          'accept': 'application/json',
-          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to download document: ${response.status}`);
-      }
-
-      // Get the blob from the response
-      const blob = await response.blob();
-
-      // Create a URL for the blob
-      const url = window.URL.createObjectURL(blob);
-
-      // Create a temporary link element
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName || 'document';
-      document.body.appendChild(a);
-
-      // Click the link to trigger the download
-      a.click();
-
-      // Clean up
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      const downloadUrl = `https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/download/document/${documentId}`;
+      
+      await download(downloadUrl, fileName || 'document');
 
       // Show success toast
       toast({
@@ -275,14 +249,14 @@ export function SuccessCard({ className }: SuccessCardProps) {
       // Show error toast
       toast({
         title: "Download failed",
-        description: "There was a problem downloading the document. Please try again.",
+        description: error instanceof Error ? error.message : "There was a problem downloading the document. Please try again.",
         variant: "destructive",
         duration: 5000
       });
     } finally {
       setIsDownloading(null);
     }
-  };
+  }, [download, toast]);
 
   // Fetch documents for a specific success story
   const fetchSuccessDocuments = async (successId: string) => {
