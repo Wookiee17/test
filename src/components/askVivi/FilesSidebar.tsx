@@ -14,9 +14,56 @@ import {
     X,
     RotateCcw,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { getFiles, FileItem as ApiFileItem } from "@/api/filesApi";
-import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
+import { useToast } from "../ui/use-toast";
+import { getFiles, retryFileProcessing, getFileProgress } from "../../api/filesApi";
+import type { FileItem as ApiFileItem } from "../../api/filesApi";
+import { cn } from "../../lib/utils";
+import { COLORS, getStatusBadgeClasses } from "../../lib/colors";
+
+// Custom hook for polling file progress
+const useFileProgressPolling = (
+    files: FileItemDisplay[],
+    setFiles: React.Dispatch<React.SetStateAction<FileItemDisplay[]>>,
+    options: { pollingInterval: number; enabled: boolean }
+) => {
+    useEffect(() => {
+        if (!options.enabled || !files.length) return;
+        
+        // Get IDs of files in processing state
+        const processingFiles = files.filter(f => 
+            f.status?.toLowerCase() === "processing" || 
+            f.status?.toLowerCase() === "uploading"
+        );
+        
+        if (!processingFiles.length) return;
+        
+        const processingIds = processingFiles.map(f => f.id);
+        
+        const intervalId = setInterval(async () => {
+            try {
+                const progress = await getFileProgress(processingIds);
+                
+                if (progress.length) {
+                    setFiles(prevFiles => prevFiles.map(file => {
+                        const fileProgress = progress.find((p: { id: string; progress?: number; status?: string }) => p.id === file.id);
+                        if (fileProgress) {
+                            return {
+                                ...file,
+                                progress: fileProgress.progress,
+                                status: fileProgress.status || file.status
+                            };
+                        }
+                        return file;
+                    }));
+                }
+            } catch (error) {
+                console.error("Error polling file progress:", error);
+            }
+        }, options.pollingInterval);
+        
+        return () => clearInterval(intervalId);
+    }, [files, setFiles, options.enabled, options.pollingInterval]);
+};
 
 interface FilesSidebarProps {
     selectedFileIds: string[];
