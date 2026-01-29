@@ -228,6 +228,18 @@ export default function ContactTabularView({
         return;
       }
 
+      // Check if we have a domain available - if so, enable the button even without email
+      const availableDomain = getCompanyDomainForOrgChart();
+      if (availableDomain) {
+        setFetchedCompanyInfo({
+          companyId: '',
+          companyName: '',
+          companyDomain: availableDomain,
+        });
+        setIsAddToOrgChartDisabled(false);
+        return;
+      }
+
       try {
         const authToken = localStorage.getItem('authToken');
         const response = await fetch(
@@ -266,7 +278,7 @@ export default function ContactTabularView({
     };
 
     fetchCompanyInfo();
-  }, [selectedContactId]);
+  }, [selectedContactId, contactData?.data?.current_work, companyDomain]);
 
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory | null => {
