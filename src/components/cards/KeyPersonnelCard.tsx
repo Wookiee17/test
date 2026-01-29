@@ -178,14 +178,6 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
           window.location.href = `/c?search=${encodeURIComponent(searchParam)}`;
         }
       }
-    } else {
-      // If no search parameter is available, show an error
-      console.error('No email or name available for search');
-      toast({
-        title: "Navigation Error",
-        description: "Unable to search for this person - no email or name available.",
-        variant: "destructive",
-      });
     }
   };
 
