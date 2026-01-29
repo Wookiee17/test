@@ -57,7 +57,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import { chatApi, ChatSession, Message, Source } from "@/api/chatApi";
+import { chatApi, Message, Source } from "@/api/chatApi";
 import { SelectedFilesDisplay } from "./SelectedFilesDisplay";
 
 // Event API response types

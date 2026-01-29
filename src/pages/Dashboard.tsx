@@ -5,6 +5,7 @@ import AppHeader from "@/components/AppHeader";
 import { useTimezoneCheck } from "@/hooks/useTimezoneCheck";
 import { TimezoneUpdateModal } from "@/components/common/TimezoneUpdateModal";
 import OrgChartPopup from "@/components/OrgChartPopup";
+import { COLORS } from "@/lib/colors";
 import {
   initDB,
   getContact,
@@ -1505,7 +1506,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             entry.successTags?.map((tag) => {
               // Generate random colors if not provided
               const defaultFColor = tag.tagType?.fColor || "#ffffff";
-              const defaultBColor = tag.tagType?.bColor || "#6264A7";
+              const defaultBColor = tag.tagType?.bColor || COLORS.STATUS.INFO;
 
               return {
                 id: tag.tag || tag.id,

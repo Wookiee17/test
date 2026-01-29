@@ -6,7 +6,7 @@ import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SuccessModel, Tag } from "../success/SuccessList";
 import { useToast } from "@/hooks/use-toast";
-import { useDownload } from "@/hooks/useDownload";
+import { COLORS } from "@/lib/colors";
 
 interface SuccessTag {
   id: string;
@@ -140,7 +140,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
         const tags = entry.successTags?.map(tag => {
           // Generate random colors if not provided
           const defaultFColor = tag.tagType?.fColor || '#ffffff';
-          const defaultBColor = tag.tagType?.bColor || '#6264A7';
+          const defaultBColor = tag.tagType?.bColor || COLORS.STATUS.INFO;
 
           return {
             id: tag.tag || tag.id,
@@ -384,7 +384,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
                         key={tag.id}
                         className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs"
                         style={{
-                          backgroundColor: tag.bColor || '#6264A7',
+                          backgroundColor: tag.bColor || COLORS.STATUS.INFO,
                           color: tag.fColor || '#ffffff'
                         }}
                       >
@@ -457,7 +457,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
                         key={tag.id}
                         className="inline-flex items-center px-2 py-1 rounded-sm text-xs"
                         style={{
-                          backgroundColor: tag.bColor || '#6264A7',
+                          backgroundColor: tag.bColor || COLORS.STATUS.INFO,
                           color: tag.fColor || '#ffffff'
                         }}
                       >

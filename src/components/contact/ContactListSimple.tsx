@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/colors";
 
 // Helper function to generate UUID in browser
 function generateUUID() {
@@ -29,30 +30,8 @@ function toTitleCase(text: string): string {
     .join(' ');
 }
 
-// Helper function to determine outreach priority color based on OutreachCooldown date
-function getOutreachPriorityColor(outreachCooldown?: string): string | null {
-  if (!outreachCooldown) return null;
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
-
-  const cooldownDate = new Date(outreachCooldown);
-  cooldownDate.setHours(0, 0, 0, 0); // Reset time to start of day
-
-  const diffTime = cooldownDate.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-  if (diffDays > 0) {
-    // Due date is in the future (not past) - green
-    return '#10B981'; // green-500
-  } else if (diffDays === 0) {
-    // Due date is today - yellow
-    return '#F59E0B'; // yellow/amber-500
-  } else {
-    // Due date is in the past - red
-    return '#EF4444'; // red-500
-  }
-}
+// Use centralized color function from @/lib/colors
+const getOutreachPriorityColor = getColorFromCooldown;
 
 // Read outreach cooldown date from a contact record (supports both casing variants)
 function getOutreachCooldownFromContact(contact: Partial<Contact> & { OutreachCooldown?: string }): string | undefined {
@@ -907,7 +886,7 @@ export default function ContactListSimple({
                 )}
                 {selectedStage && (
                   <span className="px-2 py-1 text-white text-xs rounded-md flex items-center gap-1" style={{
-                    backgroundColor: selectedStage === 'green' ? '#10B981' : selectedStage === 'yellow' ? '#F59E0B' : '#EF4444'
+                    backgroundColor: selectedStage === 'green' ? COLORS.STATUS.SUCCESS : selectedStage === 'yellow' ? COLORS.STATUS.WARNING : COLORS.STATUS.ERROR
                   }}>
                     Stage: {selectedStage.charAt(0).toUpperCase() + selectedStage.slice(1)}
                   </span>

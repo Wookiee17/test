@@ -16,36 +16,15 @@ import {
 import { toTitleCase } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
 import React, { useMemo } from "react";
+import { COLORS, getOutreachPriorityColor as getColorFromCooldown, WEATHER_COLORS } from "@/lib/colors";
 
 interface ContactBasicInfoCardProps {
   data: ContactData | ContactApiResponse;
   outreachCooldown?: string; // ISO date string from OutreachTask.FollowUpOn
 }
 
-// Helper to determine outreach priority color (same logic as in ContactListSimple)
-function getOutreachPriorityColor(outreachCooldown?: string): string | null {
-  if (!outreachCooldown) return null;
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const cooldownDate = new Date(outreachCooldown);
-  cooldownDate.setHours(0, 0, 0, 0);
-
-  const diffTime = cooldownDate.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-  if (diffDays > 0) {
-    // Due date is in the future (not past) - green
-    return "#10B981"; // green
-  } else if (diffDays === 0) {
-    // Due date is today - yellow
-    return "#F59E0B"; // yellow/amber
-  } else {
-    // Due date is in the past - red
-    return "#EF4444"; // red
-  }
-}
+// Use centralized color function from @/lib/colors
+const getOutreachPriorityColor = getColorFromCooldown;
 
 function getWeatherIcon(icon?: string) {
   switch ((icon || "").toLowerCase()) {
