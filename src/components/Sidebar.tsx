@@ -214,7 +214,7 @@ export default function Sidebar({
   };
 
   return (
-    <div className="w-[80px] h-full bg-teams-sidebar border-r border-teams-divider flex flex-col items-center py-2 overflow-hidden">
+    <div className="w-[80px] min-w-[80px] flex-shrink-0 h-full bg-teams-sidebar border-r border-teams-divider flex flex-col items-center py-2 overflow-hidden">
       <div className="flex-1 overflow-y-auto no-scrollbar w-full px-2">
         {menuGroups.map((group, groupIndex) => (
           <div key={groupIndex} className="transform-3d w-full">

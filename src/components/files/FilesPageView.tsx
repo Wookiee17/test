@@ -144,10 +144,20 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         fetchStatuses();
     }, []);
 
-    // Reset pagination when mode, search, or filter changes
+    // Reset state when mode changes to prevent showing stale data from different mode
+    useEffect(() => {
+        // Clear files immediately to prevent showing wrong data
+        setFiles([]);
+        setTotalCount(0);
+        setPage(1);
+        setSearchValue("");
+        setStatusFilter("All");
+    }, [mode]);
+
+    // Reset pagination when search or filter changes
     useEffect(() => {
         setPage(1);
-    }, [mode, searchValue, statusFilter]);
+    }, [searchValue, statusFilter]);
 
     const fetchFilesData = useCallback(async () => {
         setIsLoading(true);
@@ -272,7 +282,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         setRetryingFileId(fileId);
         try {
             await retryFileProcessing(fileId);
-            setFiles(prev => prev.map(f => 
+            setFiles(prev => prev.map(f =>
                 f.id === fileId ? { ...f, status: "processing" } : f
             ));
             toast({
@@ -517,7 +527,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                                 <div className="text-xs font-medium text-foreground">{Math.round(file.progress)}%</div>
                                                             </div>
                                                             <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-                                                                <div 
+                                                                <div
                                                                     className="h-full bg-gradient-to-r from-blue-400 to-blue-600 transition-all duration-300"
                                                                     style={{ width: `${Math.min(100, Math.max(0, file.progress))}%` }}
                                                                 />

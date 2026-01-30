@@ -87,6 +87,8 @@ interface PastMeetingEvent {
     name: string | null;
     email: string;
     profileimage: string | null;
+    linkedinurl?: string;
+    contactid?: string;
   }[];
 }
 
@@ -2218,11 +2220,12 @@ export function MeetingDetail({
       // Use contactId if available, otherwise fallback to attendeeId
       const idToUse = attendee.contactId || attendee.attendeeId;
       if (idToUse) {
+        console.log("handleAttendeeClick - passing linkedinUrl:", attendee.linkedinUrl);
         onContactClick(
           idToUse,
           attendee.attendeeName,
           attendee.attendeeEmail,
-          undefined // LinkedIn URL not available in attendee data
+          attendee.linkedinUrl || undefined
         );
         return;
       }

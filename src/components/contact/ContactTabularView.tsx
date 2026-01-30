@@ -193,7 +193,7 @@ export default function ContactTabularView({
   companyId = "",
   designation = "",
 }: ContactTabularViewProps) {
-  
+
   // Track if personality API is actively loading (not just missing)
   const [isPersonalityLoading, setIsPersonalityLoading] = useState(false);
   const navigate = useNavigate();
@@ -702,7 +702,7 @@ export default function ContactTabularView({
     setIsAddingToOrg(true);
     try {
       const currentWork = (contactData.data.current_work as unknown as CurrentWorkWithCompany | null) || null;
-      
+
       // Use domain from the new API endpoint
       const cleanedDomain = fetchedCompanyInfo.companyDomain
         .replace(/^https?:\/\//i, '')
@@ -980,6 +980,57 @@ export default function ContactTabularView({
         variant: "default",
       });
 
+      // After saving contact, fetch meeting details to get LinkedIn URL for enrichment
+      // Check both localStorage keys for meeting ID
+      const lastMeetingId = localStorage.getItem("lastViewedMeetingId") || localStorage.getItem("currentMeetingId");
+      console.log("Checking for meeting ID to fetch LinkedIn URL. lastViewedMeetingId:", localStorage.getItem("lastViewedMeetingId"), "currentMeetingId:", localStorage.getItem("currentMeetingId"));
+
+      if (lastMeetingId && authToken) {
+        try {
+          console.log("Calling /B32B822F API for LinkedIn URL enrichment, meetingId:", lastMeetingId);
+          const meetingResponse = await fetch(
+            `${API_BASE_URL}/B32B822F?id=${lastMeetingId}`,
+            {
+              method: "POST",
+              headers: {
+                authToken: authToken,
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          if (meetingResponse.ok) {
+            const meetingData = await meetingResponse.json();
+            console.log("Meeting details from /B32B822F API:", meetingData);
+
+            // Find attendee matching this contact by email and get LinkedIn URL
+            if (meetingData?.eventData?.eventAttendees) {
+              const matchingAttendee = meetingData.eventData.eventAttendees.find(
+                (attendee: { email?: string; linkedinurl?: string }) =>
+                  attendee.email?.toLowerCase() === email.toLowerCase()
+              );
+
+              if (matchingAttendee?.linkedinurl) {
+                console.log("Found LinkedIn URL from meeting attendee:", matchingAttendee.linkedinurl);
+                // Store for use by enrichment APIs
+                localStorage.setItem("lastMeetingAttendeeLinkedinUrl", matchingAttendee.linkedinurl);
+              } else {
+                console.log("No matching attendee found with email:", email);
+              }
+            } else {
+              console.log("No eventAttendees found in meeting data");
+            }
+          } else {
+            console.error("Meeting API call failed with status:", meetingResponse.status);
+          }
+        } catch (meetingError) {
+          console.error("Error fetching meeting details for LinkedIn URL:", meetingError);
+          // Continue even if meeting fetch fails
+        }
+      } else {
+        console.log("No meeting ID found in localStorage, skipping /B32B822F API call");
+      }
+
       // Refresh the contact data with updated contact information
       if (onRefreshContact) {
         const updatedContactForRefresh = {
@@ -1160,9 +1211,9 @@ export default function ContactTabularView({
     });
 
     // Show skeletons when we have contact data but no personality data OR external loading is active
-    const shouldShowPersonalitySkeletons = (contactData?.data && !personalityInsightsData?.data) || 
-                                          (contactData?.data && externalLoading);
-    
+    const shouldShowPersonalitySkeletons = (contactData?.data && !personalityInsightsData?.data) ||
+      (contactData?.data && externalLoading);
+
     if (shouldShowPersonalitySkeletons) {
       console.log("🎯 Showing personality insights skeletons (loading state)", {
         hasContactData: !!contactData?.data,
@@ -1232,7 +1283,7 @@ export default function ContactTabularView({
     // Debug logging for ContactDMsCard and personality insights loading
     const hasDMsCard = contactCards.some((card) => card.name === "DMs");
     const effectiveContactId = selectedContactId || contactData?.data?.id || "";
-    
+
     // Debug personality insights loading state
     console.log("🔍 Personality Insights Debug:", {
       personalityInsightsData_exists: !!personalityInsightsData,
@@ -1242,7 +1293,7 @@ export default function ContactTabularView({
       should_show_skeleton: !personalityInsightsData?.data && contactData?.data,
       activeTab
     });
-    
+
     console.log("ContactDMsCard debug:", {
       hasDMsCard,
       selectedContactId,
