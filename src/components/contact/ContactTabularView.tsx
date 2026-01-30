@@ -2060,7 +2060,7 @@ export default function ContactTabularView({
                     type="email"
                     id="email"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                    defaultValue={contactBasicInfoData?.data?.email || ""}
+                    defaultValue={contactBasicInfoData?.data?.email || email || ""}
                     disabled={isSubmittingEdit}
                   />
                 </div>
@@ -2077,7 +2077,7 @@ export default function ContactTabularView({
                     id="linkedin"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={
-                      contactBasicInfoData?.data?.linkedin_url || ""
+                      contactBasicInfoData?.data?.linkedin_url || linkedinFromList || ""
                     }
                     required
                     disabled={isSubmittingEdit}
@@ -2397,7 +2397,7 @@ export default function ContactTabularView({
                   type="email"
                   id="email"
                   className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                  defaultValue={contactData?.data?.email || ""}
+                  defaultValue={contactData?.data?.email || email || ""}
                   disabled={isSubmittingEdit}
                 />
               </div>
@@ -2410,7 +2410,7 @@ export default function ContactTabularView({
                   type="text"
                   id="linkedin"
                   className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                  defaultValue={contactData?.data?.linkedin_url || ""}
+                  defaultValue={contactData?.data?.linkedin_url || linkedinFromList || ""}
                   required
                   disabled={isSubmittingEdit}
                 />
