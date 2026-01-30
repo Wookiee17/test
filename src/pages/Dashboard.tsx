@@ -1082,7 +1082,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               setSelectedContactPhone(null);
               setSelectedContactId(nestedId);
 
-              await fetchContactById(nestedId, undefined, undefined, {
+              await fetchContactById(nestedId, undefined, undefined, undefined, {
                 skipNavigation: true,
                 refreshData: true,
               });
@@ -2865,7 +2865,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             }, 0);
           } else if (itemName) {
             // Contact not found in current list, fetch it by ID
-            fetchContactById(itemName);
+            fetchContactById(itemName, undefined, undefined, undefined);
           }
         }
       }, 100);
@@ -5369,6 +5369,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       contactId: string,
       attendeeEmail?: string,
       attendeeName?: string,
+      attendeeLinkedin?: string,
       options?: FetchContactByIdOptions
     ) => {
       try {
@@ -5415,7 +5416,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               displayName: attendeeName,
               email: attendeeEmail,
               designation: "",
-              linkedin: "",
+              linkedin: attendeeLinkedin || "",
               isActive: true,
               userId: localStorage.getItem("userId") || "",
               orgId: localStorage.getItem("orgId") || "",
@@ -5603,7 +5604,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           fetchContactById(
             event.detail.id,
             event.detail.email,
-            event.detail.name
+            event.detail.name,
+            event.detail.linkedin
           );
         }
       }
@@ -5855,7 +5857,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               console.log(
                 `We have a contactId (${contactId}), fetching directly`
               );
-              fetchContactById(contactId, searchTerm);
+              fetchContactById(contactId, searchTerm, undefined, undefined);
             } else if (searchTerm.includes("@")) {
               // Try to find a matching contact by email
               const matchingContact = contactsArray.find(
@@ -6159,7 +6161,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactId(contactId);
 
         // Fetch the contact by ID and force refresh the data
-        fetchContactById(contactId, contactEmail, contactName)
+        fetchContactById(contactId, contactEmail, contactName, undefined)
           .then(() => {
             // After fetchContactById completes, check if we have a contact in the contacts array
             const fetchedContact = contacts.find((c) => c.id === contactId);
@@ -6242,7 +6244,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactId(contactId);
 
         // Fetch the contact by ID
-        fetchContactById(contactId)
+        fetchContactById(contactId, undefined, undefined, undefined)
           .then(() => {
             // After fetchContactById completes, check if we have a contact in the contacts array
             const fetchedContact = contacts.find((c) => c.id === contactId);
@@ -9547,7 +9549,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     const fallbackName =
                       updatedContact?.firstName || updatedContact?.lastName
                         ? `${updatedContact?.firstName ?? ""} ${updatedContact?.lastName ?? ""}`.trim() ||
-                          undefined
+                        undefined
                         : selectedContact || undefined;
                     const fallbackEmail = updatedContact?.email || selectedContactEmail || undefined;
 
@@ -9561,7 +9563,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                     currentContactIdRef.current = contactIdToFetch;
 
-                    fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, {
+                    fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, undefined, {
                       skipNavigation: true,
                       refreshData: refreshData ?? false,
                     });
