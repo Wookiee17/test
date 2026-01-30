@@ -1,6 +1,7 @@
 import { BattleCardTemplateModel } from "@/types";
 import { format } from "date-fns";
 import ChatHeader from "@/components/ChatHeader";
+import { getStatusBadgeClasses } from "@/lib/colors";
 
 interface BattleCardTemplateViewProps {
   template: BattleCardTemplateModel | null;
@@ -75,8 +76,8 @@ export default function BattleCardTemplateView({ template, onEdit }: BattleCardT
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         template.isActive
-                          ? "bg-green-100 text-green-800"
-                          : "bg-red-100 text-red-800"
+                          ? getStatusBadgeClasses('success')
+                          : getStatusBadgeClasses('error')
                       }`}
                     >
                       {template.isActive ? "Active" : "Inactive"}

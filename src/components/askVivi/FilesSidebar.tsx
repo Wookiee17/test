@@ -12,9 +12,58 @@ import {
     ChevronRight,
     RefreshCcw,
     X,
+    RotateCcw,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { getFiles, FileItem as ApiFileItem } from "@/api/filesApi";
+import { useToast } from "../ui/use-toast";
+import { getFiles, retryFileProcessing, getFileProgress } from "../../api/filesApi";
+import type { FileItem as ApiFileItem } from "../../api/filesApi";
+import { cn } from "../../lib/utils";
+import { COLORS, getStatusBadgeClasses } from "../../lib/colors";
+
+// Custom hook for polling file progress
+const useFileProgressPolling = (
+    files: FileItemDisplay[],
+    setFiles: React.Dispatch<React.SetStateAction<FileItemDisplay[]>>,
+    options: { pollingInterval: number; enabled: boolean }
+) => {
+    useEffect(() => {
+        if (!options.enabled || !files.length) return;
+        
+        // Get IDs of files in processing state
+        const processingFiles = files.filter(f => 
+            f.status?.toLowerCase() === "processing" || 
+            f.status?.toLowerCase() === "uploading"
+        );
+        
+        if (!processingFiles.length) return;
+        
+        const processingIds = processingFiles.map(f => f.id);
+        
+        const intervalId = setInterval(async () => {
+            try {
+                const progress = await getFileProgress(processingIds);
+                
+                if (progress.length) {
+                    setFiles(prevFiles => prevFiles.map(file => {
+                        const fileProgress = progress.find((p: { id: string; progress?: number; status?: string }) => p.id === file.id);
+                        if (fileProgress) {
+                            return {
+                                ...file,
+                                progress: fileProgress.progress,
+                                status: fileProgress.status || file.status
+                            };
+                        }
+                        return file;
+                    }));
+                }
+            } catch (error) {
+                console.error("Error polling file progress:", error);
+            }
+        }, options.pollingInterval);
+        
+        return () => clearInterval(intervalId);
+    }, [files, setFiles, options.enabled, options.pollingInterval]);
+};
 
 interface FilesSidebarProps {
     selectedFileIds: string[];
@@ -59,43 +108,43 @@ const formatFileSize = (bytes: number): string => {
     return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
 };
 
-// Helper function to get status badge styling
+// Helper function to get status badge styling using centralized colors
 const getStatusBadgeStyle = (status: string): { bgColor: string; textColor: string; label: string; itemBgColor: string } => {
     const statusLower = status?.toLowerCase() || "unknown";
     
     switch (statusLower) {
         case "ready":
             return {
-                bgColor: "bg-green-100 dark:bg-green-900/30",
-                textColor: "text-green-800 dark:text-green-300",
+                bgColor: getStatusBadgeClasses('success'),
+                textColor: "",
                 itemBgColor: "",
                 label: "Ready"
             };
         case "processing":
             return {
-                bgColor: "bg-blue-100 dark:bg-blue-900/30",
-                textColor: "text-blue-800 dark:text-blue-300",
+                bgColor: getStatusBadgeClasses('info'),
+                textColor: "",
                 itemBgColor: "",
                 label: "Processing"
             };
         case "uploading":
             return {
-                bgColor: "bg-amber-100 dark:bg-amber-900/30",
-                textColor: "text-amber-800 dark:text-amber-300",
+                bgColor: getStatusBadgeClasses('warning'),
+                textColor: "",
                 itemBgColor: "",
                 label: "Uploading"
             };
         case "failed":
             return {
-                bgColor: "bg-red-100 dark:bg-red-900/30",
-                textColor: "text-red-800 dark:text-red-300",
+                bgColor: getStatusBadgeClasses('error'),
+                textColor: "",
                 itemBgColor: "",
                 label: "Failed"
             };
         case "pending":
             return {
-                bgColor: "bg-yellow-100 dark:bg-yellow-900/30",
-                textColor: "text-yellow-800 dark:text-yellow-300",
+                bgColor: getStatusBadgeClasses('warning'),
+                textColor: "",
                 itemBgColor: "",
                 label: "Pending"
             };
@@ -133,6 +182,7 @@ interface FileItemDisplay {
     size: string;
     sizeBytes: number;
     status: string;
+    progress?: number;
 }
 
 export function FilesSidebar({
@@ -143,9 +193,19 @@ export function FilesSidebar({
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const [retryingFileId, setRetryingFileId] = useState<string | null>(null);
 
     // Expansion state
     const [isMyFilesExpanded, setIsMyFilesExpanded] = useState(true);
+
+    const { toast } = useToast();
+
+    // Use progress polling hook (30 second interval)
+    useFileProgressPolling(
+        myFiles,
+        setMyFiles,
+        { pollingInterval: 30000, enabled: true }
+    );
 
     const fetchFilesData = useCallback(async () => {
         setIsLoading(true);
@@ -204,6 +264,29 @@ export function FilesSidebar({
             onSelectionChange(newIds);
         }
     };
+
+    const handleRetryFile = useCallback(async (fileId: string) => {
+        setRetryingFileId(fileId);
+        try {
+            await retryFileProcessing(fileId);
+            setMyFiles(prev => prev.map(f => 
+                f.id === fileId ? { ...f, status: "processing" } : f
+            ));
+            toast({
+                title: "Success",
+                description: "File processing restarted. It might take some time.",
+            });
+        } catch (error) {
+            console.error("Error retrying file:", error);
+            toast({
+                title: "Error",
+                description: "Failed to retry file processing",
+                variant: "destructive",
+            });
+        } finally {
+            setRetryingFileId(null);
+        }
+    }, [toast]);
 
     return (
         <div className="flex flex-col h-full w-[300px] border-l border-border bg-muted/30">
@@ -350,8 +433,41 @@ export function FilesSidebar({
                                                                 {statusStyle.label}
                                                             </span>
                                                         </div>
-                                                        <div className="text-xs text-muted-foreground">{file.size}</div>
+                                                        {file.status?.toLowerCase() === "processing" && typeof file.progress === "number" ? (
+                                                            <div className="w-full">
+                                                                <div className="flex items-center justify-between mb-1">
+                                                                    <div className="text-xs text-muted-foreground">{file.size}</div>
+                                                                    <div className="text-xs font-medium text-foreground">{Math.round(file.progress)}%</div>
+                                                                </div>
+                                                                <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                                                                    <div 
+                                                                        className="h-full bg-gradient-to-r from-blue-400 to-blue-600 transition-all duration-300"
+                                                                        style={{ width: `${Math.min(100, Math.max(0, file.progress))}%` }}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="text-xs text-muted-foreground">{file.size}</div>
+                                                        )}
                                                     </div>
+                                                    {file.status?.toLowerCase() === "processing" && (
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                e.stopPropagation();
+                                                                handleRetryFile(file.id);
+                                                            }}
+                                                            disabled={retryingFileId === file.id}
+                                                            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                                                            title="Retry processing"
+                                                        >
+                                                            {retryingFileId === file.id ? (
+                                                                <Loader2 className="w-4 h-4 animate-spin" />
+                                                            ) : (
+                                                                <RotateCcw className="w-4 h-4" />
+                                                            )}
+                                                        </button>
+                                                    )}
                                                 </label>
                                             );
                                         })

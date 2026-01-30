@@ -170,6 +170,8 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             showContactDetailsPanel={contactData.showContactDetailsPanel}
             isLoading={contactData.isLoading}
             selectedContactId={contactId}
+            email={typeof tab.data?.contactEmail === 'string' ? tab.data.contactEmail : ''}
+            linkedinFromList={typeof tab.data?.linkedinUrl === 'string' ? tab.data.linkedinUrl : ''}
           />
         </div>
       );

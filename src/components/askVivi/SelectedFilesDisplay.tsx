@@ -8,7 +8,7 @@ import { getFiles, FileItem as ApiFileItem } from "@/api/filesApi";
 interface SelectedFilesDisplayProps {
   selectedFileIds: string[];
   onRemoveFile: (fileId: string) => void;
-  onSelectionChange?: (fileIds: string[]) => void;
+  onSelectionChange: (fileIds: string[]) => void;
 }
 
 const getFileIcon = (filename: string) => {
