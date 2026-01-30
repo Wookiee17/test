@@ -98,7 +98,7 @@ export function ChatHistorySidebar({
     };
 
     return (
-        <div className="flex flex-col h-full w-[250px] border-r border-border bg-muted/30">
+        <div className="flex flex-col h-full w-[250px] min-w-[250px] flex-shrink-0 border-r border-border bg-muted/30">
             {/* Header with New Chat button */}
             <div className="p-3 border-b border-border">
                 <button

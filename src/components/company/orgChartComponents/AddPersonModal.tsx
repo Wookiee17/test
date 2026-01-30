@@ -31,7 +31,7 @@ interface AddPersonModalProps {
 
 export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'add', personToEdit, onUpdatePerson, orgView = 'default' }: AddPersonModalProps) {
   console.log("people", people);
-  
+
   const [formData, setFormData] = useState<NewPersonData>({
     fullName: '',
     title: '',
@@ -41,9 +41,9 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
     notes: '',
     manages: []
   });
-  
+
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   const [selectedManages, setSelectedManages] = useState<string[]>([]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -99,14 +99,14 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
     if (mode === 'edit' && personToEdit) {
       allPeople = allPeople.filter(p => p.id !== personToEdit.id);
     }
-    
+
     // Sort alphabetically by name
     allPeople.sort((a, b) => a.fullName.localeCompare(b.fullName));
     console.log("all people", allPeople);
-    
+
     // Find the top-most person (CEO/President level) excluding the edited person
     const topLevel = allPeople.find(person => !person.managerId);
-    
+
     return {
       topLevel,
       all: allPeople
@@ -170,7 +170,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
     if (validateForm()) {
       try {
         setIsSubmitting(true);
-        
+
         // Merge selected manages into form data
         // Determine final managerId with special handling for 'my' view when None is explicitly chosen
         const allowNone = orgView === 'my';
@@ -186,7 +186,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
           notes: formData.notes || undefined,
           manages: selectedManages.length > 0 ? selectedManages : undefined
         };
-        
+
         // Branch based on mode
         if (mode === 'edit') {
           if (!personToEdit || !onUpdatePerson) {
@@ -199,7 +199,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
         } else {
           await onAddPerson(finalFormData);
         }
-        
+
         // Close modal after successful API call
         handleClose();
       } catch (error) {
@@ -228,7 +228,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
             {mode === 'edit' ? 'Edit Person' : 'Add New Person'}
           </DialogTitle>
         </DialogHeader>
-        
+
         {/* Content - Only this section scrolls */}
         <div className="overflow-auto flex-1 px-6 py-4" id="scrollable-content">
           <div className="space-y-6">
@@ -401,10 +401,10 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                       {isNoneSelected && orgView === 'my'
                         ? 'None (Top-level)'
                         : (formData.managerId
-                            ? `${potentialManagers.all.find(m => m.id === formData.managerId)?.fullName ?? 'Select reporting manager'}`
-                            : (potentialManagers.topLevel
-                                ? `${potentialManagers.topLevel.fullName} (${potentialManagers.topLevel.title})`
-                                : 'Select reporting manager'))}
+                          ? `${potentialManagers.all.find(m => m.id === formData.managerId)?.fullName ?? 'Select reporting manager'}`
+                          : (potentialManagers.topLevel
+                            ? `${potentialManagers.topLevel.fullName} (${potentialManagers.topLevel.title})`
+                            : 'Select reporting manager'))}
                     </span>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
@@ -469,9 +469,9 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                 </PopoverContent>
               </Popover>
               <p className="text-xs text-muted-foreground">
-                {orgView === 'my' 
+                {orgView === 'my'
                   ? 'Choose None to add this person at the top level, or select a manager.'
-                  : (potentialManagers.topLevel 
+                  : (potentialManagers.topLevel
                     ? `If not selected, will report to ${potentialManagers.topLevel.fullName}`
                     : "Select who this person will report to")
                 }
@@ -479,18 +479,18 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
             </div>
           </div>
         </div>
-        
+
         {/* Footer - Always visible at bottom of dialog */}
         <div className="border-t border-border px-6 py-4 bg-card mt-auto">
           <div className="flex justify-end space-x-3">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={handleClose}
               disabled={isSubmitting}
             >
               Cancel
             </Button>
-            <Button 
+            <Button
               onClick={handleSubmit}
               className="bg-teams-icon-hover text-primary-foreground hover:bg-teams-icon-hover/90"
               disabled={isSubmitting}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Users2, UserPlus2, ChevronDown, MoreHorizontal, Loader2, User } from "lucide-react";
+import { Users2, UserPlus2, ChevronDown, MoreHorizontal, Loader2, User, Linkedin } from "lucide-react";
 import { Personnel } from "@/types";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
@@ -147,8 +147,8 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
         // Use navigate instead of direct location change to keep React Router state
         // This will trigger the Dashboard component to update
 
-        
-       //  window.location.href = `/c?search=${encodeURIComponent(searchParam)}`;
+
+        //  window.location.href = `/c?search=${encodeURIComponent(searchParam)}`;
       } else {
         // If not a contact, ask user if they want to add as contact first
         if (window.confirm(`${person.name} is not in your contacts. Would you like to add them first?`)) {
@@ -216,9 +216,23 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
               )}
             </div>
             <div className="ml-3 min-w-0 flex-1">
-              <h3 className="text-sm font-medium text-teams-foreground break-words">
-                {person?.name}
-              </h3>
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-sm font-medium text-teams-foreground break-words">
+                  {person?.name}
+                </h3>
+                {person.linked_in && (
+                  <a
+                    href={person.linked_in}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-[#0077b5] transition-colors"
+                    onClick={(e) => e.stopPropagation()}
+                    title="View LinkedIn Profile"
+                  >
+                    <Linkedin className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground truncate">
                 {person?.title}
               </p>
@@ -272,7 +286,7 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
           ))}
           {hasMore && (
             <div className="flex justify-end mt-2">
-               <Button variant="ghost" size="sm" onClick={() => setShowAllDialog(true)}
+              <Button variant="ghost" size="sm" onClick={() => setShowAllDialog(true)}
                 className="text-teams-link hover:text-teams-link-hover">
                 <MoreHorizontal className="w-4 h-4 mr-1" />
                 Show All ({data.length})
