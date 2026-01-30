@@ -3191,12 +3191,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         // Construct API URL for 74683A13
+        console.log("fetchContactData - constructing 74683A13 URL with:", {
+          email: contactData.email,
+          linkedin: contactData.linkedin,
+          contactId: contactData.id,
+          refreshData,
+        });
         let contactApiUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
         if (contactData.email) {
           contactApiUrl += `email=${encodeURIComponent(contactData.email)}&`;
         }
-        if (contactData.linkedin) {
-          contactApiUrl += `linkedin_url=${encodeURIComponent(contactData.linkedin)}&`;
+        const linkedinUrl = contactData.linkedin || contactData.linkedin_url || contactData.linkedinUrl || "";
+        console.log("fetchContactData - resolved linkedinUrl:", linkedinUrl);
+
+        if (linkedinUrl) {
+          contactApiUrl += `linkedin_url=${encodeURIComponent(linkedinUrl)}&`;
         }
         contactApiUrl += `new=${refreshData ? "true" : "false"}&contact_id=${contactData.id
           }&x-client=saleslife&ln=en`;
@@ -8661,6 +8670,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   onAddContact={handleAddContactFromPersonnel}
                   onUpdateContactInList={updateContactInList}
                   onRefreshContact={(refreshData, updatedContact) => {
+                    console.log("DEBUG: Dashboard onRefreshContact called with:", { refreshData, updatedContact });
                     if (selectedContact) {
                       // Use updated contact data if provided, otherwise fall back to contacts list
                       let contactToUse;
@@ -8717,6 +8727,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         console.log(
                           `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
                         );
+                        if (updatedContact) {
+                          console.log("Updated contact info for refresh - linkedin:", contactToUse.linkedin);
+                        }
                         // Set loading state immediately for better UX
                         setLoading(true);
                         fetchContactData(contactToUse, refreshData);
@@ -9527,6 +9540,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     }
 
                     if (contactToUse) {
+                      // Merge updated contact details if available
+                      if (updatedContact) {
+                        contactToUse = { ...contactToUse, ...updatedContact };
+                        // Ensure nested objects are handled if needed, or just specific fields like linkedin
+                        if (updatedContact.linkedin) contactToUse.linkedin = updatedContact.linkedin;
+                        console.log("DEBUG: MeetingTabWrapper merging updated linkedin:", contactToUse.linkedin);
+                      }
+
                       currentContactIdRef.current = contactToUse.id;
                       setSelectedContact(
                         `${contactToUse.firstName} ${contactToUse.lastName}`.trim()
