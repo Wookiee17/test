@@ -57,7 +57,7 @@ import MediaUpdateCard from "../cards/MediaUpdateCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 // Don't import KeyPersonnelCard, as we're implementing a custom version inline
-import { Building2, Users2, MoreHorizontal, User, Calendar, Network, ChevronDown, ChevronRight, X, Minimize, Maximize } from "lucide-react";
+import { Building2, Users2, MoreHorizontal, User, Calendar, Network, ChevronDown, ChevronRight, X, Minimize, Maximize, Linkedin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OrgChart } from "./orgChartComponents/OrgChart";
@@ -297,9 +297,23 @@ const CustomKeyPersonnelCard = ({
               )}
             </div>
             <div className="ml-3 min-w-0 flex-1">
-              <h3 className="text-sm font-medium text-teams-foreground break-words">
-                {person?.name}
-              </h3>
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-sm font-medium text-teams-foreground break-words">
+                  {person?.name}
+                </h3>
+                {person.linked_in && (
+                  <a
+                    href={person.linked_in}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-[#0077b5] transition-colors"
+                    onClick={(e) => e.stopPropagation()}
+                    title="View LinkedIn Profile"
+                  >
+                    <Linkedin className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground truncate">
                 {person?.title}
               </p>
@@ -666,13 +680,13 @@ export default function CompanyTabularView({
       try {
         const authToken = localStorage.getItem("authToken") || "";
         if (!authToken) return;
-        
+
         const clientEnv = typeof window !== 'undefined'
           ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
             ? 'saleslife-dev'
             : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
           : 'saleslife';
-        
+
         let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(
           linkedinUrl
         )}`;
