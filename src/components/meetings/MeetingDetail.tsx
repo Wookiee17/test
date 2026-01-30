@@ -45,6 +45,7 @@ import ChatHeader from "../ChatHeader";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
 import {
   Dialog,
   DialogContent,
@@ -86,6 +87,8 @@ interface PastMeetingEvent {
     name: string | null;
     email: string;
     profileimage: string | null;
+    linkedinurl?: string;
+    contactid?: string;
   }[];
 }
 
@@ -1580,6 +1583,7 @@ export function MeetingDetail({
                 email: string;
                 isorganizer?: boolean | null;
                 contactid?: string | null;
+                linkedinurl?: string | null;
               }[];
               attendees?: {
                 id: string;
@@ -1626,6 +1630,7 @@ export function MeetingDetail({
                     email: string;
                     isorganizer?: boolean | null;
                     contactid?: string | null;
+                    linkedinurl?: string | null;
                   }) => {
                     const rawName = a.name || a.email?.split("@")[0] || "";
                     const titleCaseName = rawName
@@ -1643,6 +1648,7 @@ export function MeetingDetail({
                       attendeeEmail: a.email,
                       attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
                       contactId: a.contactid || undefined,
+                      linkedinUrl: a.linkedinurl || undefined,
                     };
                   }
                 ) || [],
@@ -2217,11 +2223,12 @@ export function MeetingDetail({
       // Use contactId if available, otherwise fallback to attendeeId
       const idToUse = attendee.contactId || attendee.attendeeId;
       if (idToUse) {
+        console.log("handleAttendeeClick - passing linkedinUrl:", attendee.linkedinUrl);
         onContactClick(
           idToUse,
           attendee.attendeeName,
           attendee.attendeeEmail,
-          undefined // LinkedIn URL not available in attendee data
+          attendee.linkedinUrl || undefined
         );
         return;
       }
@@ -2812,7 +2819,7 @@ export function MeetingDetail({
                                    <div className="flex justify-between items-start mb-1">
                                      <h4 className="text-sm font-medium flex-1 pr-2">{item.question}</h4>
                                      <span
-                                       className={`text-xs px-2 py-0.5 rounded-full ${item.answer_found ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}
+                                       className={`text-xs px-2 py-0.5 rounded-full ${item.answer_found ? getStatusBadgeClasses('success') : getStatusBadgeClasses('warning')}`}
                                      >
                                        {item.answer_found ? 'Found' : 'Not Found'}
                                      </span>
@@ -2832,10 +2839,17 @@ export function MeetingDetail({
                                      <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
                                        <ThumbsUp
                                          className={`w-3 h-3 ${item.sentiment === 'positive'
-                                           ? 'text-green-500'
+                                           ? 'text-[' + COLORS.STATUS.SUCCESS + ']'
                                            : item.sentiment === 'negative'
-                                           ? 'text-red-500'
+                                           ? 'text-[' + COLORS.STATUS.ERROR + ']'
                                            : 'text-gray-500'}`}
+                                         style={{
+                                           color: item.sentiment === 'positive'
+                                             ? COLORS.STATUS.SUCCESS
+                                             : item.sentiment === 'negative'
+                                             ? COLORS.STATUS.ERROR
+                                             : undefined
+                                         }}
                                        />
                                        {item.sentiment.charAt(0).toUpperCase() + item.sentiment.slice(1)}
                                      </div>
@@ -3001,7 +3015,7 @@ export function MeetingDetail({
                                         key={`pain-${index}`}
                                         className="text-sm text-muted-foreground flex items-start gap-2"
                                       >
-                                        <span className="text-amber-500">
+                                        <span style={{ color: COLORS.STATUS.WARNING }}>
                                           •
                                         </span>
                                         <span>{point}</span>
@@ -3028,7 +3042,7 @@ export function MeetingDetail({
                                         key={`outcome-${index}`}
                                         className="text-sm text-muted-foreground flex items-start gap-2"
                                       >
-                                        <span className="text-green-500">
+                                        <span style={{ color: COLORS.STATUS.SUCCESS }}>
                                           •
                                         </span>
                                         <span>{outcome}</span>
@@ -3104,10 +3118,10 @@ export function MeetingDetail({
                                 className={`px-2 py-0.5 rounded-full text-xs ${
                                   meetingSummaryData.sentiment_analysis
                                     .sentiment === "positive"
-                                    ? "bg-green-100 text-green-800"
+                                    ? getStatusBadgeClasses('success')
                                     : meetingSummaryData.sentiment_analysis
                                         .sentiment === "negative"
-                                    ? "bg-red-100 text-red-800"
+                                    ? getStatusBadgeClasses('error')
                                     : "bg-gray-100 text-gray-800"
                                 }`}
                               >
@@ -3468,10 +3482,10 @@ export function MeetingDetail({
                                   <span
                                     className={`text-xs px-2 py-0.5 rounded-full ${
                                       talk.sentiment === "positive"
-                                        ? "bg-green-100 text-green-700"
+                                        ? getStatusBadgeClasses('success')
                                         : talk.sentiment === "negative"
-                                        ? "bg-red-100 text-red-700"
-                                        : "bg-amber-100 text-amber-700"
+                                        ? getStatusBadgeClasses('error')
+                                        : getStatusBadgeClasses('warning')
                                     }`}
                                   >
                                     {talk.sentiment}
@@ -3490,7 +3504,7 @@ export function MeetingDetail({
                               )}
                               {talk.answer && (
                                 <div className="flex items-start gap-2">
-                                  <div className="h-6 w-6 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-medium text-xs shrink-0 mt-0.5">
+                                  <div className={`h-6 w-6 rounded-full flex items-center justify-center font-medium text-xs shrink-0 mt-0.5 ${getStatusBadgeClasses('success')}`}>
                                     A
                                   </div>
                                   <p className="text-sm">{talk.answer}</p>
@@ -3522,11 +3536,11 @@ export function MeetingDetail({
                             className={`text-xs px-2 py-0.5 rounded-full ${
                               meetingSummaryData.sentiment_analysis
                                 .sentiment === "positive"
-                                ? "bg-green-100 text-green-700"
+                                ? getStatusBadgeClasses('success')
                                 : meetingSummaryData.sentiment_analysis
                                     .sentiment === "negative"
-                                ? "bg-red-100 text-red-700"
-                                : "bg-amber-100 text-amber-700"
+                                ? getStatusBadgeClasses('error')
+                                : getStatusBadgeClasses('warning')
                             }`}
                           >
                             {meetingSummaryData.sentiment_analysis.sentiment}
@@ -3614,7 +3628,7 @@ export function MeetingDetail({
                               key={`question-${index}`}
                               className="text-sm text-muted-foreground flex items-start gap-2"
                             >
-                              <span className="text-amber-500">•</span>
+                              <span style={{ color: COLORS.STATUS.WARNING }}>•</span>
                               <span>"{question}"</span>
                             </li>
                           )
@@ -3772,9 +3786,9 @@ export function MeetingDetail({
                                   <span
                                     className={`px-2 py-0.5 rounded-full ${
                                       item.sentiment === "positive"
-                                        ? "bg-green-100 text-green-800"
+                                        ? getStatusBadgeClasses('success')
                                         : item.sentiment === "negative"
-                                        ? "bg-red-100 text-red-800"
+                                        ? getStatusBadgeClasses('error')
                                         : "bg-gray-100 text-gray-800"
                                     }`}
                                   >
@@ -4087,7 +4101,7 @@ export function MeetingDetail({
                                     key={`pain-${index}`}
                                     className="text-sm text-muted-foreground flex items-start gap-2"
                                   >
-                                    <span className="text-amber-500">•</span>
+                                    <span style={{ color: COLORS.STATUS.WARNING }}>•</span>
                                     <span>{point}</span>
                                   </li>
                                 )
@@ -4112,7 +4126,7 @@ export function MeetingDetail({
                                     key={`outcome-${index}`}
                                     className="text-sm text-muted-foreground flex items-start gap-2"
                                   >
-                                    <span className="text-green-500">•</span>
+                                    <span style={{ color: COLORS.STATUS.SUCCESS }}>•</span>
                                     <span>{outcome}</span>
                                   </li>
                                 )
@@ -4180,11 +4194,11 @@ export function MeetingDetail({
                               className={`text-xs px-2 py-0.5 rounded-full ${
                                 meetingSummaryData.sentiment_analysis
                                   .sentiment === "positive"
-                                  ? "bg-green-100 text-green-700"
+                                  ? getStatusBadgeClasses('success')
                                   : meetingSummaryData.sentiment_analysis
                                       .sentiment === "negative"
-                                  ? "bg-red-100 text-red-700"
-                                  : "bg-amber-100 text-amber-700"
+                                  ? getStatusBadgeClasses('error')
+                                  : getStatusBadgeClasses('warning')
                               }`}
                             >
                               {meetingSummaryData.sentiment_analysis.sentiment}
@@ -4357,10 +4371,10 @@ export function MeetingDetail({
                                     <span
                                       className={`text-xs px-2 py-0.5 rounded-full ${
                                         talk.sentiment === "positive"
-                                          ? "bg-green-100 text-green-700"
+                                          ? getStatusBadgeClasses('success')
                                           : talk.sentiment === "negative"
-                                          ? "bg-red-100 text-red-700"
-                                          : "bg-amber-100 text-amber-700"
+                                          ? getStatusBadgeClasses('error')
+                                          : getStatusBadgeClasses('warning')
                                       }`}
                                     >
                                       {talk.sentiment}
@@ -4379,7 +4393,7 @@ export function MeetingDetail({
                                 )}
                                 {talk.answer && (
                                   <div className="flex items-start gap-2">
-                                    <div className="h-6 w-6 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-medium text-xs shrink-0 mt-0.5">
+                                    <div className={`h-6 w-6 rounded-full flex items-center justify-center font-medium text-xs shrink-0 mt-0.5 ${getStatusBadgeClasses('success')}`}>
                                       A
                                     </div>
                                     <p className="text-sm">{talk.answer}</p>
@@ -4408,7 +4422,7 @@ export function MeetingDetail({
                                 className="bg-muted/50 p-3 rounded-md"
                               >
                                 <div className="flex items-center gap-1 mb-2">
-                                  <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
+                                  <span className={`text-xs px-2 py-0.5 rounded-full ${getStatusBadgeClasses('warning')}`}>
                                     {competitor.competitor_name}
                                   </span>
                                 </div>
@@ -4442,7 +4456,7 @@ export function MeetingDetail({
                                 key={`question-${index}`}
                                 className="text-sm text-muted-foreground flex items-start gap-2"
                               >
-                                <span className="text-amber-500">•</span>
+                                <span style={{ color: COLORS.STATUS.WARNING }}>•</span>
                                 <span>"{question}"</span>
                               </li>
                             )

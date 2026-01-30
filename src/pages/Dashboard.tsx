@@ -5,6 +5,7 @@ import AppHeader from "@/components/AppHeader";
 import { useTimezoneCheck } from "@/hooks/useTimezoneCheck";
 import { TimezoneUpdateModal } from "@/components/common/TimezoneUpdateModal";
 import OrgChartPopup from "@/components/OrgChartPopup";
+import { COLORS } from "@/lib/colors";
 import {
   initDB,
   getContact,
@@ -1081,7 +1082,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               setSelectedContactPhone(null);
               setSelectedContactId(nestedId);
 
-              await fetchContactById(nestedId, undefined, undefined, {
+              await fetchContactById(nestedId, undefined, undefined, undefined, {
                 skipNavigation: true,
                 refreshData: true,
               });
@@ -1505,7 +1506,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             entry.successTags?.map((tag) => {
               // Generate random colors if not provided
               const defaultFColor = tag.tagType?.fColor || "#ffffff";
-              const defaultBColor = tag.tagType?.bColor || "#6264A7";
+              const defaultBColor = tag.tagType?.bColor || COLORS.STATUS.INFO;
 
               return {
                 id: tag.tag || tag.id,
@@ -2864,7 +2865,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             }, 0);
           } else if (itemName) {
             // Contact not found in current list, fetch it by ID
-            fetchContactById(itemName);
+            fetchContactById(itemName, undefined, undefined, undefined);
           }
         }
       }, 100);
@@ -3190,12 +3191,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         // Construct API URL for 74683A13
+        console.log("fetchContactData - constructing 74683A13 URL with:", {
+          email: contactData.email,
+          linkedin: contactData.linkedin,
+          contactId: contactData.id,
+          refreshData,
+        });
         let contactApiUrl = `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?`;
         if (contactData.email) {
           contactApiUrl += `email=${encodeURIComponent(contactData.email)}&`;
         }
-        if (contactData.linkedin) {
-          contactApiUrl += `linkedin_url=${encodeURIComponent(contactData.linkedin)}&`;
+        const linkedinUrl = contactData.linkedin || contactData.linkedin_url || contactData.linkedinUrl || "";
+        console.log("fetchContactData - resolved linkedinUrl:", linkedinUrl);
+
+        if (linkedinUrl) {
+          contactApiUrl += `linkedin_url=${encodeURIComponent(linkedinUrl)}&`;
         }
         contactApiUrl += `new=${refreshData ? "true" : "false"}&contact_id=${contactData.id
           }&x-client=saleslife&ln=en`;
@@ -5368,6 +5378,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       contactId: string,
       attendeeEmail?: string,
       attendeeName?: string,
+      attendeeLinkedin?: string,
       options?: FetchContactByIdOptions
     ) => {
       try {
@@ -5414,7 +5425,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               displayName: attendeeName,
               email: attendeeEmail,
               designation: "",
-              linkedin: "",
+              linkedin: attendeeLinkedin || "",
               isActive: true,
               userId: localStorage.getItem("userId") || "",
               orgId: localStorage.getItem("orgId") || "",
@@ -5602,7 +5613,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           fetchContactById(
             event.detail.id,
             event.detail.email,
-            event.detail.name
+            event.detail.name,
+            event.detail.linkedin
           );
         }
       }
@@ -5854,7 +5866,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               console.log(
                 `We have a contactId (${contactId}), fetching directly`
               );
-              fetchContactById(contactId, searchTerm);
+              fetchContactById(contactId, searchTerm, undefined, undefined);
             } else if (searchTerm.includes("@")) {
               // Try to find a matching contact by email
               const matchingContact = contactsArray.find(
@@ -6158,7 +6170,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactId(contactId);
 
         // Fetch the contact by ID and force refresh the data
-        fetchContactById(contactId, contactEmail, contactName)
+        fetchContactById(contactId, contactEmail, contactName, undefined)
           .then(() => {
             // After fetchContactById completes, check if we have a contact in the contacts array
             const fetchedContact = contacts.find((c) => c.id === contactId);
@@ -6241,7 +6253,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactId(contactId);
 
         // Fetch the contact by ID
-        fetchContactById(contactId)
+        fetchContactById(contactId, undefined, undefined, undefined)
           .then(() => {
             // After fetchContactById completes, check if we have a contact in the contacts array
             const fetchedContact = contacts.find((c) => c.id === contactId);
@@ -8658,6 +8670,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   onAddContact={handleAddContactFromPersonnel}
                   onUpdateContactInList={updateContactInList}
                   onRefreshContact={(refreshData, updatedContact) => {
+                    console.log("DEBUG: Dashboard onRefreshContact called with:", { refreshData, updatedContact });
                     if (selectedContact) {
                       // Use updated contact data if provided, otherwise fall back to contacts list
                       let contactToUse;
@@ -8714,6 +8727,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         console.log(
                           `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
                         );
+                        if (updatedContact) {
+                          console.log("Updated contact info for refresh - linkedin:", contactToUse.linkedin);
+                        }
                         // Set loading state immediately for better UX
                         setLoading(true);
                         fetchContactData(contactToUse, refreshData);
@@ -9524,6 +9540,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     }
 
                     if (contactToUse) {
+                      // Merge updated contact details if available
+                      if (updatedContact) {
+                        contactToUse = { ...contactToUse, ...updatedContact };
+                        // Ensure nested objects are handled if needed, or just specific fields like linkedin
+                        if (updatedContact.linkedin) contactToUse.linkedin = updatedContact.linkedin;
+                        console.log("DEBUG: MeetingTabWrapper merging updated linkedin:", contactToUse.linkedin);
+                      }
+
                       currentContactIdRef.current = contactToUse.id;
                       setSelectedContact(
                         `${contactToUse.firstName} ${contactToUse.lastName}`.trim()
@@ -9546,7 +9570,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     const fallbackName =
                       updatedContact?.firstName || updatedContact?.lastName
                         ? `${updatedContact?.firstName ?? ""} ${updatedContact?.lastName ?? ""}`.trim() ||
-                          undefined
+                        undefined
                         : selectedContact || undefined;
                     const fallbackEmail = updatedContact?.email || selectedContactEmail || undefined;
 
@@ -9560,7 +9584,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                     currentContactIdRef.current = contactIdToFetch;
 
-                    fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, {
+                    fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, undefined, {
                       skipNavigation: true,
                       refreshData: refreshData ?? false,
                     });

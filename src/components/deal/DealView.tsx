@@ -39,6 +39,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DealHeader from "./DealHeader";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
+import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
 
 
 
@@ -1213,14 +1214,13 @@ const DealView = ({
 
   // Get stage color
   const getStageColor = (stage: string) => {
-    const stageMap: Record<string, string> = {
-      appointmentscheduled: "bg-blue-100 text-blue-800",
+    const stageMap: { [key: string]: string } = {
       qualifiedtobuy: "bg-indigo-100 text-indigo-800",
       presentationscheduled: "bg-purple-100 text-purple-800",
       decisionmakerboughtin: "bg-pink-100 text-pink-800",
-      contractsent: "bg-yellow-100 text-yellow-800",
-      closedwon: "bg-green-100 text-green-800",
-      closedlost: "bg-red-100 text-red-800",
+      contractsent: getStatusBadgeClasses('warning'),
+      closedwon: getStatusBadgeClasses('success'),
+      closedlost: getStatusBadgeClasses('error'),
     };
     return stageMap[stage.toLowerCase()] || "bg-gray-100 text-gray-800";
   };
@@ -1245,9 +1245,9 @@ const DealView = ({
       case "NOTE":
         return "bg-blue-100 text-blue-700 hover:bg-blue-200/80 border border-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50";
       case "TASK":
-        return "bg-amber-100 text-amber-700 hover:bg-amber-200/80 border border-amber-200 dark:bg-amber-900/50 dark:text-amber-300 dark:border-amber-800/50";
+        return getStatusBadgeClasses('warning') + " hover:bg-amber-200/80 border border-amber-200 dark:border-amber-800/50";
       default: // For EMAIL etc.
-        return "bg-green-100 text-green-700 hover:bg-green-200/80 border border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800/50";
+        return getStatusBadgeClasses('success') + " hover:bg-green-200/80 border border-green-200 dark:border-green-800/50";
     }
   };
 
@@ -1299,7 +1299,7 @@ const DealView = ({
   if (error) {
     return (
       <div className="p-4 text-center">
-        <div className="bg-red-50 text-red-800 p-4 rounded-md">
+        <div className={`p-4 rounded-md ${getStatusBadgeClasses('error')}`}>
           <h3 className="text-lg font-medium">Error Loading Deal</h3>
           <p>{error}</p>
         </div>
@@ -1311,7 +1311,7 @@ const DealView = ({
   if (!deal) {
     return (
       <div className="p-4 text-center">
-        <div className="bg-yellow-50 text-yellow-800 p-4 rounded-md">
+        <div className={`p-4 rounded-md ${getStatusBadgeClasses('warning')}`}>
           <h3 className="text-lg font-medium">Deal Not Found</h3>
           <p>The requested deal could not be found.</p>
         </div>
@@ -1451,7 +1451,7 @@ const DealView = ({
                   {formatStageName(deal.stage)}
                 </Badge>
                 {deal.iswon === "True" && (
-                  <Badge className="bg-green-100 text-green-800 ml-2">
+                  <Badge className={`${getStatusBadgeClasses('success')} ml-2`}>
                     Won
                   </Badge>
                 )}
@@ -2009,7 +2009,7 @@ const DealView = ({
                                     </div>
                                     <div className="flex items-center gap-1" title="Events">
                                       <span className="font-medium">{eventCount}</span>
-                                      <CalendarIcon className="w-3 h-3 text-amber-500" />
+                                      <CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} />
                                     </div>
                                   </div>
                                 );
@@ -2116,7 +2116,7 @@ const DealView = ({
                                   </Badge>
                                 )}
                               {(person.isAlumni === true || person.isAlumni === "Yes" || person.isAlumni === "yes") && (
-                                <span className="text-[10px] text-amber-700">
+                                <span className="text-[10px]" style={{ color: COLORS.STATUS.WARNING }}>
                                   Alumni
                                 </span>
                               )}
@@ -2349,6 +2349,9 @@ const DealView = ({
                                       ? "bg-amber-100"
                                       : "bg-green-100"
                                   }`}
+                                style={{
+                                  backgroundColor: activity.engagement.type === "TASK" ? COLORS.STATUS.WARNING : activity.engagement.type === "EMAIL" ? COLORS.STATUS.SUCCESS : undefined
+                                }}
                               >
                                 <div
                                   className={`w-2 h-2 rounded-full 
@@ -2358,6 +2361,9 @@ const DealView = ({
                                         ? "bg-amber-500"
                                         : "bg-green-500"
                                     }`}
+                                style={{
+                                  backgroundColor: activity.engagement.type === "TASK" ? COLORS.STATUS.WARNING : activity.engagement.type === "EMAIL" ? COLORS.STATUS.SUCCESS : undefined
+                                }}
                                 />
                               </div>
                             </div>
@@ -2473,6 +2479,9 @@ const DealView = ({
                                 ? "bg-amber-100"
                                 : "bg-green-100"
                             }`}
+                          style={{
+                            backgroundColor: activity.engagement.type === "TASK" ? COLORS.STATUS.WARNING : activity.engagement.type === "EMAIL" ? COLORS.STATUS.SUCCESS : undefined
+                          }}
                         >
                           <div
                             className={`w-2 h-2 rounded-full 
@@ -2482,6 +2491,9 @@ const DealView = ({
                                   ? "bg-amber-500"
                                   : "bg-green-500"
                               }`}
+                              style={{
+                                backgroundColor: activity.engagement.type === "TASK" ? COLORS.STATUS.WARNING : activity.engagement.type === "EMAIL" ? COLORS.STATUS.SUCCESS : undefined
+                              }}
                           />
                         </div>
                       </div>

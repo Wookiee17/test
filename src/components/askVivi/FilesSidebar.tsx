@@ -14,10 +14,56 @@ import {
     X,
     RotateCcw,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { getFiles, FileItem as ApiFileItem, retryFileProcessing } from "@/api/filesApi";
-import { useFileProgressPolling } from "@/hooks/useFileProgressPolling";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "../ui/use-toast";
+import { getFiles, retryFileProcessing, getFileProgress } from "../../api/filesApi";
+import type { FileItem as ApiFileItem } from "../../api/filesApi";
+import { cn } from "../../lib/utils";
+import { COLORS, getStatusBadgeClasses } from "../../lib/colors";
+
+// Custom hook for polling file progress
+const useFileProgressPolling = (
+    files: FileItemDisplay[],
+    setFiles: React.Dispatch<React.SetStateAction<FileItemDisplay[]>>,
+    options: { pollingInterval: number; enabled: boolean }
+) => {
+    useEffect(() => {
+        if (!options.enabled || !files.length) return;
+        
+        // Get IDs of files in processing state
+        const processingFiles = files.filter(f => 
+            f.status?.toLowerCase() === "processing" || 
+            f.status?.toLowerCase() === "uploading"
+        );
+        
+        if (!processingFiles.length) return;
+        
+        const processingIds = processingFiles.map(f => f.id);
+        
+        const intervalId = setInterval(async () => {
+            try {
+                const progress = await getFileProgress(processingIds);
+                
+                if (progress.length) {
+                    setFiles(prevFiles => prevFiles.map(file => {
+                        const fileProgress = progress.find((p: { id: string; progress?: number; status?: string }) => p.id === file.id);
+                        if (fileProgress) {
+                            return {
+                                ...file,
+                                progress: fileProgress.progress,
+                                status: fileProgress.status || file.status
+                            };
+                        }
+                        return file;
+                    }));
+                }
+            } catch (error) {
+                console.error("Error polling file progress:", error);
+            }
+        }, options.pollingInterval);
+        
+        return () => clearInterval(intervalId);
+    }, [files, setFiles, options.enabled, options.pollingInterval]);
+};
 
 interface FilesSidebarProps {
     selectedFileIds: string[];
@@ -62,43 +108,43 @@ const formatFileSize = (bytes: number): string => {
     return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
 };
 
-// Helper function to get status badge styling
+// Helper function to get status badge styling using centralized colors
 const getStatusBadgeStyle = (status: string): { bgColor: string; textColor: string; label: string; itemBgColor: string } => {
     const statusLower = status?.toLowerCase() || "unknown";
     
     switch (statusLower) {
         case "ready":
             return {
-                bgColor: "bg-green-100 dark:bg-green-900/30",
-                textColor: "text-green-800 dark:text-green-300",
+                bgColor: getStatusBadgeClasses('success'),
+                textColor: "",
                 itemBgColor: "",
                 label: "Ready"
             };
         case "processing":
             return {
-                bgColor: "bg-blue-100 dark:bg-blue-900/30",
-                textColor: "text-blue-800 dark:text-blue-300",
+                bgColor: getStatusBadgeClasses('info'),
+                textColor: "",
                 itemBgColor: "",
                 label: "Processing"
             };
         case "uploading":
             return {
-                bgColor: "bg-amber-100 dark:bg-amber-900/30",
-                textColor: "text-amber-800 dark:text-amber-300",
+                bgColor: getStatusBadgeClasses('warning'),
+                textColor: "",
                 itemBgColor: "",
                 label: "Uploading"
             };
         case "failed":
             return {
-                bgColor: "bg-red-100 dark:bg-red-900/30",
-                textColor: "text-red-800 dark:text-red-300",
+                bgColor: getStatusBadgeClasses('error'),
+                textColor: "",
                 itemBgColor: "",
                 label: "Failed"
             };
         case "pending":
             return {
-                bgColor: "bg-yellow-100 dark:bg-yellow-900/30",
-                textColor: "text-yellow-800 dark:text-yellow-300",
+                bgColor: getStatusBadgeClasses('warning'),
+                textColor: "",
                 itemBgColor: "",
                 label: "Pending"
             };
