@@ -825,6 +825,14 @@ export default function ContactTabularView({
       form.elements.namedItem("designation") as HTMLInputElement
     ).value;
 
+    console.log("DEBUG: handleSubmitContactEdit form values:", {
+      firstName,
+      lastName,
+      email,
+      linkedin,
+      designation
+    });
+
     if (!selectedContactId) {
       toast({
         title: "Error",
@@ -2030,6 +2038,7 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="firstName"
+                    name="firstName"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={contactBasicInfoData?.data?.first_name || ""}
                     disabled={isSubmittingEdit}
@@ -2046,6 +2055,7 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="lastName"
+                    name="lastName"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={contactBasicInfoData?.data?.last_name || ""}
                     disabled={isSubmittingEdit}
@@ -2059,6 +2069,7 @@ export default function ContactTabularView({
                   <input
                     type="email"
                     id="email"
+                    name="email"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={contactBasicInfoData?.data?.email || email || ""}
                     disabled={isSubmittingEdit}
@@ -2075,6 +2086,7 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="linkedin"
+                    name="linkedin"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={
                       contactBasicInfoData?.data?.linkedin_url || linkedinFromList || ""
@@ -2094,6 +2106,7 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="designation"
+                    name="designation"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={
                       contactBasicInfoData?.data?.current_work?.position || ""

@@ -1583,6 +1583,7 @@ export function MeetingDetail({
                 email: string;
                 isorganizer?: boolean | null;
                 contactid?: string | null;
+                linkedinurl?: string | null;
               }[];
               attendees?: {
                 id: string;
@@ -1629,6 +1630,7 @@ export function MeetingDetail({
                     email: string;
                     isorganizer?: boolean | null;
                     contactid?: string | null;
+                    linkedinurl?: string | null;
                   }) => {
                     const rawName = a.name || a.email?.split("@")[0] || "";
                     const titleCaseName = rawName
@@ -1646,6 +1648,7 @@ export function MeetingDetail({
                       attendeeEmail: a.email,
                       attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
                       contactId: a.contactid || undefined,
+                      linkedinUrl: a.linkedinurl || undefined,
                     };
                   }
                 ) || [],
