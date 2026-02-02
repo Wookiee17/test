@@ -1127,6 +1127,14 @@ export default function ContactTabularView({
         console.log("No meeting ID found in localStorage, skipping /B32B822F API call");
       }
 
+      // If LinkedIn URL is provided, call the enrichment APIs
+      if (linkedin) {
+        // Call enrichment APIs in the background - use contactData?.data?.id as personId if available
+        const personId = contactData?.data?.id || "";
+        // Pass the email from the form
+        callEnrichmentAPIs(selectedContactId, linkedin, personId, email);
+      }
+
       // Refresh the contact data with updated contact information
       if (onRefreshContact) {
         const updatedContactForRefresh = {
