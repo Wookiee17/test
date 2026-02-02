@@ -513,6 +513,94 @@ export default function ContactTabularView({
     return () => controller.abort();
   }, [selectedContactId]);
 
+  // Function to handle enrichment API calls
+  const callEnrichmentAPIs = async (contactId: string, linkedinUrl: string, personId: string, emailParam?: string) => {
+    if (!contactId || !linkedinUrl) {
+      console.log('Cannot call enrichment APIs without contactId and LinkedIn URL');
+      return;
+    }
+
+    const authToken = localStorage.getItem('authToken') || '';
+    // Use email from form if provided, otherwise use email from contactData
+    const email = emailParam || contactData?.data?.email || "";
+    
+    try {
+      // Set loading states for enrichment APIs
+      setIsPersonalityLoading(true);
+      setIsEnrichmentLoading(true);
+      
+      // Determine client environment
+      const clientEnv = typeof window !== 'undefined'
+        ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+          ? 'saleslife-dev'
+          : window.location.hostname.includes('staging.')
+            ? 'saleslife-staging'
+            : 'saleslife')
+        : 'saleslife';
+      
+      // Call LinkedIn profile API (74683A13) with GET request
+      console.log('Calling LinkedIn profile enrichment API...');
+      const linkedinProfilePromise = fetch(
+        `${API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=false&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin=${encodeURIComponent(linkedinUrl)}`, 
+        {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authToken
+          }
+        }
+      );
+      
+      // Call Content Analysis API (391ECA2F) - requires person ID
+      console.log('Calling Content Analysis API...');
+      const contentAnalysisPromise = personId ? 
+        fetch(`${API_BASE_URL}/391ECA2F?personId=${personId}`, {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authToken
+          }
+        }) : Promise.resolve(new Response(null, {status: 400}));
+      
+      // Call LinkedIn Posts API (CACDC50C) with GET request
+      console.log('Calling LinkedIn Posts API...');
+      const linkedinPostsPromise = fetch(
+        `${API_BASE_URL}/CACDC50C?contact_id=${contactId}&x-client=${clientEnv}&linkedin=${encodeURIComponent(linkedinUrl)}`, 
+        {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authToken
+          }
+        }
+      );
+      
+      // Execute all API calls in parallel
+      const responses = await Promise.allSettled([
+        linkedinProfilePromise,
+        contentAnalysisPromise,
+        linkedinPostsPromise
+      ]);
+      
+      // Log the results
+      const apiNames = ['LinkedIn Profile (74683A13)', 'Content Analysis (391ECA2F)', 'LinkedIn Posts (CACDC50C)'];
+      responses.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          console.log(`${apiNames[index]} API call succeeded with status: ${result.value.status}`);
+        } else {
+          console.error(`${apiNames[index]} API call failed:`, result.reason);
+        }
+      });
+      
+    } catch (error) {
+      console.error('Error calling enrichment APIs:', error);
+    } finally {
+      // Reset loading state after API calls complete
+      setIsEnrichmentLoading(false);
+      // Keep personality loading state true - it will be cleared when parent refreshes the data
+    }
+  };
+
   // Handle industry search
   const handleIndustrySearch = useCallback(
     (searchTerm: string) => {
