@@ -1677,17 +1677,17 @@ const DealView = ({
 
 
           {/* Company Information */}
-          <Card>
+          <Card className="relative">
+            {(deal.companies?.length > 0 || deal.Companies?.length > 0) && (
+              <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                {(deal.companies?.length || 0) +
+                  (deal.Companies?.length || 0)}
+              </span>
+            )}
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
                 <Building className="w-4 h-4 mr-2 text-teams-accent" /> Company
                 Information
-                {(deal.companies?.length > 0 || deal.Companies?.length > 0) && (
-                  <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                    {(deal.companies?.length || 0) +
-                      (deal.Companies?.length || 0)}
-                  </span>
-                )}
               </h3>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -1892,16 +1892,15 @@ const DealView = ({
           {dealCards.some(
             (card) => card.name && card.name.toLowerCase() === "people you know"
           ) && (
-              <Card>
+              <Card className="relative">
+                {peopleYouKnow.length > 0 && (
+                  <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                    {peopleYouKnow.length}
+                  </span>
+                )}
                 <CardHeader className="p-2 pb-4">
                   <h3 className="text-sm font-medium flex items-center">
-                    <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
-                    Know
-                    {peopleYouKnow.length > 0 && (
-                      <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                        {peopleYouKnow.length}
-                      </span>
-                    )}
+                    <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Know
                   </h3>
                 </CardHeader>
                 <CardContent>
@@ -2033,7 +2032,12 @@ const DealView = ({
 
           {/* People You Should Know */}
           {dealCards.some((card) => card.name === "ELT" || card.name === "People You Should Know") && (
-            <Card>
+            <Card className="relative">
+              {peopleYouShouldKnow.length > 0 && (
+                <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                  {peopleYouShouldKnow.length}
+                </span>
+              )}
               <CardHeader className="p-2 pb-4">
                 <h3 className="text-sm font-medium flex items-center">
                   <User className="w-4 h-4 mr-2 text-teams-accent" /> ELT
@@ -2160,7 +2164,12 @@ const DealView = ({
 
           {/* People You Should Know - Suggested from Org */}
           {dealCards.some((card) => card.name === "People You Should Know") && (
-            <Card>
+            <Card className="relative">
+              {suggestedPeopleFromOrg.length > 0 && (
+                <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                  {suggestedPeopleFromOrg.length}
+                </span>
+              )}
               <CardHeader className="p-2 pb-4">
                 <h3 className="text-sm font-medium flex items-center">
                   <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Should Know
