@@ -1,5 +1,6 @@
-import { Calendar, MoreHorizontal } from "lucide-react";
+import { Calendar, MoreHorizontal, Building2 } from "lucide-react";
 import { ContactData } from "@/types";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,8 +9,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { toTitleCase } from "@/lib/utils";
+import { toTitleCase, GoLang_Company_Url } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/use-toast";
 
 interface ContactWorkCardProps {
   data: ContactData;
@@ -22,18 +25,90 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
 
   const visibleWork = data.work_list.slice(0, 5);
   const hasMore = data.work_list.length > 5;
+  const [loadingWorkId, setLoadingWorkId] = useState<string | null>(null);
+  const [companyData, setCompanyData] = useState<Record<string, any>>({});
+
+  const fetchCompanyDomain = async (linkedinUrl: string, workId: string) => {
+    if (!linkedinUrl) {
+      toast({
+        title: "Error",
+        description: "No LinkedIn URL available for this company",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLoadingWorkId(workId);
+    try {
+      const encodedUrl = encodeURIComponent(linkedinUrl);
+      const authToken = localStorage.getItem('authToken');
+      
+      const response = await fetch(
+        `${GoLang_Company_Url}/api/v1/0F3A1C2D?x-client=saleslife&linkedin=${encodedUrl}`,
+        {
+          method: 'GET',
+          headers: {
+            'accept': 'application/json',
+            'authToken': authToken || '',
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch company domain');
+      }
+
+      const result = await response.json();
+      setCompanyData(prev => ({
+        ...prev,
+        [workId]: result
+      }));
+
+      toast({
+        title: "Success",
+        description: "Company domain fetched successfully",
+        variant: "default",
+      });
+    } catch (error) {
+      console.error('Error fetching company domain:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch company domain. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingWorkId(null);
+    }
+  };
 
   const WorkItem = ({ work }: { work: (typeof data.work_list)[0] }) => (
     <div className="border-l-2 border-teams-divider pl-3">
-      <div className="flex items-center gap-2">
-        {!!work.company_logo && (
-          <img
-            src={work.company_logo}
-            alt=""
-            className="w-6 h-6 rounded-sm object-contain bg-teams-card border border-teams-border flex-shrink-0"
-          />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {!!work.company_logo && (
+            <img
+              src={work.company_logo}
+              alt=""
+              className="w-6 h-6 rounded-sm object-contain bg-teams-card border border-teams-border flex-shrink-0"
+            />
+          )}
+          <p className="text-sm font-medium">{toTitleCase(work.company_name)}</p>
+        </div>
+        {work.linkedin && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => fetchCompanyDomain(work.linkedin, work.id || work.company_name)}
+            disabled={loadingWorkId === (work.id || work.company_name)}
+            className="flex-shrink-0"
+          >
+            {loadingWorkId === (work.id || work.company_name) ? (
+              <Skeleton className="w-4 h-4 rounded" />
+            ) : (
+              <Building2 className="w-4 h-4" />
+            )}
+          </Button>
         )}
-        <p className="text-sm font-medium">{toTitleCase(work.company_name)}</p>
       </div>
       <p className="text-xs text-muted-foreground">
         {toTitleCase(work.position || work.role)}
