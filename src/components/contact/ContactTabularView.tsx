@@ -168,6 +168,7 @@ interface ContactTabularViewProps {
   companyDomain?: string; // Domain for org chart API
   companyId?: string; // Company ID for org chart API
   designation?: string; // Designation from D19EDEBA API for org chart
+  onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void; // Callback to open company in tab
 }
 
 export default function ContactTabularView({
@@ -192,6 +193,7 @@ export default function ContactTabularView({
   companyDomain = "",
   companyId = "",
   designation = "",
+  onCompanyClick,
 }: ContactTabularViewProps) {
 
   // Track if personality API is actively loading (not just missing)
@@ -523,12 +525,12 @@ export default function ContactTabularView({
     const authToken = localStorage.getItem('authToken') || '';
     // Use email from form if provided, otherwise use email from contactData
     const email = emailParam || contactData?.data?.email || "";
-    
+
     try {
       // Set loading states for enrichment APIs
       setIsPersonalityLoading(true);
       setIsEnrichmentLoading(true);
-      
+
       // Determine client environment
       const clientEnv = typeof window !== 'undefined'
         ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
@@ -537,11 +539,11 @@ export default function ContactTabularView({
             ? 'saleslife-staging'
             : 'saleslife')
         : 'saleslife';
-      
+
       // Call LinkedIn profile API (74683A13) with GET request
       console.log('Calling LinkedIn profile enrichment API...');
       const linkedinProfilePromise = fetch(
-        `${API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=false&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin=${encodeURIComponent(linkedinUrl)}`, 
+        `${API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=false&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin=${encodeURIComponent(linkedinUrl)}`,
         {
           method: 'GET',
           headers: {
@@ -550,22 +552,22 @@ export default function ContactTabularView({
           }
         }
       );
-      
+
       // Call Content Analysis API (391ECA2F) - requires person ID
       console.log('Calling Content Analysis API...');
-      const contentAnalysisPromise = personId ? 
+      const contentAnalysisPromise = personId ?
         fetch(`${API_BASE_URL}/391ECA2F?personId=${personId}`, {
           method: 'GET',
           headers: {
             accept: 'application/json',
             authToken
           }
-        }) : Promise.resolve(new Response(null, {status: 400}));
-      
+        }) : Promise.resolve(new Response(null, { status: 400 }));
+
       // Call LinkedIn Posts API (CACDC50C) with GET request
       console.log('Calling LinkedIn Posts API...');
       const linkedinPostsPromise = fetch(
-        `${API_BASE_URL}/CACDC50C?contact_id=${contactId}&x-client=${clientEnv}&linkedin=${encodeURIComponent(linkedinUrl)}`, 
+        `${API_BASE_URL}/CACDC50C?contact_id=${contactId}&x-client=${clientEnv}&linkedin=${encodeURIComponent(linkedinUrl)}`,
         {
           method: 'GET',
           headers: {
@@ -574,14 +576,14 @@ export default function ContactTabularView({
           }
         }
       );
-      
+
       // Execute all API calls in parallel
       const responses = await Promise.allSettled([
         linkedinProfilePromise,
         contentAnalysisPromise,
         linkedinPostsPromise
       ]);
-      
+
       // Log the results
       const apiNames = ['LinkedIn Profile (74683A13)', 'Content Analysis (391ECA2F)', 'LinkedIn Posts (CACDC50C)'];
       responses.forEach((result, index) => {
@@ -591,7 +593,7 @@ export default function ContactTabularView({
           console.error(`${apiNames[index]} API call failed:`, result.reason);
         }
       });
-      
+
     } catch (error) {
       console.error('Error calling enrichment APIs:', error);
     } finally {
@@ -1127,6 +1129,14 @@ export default function ContactTabularView({
         console.log("No meeting ID found in localStorage, skipping /B32B822F API call");
       }
 
+      // If LinkedIn URL is provided, call the enrichment APIs
+      if (linkedin) {
+        // Call enrichment APIs in the background - use contactData?.data?.id as personId if available
+        const personId = contactData?.data?.id || "";
+        // Pass the email from the form
+        callEnrichmentAPIs(selectedContactId, linkedin, personId, email);
+      }
+
       // Refresh the contact data with updated contact information
       if (onRefreshContact) {
         const updatedContactForRefresh = {
@@ -1267,7 +1277,7 @@ export default function ContactTabularView({
     return [
       // Work card
       contactCards.some((card) => card.name === "Work Experience") && (
-        <ContactWorkCard key="work" data={contactData.data} />
+        <ContactWorkCard key="work" data={contactData.data} onCompanyClick={onCompanyClick} />
       ),
 
       // Education card

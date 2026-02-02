@@ -9,16 +9,17 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { toTitleCase, GoLang_Company_Url } from "@/lib/utils";
+import { toTitleCase, GoLang_Company_Url, API_BASE_URL } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 
 interface ContactWorkCardProps {
   data: ContactData;
+  onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
 }
 
-export default function ContactWorkCard({ data }: ContactWorkCardProps) {
+export default function ContactWorkCard({ data, onCompanyClick }: ContactWorkCardProps) {
   if (!data.work_list || data.work_list.length === 0) {
     return null;
   }
@@ -26,7 +27,87 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
   const visibleWork = data.work_list.slice(0, 5);
   const hasMore = data.work_list.length > 5;
   const [loadingWorkId, setLoadingWorkId] = useState<string | null>(null);
-  const [companyData, setCompanyData] = useState<Record<string, any>>({});
+  const [companyData, setCompanyData] = useState<Record<string, { domain?: string }>>({});
+
+  const openCompanyTab = (companyId: string, companyName?: string, domain?: string) => {
+    if (!companyId) return;
+
+    // If callback is provided (e.g., from TabManager via Meeting/Contact tab context), use it
+    if (onCompanyClick) {
+      onCompanyClick(companyId, companyName || domain || "Company", domain ? `https://${domain}` : undefined);
+      return;
+    }
+
+    // Fallback to existing navigation behavior
+    const eventDetail = {
+      id: companyId,
+      name: companyName || domain || "Company",
+      website: domain ? `https://${domain}` : undefined,
+    };
+
+    const navigateEvent = new CustomEvent("navigateToCompany", { detail: eventDetail });
+    window.dispatchEvent(navigateEvent);
+  };
+
+  const fetchCompanyIdByDomain = async (domain: string) => {
+    const authToken = localStorage.getItem('authToken') || '';
+    const response = await fetch(
+      `${API_BASE_URL}/1A2B3C4D?query=${encodeURIComponent(domain)}`,
+      {
+        method: 'GET',
+        headers: {
+          accept: 'application/json',
+          authToken,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch company details');
+    }
+
+    const result = await response.json();
+    const candidates = Array.isArray(result)
+      ? result
+      : Array.isArray(result?.data)
+        ? result.data
+        : Array.isArray(result?.companies)
+          ? result.companies
+          : Array.isArray(result?.Companies)
+            ? result.Companies
+            : null;
+
+    const primaryData = candidates && candidates.length > 0 ? candidates[0] : result?.data ?? result ?? {};
+
+    const companyId =
+      primaryData?.id ||
+      primaryData?.company_id ||
+      primaryData?.companyId ||
+      primaryData?.company?.id ||
+      result?.company_id ||
+      result?.companyId;
+
+    const companyName =
+      primaryData?.name ||
+      primaryData?.company_name ||
+      primaryData?.companyName ||
+      primaryData?.company?.name;
+
+    const resolvedDomain =
+      primaryData?.domain ||
+      primaryData?.company_domain ||
+      domain;
+
+    if (!companyId) {
+      throw new Error('Company not found for provided domain');
+    }
+
+    openCompanyTab(companyId, companyName, resolvedDomain);
+    toast({
+      title: "Company opened",
+      description: "Navigated to company details.",
+    });
+  };
 
   const fetchCompanyDomain = async (linkedinUrl: string, workId: string) => {
     if (!linkedinUrl) {
@@ -42,7 +123,7 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
     try {
       const encodedUrl = encodeURIComponent(linkedinUrl);
       const authToken = localStorage.getItem('authToken');
-      
+
       const response = await fetch(
         `${GoLang_Company_Url}/api/v1/0F3A1C2D?x-client=saleslife&linkedin=${encodedUrl}`,
         {
@@ -59,16 +140,17 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
       }
 
       const result = await response.json();
+      const domain = result?.data?.domain || result?.domain;
+      if (!domain) {
+        throw new Error('Domain not found in response');
+      }
+
       setCompanyData(prev => ({
         ...prev,
-        [workId]: result
+        [workId]: { domain }
       }));
 
-      toast({
-        title: "Success",
-        description: "Company domain fetched successfully",
-        variant: "default",
-      });
+      await fetchCompanyIdByDomain(domain);
     } catch (error) {
       console.error('Error fetching company domain:', error);
       toast({
