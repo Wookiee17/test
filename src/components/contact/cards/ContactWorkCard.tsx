@@ -16,9 +16,10 @@ import { toast } from "@/components/ui/use-toast";
 
 interface ContactWorkCardProps {
   data: ContactData;
+  onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
 }
 
-export default function ContactWorkCard({ data }: ContactWorkCardProps) {
+export default function ContactWorkCard({ data, onCompanyClick }: ContactWorkCardProps) {
   if (!data.work_list || data.work_list.length === 0) {
     return null;
   }
@@ -31,6 +32,13 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
   const openCompanyTab = (companyId: string, companyName?: string, domain?: string) => {
     if (!companyId) return;
 
+    // If callback is provided (e.g., from TabManager via Meeting/Contact tab context), use it
+    if (onCompanyClick) {
+      onCompanyClick(companyId, companyName || domain || "Company", domain ? `https://${domain}` : undefined);
+      return;
+    }
+
+    // Fallback to existing navigation behavior
     const eventDetail = {
       id: companyId,
       name: companyName || domain || "Company",
@@ -62,12 +70,12 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
     const candidates = Array.isArray(result)
       ? result
       : Array.isArray(result?.data)
-      ? result.data
-      : Array.isArray(result?.companies)
-      ? result.companies
-      : Array.isArray(result?.Companies)
-      ? result.Companies
-      : null;
+        ? result.data
+        : Array.isArray(result?.companies)
+          ? result.companies
+          : Array.isArray(result?.Companies)
+            ? result.Companies
+            : null;
 
     const primaryData = candidates && candidates.length > 0 ? candidates[0] : result?.data ?? result ?? {};
 
@@ -115,7 +123,7 @@ export default function ContactWorkCard({ data }: ContactWorkCardProps) {
     try {
       const encodedUrl = encodeURIComponent(linkedinUrl);
       const authToken = localStorage.getItem('authToken');
-      
+
       const response = await fetch(
         `${GoLang_Company_Url}/api/v1/0F3A1C2D?x-client=saleslife&linkedin=${encodedUrl}`,
         {
