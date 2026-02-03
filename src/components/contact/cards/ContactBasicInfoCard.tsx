@@ -131,10 +131,10 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
               )}
             </div>
           )}
-          {(contactData.email || contactData.email_ids?.length > 0) && (
+          {(contactData.current_work?.company_name || contactData.current_work?.position) && (
             <div className="flex flex-col gap-1 text-sm">
-              <span>{contactData.current_work?.company_name}</span>
-              <span>{contactData.current_work?.position}</span>
+              {contactData.current_work?.company_name && <span>{contactData.current_work.company_name}</span>}
+              {contactData.current_work?.position && <span>{contactData.current_work.position}</span>}
             </div>
           )}
           {currentLocationLabel && (

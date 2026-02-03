@@ -13,7 +13,7 @@ import {
   Linkedin,
   Star,
 } from "lucide-react";
-import { cn, GoLang_Company_Url } from "@/lib/utils";
+import { cn, GoLang_Company_Url, ViviAgent_API_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
 import promptIcon from "@/assets/prompt.png";
@@ -37,14 +37,14 @@ const renderMessageContent = (
       // Use a regex to avoid replacing parts of words and handle special characters.
       const escapedName = person.name.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
       const regex = new RegExp(`\\b(${escapedName})\\b`, "g");
-      
+
       const isNavigating = navigatingToContactId === person.name;
-      
+
       // Check if both email and LinkedIn are empty
       const hasNoContactInfo = !person.email && !person.linked_in;
-      
-      const spinner = isNavigating 
-        ? ` <span class="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full ml-2" role="status"></span>` 
+
+      const spinner = isNavigating
+        ? ` <span class="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full ml-2" role="status"></span>`
         : '';
 
       if (hasNoContactInfo) {
@@ -92,14 +92,14 @@ const renderMarkdown = (text: string) => {
       /`([^`]+)`/g,
       '<code class="bg-teams-card-hover px-1 rounded">$1</code>'
     );
-  
+
   // Create a temporary DOM element to safely process links
   const tempDiv = document.createElement('div');
   tempDiv.innerHTML = html;
-  
+
   // Check if the content already has HTML links
   const existingLinks = tempDiv.querySelectorAll('a');
-  
+
   // Only process links if there are no existing HTML links
   if (existingLinks.length === 0) {
     // Process markdown links
@@ -107,12 +107,12 @@ const renderMarkdown = (text: string) => {
       /\[([^\]]+)\]\(([^)]+)\)/g,
       '<a href="$2" class="text-teams-primary underline" target="_blank" rel="noopener noreferrer">$1</a>'
     );
-    
+
     // Process plain URLs - use a safer approach without negative lookbehind
     // First, create another temporary element with the current HTML
     const urlTempDiv = document.createElement('div');
     urlTempDiv.innerHTML = html;
-    
+
     // Find all text nodes
     const textNodes = [];
     const walker = document.createTreeWalker(
@@ -120,33 +120,33 @@ const renderMarkdown = (text: string) => {
       NodeFilter.SHOW_TEXT,
       null
     );
-    
+
     let node;
     // eslint-disable-next-line no-cond-assign
     while (node = walker.nextNode()) {
       textNodes.push(node);
     }
-    
+
     // Process each text node to find and replace URLs
     textNodes.forEach(textNode => {
       const urlRegex = /(https?:\/\/[^\s"<>]+)/g;
       const text = textNode.nodeValue;
       const matches = text.match(urlRegex);
-      
+
       if (matches) {
         const fragment = document.createDocumentFragment();
         let lastIndex = 0;
-        
+
         matches.forEach(url => {
           const urlIndex = text.indexOf(url, lastIndex);
-          
+
           // Add text before the URL
           if (urlIndex > lastIndex) {
             fragment.appendChild(
               document.createTextNode(text.substring(lastIndex, urlIndex))
             );
           }
-          
+
           // Create link element
           const link = document.createElement('a');
           link.href = url;
@@ -155,26 +155,26 @@ const renderMarkdown = (text: string) => {
           link.rel = 'noopener noreferrer';
           link.textContent = url;
           fragment.appendChild(link);
-          
+
           lastIndex = urlIndex + url.length;
         });
-        
+
         // Add remaining text
         if (lastIndex < text.length) {
           fragment.appendChild(
             document.createTextNode(text.substring(lastIndex))
           );
         }
-        
+
         // Replace the text node with the fragment
         textNode.parentNode.replaceChild(fragment, textNode);
       }
     });
-    
+
     // Get the processed HTML
     html = urlTempDiv.innerHTML;
   }
-  
+
   // Line breaks
   html = html.replace(/\n/g, "<br />");
 
@@ -208,6 +208,7 @@ interface Message {
   timestamp: Date;
   mentioned_people?: MentionedPerson[];
   citations?: string[];
+  viviAgentResponse?: string; // Response from Vivi Agent API
 }
 
 interface Conversation {
@@ -273,9 +274,8 @@ export function AskViviSimple({
   const [conversations, setConversations] = useState<Conversation[]>([
     {
       id: "default",
-      title: `Chat about ${
-        companyName || "Company"
-      } - ${new Date().toLocaleDateString()}`,
+      title: `Chat about ${companyName || "Company"
+        } - ${new Date().toLocaleDateString()}`,
       messages: [],
       timestamp: new Date(),
     },
@@ -343,7 +343,7 @@ export function AskViviSimple({
     try {
       console.log("Fetching chat history for session ID:", sessionId);
       const authToken = localStorage.getItem("authToken") || "bef101cd-4eeb-4418-ae6f-660a51f6407d";
-      
+
       const response = await fetch(
         `${GoLang_Company_Url}/api/v1/AB4C96F0?x-client=saleslife&session_id=${sessionId}`,
         {
@@ -361,11 +361,11 @@ export function AskViviSimple({
 
       const data: ChatHistoryResponse = await response.json();
       console.log("Chat history API response:", data);
-      
+
       // First check if data.data exists and has messages
       if (data.data && Array.isArray(data.data.messages) && data.data.messages.length > 0) {
         console.log("Found messages in data.data.messages", data.data.messages.length);
-        
+
         // Convert the API response format to our Message format
         const messages: Message[] = data.data.messages.map((msg) => {
           const message: Message = {
@@ -381,7 +381,7 @@ export function AskViviSimple({
           };
           return message;
         });
-        
+
         console.log("Converted messages for UI:", messages);
         return messages;
       } else {
@@ -396,74 +396,74 @@ export function AskViviSimple({
 
   // Create chat session function at component level
   const createChatSession = useCallback(async () => {
-      try {
-        const authToken =
-          localStorage.getItem("authToken") ||
-          "bef101cd-4eeb-4418-ae6f-660a51f6407d";
+    try {
+      const authToken =
+        localStorage.getItem("authToken") ||
+        "bef101cd-4eeb-4418-ae6f-660a51f6407d";
 
-        // First, fetch existing sessions
+      // First, fetch existing sessions
       //   await fetchSessions(authToken);
-        const user_id = localStorage.getItem("userId");
-        // Then create a new session if needed
-        const response = await fetch(
-          `${GoLang_Company_Url}/api/v1/1C1E4A46?x-client=saleslife&user_id=${user_id}&company_id=${companyId}`,
-          {
-            method: "GET",
-            headers: {
-              accept: "application/json",
-              authToken: authToken,
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to create chat session");
+      const user_id = localStorage.getItem("userId");
+      // Then create a new session if needed
+      const response = await fetch(
+        `${GoLang_Company_Url}/api/v1/1C1E4A46?x-client=saleslife&user_id=${user_id}&company_id=${companyId}`,
+        {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+            "Content-Type": "application/json",
+          },
         }
+      );
 
-        const sessionData = await response.json();
-        const newSessionId = sessionData.data;
-        setSessionId(newSessionId);
-        console.log("New chat session created:", newSessionId);
-        
-        // Immediately fetch chat history for the new session
-        const chatHistory = await fetchChatHistory(newSessionId);
-        console.log("Fetched chat history for new session:", chatHistory);
-
-        // Add the new session to conversations if it doesn't exist
-        setConversations((prev) => {
-          if (!prev.some((c) => c.id === newSessionId)) {
-            return [
-              {
-                id: newSessionId,
-                title: chatHistory.length > 0
-                  ? chatHistory[0].text.substring(0, 30) + (chatHistory[0].text.length > 30 ? "..." : "")
-                  : `New chat - ${new Date().toLocaleTimeString()}`,
-                messages: chatHistory, // Use the fetched chat history
-                timestamp: new Date(),
-              },
-              ...prev,
-            ];
-          }
-          return prev;
-        });
-        
-        // Switch to the new session if it has chat history
-        if (chatHistory.length > 0) {
-          setActiveConversationId(newSessionId);
-        }
-      } catch (error) {
-        console.error("Error in chat session setup:", error);
-        // Fallback to a generated session ID if API call fails
-        const fallbackId = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
-          .replace(/[xy]/g, function (c) {
-            const r = (Math.random() * 16) | 0,
-              v = c === "x" ? r : (r & 0x3) | 0x8;
-            return v.toString(16);
-          })
-          .toUpperCase();
-        setSessionId(fallbackId);
+      if (!response.ok) {
+        throw new Error("Failed to create chat session");
       }
+
+      const sessionData = await response.json();
+      const newSessionId = sessionData.data;
+      setSessionId(newSessionId);
+      console.log("New chat session created:", newSessionId);
+
+      // Immediately fetch chat history for the new session
+      const chatHistory = await fetchChatHistory(newSessionId);
+      console.log("Fetched chat history for new session:", chatHistory);
+
+      // Add the new session to conversations if it doesn't exist
+      setConversations((prev) => {
+        if (!prev.some((c) => c.id === newSessionId)) {
+          return [
+            {
+              id: newSessionId,
+              title: chatHistory.length > 0
+                ? chatHistory[0].text.substring(0, 30) + (chatHistory[0].text.length > 30 ? "..." : "")
+                : `New chat - ${new Date().toLocaleTimeString()}`,
+              messages: chatHistory, // Use the fetched chat history
+              timestamp: new Date(),
+            },
+            ...prev,
+          ];
+        }
+        return prev;
+      });
+
+      // Switch to the new session if it has chat history
+      if (chatHistory.length > 0) {
+        setActiveConversationId(newSessionId);
+      }
+    } catch (error) {
+      console.error("Error in chat session setup:", error);
+      // Fallback to a generated session ID if API call fails
+      const fallbackId = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
+        .replace(/[xy]/g, function (c) {
+          const r = (Math.random() * 16) | 0,
+            v = c === "x" ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        })
+        .toUpperCase();
+      setSessionId(fallbackId);
+    }
   }, [companyId, fetchChatHistory]);
 
   // Fetch sessions function
@@ -472,8 +472,7 @@ export function AskViviSimple({
       try {
         const user_id = localStorage.getItem("userId");
         const response = await fetch(
-          `${GoLang_Company_Url}/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${
-            companyId || companyDomain || "unknown"
+          `${GoLang_Company_Url}/api/v1/E2F4G6H8?x-client=saleslife&user_id=${user_id}&company_id=${companyId || companyDomain || "unknown"
           }`,
           {
             method: "GET",
@@ -530,7 +529,7 @@ export function AskViviSimple({
     trackEvent("ask_vivi_simple_opened", {
       timestamp: new Date().toISOString(),
     });
-    
+
     // Create chat session on component mount to load existing chat history
     createChatSession();
   }, [createChatSession]);
@@ -613,7 +612,7 @@ export function AskViviSimple({
   useEffect(() => {
     const handleMentionClick = async (event: MouseEvent) => {
       const target = (event.target as HTMLElement).closest('.mentioned-person-trigger');
-      
+
       // Only prevent default for mentioned person triggers
       if (target) {
         event.preventDefault();
@@ -682,7 +681,7 @@ export function AskViviSimple({
           const updatedTitle =
             conv.messages.length === 0
               ? question.trim().substring(0, 30) +
-                (question.trim().length > 30 ? "..." : "")
+              (question.trim().length > 30 ? "..." : "")
               : conv.title;
 
           return {
@@ -721,62 +720,109 @@ export function AskViviSimple({
       // This ensures messages are associated with the correct conversation
       const currentSessionId = activeConversationId !== "default" ? activeConversationId : sessionId || Date.now().toString();
 
-      // Make the main API call with the session ID
-      const apiUrl =
-        `${GoLang_Company_Url}/api/v1/3DCF6AFA?x-client=saleslife`;
+      // Prepare API URLs
+      const companyApiUrl = `${GoLang_Company_Url}/api/v1/3DCF6AFA?x-client=saleslife`;
+      const viviAgentApiUrl = `${ViviAgent_API_URL}/BB176C3D`;
 
-      // Prepare the request body with the session ID
-      const requestBody = {
+      // Prepare the request bodies
+      const companyRequestBody = {
         domain: companyDomain || "unknown.com",
         query: queryText,
         session_id: currentSessionId,
       };
 
-      console.log("Making API request with:", {
-        url: apiUrl,
-        body: requestBody,
-        headers: { authToken },
+      const viviAgentRequestBody = {
+        session_id: currentSessionId,
+        query: queryText,
+      };
+
+      console.log("Making parallel API requests:", {
+        companyApi: { url: companyApiUrl, body: companyRequestBody },
+        viviAgentApi: { url: viviAgentApiUrl, body: viviAgentRequestBody },
       });
 
-      // Call API
-      const response = await fetch(apiUrl, {
-        method: "POST",
-        headers: {
-          accept: "application/json",
-          authToken: authToken,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(requestBody),
-      });
+      // Call both APIs in parallel
+      const [companyApiResult, viviAgentApiResult] = await Promise.allSettled([
+        // Company Data API
+        fetch(companyApiUrl, {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(companyRequestBody),
+        }).then(async (res) => {
+          if (!res.ok) {
+            const errorText = await res.text();
+            console.error("Company API error response:", errorText);
+            throw new Error(`Failed to get response: ${res.status}`);
+          }
+          return res.json();
+        }),
+        // Vivi Agent API
+        fetch(viviAgentApiUrl, {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(viviAgentRequestBody),
+        }).then(async (res) => {
+          if (!res.ok) {
+            const errorText = await res.text();
+            console.error("Vivi Agent API error response:", errorText);
+            throw new Error(`Failed to get response: ${res.status}`);
+          }
+          return res.json();
+        }),
+      ]);
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("API error response:", errorText);
-        throw new Error(`Failed to get response: ${response.status}`);
-      }
-
-      const data = await response.json();
-      console.log("API response:", data);
-
-      // Extract the message from the response structure
+      // Extract Company API response
       let responseText = "I'm sorry, I couldn't find an answer to that.";
       let mentioned_people: MentionedPerson[] = [];
       let citations: string[] = [];
 
-      if (data.success && data.data) {
-        if (data.data.message) {
-          responseText = data.data.message;
+      if (companyApiResult.status === "fulfilled") {
+        const data = companyApiResult.value;
+        console.log("Company API response:", data);
+        if (data.success && data.data) {
+          if (data.data.message) {
+            responseText = data.data.message;
+          }
+          if (data.data.mentioned_people) {
+            mentioned_people = data.data.mentioned_people;
+          }
+          if (data.data.citations) {
+            citations = data.data.citations;
+          }
+        } else if (data.answer) {
+          responseText = data.answer;
+        } else if (data.response) {
+          responseText = data.response;
         }
-        if (data.data.mentioned_people) {
-          mentioned_people = data.data.mentioned_people;
+      } else {
+        console.error("Company API failed:", companyApiResult.reason);
+        responseText = "Company data is temporarily unavailable.";
+      }
+
+      // Extract Vivi Agent API response
+      let viviAgentResponseText: string | undefined = undefined;
+
+      if (viviAgentApiResult.status === "fulfilled") {
+        const viviData = viviAgentApiResult.value;
+        console.log("Vivi Agent API response:", viviData);
+        if (viviData.ok && viviData.result?.success && viviData.result?.data?.content) {
+          viviAgentResponseText = viviData.result.data.content;
+        } else if (viviData.result?.data?.content) {
+          viviAgentResponseText = viviData.result.data.content;
+        } else if (viviData.content) {
+          viviAgentResponseText = viviData.content;
         }
-        if (data.data.citations) {
-          citations = data.data.citations;
-        }
-      } else if (data.answer) {
-        responseText = data.answer;
-      } else if (data.response) {
-        responseText = data.response;
+      } else {
+        console.error("Vivi Agent API failed:", viviAgentApiResult.reason);
+        viviAgentResponseText = "Vivi Agent is temporarily unavailable.";
       }
 
       const aiMessage: Message = {
@@ -786,6 +832,7 @@ export function AskViviSimple({
         timestamp: new Date(),
         mentioned_people: mentioned_people,
         citations: citations.length > 0 ? citations : undefined,
+        viviAgentResponse: viviAgentResponseText,
       };
 
       // Update conversation with AI response
@@ -806,6 +853,7 @@ export function AskViviSimple({
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
         has_answer: !!aiMessage.text,
+        has_vivi_agent: !!viviAgentResponseText,
         domain: companyDomain || "unknown",
         timestamp: new Date().toISOString(),
       });
@@ -898,25 +946,25 @@ export function AskViviSimple({
 
         const mapped = Array.isArray(items)
           ? items
-              .map((it) => {
-                if (!it || typeof it !== "object") return null;
-                const obj = it as Record<string, unknown>;
+            .map((it) => {
+              if (!it || typeof it !== "object") return null;
+              const obj = it as Record<string, unknown>;
 
-                const id = typeof obj.id === "string" ? obj.id : typeof obj.Id === "string" ? obj.Id : "";
-                const name = typeof obj.name === "string" ? obj.name : typeof obj.Name === "string" ? obj.Name : "";
-                const promptText =
-                  (typeof obj.promptText === "string" ? obj.promptText : undefined) ??
-                  (typeof obj.PromptText === "string" ? obj.PromptText : undefined) ??
-                  "";
-                const isFavourite =
-                  (typeof obj.isFavourite === "boolean" ? obj.isFavourite : undefined) ??
-                  (typeof obj.IsFavourite === "boolean" ? obj.IsFavourite : undefined) ??
-                  false;
+              const id = typeof obj.id === "string" ? obj.id : typeof obj.Id === "string" ? obj.Id : "";
+              const name = typeof obj.name === "string" ? obj.name : typeof obj.Name === "string" ? obj.Name : "";
+              const promptText =
+                (typeof obj.promptText === "string" ? obj.promptText : undefined) ??
+                (typeof obj.PromptText === "string" ? obj.PromptText : undefined) ??
+                "";
+              const isFavourite =
+                (typeof obj.isFavourite === "boolean" ? obj.isFavourite : undefined) ??
+                (typeof obj.IsFavourite === "boolean" ? obj.IsFavourite : undefined) ??
+                false;
 
-                if (!id || !promptText) return null;
-                return { id, name: name || promptText, promptText, isFavourite } satisfies SavedPrompt;
-              })
-              .filter((x): x is SavedPrompt => !!x)
+              if (!id || !promptText) return null;
+              return { id, name: name || promptText, promptText, isFavourite } satisfies SavedPrompt;
+            })
+            .filter((x): x is SavedPrompt => !!x)
           : [];
 
         setSavedPrompts(mapped);
@@ -997,12 +1045,12 @@ export function AskViviSimple({
       }
 
       const data = await response.json();
-      
+
       // The new API returns session_id in the data field
       if (!data.success || !data.data) {
         throw new Error("Failed to get valid session ID from API");
       }
-      
+
       const newSessionId = data.data; // This is the session_id from the new API response
       setSessionId(newSessionId);
       console.log("New chat session started:", newSessionId);
@@ -1019,18 +1067,18 @@ export function AskViviSimple({
 
   const handleNewChat = async () => {
     const newSessionId = await startNewChatSession();
-    
+
     if (!newSessionId) {
       console.error("Failed to create a new session");
       return;
     }
-    
+
     // Fetch chat history for the new session
     const chatHistory = await fetchChatHistory(newSessionId);
-    
+
     const newConversation: Conversation = {
       id: newSessionId,
-      title: chatHistory.length > 0 
+      title: chatHistory.length > 0
         ? chatHistory[0].text.substring(0, 30) + (chatHistory[0].text.length > 30 ? "..." : "")
         : `New chat - ${new Date().toLocaleTimeString()}`,
       messages: chatHistory,
@@ -1043,11 +1091,11 @@ export function AskViviSimple({
 
   const handleSelectConversation = async (id: string) => {
     setActiveConversationId(id);
-  
+
     try {
       // Always fetch fresh chat history for this conversation
       const chatHistory = await fetchChatHistory(id);
-      
+
       if (chatHistory.length > 0) {
         // Directly update the conversation with fetched history
         setConversations(prev => prev.map(conv => {
@@ -1056,7 +1104,7 @@ export function AskViviSimple({
             const updatedConv = {
               ...conv,
               messages: chatHistory,
-              title: conv.title.startsWith('New chat') && chatHistory.length > 0 
+              title: conv.title.startsWith('New chat') && chatHistory.length > 0
                 ? chatHistory[0].text.substring(0, 30) + (chatHistory[0].text.length > 30 ? '...' : '')
                 : conv.title
             };
@@ -1103,381 +1151,460 @@ export function AskViviSimple({
   return (
     <>
       <div className="flex flex-col h-full w-full overflow-hidden">
-      {/* Main content area */}
-      <div
-        className="flex flex-1 overflow-hidden relative"
-        style={{ height: "calc(100vh - 320px)" }}
-      >
-        {/* Middle section - Scrollable chat area */}
-        <div className="flex-1 flex flex-col bg-teams overflow-hidden">
-          <div
-            className="flex-1 overflow-y-auto p-3 space-y-6 scroll-smooth"
-            ref={chatContainerRef}
-            style={{ scrollBehavior: "smooth" }}
-          >
-            <div className="w-full max-w-7xl mx-auto px-2">
-              {messages.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-teams-foreground-muted py-16">
-                  <h2 className="text-xs font-semibold mb-4 text-teams-foreground">
-                    Ask Vivi about {companyName || "this company"}
-                  </h2>
-                  <p className="text-xs mb-6">
-                    Ask me anything about company details, market information,
-                    or competitive analysis.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {messages.map((message) => (
-                    <div
-                      key={message.id}
-                      className={cn(
-                        "flex w-full",
-                        message.isUser ? "justify-end" : "justify-start"
-                      )}
-                    >
-                      <div 
+        {/* Main content area */}
+        <div
+          className="flex flex-1 overflow-hidden relative"
+          style={{ height: "calc(100vh - 320px)" }}
+        >
+          {/* Middle section - Scrollable chat area */}
+          <div className="flex-1 flex flex-col bg-teams overflow-hidden">
+            <div
+              className="flex-1 overflow-y-auto p-3 space-y-6 scroll-smooth"
+              ref={chatContainerRef}
+              style={{ scrollBehavior: "smooth" }}
+            >
+              <div className="w-full max-w-7xl mx-auto px-2">
+                {messages.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-teams-foreground-muted py-16">
+                    <h2 className="text-2xl font-semibold mb-4 text-teams-foreground">
+                      Ask Vivi about {companyName || "this company"}
+                    </h2>
+                    <p className="text-lg mb-6">
+                      Ask me anything about company details, market information,
+                      or competitive analysis.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {messages.map((message) => (
+                      <div
+                        key={message.id}
                         className={cn(
-                          "max-w-[80%] rounded-xl overflow-hidden shadow-sm border border-teams-divider",
-                          message.isUser ? "ml-auto" : "mr-auto"
+                          "flex w-full",
+                          message.isUser ? "justify-end" : "justify-start"
                         )}
                       >
-                        <div className={cn(
-                          "flex items-start",
-                          message.isUser ? "flex-row-reverse" : "flex-row"
-                        )}>
+                        {!message.isUser && message.viviAgentResponse ? (
+                          // Dual Card View for AI Response with Vivi Agent Data
+                          <div className="w-full max-w-full mr-auto">
+                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                              {/* Card 1: Company Data */}
+                              <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider bg-teams-card">
+                                <div className="bg-teams-card-hover px-4 py-3 border-b border-teams-divider flex items-center gap-2">
+                                  <div className="w-6 h-6 flex items-center justify-center bg-teams-card rounded-full border border-teams-divider">
+                                    <img
+                                      src={viviLogo}
+                                      alt="Vivi"
+                                      className="w-4 h-4 object-contain"
+                                    />
+                                  </div>
+                                  <span className="font-semibold text-sm text-teams-foreground">Company Data</span>
+                                </div>
+                                <div className="p-4 text-teams-foreground">
+                                  <div
+                                    className="text-sm mb-1 markdown-content"
+                                    dangerouslySetInnerHTML={{
+                                      __html: renderMessageContent(
+                                        message.text,
+                                        message.id,
+                                        navigatingToContactId,
+                                        message.mentioned_people
+                                      ),
+                                    }}
+                                  />
+                                  {message.citations && message.citations.length > 0 && (
+                                    <div className="mt-4 pt-3 border-t border-teams-divider">
+                                      <p className="text-xs font-medium mb-2 text-teams-foreground-muted">Sources:</p>
+                                      <ul className="text-xs space-y-1.5">
+                                        {message.citations.map((citation, index) => (
+                                          <li key={index}>
+                                            <a
+                                              href={citation}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="text-teams-primary hover:underline flex items-center gap-1.5"
+                                            >
+                                              <span className="bg-teams-card-hover px-1.5 rounded text-[10px] border border-teams-divider">{index + 1}</span>
+                                              <span className="truncate">{citation}</span>
+                                            </a>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  )}
+                                  <p className="text-xs opacity-70 mt-3">
+                                    {formatTimestamp(message.timestamp)}
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* Card 2: Vivi Agent */}
+                              <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider bg-teams-card">
+                                <div className="bg-teams-card-hover px-4 py-3 border-b border-teams-divider flex items-center gap-2">
+                                  <div className="w-6 h-6 flex items-center justify-center bg-indigo-100 rounded-full border border-indigo-200">
+                                    <span className="text-sm">🤖</span>
+                                  </div>
+                                  <span className="font-semibold text-sm text-teams-foreground">Vivi Agent</span>
+                                </div>
+                                <div className="p-4 text-teams-foreground">
+                                  <div
+                                    className="text-sm mb-1 markdown-content"
+                                    dangerouslySetInnerHTML={{
+                                      __html: renderMarkdown(message.viviAgentResponse || ""),
+                                    }}
+                                  />
+                                  <p className="text-xs opacity-70 mt-3">
+                                    {formatTimestamp(message.timestamp)}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          // Standard View (User message or Single AI response)
                           <div
                             className={cn(
-                              "w-10 h-10 flex items-center justify-center flex-shrink-0",
-                              message.isUser
-                                ? "bg-teams-primary"
-                                : "bg-teams-card"
+                              "max-w-[80%] rounded-xl overflow-hidden shadow-sm border border-teams-divider",
+                              message.isUser ? "ml-auto" : "mr-auto"
                             )}
                           >
-                            {message.isUser ? (
-                              <span className="text-white font-medium"></span>
-                            ) : (
+                            <div className={cn(
+                              "flex items-start",
+                              message.isUser ? "flex-row-reverse" : "flex-row"
+                            )}>
+                              <div
+                                className={cn(
+                                  "w-10 h-10 flex items-center justify-center flex-shrink-0",
+                                  message.isUser
+                                    ? "bg-teams-primary"
+                                    : "bg-teams-card"
+                                )}
+                              >
+                                {message.isUser ? (
+                                  <span className="text-white font-medium"></span>
+                                ) : (
+                                  <img
+                                    src={viviLogo}
+                                    alt="Vivi"
+                                    className="w-8 h-8 object-contain"
+                                  />
+                                )}
+                              </div>
+                              <div
+                                className={cn(
+                                  "p-4 flex-1",
+                                  message.isUser
+                                    ? "bg-teams-primary text-white"
+                                    : "bg-teams-card text-teams-foreground"
+                                )}
+                              >
+                                {message.isUser ? (
+                                  <p className="text-sm mb-1">{message.text}</p>
+                                ) : (
+                                  <>
+                                    <div
+                                      className="text-sm mb-1 markdown-content"
+                                      dangerouslySetInnerHTML={{
+                                        __html: renderMessageContent(
+                                          message.text,
+                                          message.id, // Pass messageId
+                                          navigatingToContactId,
+                                          message.mentioned_people
+                                        ),
+                                      }}
+                                    />
+                                    {message.citations && message.citations.length > 0 && (
+                                      <div className="mt-2 pt-2 border-t border-teams-divider">
+                                        <p className="text-xs font-medium mb-1 text-teams-foreground-muted">Sources:</p>
+                                        <ul className="text-xs space-y-1">
+                                          {message.citations.map((citation, index) => (
+                                            <li key={index}>
+                                              <a
+                                                href={citation}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-teams-primary hover:underline"
+                                              >
+                                                [{index + 1}] {citation}
+                                              </a>
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    )}
+                                  </>
+                                )}
+                                <p className="text-xs opacity-70">
+                                  {formatTimestamp(message.timestamp)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    {isLoading && (
+                      <div className="flex w-full justify-start">
+                        <div className="max-w-[80%] rounded-xl overflow-hidden shadow-sm border border-teams-divider">
+                          <div className="flex items-start">
+                            <div className="w-10 h-10 bg-teams-card flex items-center justify-center flex-shrink-0">
                               <img
                                 src={viviLogo}
                                 alt="Vivi"
                                 className="w-8 h-8 object-contain"
                               />
-                            )}
+                            </div>
+                            <div className="flex-1 p-4 bg-teams-card">
+                              <Loader2 className="w-6 h-6 animate-spin text-teams-foreground" />
+                            </div>
                           </div>
-                          <div
-                            className={cn(
-                              "p-4 flex-1",
-                              message.isUser
-                                ? "bg-teams-primary text-white"
-                                : "bg-teams-card text-teams-foreground"
-                            )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom section - Fixed */}
+        <div
+          className="bg-teams border-t border-teams-divider shadow-lg px-4 py-3"
+          style={{ position: "sticky", bottom: 0, left: 0, right: 0, zIndex: 10 }}
+        >
+          <div className="w-full max-w-5xl mx-auto">
+            <div className="w-full">
+              {/* Sample prompts */}
+              {(favouritePrompts.length > 0 || samplePrompts.length > 0) && (
+                <div className="mb-4">
+                  {favouritePrompts.length > 0 ? (
+                    <>
+                      <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
+                        Try asking:
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {favouritePrompts.map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              setQuestion(p.name);
+                              setPromptQueryText(p.promptText);
+                              adjustTextareaHeight();
+                            }}
+                            className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
+                                     hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
                           >
-                            {message.isUser ? (
-                              <p className="text-xs mb-1">{message.text}</p>
-                            ) : (
-                              <>
-                                <div
-                                  className="text-xs mb-1 markdown-content"
-                                  dangerouslySetInnerHTML={{
-                                    __html: renderMessageContent(
-                                      message.text,
-                                      message.id, // Pass messageId
-                                      navigatingToContactId,
-                                      message.mentioned_people
-                                    ),
-                                  }}
-                                />
-                                {message.citations && message.citations.length > 0 && (
-                                  <div className="mt-2 pt-2 border-t border-teams-divider">
-                                    <p className="text-xs font-medium mb-1 text-teams-foreground-muted">Sources:</p>
-                                    <ul className="text-xs space-y-1">
-                                      {message.citations.map((citation, index) => (
-                                        <li key={index}>
-                                          <a 
-                                            href={citation} 
-                                            target="_blank" 
-                                            rel="noopener noreferrer"
-                                            className="text-teams-primary hover:underline"
-                                          >
-                                            [{index + 1}] {citation}
-                                          </a>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                )}
-                              </>
-                            )}
-                            <p className="text-xs opacity-70">
-                              {formatTimestamp(message.timestamp)}
-                            </p>
-                          </div>
-                        </div>
+                            {p.name}
+                          </button>
+                        ))}
                       </div>
-                    </div>
-                  ))}
-                  {isLoading && (
-                    <div className="flex w-full justify-start">
-                      <div className="max-w-[80%] rounded-xl overflow-hidden shadow-sm border border-teams-divider">
-                        <div className="flex items-start">
-                          <div className="w-10 h-10 bg-teams-card flex items-center justify-center flex-shrink-0">
-                            <img
-                              src={viviLogo}
-                              alt="Vivi"
-                              className="w-8 h-8 object-contain"
-                            />
-                          </div>
-                          <div className="flex-1 p-4 bg-teams-card">
-                            <Loader2 className="w-6 h-6 animate-spin text-teams-foreground" />
-                          </div>
-                        </div>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="text-sm font-medium mb-2 text-teams-foreground-muted">
+                        Try asking:
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {samplePrompts.map((prompt, index) => (
+                          <button
+                            key={index}
+                            type="button"
+                            onClick={() => handleSamplePromptClick(prompt)}
+                            className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
+                                     hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
+                          >
+                            {prompt}
+                          </button>
+                        ))}
                       </div>
-                    </div>
+                    </>
                   )}
                 </div>
               )}
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Bottom section - Fixed */}
-      <div
-        className="bg-teams border-t border-teams-divider shadow-lg px-4 py-3"
-        style={{ position: "sticky", bottom: 0, left: 0, right: 0, zIndex: 10 }}
-      >
-        <div className="w-full max-w-5xl mx-auto">
-          <div className="w-full">
-            {/* Sample prompts */}
-            {(favouritePrompts.length > 0 || samplePrompts.length > 0) && (
-              <div className="mb-4">
-                {favouritePrompts.length > 0 ? (
-                  <>
-                    <h3 className="text-xs font-medium mb-2 text-teams-foreground-muted">
-                      Try asking:
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {favouritePrompts.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => {
-                            setQuestion(p.name);
-                            setPromptQueryText(p.promptText);
-                            adjustTextareaHeight();
-                          }}
-                          className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
-                                     hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
-                        >
-                          {p.name}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <h3 className="text-xs font-medium mb-2 text-teams-foreground-muted">
-                      Try asking:
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {samplePrompts.map((prompt, index) => (
-                        <button
-                          key={index}
-                          type="button"
-                          onClick={() => handleSamplePromptClick(prompt)}
-                          className="bg-teams-card hover:bg-teams-card-hover border border-teams-divider text-teams-foreground text-sm font-normal px-3 py-1.5 rounded-full transition-all duration-200
-                                     hover:shadow-sm hover:-translate-y-0.5 hover:border-teams-primary/30 focus:outline-none focus:ring-2 focus:ring-teams-primary/20 focus:ring-offset-1"
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
+              <div className="max-w-3xl mx-auto mb-5">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  accept=".pdf,.docx,.xlsx,.ppt,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain"
+                  multiple
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files.length > 0) {
+                      addFiles(e.target.files);
+                      e.target.value = "";
+                    }
+                  }}
+                />
 
-            <div className="max-w-3xl mx-auto mb-5">
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                accept=".pdf,.docx,.xlsx,.ppt,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain"
-                multiple
-                onChange={(e) => {
-                  if (e.target.files && e.target.files.length > 0) {
-                    addFiles(e.target.files);
-                    e.target.value = "";
-                  }
-                }}
-              />
-
-              {attachedFiles.length > 0 && (
-                <div className="mb-2 flex flex-wrap gap-2">
-                  {attachedFiles.map((file, idx) => (
-                    <div
-                      key={`${file.name}-${file.size}-${idx}`}
-                      className="flex items-center gap-2 max-w-full rounded-full border border-teams-divider bg-teams-card px-3 py-1 text-sm text-teams-foreground"
-                      title={file.name}
-                    >
-                      <span className="truncate max-w-[260px]">{file.name}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeAttachedFile(idx)}
-                        className="p-0.5 rounded hover:bg-teams-card-hover"
-                        aria-label={`Remove ${file.name}`}
+                {attachedFiles.length > 0 && (
+                  <div className="mb-2 flex flex-wrap gap-2">
+                    {attachedFiles.map((file, idx) => (
+                      <div
+                        key={`${file.name}-${file.size}-${idx}`}
+                        className="flex items-center gap-2 max-w-full rounded-full border border-teams-divider bg-teams-card px-3 py-1 text-sm text-teams-foreground"
+                        title={file.name}
                       >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div
-                className="relative"
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-              >
-                {isDragActive && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg border-2 border-dashed border-teams-primary bg-teams-card/80 text-sm text-teams-foreground">
-                    Drop files to attach (.pdf, .docx, .pptx)
+                        <span className="truncate max-w-[260px]">{file.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeAttachedFile(idx)}
+                          className="p-0.5 rounded hover:bg-teams-card-hover"
+                          aria-label={`Remove ${file.name}`}
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
 
-                {/* Input form */}
-                <div className="flex items-center gap-2">
-                  <Popover open={isSavedPromptsOpen} onOpenChange={setIsSavedPromptsOpen}>
-                    <PopoverTrigger asChild>
+                <div
+                  className="relative"
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                >
+                  {isDragActive && (
+                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg border-2 border-dashed border-teams-primary bg-teams-card/80 text-sm text-teams-foreground">
+                      Drop files to attach (.pdf, .docx, .pptx)
+                    </div>
+                  )}
+
+                  {/* Input form */}
+                  <div className="flex items-center gap-2">
+                    <Popover open={isSavedPromptsOpen} onOpenChange={setIsSavedPromptsOpen}>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          title="Saved prompts"
+                          className="h-[44px] w-[44px] flex-shrink-0 rounded-lg bg-teams-card flex items-center justify-center hover:bg-teams-card-hover transition-colors"
+                        >
+                          <span className="relative inline-flex">
+                            <img
+                              src={promptIcon}
+                              alt="Saved prompts"
+                              className="h-5 w-5 object-contain dark:brightness-0 dark:invert"
+                            />
+                          </span>
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="w-96 p-0">
+                        <div className="p-3 border-b border-teams-divider flex items-center justify-between">
+                          <div className="font-semibold text-sm text-teams-foreground">Saved prompts</div>
+                        </div>
+                        <div className="max-h-72 overflow-auto">
+                          {savedPromptsLoading ? (
+                            <div className="p-4 flex items-center gap-2 text-sm text-teams-foreground-muted">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Loading...
+                            </div>
+                          ) : savedPrompts.length === 0 ? (
+                            <div className="p-4 text-sm text-teams-foreground-muted">No prompts found</div>
+                          ) : (
+                            <div className="p-2">
+                              {savedPrompts.map((p) => (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setQuestion(p.name);
+                                    setPromptQueryText(p.promptText);
+                                    adjustTextareaHeight();
+                                    setIsSavedPromptsOpen(false);
+                                  }}
+                                  className="w-full text-left rounded-lg px-3 py-2 hover:bg-teams-card-hover teams-transition flex items-start justify-between gap-3"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-sm font-semibold text-teams-foreground truncate">{p.name}</div>
+                                    <div className="text-xs text-teams-foreground-muted truncate">{p.promptText}</div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      toggleSavedPromptFavourite(p.id, !p.isFavourite);
+                                    }}
+                                    disabled={!!savedPromptsFavouriteLoadingById[p.id]}
+                                    className="w-7 h-7 rounded-md flex items-center justify-center bg-transparent hover:bg-teams-card teams-transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    aria-label={p.isFavourite ? `Remove ${p.name} from favourites` : `Add ${p.name} to favourites`}
+                                    title={p.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                                  >
+                                    {savedPromptsFavouriteLoadingById[p.id] ? (
+                                      <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
+                                    ) : (
+                                      <Star
+                                        className={cn(
+                                          "w-4 h-4",
+                                          p.isFavourite ? "fill-yellow-400 text-yellow-400" : "text-teams-foreground-muted"
+                                        )}
+                                      />
+                                    )}
+                                  </button>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+
+                    <form onSubmit={handleSubmit} className="relative flex-1">
+                      <textarea
+                        ref={textareaRef}
+                        value={question}
+                        onChange={(e) => {
+                          setQuestion(e.target.value);
+                          setPromptQueryText("");
+                          adjustTextareaHeight();
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            if (question.trim() && !isLoading) {
+                              handleSubmit(e);
+                            }
+                          }
+                        }}
+                        placeholder="Ask me anything about this company..."
+                        className="w-full rounded-lg pl-12 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground"
+                        rows={1}
+                        style={{ minHeight: "44px", maxHeight: "120px" }}
+                      />
+
                       <button
                         type="button"
-                        title="Saved prompts"
-                        className="h-[44px] w-[44px] flex-shrink-0 rounded-lg bg-teams-card flex items-center justify-center hover:bg-teams-card-hover transition-colors"
+                        onClick={handleAttachClick}
+                        disabled={isLoading}
+                        className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-teams-foreground hover:bg-teams-card-hover disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label="Attach files"
                       >
-                        <span className="relative inline-flex">
-                          <img
-                            src={promptIcon}
-                            alt="Saved prompts"
-                            className="h-5 w-5 object-contain dark:brightness-0 dark:invert"
-                          />
-                        </span>
+                        <Paperclip className="w-5 h-5" />
                       </button>
-                    </PopoverTrigger>
-                    <PopoverContent align="start" className="w-96 p-0">
-                      <div className="p-3 border-b border-teams-divider flex items-center justify-between">
-                        <div className="font-semibold text-sm text-teams-foreground">Saved prompts</div>
-                      </div>
-                      <div className="max-h-72 overflow-auto">
-                        {savedPromptsLoading ? (
-                          <div className="p-4 flex items-center gap-2 text-sm text-teams-foreground-muted">
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Loading...
-                          </div>
-                        ) : savedPrompts.length === 0 ? (
-                          <div className="p-4 text-sm text-teams-foreground-muted">No prompts found</div>
+
+                      <button
+                        type="submit"
+                        disabled={isLoading || !question.trim()}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-teams-card disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isLoading ? (
+                          <Loader2 className="w-5 h-5 animate-spin" />
                         ) : (
-                          <div className="p-2">
-                            {savedPrompts.map((p) => (
-                              <button
-                                key={p.id}
-                                type="button"
-                                onClick={() => {
-                                  setQuestion(p.name);
-                                  setPromptQueryText(p.promptText);
-                                  adjustTextareaHeight();
-                                  setIsSavedPromptsOpen(false);
-                                }}
-                                className="w-full text-left rounded-lg px-3 py-2 hover:bg-teams-card-hover teams-transition flex items-start justify-between gap-3"
-                              >
-                                <div className="min-w-0">
-                                  <div className="text-xs font-semibold text-teams-foreground truncate">{p.name}</div>
-                                  <div className="text-xs text-teams-foreground-muted truncate">{p.promptText}</div>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    toggleSavedPromptFavourite(p.id, !p.isFavourite);
-                                  }}
-                                  disabled={!!savedPromptsFavouriteLoadingById[p.id]}
-                                  className="w-7 h-7 rounded-md flex items-center justify-center bg-transparent hover:bg-teams-card teams-transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                                  aria-label={p.isFavourite ? `Remove ${p.name} from favourites` : `Add ${p.name} to favourites`}
-                                  title={p.isFavourite ? "Remove from favourites" : "Add to favourites"}
-                                >
-                                  {savedPromptsFavouriteLoadingById[p.id] ? (
-                                    <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
-                                  ) : (
-                                    <Star
-                                      className={cn(
-                                        "w-4 h-4",
-                                        p.isFavourite ? "fill-yellow-400 text-yellow-400" : "text-teams-foreground-muted"
-                                      )}
-                                    />
-                                  )}
-                                </button>
-                              </button>
-                            ))}
-                          </div>
+                          <Send className="w-5 h-5" />
                         )}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-
-                  <form onSubmit={handleSubmit} className="relative flex-1">
-                  <textarea
-                    ref={textareaRef}
-                    value={question}
-                    onChange={(e) => {
-                      setQuestion(e.target.value);
-                      setPromptQueryText("");
-                      adjustTextareaHeight();
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        if (question.trim() && !isLoading) {
-                          handleSubmit(e);
-                        }
-                      }
-                    }}
-                    placeholder="Ask me anything about this company..."
-                    className="w-full rounded-lg pl-12 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground"
-                    rows={1}
-                    style={{ minHeight: "44px", maxHeight: "120px" }}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={handleAttachClick}
-                    disabled={isLoading}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-teams-foreground hover:bg-teams-card-hover disabled:opacity-50 disabled:cursor-not-allowed"
-                    aria-label="Attach files"
-                  >
-                    <Paperclip className="w-5 h-5" />
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={isLoading || !question.trim()}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-teams-card disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {isLoading ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <Send className="w-5 h-5" />
-                    )}
-                  </button>
-                </form>
+                      </button>
+                    </form>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </>
+    </>
   );
 }
 

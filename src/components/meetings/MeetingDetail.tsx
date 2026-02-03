@@ -43,6 +43,7 @@ import {
 } from "@/types/index";
 import ChatHeader from "../ChatHeader";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
+import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
@@ -87,6 +88,8 @@ interface PastMeetingEvent {
     name: string | null;
     email: string;
     profileimage: string | null;
+    linkedinurl?: string;
+    contactid?: string;
   }[];
 }
 
@@ -1581,6 +1584,7 @@ export function MeetingDetail({
                 email: string;
                 isorganizer?: boolean | null;
                 contactid?: string | null;
+                linkedinurl?: string | null;
               }[];
               attendees?: {
                 id: string;
@@ -1627,6 +1631,7 @@ export function MeetingDetail({
                     email: string;
                     isorganizer?: boolean | null;
                     contactid?: string | null;
+                    linkedinurl?: string | null;
                   }) => {
                     const rawName = a.name || a.email?.split("@")[0] || "";
                     const titleCaseName = rawName
@@ -1644,6 +1649,7 @@ export function MeetingDetail({
                       attendeeEmail: a.email,
                       attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
                       contactId: a.contactid || undefined,
+                      linkedinUrl: a.linkedinurl || undefined,
                     };
                   }
                 ) || [],
@@ -2218,11 +2224,12 @@ export function MeetingDetail({
       // Use contactId if available, otherwise fallback to attendeeId
       const idToUse = attendee.contactId || attendee.attendeeId;
       if (idToUse) {
+        console.log("handleAttendeeClick - passing linkedinUrl:", attendee.linkedinUrl);
         onContactClick(
           idToUse,
           attendee.attendeeName,
           attendee.attendeeEmail,
-          undefined // LinkedIn URL not available in attendee data
+          attendee.linkedinUrl || undefined
         );
         return;
       }

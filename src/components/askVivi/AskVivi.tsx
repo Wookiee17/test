@@ -28,6 +28,7 @@ import {
   cn,
   GoLang_Company_Url,
   GoLang_Person_Url,
+  ViviAgent_API_URL,
 } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import { trackEvent as trackEventObj } from "@/utils/tracking";
@@ -1077,15 +1078,108 @@ export function AskVivi() {
         navigate(`/vivi/${activeSessionId}`, { replace: true });
       }
 
-      const data = await chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds);
+      const authToken = localStorage.getItem("authToken") || "";
 
-      // const data = await response.json(); // Handled by chatApi
+      // Prepare Vivi Agent API URL
+      const viviAgentApiUrl = `${ViviAgent_API_URL}/BB176C3D`;
+      const viviAgentRequestBody = {
+        session_id: activeSessionId,
+        query: trimmed,
+      };
+
+      console.log("Making parallel API requests:", {
+        fileSearch: { query: trimmed, sessionId: activeSessionId },
+        viviAgentApi: { url: viviAgentApiUrl, body: viviAgentRequestBody },
+      });
+
+      // Call both APIs in parallel
+      // 1. Existing File Search API (via chatApi)
+      // 2. New Vivi Agent API
+      const [fileSearchResult, viviAgentApiResult] = await Promise.allSettled([
+        chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds),
+        fetch(viviAgentApiUrl, {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(viviAgentRequestBody),
+        }).then(async (res) => {
+          if (!res.ok) {
+            const errorText = await res.text();
+            console.error("Vivi Agent API error response:", errorText);
+            throw new Error(`Failed to get response: ${res.status}`);
+          }
+          return res.json();
+        }),
+      ]);
+
+      // Extract File Search response
+      let responseText = "I'm sorry, I couldn't find an answer to that.";
+      let citations: any[] = []; // Using any[] to match Source[] type if needed
+
+      if (fileSearchResult.status === "fulfilled") {
+        const data = fileSearchResult.value;
+        console.log("File Search response:", data);
+        if (data.answer) {
+          responseText = data.answer;
+        }
+        if (data.sources) {
+          citations = data.sources;
+        }
+      } else {
+        console.error("File Search API failed:", fileSearchResult.reason);
+        responseText = "Search service is temporarily unavailable.";
+      }
+
+      // Extract Vivi Agent API response
+      let viviAgentResponseText: string | undefined = undefined;
+
+      if (viviAgentApiResult.status === "fulfilled") {
+        const viviData = viviAgentApiResult.value;
+        console.log("Vivi Agent API response:", viviData);
+
+        let rawContent: string | undefined;
+
+        if (viviData.ok && viviData.result?.success && viviData.result?.data?.content) {
+          rawContent = viviData.result.data.content;
+        } else if (viviData.result?.data?.content) {
+          rawContent = viviData.result.data.content;
+        } else if (viviData.content) {
+          rawContent = viviData.content;
+        }
+
+        if (rawContent) {
+          try {
+            // Check if content is a JSON string containing an error
+            if (rawContent.trim().startsWith('{')) {
+              const parsed = JSON.parse(rawContent);
+              if (parsed.error && parsed.error.message) {
+                viviAgentResponseText = `⚠️ **Error**: ${parsed.error.message}`;
+              } else {
+                viviAgentResponseText = rawContent;
+              }
+            } else {
+              viviAgentResponseText = rawContent;
+            }
+          } catch (e) {
+            // Not JSON or failed to parse, use original content
+            viviAgentResponseText = rawContent;
+          }
+        }
+      } else {
+        console.error("Vivi Agent API failed:", viviAgentApiResult.reason);
+        viviAgentResponseText = "Vivi Agent is temporarily unavailable.";
+      }
+
       const aiMessage: Message = {
         id: Date.now().toString(),
-        text: data.answer || "I'm sorry, I couldn't find an answer to that.",
+        text: responseText,
         isUser: false,
         timestamp: new Date(),
-        sources: data.sources || [],
+        sources: citations,
+        viviAgentResponse: viviAgentResponseText,
       };
 
       setMessages((prev) => [...prev, aiMessage]);
@@ -1099,26 +1193,20 @@ export function AskVivi() {
 
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
-        has_answer: !!data.answer,
+        has_answer: !!responseText,
+        has_vivi_agent: !!viviAgentResponseText,
         response_time_ms:
           Date.now() - new Date(userMessage.timestamp).getTime(),
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
       console.error("Error fetching answer:", error);
-
       const errorMessage: Message = {
         id: Date.now().toString(),
-        text:
-          error instanceof Error &&
-            error.message ===
-            "Unexpected error occurred. Please contact administrator."
-            ? error.message
-            : "Sorry, there was an error processing your request. Please try again.",
+        text: "Sorry, there was an error processing your request. Please try again.",
         isUser: false,
         timestamp: new Date(),
       };
-
       setMessages((prev) => [...prev, errorMessage]);
 
       trackEvent("ask_vivi_error", {
@@ -1477,7 +1565,7 @@ export function AskVivi() {
                     <p className="text-xs font-medium text-muted-foreground mb-6">
                       Ask Vivi anything...
                     </p>
-                    
+
                     {/* Prompt Buttons in Chat */}
                     <div className="w-full max-w-2xl flex flex-wrap justify-center gap-2">
                       <button
@@ -1546,11 +1634,33 @@ export function AskVivi() {
                       <div
                         className={cn(
                           "rounded-lg p-3 sm:p-4 min-w-0 bg-muted text-foreground relative group",
-                          message.isUser ? "max-w-[80%]" : "max-w-[80%]"
+                          message.isUser ? "max-w-[80%]" : message.viviAgentResponse ? "w-full max-w-full" : "max-w-[80%]"
                         )}
                       >
                         {message.isUser ? (
-                          <p className="text-xs mb-1 break-words">{message.text}</p>
+                          <p className="text-sm mb-1 break-words">{message.text}</p>
+                        ) : message.viviAgentResponse ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {/* Card 1: Company Data */}
+                            <div className="border rounded-lg p-4 bg-card/60">
+                              <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm text-foreground">
+                                <span>⚡</span> Vivi
+                              </h3>
+                              <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.text}</ReactMarkdown>
+                              </div>
+                            </div>
+
+                            {/* Card 2: Vivi Agent */}
+                            <div className="border rounded-lg p-4 bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                              <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm text-foreground">
+                                <span>🤖</span> Vivi Agent
+                              </h3>
+                              <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.viviAgentResponse}</ReactMarkdown>
+                              </div>
+                            </div>
+                          </div>
                         ) : (
                           <div className="text-xs mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
                             <ReactMarkdown remarkPlugins={[remarkGfm]}>

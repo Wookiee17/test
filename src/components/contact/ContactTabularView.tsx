@@ -168,6 +168,7 @@ interface ContactTabularViewProps {
   companyDomain?: string; // Domain for org chart API
   companyId?: string; // Company ID for org chart API
   designation?: string; // Designation from D19EDEBA API for org chart
+  onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void; // Callback to open company in tab
 }
 
 export default function ContactTabularView({
@@ -192,8 +193,9 @@ export default function ContactTabularView({
   companyDomain = "",
   companyId = "",
   designation = "",
+  onCompanyClick,
 }: ContactTabularViewProps) {
-  
+
   // Track if personality API is actively loading (not just missing)
   const [isPersonalityLoading, setIsPersonalityLoading] = useState(false);
   const navigate = useNavigate();
@@ -225,6 +227,18 @@ export default function ContactTabularView({
     const fetchCompanyInfo = async () => {
       if (!selectedContactId) {
         setIsAddToOrgChartDisabled(true);
+        return;
+      }
+
+      // Check if we have a domain available - if so, enable the button even without email
+      const availableDomain = getCompanyDomainForOrgChart();
+      if (availableDomain) {
+        setFetchedCompanyInfo({
+          companyId: '',
+          companyName: '',
+          companyDomain: availableDomain,
+        });
+        setIsAddToOrgChartDisabled(false);
         return;
       }
 
@@ -266,7 +280,7 @@ export default function ContactTabularView({
     };
 
     fetchCompanyInfo();
-  }, [selectedContactId]);
+  }, [selectedContactId, contactData?.data?.current_work, companyDomain]);
 
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory | null => {
@@ -501,6 +515,94 @@ export default function ContactTabularView({
     return () => controller.abort();
   }, [selectedContactId]);
 
+  // Function to handle enrichment API calls
+  const callEnrichmentAPIs = async (contactId: string, linkedinUrl: string, personId: string, emailParam?: string) => {
+    if (!contactId || !linkedinUrl) {
+      console.log('Cannot call enrichment APIs without contactId and LinkedIn URL');
+      return;
+    }
+
+    const authToken = localStorage.getItem('authToken') || '';
+    // Use email from form if provided, otherwise use email from contactData
+    const email = emailParam || contactData?.data?.email || "";
+
+    try {
+      // Set loading states for enrichment APIs
+      setIsPersonalityLoading(true);
+      setIsEnrichmentLoading(true);
+
+      // Determine client environment
+      const clientEnv = typeof window !== 'undefined'
+        ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+          ? 'saleslife-dev'
+          : window.location.hostname.includes('staging.')
+            ? 'saleslife-staging'
+            : 'saleslife')
+        : 'saleslife';
+
+      // Call LinkedIn profile API (74683A13) with GET request
+      console.log('Calling LinkedIn profile enrichment API...');
+      const linkedinProfilePromise = fetch(
+        `${API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=true&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin_url=${encodeURIComponent(linkedinUrl)}`,
+        {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authToken
+          }
+        }
+      );
+
+      // Call Content Analysis API (391ECA2F) - requires person ID
+      console.log('Calling Content Analysis API...');
+      const contentAnalysisPromise = personId ?
+        fetch(`${API_BASE_URL}/391ECA2F?personId=${personId}`, {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authToken
+          }
+        }) : Promise.resolve(new Response(null, { status: 400 }));
+
+      // Call LinkedIn Posts API (CACDC50C) with GET request
+      console.log('Calling LinkedIn Posts API...');
+      const linkedinPostsPromise = fetch(
+        `${API_BASE_URL}/CACDC50C?contact_id=${contactId}&x-client=${clientEnv}&linkedin=${encodeURIComponent(linkedinUrl)}`,
+        {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authToken
+          }
+        }
+      );
+
+      // Execute all API calls in parallel
+      const responses = await Promise.allSettled([
+        linkedinProfilePromise,
+        contentAnalysisPromise,
+        linkedinPostsPromise
+      ]);
+
+      // Log the results
+      const apiNames = ['LinkedIn Profile (74683A13)', 'Content Analysis (391ECA2F)', 'LinkedIn Posts (CACDC50C)'];
+      responses.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          console.log(`${apiNames[index]} API call succeeded with status: ${result.value.status}`);
+        } else {
+          console.error(`${apiNames[index]} API call failed:`, result.reason);
+        }
+      });
+
+    } catch (error) {
+      console.error('Error calling enrichment APIs:', error);
+    } finally {
+      // Reset loading state after API calls complete
+      setIsEnrichmentLoading(false);
+      // Keep personality loading state true - it will be cleared when parent refreshes the data
+    }
+  };
+
   // Handle industry search
   const handleIndustrySearch = useCallback(
     (searchTerm: string) => {
@@ -690,7 +792,7 @@ export default function ContactTabularView({
     setIsAddingToOrg(true);
     try {
       const currentWork = (contactData.data.current_work as unknown as CurrentWorkWithCompany | null) || null;
-      
+
       // Use domain from the new API endpoint
       const cleanedDomain = fetchedCompanyInfo.companyDomain
         .replace(/^https?:\/\//i, '')
@@ -701,7 +803,7 @@ export default function ContactTabularView({
       const fullName = `${contactData.data.first_name || ''} ${contactData.data.last_name || ''}`.trim();
 
       // Get LinkedIn URL
-      const linkedInUrl = contactData.data.linkedin_url || linkedinFromList || "";
+      const linkedInUrl = linkedinFromList || contactData.data.linkedin_url || "";
 
       // Get title - prefer designation from D19EDEBA API, fallback to current_work.title
       const title = designation || currentWork?.title || "";
@@ -812,6 +914,14 @@ export default function ContactTabularView({
     const designation = (
       form.elements.namedItem("designation") as HTMLInputElement
     ).value;
+
+    console.log("DEBUG: handleSubmitContactEdit form values:", {
+      firstName,
+      lastName,
+      email,
+      linkedin,
+      designation
+    });
 
     if (!selectedContactId) {
       toast({
@@ -968,6 +1078,65 @@ export default function ContactTabularView({
         variant: "default",
       });
 
+      // After saving contact, fetch meeting details to get LinkedIn URL for enrichment
+      // Check both localStorage keys for meeting ID
+      const lastMeetingId = localStorage.getItem("lastViewedMeetingId") || localStorage.getItem("currentMeetingId");
+      console.log("Checking for meeting ID to fetch LinkedIn URL. lastViewedMeetingId:", localStorage.getItem("lastViewedMeetingId"), "currentMeetingId:", localStorage.getItem("currentMeetingId"));
+
+      if (lastMeetingId && authToken) {
+        try {
+          console.log("Calling /B32B822F API for LinkedIn URL enrichment, meetingId:", lastMeetingId);
+          const meetingResponse = await fetch(
+            `${API_BASE_URL}/B32B822F?id=${lastMeetingId}`,
+            {
+              method: "POST",
+              headers: {
+                authToken: authToken,
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          if (meetingResponse.ok) {
+            const meetingData = await meetingResponse.json();
+            console.log("Meeting details from /B32B822F API:", meetingData);
+
+            // Find attendee matching this contact by email and get LinkedIn URL
+            if (meetingData?.eventData?.eventAttendees) {
+              const matchingAttendee = meetingData.eventData.eventAttendees.find(
+                (attendee: { email?: string; linkedinurl?: string }) =>
+                  attendee.email?.toLowerCase() === email.toLowerCase()
+              );
+
+              if (matchingAttendee?.linkedinurl) {
+                console.log("Found LinkedIn URL from meeting attendee:", matchingAttendee.linkedinurl);
+                // Store for use by enrichment APIs
+                localStorage.setItem("lastMeetingAttendeeLinkedinUrl", matchingAttendee.linkedinurl);
+              } else {
+                console.log("No matching attendee found with email:", email);
+              }
+            } else {
+              console.log("No eventAttendees found in meeting data");
+            }
+          } else {
+            console.error("Meeting API call failed with status:", meetingResponse.status);
+          }
+        } catch (meetingError) {
+          console.error("Error fetching meeting details for LinkedIn URL:", meetingError);
+          // Continue even if meeting fetch fails
+        }
+      } else {
+        console.log("No meeting ID found in localStorage, skipping /B32B822F API call");
+      }
+
+      // If LinkedIn URL is provided, call the enrichment APIs
+      if (linkedin) {
+        // Call enrichment APIs in the background - use contactData?.data?.id as personId if available
+        const personId = contactData?.data?.id || "";
+        // Pass the email from the form
+        callEnrichmentAPIs(selectedContactId, linkedin, personId, email);
+      }
+
       // Refresh the contact data with updated contact information
       if (onRefreshContact) {
         const updatedContactForRefresh = {
@@ -980,6 +1149,11 @@ export default function ContactTabularView({
           industry: selectedIndustry?.name || "",
         };
         onRefreshContact(true, updatedContactForRefresh); // Pass true to force refresh from API and updated contact data
+
+        // Also update the contact list directly to ensure immediate UI update
+        if (onUpdateContactInList) {
+          onUpdateContactInList(updatedContactForRefresh);
+        }
       }
     } catch (error) {
       console.error("Error updating contact:", error);
@@ -1108,7 +1282,7 @@ export default function ContactTabularView({
     return [
       // Work card
       contactCards.some((card) => card.name === "Work Experience") && (
-        <ContactWorkCard key="work" data={contactData.data} />
+        <ContactWorkCard key="work" data={contactData.data} onCompanyClick={onCompanyClick} />
       ),
 
       // Education card
@@ -1148,9 +1322,9 @@ export default function ContactTabularView({
     });
 
     // Show skeletons when we have contact data but no personality data OR external loading is active
-    const shouldShowPersonalitySkeletons = (contactData?.data && !personalityInsightsData?.data) || 
-                                          (contactData?.data && externalLoading);
-    
+    const shouldShowPersonalitySkeletons = (contactData?.data && !personalityInsightsData?.data) ||
+      (contactData?.data && externalLoading);
+
     if (shouldShowPersonalitySkeletons) {
       console.log("ðŸŽ¯ Showing personality insights skeletons (loading state)", {
         hasContactData: !!contactData?.data,
@@ -1220,7 +1394,7 @@ export default function ContactTabularView({
     // Debug logging for ContactDMsCard and personality insights loading
     const hasDMsCard = contactCards.some((card) => card.name === "DMs");
     const effectiveContactId = selectedContactId || contactData?.data?.id || "";
-    
+
     // Debug personality insights loading state
     console.log("ðŸ” Personality Insights Debug:", {
       personalityInsightsData_exists: !!personalityInsightsData,
@@ -1230,7 +1404,7 @@ export default function ContactTabularView({
       should_show_skeleton: !personalityInsightsData?.data && contactData?.data,
       activeTab
     });
-    
+
     console.log("ContactDMsCard debug:", {
       hasDMsCard,
       selectedContactId,
@@ -1967,6 +2141,7 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="firstName"
+                    name="firstName"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={contactBasicInfoData?.data?.first_name || ""}
                     disabled={isSubmittingEdit}
@@ -1983,6 +2158,7 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="lastName"
+                    name="lastName"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={contactBasicInfoData?.data?.last_name || ""}
                     disabled={isSubmittingEdit}
@@ -1996,8 +2172,9 @@ export default function ContactTabularView({
                   <input
                     type="email"
                     id="email"
+                    name="email"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                    defaultValue={contactBasicInfoData?.data?.email || ""}
+                    defaultValue={contactBasicInfoData?.data?.email || email || ""}
                     disabled={isSubmittingEdit}
                   />
                 </div>
@@ -2012,9 +2189,10 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="linkedin"
+                    name="linkedin"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={
-                      contactBasicInfoData?.data?.linkedin_url || ""
+                      contactBasicInfoData?.data?.linkedin_url || linkedinFromList || ""
                     }
                     required
                     disabled={isSubmittingEdit}
@@ -2031,6 +2209,7 @@ export default function ContactTabularView({
                   <input
                     type="text"
                     id="designation"
+                    name="designation"
                     className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                     defaultValue={
                       contactBasicInfoData?.data?.current_work?.position || ""
@@ -2334,7 +2513,7 @@ export default function ContactTabularView({
                   type="email"
                   id="email"
                   className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                  defaultValue={contactData?.data?.email || ""}
+                  defaultValue={contactData?.data?.email || email || ""}
                   disabled={isSubmittingEdit}
                 />
               </div>
@@ -2347,7 +2526,7 @@ export default function ContactTabularView({
                   type="text"
                   id="linkedin"
                   className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                  defaultValue={contactData?.data?.linkedin_url || ""}
+                  defaultValue={contactData?.data?.linkedin_url || linkedinFromList || ""}
                   required
                   disabled={isSubmittingEdit}
                 />

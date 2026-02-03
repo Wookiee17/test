@@ -14,6 +14,7 @@ interface EventAttendee {
   isuser: boolean | null;
   contactid: string | null;
   profileimage: string | null;
+  linkedinurl?: string;
 }
 
 // Meeting Summary interfaces

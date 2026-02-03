@@ -57,7 +57,7 @@ import MediaUpdateCard from "../cards/MediaUpdateCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 // Don't import KeyPersonnelCard, as we're implementing a custom version inline
-import { Building2, Users2, MoreHorizontal, User, Calendar, Network, ChevronDown, ChevronRight, X, Minimize, Maximize } from "lucide-react";
+import { Building2, Users2, MoreHorizontal, User, Calendar, Network, ChevronDown, ChevronRight, X, Minimize, Maximize, Linkedin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OrgChart } from "./orgChartComponents/OrgChart";
@@ -255,13 +255,8 @@ const CustomKeyPersonnelCard = ({
 
   if (!data || data.length === 0) return null;
 
-  // Filter out personnel without email or LinkedIn
-  const filteredPersonnel = data.filter(person => person.email || person.linked_in);
-
-  if (filteredPersonnel.length === 0) return null;
-
-  const visiblePersonnel = filteredPersonnel.slice(0, 3);
-  const hasMore = filteredPersonnel.length > 3;
+  const visiblePersonnel = data.slice(0, 3);
+  const hasMore = data.length > 3;
 
   const PersonnelItem = ({ person }: { person: Personnel }) => {
     return (
@@ -297,9 +292,23 @@ const CustomKeyPersonnelCard = ({
               )}
             </div>
             <div className="ml-3 min-w-0 flex-1">
-              <h3 className="text-xs font-medium text-teams-foreground break-words">
-                {person?.name}
-              </h3>
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-sm font-medium text-teams-foreground break-words">
+                  {person?.name}
+                </h3>
+                {person.linked_in && (
+                  <a
+                    href={person.linked_in}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-[#0077b5] transition-colors"
+                    onClick={(e) => e.stopPropagation()}
+                    title="View LinkedIn Profile"
+                  >
+                    <Linkedin className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground truncate">
                 {person?.title}
               </p>
@@ -343,7 +352,7 @@ const CustomKeyPersonnelCard = ({
             <DialogTitle>Executive Leadership Team</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col space-y-2 mt-4">
-            {filteredPersonnel.map((person) => (
+            {data.map((person) => (
               <PersonnelItem key={person.id} person={person} />
             ))}
           </div>
@@ -666,13 +675,13 @@ export default function CompanyTabularView({
       try {
         const authToken = localStorage.getItem("authToken") || "";
         if (!authToken) return;
-        
+
         const clientEnv = typeof window !== 'undefined'
           ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
             ? 'saleslife-dev'
             : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
           : 'saleslife';
-        
+
         let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(
           linkedinUrl
         )}`;
