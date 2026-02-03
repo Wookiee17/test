@@ -543,7 +543,7 @@ export default function ContactTabularView({
       // Call LinkedIn profile API (74683A13) with GET request
       console.log('Calling LinkedIn profile enrichment API...');
       const linkedinProfilePromise = fetch(
-        `${API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=false&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin=${encodeURIComponent(linkedinUrl)}`,
+        `${API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=true&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin_url=${encodeURIComponent(linkedinUrl)}`,
         {
           method: 'GET',
           headers: {
@@ -1149,6 +1149,11 @@ export default function ContactTabularView({
           industry: selectedIndustry?.name || "",
         };
         onRefreshContact(true, updatedContactForRefresh); // Pass true to force refresh from API and updated contact data
+
+        // Also update the contact list directly to ensure immediate UI update
+        if (onUpdateContactInList) {
+          onUpdateContactInList(updatedContactForRefresh);
+        }
       }
     } catch (error) {
       console.error("Error updating contact:", error);
