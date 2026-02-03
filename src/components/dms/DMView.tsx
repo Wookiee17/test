@@ -63,12 +63,7 @@ export function DMView({
                 <Pencil className="w-4 h-4 text-foreground" />
               </button>
             )}
-            <button
-              onClick={onClose}
-              className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
-            >
-              <X className="w-5 h-5 text-foreground" />
-            </button>
+
           </div>
         </div>
       </div>
@@ -85,7 +80,7 @@ export function DMView({
               </div>
               <p className="text-xs text-foreground">{selectedDM.industry}</p>
             </div>
-            
+
             <div className="p-4 rounded-lg bg-teams-hover">
               <div className="flex items-center gap-2 mb-2">
                 <Hash className="w-4 h-4 text-muted-foreground" />
@@ -100,7 +95,7 @@ export function DMView({
             <div className="flex items-center gap-2">
               <h3 className="text-xs font-semibold">Content</h3>
             </div>
-            
+
             <div className="p-6 rounded-lg bg-teams-hover border border-teams-divider">
               <div className="prose prose-sm max-w-none">
                 <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
