@@ -803,7 +803,7 @@ export default function ContactTabularView({
       const fullName = `${contactData.data.first_name || ''} ${contactData.data.last_name || ''}`.trim();
 
       // Get LinkedIn URL
-      const linkedInUrl = contactData.data.linkedin_url || linkedinFromList || "";
+      const linkedInUrl = linkedinFromList || contactData.data.linkedin_url || "";
 
       // Get title - prefer designation from D19EDEBA API, fallback to current_work.title
       const title = designation || currentWork?.title || "";

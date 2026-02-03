@@ -43,6 +43,7 @@ import {
 } from "@/types/index";
 import ChatHeader from "../ChatHeader";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
+import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
