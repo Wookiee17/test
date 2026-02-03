@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import {
   Search,
@@ -768,7 +768,7 @@ export default function CompanyListSimple({
       )}
     >
       <div className="p-4 flex justify-between items-center">
-        <h2 className="text-xl font-semibold">Companies</h2>
+        <h2 className="text-xs font-semibold">Companies</h2>
         <div className="flex gap-2">
           <button
             ref={sortButtonRef}
@@ -817,7 +817,7 @@ export default function CompanyListSimple({
       {showSorting && (
         <div ref={sortDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
-            <div className="text-sm font-medium">Sort by:</div>
+            <div className="text-xs font-medium">Sort by:</div>
             <button
               onClick={() => setShowSorting(false)}
               className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
@@ -863,7 +863,7 @@ export default function CompanyListSimple({
       {showFilters && (
         <div ref={filterDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
-            <div className="text-sm font-medium">
+            <div className="text-xs font-medium">
               Filter by Industry ({industries.length} available)
             </div>
             <button
@@ -1141,7 +1141,7 @@ export default function CompanyListSimple({
           >
             <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">Add New Company</h3>
+                <h3 className="text-xs font-semibold">Add New Company</h3>
                 <button
                   onClick={() => setShowAddModal(false)}
                   className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -1366,7 +1366,7 @@ export default function CompanyListSimple({
           >
             <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">Edit Company</h3>
+                <h3 className="text-xs font-semibold">Edit Company</h3>
                 <button
                   onClick={() => {
                     setShowEditModal(false);
@@ -1731,7 +1731,7 @@ export default function CompanyListSimple({
           >
             <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">Delete Company</h3>
+                <h3 className="text-xs font-semibold">Delete Company</h3>
                 <button
                   onClick={() => {
                     setShowDeleteConfirm(false);
@@ -1748,7 +1748,7 @@ export default function CompanyListSimple({
                   {error}
                 </div>
               )}
-              <p className="text-sm mb-6">
+              <p className="text-xs mb-6">
                 Are you sure you want to delete{" "}
                 <strong>{selectedCompanyForAction.name}</strong>? This action
                 cannot be undone.
@@ -1854,3 +1854,4 @@ export default function CompanyListSimple({
     </div>
   );
 }
+

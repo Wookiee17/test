@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
+﻿import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { Calendar, Clock, Users, X } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 
@@ -200,7 +200,7 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
               >
                 <X className="w-5 h-5" />
               </button>
-              <h2 className="text-xl font-semibold">
+              <h2 className="text-xs font-semibold">
                 Meeting Details
               </h2>
             </div>
@@ -217,7 +217,7 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
         ) : (
           <>
             <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-              <h2 className="text-xl font-semibold flex items-center">
+              <h2 className="text-xs font-semibold flex items-center">
                 <Calendar className="w-5 h-5 mr-2 text-teams-primary" />
                 All Meetings
                 {totalEvents > 0 && (
@@ -255,7 +255,7 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
                   <div className="flex items-center mt-2 text-sm text-teams-foreground-muted">
                     <Calendar className="w-4 h-4 mr-1" />
                     <span>{formatDate(meeting.start)}</span>
-                    <span className="mx-2">•</span>
+                    <span className="mx-2">â€¢</span>
                     <Clock className="w-4 h-4 mr-1" />
                     <span>{formatTime(meeting.start)}</span>
                   </div>
@@ -267,7 +267,7 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
                   )}
                   {meeting.location && (
                     <div className="mt-1 text-sm text-teams-foreground-muted">
-                      <span>📍 {meeting.location}</span>
+                      <span>ðŸ“ {meeting.location}</span>
                     </div>
                   )}
                 </div>
@@ -287,3 +287,4 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
     </div>
   );
 }
+

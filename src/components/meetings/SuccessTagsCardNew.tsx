@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { Search, X, Building, Calendar, Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -242,11 +242,11 @@ export function SuccessTagsCard({ className }: SuccessTagsCardProps) {
 
   return (
     <div className={`bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors ${className}`}>
-      <h2 className="text-sm font-semibold mb-4">Success Stories</h2>
+      <h2 className="text-xs font-semibold mb-4">Success Stories</h2>
       
       {/* Keywords in the call section */}
       <div className="bg-[#1e1e1e] rounded-lg p-4 mb-4">
-        <h3 className="text-sm font-medium text-white mb-3">Keywords in the call</h3>
+        <h3 className="font-medium text-white mb-3">Keywords in the call</h3>
         
         {/* Search input with selected tags */}
         <div className="relative mb-3" id="tag-search-container">
@@ -346,16 +346,16 @@ export function SuccessTagsCard({ className }: SuccessTagsCardProps) {
           </div>
         ) : error ? (
           <div className="text-center py-4">
-            <p className="text-sm text-destructive">{error}</p>
+            <p className="text-xs text-destructive">{error}</p>
           </div>
         ) : successStories.length === 0 ? (
           selectedTags.length > 0 ? (
             <div className="text-center py-4">
-              <p className="text-sm text-muted-foreground">No success stories found for the selected tags</p>
+              <p className="text-xs text-muted-foreground">No success stories found for the selected tags</p>
             </div>
           ) : (
             <div className="text-center py-4">
-              <p className="text-sm text-muted-foreground">Select tags to see relevant success stories</p>
+              <p className="text-xs text-muted-foreground">Select tags to see relevant success stories</p>
             </div>
           )
         ) : (
@@ -369,7 +369,7 @@ export function SuccessTagsCard({ className }: SuccessTagsCardProps) {
               }}
             >
               <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">{story.dealName}</h3>
+                <h3 className="text-xs font-medium">{story.dealName}</h3>
                 {story.companyName && (
                   <p className="text-xs text-muted-foreground">
                     {story.companyName}
@@ -413,7 +413,7 @@ export function SuccessTagsCard({ className }: SuccessTagsCardProps) {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
+            <DialogTitle className="text-xs font-semibold">
               {selectedStory?.dealName}
             </DialogTitle>
           </DialogHeader>
@@ -424,8 +424,8 @@ export function SuccessTagsCard({ className }: SuccessTagsCardProps) {
               <div className="flex items-start gap-2">
                 <Building className="h-5 w-5 text-muted-foreground mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium">Company</p>
-                  <p className="text-sm text-muted-foreground">{selectedStory.companyName || 'Not specified'}</p>
+                  <p className="text-xs font-medium">Company</p>
+                  <p className="text-xs text-muted-foreground">{selectedStory.companyName || 'Not specified'}</p>
                 </div>
               </div>
 
@@ -433,8 +433,8 @@ export function SuccessTagsCard({ className }: SuccessTagsCardProps) {
               <div className="flex items-start gap-2">
                 <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium">Won On</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs font-medium">Won On</p>
+                  <p className="text-xs text-muted-foreground">
                     {selectedStory.wonOn || 'Not specified'}
                   </p>
                 </div>
@@ -463,32 +463,32 @@ export function SuccessTagsCard({ className }: SuccessTagsCardProps) {
               {/* Description */}
               {selectedStory.dealDescription && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">Description</p>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedStory.dealDescription}</p>
+                  <p className="text-xs font-medium mb-1">Description</p>
+                  <p className="text-xs text-muted-foreground whitespace-pre-wrap">{selectedStory.dealDescription}</p>
                 </div>
               )}
 
               {/* What was built */}
               {selectedStory.whatWasBuilt && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">What was built</p>
-                  <p className="text-sm text-muted-foreground">{selectedStory.whatWasBuilt}</p>
+                  <p className="text-xs font-medium mb-1">What was built</p>
+                  <p className="text-xs text-muted-foreground">{selectedStory.whatWasBuilt}</p>
                 </div>
               )}
 
               {/* What was achieved */}
               {selectedStory.whatWasAchived && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">What was achieved</p>
-                  <p className="text-sm text-muted-foreground">{selectedStory.whatWasAchived}</p>
+                  <p className="text-xs font-medium mb-1">What was achieved</p>
+                  <p className="text-xs text-muted-foreground">{selectedStory.whatWasAchived}</p>
                 </div>
               )}
 
               {/* Contact Names */}
               {selectedStory.contactNames && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">Contacts</p>
-                  <p className="text-sm text-muted-foreground">{selectedStory.contactNames}</p>
+                  <p className="text-xs font-medium mb-1">Contacts</p>
+                  <p className="text-xs text-muted-foreground">{selectedStory.contactNames}</p>
                 </div>
               )}
             </div>
@@ -498,3 +498,4 @@ export function SuccessTagsCard({ className }: SuccessTagsCardProps) {
     </div>
   );
 }
+

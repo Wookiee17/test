@@ -1,4 +1,4 @@
-import { Languages } from "lucide-react";
+﻿import { Languages } from "lucide-react";
 import { ContactData } from "@/types";
 import CardActions from "@/components/ui/CardActions";
 
@@ -13,7 +13,7 @@ export default function ContactLanguagesCard({ data }: ContactLanguagesCardProps
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Languages</h2>
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">Languages</h2>
       <div className="flex flex-wrap gap-2">
           {data.languages.map((lang, index) => (
             <span
@@ -28,3 +28,4 @@ export default function ContactLanguagesCard({ data }: ContactLanguagesCardProps
     </div>
   );
 }
+

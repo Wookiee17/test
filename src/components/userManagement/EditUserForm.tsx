@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { User, RoleResponseModel } from '@/types';
 import { X } from 'lucide-react';
 
@@ -77,7 +77,7 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1000]">
       <div className="bg-background w-full max-w-md rounded-lg shadow-lg pointer-events-auto" role="dialog" aria-modal="true">
         <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-          <h2 className="text-lg font-semibold text-foreground">Edit User</h2>
+          <h2 className="font-semibold text-foreground">Edit User</h2>
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -146,9 +146,9 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
           <div>
             <label className="block text-sm font-medium mb-1 text-foreground">Roles</label>
             {loadingRoles ? (
-              <div className="text-sm text-muted-foreground">Loading roles...</div>
+              <div className="text-xs text-muted-foreground">Loading roles...</div>
             ) : error ? (
-              <div className="text-sm text-red-500">{error}</div>
+              <div className="text-xs text-red-500">{error}</div>
             ) : (
               <div className="space-y-2 max-h-48 overflow-y-auto border border-input rounded-md p-2">
                 {roles?.map((role) => (
@@ -160,7 +160,7 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
                       className="rounded border-input focus:ring-ring"
                       disabled={isLoading}
                     />
-                    <span className="text-sm text-foreground">{role.name}</span>
+                    <span className="text-xs text-foreground">{role.name}</span>
                   </label>
                 ))}
               </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { Search, Filter, Plus, FileEdit, Calendar, RefreshCw } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
@@ -522,7 +522,7 @@ export function MeetingList({
           </div>
           <div className="flex-1 min-w-0">
             <div className="space-y-1.5">
-              <h3 className="text-sm font-medium truncate leading-tight">
+              <h3 className="text-xs font-medium truncate leading-tight">
                 {meeting.subject}
                 {isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && (
                   <span className="inline-block ml-2 animate-pulse">
@@ -532,7 +532,7 @@ export function MeetingList({
                 )}
               </h3>
               <p className="text-xs text-muted-foreground truncate leading-relaxed">
-                {formatDate(meeting.starttime)} • {formatTime(meeting.starttime)}
+                {formatDate(meeting.starttime)} â€¢ {formatTime(meeting.starttime)}
               </p>
               <p className="text-xs text-muted-foreground truncate flex items-center leading-relaxed">
                 <span className="inline-flex items-center justify-center bg-blue-100 text-blue-600 rounded-full w-4 h-4 mr-2">
@@ -564,7 +564,7 @@ export function MeetingList({
     <>
       <div className={cn("w-80 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-          <h2 className="text-xl font-semibold">Meetings</h2>
+          <h2 className="text-xs font-semibold">Meetings</h2>
           <div className="flex gap-2">
             <button
               onClick={handleRefresh}
@@ -621,7 +621,7 @@ export function MeetingList({
                 size={10}
                 margin={2}
               />
-              <p className="text-sm text-muted-foreground mt-2">Loading meetings...</p>
+              <p className="text-xs text-muted-foreground mt-2">Loading meetings...</p>
             </div>
           ) : error ? (
             <div className="p-4 text-sm text-red-500">
@@ -629,11 +629,11 @@ export function MeetingList({
             </div>
           ) : isSearching && !hasFilteredMeetings ? (
             <div className="flex flex-col justify-center items-center h-32">
-              <p className="text-sm text-muted-foreground">No meetings found matching "{searchValue}"</p>
+              <p className="text-xs text-muted-foreground">No meetings found matching "{searchValue}"</p>
             </div>
           ) : !hasAnyMeetings ? (
             <div className="flex flex-col justify-center items-center h-32">
-              <p className="text-sm text-muted-foreground">No meetings available</p>
+              <p className="text-xs text-muted-foreground">No meetings available</p>
             </div>
           ) : (
             <div className="mb-4">
@@ -691,3 +691,4 @@ export function MeetingList({
     </>
   );
 }
+

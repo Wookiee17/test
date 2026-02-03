@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { X, Save, Loader2 } from "lucide-react";
 
 interface CreatePromptFormProps {
@@ -86,8 +86,8 @@ export function CreatePromptForm({
       <div className="p-6 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-foreground">Create New Prompt</h2>
-            <p className="text-sm text-muted-foreground mt-1">
+            <h2 className="font-bold text-foreground">Create New Prompt</h2>
+            <p className="text-xs text-muted-foreground mt-1">
               Add a new prompt to {categoryName}
             </p>
           </div>
@@ -173,10 +173,10 @@ export function CreatePromptForm({
           <div className="w-full lg:w-80 xl:w-96 shrink-0">
             <div className="lg:sticky lg:top-6 space-y-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Variables</label>
+                <label className="text-xs font-medium">Variables</label>
                 <div className="rounded-md border border-teams-divider bg-teams p-3">
                   {(variables?.length ?? 0) === 0 ? (
-                    <div className="text-sm text-muted-foreground">No variables available.</div>
+                    <div className="text-xs text-muted-foreground">No variables available.</div>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {(variables ?? []).map((v) => (
@@ -238,3 +238,4 @@ export function CreatePromptForm({
 }
 
 export default CreatePromptForm;
+

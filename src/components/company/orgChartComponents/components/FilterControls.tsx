@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { Filter } from 'lucide-react';
@@ -48,7 +48,7 @@ export function FilterControls({
           checked={showAlumni}
           onCheckedChange={onShowAlumniChange}
         />
-        <Label htmlFor="show-alumni" className="text-sm text-foreground">
+        <Label htmlFor="show-alumni" className="text-xs text-foreground">
           Show Alumni
         </Label>
       </div> */}

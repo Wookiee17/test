@@ -1,4 +1,4 @@
-import { ContactData, ContactApiResponse } from "@/types";
+﻿import { ContactData, ContactApiResponse } from "@/types";
 import {
   User2,
   Linkedin,
@@ -87,10 +87,10 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
 
       const tempParts: string[] = [];
       if (typeof tempC === "number") {
-        tempParts.push(`${tempC.toFixed(1)}°C`);
+        tempParts.push(`${tempC.toFixed(1)}Â°C`);
       }
       if (typeof tempF === "number") {
-        tempParts.push(`${tempF.toFixed(1)}°F`);
+        tempParts.push(`${tempF.toFixed(1)}Â°F`);
       }
 
       const tempLabel = tempParts.join(" / ");
@@ -99,7 +99,7 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
   }
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      {/* <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Basic Information</h2> */}
+      {/* <h2 className="text-xs font-semibold mb-3 text-teams-foreground">Basic Information</h2> */}
       <div className="flex gap-6 mb-4 items-center">
         <div className="flex-shrink-0 flex items-center justify-center">
           {profilePic ? (
@@ -117,7 +117,7 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
         <div className="flex-grow space-y-2 min-w-0">
           {contactData.display_name && (
             <div className="flex items-center gap-2">
-              <p className="text-sm">
+              <p className="text-xs">
                 {toTitleCase(contactData.display_name)}
               </p>
               {contactData.linkedin_url && priorityColor && (
@@ -149,12 +149,12 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
             </p>
           )}
           {/* {data.gender && (
-            <p className="text-sm">
+            <p className="text-xs">
               {data.gender}
             </p>
           )}
           {data.birth_year && (
-            <p className="text-sm">
+            <p className="text-xs">
               {data.birth_year}
             </p>
           )} */}
@@ -162,7 +162,7 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
       </div>
       {(Array.isArray(contactData.bio_key_points) && contactData.bio_key_points.length > 0) ? (
         <div className="border-t border-teams-border pt-4">
-          <h3 className="text-sm font-medium mb-2">Bio</h3>
+          <h3 className="text-xs font-medium mb-2">Bio</h3>
           <ul className="list-disc list-inside space-y-1 text-sm text-teams-foreground">
             {contactData.bio_key_points.map((point, idx) => (
               <li key={idx} className="break-words">{point}</li>
@@ -172,8 +172,8 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
       ) : (
         contactData.bio && (
           <div className="border-t border-teams-border pt-4">
-            <h3 className="text-sm font-medium mb-2">Bio</h3>
-            <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words">{contactData.bio}</p>
+            <h3 className="text-xs font-medium mb-2">Bio</h3>
+            <p className="text-xs text-teams-foreground whitespace-pre-wrap break-words">{contactData.bio}</p>
           </div>
         )
       )}
@@ -181,4 +181,5 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
     </div>
   );
 }
+
 

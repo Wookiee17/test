@@ -1,4 +1,4 @@
-import { PersonalityInsightsApiResponse } from "@/types";
+﻿import { PersonalityInsightsApiResponse } from "@/types";
 import CardActions from "@/components/ui/CardActions";
 
 interface ContactPersonalityCardProps {
@@ -14,11 +14,11 @@ export default function ContactPersonalityCard({ data }: ContactPersonalityCardP
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Personality Traits</h2>
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">Personality Traits</h2>
       <div className="space-y-4">
         {data.adjectives.length > 0 && (
           <div>
-            <h3 className="text-sm font-medium mb-2">Key Characteristics</h3>
+            <h3 className="font-medium mb-2">Key Characteristics</h3>
             <div className="flex flex-wrap gap-2">
               {data.adjectives.map((adj, index) => (
                 <span
@@ -33,7 +33,7 @@ export default function ContactPersonalityCard({ data }: ContactPersonalityCardP
         )}
         {data.personality_types.length > 0 && (
           <div>
-            <h3 className="text-sm font-medium mb-2">Personality Types</h3>
+            <h3 className="font-medium mb-2">Personality Types</h3>
             <div className="flex flex-wrap gap-2">
               {data.personality_types.map((type, index) => (
                 <span
@@ -51,3 +51,4 @@ export default function ContactPersonalityCard({ data }: ContactPersonalityCardP
     </div>
   );
 }
+

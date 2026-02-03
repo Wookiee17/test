@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, CheckCircle2, ChevronsUpDown, Loader2, Pencil, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
@@ -489,7 +489,7 @@ export function EmailTemplateForm({
     <div className="flex-1 h-full bg-teams overflow-y-auto">
       <div className="mx-auto w-full max-w-5xl">
         <div className="p-6 border-b border-teams-divider flex items-center justify-between">
-          <h2 className="text-xl font-semibold">
+          <h2 className="text-xs font-semibold">
             {editingTemplate ? "Edit Email Template" : "Add New Email Template"}
           </h2>
           <button
@@ -506,7 +506,7 @@ export function EmailTemplateForm({
           <div className="flex flex-col lg:flex-row gap-8">
             <div className="flex-1 space-y-6">
             <div className="space-y-2">
-              <label htmlFor="name" className="text-sm font-medium">
+              <label htmlFor="name" className="text-xs font-medium">
                 Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -521,7 +521,7 @@ export function EmailTemplateForm({
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">
+              <label className="text-xs font-medium">
                 Email Type <span className="text-red-500">*</span>
               </label>
               <Popover
@@ -622,7 +622,7 @@ export function EmailTemplateForm({
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="subject" className="text-sm font-medium">
+              <label htmlFor="subject" className="text-xs font-medium">
                 Subject <span className="text-red-500">*</span>
               </label>
               <input
@@ -637,7 +637,7 @@ export function EmailTemplateForm({
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="template" className="text-sm font-medium">
+              <label htmlFor="template" className="text-xs font-medium">
                 Template <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -652,7 +652,7 @@ export function EmailTemplateForm({
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Citations</label>
+              <label className="text-xs font-medium">Citations</label>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -688,7 +688,7 @@ export function EmailTemplateForm({
                         href={c}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-sm text-primary hover:underline break-all"
+                        className="text-xs text-primary hover:underline break-all"
                       >
                         {c}
                       </a>
@@ -727,14 +727,14 @@ export function EmailTemplateForm({
               <div className="w-full lg:w-80 xl:w-96 shrink-0">
                 <div className="lg:sticky lg:top-6 space-y-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Versions</label>
+                    <label className="text-xs font-medium">Versions</label>
                     <div className="rounded-md border border-teams-divider bg-teams p-3">
                       {isVersionsLoading ? (
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Loader2 className="h-4 w-4 animate-spin" /> Loading versions...
                         </div>
                       ) : versions.length === 0 ? (
-                        <div className="text-sm text-muted-foreground">No versions found.</div>
+                        <div className="text-xs text-muted-foreground">No versions found.</div>
                       ) : (
                         <div className="space-y-2">
                           {versions
@@ -749,7 +749,7 @@ export function EmailTemplateForm({
                                 >
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-2">
-                                      <p className="text-sm font-medium">v{v.versionNumber}</p>
+                                      <p className="text-xs font-medium">v{v.versionNumber}</p>
                                       {isLive ? (
                                         <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] text-green-600 bg-teams-hover">
                                           <CheckCircle2 className="h-3.5 w-3.5" /> Live
@@ -808,7 +808,7 @@ export function EmailTemplateForm({
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">
+                <label className="text-xs font-medium">
                   Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -822,7 +822,7 @@ export function EmailTemplateForm({
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">
+                <label className="text-xs font-medium">
                   Show Sequence <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -874,3 +874,4 @@ export function EmailTemplateForm({
     </div>
   );
 }
+

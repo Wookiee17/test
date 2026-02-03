@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import {
     Search,
     FileText,
@@ -292,7 +292,7 @@ export function FilesSidebar({
         <div className="flex flex-col h-full w-[300px] border-l border-border bg-muted/30">
             {/* Header */}
             <div className="p-3 border-b border-border flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-foreground">All Files</h3>
+                <h3 className="text-xs font-semibold text-foreground">All Files</h3>
                 <button
                     onClick={fetchFilesData}
                     className="p-1.5 rounded hover:bg-muted transition-colors"
@@ -379,7 +379,7 @@ export function FilesSidebar({
                                     {myFiles.length === 0 ? (
                                         <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
                                             <FileText className="h-12 w-12 text-muted-foreground/40 mb-3" />
-                                            <p className="text-sm font-medium text-foreground mb-1">
+                                            <p className="text-xs font-medium text-foreground mb-1">
                                                 {searchQuery ? "No files found" : "No files uploaded yet"}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
@@ -422,7 +422,7 @@ export function FilesSidebar({
                                                     {getFileIcon(file.name)}
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex items-center gap-2 mb-1">
-                                                            <div className="text-sm truncate text-foreground" title={file.name}>
+                                                            <div className="text-xs truncate text-foreground" title={file.name}>
                                                                 {file.name}
                                                             </div>
                                                             <span className={cn(
@@ -481,3 +481,4 @@ export function FilesSidebar({
         </div>
     );
 }
+

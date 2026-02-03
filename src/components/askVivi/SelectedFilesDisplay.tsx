@@ -58,14 +58,34 @@ export function SelectedFilesDisplay({
 
     const fetchFileNames = async () => {
       try {
-        const response = await getFiles(true, "", "Ready", 100, 0);
         const newMap = new Map<string, string>();
         
-        response.items.forEach((file: ApiFileItem) => {
-          if (selectedFileIds.includes(file.id)) {
-            newMap.set(file.id, file.original_filename);
+        // First, try to fetch from "My Files"
+        try {
+          const myFilesResponse = await getFiles(true, "", "", 100, 0);
+          myFilesResponse.items.forEach((file: ApiFileItem) => {
+            if (selectedFileIds.includes(file.id)) {
+              newMap.set(file.id, file.original_filename);
+            }
+          });
+        } catch (error) {
+          console.error("Error fetching my files:", error);
+        }
+
+        // Then, fetch from "Content Manager" files for any remaining IDs
+        const remainingIds = selectedFileIds.filter(id => !newMap.has(id));
+        if (remainingIds.length > 0) {
+          try {
+            const contentResponse = await getFiles(false, "", "", 100, 0);
+            contentResponse.items.forEach((file: ApiFileItem) => {
+              if (remainingIds.includes(file.id)) {
+                newMap.set(file.id, file.original_filename);
+              }
+            });
+          } catch (error) {
+            console.error("Error fetching content manager files:", error);
           }
-        });
+        }
         
         setFileMap(newMap);
       } catch (error) {
@@ -76,13 +96,19 @@ export function SelectedFilesDisplay({
     fetchFileNames();
   }, [selectedFileIds]);
 
-  if (selectedFileIds.length === 0) {
+  if (!selectedFileIds || selectedFileIds.length === 0) {
     return null;
   }
 
-  const visibleCount = showAll ? selectedFileIds.length : 2;
-  const hasMore = selectedFileIds.length > 2;
-  const visibleFiles = selectedFileIds.slice(0, visibleCount);
+  // Only show the section if we have at least one file name loaded
+  const filesWithNames = selectedFileIds.filter(id => fileMap.has(id));
+  if (filesWithNames.length === 0) {
+    return null;
+  }
+
+  const visibleCount = showAll ? filesWithNames.length : 2;
+  const hasMore = filesWithNames.length > 2;
+  const visibleFiles = filesWithNames.slice(0, visibleCount);
 
   return (
     <div className="px-4 py-3 bg-muted/50 dark:bg-muted/30 border-b border-border rounded-t-lg">
@@ -106,7 +132,9 @@ export function SelectedFilesDisplay({
           className="flex-1 flex gap-2 overflow-x-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent pb-1"
         >
           {visibleFiles.map((fileId) => {
-            const fileName = fileMap.get(fileId) || "Loading...";
+            const fileName = fileMap.get(fileId);
+            // Skip rendering if file name hasn't loaded yet
+            if (!fileName) return null;
             return (
               <div
                 key={fileId}

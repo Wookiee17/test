@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+﻿import { cn } from "@/lib/utils";
 import { Provider } from "@/types";
 import { Check, CheckCircle, Settings } from "lucide-react";
 
@@ -62,8 +62,8 @@ export default function MyIntegrationCard({
           />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="text-base font-medium truncate">{provider.name}</h3>
-          <p className="text-sm text-muted-foreground line-clamp-2">
+          <h3 className="text-xs font-medium truncate">{provider.name}</h3>
+          <p className="text-xs text-muted-foreground line-clamp-2">
             {provider.description}
           </p>
         </div>
@@ -74,7 +74,7 @@ export default function MyIntegrationCard({
         {provider.features?.map((feature, index) => (
           <div key={index} className="flex items-start gap-2">
             <Check className="w-4 h-4 mt-0.5 text-green-500 shrink-0" />
-            <span className="text-sm line-clamp-2">{feature}</span>
+            <span className="text-xs line-clamp-2">{feature}</span>
           </div>
         ))}
       </div>
@@ -114,3 +114,4 @@ export default function MyIntegrationCard({
     </div>
   );
 }
+

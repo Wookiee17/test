@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+﻿import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Loader2,
   Send,
@@ -1607,3 +1607,4 @@ export function AskViviSimple({
     </>
   );
 }
+

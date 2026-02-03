@@ -1,4 +1,4 @@
-
+﻿
 // import { useState } from "react";
 // import { useForm } from "react-hook-form";
 // import { z } from "zod";
@@ -64,7 +64,7 @@
 //   return (
 //     <div className="animate-fade-in">
 //       <div className="mb-6 text-center">
-//         <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
+//         <h1 className="text-xs font-bold tracking-tight">Sign in</h1>
 //         <p className="mt-2 text-muted-foreground">
 //           Enter your email to receive a verification code
 //         </p>
@@ -155,3 +155,4 @@
 //     </div>
 //   );
 // }
+

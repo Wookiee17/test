@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { trackEvent } from "@/utils/analytics";
 import {
   AlertCircle,
@@ -120,7 +120,7 @@ interface PlaybookAnalysisResponse {
   data: PlaybookAnalysisItem[];
 }
 
-// Meeting–Deal association types (local to MeetingDetail)
+// Meetingâ€“Deal association types (local to MeetingDetail)
 interface MeetingDealInfo {
   id: string;
   name?: string | null;
@@ -303,14 +303,14 @@ const extractAgendaItems = (description: string): string[] => {
     if (match && match[1]) {
       // Split by common list item markers
       return match[1]
-        .split(/\n\s*[-•*]|\n\s*\d+\.\s+|\n\s*\[\s*\]\s*/)
+        .split(/\n\s*[-â€¢*]|\n\s*\d+\.\s+|\n\s*\[\s*\]\s*/)
         .map((item) => item.trim())
         .filter((item) => item.length > 0);
     }
   }
 
   // Fallback: look for numbered or bulleted lists in the entire description
-  const listItemRegex = /\n\s*[-•*]\s+([^\n]+)|\n\s*\d+\.\s+([^\n]+)/g;
+  const listItemRegex = /\n\s*[-â€¢*]\s+([^\n]+)|\n\s*\d+\.\s+([^\n]+)/g;
   const items: string[] = [];
   let match;
 
@@ -517,9 +517,9 @@ export function MeetingDetail({
         nextCompanies
       );
     } else {
-      // No meeting selected – clear companies to avoid showing stale data
+      // No meeting selected â€“ clear companies to avoid showing stale data
       setCompanies([]);
-      console.log("Companies cleared – no selectedMeeting");
+      console.log("Companies cleared â€“ no selectedMeeting");
     }
   }, [selectedMeeting]);
 
@@ -554,12 +554,12 @@ export function MeetingDetail({
     // Nothing to save
     if (Object.keys(editingAnswers).length === 0) return;
 
-    // Retrieve auth token once – abort if missing
+    // Retrieve auth token once â€“ abort if missing
     const authToken = localStorage.getItem("authToken");
     if (!authToken) {
       toast({
         title: "Auth error",
-        description: "Auth token not found – please login again.",
+        description: "Auth token not found â€“ please login again.",
         variant: "destructive",
       });
       return;
@@ -582,7 +582,7 @@ export function MeetingDetail({
             return Promise.resolve(null);
           }
 
-          // Construct URL ➜ API_BASE_URL/900304BE?answerId={answerId}&answer={answer}
+          // Construct URL âžœ API_BASE_URL/900304BE?answerId={answerId}&answer={answer}
           const url = `${API_BASE_URL}/900304BE?answerId=${encodeURIComponent(
             answerId
           )}&answer=${encodeURIComponent(newAnswer)}`;
@@ -655,7 +655,7 @@ export function MeetingDetail({
   // State for past meeting summary loading
   const [pastMeetingSummaryLoading, setPastMeetingSummaryLoading] =
     useState(false);
-  // State for meeting–deal association
+  // State for meetingâ€“deal association
   const [meetingDeals, setMeetingDeals] = useState<MeetingDealInfo[]>([]);
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [meetingDealsLoading, setMeetingDealsLoading] = useState(false);
@@ -801,7 +801,7 @@ export function MeetingDetail({
 
       if (!response.ok) {
         console.error(
-          "Failed to fetch meeting–deal association:",
+          "Failed to fetch meetingâ€“deal association:",
           response.status,
           response.statusText
         );
@@ -843,10 +843,10 @@ export function MeetingDetail({
 
       if (association.hasDeal && association.deals.length > 0) {
         if (association.hasMultipleDeals) {
-          // Multiple deals – require explicit user selection
+          // Multiple deals â€“ require explicit user selection
           setSelectedDealId(null);
         } else {
-          // Single deal – auto-select it
+          // Single deal â€“ auto-select it
           setSelectedDealId(association.deals[0].id);
         }
       } else {
@@ -854,7 +854,7 @@ export function MeetingDetail({
         setSelectedDealId(null);
       }
     } catch (error) {
-      console.error("Error fetching meeting–deal association:", error);
+      console.error("Error fetching meetingâ€“deal association:", error);
       setMeetingDeals([]);
       setSelectedDealId(null);
     } finally {
@@ -862,7 +862,7 @@ export function MeetingDetail({
     }
   }, [selectedMeeting?.id, meetingId]);
 
-  // Load meeting–deal association whenever the meeting changes
+  // Load meetingâ€“deal association whenever the meeting changes
   useEffect(() => {
     fetchMeetingDeals();
   }, [fetchMeetingDeals]);
@@ -902,7 +902,7 @@ export function MeetingDetail({
     if (!authToken) {
       toast({
         title: "Auth error",
-        description: "Auth token not found – please login again.",
+        description: "Auth token not found â€“ please login again.",
         variant: "destructive",
       });
       return;
@@ -1015,7 +1015,7 @@ export function MeetingDetail({
         description: "A new deal has been created from this meeting.",
       });
 
-      // Close modal and refresh meeting–deal association
+      // Close modal and refresh meetingâ€“deal association
       setShowDealModal(false);
       await fetchMeetingDeals();
     } catch (error) {
@@ -1036,7 +1036,7 @@ export function MeetingDetail({
     if (!authToken) {
       toast({
         title: "Auth error",
-        description: "Auth token not found – please login again.",
+        description: "Auth token not found â€“ please login again.",
         variant: "destructive",
       });
       return;
@@ -1415,7 +1415,7 @@ export function MeetingDetail({
   // When no playbooks are provided via props (tab context), fetch them locally
   useEffect(() => {
     if (playbooks && playbooks.length > 0) {
-      // Props already supply playbooks (meetings page) – no need to fetch
+      // Props already supply playbooks (meetings page) â€“ no need to fetch
       return;
     }
 
@@ -1796,7 +1796,7 @@ export function MeetingDetail({
    * 3. Collate all the Q/A data into a single flat array and push it into the
    *    `playbookAnalysis` state which the UI components are already bound to.
    *
-   * The helper `getPlaybookAnalysisForEvent` is kept completely side-effect free – it just
+   * The helper `getPlaybookAnalysisForEvent` is kept completely side-effect free â€“ it just
    * returns the parsed `PlaybookAnalysisItem[]` so we can compose the data easily.
    */
   const fetchPastPlaybooks = useCallback(async (domains?: string[]) => {
@@ -2513,7 +2513,7 @@ export function MeetingDetail({
           <div className="text-center p-8">
             <div className="flex flex-col items-center justify-center gap-4">
               <Calendar className="w-12 h-12 text-muted-foreground opacity-50" />
-              <h3 className="text-lg font-medium">No Meeting Selected</h3>
+              <h3 className="text-xs font-medium">No Meeting Selected</h3>
               <p className="text-muted-foreground max-w-md">
                 Please select a meeting from the list to view its details.
               </p>
@@ -2545,13 +2545,13 @@ export function MeetingDetail({
                     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-start justify-between mb-4">
                         <div>
-                          <h1 className="text-xl font-semibold mb-2">
+                          <h1 className="text-xs font-semibold mb-2">
                             {meeting.subject}
                           </h1>
                           <div className="flex items-center gap-4 text-muted-foreground">
                             <div className="flex items-center gap-2">
                               <Calendar className="w-4 h-4" />
-                              <span className="text-sm">
+                              <span className="text-xs">
                                 {new Date(meeting.starttime).toLocaleDateString(
                                   "en-US",
                                   {
@@ -2565,7 +2565,7 @@ export function MeetingDetail({
                             </div>
                             <div className="flex items-center gap-2">
                               <Clock className="w-4 h-4" />
-                              <span className="text-sm">
+                              <span className="text-xs">
                                 {new Date(meeting.starttime).toLocaleTimeString(
                                   "en-US",
                                   {
@@ -2581,13 +2581,13 @@ export function MeetingDetail({
                       </div>
                       {/* Always render meeting description as HTML with decoded content */}
                       <div
-                        className="text-sm text-muted-foreground mb-4 meeting-description overflow-hidden break-words"
+                        className="text-xs text-muted-foreground mb-4 meeting-description overflow-hidden break-words"
                         dangerouslySetInnerHTML={{
                           __html: decodeHtml(meeting.description),
                         }}
                       />
                       <div className="space-y-2">
-                        <h2 className="text-sm font-semibold">Agenda</h2>
+                        <h2 className="text-xs font-semibold">Agenda</h2>
                         <div className="space-y-2">
                           {extractAgendaItems(meeting.description).length >
                             0 ? (
@@ -2604,7 +2604,7 @@ export function MeetingDetail({
                               )}
                             </ul>
                           ) : (
-                            <p className="text-sm text-muted-foreground italic">
+                            <p className="text-xs text-muted-foreground italic">
                               No agenda items found
                             </p>
                           )}
@@ -2622,7 +2622,7 @@ export function MeetingDetail({
                   companies.length > 0 && (
                     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-sm font-semibold">
+                        <h2 className="text-xs font-semibold">
                           Associated Companies
                         </h2>
                       </div>
@@ -2661,7 +2661,7 @@ export function MeetingDetail({
                   meetingCards.some((card) => card.name === "Attendees") && (
                     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-sm font-semibold">Attendees</h2>
+                        <h2 className="text-xs font-semibold">Attendees</h2>
                         <div className="flex items-center gap-2">
                           <Users className="w-4 h-4 text-muted-foreground" />
                           <span className="text-xs text-muted-foreground">
@@ -2723,7 +2723,7 @@ export function MeetingDetail({
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <h2 className="text-sm font-semibold">
+                          <h2 className="text-xs font-semibold">
                             Past Meetings
                           </h2>
                           <span className="text-xs text-muted-foreground ml-1">
@@ -2789,7 +2789,7 @@ export function MeetingDetail({
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
                       <Book className="w-4 h-4 text-teams-icon-DEFAULT" />
-                      <h2 className="text-sm font-semibold">Playbook Answers</h2>
+                      <h2 className="text-xs font-semibold">Playbook Answers</h2>
                     </div>
                   </div>
                   <div className="space-y-4">
@@ -2808,7 +2808,7 @@ export function MeetingDetail({
                            }, {})
                          ).map(([playbook, items]) => (
                            <div key={playbook}>
-                             <h3 className="text-sm font-semibold mb-2 flex items-center gap-1">
+                             <h3 className="text-xs font-semibold mb-2 flex items-center gap-1">
                                <Book className="w-4 h-4 text-teams-icon-DEFAULT" /> {playbook}
                              </h3>
                              <div className="space-y-3">
@@ -2818,7 +2818,7 @@ export function MeetingDetail({
                                    className="p-3 rounded-md border border-input hover:bg-muted transition-colors"
                                  >
                                    <div className="flex justify-between items-start mb-1">
-                                     <h4 className="text-sm font-medium flex-1 pr-2">{item.question}</h4>
+                                     <h4 className="text-xs font-medium flex-1 pr-2">{item.question}</h4>
                                      <span
                                        className={`text-xs px-2 py-0.5 rounded-full ${item.answer_found ? getStatusBadgeClasses('success') : getStatusBadgeClasses('warning')}`}
                                      >
@@ -2877,7 +2877,7 @@ export function MeetingDetail({
                        )}
                        </div>
                     ) : (
-                      <div className="text-sm text-muted-foreground text-center py-4">
+                      <div className="text-xs text-muted-foreground text-center py-4">
                         <p>No playbook answers available for this meeting</p>
                       </div>
                     )}
@@ -2887,7 +2887,7 @@ export function MeetingDetail({
                 {/* Meeting Summary Card */}
                 {/* <div className="bg-card rounded-lg p-6 border border-input mt-4">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-sm font-semibold">Meeting Summary</h2>
+                    <h2 className="text-xs font-semibold">Meeting Summary</h2>
                     {summaryLoading && (
                       <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
                     )}
@@ -2906,12 +2906,12 @@ export function MeetingDetail({
                         <div className="mb-6">
                           <div className="flex items-center gap-2 mb-2">
                             <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
-                            <h3 className="text-sm font-medium">
+                            <h3 className="text-xs font-medium">
                               Meeting Overview
                             </h3>
                           </div>
                           <div className="pl-6 bg-muted/50 p-3 rounded-md">
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {meetingSummaryData.overview}
                             </p>
                           </div>
@@ -2921,7 +2921,7 @@ export function MeetingDetail({
                       <div className="mb-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Target className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <h3 className="text-sm font-medium">
+                          <h3 className="text-xs font-medium">
                             Meeting Purpose
                           </h3>
                         </div>
@@ -2933,7 +2933,7 @@ export function MeetingDetail({
                               </span>
                             </div>
                           )}
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {meetingSummaryData.meeting_purpose?.objective ||
                               `Discussion related to ${
                                 selectedMeeting?.subject || "the meeting"
@@ -2946,7 +2946,7 @@ export function MeetingDetail({
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <CheckCircle2 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                            <h3 className="text-sm font-medium">
+                            <h3 className="text-xs font-medium">
                               Key Takeaways
                             </h3>
                           </div>
@@ -2955,10 +2955,10 @@ export function MeetingDetail({
                               (takeaway, index) => (
                                 <li
                                   key={`takeaway-${index}`}
-                                  className="text-sm text-muted-foreground flex items-start gap-2"
+                                  className="text-xs text-muted-foreground flex items-start gap-2"
                                 >
                                   <span className="text-teams-icon-DEFAULT">
-                                    •
+                                    â€¢
                                   </span>
                                   <span>{takeaway}</span>
                                 </li>
@@ -2972,7 +2972,7 @@ export function MeetingDetail({
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
-                            <h3 className="text-sm font-medium">
+                            <h3 className="text-xs font-medium">
                               Topics Discussed
                             </h3>
                           </div>
@@ -2981,10 +2981,10 @@ export function MeetingDetail({
                               (topic, index) => (
                                 <li
                                   key={`topic-${index}`}
-                                  className="text-sm text-muted-foreground flex items-start gap-2"
+                                  className="text-xs text-muted-foreground flex items-start gap-2"
                                 >
                                   <span className="text-teams-icon-DEFAULT">
-                                    •
+                                    â€¢
                                   </span>
                                   <span>{topic}</span>
                                 </li>
@@ -2998,7 +2998,7 @@ export function MeetingDetail({
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <AlertCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
-                            <h3 className="text-sm font-medium">
+                            <h3 className="text-xs font-medium">
                               Pain Points & Outcomes
                             </h3>
                           </div>
@@ -3014,7 +3014,7 @@ export function MeetingDetail({
                                     (point, index) => (
                                       <li
                                         key={`pain-${index}`}
-                                        className="text-sm text-muted-foreground flex items-start gap-2"
+                                        className="text-xs text-muted-foreground flex items-start gap-2"
                                       >
                                         <span style={{ color: COLORS.STATUS.WARNING }}>
                                           •
@@ -3024,7 +3024,7 @@ export function MeetingDetail({
                                     )
                                   )
                                 ) : (
-                                  <li className="text-sm text-muted-foreground">
+                                  <li className="text-xs text-muted-foreground">
                                     No pain points identified
                                   </li>
                                 )}
@@ -3041,7 +3041,7 @@ export function MeetingDetail({
                                     (outcome, index) => (
                                       <li
                                         key={`outcome-${index}`}
-                                        className="text-sm text-muted-foreground flex items-start gap-2"
+                                        className="text-xs text-muted-foreground flex items-start gap-2"
                                       >
                                         <span style={{ color: COLORS.STATUS.SUCCESS }}>
                                           •
@@ -3051,7 +3051,7 @@ export function MeetingDetail({
                                     )
                                   )
                                 ) : (
-                                  <li className="text-sm text-muted-foreground">
+                                  <li className="text-xs text-muted-foreground">
                                     No outcomes specified
                                   </li>
                                 )}
@@ -3065,7 +3065,7 @@ export function MeetingDetail({
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <Clock3 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                            <h3 className="text-sm font-medium">
+                            <h3 className="text-xs font-medium">
                               Timeline & Urgency
                             </h3>
                           </div>
@@ -3076,7 +3076,7 @@ export function MeetingDetail({
                                 <h4 className="text-xs font-medium text-muted-foreground mb-1">
                                   Timeline
                                 </h4>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                   {
                                     meetingSummaryData.timeline_and_urgency
                                       .timeline
@@ -3090,7 +3090,7 @@ export function MeetingDetail({
                                 <h4 className="text-xs font-medium text-muted-foreground mb-1">
                                   Urgency
                                 </h4>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                   {
                                     meetingSummaryData.timeline_and_urgency
                                       .urgency
@@ -3106,13 +3106,13 @@ export function MeetingDetail({
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
-                            <h3 className="text-sm font-medium">
+                            <h3 className="text-xs font-medium">
                               Sentiment Analysis
                             </h3>
                           </div>
                           <div className="pl-6 space-y-4">
                             <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium">
+                              <span className="text-xs font-medium">
                                 Overall Sentiment:
                               </span>
                               <span
@@ -3137,7 +3137,7 @@ export function MeetingDetail({
                                 <h4 className="text-xs font-medium text-muted-foreground mb-1">
                                   Emotion Level
                                 </h4>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                   {
                                     meetingSummaryData.sentiment_analysis
                                       .emotion_level
@@ -3151,7 +3151,7 @@ export function MeetingDetail({
                                 <h4 className="text-xs font-medium text-muted-foreground mb-1">
                                   Details
                                 </h4>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                   {
                                     meetingSummaryData.sentiment_analysis
                                       .details
@@ -3167,7 +3167,7 @@ export function MeetingDetail({
                         <div className="mb-4">
                           <div className="flex items-center gap-2 mb-2">
                             <Users className="w-4 h-4 text-teams-icon-DEFAULT" />
-                            <h3 className="text-sm font-medium">
+                            <h3 className="text-xs font-medium">
                               Stakeholders
                             </h3>
                           </div>
@@ -3190,7 +3190,7 @@ export function MeetingDetail({
                                       {getInitials(stakeholder.name || "")}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                      <p className="text-sm font-medium truncate">
+                                      <p className="text-xs font-medium truncate">
                                         {stakeholder.name ||
                                           "Unnamed Participant"}
                                       </p>
@@ -3215,7 +3215,7 @@ export function MeetingDetail({
                                 <h4 className="text-xs font-medium text-muted-foreground mb-1">
                                   Stakeholder Analysis
                                 </h4>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                   {meetingSummaryData.stakeholder_analysis}
                                 </p>
                               </div>
@@ -3230,7 +3230,7 @@ export function MeetingDetail({
                           <div className="mb-4">
                             <div className="flex items-center gap-2 mb-2">
                               <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
-                              <h3 className="text-sm font-medium">
+                              <h3 className="text-xs font-medium">
                                 Next Steps
                               </h3>
                             </div>
@@ -3245,7 +3245,7 @@ export function MeetingDetail({
                                   >
                                     <CheckSquare className="w-4 h-4 text-teams-icon-DEFAULT mt-0.5 flex-shrink-0" />
                                     <div>
-                                      <p className="text-sm text-muted-foreground">
+                                      <p className="text-xs text-muted-foreground">
                                         {value}
                                       </p>
                                       {key && key !== "undefined" && (
@@ -3263,7 +3263,7 @@ export function MeetingDetail({
                     </div>
                   ) : (
                     <div className="flex flex-col items-center justify-center py-8 text-center">
-                      <h3 className="text-sm font-medium text-muted-foreground">
+                      <h3 className="text-xs font-medium text-muted-foreground">
                         No meeting summary available
                       </h3>
                       <p className="text-xs text-muted-foreground/70 mt-1 max-w-md">
@@ -3282,7 +3282,7 @@ export function MeetingDetail({
                     (card) => card.name === "Meeting Playbook"
                   ) && (
                     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <h2 className="text-sm font-semibold mb-4">
+                      <h2 className="text-xs font-semibold mb-4">
                         Playbook
                       </h2>
                       <div className="relative">
@@ -3292,7 +3292,7 @@ export function MeetingDetail({
                           }
                           className="w-full flex items-center justify-between gap-2 p-3 rounded-lg bg-muted border border-input transition-colors"
                         >
-                          <span className="text-sm text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             {selectedPlaybook
                               ? selectedPlaybook.name
                               : "Select a playbook"}
@@ -3466,7 +3466,7 @@ export function MeetingDetail({
                     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                       <div className="flex items-center gap-2 mb-4">
                         <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h2 className="text-sm font-semibold">Small Talk</h2>
+                        <h2 className="text-xs font-semibold">Small Talk</h2>
                       </div>
                       <div className="space-y-3">
                         {meetingSummaryData.small_talk.map((talk, index) => (
@@ -3500,7 +3500,7 @@ export function MeetingDetail({
                                   <div className="h-6 w-6 rounded-full bg-teams-icon-DEFAULT/20 flex items-center justify-center text-teams-icon-DEFAULT font-medium text-xs shrink-0 mt-0.5">
                                     Q
                                   </div>
-                                  <p className="text-sm">{talk.question}</p>
+                                  <p className="text-xs">{talk.question}</p>
                                 </div>
                               )}
                               {talk.answer && (
@@ -3508,7 +3508,7 @@ export function MeetingDetail({
                                   <div className={`h-6 w-6 rounded-full flex items-center justify-center font-medium text-xs shrink-0 mt-0.5 ${getStatusBadgeClasses('success')}`}>
                                     A
                                   </div>
-                                  <p className="text-sm">{talk.answer}</p>
+                                  <p className="text-xs">{talk.answer}</p>
                                 </div>
                               )}
                             </div>
@@ -3527,7 +3527,7 @@ export function MeetingDetail({
                     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                       <div className="flex items-center gap-2 mb-4">
                         <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h2 className="text-sm font-semibold">
+                        <h2 className="text-xs font-semibold">
                           Sentiment Analysis
                         </h2>
                       </div>
@@ -3580,7 +3580,7 @@ export function MeetingDetail({
                         )}
 
                         {meetingSummaryData.sentiment_analysis.details && (
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {meetingSummaryData.sentiment_analysis.details}
                           </p>
                         )}
@@ -3597,12 +3597,12 @@ export function MeetingDetail({
                     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                       <div className="flex items-center gap-2 mb-4">
                         <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h2 className="text-sm font-semibold">
+                        <h2 className="text-xs font-semibold">
                           Meeting Overview
                         </h2>
                       </div>
                       <div className="bg-muted/50 p-3 rounded-md">
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {meetingSummaryData.overview}
                         </p>
                       </div>
@@ -3618,7 +3618,7 @@ export function MeetingDetail({
                     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
                       <div className="flex items-center gap-2 mb-4">
                         <AlertCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h2 className="text-sm font-semibold">
+                        <h2 className="text-xs font-semibold">
                           Unanswered Questions
                         </h2>
                       </div>
@@ -3627,7 +3627,7 @@ export function MeetingDetail({
                           (question, index) => (
                             <li
                               key={`question-${index}`}
-                              className="text-sm text-muted-foreground flex items-start gap-2"
+                              className="text-xs text-muted-foreground flex items-start gap-2"
                             >
                               <span style={{ color: COLORS.STATUS.WARNING }}>•</span>
                               <span>"{question}"</span>
@@ -3816,7 +3816,7 @@ export function MeetingDetail({
 
                 {/* Notes Card */}
                 {/* <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
-                  <h2 className="text-sm font-semibold mb-4">Meeting Notes</h2>
+                  <h2 className="text-xs font-semibold mb-4">Meeting Notes</h2>
                   <textarea
                     placeholder="Add your meeting notes here..."
                     className="w-full h-48 p-3 rounded-lg bg-muted border border-input text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none"
@@ -3836,7 +3836,7 @@ export function MeetingDetail({
         >
           <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="text-xl font-semibold">
+              <DialogTitle className="text-xs font-semibold">
                 {selectedPastMeeting.subject}
               </DialogTitle>
             </DialogHeader>
@@ -3846,7 +3846,7 @@ export function MeetingDetail({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Meeting Info Card */}
                 <div className="bg-card rounded-lg p-6 border border-input">
-                  <h2 className="text-sm font-semibold mb-4">
+                  <h2 className="text-xs font-semibold mb-4">
                     Meeting Information
                   </h2>
 
@@ -3855,8 +3855,8 @@ export function MeetingDetail({
                     <div className="flex items-start gap-3">
                       <Calendar className="w-5 h-5 text-teams-icon-DEFAULT mt-0.5" />
                       <div>
-                        <h3 className="text-sm font-medium">Date & Time</h3>
-                        <div className="text-sm text-muted-foreground">
+                        <h3 className="text-xs font-medium">Date & Time</h3>
+                        <div className="text-xs text-muted-foreground">
                           {new Date(
                             selectedPastMeeting.start
                           ).toLocaleDateString("en-US", {
@@ -3866,7 +3866,7 @@ export function MeetingDetail({
                             year: "numeric",
                           })}
                         </div>
-                        <div className="text-sm text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           {new Date(
                             selectedPastMeeting.start
                           ).toLocaleTimeString("en-US", {
@@ -3892,8 +3892,8 @@ export function MeetingDetail({
                       <div className="flex items-start gap-3">
                         <MapPin className="w-5 h-5 text-teams-icon-DEFAULT mt-0.5" />
                         <div>
-                          <h3 className="text-sm font-medium">Location</h3>
-                          <div className="text-sm text-muted-foreground">
+                          <h3 className="text-xs font-medium">Location</h3>
+                          <div className="text-xs text-muted-foreground">
                             {selectedPastMeeting.location}
                           </div>
                         </div>
@@ -3905,7 +3905,7 @@ export function MeetingDetail({
                 {/* Attendees Card */}
                 <div className="bg-card rounded-lg p-6 border border-input">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-sm font-semibold">Attendees</h2>
+                    <h2 className="text-xs font-semibold">Attendees</h2>
                     <span className="text-xs text-muted-foreground">
                       {selectedPastMeeting.eventAttendees.length} attendee
                       {selectedPastMeeting.eventAttendees.length !== 1
@@ -3929,7 +3929,7 @@ export function MeetingDetail({
                             {getInitials(attendee.name || attendee.email)}
                           </div>
                           <div>
-                            <p className="text-sm font-medium">
+                            <p className="text-xs font-medium">
                               {attendee.name || attendee.email.split("@")[0]}
                             </p>
                             <p className="text-xs text-muted-foreground">
@@ -3945,19 +3945,19 @@ export function MeetingDetail({
 
               {/* Meeting Description Card */}
               <div className="bg-card rounded-lg p-6 border border-input">
-                <h2 className="text-sm font-semibold mb-4">
+                <h2 className="text-xs font-semibold mb-4">
                   Meeting Description
                 </h2>
                 <div className="prose prose-sm max-w-none text-muted-foreground">
                   {selectedPastMeeting.subject && (
                     <div className="mb-4">
-                      <h3 className="text-sm font-medium mb-2">Subject</h3>
-                      <p className="text-sm">{selectedPastMeeting.subject}</p>
+                      <h3 className="text-xs font-medium mb-2">Subject</h3>
+                      <p className="text-xs">{selectedPastMeeting.subject}</p>
                     </div>
                   )}
 
                   {/* If there's no description, show a placeholder */}
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {selectedPastMeeting.subject
                       ? `This meeting was scheduled for ${new Date(
                         selectedPastMeeting.start
@@ -3971,7 +3971,7 @@ export function MeetingDetail({
               {/* Meeting Summary Card */}
               {/* <div className="bg-card rounded-lg p-6 border border-input">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-semibold">Meeting Summary</h2>
+                  <h2 className="text-xs font-semibold">Meeting Summary</h2>
                   {pastMeetingSummaryLoading && (
                     <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
                   )}
@@ -3991,12 +3991,12 @@ export function MeetingDetail({
                       <div className="mb-6">
                         <div className="flex items-center gap-2 mb-2">
                           <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <h3 className="text-sm font-medium">
+                          <h3 className="text-xs font-medium">
                             Meeting Overview
                           </h3>
                         </div>
                         <div className="pl-6 bg-muted/50 p-3 rounded-md">
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {meetingSummaryData.overview}
                           </p>
                         </div>
@@ -4006,7 +4006,7 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <Target className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">Meeting Purpose</h3>
+                        <h3 className="text-xs font-medium">Meeting Purpose</h3>
                       </div>
                       <div className="pl-6 space-y-2">
                         {meetingSummaryData.meeting_purpose?.type && (
@@ -4016,7 +4016,7 @@ export function MeetingDetail({
                             </span>
                           </div>
                         )}
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {meetingSummaryData.meeting_purpose?.objective ||
                             `Discussion related to ${selectedPastMeeting.subject}`}
                         </p>
@@ -4026,7 +4026,7 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <CheckCircle2 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">Key Takeaways</h3>
+                        <h3 className="text-xs font-medium">Key Takeaways</h3>
                       </div>
                       <ul className="pl-6 space-y-1">
                         {meetingSummaryData.key_takeaways?.length > 0 ? (
@@ -4034,17 +4034,17 @@ export function MeetingDetail({
                             (takeaway, index) => (
                               <li
                                 key={`takeaway-${index}`}
-                                className="text-sm text-muted-foreground flex items-start gap-2"
+                                className="text-xs text-muted-foreground flex items-start gap-2"
                               >
                                 <span className="text-teams-icon-DEFAULT">
-                                  •
+                                  â€¢
                                 </span>
                                 <span>{takeaway}</span>
                               </li>
                             )
                           )
                         ) : (
-                          <li className="text-sm text-muted-foreground">
+                          <li className="text-xs text-muted-foreground">
                             No key takeaways recorded for this meeting.
                           </li>
                         )}
@@ -4054,7 +4054,7 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">
+                        <h3 className="text-xs font-medium">
                           Topics Discussed
                         </h3>
                       </div>
@@ -4064,17 +4064,17 @@ export function MeetingDetail({
                             (topic, index) => (
                               <li
                                 key={`topic-${index}`}
-                                className="text-sm text-muted-foreground flex items-start gap-2"
+                                className="text-xs text-muted-foreground flex items-start gap-2"
                               >
                                 <span className="text-teams-icon-DEFAULT">
-                                  •
+                                  â€¢
                                 </span>
                                 <span>{topic}</span>
                               </li>
                             )
                           )
                         ) : (
-                          <li className="text-sm text-muted-foreground">
+                          <li className="text-xs text-muted-foreground">
                             No topics recorded for this meeting.
                           </li>
                         )}
@@ -4084,7 +4084,7 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <AlertCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">
+                        <h3 className="text-xs font-medium">
                           Pain Points & Outcomes
                         </h3>
                       </div>
@@ -4100,7 +4100,7 @@ export function MeetingDetail({
                                 (point, index) => (
                                   <li
                                     key={`pain-${index}`}
-                                    className="text-sm text-muted-foreground flex items-start gap-2"
+                                    className="text-xs text-muted-foreground flex items-start gap-2"
                                   >
                                     <span style={{ color: COLORS.STATUS.WARNING }}>•</span>
                                     <span>{point}</span>
@@ -4108,7 +4108,7 @@ export function MeetingDetail({
                                 )
                               )
                             ) : (
-                              <li className="text-sm text-muted-foreground">
+                              <li className="text-xs text-muted-foreground">
                                 No pain points identified
                               </li>
                             )}
@@ -4125,7 +4125,7 @@ export function MeetingDetail({
                                 (outcome, index) => (
                                   <li
                                     key={`outcome-${index}`}
-                                    className="text-sm text-muted-foreground flex items-start gap-2"
+                                    className="text-xs text-muted-foreground flex items-start gap-2"
                                   >
                                     <span style={{ color: COLORS.STATUS.SUCCESS }}>•</span>
                                     <span>{outcome}</span>
@@ -4133,7 +4133,7 @@ export function MeetingDetail({
                                 )
                               )
                             ) : (
-                              <li className="text-sm text-muted-foreground">
+                              <li className="text-xs text-muted-foreground">
                                 No desired outcomes identified
                               </li>
                             )}
@@ -4145,7 +4145,7 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <Clock3 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">
+                        <h3 className="text-xs font-medium">
                           Timeline & Urgency
                         </h3>
                       </div>
@@ -4155,11 +4155,11 @@ export function MeetingDetail({
                             Timeline
                           </h4>
                           {meetingSummaryData.timeline_and_urgency?.timeline ? (
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {meetingSummaryData.timeline_and_urgency.timeline}
                             </p>
                           ) : (
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               No timeline information available
                             </p>
                           )}
@@ -4169,11 +4169,11 @@ export function MeetingDetail({
                             Urgency
                           </h4>
                           {meetingSummaryData.timeline_and_urgency?.urgency ? (
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {meetingSummaryData.timeline_and_urgency.urgency}
                             </p>
                           ) : (
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               No urgency information available
                             </p>
                           )}
@@ -4185,7 +4185,7 @@ export function MeetingDetail({
                       <div className="mb-4">
                         <div className="flex items-center gap-2 mb-2">
                           <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <h3 className="text-sm font-medium">
+                          <h3 className="text-xs font-medium">
                             Sentiment Analysis
                           </h3>
                         </div>
@@ -4239,7 +4239,7 @@ export function MeetingDetail({
                           )}
 
                           {meetingSummaryData.sentiment_analysis.details && (
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {meetingSummaryData.sentiment_analysis.details}
                             </p>
                           )}
@@ -4250,7 +4250,7 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <Users className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">Stakeholders</h3>
+                        <h3 className="text-xs font-medium">Stakeholders</h3>
                       </div>
                       <div className="pl-6">
                         {meetingSummaryData?.stakeholders?.length > 0 ? (
@@ -4268,7 +4268,7 @@ export function MeetingDetail({
                                       .join("")}
                                   </div>
                                   <div>
-                                    <p className="text-sm font-medium">
+                                    <p className="text-xs font-medium">
                                       {stakeholder.name}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
@@ -4280,7 +4280,7 @@ export function MeetingDetail({
                             )}
                           </div>
                         ) : (
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             No stakeholders identified
                           </p>
                         )}
@@ -4290,7 +4290,7 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">Next Steps</h3>
+                        <h3 className="text-xs font-medium">Next Steps</h3>
                       </div>
                       <div className="pl-6 space-y-2">
                         {meetingSummaryData.next_steps &&
@@ -4300,7 +4300,7 @@ export function MeetingDetail({
                             ([key, value], index) => (
                               <div
                                 key={`next-step-${index}`}
-                                className="text-sm"
+                                className="text-xs"
                               >
                                 <span className="font-medium">{key}:</span>{" "}
                                 <span className="text-muted-foreground">
@@ -4310,7 +4310,7 @@ export function MeetingDetail({
                             )
                           )
                         ) : (
-                          <div className="text-sm text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             No next steps available
                           </div>
                         )}
@@ -4320,7 +4320,7 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <CheckCircle2 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">Action Items</h3>
+                        <h3 className="text-xs font-medium">Action Items</h3>
                       </div>
                       <div className="pl-6">
                         {meetingSummaryData?.action_item?.length > 0 ? (
@@ -4331,7 +4331,7 @@ export function MeetingDetail({
                                   key={`action-${index}`}
                                   className="bg-muted/50 p-3 rounded-md"
                                 >
-                                  <p className="text-sm font-medium mb-1">
+                                  <p className="text-xs font-medium mb-1">
                                     {item.task}
                                   </p>
                                   {item.sentence && (
@@ -4344,7 +4344,7 @@ export function MeetingDetail({
                             )}
                           </div>
                         ) : (
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             No action items identified
                           </p>
                         )}
@@ -4355,7 +4355,7 @@ export function MeetingDetail({
                       <div className="mb-4">
                         <div className="flex items-center gap-2 mb-2">
                           <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <h3 className="text-sm font-medium">Small Talk</h3>
+                          <h3 className="text-xs font-medium">Small Talk</h3>
                         </div>
                         <div className="pl-6 space-y-3">
                           {meetingSummaryData.small_talk.map((talk, index) => (
@@ -4389,7 +4389,7 @@ export function MeetingDetail({
                                     <div className="h-6 w-6 rounded-full bg-teams-icon-DEFAULT/20 flex items-center justify-center text-teams-icon-DEFAULT font-medium text-xs shrink-0 mt-0.5">
                                       Q
                                     </div>
-                                    <p className="text-sm">{talk.question}</p>
+                                    <p className="text-xs">{talk.question}</p>
                                   </div>
                                 )}
                                 {talk.answer && (
@@ -4397,7 +4397,7 @@ export function MeetingDetail({
                                     <div className={`h-6 w-6 rounded-full flex items-center justify-center font-medium text-xs shrink-0 mt-0.5 ${getStatusBadgeClasses('success')}`}>
                                       A
                                     </div>
-                                    <p className="text-sm">{talk.answer}</p>
+                                    <p className="text-xs">{talk.answer}</p>
                                   </div>
                                 )}
                               </div>
@@ -4411,7 +4411,7 @@ export function MeetingDetail({
                       <div className="mb-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Building2 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <h3 className="text-sm font-medium">
+                          <h3 className="text-xs font-medium">
                             Competitor Mentions
                           </h3>
                         </div>
@@ -4427,7 +4427,7 @@ export function MeetingDetail({
                                     {competitor.competitor_name}
                                   </span>
                                 </div>
-                                <p className="text-sm mb-2">
+                                <p className="text-xs mb-2">
                                   {competitor.summary}
                                 </p>
                                 {competitor.talk && (
@@ -4446,7 +4446,7 @@ export function MeetingDetail({
                       <div className="mb-4">
                         <div className="flex items-center gap-2 mb-2">
                           <HelpCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <h3 className="text-sm font-medium">
+                          <h3 className="text-xs font-medium">
                             Unanswered Questions
                           </h3>
                         </div>
@@ -4455,7 +4455,7 @@ export function MeetingDetail({
                             (question, index) => (
                               <li
                                 key={`question-${index}`}
-                                className="text-sm text-muted-foreground flex items-start gap-2"
+                                className="text-xs text-muted-foreground flex items-start gap-2"
                               >
                                 <span style={{ color: COLORS.STATUS.WARNING }}>•</span>
                                 <span>"{question}"</span>
@@ -4471,10 +4471,10 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <Target className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">Meeting Purpose</h3>
+                        <h3 className="text-xs font-medium">Meeting Purpose</h3>
                       </div>
                       <div className="pl-6">
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           Discussion related to {selectedPastMeeting.subject}
                         </p>
                       </div>
@@ -4483,7 +4483,7 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <CheckCircle2 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">Key Takeaways</h3>
+                        <h3 className="text-xs font-medium">Key Takeaways</h3>
                       </div>
                       <div className="pl-6 text-sm text-muted-foreground">
                         No key takeaways recorded for this past meeting.
@@ -4493,7 +4493,7 @@ export function MeetingDetail({
                     <div className="mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
-                        <h3 className="text-sm font-medium">
+                        <h3 className="text-xs font-medium">
                           Topics Discussed
                         </h3>
                       </div>
@@ -4507,7 +4507,7 @@ export function MeetingDetail({
 
               {/* Success Stories Card */}
               <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
-                <h2 className="text-sm font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
+                <h2 className="text-xs font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
                   <Building2 className="w-4 h-4 text-teams-icon-DEFAULT" />
                   Success Stories
                 </h2>
@@ -4518,7 +4518,7 @@ export function MeetingDetail({
                       className="p-0 border-0 shadow-none bg-transparent"
                     />
                   ) : (
-                    <div className="text-sm text-teams-foreground/70 text-center py-4">
+                    <div className="text-xs text-teams-foreground/70 text-center py-4">
                       <Building2 className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" />
                       <p>No success stories available for this meeting</p>
                     </div>
@@ -4528,7 +4528,7 @@ export function MeetingDetail({
 
               {/* Sound Bites Card */}
               {/* <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
-                <h2 className="text-sm font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
+                <h2 className="text-xs font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
                   <Headphones className="w-4 h-4 text-teams-icon-DEFAULT" />
                   Sound Bites
                 </h2>
@@ -4539,7 +4539,7 @@ export function MeetingDetail({
                       className="p-0 border-0 shadow-none bg-transparent"
                     />
                   ) : (
-                    <div className="text-sm text-teams-foreground/70 text-center py-4">
+                    <div className="text-xs text-teams-foreground/70 text-center py-4">
                       <Headphones className="w-12 h-12 text-teams-icon-DEFAULT/30 mx-auto mb-2" />
                       <p>No sound bites available for this meeting</p>
                     </div>
@@ -4564,7 +4564,7 @@ export function MeetingDetail({
           <div className="space-y-4 py-4">
             {/* Deal Name */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">
+              <label className="text-xs font-medium">
                 Deal Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -4580,7 +4580,7 @@ export function MeetingDetail({
 
             {/* Amount */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Amount</label>
+              <label className="text-xs font-medium">Amount</label>
               <input
                 type="number"
                 className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm"
@@ -4594,7 +4594,7 @@ export function MeetingDetail({
 
             {/* Stage */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Stage</label>
+              <label className="text-xs font-medium">Stage</label>
               <select
                 className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm"
                 value={dealFormData.stage}
@@ -4614,7 +4614,7 @@ export function MeetingDetail({
 
             {/* Pipeline */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Pipeline</label>
+              <label className="text-xs font-medium">Pipeline</label>
               <input
                 type="text"
                 className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm"
@@ -4628,7 +4628,7 @@ export function MeetingDetail({
 
             {/* Close Date */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Close Date</label>
+              <label className="text-xs font-medium">Close Date</label>
               <input
                 type="date"
                 className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm"
@@ -4641,7 +4641,7 @@ export function MeetingDetail({
 
             {/* Description */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Description</label>
+              <label className="text-xs font-medium">Description</label>
               <textarea
                 className="w-full p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-2 focus:ring-teams-icon-DEFAULT text-sm min-h-[100px]"
                 value={dealFormData.description}
@@ -4685,3 +4685,4 @@ export function MeetingDetail({
     </>
   );
 }
+

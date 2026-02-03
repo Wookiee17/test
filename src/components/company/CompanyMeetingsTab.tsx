@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+﻿import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Calendar, Clock, Users, X } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { MeetingDetailsPopup } from "../meetings/MeetingDetailsPopup";
@@ -205,7 +205,7 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
         <div className="flex flex-col h-full bg-teams-bg">
             {/* Header */}
             <div className="flex justify-between items-center p-4 border-b border-teams-divider bg-teams">
-                <h2 className="text-xl font-semibold flex items-center">
+                <h2 className="text-xs font-semibold flex items-center">
                     <Calendar className="w-5 h-5 mr-2 text-teams-primary" />
                     All Meetings
                     {totalEvents > 0 && (
@@ -237,7 +237,7 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
                                 <div className="flex items-center mt-2 text-sm text-teams-foreground-muted">
                                     <Calendar className="w-4 h-4 mr-1" />
                                     <span>{formatDate(meeting.start)}</span>
-                                    <span className="mx-2">•</span>
+                                    <span className="mx-2">â€¢</span>
                                     <Clock className="w-4 h-4 mr-1" />
                                     <span>{formatTime(meeting.start)}</span>
                                 </div>
@@ -249,7 +249,7 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
                                 )}
                                 {meeting.location && (
                                     <div className="mt-1 text-sm text-teams-foreground-muted">
-                                        <span>📍 {meeting.location}</span>
+                                        <span>ðŸ“ {meeting.location}</span>
                                     </div>
                                 )}
                             </div>
@@ -275,3 +275,4 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
         </div>
     );
 }
+

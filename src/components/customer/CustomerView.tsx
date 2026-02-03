@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { GetCustomerModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { X, Check } from "lucide-react";
@@ -50,7 +50,7 @@ export default function CustomerView({
           <div className="space-y-4">
             {/* Basic Information */}
             <div>
-              <h3 className="text-sm font-medium text-muted-foreground">
+              <h3 className="text-xs font-medium text-muted-foreground">
                 Basic Information
               </h3>
               <div className="mt-2 space-y-2">
@@ -110,7 +110,7 @@ export default function CustomerView({
 
             {/* Status */}
             <div>
-              <h3 className="text-sm font-medium text-muted-foreground">
+              <h3 className="text-xs font-medium text-muted-foreground">
                 Status
               </h3>
               <div className="mt-2 space-y-2">

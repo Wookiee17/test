@@ -1,4 +1,4 @@
-import { DMTemplate } from "@/types";
+﻿import { DMTemplate } from "@/types";
 import { X, Pencil, Building2, Hash } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,8 +20,8 @@ export function DMView({
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-teams-hover flex items-center justify-center">
             <Building2 className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-medium mb-2">No DM Template Selected</h3>
-          <p className="text-sm text-muted-foreground">
+          <h3 className="text-xs font-medium mb-2">No DM Template Selected</h3>
+          <p className="text-xs text-muted-foreground">
             Select a DM template from the list to view its details
           </p>
         </div>
@@ -42,7 +42,7 @@ export function DMView({
             </div>
             <div>
               <div className="flex items-center gap-3">
-                <h2 className="text-xl font-semibold">{selectedDM.title}</h2>
+                <h2 className="text-xs font-semibold">{selectedDM.title}</h2>
                 {/* Show default pill for templates without industry ID or name */}
                 {!(selectedDM?.industryId?.trim() || selectedDM?.industry?.trim()) && (
                   <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-teams-icon-hover text-white">
@@ -50,7 +50,7 @@ export function DMView({
                   </span>
                 )}
               </div>
-              <p className="text-sm text-muted-foreground">{selectedDM.industry}</p>
+              <p className="text-xs text-muted-foreground">{selectedDM.industry}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -81,24 +81,24 @@ export function DMView({
             <div className="p-4 rounded-lg bg-teams-hover">
               <div className="flex items-center gap-2 mb-2">
                 <Building2 className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Industry</span>
+                <span className="text-xs font-medium">Industry</span>
               </div>
-              <p className="text-sm text-foreground">{selectedDM.industry}</p>
+              <p className="text-xs text-foreground">{selectedDM.industry}</p>
             </div>
             
             <div className="p-4 rounded-lg bg-teams-hover">
               <div className="flex items-center gap-2 mb-2">
                 <Hash className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Show Sequence</span>
+                <span className="text-xs font-medium">Show Sequence</span>
               </div>
-              <p className="text-sm text-foreground">{selectedDM.showSequence}</p>
+              <p className="text-xs text-foreground">{selectedDM.showSequence}</p>
             </div>
           </div>
 
           {/* Content Section */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <h3 className="text-lg font-semibold">Content</h3>
+              <h3 className="text-xs font-semibold">Content</h3>
             </div>
             
             <div className="p-6 rounded-lg bg-teams-hover border border-teams-divider">
@@ -116,3 +116,4 @@ export function DMView({
     </div>
   );
 }
+

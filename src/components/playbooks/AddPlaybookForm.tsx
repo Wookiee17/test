@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import {
   Plus,
   X,
@@ -633,7 +633,7 @@ export function AddPlaybookForm({
     <div className="flex-1 h-full bg-teams overflow-y-auto">
       <div className="mx-auto w-full max-w-7xl">
         <div className="p-6 border-b border-teams-divider flex items-center justify-between">
-          <h2 className="text-xl font-semibold">
+          <h2 className="text-xs font-semibold">
             {isEditing ? "Edit Playbook" : "Add New Playbook"}
           </h2>
           <button
@@ -651,7 +651,7 @@ export function AddPlaybookForm({
             <div className="flex-1 space-y-6 min-w-0">
               {/* Playbook Name */}
               <div className="space-y-2">
-                <label htmlFor="playbookName" className="text-sm font-medium">
+                <label htmlFor="playbookName" className="text-xs font-medium">
                   Playbook Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -669,7 +669,7 @@ export function AddPlaybookForm({
               <div className="space-y-4">
                 <div className="flex items-center gap-4">
                   <div className="flex-1">
-                    <label className="text-sm font-medium mb-2 block">
+                    <label className="text-xs font-medium mb-2 block">
                       Add Stage
                     </label>
                     <select
@@ -899,7 +899,7 @@ export function AddPlaybookForm({
                                 : "border-teams-divider"
                             }`}
                           >
-                            <p className="text-sm">
+                            <p className="text-xs">
                               Drop complete templates here
                             </p>
                             <p className="text-xs mt-1">
@@ -940,7 +940,7 @@ export function AddPlaybookForm({
 
                 {stages.length === 0 && (
                   <div className="text-center py-12 text-muted-foreground">
-                    <p className="text-sm">
+                    <p className="text-xs">
                       No stages added yet. Select a stage from the dropdown
                       above to get started.
                     </p>
@@ -969,7 +969,7 @@ export function AddPlaybookForm({
             <div className="w-full xl:w-96 shrink-0">
               <div className="xl:sticky xl:top-6 space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">
+                  <label className="text-xs font-medium">
                     Sample Templates
                   </label>
                   <div className="rounded-md border border-teams-divider bg-teams p-3 max-h-96 overflow-y-auto">
@@ -979,7 +979,7 @@ export function AddPlaybookForm({
                         templates...
                       </div>
                     ) : sampleTemplates.length === 0 ? (
-                      <div className="text-sm text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         No templates available.
                       </div>
                     ) : (
@@ -1059,14 +1059,14 @@ export function AddPlaybookForm({
                 <div className="text-xs text-muted-foreground space-y-1">
                   <p className="font-medium">Tip:</p>
                   <p>
-                    • Drag the template name to add the entire template to a
+                    â€¢ Drag the template name to add the entire template to a
                     stage
                   </p>
                   <p>
-                    • Drag individual questions into existing headings only
+                    â€¢ Drag individual questions into existing headings only
                   </p>
                   <p>
-                    • You can also add custom headings and questions manually
+                    â€¢ You can also add custom headings and questions manually
                   </p>
                 </div>
               </div>
@@ -1077,3 +1077,4 @@ export function AddPlaybookForm({
     </div>
   );
 }
+

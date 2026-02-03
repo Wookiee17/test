@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Pencil, Loader2, Star, ChevronDown, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { Prompt, LLMModel } from "@/types";
@@ -34,7 +34,7 @@ export default function PromptDetail({
   return (
     <div className="p-6 bg-teams overflow-x-hidden">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">{prompt.name}</h1>
+        <h1 className="font-bold">{prompt.name}</h1>
         <div className="flex items-center gap-2">
           {onToggleFavourite && (
             <button
@@ -71,7 +71,7 @@ export default function PromptDetail({
           <div>
             <Collapsible open={isVersionOpen} onOpenChange={setIsVersionOpen}>
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-medium text-muted-foreground mb-1">Version</h2>
+                <h2 className="text-xs font-medium text-muted-foreground mb-1">Version</h2>
                 <CollapsibleTrigger asChild>
                   <button
                     type="button"
@@ -87,32 +87,32 @@ export default function PromptDetail({
                 </CollapsibleTrigger>
               </div>
               <CollapsibleContent>
-                <p className="text-base">{prompt.version || 'N/A'}</p>
+                <p className="text-xs">{prompt.version || 'N/A'}</p>
               </CollapsibleContent>
             </Collapsible>
           </div>
           <div>
-            <h2 className="text-sm font-medium text-muted-foreground mb-1">LLM Model</h2>
-            <p className="text-base">{llmModel ? `${llmModel.name} - ${llmModel.description}` : prompt.llmId || 'N/A'}</p>
+            <h2 className="text-xs font-medium text-muted-foreground mb-1">LLM Model</h2>
+            <p className="text-xs">{llmModel ? `${llmModel.name} - ${llmModel.description}` : prompt.llmId || 'N/A'}</p>
           </div>
         </div>
 
         <div>
-          <h2 className="text-sm font-medium text-muted-foreground mb-1">Associated Action</h2>
-          <p className="text-base">{action ? action.name : (prompt.actionId ? `Action ID: ${prompt.actionId}` : 'None')}</p>
+          <h2 className="text-xs font-medium text-muted-foreground mb-1">Associated Action</h2>
+          <p className="text-xs">{action ? action.name : (prompt.actionId ? `Action ID: ${prompt.actionId}` : 'None')}</p>
         </div>
 
         {/* Created and Modified dates removed as requested */}
 
         <div>
-          <h2 className="text-sm font-medium text-muted-foreground mb-2">Prompt Template</h2>
+          <h2 className="text-xs font-medium text-muted-foreground mb-2">Prompt Template</h2>
           <div className="bg-teams-hover/50 rounded-md p-4 whitespace-pre-wrap font-mono text-sm overflow-x-auto max-h-96">
             {prompt.template || "No template provided"}
           </div>
         </div>
 
         <div>
-          <h2 className="text-sm font-medium text-muted-foreground mb-2">Variables</h2>
+          <h2 className="text-xs font-medium text-muted-foreground mb-2">Variables</h2>
           {prompt.variables && prompt.variables.length > 0 ? (
             <div className="bg-teams-hover/50 rounded-md overflow-x-auto">
               <table className="w-full text-sm table-fixed">
@@ -146,3 +146,4 @@ export default function PromptDetail({
     </div>
   );
 }
+

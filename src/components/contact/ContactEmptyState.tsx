@@ -1,4 +1,4 @@
-import { UserRound } from "lucide-react";
+﻿import { UserRound } from "lucide-react";
 
 export default function ContactEmptyState() {
   return (
@@ -7,7 +7,7 @@ export default function ContactEmptyState() {
         <div className="w-16 h-16 bg-teams-hover rounded-full flex items-center justify-center mx-auto mb-6">
           <UserRound className="w-8 h-8 text-primary" />
         </div>
-        <h2 className="text-xl font-semibold mb-2">No Contact Selected</h2>
+        <h2 className="text-xs font-semibold mb-2">No Contact Selected</h2>
         <p className="text-muted-foreground mb-6">
           Select a contact from the list to view their details or click the + button to add a new contact.
         </p>
@@ -15,3 +15,4 @@ export default function ContactEmptyState() {
     </div>
   );
 }
+

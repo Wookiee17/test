@@ -1,9 +1,10 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+﻿import { useState, useRef, useCallback, useEffect } from "react";
 import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
 import { useFileProgressPolling } from "@/hooks/useFileProgressPolling";
+import { useDownload } from "@/hooks/useDownload";
 import {
     Table,
     TableBody,
@@ -100,9 +101,11 @@ const formatDate = (dateString: string): string => {
 
 export default function FilesPageView({ mode }: FilesPageViewProps) {
     const { toast } = useToast();
+    const { download, state: downloadState } = useDownload();
     const [files, setFiles] = useState<FileItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [retryingFileId, setRetryingFileId] = useState<string | null>(null);
+    const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
 
     // Search and Filter State
     const [searchValue, setSearchValue] = useState("");
@@ -119,12 +122,14 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
     const [isDragOver, setIsDragOver] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const abortControllerRef = useRef<AbortController | null>(null);
 
-    // Use progress polling hook (30 second interval)
+    // Only enable polling if there are files with "processing" status
+    const hasProcessingFiles = files.some(f => f.status?.toLowerCase() === "processing");
     useFileProgressPolling(
         files,
         setFiles,
-        { pollingInterval: 30000, enabled: true }
+        { pollingInterval: 15000, enabled: hasProcessingFiles }
     );
 
     const title = mode === "my-files" ? "My Files" : "Content Manager";
@@ -135,14 +140,23 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
         : "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400";
 
-    // Fetch available statuses on mount
+    // Fetch available statuses on mount (cached in sessionStorage)
     useEffect(() => {
-        const fetchStatuses = async () => {
-            const statuses = await getFileStatuses();
-            setAvailableStatuses(["All", ...statuses]);
-        };
-        fetchStatuses();
-    }, []);
+        const cacheKey = `fileStatuses_${mode}`;
+        const cached = sessionStorage.getItem(cacheKey);
+        
+        if (cached) {
+            setAvailableStatuses(JSON.parse(cached));
+        } else {
+            const fetchStatuses = async () => {
+                const statuses = await getFileStatuses();
+                const statusList = ["All", ...statuses];
+                sessionStorage.setItem(cacheKey, JSON.stringify(statusList));
+                setAvailableStatuses(statusList);
+            };
+            fetchStatuses();
+        }
+    }, [mode]);
 
     // Reset state when mode changes to prevent showing stale data from different mode
     useEffect(() => {
@@ -159,20 +173,28 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         setPage(1);
     }, [searchValue, statusFilter]);
 
-    const fetchFilesData = useCallback(async () => {
+    const fetchFilesData = useCallback(async (searchVal?: string, statusVal?: string, pageNum?: number) => {
         setIsLoading(true);
-        try {
-            // mode === "my-files" -> myFiles=true
-            // mode === "content-manager" -> myFiles=false
-            const isMyFiles = mode === "my-files";
-            const offset = (page - 1) * limit;
+        
+        // Cancel previous request if still pending
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        abortControllerRef.current = new AbortController();
 
-            // Get user ID from localStorage
+        try {
+            const isMyFiles = mode === "my-files";
+            const offset = ((pageNum ?? page) - 1) * limit;
             const userId = localStorage.getItem("userId") || "";
             const companyId = localStorage.getItem("companyId") || null;
 
-            // Pass search, filter, limit, offset
-            const { items: apiFiles, count } = await getFiles(isMyFiles, searchValue, statusFilter, limit, offset);
+            const { items: apiFiles, count } = await getFiles(
+                isMyFiles,
+                searchVal ?? searchValue,
+                statusVal ?? statusFilter,
+                limit,
+                offset
+            );
 
             const mappedFiles: FileItem[] = apiFiles.map(f => ({
                 id: f.id,
@@ -189,24 +211,26 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
             setFiles(mappedFiles);
             setTotalCount(count);
         } catch (error) {
-            console.error("Error fetching files:", error);
-            toast({
-                title: "Error",
-                description: "Failed to fetch files.",
-                variant: "destructive",
-            });
+            if (error instanceof Error && error.name !== 'AbortError') {
+                console.error("Error fetching files:", error);
+                toast({
+                    title: "Error",
+                    description: "Failed to fetch files.",
+                    variant: "destructive",
+                });
+            }
         } finally {
             setIsLoading(false);
         }
-    }, [mode, toast, searchValue, statusFilter, page, limit]);
+    }, [mode, page, limit, searchValue, statusFilter, toast]);
 
     useEffect(() => {
-        // Simple debounce
+        // Debounce with shorter interval for better UX
         const timeoutId = setTimeout(() => {
             fetchFilesData();
-        }, 300);
+        }, 150);
         return () => clearTimeout(timeoutId);
-    }, [fetchFilesData]);
+    }, [searchValue, statusFilter, page, mode]);
 
     const handleDragOver = useCallback((e: React.DragEvent) => {
         e.preventDefault();
@@ -301,7 +325,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         }
     }, [toast]);
 
-    const handleDownload = async (file: FileItem) => {
+    const handleDownload = useCallback(async (file: FileItem) => {
         if (!file.downloadUrl) {
             toast({
                 title: "Wait",
@@ -310,27 +334,24 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
             return;
         }
 
+        setDownloadingFileId(file.id);
         try {
-            const response = await fetch(file.downloadUrl);
-            if (!response.ok) throw new Error("Download failed");
-
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', file.name); // Force download with filename
-            document.body.appendChild(link);
-            link.click();
-
-            // Cleanup
-            link.remove();
-            window.URL.revokeObjectURL(url);
+            await download(file.downloadUrl, file.name);
+            toast({
+                title: "Success",
+                description: `File "${file.name}" downloaded successfully.`,
+            });
         } catch (error) {
             console.error("Download failed:", error);
-            // Fallback
-            window.open(file.downloadUrl, '_blank');
+            toast({
+                title: "Download Failed",
+                description: error instanceof Error ? error.message : "Failed to download file. Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setDownloadingFileId(null);
         }
-    };
+    }, [download, toast]);
 
     const initiateDelete = (file: FileItem) => {
         setFileToDelete(file);
@@ -372,7 +393,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         <div className="flex flex-col h-full w-full bg-teams">
             {/* Header */}
             <div className="px-6 py-4 flex justify-between items-center border-b border-teams-divider">
-                <h1 className="text-xl font-semibold text-teams-foreground">{title}</h1>
+                <h1 className="text-xs font-semibold text-teams-foreground">{title}</h1>
                 <div className="flex items-center gap-3">
                     <span className={cn("px-3 py-1.5 rounded-full text-xs font-semibold", roleBadgeClass)}>
                         {roleBadge}
@@ -405,7 +426,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                         onChange={handleFileInputChange}
                     />
                     <Upload className="mx-auto h-8 sm:h-10 w-8 sm:w-10 text-muted-foreground mb-1 sm:mb-2" />
-                    <p className="text-sm sm:text-base font-medium text-teams-foreground mb-0.5 sm:mb-1">{uploadText}</p>
+                    <p className="text-xs sm:text-base font-medium text-teams-foreground mb-0.5 sm:mb-1">{uploadText}</p>
                     <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">{uploadSubtext}</p>
                     <button
                         onClick={(e) => {
@@ -507,12 +528,13 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                 <div className="flex flex-col gap-1">
                                                     <div className={cn(
                                                         "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border w-fit",
-                                                        file.status === "Ready" && "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
+                                                        file.status === "Ready" && "bg-blue-100 text-white border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700",
                                                         file.status === "Failed" && "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
                                                         file.status === "Uploading" && "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
                                                         file.status?.toLowerCase() === "processing" && "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
                                                         !["Ready", "Failed", "Uploading", "Processing"].includes(file.status) && "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
-                                                    )}>
+                                                    )}
+                                                    style={file.status === "Ready" ? { backgroundColor: "#5558b6", borderColor: "#5558b6" } : undefined}>
                                                         {file.status === "Uploading" && <Loader2 className="h-3 w-3 animate-spin" />}
                                                         {file.status === "Ready" && <CheckCircle className="h-3 w-3" />}
                                                         {file.status === "Failed" && <AlertCircle className="h-3 w-3" />}
@@ -646,3 +668,4 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         </div>
     );
 }
+

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { Search, Filter, Plus, Pencil, Trash2, X, Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Action, FilterOption } from "@/types";
@@ -307,7 +307,7 @@ export default function ActionList({
   return (
     <div className="w-80 h-full flex flex-col bg-teams border-r border-teams-border">
       <div className="p-4 flex justify-between items-center border-b border-teams-border">
-        <h2 className="text-xl font-semibold">Actions</h2>
+        <h2 className="text-xs font-semibold">Actions</h2>
         <div className="flex gap-2">
           <button
             onClick={() => setShowFilters(!showFilters)}
@@ -344,7 +344,7 @@ export default function ActionList({
       {showFilters && (
         <div className="px-4 pb-3 border-b border-teams-border">
           <div className="bg-teams-hover rounded-md p-3 mb-2">
-            <h3 className="text-sm font-medium mb-3">Filters</h3>
+            <h3 className="text-xs font-medium mb-3">Filters</h3>
 
             <div className="space-y-4">
               {/* What filter */}
@@ -518,7 +518,7 @@ export default function ActionList({
           <div className="flex-1 flex items-center justify-center h-full">
             <div className="flex flex-col items-center">
               <Loader2 className="w-8 h-8 animate-spin mb-2 text-teams-icon-hover" />
-              <p className="text-sm text-muted-foreground">Loading actions...</p>
+              <p className="text-xs text-muted-foreground">Loading actions...</p>
             </div>
           </div>
         ) : error && localActions.length === 0 ? (
@@ -527,7 +527,7 @@ export default function ActionList({
               <div className="bg-red-500/10 text-red-500 p-2 rounded-full mb-2">
                 <X className="w-6 h-6" />
               </div>
-              <p className="text-sm text-muted-foreground mb-2">Failed to load actions</p>
+              <p className="text-xs text-muted-foreground mb-2">Failed to load actions</p>
               <p className="text-xs text-muted-foreground">{error}</p>
               <button
                 onClick={() => fetchActions()}
@@ -551,7 +551,7 @@ export default function ActionList({
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-center">
-                    <h3 className="text-sm font-medium truncate">
+                    <h3 className="text-xs font-medium truncate">
                       {action.name}
                     </h3>
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -594,3 +594,4 @@ export default function ActionList({
     </div>
   );
 }
+

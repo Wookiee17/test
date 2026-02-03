@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { DMTemplate, DMPayload } from "@/types";
 import { DMForm } from "./DMForm";
@@ -278,10 +278,10 @@ export function DMManager({ selectedMenu, selectedDmId }: DMManagerProps) {
       <div className="w-full min-h-[80vh] flex items-center justify-center p-6">
         <div className="text-center max-w-xl mx-auto">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-teams-hover flex items-center justify-center">
-            <span className="text-2xl">📧</span>
+            <span className="text-xs">ðŸ“§</span>
           </div>
-          <h3 className="text-lg font-medium mb-2">DM Templates</h3>
-          <p className="text-sm text-muted-foreground">
+          <h3 className="text-xs font-medium mb-2">DM Templates</h3>
+          <p className="text-xs text-muted-foreground">
             Select a DM template from the list to view details or create a new one
           </p>
         </div>
@@ -311,3 +311,4 @@ export function DMManager({ selectedMenu, selectedDmId }: DMManagerProps) {
     </div>
   );
 }
+

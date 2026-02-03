@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import config from "@/config/env";
 
@@ -89,13 +89,13 @@ export const Unsubscribe = () => {
               <path d="M22.5 6.75A3.75 3.75 0 0 0 18.75 3h-13.5A3.75 3.75 0 0 0 1.5 6.75v.26l9.16 5.3a2.25 2.25 0 0 0 2.18 0l9.16-5.3v-.26Z" />
             </svg>
           </div>
-          <h1 className="text-xl font-semibold text-foreground">Email Unsubscribe</h1>
+          <h1 className="text-xs font-semibold text-foreground">Email Unsubscribe</h1>
         </div>
 
         {status === "loading" && (
           <div className="flex flex-col items-center text-center gap-3 py-6">
             <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary" />
-            <p className="text-sm text-muted-foreground">Processing your request…</p>
+            <p className="text-xs text-muted-foreground">Processing your requestâ€¦</p>
           </div>
         )}
 
@@ -107,7 +107,7 @@ export const Unsubscribe = () => {
               </svg>
               <p className="font-medium">Unsubscribe successful</p>
             </div>
-            <p className="text-sm text-muted-foreground">{message}</p>
+            <p className="text-xs text-muted-foreground">{message}</p>
             {/* <p className="text-xs text-muted-foreground">If this was a mistake, you can re-subscribe from your account settings.</p> */}
             <div className="pt-2">
               <Link to="/auth/login" className="inline-flex items-center justify-center px-3 py-2 rounded-md bg-primary bg-teams-icon-hover text-sm hover:opacity-90">
@@ -125,15 +125,15 @@ export const Unsubscribe = () => {
               </svg>
               <p className="font-medium">Unable to unsubscribe</p>
             </div>
-            <p className="text-sm text-muted-foreground">{message || "We couldn't verify your token or process the request."}</p>
+            <p className="text-xs text-muted-foreground">{message || "We couldn't verify your token or process the request."}</p>
             <div className="pt-2">
-              <a href="mailto:support@saleslife.ai" className="text-sm text-primary hover:underline">Contact support</a>
+              <a href="mailto:support@saleslife.ai" className="text-xs text-primary hover:underline">Contact support</a>
             </div>
           </div>
         )}
 
         {status === "idle" && (
-          <p className="text-sm text-muted-foreground">Preparing unsubscribe…</p>
+          <p className="text-xs text-muted-foreground">Preparing unsubscribeâ€¦</p>
         )}
       </div>
     </div>
@@ -141,3 +141,4 @@ export const Unsubscribe = () => {
 };
 
 export default Unsubscribe;
+

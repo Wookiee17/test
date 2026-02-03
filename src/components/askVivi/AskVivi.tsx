@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+﻿import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Search,
   Paperclip,
@@ -313,21 +313,47 @@ export function AskVivi() {
   useEffect(() => {
     if (sessionId && sessionId !== currentSessionId) {
       // Trying to load a specific session
-      const session = chatSessions.find(s => s.id === sessionId);
-      if (session) {
-        setCurrentSessionId(sessionId);
-        setMessages(session.messages);
-      } else {
-        // Session not found, redirect to new chat
-        navigate('/vivi', { replace: true });
-      }
+      const loadSessionData = async () => {
+        try {
+          const authToken = localStorage.getItem("authToken") || "";
+          const fullSession = await chatApi.getSession(authToken, sessionId);
+          
+          if (fullSession) {
+            setCurrentSessionId(sessionId);
+            setMessages(fullSession.messages);
+            
+            // Extract file IDs from message sources
+            const fileIds = new Set<string>();
+            fullSession.messages.forEach(msg => {
+              if (msg.sources && msg.sources.length > 0) {
+                msg.sources.forEach(source => {
+                  fileIds.add(source.file_id);
+                });
+              }
+            });
+            
+            if (fileIds.size > 0) {
+              setSelectedFileIds(Array.from(fileIds));
+            }
+          } else {
+            // Session not found, redirect to new chat
+            navigate('/vivi', { replace: true });
+          }
+        } catch (error) {
+          console.error("Failed to load session:", error);
+          navigate('/vivi', { replace: true });
+        }
+      };
+      
+      loadSessionData();
     } else if (!sessionId && currentSessionId) {
       // URL is /vivi but we have a session ID in state -> Clear it (New Chat)
       setCurrentSessionId(null);
       setMessages([]);
       setQuestion("");
+      setSelectedFileIds([]);
     }
-  }, [sessionId, chatSessions, navigate]);
+  }, [sessionId, navigate]);
 
   // File Preview State
   const [previewFile, setPreviewFile] = useState<{ url: string; name: string; type: string } | null>(null);
@@ -1158,6 +1184,13 @@ export function AskVivi() {
 
       setMessages((prev) => [...prev, aiMessage]);
 
+      // Auto-add file IDs from sources to selected files
+      if (data.sources && data.sources.length > 0) {
+        const sourceFileIds = data.sources.map(source => source.file_id);
+        const newSelectedFileIds = Array.from(new Set([...selectedFileIds, ...sourceFileIds]));
+        setSelectedFileIds(newSelectedFileIds);
+      }
+
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
         has_answer: !!responseText,
@@ -1252,10 +1285,10 @@ export function AskVivi() {
                   alt="Vivi"
                   className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
                 />
-                <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
+                <h2 className="text-xs sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
                   Hello from Vivi
                 </h2>
-                <p className="text-base sm:text-lg text-center">
+                <p className="text-xs sm:text-lg text-center">
                   Designed by Closers. Powered by AI.
                 </p>
               </div>
@@ -1369,7 +1402,7 @@ export function AskVivi() {
                             </button>
                             <div className="border-t border-border my-1" />
                             <div className="flex items-center justify-between px-3 py-2">
-                              <span className="text-sm text-foreground">Attach Files</span>
+                              <span className="text-xs text-foreground">Attach Files</span>
                               <button
                                 type="button"
                                 onClick={() => setShowFilesSidebar(!showFilesSidebar)}
@@ -1411,7 +1444,7 @@ export function AskVivi() {
 
                 {/* Upcoming Meetings */}
                 <div className="mt-8">
-                  <h3 className="text-sm font-semibold mb-2 text-foreground text-center">
+                  <h3 className="text-xs font-semibold mb-2 text-foreground text-center">
                     Upcoming Meetings
                   </h3>
                   {isLoadingEvents ? (
@@ -1495,7 +1528,7 @@ export function AskVivi() {
                 <PanelLeft className="w-5 h-5" />
               </button>
 
-              <h2 className="text-base sm:text-lg font-semibold text-foreground text-center truncate flex-1 min-w-0">
+              <h2 className="text-xs sm:text-lg font-semibold text-foreground text-center truncate flex-1 min-w-0">
                 {currentSessionId
                   ? chatSessions.find(s => s.id === currentSessionId)?.title || "Chat"
                   : "New Chat"}
@@ -1529,7 +1562,7 @@ export function AskVivi() {
                       alt="Vivi"
                       className="w-20 h-20 mb-4"
                     />
-                    <p className="text-lg font-medium text-muted-foreground mb-6">
+                    <p className="text-xs font-medium text-muted-foreground mb-6">
                       Ask Vivi anything...
                     </p>
 
@@ -1629,7 +1662,7 @@ export function AskVivi() {
                             </div>
                           </div>
                         ) : (
-                          <div className="text-sm mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                          <div className="text-xs mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
                             <ReactMarkdown remarkPlugins={[remarkGfm]}>
                               {message.text}
                             </ReactMarkdown>
@@ -1714,11 +1747,11 @@ export function AskVivi() {
                                   <div className="flex items-start gap-2 mb-2">
                                     <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
                                     <div className="flex-1 min-w-0">
-                                      <p className="text-sm font-medium truncate">
+                                      <p className="text-xs font-medium truncate">
                                         {source.filename}
                                       </p>
                                       <p className="text-xs text-muted-foreground">
-                                        Page {source.page_number} •
+                                        {source.page_number && `Page ${source.page_number} •`}
                                         <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
                                           {source.similarity_score.toFixed(1)}% match
                                         </span>
@@ -1839,7 +1872,7 @@ export function AskVivi() {
                             </button>
                             <div className="border-t border-border my-1" />
                             <div className="flex items-center justify-between px-3 py-2">
-                              <span className="text-sm text-foreground">Attach Files</span>
+                              <span className="text-xs text-foreground">Attach Files</span>
                               <button
                                 type="button"
                                 onClick={() => setShowFilesSidebar(!showFilesSidebar)}
@@ -1990,3 +2023,4 @@ export function AskVivi() {
     </div>
   );
 }
+

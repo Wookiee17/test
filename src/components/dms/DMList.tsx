@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+﻿import { useState, useEffect, useMemo } from "react";
 import { trackEvent } from "@/utils/analytics";
 import { Search, Plus, Filter } from "lucide-react";
 import { SyncLoader } from "react-spinners";
@@ -91,7 +91,7 @@ export function DMList({
         )}
       >
         <div className="p-4 flex justify-between items-center border-b border-teams-divider relative">
-          <h2 className="text-xl font-semibold">DM Templates</h2>
+          <h2 className="text-xs font-semibold">DM Templates</h2>
           <div className="flex gap-2">
             <div className="relative">
               <button
@@ -191,7 +191,7 @@ export function DMList({
                 size={10}
                 margin={2}
               />
-              <p className="text-sm text-muted-foreground mt-2">Loading DM templates...</p>
+              <p className="text-xs text-muted-foreground mt-2">Loading DM templates...</p>
             </div>
           ) : filteredDMTemplates.length > 0 ? (
             <>
@@ -231,7 +231,7 @@ export function DMList({
                           }}
                         >
                           <div className="flex justify-between items-center">
-                            <h3 className="text-sm font-medium truncate">
+                            <h3 className="text-xs font-medium truncate">
                               {dm?.title}
                             </h3>
                             {/* Show default pill for templates without industry ID or name */}
@@ -325,7 +325,7 @@ export function DMList({
                           }}
                         >
                           <div className="flex justify-between items-center">
-                            <h3 className="text-sm font-medium truncate">
+                            <h3 className="text-xs font-medium truncate">
                               {dm?.title}
                             </h3>
                             {/* Show default pill for templates without industry ID or name */}
@@ -385,7 +385,7 @@ export function DMList({
             </>
           ) : (
             <div className="flex flex-col items-center justify-center h-64 py-8">
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {searchValue ? "No DM templates found matching your search" : "No DM templates found"}
               </p>
             </div>
@@ -396,8 +396,8 @@ export function DMList({
           <div className="fixed inset-0 z-50 flex items-center justify-center">
             <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteConfirm(null)} />
             <div className="relative z-10 w-full max-w-md rounded-lg border border-teams-divider bg-teams p-6 shadow-xl">
-              <h3 className="text-lg font-semibold mb-2">Delete DM Template</h3>
-              <p className="text-sm text-muted-foreground mb-4">
+              <h3 className="text-xs font-semibold mb-2">Delete DM Template</h3>
+              <p className="text-xs text-muted-foreground mb-4">
                 Are you sure you want to delete "{deleteConfirm.title}"? This action cannot be undone.
               </p>
               <div className="flex justify-end gap-2">
@@ -424,3 +424,4 @@ export function DMList({
     </>
   );
 }
+
