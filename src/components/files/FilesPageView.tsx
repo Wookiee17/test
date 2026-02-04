@@ -144,7 +144,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     useEffect(() => {
         const cacheKey = `fileStatuses_${mode}`;
         const cached = sessionStorage.getItem(cacheKey);
-        
+
         if (cached) {
             setAvailableStatuses(JSON.parse(cached));
         } else {
@@ -175,7 +175,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
     const fetchFilesData = useCallback(async (searchVal?: string, statusVal?: string, pageNum?: number) => {
         setIsLoading(true);
-        
+
         // Cancel previous request if still pending
         if (abortControllerRef.current) {
             abortControllerRef.current.abort();
@@ -534,7 +534,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                         file.status?.toLowerCase() === "processing" && "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
                                                         !["Ready", "Failed", "Uploading", "Processing"].includes(file.status) && "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
                                                     )}
-                                                    style={file.status === "Ready" ? { backgroundColor: "#5558b6", borderColor: "#5558b6" } : undefined}>
+                                                        style={file.status === "Ready" ? { backgroundColor: "#5558b6", borderColor: "#5558b6" } : undefined}>
                                                         {file.status === "Uploading" && <Loader2 className="h-3 w-3 animate-spin" />}
                                                         {file.status === "Ready" && <CheckCircle className="h-3 w-3" />}
                                                         {file.status === "Failed" && <AlertCircle className="h-3 w-3" />}
@@ -650,22 +650,46 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                 <AlertDialog open={!!fileToDelete} onOpenChange={(open) => !open && setFileToDelete(null)}>
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure you want to delete this file?</AlertDialogTitle>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the file "{fileToDelete?.name}" from the system.
+                                This action cannot be undone. This will permanently delete the file
+                                <span className="font-medium text-foreground mx-1">
+                                    {fileToDelete?.name}
+                                </span>
+                                and remove it from our servers.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={confirmDelete} className="bg-red-500 hover:bg-red-600 text-white">
+                            <AlertDialogAction
+                                onClick={confirmDelete}
+                                className="bg-red-600 hover:bg-red-700 text-white"
+                            >
                                 Delete
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
 
-            </div>
-        </div>
+                {/* Download Progress Indicator */}
+                {
+                    downloadState.isLoading && (
+                        <div className="fixed bottom-6 right-6 z-50 bg-teams-card border border-teams-divider shadow-lg rounded-lg p-4 w-80 animate-in slide-in-from-bottom-5">
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="text-sm font-medium text-teams-foreground">Downloading file...</span>
+                                <span className="text-xs text-muted-foreground">{Math.round(downloadState.progress)}%</span>
+                            </div>
+                            <div className="w-full bg-teams-border h-2 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-teams-brand transition-all duration-300 ease-out"
+                                    style={{ width: `${downloadState.progress}%` }}
+                                />
+                            </div>
+                        </div>
+                    )
+                }
+            </div >
+        </div >
     );
 }
 

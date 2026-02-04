@@ -52,6 +52,7 @@ interface ContactDataType {
 interface TabManagerProps {
   selectedCompany: Company | null;
   selectedDeal: Deal | null;
+  selectedContact?: Contact | null;
   selectedMeeting?: MeetingModel | null;
   companyData: CompanyDataType | null;
   onDealClick?: (dealId: string) => void;
@@ -64,7 +65,7 @@ interface TabManagerProps {
 /**
  * TabManager component that manages the Chrome-like tab system
  */
-const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData }) => {
+const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedContact, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [tabs, setTabs] = useState<Tab[]>([]);
@@ -84,6 +85,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   // Effect to create a tab when a deal is selected
   // Use refs to track previous selections to avoid infinite loops
   const prevDealIdRef = React.useRef<string | null>(null);
+  const prevContactIdRef = React.useRef<string | null>(null);
   const prevCompanyIdRef = React.useRef<string | null>(null);
   const prevMeetingIdRef = React.useRef<string | null>(null);
 
@@ -169,8 +171,52 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
       setActiveTabId(companyTabId);
     }
+
+    // Handle contact deletion - clear tabs when selectedContact becomes null
+    if (!selectedContact && prevContactIdRef.current !== null) {
+      console.log('TabManager - Contact cleared, clearing all tabs');
+      prevContactIdRef.current = null;
+      setTabs([]);
+      setActiveTabId(null);
+      return;
+    }
+
+    // Handle contact selection
+    if (selectedContact && selectedContact.id && prevContactIdRef.current !== selectedContact.id) {
+      prevContactIdRef.current = selectedContact.id;
+      const contactTabId = `contact-${selectedContact.id}`;
+
+      // Create new tab
+      const newTab: Tab = {
+        id: contactTabId,
+        title: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}` || `Contact ${selectedContact.id}`,
+        type: "contact",
+        data: {
+          contactId: selectedContact.id,
+          contactName: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`,
+          contactEmail: selectedContact.email,
+          linkedinUrl: selectedContact.linkedin
+        },
+        icon: <Building2 size={16} />,
+      };
+
+      // Find if this contact tab already exists
+      const existingTab = tabs.find(tab => tab.id === contactTabId);
+
+      if (!existingTab) {
+        // For the main contact view, we start with just this tab
+        setTabs([newTab]);
+      } else {
+        // Update existing tab data
+        setTabs(prevTabs =>
+          prevTabs.map(tab => tab.id === contactTabId ? newTab : tab)
+        );
+      }
+
+      setActiveTabId(contactTabId);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDeal, selectedCompany, companyData]);
+  }, [selectedDeal, selectedCompany, selectedContact, companyData]);
 
   // Handle meeting selection - create a meeting tab when selectedMeeting changes
   useEffect(() => {
