@@ -211,13 +211,13 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
             try {
                 const authToken = localStorage.getItem("authToken") || "";
                 if (!authToken) throw new Error("Not authenticated");
-                
+
                 const clientEnv = typeof window !== 'undefined'
                     ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
                         ? 'saleslife-dev'
                         : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
                     : 'saleslife';
-                
+
                 let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
                 if (companyId) {
                     url += `&company_id=${encodeURIComponent(companyId)}`;
@@ -642,10 +642,10 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                                     <p className="font-semibold text-teams-foreground mb-2">Overall Job Openings Growth (All Functions):</p>
                                     <ul className="space-y-1 text-teams-foreground">
                                         {growthSummary.all3M && (
-                                            <li>â€¢ 3 months: <span className={growthSummary.all3M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.all3M.changePercentage >= 0 ? '+' : ''}{growthSummary.all3M.changePercentageStr}</span></li>
+                                            <li>- 3 months: <span className={growthSummary.all3M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.all3M.changePercentage >= 0 ? '+' : ''}{growthSummary.all3M.changePercentageStr}</span></li>
                                         )}
                                         {growthSummary.all6M && (
-                                            <li>â€¢ 6 months: <span className={growthSummary.all6M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.all6M.changePercentage >= 0 ? '+' : ''}{growthSummary.all6M.changePercentageStr}</span></li>
+                                            <li>- 6 months: <span className={growthSummary.all6M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.all6M.changePercentage >= 0 ? '+' : ''}{growthSummary.all6M.changePercentageStr}</span></li>
                                         )}
                                     </ul>
                                     {(growthSummary.unsel3M || growthSummary.unsel6M) && (
@@ -653,10 +653,10 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                                             <p className="font-semibold text-teams-foreground mt-3 mb-2">Other/Unselected Functions Growth:</p>
                                             <ul className="space-y-1 text-teams-foreground">
                                                 {growthSummary.unsel3M && (
-                                                    <li>â€¢ 3 months: <span className={growthSummary.unsel3M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.unsel3M.changePercentage >= 0 ? '+' : ''}{growthSummary.unsel3M.changePercentageStr}</span></li>
+                                                    <li>- 3 months: <span className={growthSummary.unsel3M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.unsel3M.changePercentage >= 0 ? '+' : ''}{growthSummary.unsel3M.changePercentageStr}</span></li>
                                                 )}
                                                 {growthSummary.unsel6M && (
-                                                    <li>â€¢ 6 months: <span className={growthSummary.unsel6M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.unsel6M.changePercentage >= 0 ? '+' : ''}{growthSummary.unsel6M.changePercentageStr}</span></li>
+                                                    <li>- 6 months: <span className={growthSummary.unsel6M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.unsel6M.changePercentage >= 0 ? '+' : ''}{growthSummary.unsel6M.changePercentageStr}</span></li>
                                                 )}
                                             </ul>
                                         </>

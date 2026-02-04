@@ -1,4 +1,4 @@
-﻿import { useRef, useEffect } from "react";
+﻿import { useRef, useEffect, useState } from "react";
 import { BattleCardModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
@@ -19,7 +19,7 @@ export function BattleCardView({
   useEffect(() => {
     if (selectedBattleCard && contentRef.current) {
       contentRef.current.scrollIntoView({ behavior: "smooth" });
-      
+
       // Track battle card view
       trackEvent('battle_card_detail_viewed', {
         battle_card_id: selectedBattleCard.id,
@@ -57,84 +57,117 @@ export function BattleCardView({
       <ChatHeader chatName={selectedBattleCard.compititorName} />
       <div className="p-8 overflow-y-auto">
         <div ref={contentRef}>
-        <div className="max-w-6xl mx-auto">
-          {/* Single Card Layout */}
-          <div className="bg-teams rounded-xl border border-teams-divider shadow-sm">
-            {/* Card Header */}
-            <div className="px-8 py-6 border-b border-teams-divider bg-gradient-to-r from-teams-hover/20 via-teams to-teams-hover/20">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  {/* Circular Logo */}
-                  <div className="relative w-12 h-12 rounded-full overflow-hidden bg-white shadow-sm border border-teams-divider">
-                    <img 
-                      src={`https://logo.clearbit.com/${selectedBattleCard.compititorDomain}`}
-                      alt={`${selectedBattleCard.compititorName} logo`}
-                      className="w-full h-full object-contain"
-                      onError={(e) => {
-                        // Fallback to first letter of company name if logo fails to load
-                        const target = e.target as HTMLImageElement;
-                        target.style.display = 'none';
-                        target.parentElement!.innerHTML = `<div class="w-full h-full flex items-center justify-center bg-primary/10 text-primary text-xl font-semibold">${selectedBattleCard.compititorName.charAt(0)}</div>`;
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <h2 className="text-xs font-semibold">{selectedBattleCard.compititorName}</h2>
-                    <p className="text-xs text-muted-foreground">{selectedBattleCard.compititorDomain}</p>
+          <div className="max-w-6xl mx-auto">
+            {/* Single Card Layout */}
+            <div className="bg-teams rounded-xl border border-teams-divider shadow-sm">
+              {/* Card Header */}
+              <div className="px-8 py-6 border-b border-teams-divider bg-gradient-to-r from-teams-hover/20 via-teams to-teams-hover/20">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-4">
+                    {/* Circular Logo */}
+                    <div className="relative w-12 h-12 rounded-full overflow-hidden bg-white shadow-sm border border-teams-divider flex items-center justify-center">
+                      <CompanyIcon
+                        domain={selectedBattleCard.compititorDomain}
+                        name={selectedBattleCard.compititorName}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <h2 className="text-xs font-semibold">{selectedBattleCard.compititorName}</h2>
+                      <p className="text-xs text-muted-foreground">{selectedBattleCard.compititorDomain}</p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Template Grid */}
-            <div className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 content-start">
-                {selectedBattleCard.templateContentReturnModels.map((template) => {
-                  // Using a key-based approach instead of useEffect inside a map function
-                  // This avoids the React Hook error
-                  const templateKey = `${selectedBattleCard.id}-${template.templateId}`;
-                  
-                  // Track template view once when component mounts
-                  setTimeout(() => {
-                    trackEvent('battle_card_template_viewed', {
-                      battle_card_id: selectedBattleCard.id,
-                      template_id: template.templateId,
-                      template_name: template.templateName,
-                      timestamp: new Date().toISOString()
-                    });
-                  }, 100);
-                  
-                  return (
-                  <div
-                    key={template.templateId}
-                    className="group relative overflow-hidden rounded-lg border border-teams-divider transition-all duration-300 hover:shadow-md hover:border-primary/20"
-                  >
-                    {/* Background Gradient */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-teams-hover/5 via-teams to-teams-hover/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    
-                    {/* Template Content */}
-                    <div className="relative p-4">
-                      <div className="flex flex-col">
-                        <h3 className="text-xs font-medium mb-3 group-hover:text-primary transition-colors duration-300">{template.templateName}</h3>
-                        <div className="prose prose-sm max-w-none prose-teams whitespace-pre-wrap text-muted-foreground">
-                          {template.content}
+              {/* Template Grid */}
+              <div className="p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 content-start">
+                  {selectedBattleCard.templateContentReturnModels.map((template) => {
+                    // Using a key-based approach instead of useEffect inside a map function
+                    // This avoids the React Hook error
+                    const templateKey = `${selectedBattleCard.id}-${template.templateId}`;
+
+                    // Track template view once when component mounts
+                    setTimeout(() => {
+                      trackEvent('battle_card_template_viewed', {
+                        battle_card_id: selectedBattleCard.id,
+                        template_id: template.templateId,
+                        template_name: template.templateName,
+                        timestamp: new Date().toISOString()
+                      });
+                    }, 100);
+
+                    return (
+                      <div
+                        key={template.templateId}
+                        className="group relative overflow-hidden rounded-lg border border-teams-divider transition-all duration-300 hover:shadow-md hover:border-primary/20"
+                      >
+                        {/* Background Gradient */}
+                        <div className="absolute inset-0 bg-gradient-to-br from-teams-hover/5 via-teams to-teams-hover/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                        {/* Template Content */}
+                        <div className="relative p-4">
+                          <div className="flex flex-col">
+                            <h3 className="text-xs font-medium mb-3 group-hover:text-primary transition-colors duration-300">{template.templateName}</h3>
+                            <div className="prose prose-sm max-w-none prose-teams whitespace-pre-wrap text-muted-foreground">
+                              {template.content}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
 
-                    {/* Top Left Gradient */}
-                    <div className="absolute -top-8 -left-8 w-24 h-24 bg-gradient-to-br from-primary/5 via-primary/3 to-transparent rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-300 rotate-12 scale-95 group-hover:scale-100" />
-                    
-                    {/* Bottom Right Gradient */}
-                    <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-gradient-to-tl from-primary/5 via-primary/3 to-transparent rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-300 -rotate-12 scale-95 group-hover:scale-100" />
-                  </div>
-                );})}
+                        {/* Top Left Gradient */}
+                        <div className="absolute -top-8 -left-8 w-24 h-24 bg-gradient-to-br from-primary/5 via-primary/3 to-transparent rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-300 rotate-12 scale-95 group-hover:scale-100" />
+
+                        {/* Bottom Right Gradient */}
+                        <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-gradient-to-tl from-primary/5 via-primary/3 to-transparent rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-300 -rotate-12 scale-95 group-hover:scale-100" />
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  );
+}
+
+function CompanyIcon({ domain, name, className }: { domain?: string, name: string, className?: string }) {
+  const [src, setSrc] = useState<string | null>(
+    domain ? `https://logo.clearbit.com/${domain}` : null
+  );
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    setSrc(domain ? `https://logo.clearbit.com/${domain}` : null);
+    setError(false);
+  }, [domain]);
+
+  const handleError = () => {
+    if (src && src.includes('logo.clearbit.com') && domain) {
+      // Fallback to Google Favicon
+      setSrc(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
+    } else {
+      setError(true);
+    }
+  };
+
+  if (error || !src) {
+    return (
+      <div className={cn("w-full h-full flex items-center justify-center bg-primary/10 text-primary text-xl font-semibold", className)}>
+        {name.charAt(0)}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={`${name} logo`}
+      className={className}
+      onError={handleError}
+    />
   );
 }

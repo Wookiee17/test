@@ -20,6 +20,7 @@ import {
   Copy,
   Check,
   ArrowDown,
+  Star,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -36,6 +37,7 @@ import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
 import { shouldForceRefresh } from "@/utils/weeklyRefresh";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
+import promptIcon from "@/assets/prompt.png";
 import { MeetingModel } from "@/types";
 import { ChatHistorySidebar, ChatSession } from "./ChatHistorySidebar";
 import { FilesSidebar } from "./FilesSidebar";
@@ -57,6 +59,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import { chatApi, Message, Source } from "@/api/chatApi";
 import { SelectedFilesDisplay } from "./SelectedFilesDisplay";
@@ -223,6 +226,123 @@ export function AskVivi() {
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
 
+  // Saved Prompts State
+  type SavedPrompt = {
+    id: string;
+    name: string;
+    promptText: string;
+    isFavourite: boolean;
+  };
+
+  const [savedPrompts, setSavedPrompts] = useState<SavedPrompt[]>([]);
+  const [savedPromptsLoading, setSavedPromptsLoading] = useState(false);
+  const [isSavedPromptsOpen, setIsSavedPromptsOpen] = useState(false);
+  const [isInputSavedPromptsOpen, setIsInputSavedPromptsOpen] = useState(false);
+  const [savedPromptsFavouriteLoadingById, setSavedPromptsFavouriteLoadingById] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const COMPANY_PROMPT_TYPE_ID = "7003143b-9a59-4e44-bf31-75bba8b36992";
+
+    const fetchSavedPrompts = async () => {
+      try {
+        setSavedPromptsLoading(true);
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const response = await fetch(
+          `${API_BASE_URL}/6B956087?promptTypeId=${encodeURIComponent(COMPANY_PROMPT_TYPE_ID)}`,
+          {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const raw = await response.json();
+        const items = (raw?.prompts ?? raw?.Prompts ?? []) as unknown;
+
+        const mapped = Array.isArray(items)
+          ? items
+            .map((it) => {
+              if (!it || typeof it !== "object") return null;
+              const obj = it as Record<string, unknown>;
+
+              const id = typeof obj.id === "string" ? obj.id : typeof obj.Id === "string" ? obj.Id : "";
+              const name = typeof obj.name === "string" ? obj.name : typeof obj.Name === "string" ? obj.Name : "";
+              const promptText =
+                (typeof obj.promptText === "string" ? obj.promptText : undefined) ??
+                (typeof obj.PromptText === "string" ? obj.PromptText : undefined) ??
+                "";
+              const isFavourite =
+                (typeof obj.isFavourite === "boolean" ? obj.isFavourite : undefined) ??
+                (typeof obj.IsFavourite === "boolean" ? obj.IsFavourite : undefined) ??
+                false;
+
+              if (!id || !promptText) return null;
+              return { id, name: name || promptText, promptText, isFavourite } satisfies SavedPrompt;
+            })
+            .filter((x): x is SavedPrompt => !!x)
+          : [];
+
+        setSavedPrompts(mapped);
+      } catch (e) {
+        console.error("Failed to fetch company sample prompts:", e);
+        setSavedPrompts([]);
+      } finally {
+        setSavedPromptsLoading(false);
+      }
+    };
+
+    fetchSavedPrompts();
+  }, []);
+
+  const toggleSavedPromptFavourite = async (promptId: string, isFavourite: boolean) => {
+    const authToken = localStorage.getItem("authToken") || "";
+    if (!authToken) return;
+
+    setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: true }));
+
+    let prevFavourite = false;
+    setSavedPrompts((prev) =>
+      prev.map((p) => {
+        if (p.id !== promptId) return p;
+        prevFavourite = p.isFavourite;
+        return { ...p, isFavourite };
+      })
+    );
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/BA0C4881`, {
+        method: "POST",
+        headers: {
+          accept: "*/*",
+          "Content-Type": "application/json",
+          authToken,
+        },
+        body: JSON.stringify({ promptId, isFavourite }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update favourite: ${response.status}`);
+      }
+    } catch (e) {
+      console.error("Error updating favourite:", e);
+      setSavedPrompts((prev) => prev.map((p) => (p.id === promptId ? { ...p, isFavourite: prevFavourite } : p)));
+    } finally {
+      setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: false }));
+    }
+  };
+
   // Chat history state
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
   const [sessionsOffset, setSessionsOffset] = useState(0);
@@ -317,11 +437,11 @@ export function AskVivi() {
         try {
           const authToken = localStorage.getItem("authToken") || "";
           const fullSession = await chatApi.getSession(authToken, sessionId);
-          
+
           if (fullSession) {
             setCurrentSessionId(sessionId);
             setMessages(fullSession.messages);
-            
+
             // Extract file IDs from message sources
             const fileIds = new Set<string>();
             fullSession.messages.forEach(msg => {
@@ -331,7 +451,7 @@ export function AskVivi() {
                 });
               }
             });
-            
+
             if (fileIds.size > 0) {
               setSelectedFileIds(Array.from(fileIds));
             }
@@ -344,7 +464,7 @@ export function AskVivi() {
           navigate('/vivi', { replace: true });
         }
       };
-      
+
       loadSessionData();
     } else if (!sessionId && currentSessionId) {
       // URL is /vivi but we have a session ID in state -> Clear it (New Chat)
@@ -1185,8 +1305,8 @@ export function AskVivi() {
       setMessages((prev) => [...prev, aiMessage]);
 
       // Auto-add file IDs from sources to selected files
-      if (data.sources && data.sources.length > 0) {
-        const sourceFileIds = data.sources.map(source => source.file_id);
+      if (citations && citations.length > 0) {
+        const sourceFileIds = citations.map(source => source.file_id);
         const newSelectedFileIds = Array.from(new Set([...selectedFileIds, ...sourceFileIds]));
         setSelectedFileIds(newSelectedFileIds);
       }
@@ -1305,7 +1425,7 @@ export function AskVivi() {
                     }
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
-                    what is spin selling
+                    Territory Buying Signals
                   </button>
                   <button
                     type="button"
@@ -1329,6 +1449,80 @@ export function AskVivi() {
                   >
                     Investor Network Mapping
                   </button>
+
+                  {/* Saved Prompts Button */}
+                  <Popover open={isSavedPromptsOpen} onOpenChange={setIsSavedPromptsOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        title="Saved prompts"
+                        className="h-9 w-9 flex-shrink-0 rounded-full bg-muted/30 border border-input flex items-center justify-center hover:bg-muted teams-transition"
+                      >
+                        <img
+                          src={promptIcon}
+                          alt="Saved prompts"
+                          className="h-4 w-4 object-contain dark:brightness-0 dark:invert"
+                        />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="center" className="w-96 p-0 z-[100]">
+                      <div className="p-3 border-b border-border flex items-center justify-between">
+                        <div className="font-semibold text-sm text-foreground">Saved prompts</div>
+                      </div>
+                      <div className="max-h-72 overflow-auto bg-card">
+                        {savedPromptsLoading ? (
+                          <div className="p-4 flex items-center gap-2 text-sm text-muted-foreground">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Loading...
+                          </div>
+                        ) : savedPrompts.length === 0 ? (
+                          <div className="p-4 text-sm text-muted-foreground">No prompts found</div>
+                        ) : (
+                          <div className="p-2">
+                            {savedPrompts.map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => {
+                                  setQuestion(p.name);
+                                  setIsSavedPromptsOpen(false);
+                                }}
+                                className="w-full text-left rounded-lg px-3 py-2 hover:bg-muted teams-transition flex items-start justify-between gap-3"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-sm font-semibold text-foreground truncate">{p.name}</div>
+                                  <div className="text-xs text-muted-foreground truncate">{p.promptText}</div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    toggleSavedPromptFavourite(p.id, !p.isFavourite);
+                                  }}
+                                  disabled={!!savedPromptsFavouriteLoadingById[p.id]}
+                                  className="w-7 h-7 rounded-md flex items-center justify-center bg-transparent hover:bg-background/50 teams-transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  aria-label={p.isFavourite ? `Remove ${p.name} from favourites` : `Add ${p.name} to favourites`}
+                                  title={p.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                                >
+                                  {savedPromptsFavouriteLoadingById[p.id] ? (
+                                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                                  ) : (
+                                    <Star
+                                      className={cn(
+                                        "w-4 h-4",
+                                        p.isFavourite ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"
+                                      )}
+                                    />
+                                  )}
+                                </button>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 {/* Selected Files Display */}
@@ -1572,7 +1766,7 @@ export function AskVivi() {
                         type="button"
                         onClick={() =>
                           handleDealPrompt(
-                            "what is spin selling"
+                            "Territory Buying Signals"
                           )
                         }
                         className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
@@ -1601,6 +1795,80 @@ export function AskVivi() {
                       >
                         Investor Network Mapping
                       </button>
+
+                      {/* Saved Prompts Button */}
+                      <Popover open={isSavedPromptsOpen} onOpenChange={setIsSavedPromptsOpen}>
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            title="Saved prompts"
+                            className="h-9 w-9 flex-shrink-0 rounded-full bg-muted/30 border border-input flex items-center justify-center hover:bg-muted teams-transition"
+                          >
+                            <img
+                              src={promptIcon}
+                              alt="Saved prompts"
+                              className="h-4 w-4 object-contain dark:brightness-0 dark:invert"
+                            />
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent align="center" className="w-96 p-0 z-[100]">
+                          <div className="p-3 border-b border-border flex items-center justify-between">
+                            <div className="font-semibold text-sm text-foreground">Saved prompts</div>
+                          </div>
+                          <div className="max-h-72 overflow-auto bg-card">
+                            {savedPromptsLoading ? (
+                              <div className="p-4 flex items-center gap-2 text-sm text-muted-foreground">
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                Loading...
+                              </div>
+                            ) : savedPrompts.length === 0 ? (
+                              <div className="p-4 text-sm text-muted-foreground">No prompts found</div>
+                            ) : (
+                              <div className="p-2">
+                                {savedPrompts.map((p) => (
+                                  <button
+                                    key={p.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setQuestion(p.name);
+                                      setIsSavedPromptsOpen(false);
+                                    }}
+                                    className="w-full text-left rounded-lg px-3 py-2 hover:bg-muted teams-transition flex items-start justify-between gap-3"
+                                  >
+                                    <div className="min-w-0">
+                                      <div className="text-sm font-semibold text-foreground truncate">{p.name}</div>
+                                      <div className="text-xs text-muted-foreground truncate">{p.promptText}</div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        toggleSavedPromptFavourite(p.id, !p.isFavourite);
+                                      }}
+                                      disabled={!!savedPromptsFavouriteLoadingById[p.id]}
+                                      className="w-7 h-7 rounded-md flex items-center justify-center bg-transparent hover:bg-background/50 teams-transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                      aria-label={p.isFavourite ? `Remove ${p.name} from favourites` : `Add ${p.name} to favourites`}
+                                      title={p.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                                    >
+                                      {savedPromptsFavouriteLoadingById[p.id] ? (
+                                        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                                      ) : (
+                                        <Star
+                                          className={cn(
+                                            "w-4 h-4",
+                                            p.isFavourite ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"
+                                          )}
+                                        />
+                                      )}
+                                    </button>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
                     </div>
                   </div>
                 )}
@@ -1644,7 +1912,7 @@ export function AskVivi() {
                             {/* Card 1: Company Data */}
                             <div className="border rounded-lg p-4 bg-card/60">
                               <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm text-foreground">
-                                <span>⚡</span> Vivi
+                                <span>⚡</span> Vivi File Search
                               </h3>
                               <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
                                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.text}</ReactMarkdown>
@@ -1817,15 +2085,52 @@ export function AskVivi() {
                     }}
                   />
                 )}
-                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
-                  <div className="flex items-center gap-3">
+
+                {/* Saved Prompts Chips Row */}
+                {isInputSavedPromptsOpen && (
+                  <div className="mb-3 flex flex-wrap gap-2 animate-in fade-in slide-in-from-bottom-2">
+                    {savedPromptsLoading ? (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground px-2">
+                        <Loader2 className="w-3 h-3 animate-spin" /> Loading prompts...
+                      </div>
+                    ) : (
+                      savedPrompts.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setQuestion(p.name);
+                            // Optional: hide after selection
+                            // setIsInputSavedPromptsOpen(false);
+                          }}
+                          className="px-3 py-1.5 rounded-full border border-border bg-card hover:bg-muted text-xs font-medium text-foreground transition-colors flex items-center gap-2"
+                        >
+                          {p.name}
+                        </button>
+                      ))
+                    )}
                     <button
                       type="button"
-                      className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
-                      title="Search"
+                      onClick={() => {
+                        // Logic to manage prompts could go here, for now just a placeholder icon
+                      }}
+                      title="Manage prompts"
+                      className="w-7 h-7 rounded-full border border-dashed border-muted-foreground/30 flex items-center justify-center hover:bg-muted text-muted-foreground transition-colors"
                     >
-                      <Search className="h-4 w-4" />
+                      <div className="relative w-3 h-3">
+                        <img
+                          src={promptIcon}
+                          alt="Manage"
+                          className="w-full h-full object-contain grayscale opacity-50"
+                        />
+                      </div>
                     </button>
+                  </div>
+                )}
+                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    {/* Saved Prompts Button */}
+                    {/* Saved Prompts Chips Row - Moved outside input container, but checking logic here for context */}
                     <div className="flex-1">
                       <input
                         ref={inputRef}
@@ -1892,6 +2197,23 @@ export function AskVivi() {
                           </div>
                         )}
                       </div>
+
+                      {/* Prompt Toggle Button - Moved to Right */}
+                      <button
+                        type="button"
+                        onClick={() => setIsInputSavedPromptsOpen(!isInputSavedPromptsOpen)}
+                        className={cn(
+                          "h-9 w-9 rounded-lg flex items-center justify-center teams-transition",
+                          isInputSavedPromptsOpen ? "bg-muted" : "hover:bg-muted"
+                        )}
+                        title="Show prompts"
+                      >
+                        <img
+                          src={promptIcon}
+                          alt="Prompts"
+                          className="h-4 w-4 object-contain dark:brightness-0 dark:invert"
+                        />
+                      </button>
 
                       <button
                         type="submit"

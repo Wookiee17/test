@@ -13,7 +13,7 @@ import {
   Linkedin,
   Star,
 } from "lucide-react";
-import { cn, GoLang_Company_Url, ViviAgent_API_URL } from "@/lib/utils";
+import { cn, GoLang_Company_Url } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
 import promptIcon from "@/assets/prompt.png";
@@ -208,7 +208,7 @@ interface Message {
   timestamp: Date;
   mentioned_people?: MentionedPerson[];
   citations?: string[];
-  viviAgentResponse?: string; // Response from Vivi Agent API
+  citations?: string[];
 }
 
 interface Conversation {
@@ -722,7 +722,7 @@ export function AskViviSimple({
 
       // Prepare API URLs
       const companyApiUrl = `${GoLang_Company_Url}/api/v1/3DCF6AFA?x-client=saleslife`;
-      const viviAgentApiUrl = `${ViviAgent_API_URL}/BB176C3D`;
+
 
       // Prepare the request bodies
       const companyRequestBody = {
@@ -731,98 +731,51 @@ export function AskViviSimple({
         session_id: currentSessionId,
       };
 
-      const viviAgentRequestBody = {
-        session_id: currentSessionId,
-        query: queryText,
-      };
 
-      console.log("Making parallel API requests:", {
+
+      console.log("Making API request:", {
         companyApi: { url: companyApiUrl, body: companyRequestBody },
-        viviAgentApi: { url: viviAgentApiUrl, body: viviAgentRequestBody },
       });
 
-      // Call both APIs in parallel
-      const [companyApiResult, viviAgentApiResult] = await Promise.allSettled([
-        // Company Data API
-        fetch(companyApiUrl, {
-          method: "POST",
-          headers: {
-            accept: "application/json",
-            authToken: authToken,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(companyRequestBody),
-        }).then(async (res) => {
-          if (!res.ok) {
-            const errorText = await res.text();
-            console.error("Company API error response:", errorText);
-            throw new Error(`Failed to get response: ${res.status}`);
-          }
-          return res.json();
-        }),
-        // Vivi Agent API
-        fetch(viviAgentApiUrl, {
-          method: "POST",
-          headers: {
-            accept: "application/json",
-            authToken: authToken,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(viviAgentRequestBody),
-        }).then(async (res) => {
-          if (!res.ok) {
-            const errorText = await res.text();
-            console.error("Vivi Agent API error response:", errorText);
-            throw new Error(`Failed to get response: ${res.status}`);
-          }
-          return res.json();
-        }),
-      ]);
+      // Call Company Data API
+      const companyApiResult = await fetch(companyApiUrl, {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          authToken: authToken,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(companyRequestBody),
+      }).then(async (res) => {
+        if (!res.ok) {
+          const errorText = await res.text();
+          console.error("Company API error response:", errorText);
+          throw new Error(`Failed to get response: ${res.status}`);
+        }
+        return res.json();
+      });
 
       // Extract Company API response
       let responseText = "I'm sorry, I couldn't find an answer to that.";
       let mentioned_people: MentionedPerson[] = [];
       let citations: string[] = [];
 
-      if (companyApiResult.status === "fulfilled") {
-        const data = companyApiResult.value;
-        console.log("Company API response:", data);
-        if (data.success && data.data) {
-          if (data.data.message) {
-            responseText = data.data.message;
-          }
-          if (data.data.mentioned_people) {
-            mentioned_people = data.data.mentioned_people;
-          }
-          if (data.data.citations) {
-            citations = data.data.citations;
-          }
-        } else if (data.answer) {
-          responseText = data.answer;
-        } else if (data.response) {
-          responseText = data.response;
+      const data = companyApiResult;
+      console.log("Company API response:", data);
+      if (data.success && data.data) {
+        if (data.data.message) {
+          responseText = data.data.message;
         }
-      } else {
-        console.error("Company API failed:", companyApiResult.reason);
-        responseText = "Company data is temporarily unavailable.";
-      }
-
-      // Extract Vivi Agent API response
-      let viviAgentResponseText: string | undefined = undefined;
-
-      if (viviAgentApiResult.status === "fulfilled") {
-        const viviData = viviAgentApiResult.value;
-        console.log("Vivi Agent API response:", viviData);
-        if (viviData.ok && viviData.result?.success && viviData.result?.data?.content) {
-          viviAgentResponseText = viviData.result.data.content;
-        } else if (viviData.result?.data?.content) {
-          viviAgentResponseText = viviData.result.data.content;
-        } else if (viviData.content) {
-          viviAgentResponseText = viviData.content;
+        if (data.data.mentioned_people) {
+          mentioned_people = data.data.mentioned_people;
         }
-      } else {
-        console.error("Vivi Agent API failed:", viviAgentApiResult.reason);
-        viviAgentResponseText = "Vivi Agent is temporarily unavailable.";
+        if (data.data.citations) {
+          citations = data.data.citations;
+        }
+      } else if (data.answer) {
+        responseText = data.answer;
+      } else if (data.response) {
+        responseText = data.response;
       }
 
       const aiMessage: Message = {
@@ -832,7 +785,6 @@ export function AskViviSimple({
         timestamp: new Date(),
         mentioned_people: mentioned_people,
         citations: citations.length > 0 ? citations : undefined,
-        viviAgentResponse: viviAgentResponseText,
       };
 
       // Update conversation with AI response
@@ -853,7 +805,6 @@ export function AskViviSimple({
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
         has_answer: !!aiMessage.text,
-        has_vivi_agent: !!viviAgentResponseText,
         domain: companyDomain || "unknown",
         timestamp: new Date().toISOString(),
       });
@@ -1184,163 +1135,85 @@ export function AskViviSimple({
                           message.isUser ? "justify-end" : "justify-start"
                         )}
                       >
-                        {!message.isUser && message.viviAgentResponse ? (
-                          // Dual Card View for AI Response with Vivi Agent Data
-                          <div className="w-full max-w-full mr-auto">
-                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                              {/* Card 1: Company Data */}
-                              <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider bg-teams-card">
-                                <div className="bg-teams-card-hover px-4 py-3 border-b border-teams-divider flex items-center gap-2">
-                                  <div className="w-6 h-6 flex items-center justify-center bg-teams-card rounded-full border border-teams-divider">
-                                    <img
-                                      src={viviLogo}
-                                      alt="Vivi"
-                                      className="w-4 h-4 object-contain"
-                                    />
-                                  </div>
-                                  <span className="font-semibold text-sm text-teams-foreground">Company Data</span>
-                                </div>
-                                <div className="p-4 text-teams-foreground">
+                        {/* Standard View (User message or Single AI response) */}
+                        <div
+                          className={cn(
+                            "max-w-[80%] rounded-xl overflow-hidden shadow-sm border border-teams-divider",
+                            message.isUser ? "ml-auto" : "mr-auto"
+                          )}
+                        >
+                          <div className={cn(
+                            "flex items-start",
+                            message.isUser ? "flex-row-reverse" : "flex-row"
+                          )}>
+                            <div
+                              className={cn(
+                                "w-10 h-10 flex items-center justify-center flex-shrink-0",
+                                message.isUser
+                                  ? "bg-teams-primary"
+                                  : "bg-teams-card"
+                              )}
+                            >
+                              {message.isUser ? (
+                                <span className="text-white font-medium"></span>
+                              ) : (
+                                <img
+                                  src={viviLogo}
+                                  alt="Vivi"
+                                  className="w-8 h-8 object-contain"
+                                />
+                              )}
+                            </div>
+                            <div
+                              className={cn(
+                                "p-4 flex-1",
+                                message.isUser
+                                  ? "bg-teams-primary text-white"
+                                  : "bg-teams-card text-teams-foreground"
+                              )}
+                            >
+                              {message.isUser ? (
+                                <p className="text-sm mb-1">{message.text}</p>
+                              ) : (
+                                <>
                                   <div
                                     className="text-sm mb-1 markdown-content"
                                     dangerouslySetInnerHTML={{
                                       __html: renderMessageContent(
                                         message.text,
-                                        message.id,
+                                        message.id, // Pass messageId
                                         navigatingToContactId,
                                         message.mentioned_people
                                       ),
                                     }}
                                   />
                                   {message.citations && message.citations.length > 0 && (
-                                    <div className="mt-4 pt-3 border-t border-teams-divider">
-                                      <p className="text-xs font-medium mb-2 text-teams-foreground-muted">Sources:</p>
-                                      <ul className="text-xs space-y-1.5">
+                                    <div className="mt-2 pt-2 border-t border-teams-divider">
+                                      <p className="text-xs font-medium mb-1 text-teams-foreground-muted">Sources:</p>
+                                      <ul className="text-xs space-y-1">
                                         {message.citations.map((citation, index) => (
                                           <li key={index}>
                                             <a
                                               href={citation}
                                               target="_blank"
                                               rel="noopener noreferrer"
-                                              className="text-teams-primary hover:underline flex items-center gap-1.5"
+                                              className="text-teams-primary hover:underline"
                                             >
-                                              <span className="bg-teams-card-hover px-1.5 rounded text-[10px] border border-teams-divider">{index + 1}</span>
-                                              <span className="truncate">{citation}</span>
+                                              [{index + 1}] {citation}
                                             </a>
                                           </li>
                                         ))}
                                       </ul>
                                     </div>
                                   )}
-                                  <p className="text-xs opacity-70 mt-3">
-                                    {formatTimestamp(message.timestamp)}
-                                  </p>
-                                </div>
-                              </div>
-
-                              {/* Card 2: Vivi Agent */}
-                              <div className="rounded-xl overflow-hidden shadow-sm border border-teams-divider bg-teams-card">
-                                <div className="bg-teams-card-hover px-4 py-3 border-b border-teams-divider flex items-center gap-2">
-                                  <div className="w-6 h-6 flex items-center justify-center bg-indigo-100 rounded-full border border-indigo-200">
-                                    <span className="text-sm">🤖</span>
-                                  </div>
-                                  <span className="font-semibold text-sm text-teams-foreground">Vivi Agent</span>
-                                </div>
-                                <div className="p-4 text-teams-foreground">
-                                  <div
-                                    className="text-sm mb-1 markdown-content"
-                                    dangerouslySetInnerHTML={{
-                                      __html: renderMarkdown(message.viviAgentResponse || ""),
-                                    }}
-                                  />
-                                  <p className="text-xs opacity-70 mt-3">
-                                    {formatTimestamp(message.timestamp)}
-                                  </p>
-                                </div>
-                              </div>
+                                </>
+                              )}
+                              <p className="text-xs opacity-70">
+                                {formatTimestamp(message.timestamp)}
+                              </p>
                             </div>
                           </div>
-                        ) : (
-                          // Standard View (User message or Single AI response)
-                          <div
-                            className={cn(
-                              "max-w-[80%] rounded-xl overflow-hidden shadow-sm border border-teams-divider",
-                              message.isUser ? "ml-auto" : "mr-auto"
-                            )}
-                          >
-                            <div className={cn(
-                              "flex items-start",
-                              message.isUser ? "flex-row-reverse" : "flex-row"
-                            )}>
-                              <div
-                                className={cn(
-                                  "w-10 h-10 flex items-center justify-center flex-shrink-0",
-                                  message.isUser
-                                    ? "bg-teams-primary"
-                                    : "bg-teams-card"
-                                )}
-                              >
-                                {message.isUser ? (
-                                  <span className="text-white font-medium"></span>
-                                ) : (
-                                  <img
-                                    src={viviLogo}
-                                    alt="Vivi"
-                                    className="w-8 h-8 object-contain"
-                                  />
-                                )}
-                              </div>
-                              <div
-                                className={cn(
-                                  "p-4 flex-1",
-                                  message.isUser
-                                    ? "bg-teams-primary text-white"
-                                    : "bg-teams-card text-teams-foreground"
-                                )}
-                              >
-                                {message.isUser ? (
-                                  <p className="text-sm mb-1">{message.text}</p>
-                                ) : (
-                                  <>
-                                    <div
-                                      className="text-sm mb-1 markdown-content"
-                                      dangerouslySetInnerHTML={{
-                                        __html: renderMessageContent(
-                                          message.text,
-                                          message.id, // Pass messageId
-                                          navigatingToContactId,
-                                          message.mentioned_people
-                                        ),
-                                      }}
-                                    />
-                                    {message.citations && message.citations.length > 0 && (
-                                      <div className="mt-2 pt-2 border-t border-teams-divider">
-                                        <p className="text-xs font-medium mb-1 text-teams-foreground-muted">Sources:</p>
-                                        <ul className="text-xs space-y-1">
-                                          {message.citations.map((citation, index) => (
-                                            <li key={index}>
-                                              <a
-                                                href={citation}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="text-teams-primary hover:underline"
-                                              >
-                                                [{index + 1}] {citation}
-                                              </a>
-                                            </li>
-                                          ))}
-                                        </ul>
-                                      </div>
-                                    )}
-                                  </>
-                                )}
-                                <p className="text-xs opacity-70">
-                                  {formatTimestamp(message.timestamp)}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        )}
+                        </div>
                       </div>
                     ))}
                     {isLoading && (

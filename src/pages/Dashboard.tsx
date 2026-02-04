@@ -124,6 +124,7 @@ import {
 import CompanyListSimple from "@/components/company/CompanyListSimple";
 import CompanyDetailsPanel from "@/components/company/CompanyDetailsPanel";
 import ContactDetailPanel from "@/components/contact/ContactDetailPanel";
+import ContactTabWrapper from "@/components/contact/ContactTabWrapper";
 import GroupList from "@/components/groups/GroupList";
 import GroupView from "@/components/groups/GroupView";
 import { GroupDetailView } from "@/components/groups/GroupDetailView";
@@ -8672,202 +8673,145 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               sortBy={contactsSortBy}
               sortOrder={contactsSortOrder}
             />
-            {selectedContact ? (
-              <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                {/* Tab bar for Contact/Company switching */}
-                {overlayCompanyData && (
-                  <div className="sticky top-0 z-10 flex px-4 pt-2 bg-teams-background border-b border-teams-divider">
-                    <button
-                      onClick={() => setContactPageActiveTab('contact')}
-                      className={`
-                        px-4 py-2 font-medium text-sm relative
-                        transition-all duration-300 ease-in-out rounded-t-lg
-                        ${contactPageActiveTab === 'contact'
-                          ? "dark:text-white text-black bg-teams-selected font-semibold"
-                          : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
-                        }
-                        focus:outline-none focus:ring-0
-                      `}
-                    >
-                      {selectedContact}
-                    </button>
-                    <button
-                      onClick={() => setContactPageActiveTab('company')}
-                      className={`
-                        px-4 py-2 font-medium text-sm relative
-                        transition-all duration-300 ease-in-out rounded-t-lg
-                        ${contactPageActiveTab === 'company'
-                          ? "dark:text-white text-black bg-teams-selected font-semibold"
-                          : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
-                        }
-                        focus:outline-none focus:ring-0
-                      `}
-                    >
-                      {overlayCompanyData.name}
-                    </button>
-                  </div>
-                )}
-
-                {/* Content based on active tab */}
-                {contactPageActiveTab === 'contact' ? (
-                  <ContactTabularView
-                    key={`contact-tabular-${contacts.find((c) => c.firstName + " " + c.lastName === selectedContact)?.id || 'default'}`}
-                    onToggleDetails={toggleContactDetailsPanel}
-                    selectedItemName={selectedContact}
-                    contactData={contactApiResponse}
-                    contactApiResponseKeyPersonnel={
-                      contactApiResponseKeyPersonnel
+            <div className="flex-1 min-w-0 overflow-hidden">
+              <ContactTabWrapper
+                selectedContact={
+                  // Find the contact object from the selectedContact name
+                  contacts.find((c) => c.firstName + " " + c.lastName === selectedContact) ||
+                  (selectedContactId ? {
+                    id: selectedContactId,
+                    firstName: selectedContact || '',
+                    lastName: '',
+                    displayName: selectedContact || '',
+                    email: selectedContactEmail || '',
+                    phone: selectedContactPhone || '',
+                    linkedin: '',
+                    isActive: true,
+                    userId: '',
+                    orgId: '',
+                    createdDate: new Date().toISOString(),
+                    modifiedDate: new Date().toISOString()
+                  } as Contact : null)
+                }
+                fetchCompanyData={fetchCompanyData}
+                fetchContactData={fetchContactData}
+                companyData={{
+                  companyApiResponse: companyApiResponse,
+                  companyApiResponseB: companyApiResponseB,
+                  companyApiResponseC: companyApiResponseC,
+                  companyApiResponseD: companyApiResponseD,
+                  companyApiResponseE: companyApiResponseE,
+                  companyApiResponseF: companyApiResponseF,
+                  stockGraphApiResponse: stockGraphApiResponse,
+                  tickerNewsResponse: tickerNewsResponse,
+                  companyApiResponseKeyPersonnel: companyApiResponseKeyPersonnel,
+                  companyApiResponsePeopleYouKnow: companyApiResponsePeopleYouKnow,
+                  selectedItemName: selectedItemName,
+                  selectedCompanyDomain: selectedCompanyDomain,
+                  selectedCompanyId: selectedCompanyId,
+                  currentInterval: currentInterval,
+                  onIntervalChange: async (interval) => {
+                    setCurrentInterval(interval);
+                    if (selectedCompany && companyApiResponse?.data?.stock_symbol) {
+                      const symbol = companyApiResponse?.data?.stock_symbol;
+                      const newData = await fetchStockData(symbol, interval);
+                      setStockGraphApiResponse(newData);
+                      await saveData(newData);
                     }
-                    personalityInsightsData={personalityInsightsApiResponse}
-                    linkedInPostsData={linkedInPostsApiResponse}
-                    onAddContact={handleAddContactFromPersonnel}
-                    onUpdateContactInList={updateContactInList}
-                    onRefreshContact={(refreshData, updatedContact) => {
-                      console.log("DEBUG: Dashboard onRefreshContact called with:", { refreshData, updatedContact });
-                      if (selectedContact) {
-                        // Use updated contact data if provided, otherwise fall back to contacts list
-                        let contactToUse;
-                        if (updatedContact) {
-                          // If only ID is provided (from refresh button), look up full contact
-                          if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
-                            // 1. Try contacts list
-                            let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
+                  },
+                  onToggleDetails: toggleCompanyDetailsPanel,
+                  onAddContact: handleAddContactFromPersonnel,
+                  isNewCompanyLoading: isNewCompanyLoading,
+                  onNewCompanyLoadingComplete: handleNewCompanyLoadingComplete,
+                }}
+                contactData={{
+                  onToggleDetails: toggleContactDetailsPanel,
+                  selectedItemName: selectedContact,
+                  contactData: contactApiResponse,
+                  contactApiResponseKeyPersonnel: contactApiResponseKeyPersonnel,
+                  personalityInsightsData: personalityInsightsApiResponse,
+                  linkedInPostsData: linkedInPostsApiResponse,
+                  onAddContact: handleAddContactFromPersonnel,
+                  onRefreshContact: (refreshData, updatedContact) => {
+                    console.log("DEBUG: Dashboard onRefreshContact called with:", { refreshData, updatedContact });
+                    if (selectedContact) {
+                      // Use updated contact data if provided, otherwise fall back to contacts list
+                      let contactToUse;
+                      if (updatedContact) {
+                        // If only ID is provided (from refresh button), look up full contact
+                        if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
+                          // 1. Try contacts list
+                          let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
 
-                            // 2. If not in list, check if it matches currently loaded data
-                            if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
-                              const data = contactApiResponse.data;
-                              fullContact = {
-                                id: data.id,
-                                firstName: data.first_name,
-                                lastName: data.last_name,
-                                email: data.email,
-                                linkedin: data.linkedin_url,
-                                designation: data.current_work?.title || ''
-                              };
-                            }
-
-                            if (fullContact) {
-                              contactToUse = fullContact;
-                              console.log(`Found full contact by ID: ${fullContact.id}`);
-                            } else {
-                              // Fall back to name-based lookup
-                              contactToUse = contacts.find(
-                                (c) => c.firstName + " " + c.lastName === selectedContact
-                              );
-                            }
-                          } else {
-                            // Full updated contact provided
-                            contactToUse = {
-                              id: updatedContact.id || '',
-                              firstName: updatedContact.firstName || '',
-                              lastName: updatedContact.lastName || '',
-                              email: updatedContact.email || '',
-                              linkedin: updatedContact.linkedin || '',
-                              designation: updatedContact.designation || '',
+                          // 2. If not in list, check if it matches currently loaded data
+                          if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
+                            const data = contactApiResponse.data;
+                            fullContact = {
+                              id: data.id,
+                              firstName: data.first_name,
+                              lastName: data.last_name,
+                              email: data.email,
+                              linkedin: data.linkedin_url,
+                              designation: data.current_work?.title || ''
                             };
                           }
-                        } else {
-                          contactToUse = contacts.find(
-                            (c) =>
-                              c.firstName + " " + c.lastName === selectedContact
-                          );
-                        }
 
-
-                        if (contactToUse) {
-                          // Set the current contact ID to track which contact we're refreshing
-                          currentContactIdRef.current = contactToUse.id;
-                          console.log(
-                            `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
-                          );
-                          if (updatedContact) {
-                            console.log("Updated contact info for refresh - linkedin:", contactToUse.linkedin);
+                          if (fullContact) {
+                            contactToUse = fullContact;
+                            console.log(`Found full contact by ID: ${fullContact.id}`);
+                          } else {
+                            // Fall back to name-based lookup
+                            contactToUse = contacts.find(
+                              (c) => c.firstName + " " + c.lastName === selectedContact
+                            );
                           }
-                          // Set loading state immediately for better UX
-                          setLoading(true);
-                          fetchContactData(contactToUse, refreshData);
                         } else {
-                          console.log(
-                            "Contact not found in contacts list, refreshing contacts list"
-                          );
-                          // If contact is not found in the list, refresh the contacts list
-                          fetchContacts();
+                          // Full updated contact provided
+                          contactToUse = {
+                            id: updatedContact.id || '',
+                            firstName: updatedContact.firstName || '',
+                            lastName: updatedContact.lastName || '',
+                            email: updatedContact.email || '',
+                            linkedin: updatedContact.linkedin || '',
+                            designation: updatedContact.designation || '',
+                          } as Contact;
                         }
+                      } else {
+                        contactToUse = contacts.find(
+                          (c) =>
+                            c.firstName + " " + c.lastName === selectedContact
+                        );
                       }
-                    }}
-                    onToggleContactList={toggleContactList}
-                    isContactListCollapsed={isContactListCollapsed}
-                    selectedContactId={selectedContactId || ""}
-                    showContactDetailsPanel={showContactDetailsPanel}
-                    isLoading={loading}
-                    email={selectedContactEmail}
-                    phone={selectedContactPhone}
-                    linkedinFromList={contacts.find(
-                      (c) => c.firstName + " " + c.lastName === selectedContact
-                    )?.linkedin || ""}
-                    showOnlyPersonalIntelligence={showOnlyPersonalIntelligence}
-                    companyId={contacts.find(
-                      (c) => c.firstName + " " + c.lastName === selectedContact
-                    )?.companyId || ""}
-                    designation={contacts.find(
-                      (c) => c.firstName + " " + c.lastName === selectedContact
-                    )?.designation || ""}
-                    companyDomain={contacts.find(
-                      (c) => c.firstName + " " + c.lastName === selectedContact
-                    )?.companyDomain || ""}
-                    onCompanyClick={(companyId, companyName, companyWebsite) => {
-                      // Open company in tab instead of navigating
-                      console.log('Opening company in tab:', { companyId, companyName, companyWebsite });
-                      setOverlayCompanyData({
-                        id: companyId,
-                        name: companyName,
-                        domain: companyWebsite?.replace(/^https?:\/\//, '').replace(/^www\./, '') || undefined,
-                      });
-                      // Fetch company data
-                      if (companyWebsite) {
-                        fetchCompanyData(companyWebsite, companyId);
-                      }
-                      // Switch to company tab
-                      setContactPageActiveTab('company');
-                    }}
-                  />
-                ) : (
-                  // Company tab content
-                  overlayCompanyData && (
-                    <CompanyTabularView
-                      onToggleDetails={toggleCompanyDetailsPanel}
-                      companyApiResponse={companyApiResponse}
-                      companyApiResponseB={companyApiResponseB}
-                      companyApiResponseC={companyApiResponseC}
-                      companyApiResponseD={companyApiResponseD}
-                      companyApiResponseE={companyApiResponseE}
-                      companyApiResponseF={companyApiResponseF}
-                      companyApiResponseKeyPersonnel={companyApiResponseKeyPersonnel}
-                      companyApiResponsePeopleYouKnow={companyApiResponsePeopleYouKnow}
-                      stockGraphApiResponse={stockGraphApiResponse}
-                      tickerNewsResponse={tickerNewsResponse}
-                      selectedItemName={overlayCompanyData.name}
-                      selectedCompanyDomain={overlayCompanyData.domain || null}
-                      selectedCompanyId={overlayCompanyData.id}
-                      onAddContact={handleAddContactFromPersonnel}
-                      currentInterval={currentInterval}
-                      onIntervalChange={async (interval) => {
-                        setCurrentInterval(interval);
-                        if (companyApiResponse?.data?.stock_symbol) {
-                          const symbol = companyApiResponse.data.stock_symbol;
-                          const newData = await fetchStockData(symbol, interval);
-                          setStockGraphApiResponse(newData);
+
+
+                      if (contactToUse) {
+                        // Set the current contact ID to track which contact we're refreshing
+                        currentContactIdRef.current = contactToUse.id;
+                        console.log(
+                          `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
+                        );
+                        if (updatedContact) {
+                          console.log("Updated contact info for refresh - linkedin:", contactToUse.linkedin);
                         }
-                      }}
-                      isNewCompanyLoading={isNewCompanyLoading}
-                      onNewCompanyLoadingComplete={handleNewCompanyLoadingComplete}
-                    />
-                  )
-                )}
-              </div>
-            ) : (
-              <ContactEmptyState />
-            )}
+                        // Set loading state immediately for better UX
+                        setLoading(true);
+                        fetchContactData(contactToUse, refreshData);
+                      } else {
+                        console.log(
+                          "Contact not found in contacts list, refreshing contacts list"
+                        );
+                        // If contact is not found in the list, refresh the contacts list
+                        fetchContacts();
+                      }
+                    }
+                  },
+                  onToggleContactList: toggleContactList,
+                  isContactListCollapsed: isContactListCollapsed,
+                  showContactDetailsPanel: showContactDetailsPanel,
+                  isLoading: loading,
+                }}
+              />
+            </div>
             {showContactDetailsPanel &&
               selectedContact &&
               selectedContactId && (

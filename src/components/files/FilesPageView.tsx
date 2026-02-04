@@ -1,5 +1,14 @@
 ﻿import { useState, useRef, useCallback, useEffect } from "react";
-import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { Search, Upload, Download, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import {
+    DocumentPdfRegular,
+    DocumentTextRegular,
+    DocumentDataRegular,
+    FolderZipRegular,
+    ImageRegular,
+    VideoRegular,
+    DocumentRegular,
+} from "@fluentui/react-icons";
 import { cn } from "@/lib/utils";
 import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
@@ -52,31 +61,31 @@ interface FilesPageViewProps {
 
 const getFileIcon = (filename: string) => {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
-    const iconProps = { size: 24, className: "text-muted-foreground" };
+    const iconProps = { style: { fontSize: 24 }, className: "text-muted-foreground" };
 
     switch (ext) {
         case 'pdf':
-            return <FileText {...iconProps} className="text-red-500" />;
+            return <DocumentPdfRegular {...iconProps} className="text-red-500" />;
         case 'doc':
         case 'docx':
-            return <FileText {...iconProps} className="text-blue-500" />;
+            return <DocumentTextRegular {...iconProps} className="text-blue-500" />;
         case 'xls':
         case 'xlsx':
-            return <FileSpreadsheet {...iconProps} className="text-green-500" />;
+            return <DocumentDataRegular {...iconProps} className="text-green-500" />;
         case 'zip':
         case 'rar':
-            return <FileArchive {...iconProps} className="text-yellow-500" />;
+            return <FolderZipRegular {...iconProps} className="text-yellow-500" />;
         case 'jpg':
         case 'png':
         case 'gif':
         case 'svg':
-            return <FileImage {...iconProps} className="text-purple-500" />;
+            return <ImageRegular {...iconProps} className="text-purple-500" />;
         case 'mp4':
         case 'mov':
         case 'avi':
-            return <FileVideo {...iconProps} className="text-pink-500" />;
+            return <VideoRegular {...iconProps} className="text-pink-500" />;
         default:
-            return <FileIcon {...iconProps} />;
+            return <DocumentRegular {...iconProps} />;
     }
 };
 
@@ -144,7 +153,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     useEffect(() => {
         const cacheKey = `fileStatuses_${mode}`;
         const cached = sessionStorage.getItem(cacheKey);
-        
+
         if (cached) {
             setAvailableStatuses(JSON.parse(cached));
         } else {
@@ -175,7 +184,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
     const fetchFilesData = useCallback(async (searchVal?: string, statusVal?: string, pageNum?: number) => {
         setIsLoading(true);
-        
+
         // Cancel previous request if still pending
         if (abortControllerRef.current) {
             abortControllerRef.current.abort();
@@ -502,7 +511,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                     <TableRow>
                                         <TableCell colSpan={5} className="h-24 text-center">
                                             <div className="py-6 text-center">
-                                                <FileText className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" />
+                                                <DocumentRegular className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" style={{ fontSize: 48 }} />
                                                 <p className="text-muted-foreground">
                                                     {searchValue || statusFilter !== "All" ? "No files find matching your filters" : "No files uploaded yet"}
                                                 </p>
@@ -534,7 +543,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                         file.status?.toLowerCase() === "processing" && "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
                                                         !["Ready", "Failed", "Uploading", "Processing"].includes(file.status) && "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
                                                     )}
-                                                    style={file.status === "Ready" ? { backgroundColor: "#5558b6", borderColor: "#5558b6" } : undefined}>
+                                                        style={file.status === "Ready" ? { backgroundColor: "#5558b6", borderColor: "#5558b6" } : undefined}>
                                                         {file.status === "Uploading" && <Loader2 className="h-3 w-3 animate-spin" />}
                                                         {file.status === "Ready" && <CheckCircle className="h-3 w-3" />}
                                                         {file.status === "Failed" && <AlertCircle className="h-3 w-3" />}
@@ -650,22 +659,46 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                 <AlertDialog open={!!fileToDelete} onOpenChange={(open) => !open && setFileToDelete(null)}>
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure you want to delete this file?</AlertDialogTitle>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the file "{fileToDelete?.name}" from the system.
+                                This action cannot be undone. This will permanently delete the file
+                                <span className="font-medium text-foreground mx-1">
+                                    {fileToDelete?.name}
+                                </span>
+                                and remove it from our servers.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={confirmDelete} className="bg-red-500 hover:bg-red-600 text-white">
+                            <AlertDialogAction
+                                onClick={confirmDelete}
+                                className="bg-red-600 hover:bg-red-700 text-white"
+                            >
                                 Delete
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
 
-            </div>
-        </div>
+                {/* Download Progress Indicator */}
+                {
+                    downloadState.isLoading && (
+                        <div className="fixed bottom-6 right-6 z-50 bg-popover text-popover-foreground border border-border shadow-lg rounded-lg p-4 w-80 animate-in slide-in-from-bottom-5">
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="text-sm font-medium text-foreground">Downloading file...</span>
+                                <span className="text-xs text-muted-foreground">{Math.round(downloadState.progress)}%</span>
+                            </div>
+                            <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-primary transition-all duration-300 ease-out"
+                                    style={{ width: `${downloadState.progress}%` }}
+                                />
+                            </div>
+                        </div>
+                    )
+                }
+            </div >
+        </div >
     );
 }
 

@@ -445,7 +445,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     {meetingSummaryData.key_takeaways?.length > 0 ? (
                       meetingSummaryData.key_takeaways.map((takeaway, index) => (
                         <li key={`takeaway-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
-                          <span className="text-teams-icon-DEFAULT">â€¢</span>
+                          <span className="text-teams-icon-DEFAULT">-</span>
                           <span>{takeaway}</span>
                         </li>
                       ))
@@ -467,7 +467,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     {meetingSummaryData.topics_discussed?.length > 0 ? (
                       meetingSummaryData.topics_discussed.map((topic, index) => (
                         <li key={`topic-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
-                          <span className="text-teams-icon-DEFAULT">â€¢</span>
+                          <span className="text-teams-icon-DEFAULT">-</span>
                           <span>{topic}</span>
                         </li>
                       ))
@@ -492,7 +492,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                         {meetingSummaryData.pain_points_and_outcomes?.pain_points?.length > 0 ? (
                           meetingSummaryData.pain_points_and_outcomes.pain_points.map((point, index) => (
                             <li key={`pain-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
-                              <span className="text-amber-500">â€¢</span>
+                              <span className="text-amber-500">-</span>
                               <span>{point}</span>
                             </li>
                           ))
@@ -509,7 +509,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                         {meetingSummaryData.pain_points_and_outcomes?.desired_outcomes?.length > 0 ? (
                           meetingSummaryData.pain_points_and_outcomes.desired_outcomes.map((outcome, index) => (
                             <li key={`outcome-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
-                              <span className="text-green-500">â€¢</span>
+                              <span className="text-green-500">-</span>
                               <span>{outcome}</span>
                             </li>
                           ))

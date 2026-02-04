@@ -121,7 +121,7 @@ export function EmailTemplateView({ template, versions, isVersionsLoading = fals
                             href={c}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-primary hover:underline break-all"
+                            className="text-[#444791] hover:underline break-all"
                           >
                             {c}
                           </a>
@@ -154,7 +154,7 @@ export function EmailTemplateView({ template, versions, isVersionsLoading = fals
                                 onClick={() => setSelectedVersionId(v.id)}
                                 className={cn(
                                   "flex items-center justify-between gap-3 p-3 rounded-lg bg-teams-hover border border-teams-divider cursor-pointer teams-transition",
-                                  isSelected && "ring-1 ring-primary"
+                                  isSelected && "ring-1 ring-[#444791]"
                                 )}
                               >
                                 <div className="min-w-0">
