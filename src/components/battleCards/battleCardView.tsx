@@ -54,7 +54,16 @@ export function BattleCardView({
 
   return (
     <div className={cn("flex-1 flex flex-col h-full bg-teams overflow-hidden", className)}>
-      <ChatHeader chatName={selectedBattleCard.compititorName} />
+      <ChatHeader
+        chatName={selectedBattleCard.compititorName}
+        icon={
+          <CompanyIcon
+            domain={selectedBattleCard.compititorDomain}
+            name={selectedBattleCard.compititorName}
+            className="w-full h-full object-contain"
+          />
+        }
+      />
       <div className="p-8 overflow-y-auto">
         <div ref={contentRef}>
           <div className="max-w-6xl mx-auto">
