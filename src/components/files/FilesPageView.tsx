@@ -1,5 +1,14 @@
 ﻿import { useState, useRef, useCallback, useEffect } from "react";
-import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { Search, Upload, Download, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import {
+    DocumentPdfRegular,
+    DocumentTextRegular,
+    DocumentDataRegular,
+    FolderZipRegular,
+    ImageRegular,
+    VideoRegular,
+    DocumentRegular,
+} from "@fluentui/react-icons";
 import { cn } from "@/lib/utils";
 import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
@@ -52,31 +61,31 @@ interface FilesPageViewProps {
 
 const getFileIcon = (filename: string) => {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
-    const iconProps = { size: 24, className: "text-muted-foreground" };
+    const iconProps = { style: { fontSize: 24 }, className: "text-muted-foreground" };
 
     switch (ext) {
         case 'pdf':
-            return <FileText {...iconProps} className="text-red-500" />;
+            return <DocumentPdfRegular {...iconProps} className="text-red-500" />;
         case 'doc':
         case 'docx':
-            return <FileText {...iconProps} className="text-blue-500" />;
+            return <DocumentTextRegular {...iconProps} className="text-blue-500" />;
         case 'xls':
         case 'xlsx':
-            return <FileSpreadsheet {...iconProps} className="text-green-500" />;
+            return <DocumentDataRegular {...iconProps} className="text-green-500" />;
         case 'zip':
         case 'rar':
-            return <FileArchive {...iconProps} className="text-yellow-500" />;
+            return <FolderZipRegular {...iconProps} className="text-yellow-500" />;
         case 'jpg':
         case 'png':
         case 'gif':
         case 'svg':
-            return <FileImage {...iconProps} className="text-purple-500" />;
+            return <ImageRegular {...iconProps} className="text-purple-500" />;
         case 'mp4':
         case 'mov':
         case 'avi':
-            return <FileVideo {...iconProps} className="text-pink-500" />;
+            return <VideoRegular {...iconProps} className="text-pink-500" />;
         default:
-            return <FileIcon {...iconProps} />;
+            return <DocumentRegular {...iconProps} />;
     }
 };
 
@@ -502,7 +511,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                     <TableRow>
                                         <TableCell colSpan={5} className="h-24 text-center">
                                             <div className="py-6 text-center">
-                                                <FileText className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" />
+                                                <DocumentRegular className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" style={{ fontSize: 48 }} />
                                                 <p className="text-muted-foreground">
                                                     {searchValue || statusFilter !== "All" ? "No files find matching your filters" : "No files uploaded yet"}
                                                 </p>
