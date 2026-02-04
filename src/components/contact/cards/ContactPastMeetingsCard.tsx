@@ -59,7 +59,7 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
       try {
         setLoading(true);
         const apiUrl = `${API_BASE_URL}/ADF2E767?emailId=${emailId}&page=1&pageSize=3`;
-        
+
         const response = await fetch(
           apiUrl,
           {
@@ -114,7 +114,7 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
   const handleViewAllClick = () => {
     setIsModalOpen(true);
   };
-  
+
   // Handle modal close
   const handleCloseModal = () => {
     setIsModalOpen(false);
@@ -160,7 +160,7 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
                     name: attendee.name || attendee.email.split('@')[0]
                   }))
                 };
-                
+
                 setSelectedMeeting(processedMeeting);
               }}
             >
@@ -170,7 +170,7 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
               <div className="flex items-center mt-2 text-sm text-teams-foreground-muted">
                 <Calendar className="w-4 h-4 mr-1" />
                 <span>{formatDate(meeting.start)}</span>
-                <span className="mx-2">â€¢</span>
+                <span className="mx-2">-</span>
                 <Clock className="w-4 h-4 mr-1" />
                 <span>{formatTime(meeting.start)}</span>
               </div>
@@ -192,7 +192,7 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
 
       {!loading && !error && meetings.length > 0 && hasMore && (
         <div className="mt-3 text-center">
-          <button 
+          <button
             className="text-teams-link hover:text-teams-link-hover text-sm font-medium"
             onClick={handleViewAllClick}
           >
@@ -200,16 +200,16 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
           </button>
         </div>
       )}
-      
+
       {/* Meetings Modal */}
-      <MeetingsModal 
-        domain={null} 
+      <MeetingsModal
+        domain={null}
         emailId={emailId}
-        isOpen={isModalOpen} 
-        onClose={handleCloseModal} 
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
       />
-      
-      <MeetingDetailsPopup 
+
+      <MeetingDetailsPopup
         meeting={selectedMeeting}
         isOpen={!!selectedMeeting}
         onClose={() => setSelectedMeeting(null)}

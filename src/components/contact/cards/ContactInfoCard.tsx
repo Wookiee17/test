@@ -187,7 +187,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
                       <div className="text-xs text-teams-foreground/60">
                         {[email.is_personal && "Personal", !email.is_active && "Inactive"]
                           .filter(Boolean)
-                          .join(" â€¢ ")}
+                          .join(" - ")}
                       </div>
                     )}
                   </div>

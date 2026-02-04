@@ -674,14 +674,14 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                 {/* Download Progress Indicator */}
                 {
                     downloadState.isLoading && (
-                        <div className="fixed bottom-6 right-6 z-50 bg-teams-card border border-teams-divider shadow-lg rounded-lg p-4 w-80 animate-in slide-in-from-bottom-5">
+                        <div className="fixed bottom-6 right-6 z-50 bg-popover text-popover-foreground border border-border shadow-lg rounded-lg p-4 w-80 animate-in slide-in-from-bottom-5">
                             <div className="flex items-center justify-between mb-2">
-                                <span className="text-sm font-medium text-teams-foreground">Downloading file...</span>
+                                <span className="text-sm font-medium text-foreground">Downloading file...</span>
                                 <span className="text-xs text-muted-foreground">{Math.round(downloadState.progress)}%</span>
                             </div>
-                            <div className="w-full bg-teams-border h-2 rounded-full overflow-hidden">
+                            <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
                                 <div
-                                    className="h-full bg-teams-brand transition-all duration-300 ease-out"
+                                    className="h-full bg-primary transition-all duration-300 ease-out"
                                     style={{ width: `${downloadState.progress}%` }}
                                 />
                             </div>

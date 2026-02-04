@@ -190,7 +190,7 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
               <div className="flex items-center mt-2 text-sm text-teams-foreground-muted">
                 <Calendar className="w-4 h-4 mr-1" />
                 <span>{formatDate(meeting.start)}</span>
-                <span className="mx-2">â€¢</span>
+                <span className="mx-2">-</span>
                 <Clock className="w-4 h-4 mr-1" />
                 <span>{formatTime(meeting.start)}</span>
               </div>

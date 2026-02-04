@@ -532,7 +532,7 @@ export function MeetingList({
                 )}
               </h3>
               <p className="text-xs text-muted-foreground truncate leading-relaxed">
-                {formatDate(meeting.starttime)} â€¢ {formatTime(meeting.starttime)}
+                {formatDate(meeting.starttime)} - {formatTime(meeting.starttime)}
               </p>
               <p className="text-xs text-muted-foreground truncate flex items-center leading-relaxed">
                 <span className="inline-flex items-center justify-center bg-blue-100 text-blue-600 rounded-full w-4 h-4 mr-2">
