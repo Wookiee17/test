@@ -220,10 +220,18 @@ export default function Sidebar({
           <div key={groupIndex} className="transform-3d w-full">
             <ul className="space-y-4">
               {group.items.map((item) => {
+                // Skip these items in the main loop as they are rendered in the separate Files section
+                if (item.name.toLowerCase() === "my files" || item.name.toLowerCase() === "content manager") {
+                  return null;
+                }
+
                 const IconComponent = getIconForLabel(item.name);
                 const menuKey = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                 let normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
                 if (normalizedKey === "dashboards" || normalizedKey === "home") normalizedKey = "dashboard";
+                // Normalize playbook -> playbooks to match route
+                if (normalizedKey === "playbook") normalizedKey = "playbooks";
+
                 const isSelected = selectedMenu === normalizedKey;
 
                 return (
@@ -260,6 +268,9 @@ export default function Sidebar({
                         const menuName = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                         let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
                         if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
+                        // Normalize playbook -> playbooks
+                        if (normalized === "playbook") normalized = "playbooks";
+
                         setSelectedMenu(normalized);
 
                         // Track the sidebar click
@@ -303,6 +314,8 @@ export default function Sidebar({
                             navigate("/email-templates");
                           } else if (normalized === "prompts") {
                             navigate("/prompts");
+                          } else if (normalized === "battle-cards") {
+                            navigate("/battlecards");
                           }
                       }}
                     />
