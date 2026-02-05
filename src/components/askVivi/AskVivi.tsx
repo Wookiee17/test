@@ -1735,7 +1735,16 @@ export function AskVivi() {
                                 <span>⚡</span> Vivi File Search
                               </h3>
                               <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.text}</ReactMarkdown>
+                                <ReactMarkdown
+                                  remarkPlugins={[remarkGfm]}
+                                  components={{
+                                    a: ({ node, ...props }) => (
+                                      <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                    )
+                                  }}
+                                >
+                                  {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                </ReactMarkdown>
                               </div>
                             </div>
 
@@ -1745,14 +1754,30 @@ export function AskVivi() {
                                 <span>🤖</span> Vivi Agent
                               </h3>
                               <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.viviAgentResponse}</ReactMarkdown>
+                                <ReactMarkdown
+                                  remarkPlugins={[remarkGfm]}
+                                  components={{
+                                    a: ({ node, ...props }) => (
+                                      <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                    )
+                                  }}
+                                >
+                                  {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                </ReactMarkdown>
                               </div>
                             </div>
                           </div>
                         ) : (
                           <div className="text-xs mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                              {message.text}
+                            <ReactMarkdown
+                              remarkPlugins={[remarkGfm]}
+                              components={{
+                                a: ({ node, ...props }) => (
+                                  <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                )
+                              }}
+                            >
+                              {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
                             </ReactMarkdown>
                           </div>
                         )}

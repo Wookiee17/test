@@ -48,7 +48,12 @@ const renderMarkdown = (text: string) => {
     // Links in [text](url) format - display full URL text
     .replace(
       /\[([^\]]+)\]\(([^)]+)\)/g,
-      '<a href="$2" target="_blank" rel="noreferrer">$2</a>'
+      '<a href="$2" target="_blank" rel="noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline">$1</a>'
+    )
+    // Handle (URL: https://...) pattern
+    .replace(
+      /\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g,
+      '(URL: <a href="$1" target="_blank" rel="noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline break-all">$1</a>)'
     )
     // Line breaks
     .replace(/\n/g, "<br />");
@@ -136,9 +141,8 @@ export function AskViviContact({
   const [conversations, setConversations] = useState<Conversation[]>([
     {
       id: "default",
-      title: `Chat about ${
-        contactName || "Contact"
-      } - ${new Date().toLocaleDateString()}`,
+      title: `Chat about ${contactName || "Contact"
+        } - ${new Date().toLocaleDateString()}`,
       messages: [],
       timestamp: new Date(),
     },
@@ -367,7 +371,7 @@ export function AskViviContact({
           const updatedTitle =
             conv.messages.length === 0
               ? question.trim().substring(0, 30) +
-                (question.trim().length > 30 ? "..." : "")
+              (question.trim().length > 30 ? "..." : "")
               : conv.title;
 
           return {
@@ -574,25 +578,25 @@ export function AskViviContact({
 
         const mapped = Array.isArray(items)
           ? items
-              .map((it) => {
-                if (!it || typeof it !== "object") return null;
-                const obj = it as Record<string, unknown>;
+            .map((it) => {
+              if (!it || typeof it !== "object") return null;
+              const obj = it as Record<string, unknown>;
 
-                const id = typeof obj.id === "string" ? obj.id : typeof obj.Id === "string" ? obj.Id : "";
-                const name = typeof obj.name === "string" ? obj.name : typeof obj.Name === "string" ? obj.Name : "";
-                const promptText =
-                  (typeof obj.promptText === "string" ? obj.promptText : undefined) ??
-                  (typeof obj.PromptText === "string" ? obj.PromptText : undefined) ??
-                  "";
-                const isFavourite =
-                  (typeof obj.isFavourite === "boolean" ? obj.isFavourite : undefined) ??
-                  (typeof obj.IsFavourite === "boolean" ? obj.IsFavourite : undefined) ??
-                  false;
+              const id = typeof obj.id === "string" ? obj.id : typeof obj.Id === "string" ? obj.Id : "";
+              const name = typeof obj.name === "string" ? obj.name : typeof obj.Name === "string" ? obj.Name : "";
+              const promptText =
+                (typeof obj.promptText === "string" ? obj.promptText : undefined) ??
+                (typeof obj.PromptText === "string" ? obj.PromptText : undefined) ??
+                "";
+              const isFavourite =
+                (typeof obj.isFavourite === "boolean" ? obj.isFavourite : undefined) ??
+                (typeof obj.IsFavourite === "boolean" ? obj.IsFavourite : undefined) ??
+                false;
 
-                if (!id || !promptText) return null;
-                return { id, name: name || promptText, promptText, isFavourite } satisfies SavedPrompt;
-              })
-              .filter((x): x is SavedPrompt => !!x)
+              if (!id || !promptText) return null;
+              return { id, name: name || promptText, promptText, isFavourite } satisfies SavedPrompt;
+            })
+            .filter((x): x is SavedPrompt => !!x)
           : [];
 
         setSavedPrompts(mapped);
@@ -736,7 +740,7 @@ export function AskViviContact({
     `Out-of-box Quote-Based Outreach`,
     `Out-of-box Book-Based Outreach`,
     `List the latest 3 LinkedIn posts of this person`, // This might need a specific API
-   // `List the top 3 highest commented posts of this person`, // This might need a specific API
+    // `List the top 3 highest commented posts of this person`, // This might need a specific API
   ];
 
   return (
@@ -1089,52 +1093,52 @@ export function AskViviContact({
                   </Popover>
 
                   <form onSubmit={handleSubmit} className="relative flex-1">
-                  <textarea
-                    ref={textareaRef}
-                    value={question}
-                    onChange={(e) => {
-                      setQuestion(e.target.value);
-                      setPromptTitle("");
-                      setPromptQueryText("");
-                      adjustTextareaHeight();
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        if (question.trim() && !isLoading) {
-                          handleSubmit(e);
+                    <textarea
+                      ref={textareaRef}
+                      value={question}
+                      onChange={(e) => {
+                        setQuestion(e.target.value);
+                        setPromptTitle("");
+                        setPromptQueryText("");
+                        adjustTextareaHeight();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          if (question.trim() && !isLoading) {
+                            handleSubmit(e);
+                          }
                         }
-                      }
-                    }}
-                    placeholder="Ask me anything about this contact..."
-                    className="w-full rounded-lg pl-12 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground disabled:opacity-50"
-                    rows={1}
-                    style={{ minHeight: "44px", maxHeight: "120px" }}
-                    disabled={isLoading}
-                  />
+                      }}
+                      placeholder="Ask me anything about this contact..."
+                      className="w-full rounded-lg pl-12 pr-12 py-3 bg-teams-card border border-teams-divider focus:outline-none focus:ring-1 focus:ring-teams-icon-DEFAULT resize-none text-teams-foreground disabled:opacity-50"
+                      rows={1}
+                      style={{ minHeight: "44px", maxHeight: "120px" }}
+                      disabled={isLoading}
+                    />
 
-                  <button
-                    type="button"
-                    onClick={handleAttachClick}
-                    disabled={isLoading}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-teams-foreground hover:bg-teams-card-hover disabled:opacity-50 disabled:cursor-not-allowed"
-                    aria-label="Attach files"
-                  >
-                    <Paperclip className="w-5 h-5" />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={handleAttachClick}
+                      disabled={isLoading}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-teams-foreground hover:bg-teams-card-hover disabled:opacity-50 disabled:cursor-not-allowed"
+                      aria-label="Attach files"
+                    >
+                      <Paperclip className="w-5 h-5" />
+                    </button>
 
-                  <button
-                    type="submit"
-                    disabled={isLoading || !question.trim()}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-teams-card disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {isLoading ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <Send className="w-5 h-5" />
-                    )}
-                  </button>
-                </form>
+                    <button
+                      type="submit"
+                      disabled={isLoading || !question.trim()}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-teams-primary text-teams-card disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isLoading ? (
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <Send className="w-5 h-5" />
+                      )}
+                    </button>
+                  </form>
                 </div>
               </div>
             </div>

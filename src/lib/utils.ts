@@ -110,7 +110,7 @@ export const API_ENDPOINTS = {
   GET_FEATURE_PERMISSIONS: "feature-permissions",
   GET_INTEGRATIONS: "integrations",
   GET_INSTALLED_INTEGRATIONS: "installed-integrations",
-  GET_MENU_ITEMS: "FB580045",
+  GET_MENU_ITEMS: "9777BE8E",
   GET_USERS: "users",
   GET_GROUPS: "groups",
   GET_COMPANIES: "companies",
