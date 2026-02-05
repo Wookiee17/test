@@ -224,6 +224,9 @@ export default function Sidebar({
                 const menuKey = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                 let normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
                 if (normalizedKey === "dashboards" || normalizedKey === "home") normalizedKey = "dashboard";
+                // Normalize playbook -> playbooks to match route
+                if (normalizedKey === "playbook") normalizedKey = "playbooks";
+
                 const isSelected = selectedMenu === normalizedKey;
 
                 return (
@@ -260,6 +263,9 @@ export default function Sidebar({
                         const menuName = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                         let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
                         if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
+                        // Normalize playbook -> playbooks
+                        if (normalized === "playbook") normalized = "playbooks";
+
                         setSelectedMenu(normalized);
 
                         // Track the sidebar click
