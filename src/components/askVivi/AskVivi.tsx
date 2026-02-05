@@ -1426,7 +1426,6 @@ export function AskVivi() {
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
                     Territory Buying Signals
-                    Territory Buying Signals
                   </button>
                   <button
                     type="button"
