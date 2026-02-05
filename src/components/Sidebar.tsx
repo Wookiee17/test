@@ -220,6 +220,11 @@ export default function Sidebar({
           <div key={groupIndex} className="transform-3d w-full">
             <ul className="space-y-4">
               {group.items.map((item) => {
+                // Skip these items in the main loop as they are rendered in the separate Files section
+                if (item.name.toLowerCase() === "my files" || item.name.toLowerCase() === "content manager") {
+                  return null;
+                }
+
                 const IconComponent = getIconForLabel(item.name);
                 const menuKey = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                 let normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
