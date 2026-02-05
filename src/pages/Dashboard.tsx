@@ -9806,6 +9806,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               </>
             ) : selectedMenu === "content-manager" ? (
               <FilesPageView mode="content-manager" />
+            ) : selectedMenu === "my-files" ? (
+              <FilesPageView mode="my-files" />
             ) : (
               <>
                 <ChatList />
