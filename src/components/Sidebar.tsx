@@ -314,6 +314,8 @@ export default function Sidebar({
                             navigate("/email-templates");
                           } else if (normalized === "prompts") {
                             navigate("/prompts");
+                          } else if (normalized === "battle-cards") {
+                            navigate("/battlecards");
                           }
                       }}
                     />
