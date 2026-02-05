@@ -1,12 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import {
     Search,
-    FileText,
-    FileSpreadsheet,
-    FileArchive,
-    FileImage,
-    FileVideo,
-    File as FileIcon,
     Loader2,
     ChevronDown,
     ChevronRight,
@@ -14,6 +8,15 @@ import {
     X,
     RotateCcw,
 } from "lucide-react";
+import {
+    DocumentPdfRegular,
+    DocumentTextRegular,
+    DocumentDataRegular,
+    FolderZipRegular,
+    ImageRegular,
+    VideoRegular,
+    DocumentRegular,
+} from "@fluentui/react-icons";
 import { useToast } from "../ui/use-toast";
 import { getFiles, retryFileProcessing, getFileProgress } from "../../api/filesApi";
 import type { FileItem as ApiFileItem } from "../../api/filesApi";
@@ -28,21 +31,21 @@ const useFileProgressPolling = (
 ) => {
     useEffect(() => {
         if (!options.enabled || !files.length) return;
-        
+
         // Get IDs of files in processing state
-        const processingFiles = files.filter(f => 
-            f.status?.toLowerCase() === "processing" || 
+        const processingFiles = files.filter(f =>
+            f.status?.toLowerCase() === "processing" ||
             f.status?.toLowerCase() === "uploading"
         );
-        
+
         if (!processingFiles.length) return;
-        
+
         const processingIds = processingFiles.map(f => f.id);
-        
+
         const intervalId = setInterval(async () => {
             try {
                 const progress = await getFileProgress(processingIds);
-                
+
                 if (progress.length) {
                     setFiles(prevFiles => prevFiles.map(file => {
                         const fileProgress = progress.find((p: { id: string; progress?: number; status?: string }) => p.id === file.id);
@@ -60,7 +63,7 @@ const useFileProgressPolling = (
                 console.error("Error polling file progress:", error);
             }
         }, options.pollingInterval);
-        
+
         return () => clearInterval(intervalId);
     }, [files, setFiles, options.enabled, options.pollingInterval]);
 };
@@ -72,31 +75,31 @@ interface FilesSidebarProps {
 
 const getFileIcon = (filename: string) => {
     const ext = filename.split(".").pop()?.toLowerCase() || "";
-    const iconProps = { size: 16, className: "flex-shrink-0" };
+    const iconProps = { style: { fontSize: 16 }, className: "flex-shrink-0" };
 
     switch (ext) {
         case "pdf":
-            return <FileText {...iconProps} className="text-red-500 flex-shrink-0" />;
+            return <DocumentPdfRegular {...iconProps} className="text-red-500 flex-shrink-0" />;
         case "doc":
         case "docx":
-            return <FileText {...iconProps} className="text-blue-500 flex-shrink-0" />;
+            return <DocumentTextRegular {...iconProps} className="text-blue-500 flex-shrink-0" />;
         case "xls":
         case "xlsx":
-            return <FileSpreadsheet {...iconProps} className="text-green-500 flex-shrink-0" />;
+            return <DocumentDataRegular {...iconProps} className="text-green-500 flex-shrink-0" />;
         case "zip":
         case "rar":
-            return <FileArchive {...iconProps} className="text-yellow-500 flex-shrink-0" />;
+            return <FolderZipRegular {...iconProps} className="text-yellow-500 flex-shrink-0" />;
         case "jpg":
         case "png":
         case "gif":
         case "svg":
-            return <FileImage {...iconProps} className="text-purple-500 flex-shrink-0" />;
+            return <ImageRegular {...iconProps} className="text-purple-500 flex-shrink-0" />;
         case "mp4":
         case "mov":
         case "avi":
-            return <FileVideo {...iconProps} className="text-pink-500 flex-shrink-0" />;
+            return <VideoRegular {...iconProps} className="text-pink-500 flex-shrink-0" />;
         default:
-            return <FileIcon {...iconProps} className="text-muted-foreground flex-shrink-0" />;
+            return <DocumentRegular {...iconProps} className="text-muted-foreground flex-shrink-0" />;
     }
 };
 
@@ -111,12 +114,12 @@ const formatFileSize = (bytes: number): string => {
 // Helper function to get status badge styling using centralized colors
 const getStatusBadgeStyle = (status: string): { bgColor: string; textColor: string; label: string; itemBgColor: string } => {
     const statusLower = status?.toLowerCase() || "unknown";
-    
+
     switch (statusLower) {
         case "ready":
             return {
-                bgColor: getStatusBadgeClasses('success'),
-                textColor: "",
+                bgColor: "",
+                textColor: "text-white",
                 itemBgColor: "",
                 label: "Ready"
             };
@@ -161,7 +164,7 @@ const getStatusBadgeStyle = (status: string): { bgColor: string; textColor: stri
 // Helper function to get disable reason
 const getDisableReason = (status: string): string => {
     const statusLower = status?.toLowerCase() || "unknown";
-    
+
     switch (statusLower) {
         case "uploading":
             return "File is still uploading";
@@ -269,7 +272,7 @@ export function FilesSidebar({
         setRetryingFileId(fileId);
         try {
             await retryFileProcessing(fileId);
-            setMyFiles(prev => prev.map(f => 
+            setMyFiles(prev => prev.map(f =>
                 f.id === fileId ? { ...f, status: "processing" } : f
             ));
             toast({
@@ -292,7 +295,7 @@ export function FilesSidebar({
         <div className="flex flex-col h-full w-[300px] border-l border-border bg-muted/30">
             {/* Header */}
             <div className="p-3 border-b border-border flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-foreground">All Files</h3>
+                <h3 className="text-xs font-semibold text-foreground">All Files</h3>
                 <button
                     onClick={fetchFilesData}
                     className="p-1.5 rounded hover:bg-muted transition-colors"
@@ -379,7 +382,7 @@ export function FilesSidebar({
                                     {myFiles.length === 0 ? (
                                         <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
                                             <FileText className="h-12 w-12 text-muted-foreground/40 mb-3" />
-                                            <p className="text-sm font-medium text-foreground mb-1">
+                                            <p className="text-xs font-medium text-foreground mb-1">
                                                 {searchQuery ? "No files found" : "No files uploaded yet"}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
@@ -410,7 +413,7 @@ export function FilesSidebar({
                                                             className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
                                                         />
                                                     ) : (
-                                                        <div 
+                                                        <div
                                                             className="h-4 w-4 rounded border-2 border-destructive bg-destructive/10 flex items-center justify-center group relative"
                                                         >
                                                             <X className="w-3 h-3 text-destructive" />
@@ -422,14 +425,16 @@ export function FilesSidebar({
                                                     {getFileIcon(file.name)}
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex items-center gap-2 mb-1">
-                                                            <div className="text-sm truncate text-foreground" title={file.name}>
+                                                            <div className="text-xs truncate text-foreground" title={file.name}>
                                                                 {file.name}
                                                             </div>
                                                             <span className={cn(
                                                                 "px-2 py-0.5 rounded text-xs font-medium flex-shrink-0",
                                                                 statusStyle.bgColor,
                                                                 statusStyle.textColor
-                                                            )}>
+                                                            )}
+                                                                style={file.status?.toLowerCase() === "ready" ? { backgroundColor: "#5558b6" } : {}}
+                                                            >
                                                                 {statusStyle.label}
                                                             </span>
                                                         </div>
@@ -440,7 +445,7 @@ export function FilesSidebar({
                                                                     <div className="text-xs font-medium text-foreground">{Math.round(file.progress)}%</div>
                                                                 </div>
                                                                 <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-                                                                    <div 
+                                                                    <div
                                                                         className="h-full bg-gradient-to-r from-blue-400 to-blue-600 transition-all duration-300"
                                                                         style={{ width: `${Math.min(100, Math.max(0, file.progress))}%` }}
                                                                     />
@@ -481,3 +486,4 @@ export function FilesSidebar({
         </div>
     );
 }
+

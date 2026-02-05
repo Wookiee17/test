@@ -1,4 +1,4 @@
-import { forwardRef, useState } from "react";
+﻿import { forwardRef, useState } from "react";
 import type { DragEvent } from "react";
 import { Eye, Save, Star, Globe, Loader2 } from "lucide-react";
 import type { PromptTemplate } from "./PromptsPageView";
@@ -70,7 +70,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                         {/* Prompt Title Header */}
                         <div className="mb-4 flex items-center justify-between">
                             <div>
-                                <h3 className="text-lg font-semibold text-foreground">
+                                <h3 className="text-xs font-semibold text-foreground">
                                     {selectedPrompt.name}
                                 </h3>
                                 {!!selectedPrompt.description?.trim() && (
@@ -79,7 +79,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                                     </p>
                                 )}
                                 <p className="text-xs text-muted-foreground mt-0.5">
-                                    Click to edit • Drag variables here • Use {"{{variable}}"} syntax
+                                    Click to edit â€¢ Drag variables here â€¢ Use {"{{variable}}"} syntax
                                 </p>
                             </div>
                             <div className="flex items-center gap-2">
@@ -151,12 +151,12 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                     <div className="h-full flex items-center justify-center">
                         <div className="text-center max-w-md">
                             <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-teams-hover flex items-center justify-center shadow-lg">
-                                <span className="text-4xl">📝</span>
+                                <span className="text-4xl">ðŸ“</span>
                             </div>
-                            <h3 className="text-lg font-semibold text-foreground mb-2">
+                            <h3 className="text-xs font-semibold text-foreground mb-2">
                                 Select a Prompt
                             </h3>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                                 Choose a prompt template from the sidebar to start editing, or create a new one
                             </p>
                         </div>
@@ -226,3 +226,4 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
 PromptEditorPanel.displayName = "PromptEditorPanel";
 
 export default PromptEditorPanel;
+

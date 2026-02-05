@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+﻿import { useState, useRef, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { PromptCategorySidebar } from "./PromptCategorySidebar";
 import { PromptEditorPanel } from "./PromptEditorPanel";
@@ -1041,8 +1041,8 @@ export function PromptsPageView() {
             ) : (
                 <div className="flex-1 flex items-center justify-center">
                     <div className="text-center px-6 max-w-md">
-                        <h3 className="text-lg font-semibold text-foreground mb-2">Select a prompt</h3>
-                        <p className="text-sm text-muted-foreground">Choose a prompt from the list to view and edit its details.</p>
+                        <h3 className="text-xs font-semibold text-foreground mb-2">Select a prompt</h3>
+                        <p className="text-xs text-muted-foreground">Choose a prompt from the list to view and edit its details.</p>
                     </div>
                 </div>
             )}
@@ -1100,3 +1100,4 @@ export function PromptsPageView() {
 }
 
 export default PromptsPageView;
+

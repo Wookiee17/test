@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 
 interface FieldProps {
   label: string;
@@ -11,7 +11,7 @@ const Field: React.FC<FieldProps> = ({ label, value }) => {
     return (
       <div className="mb-2">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-sm text-teams-foreground">{value}</p>
+        <p className="text-xs text-teams-foreground">{value}</p>
       </div>
     );
   };

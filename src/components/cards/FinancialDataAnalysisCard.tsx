@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { BarChart3 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -12,7 +12,7 @@ interface FinancialDataAnalysisCardProps {
 export default function FinancialDataAnalysisCard({ data }: FinancialDataAnalysisCardProps) {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 flex items-center text-teams-foreground">
         <BarChart3 className="w-5 h-5 mr-2 text-teams-accent" />
         Financial Data Analysis
       </h2>
@@ -22,7 +22,7 @@ export default function FinancialDataAnalysisCard({ data }: FinancialDataAnalysi
             const isMarkdown = containsMarkdown(paragraph);
             
             return (
-              <div key={index} className="text-sm">
+              <div key={index} className="text-xs">
                 {isMarkdown ? (
                   <div className="markdown-content">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -45,3 +45,4 @@ export default function FinancialDataAnalysisCard({ data }: FinancialDataAnalysi
     </div>
   );
 }
+

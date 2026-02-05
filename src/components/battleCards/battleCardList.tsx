@@ -1,4 +1,4 @@
-import { Search, Filter, X, Loader2 } from "lucide-react";
+﻿import { Search, Filter, X, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BattleCardModel } from "@/types";
 import { useState, useEffect, useRef } from "react";
@@ -105,7 +105,7 @@ export default function BattleCardList({
   return (
     <div className={cn("w-80 flex flex-col h-full border-r border-teams-divider bg-teams", className)}>
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-        <h2 className="text-xl font-semibold">Battle Cards</h2>
+        <h2 className="text-xs font-semibold">Battle Cards</h2>
       </div>
 
       <div className="flex items-center gap-2 px-4 py-3">
@@ -138,7 +138,7 @@ export default function BattleCardList({
                 loading={isLoading}
                 margin={2}
               />
-            <span className="text-sm text-muted-foreground mt-5">Loading battle cards...</span>
+            <span className="text-xs text-muted-foreground mt-5">Loading battle cards...</span>
           </div>
         ) : isSearching ? (
           <div className="flex items-center justify-center py-8">
@@ -168,7 +168,7 @@ export default function BattleCardList({
               }}
             >
               <div className="flex justify-between items-center">
-                <h3 className="text-sm font-medium truncate">
+                <h3 className="text-xs font-medium truncate">
                   {battleCard.compititorName}
                 </h3>
               </div>
@@ -179,7 +179,7 @@ export default function BattleCardList({
           ))
         ) : (
           <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {searchTerm ? "No battle cards found matching your search" : "No battle cards found"}
             </p>
           </div>
@@ -188,3 +188,4 @@ export default function BattleCardList({
     </div>
   );
 }
+

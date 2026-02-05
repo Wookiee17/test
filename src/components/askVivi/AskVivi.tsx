@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+﻿import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Search,
   Paperclip,
@@ -20,6 +20,7 @@ import {
   Copy,
   Check,
   ArrowDown,
+  Star,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -28,6 +29,7 @@ import {
   cn,
   GoLang_Company_Url,
   GoLang_Person_Url,
+  ViviAgent_API_URL,
 } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import { trackEvent as trackEventObj } from "@/utils/tracking";
@@ -35,6 +37,7 @@ import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
 import { shouldForceRefresh } from "@/utils/weeklyRefresh";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
+import promptIcon from "@/assets/prompt.png";
 import { MeetingModel } from "@/types";
 import { ChatHistorySidebar, ChatSession } from "./ChatHistorySidebar";
 import { FilesSidebar } from "./FilesSidebar";
@@ -56,6 +59,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import { chatApi, Message, Source } from "@/api/chatApi";
 import { SelectedFilesDisplay } from "./SelectedFilesDisplay";
@@ -222,6 +226,123 @@ export function AskVivi() {
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
 
+  // Saved Prompts State
+  type SavedPrompt = {
+    id: string;
+    name: string;
+    promptText: string;
+    isFavourite: boolean;
+  };
+
+  const [savedPrompts, setSavedPrompts] = useState<SavedPrompt[]>([]);
+  const [savedPromptsLoading, setSavedPromptsLoading] = useState(false);
+  const [isSavedPromptsOpen, setIsSavedPromptsOpen] = useState(false);
+  const [isInputSavedPromptsOpen, setIsInputSavedPromptsOpen] = useState(false);
+  const [savedPromptsFavouriteLoadingById, setSavedPromptsFavouriteLoadingById] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const COMPANY_PROMPT_TYPE_ID = "7003143b-9a59-4e44-bf31-75bba8b36992";
+
+    const fetchSavedPrompts = async () => {
+      try {
+        setSavedPromptsLoading(true);
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const response = await fetch(
+          `${API_BASE_URL}/6B956087?promptTypeId=${encodeURIComponent(COMPANY_PROMPT_TYPE_ID)}`,
+          {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const raw = await response.json();
+        const items = (raw?.prompts ?? raw?.Prompts ?? []) as unknown;
+
+        const mapped = Array.isArray(items)
+          ? items
+            .map((it) => {
+              if (!it || typeof it !== "object") return null;
+              const obj = it as Record<string, unknown>;
+
+              const id = typeof obj.id === "string" ? obj.id : typeof obj.Id === "string" ? obj.Id : "";
+              const name = typeof obj.name === "string" ? obj.name : typeof obj.Name === "string" ? obj.Name : "";
+              const promptText =
+                (typeof obj.promptText === "string" ? obj.promptText : undefined) ??
+                (typeof obj.PromptText === "string" ? obj.PromptText : undefined) ??
+                "";
+              const isFavourite =
+                (typeof obj.isFavourite === "boolean" ? obj.isFavourite : undefined) ??
+                (typeof obj.IsFavourite === "boolean" ? obj.IsFavourite : undefined) ??
+                false;
+
+              if (!id || !promptText) return null;
+              return { id, name: name || promptText, promptText, isFavourite } satisfies SavedPrompt;
+            })
+            .filter((x): x is SavedPrompt => !!x)
+          : [];
+
+        setSavedPrompts(mapped);
+      } catch (e) {
+        console.error("Failed to fetch company sample prompts:", e);
+        setSavedPrompts([]);
+      } finally {
+        setSavedPromptsLoading(false);
+      }
+    };
+
+    fetchSavedPrompts();
+  }, []);
+
+  const toggleSavedPromptFavourite = async (promptId: string, isFavourite: boolean) => {
+    const authToken = localStorage.getItem("authToken") || "";
+    if (!authToken) return;
+
+    setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: true }));
+
+    let prevFavourite = false;
+    setSavedPrompts((prev) =>
+      prev.map((p) => {
+        if (p.id !== promptId) return p;
+        prevFavourite = p.isFavourite;
+        return { ...p, isFavourite };
+      })
+    );
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/BA0C4881`, {
+        method: "POST",
+        headers: {
+          accept: "*/*",
+          "Content-Type": "application/json",
+          authToken,
+        },
+        body: JSON.stringify({ promptId, isFavourite }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update favourite: ${response.status}`);
+      }
+    } catch (e) {
+      console.error("Error updating favourite:", e);
+      setSavedPrompts((prev) => prev.map((p) => (p.id === promptId ? { ...p, isFavourite: prevFavourite } : p)));
+    } finally {
+      setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: false }));
+    }
+  };
+
   // Chat history state
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
   const [sessionsOffset, setSessionsOffset] = useState(0);
@@ -312,21 +433,47 @@ export function AskVivi() {
   useEffect(() => {
     if (sessionId && sessionId !== currentSessionId) {
       // Trying to load a specific session
-      const session = chatSessions.find(s => s.id === sessionId);
-      if (session) {
-        setCurrentSessionId(sessionId);
-        setMessages(session.messages);
-      } else {
-        // Session not found, redirect to new chat
-        navigate('/vivi', { replace: true });
-      }
+      const loadSessionData = async () => {
+        try {
+          const authToken = localStorage.getItem("authToken") || "";
+          const fullSession = await chatApi.getSession(authToken, sessionId);
+
+          if (fullSession) {
+            setCurrentSessionId(sessionId);
+            setMessages(fullSession.messages);
+
+            // Extract file IDs from message sources
+            const fileIds = new Set<string>();
+            fullSession.messages.forEach(msg => {
+              if (msg.sources && msg.sources.length > 0) {
+                msg.sources.forEach(source => {
+                  fileIds.add(source.file_id);
+                });
+              }
+            });
+
+            if (fileIds.size > 0) {
+              setSelectedFileIds(Array.from(fileIds));
+            }
+          } else {
+            // Session not found, redirect to new chat
+            navigate('/vivi', { replace: true });
+          }
+        } catch (error) {
+          console.error("Failed to load session:", error);
+          navigate('/vivi', { replace: true });
+        }
+      };
+
+      loadSessionData();
     } else if (!sessionId && currentSessionId) {
       // URL is /vivi but we have a session ID in state -> Clear it (New Chat)
       setCurrentSessionId(null);
       setMessages([]);
       setQuestion("");
+      setSelectedFileIds([]);
     }
-  }, [sessionId, chatSessions, navigate]);
+  }, [sessionId, navigate]);
 
   // File Preview State
   const [previewFile, setPreviewFile] = useState<{ url: string; name: string; type: string } | null>(null);
@@ -1051,41 +1198,135 @@ export function AskVivi() {
         navigate(`/vivi/${activeSessionId}`, { replace: true });
       }
 
-      const data = await chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds);
+      const authToken = localStorage.getItem("authToken") || "";
 
-      // const data = await response.json(); // Handled by chatApi
+      // Prepare Vivi Agent API URL
+      const viviAgentApiUrl = `${ViviAgent_API_URL}/BB176C3D`;
+      const viviAgentRequestBody = {
+        session_id: activeSessionId,
+        query: trimmed,
+      };
+
+      console.log("Making parallel API requests:", {
+        fileSearch: { query: trimmed, sessionId: activeSessionId },
+        viviAgentApi: { url: viviAgentApiUrl, body: viviAgentRequestBody },
+      });
+
+      // Call both APIs in parallel
+      // 1. Existing File Search API (via chatApi)
+      // 2. New Vivi Agent API
+      const [fileSearchResult, viviAgentApiResult] = await Promise.allSettled([
+        chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds),
+        fetch(viviAgentApiUrl, {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(viviAgentRequestBody),
+        }).then(async (res) => {
+          if (!res.ok) {
+            const errorText = await res.text();
+            console.error("Vivi Agent API error response:", errorText);
+            throw new Error(`Failed to get response: ${res.status}`);
+          }
+          return res.json();
+        }),
+      ]);
+
+      // Extract File Search response
+      let responseText = "I'm sorry, I couldn't find an answer to that.";
+      let citations: any[] = []; // Using any[] to match Source[] type if needed
+
+      if (fileSearchResult.status === "fulfilled") {
+        const data = fileSearchResult.value;
+        console.log("File Search response:", data);
+        if (data.answer) {
+          responseText = data.answer;
+        }
+        if (data.sources) {
+          citations = data.sources;
+        }
+      } else {
+        console.error("File Search API failed:", fileSearchResult.reason);
+        responseText = "Search service is temporarily unavailable.";
+      }
+
+      // Extract Vivi Agent API response
+      let viviAgentResponseText: string | undefined = undefined;
+
+      if (viviAgentApiResult.status === "fulfilled") {
+        const viviData = viviAgentApiResult.value;
+        console.log("Vivi Agent API response:", viviData);
+
+        let rawContent: string | undefined;
+
+        if (viviData.ok && viviData.result?.success && viviData.result?.data?.content) {
+          rawContent = viviData.result.data.content;
+        } else if (viviData.result?.data?.content) {
+          rawContent = viviData.result.data.content;
+        } else if (viviData.content) {
+          rawContent = viviData.content;
+        }
+
+        if (rawContent) {
+          try {
+            // Check if content is a JSON string containing an error
+            if (rawContent.trim().startsWith('{')) {
+              const parsed = JSON.parse(rawContent);
+              if (parsed.error && parsed.error.message) {
+                viviAgentResponseText = `⚠️ **Error**: ${parsed.error.message}`;
+              } else {
+                viviAgentResponseText = rawContent;
+              }
+            } else {
+              viviAgentResponseText = rawContent;
+            }
+          } catch (e) {
+            // Not JSON or failed to parse, use original content
+            viviAgentResponseText = rawContent;
+          }
+        }
+      } else {
+        console.error("Vivi Agent API failed:", viviAgentApiResult.reason);
+        viviAgentResponseText = "Vivi Agent is temporarily unavailable.";
+      }
+
       const aiMessage: Message = {
         id: Date.now().toString(),
-        text: data.answer || "I'm sorry, I couldn't find an answer to that.",
+        text: responseText,
         isUser: false,
         timestamp: new Date(),
-        sources: data.sources || [],
+        sources: citations,
+        viviAgentResponse: viviAgentResponseText,
       };
 
       setMessages((prev) => [...prev, aiMessage]);
 
+      // Auto-add file IDs from sources to selected files
+      if (citations && citations.length > 0) {
+        const sourceFileIds = citations.map(source => source.file_id);
+        const newSelectedFileIds = Array.from(new Set([...selectedFileIds, ...sourceFileIds]));
+        setSelectedFileIds(newSelectedFileIds);
+      }
+
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
-        has_answer: !!data.answer,
+        has_answer: !!responseText,
+        has_vivi_agent: !!viviAgentResponseText,
         response_time_ms:
           Date.now() - new Date(userMessage.timestamp).getTime(),
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
       console.error("Error fetching answer:", error);
-
       const errorMessage: Message = {
         id: Date.now().toString(),
-        text:
-          error instanceof Error &&
-            error.message ===
-            "Unexpected error occurred. Please contact administrator."
-            ? error.message
-            : "Sorry, there was an error processing your request. Please try again.",
+        text: "Sorry, there was an error processing your request. Please try again.",
         isUser: false,
         timestamp: new Date(),
       };
-
       setMessages((prev) => [...prev, errorMessage]);
 
       trackEvent("ask_vivi_error", {
@@ -1164,10 +1405,10 @@ export function AskVivi() {
                   alt="Vivi"
                   className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
                 />
-                <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
+                <h2 className="text-xs sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
                   Hello from Vivi
                 </h2>
-                <p className="text-base sm:text-lg text-center">
+                <p className="text-xs sm:text-lg text-center">
                   Designed by Closers. Powered by AI.
                 </p>
               </div>
@@ -1208,6 +1449,8 @@ export function AskVivi() {
                   >
                     Investor Network Mapping
                   </button>
+
+
                 </div>
 
                 {/* Selected Files Display */}
@@ -1281,7 +1524,7 @@ export function AskVivi() {
                             </button>
                             <div className="border-t border-border my-1" />
                             <div className="flex items-center justify-between px-3 py-2">
-                              <span className="text-sm text-foreground">Attach Files</span>
+                              <span className="text-xs text-foreground">Attach Files</span>
                               <button
                                 type="button"
                                 onClick={() => setShowFilesSidebar(!showFilesSidebar)}
@@ -1323,7 +1566,7 @@ export function AskVivi() {
 
                 {/* Upcoming Meetings */}
                 <div className="mt-8">
-                  <h3 className="text-sm font-semibold mb-2 text-foreground text-center">
+                  <h3 className="text-xs font-semibold mb-2 text-foreground text-center">
                     Upcoming Meetings
                   </h3>
                   {isLoadingEvents ? (
@@ -1407,7 +1650,7 @@ export function AskVivi() {
                 <PanelLeft className="w-5 h-5" />
               </button>
 
-              <h2 className="text-base sm:text-lg font-semibold text-foreground text-center truncate flex-1 min-w-0">
+              <h2 className="text-xs sm:text-lg font-semibold text-foreground text-center truncate flex-1 min-w-0">
                 {currentSessionId
                   ? chatSessions.find(s => s.id === currentSessionId)?.title || "Chat"
                   : "New Chat"}
@@ -1441,46 +1684,12 @@ export function AskVivi() {
                       alt="Vivi"
                       className="w-20 h-20 mb-4"
                     />
-                    <p className="text-lg font-medium text-muted-foreground mb-6">
+                    <p className="text-xs font-medium text-muted-foreground mb-6">
                       Ask Vivi anything...
                     </p>
-                    
+
                     {/* Prompt Buttons in Chat */}
-                    <div className="w-full max-w-2xl flex flex-wrap justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleDealPrompt(
-                            "Territory Buying Signals"
-                          )
-                        }
-                        className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-                      >
-                        Territory Buying Signals
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleDealPrompt(
-                            "Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why."
-                          )
-                        }
-                        className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-                      >
-                        Top & Focus Account Validation
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleDealPrompt(
-                            "Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections."
-                          )
-                        }
-                        className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-                      >
-                        Investor Network Mapping
-                      </button>
-                    </div>
+
                   </div>
                 )}
 
@@ -1513,15 +1722,62 @@ export function AskVivi() {
                       <div
                         className={cn(
                           "rounded-lg p-3 sm:p-4 min-w-0 bg-muted text-foreground relative group",
-                          message.isUser ? "max-w-[80%]" : "max-w-[80%]"
+                          message.isUser ? "max-w-[80%]" : message.viviAgentResponse ? "w-full max-w-full" : "max-w-[80%]"
                         )}
                       >
                         {message.isUser ? (
                           <p className="text-sm mb-1 break-words">{message.text}</p>
+                        ) : message.viviAgentResponse ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {/* Card 1: Company Data */}
+                            <div className="border rounded-lg p-4 bg-card/60">
+                              <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm text-foreground">
+                                <span>⚡</span> Vivi File Search
+                              </h3>
+                              <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                                <ReactMarkdown
+                                  remarkPlugins={[remarkGfm]}
+                                  components={{
+                                    a: ({ node, ...props }) => (
+                                      <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                    )
+                                  }}
+                                >
+                                  {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                </ReactMarkdown>
+                              </div>
+                            </div>
+
+                            {/* Card 2: Vivi Agent */}
+                            <div className="border rounded-lg p-4 bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                              <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm text-foreground">
+                                <span>🤖</span> Vivi Agent
+                              </h3>
+                              <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                                <ReactMarkdown
+                                  remarkPlugins={[remarkGfm]}
+                                  components={{
+                                    a: ({ node, ...props }) => (
+                                      <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                    )
+                                  }}
+                                >
+                                  {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                </ReactMarkdown>
+                              </div>
+                            </div>
+                          </div>
                         ) : (
-                          <div className="text-sm mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                              {message.text}
+                          <div className="text-xs mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                            <ReactMarkdown
+                              remarkPlugins={[remarkGfm]}
+                              components={{
+                                a: ({ node, ...props }) => (
+                                  <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                )
+                              }}
+                            >
+                              {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
                             </ReactMarkdown>
                           </div>
                         )}
@@ -1604,11 +1860,11 @@ export function AskVivi() {
                                   <div className="flex items-start gap-2 mb-2">
                                     <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
                                     <div className="flex-1 min-w-0">
-                                      <p className="text-sm font-medium truncate">
+                                      <p className="text-xs font-medium truncate">
                                         {source.filename}
                                       </p>
                                       <p className="text-xs text-muted-foreground">
-                                        Page {source.page_number} •
+                                        {source.page_number && `Page ${source.page_number} •`}
                                         <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
                                           {source.similarity_score.toFixed(1)}% match
                                         </span>
@@ -1674,15 +1930,52 @@ export function AskVivi() {
                     }}
                   />
                 )}
-                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
-                  <div className="flex items-center gap-3">
+
+                {/* Saved Prompts Chips Row */}
+                {isInputSavedPromptsOpen && (
+                  <div className="mb-3 flex flex-wrap gap-2 animate-in fade-in slide-in-from-bottom-2">
+                    {savedPromptsLoading ? (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground px-2">
+                        <Loader2 className="w-3 h-3 animate-spin" /> Loading prompts...
+                      </div>
+                    ) : (
+                      savedPrompts.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setQuestion(p.name);
+                            // Optional: hide after selection
+                            // setIsInputSavedPromptsOpen(false);
+                          }}
+                          className="px-3 py-1.5 rounded-full border border-border bg-card hover:bg-muted text-xs font-medium text-foreground transition-colors flex items-center gap-2"
+                        >
+                          {p.name}
+                        </button>
+                      ))
+                    )}
                     <button
                       type="button"
-                      className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
-                      title="Search"
+                      onClick={() => {
+                        // Logic to manage prompts could go here, for now just a placeholder icon
+                      }}
+                      title="Manage prompts"
+                      className="w-7 h-7 rounded-full border border-dashed border-muted-foreground/30 flex items-center justify-center hover:bg-muted text-muted-foreground transition-colors"
                     >
-                      <Search className="h-4 w-4" />
+                      <div className="relative w-3 h-3">
+                        <img
+                          src={promptIcon}
+                          alt="Manage"
+                          className="w-full h-full object-contain grayscale opacity-50"
+                        />
+                      </div>
                     </button>
+                  </div>
+                )}
+                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    {/* Saved Prompts Button */}
+                    {/* Saved Prompts Chips Row - Moved outside input container, but checking logic here for context */}
                     <div className="flex-1">
                       <input
                         ref={inputRef}
@@ -1729,7 +2022,7 @@ export function AskVivi() {
                             </button>
                             <div className="border-t border-border my-1" />
                             <div className="flex items-center justify-between px-3 py-2">
-                              <span className="text-sm text-foreground">Attach Files</span>
+                              <span className="text-xs text-foreground">Attach Files</span>
                               <button
                                 type="button"
                                 onClick={() => setShowFilesSidebar(!showFilesSidebar)}
@@ -1749,6 +2042,23 @@ export function AskVivi() {
                           </div>
                         )}
                       </div>
+
+                      {/* Prompt Toggle Button - Moved to Right */}
+                      <button
+                        type="button"
+                        onClick={() => setIsInputSavedPromptsOpen(!isInputSavedPromptsOpen)}
+                        className={cn(
+                          "h-9 w-9 rounded-lg flex items-center justify-center teams-transition",
+                          isInputSavedPromptsOpen ? "bg-muted" : "hover:bg-muted"
+                        )}
+                        title="Show prompts"
+                      >
+                        <img
+                          src={promptIcon}
+                          alt="Prompts"
+                          className="h-4 w-4 object-contain dark:brightness-0 dark:invert"
+                        />
+                      </button>
 
                       <button
                         type="submit"
@@ -1880,3 +2190,4 @@ export function AskVivi() {
     </div>
   );
 }
+

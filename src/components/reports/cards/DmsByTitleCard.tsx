@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3, CalendarClock, Layers, Mail, MessageSquare } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -29,7 +29,7 @@ const formatRangeLabel = (from?: string, to?: string): string => {
       minute: "2-digit",
     });
   };
-  return `${format(from)} – ${format(to)}`;
+  return `${format(from)} â€“ ${format(to)}`;
 };
 
 const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
@@ -176,7 +176,7 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
           <div className="rounded-xl border border-input bg-card p-5 shadow-xl space-y-4 text-xs">
             <div className="h-1 w-full rounded-full bg-gradient-to-r from-emerald-400 via-lime-400 to-emerald-400 mb-3" />
             <DialogHeader className="mb-1">
-              <DialogTitle className="text-sm font-semibold text-teams-foreground">
+              <DialogTitle className="text-xs font-semibold text-teams-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <BarChart3 className="h-3.5 w-3.5 text-teams-muted" />
                   <span>DMs by Title &ndash; details</span>
@@ -231,7 +231,7 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
                                     Details for <span className="underline decoration-dotted">{roleName}</span>
                                   </span>
                                   {detailsLoading && (
-                                    <span className="text-[10px] text-teams-muted">Loading details…</span>
+                                    <span className="text-[10px] text-teams-muted">Loading detailsâ€¦</span>
                                   )}
                                 </div>
                                 {!details && !detailsLoading && (
@@ -255,19 +255,19 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
                                             ? [
                                               <tr key={`${u.UserId}-empty`} className="border-b border-teams-border/40 last:border-0">
                                                 <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
-                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
-                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
-                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">—</td>
+                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">â€”</td>
+                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">â€”</td>
+                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">â€”</td>
                                                 <td className="py-1.5 pr-3 text-right align-middle font-semibold">{u.DmCount}</td>
                                               </tr>,
                                             ]
                                             : u.Contacts.map((c) => (
                                               <tr key={`${u.UserId}-${c.ContactId}`} className="border-b border-teams-border/40 last:border-0">
                                                 <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
-                                                <td className="py-1.5 pr-2 align-middle">{c.Name || "—"}</td>
-                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">{c.Title || "—"}</td>
+                                                <td className="py-1.5 pr-2 align-middle">{c.Name || "â€”"}</td>
+                                                <td className="py-1.5 pr-2 align-middle text-teams-muted">{c.Title || "â€”"}</td>
                                                 <td className="py-1.5 pr-2 align-middle flex items-center gap-1 text-teams-muted">
-                                                  {c.Email || "—"}
+                                                  {c.Email || "â€”"}
                                                   {c.Email && <Mail className="h-3 w-3" />}
                                                 </td>
                                                 <td className="py-1.5 pr-3 text-right align-middle font-semibold">{c.DmCount}</td>
@@ -296,3 +296,4 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
 };
 
 export default DmsByTitleCard;
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 
 // Card interfaces for the API response
@@ -322,7 +322,7 @@ const CustomKeyPersonnelCard = ({
   return (
     <>
       <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md mb-3">
-        <h2 className="text-lg font-semibold mb-2 flex items-center text-teams-foreground">
+        <h2 className="text-xs font-semibold mb-2 flex items-center text-teams-foreground">
           <Users2 className="w-4 h-4 mr-2 text-teams-accent" />
           ELT (Executive Leadership Team)
         </h2>
@@ -1328,7 +1328,7 @@ export default function CompanyTabularView({
                 )}
               </div>
               <div className="ml-3 min-w-0 flex-1">
-                <h3 className="text-sm font-medium text-teams-foreground break-words">
+                <h3 className="text-xs font-medium text-teams-foreground break-words">
                   {person?.name}
                 </h3>
                 <p className="text-xs text-muted-foreground truncate">
@@ -1344,7 +1344,7 @@ export default function CompanyTabularView({
     return (
       <>
         <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md mb-3">
-          <h2 className="text-lg font-semibold mb-2 flex items-center text-teams-foreground">
+          <h2 className="text-xs font-semibold mb-2 flex items-center text-teams-foreground">
             <Users2 className="w-4 h-4 mr-2 text-teams-accent" />
             People You Know
           </h2>
@@ -1416,8 +1416,8 @@ export default function CompanyTabularView({
           {orgExtraApisInitialized && (isBoardLoading || isInvestorsLoading) ? (
             <div key="org-chart-api-loading" className="bg-teams rounded-lg shadow-md p-6 border border-teams-divider flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-teams-foreground">Organization Chart</h2>
-                <p className="text-sm text-teams-foreground-muted mt-1">Loading board members and investors…</p>
+                <h2 className="text-xs font-semibold text-teams-foreground">Organization Chart</h2>
+                <p className="text-xs text-teams-foreground-muted mt-1">Loading board members and investorsâ€¦</p>
               </div>
               <SyncLoader size={8} color="#6B7280" speedMultiplier={0.75} />
             </div>
@@ -1457,14 +1457,14 @@ export default function CompanyTabularView({
           className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold flex items-center">
+            <h2 className="text-xs font-semibold flex items-center">
               Organization Chart
             </h2>
             <div
               onClick={() => setShowOrgChart(true)}
               className="flex items-center gap-2 text-teams-link hover:text-teams-link-hover cursor-pointer transition-colors"
             >
-              <span className="text-sm text-muted-foreground mb-1">
+              <span className="text-xs text-muted-foreground mb-1">
                 View Chart
               </span>
               <svg
@@ -1893,7 +1893,7 @@ export default function CompanyTabularView({
                 </div>
               </div>
               <div className="text-center">
-                <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
                   {isNewCompanyLoading ? 'Setting up your new company...' : loadingMessage}
                 </p>
                 {(isLongLoading || isNewCompanyLoading) && (
@@ -2080,3 +2080,4 @@ export default function CompanyTabularView({
     </div>
   );
 }
+

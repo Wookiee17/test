@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
 
 interface MetricCardProps {
@@ -10,8 +10,8 @@ interface MetricCardProps {
 const MetricCard: React.FC<MetricCardProps> = ({ title, value, className }) => {
   return (
     <div className={cn("bg-teams-card border border-teams-divider rounded-lg p-6", className)}>
-      <h3 className="text-sm font-medium text-gray-400 mb-2">{title}</h3>
-      <div className="text-2xl font-bold text-white">{value}</div>
+      <h3 className="text-xs font-medium text-gray-400 mb-2">{title}</h3>
+      <div className="text-xs font-bold text-white">{value}</div>
     </div>
   );
 };
@@ -64,7 +64,7 @@ const DashboardView: React.FC = () => {
       <div className="bg-teams-card border border-teams-divider rounded-lg">
         {/* Section Header */}
         <div className="border-b border-teams-divider p-6">
-          <h2 className="text-lg font-semibold text-white mb-4">User Activity</h2>
+          <h2 className="text-xs font-semibold text-white mb-4">User Activity</h2>
           
           {/* Tabs */}
           <div className="flex space-x-1 bg-teams-background rounded-lg p-1 w-fit">
@@ -112,7 +112,7 @@ const DashboardView: React.FC = () => {
               {/* Activity Content Area */}
               <div className="min-h-[300px] border-2 border-dashed border-teams-divider rounded-lg flex items-center justify-center">
                 <div className="text-center text-gray-400">
-                  <div className="text-sm">Activity data for "{activeCategory}" will be displayed here</div>
+                  <div className="text-xs">Activity data for "{activeCategory}" will be displayed here</div>
                   <div className="text-xs mt-2">No data available yet</div>
                 </div>
               </div>
@@ -122,7 +122,7 @@ const DashboardView: React.FC = () => {
           {activeTab === 'enrich' && (
             <div className="min-h-[300px] border-2 border-dashed border-teams-divider rounded-lg flex items-center justify-center">
               <div className="text-center text-gray-400">
-                <div className="text-sm">Enrichment data will be displayed here</div>
+                <div className="text-xs">Enrichment data will be displayed here</div>
                 <div className="text-xs mt-2">No data available yet</div>
               </div>
             </div>
@@ -134,7 +134,7 @@ const DashboardView: React.FC = () => {
       <div className="mt-6 bg-blue-900/20 border border-blue-700/30 rounded-lg p-4">
         <div className="flex items-center">
           <div className="w-2 h-2 bg-blue-400 rounded-full mr-3"></div>
-          <span className="text-sm text-blue-200">
+          <span className="text-xs text-blue-200">
             Active: Org Chart Building: Indicates deep engagement and strategic planning within target accounts.
           </span>
         </div>
@@ -144,3 +144,4 @@ const DashboardView: React.FC = () => {
 };
 
 export default DashboardView;
+

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -116,7 +116,7 @@ export function RoleAssignmentModal({ isOpen, onClose, person, onAssign, domain,
           </div>
 
           <div>
-            <Label className="text-base font-medium text-foreground">Select Buyer Role</Label>
+            <Label className="text-xs font-medium text-foreground">Select Buyer Role</Label>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
               {BUYER_ROLES.map((role) => (
                 <div
@@ -139,7 +139,7 @@ export function RoleAssignmentModal({ isOpen, onClose, person, onAssign, domain,
                       <Badge className={getRoleColor(role)} variant="secondary">
                         {role}
                       </Badge>
-                      <p className="text-sm text-muted-foreground mt-1">{getRoleDescription(role)}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{getRoleDescription(role)}</p>
                     </div>
                   </div>
                 </div>

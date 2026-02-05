@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
 
@@ -205,11 +205,11 @@ export function SamlCallback() {
     <div className="flex flex-col items-center justify-center h-screen bg-background">
       <div className="text-center space-y-4">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mx-auto"></div>
-        <p className="text-lg font-medium text-foreground">Processing SAML authentication...</p>
+        <p className="text-xs font-medium text-foreground">Processing SAML authentication...</p>
         {authError ? (
-          <p className="text-sm text-destructive">Error: {authError}</p>
+          <p className="text-xs text-destructive">Error: {authError}</p>
         ) : (
-          <p className="text-sm text-muted-foreground">Please wait while we set up your account.</p>
+          <p className="text-xs text-muted-foreground">Please wait while we set up your account.</p>
         )}
       </div>
     </div>
@@ -217,3 +217,4 @@ export function SamlCallback() {
 }
 
 export default SamlCallback;
+

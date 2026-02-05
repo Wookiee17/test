@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { PlaybookModel, PlaybookStage } from "@/types";
 import { X, Save, Pencil, Plus, Loader2, BookOpen, ChevronDown, ChevronRight } from "lucide-react";
 import { cn, API_BASE_URL } from "@/lib/utils";
@@ -260,7 +260,7 @@ export function PlaybookDetailView({
             <div className="w-16 h-16 bg-teams-hover rounded-full flex items-center justify-center mx-auto mb-6">
               <BookOpen className="w-8 h-8 text-primary/70" />
             </div>
-            <h2 className="text-xl font-semibold mb-3">No Playbook Selected</h2>
+            <h2 className="font-semibold mb-3">No Playbook Selected</h2>
             <p className="text-muted-foreground mb-6">
               Select a playbook from the list to view its details or create a new playbook to get started.
             </p>
@@ -317,7 +317,7 @@ export function PlaybookDetailView({
       />
       <div ref={contentRef} className="flex-1 overflow-y-auto p-6 space-y-6">
         <div>
-          <h2 className="text-xl font-semibold">
+          <h2 className="font-semibold">
             {isEditing ? (
               <input
                 type="text"
@@ -334,7 +334,7 @@ export function PlaybookDetailView({
               selectedPlaybook?.name || "Untitled"
             )}
           </h2>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             {(() => {
               const headings = selectedPlaybook?.headings || [];
               const stageIds = new Set(headings.filter((h) => h.stageId).map((h) => h.stageId));
@@ -407,7 +407,7 @@ export function PlaybookDetailView({
                           <ChevronDown className="w-5 h-5 text-primary transition-transform duration-200" />
                         )}
                         <div className="w-3 h-3 bg-primary rounded-full shadow-sm"></div>
-                        <h2 className="text-lg font-semibold text-foreground">{stageName}</h2>
+                        <h2 className="font-semibold text-foreground">{stageName}</h2>
                         <div className="px-2 py-1 bg-muted/20 rounded-full">
                           <span className="text-xs font-medium text-foreground">
                             {stageHeadings.length} heading{stageHeadings.length !== 1 ? 's' : ''}
@@ -459,7 +459,7 @@ export function PlaybookDetailView({
                                   </button>
                                 </div>
                               ) : (
-                                <h3 className="text-base font-semibold text-foreground">{heading.name}</h3>
+                                <h3 className="text-xs font-semibold text-foreground">{heading.name}</h3>
                               )}
                             </div>
 
@@ -501,7 +501,7 @@ export function PlaybookDetailView({
                                       </button>
                                     </div>
                                   ) : (
-                                    <p className="text-sm text-foreground leading-relaxed">{question.question}</p>
+                                    <p className="text-xs text-foreground leading-relaxed">{question.question}</p>
                                   )}
                                 </div>
                               ))}
@@ -529,7 +529,7 @@ export function PlaybookDetailView({
                 <div className="bg-teams rounded-lg border border-teams-divider shadow-sm overflow-hidden">
                   <div className="flex items-center gap-3 p-4 bg-teams-hover border-b border-teams-divider">
                     <div className="w-3 h-3 bg-muted-foreground rounded-full shadow-sm"></div>
-                    <h2 className="text-lg font-semibold text-muted-foreground">Ungrouped</h2>
+                    <h2 className="text-xs font-semibold text-muted-foreground">Ungrouped</h2>
                     <div className="px-2 py-1 bg-muted/20 rounded-full">
                       <span className="text-xs font-medium text-muted-foreground">
                         {unstagedHeadings.length} heading{unstagedHeadings.length !== 1 ? 's' : ''}
@@ -576,7 +576,7 @@ export function PlaybookDetailView({
                               </button>
                             </div>
                           ) : (
-                            <h3 className="text-base font-semibold text-foreground">{heading.name}</h3>
+                            <h3 className="text-xs font-semibold text-foreground">{heading.name}</h3>
                           )}
                         </div>
 
@@ -618,7 +618,7 @@ export function PlaybookDetailView({
                                   </button>
                                 </div>
                               ) : (
-                                <p className="text-sm text-foreground leading-relaxed">{question.question}</p>
+                                <p className="text-xs text-foreground leading-relaxed">{question.question}</p>
                               )}
                             </div>
                           ))}

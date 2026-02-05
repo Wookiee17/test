@@ -1,4 +1,4 @@
-import { CommunityEvent } from "@/types";
+﻿import { CommunityEvent } from "@/types";
 import CardActions from "../ui/CardActions";
 
 interface CommunityEventsCardProps {
@@ -8,7 +8,7 @@ interface CommunityEventsCardProps {
 export const CommunityEventsCard = ({ events }: CommunityEventsCardProps) => {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Community Events
       </h2>
       <div className="space-y-4">
@@ -30,3 +30,4 @@ export const CommunityEventsCard = ({ events }: CommunityEventsCardProps) => {
     </div>
   );
 };
+

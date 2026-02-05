@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
+﻿import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
 import { Upload, Sparkles, Copy } from "lucide-react";
 import { debounce } from "lodash";
@@ -358,7 +358,7 @@ export const KnowledgeDetailView = ({
       <div className="flex-1 overflow-y-auto">
         <div className="p-8">
           <div className="pb-8 border-b border-teams-divider mb-8">
-            <h3 className="text-lg font-medium mb-6">Documentation</h3>
+            <h3 className="text-xs font-medium mb-6">Documentation</h3>
             <div className="flex items-start gap-4">
               <div className="flex-1">
                 <div
@@ -376,7 +376,7 @@ export const KnowledgeDetailView = ({
                 >
                   <div className="flex flex-col items-center gap-2">
                     <Upload className="w-6 h-6 text-muted-foreground" />
-                    <span className="text-sm text-center text-muted-foreground">
+                    <span className="text-xs text-center text-muted-foreground">
                       {!group?.groupId 
                         ? "Select a group to upload files"
                         : (answers[group?.groupId]?.manualAnswer as Answer)?.documentUrl
@@ -418,7 +418,7 @@ export const KnowledgeDetailView = ({
                   </button>
                 </div>
               </div>
-              <div className="text-sm text-muted-foreground self-center">or</div>
+              <div className="text-xs text-muted-foreground self-center">or</div>
               <div className="flex-1">
                 <div className="pt-4">
                   <input
@@ -479,7 +479,7 @@ export const KnowledgeDetailView = ({
                 )}
               >
                 <div className="mb-4">
-                  <h3 className="text-lg font-medium">{g.name}</h3>
+                  <h3 className="text-xs font-medium">{g.name}</h3>
                   {g.description && (
                     <p className="text-muted-foreground mt-1">{g.description}</p>
                   )}
@@ -491,15 +491,15 @@ export const KnowledgeDetailView = ({
                           <div key={question.questionId} className="pt-6 first:pt-0">
                             <div className="mb-3">
                               <div className="flex items-start gap-3">
-                                <span className="text-sm font-medium text-muted-foreground">
+                                <span className="text-xs font-medium text-muted-foreground">
                                   {index + 1}.
                                 </span>
                                 <div className="flex-1">
-                                  <h4 className="text-sm font-medium mb-2">
+                                  <h4 className="text-xs font-medium mb-2">
                                     {question.question}
                                   </h4>
                                   {question.hint && (
-                                    <p className="text-sm text-muted-foreground mb-3">
+                                    <p className="text-xs text-muted-foreground mb-3">
                                       {question.hint}
                                     </p>
                                   )}
@@ -512,7 +512,7 @@ export const KnowledgeDetailView = ({
                                   <div className="flex items-center gap-2">
                                     <div 
                                     className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
-                                    <span className="text-sm text-muted-foreground">Loading answer...</span>
+                                    <span className="text-xs text-muted-foreground">Loading answer...</span>
                                   </div>
                                 </div>
                               ) : (
@@ -550,7 +550,7 @@ export const KnowledgeDetailView = ({
                                           <Sparkles className="w-4 h-4 text-teams-accent" />
                                         </div>
                                       </div>
-                                      <div className="text-sm text-foreground">{(aiAnswer as Answer).answer}</div>
+                                      <div className="text-xs text-foreground">{(aiAnswer as Answer).answer}</div>
                                     </div>
                                   ))}
                                 </div>
@@ -570,3 +570,4 @@ export const KnowledgeDetailView = ({
     </div>
   );
 };
+

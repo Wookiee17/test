@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Loader2, X } from "lucide-react";
 import { EmailTemplate, EmailTemplateVersion } from "@/types";
 import { cn } from "@/lib/utils";
@@ -61,8 +61,8 @@ export function EmailTemplateView({ template, versions, isVersionsLoading = fals
       {!hasTemplate ? (
         <div className="flex-1 h-full bg-teams flex items-center justify-center">
           <div className="text-center">
-            <h3 className="text-lg font-medium mb-2">No Email Template Selected</h3>
-            <p className="text-sm text-muted-foreground">
+            <h3 className="text-xs font-medium mb-2">No Email Template Selected</h3>
+            <p className="text-xs text-muted-foreground">
               Select an email template from the list to view its details
             </p>
           </div>
@@ -73,7 +73,7 @@ export function EmailTemplateView({ template, versions, isVersionsLoading = fals
             <div className="flex items-center justify-between">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
-                  <h2 className="text-xl font-semibold truncate">{safeTemplate?.name}</h2>
+                  <h2 className="text-xs font-semibold truncate">{safeTemplate?.name}</h2>
                   {typeof liveVersionNumber === "number" && (
                     <span className="inline-flex flex-shrink-0 items-center rounded-full bg-teams-hover px-2 py-0.5 text-[11px] text-foreground">
                       Live v{liveVersionNumber}
@@ -85,7 +85,7 @@ export function EmailTemplateView({ template, versions, isVersionsLoading = fals
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground truncate">{activeSubject}</p>
+                <p className="text-xs text-muted-foreground truncate">{activeSubject}</p>
               </div>
               <button
                 onClick={onClose}
@@ -101,7 +101,7 @@ export function EmailTemplateView({ template, versions, isVersionsLoading = fals
             <div className="flex flex-col lg:flex-row gap-8">
               <div className="flex-1 max-w-4xl space-y-6">
                 <div className="space-y-2">
-                  <h3 className="text-sm font-medium">Template</h3>
+                  <h3 className="text-xs font-medium">Template</h3>
                   <div className="p-6 rounded-lg bg-teams-hover border border-teams-divider">
                     <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
                       {activeTemplateBody}
@@ -110,18 +110,18 @@ export function EmailTemplateView({ template, versions, isVersionsLoading = fals
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="text-sm font-medium">Citations</h3>
+                  <h3 className="text-xs font-medium">Citations</h3>
                   {activeCitations.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No citations</p>
+                    <p className="text-xs text-muted-foreground">No citations</p>
                   ) : (
                     <ul className="space-y-1">
                       {activeCitations.map((c) => (
-                        <li key={c} className="text-sm">
+                        <li key={c} className="text-xs">
                           <a
                             href={c}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-primary hover:underline break-all"
+                            className="text-[#444791] hover:underline break-all"
                           >
                             {c}
                           </a>
@@ -135,14 +135,14 @@ export function EmailTemplateView({ template, versions, isVersionsLoading = fals
               <div className="w-full lg:w-80 xl:w-96 shrink-0">
                 <div className="lg:sticky lg:top-6 space-y-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Versions</label>
+                    <label className="text-xs font-medium">Versions</label>
                     <div className="rounded-md border border-teams-divider bg-teams p-3">
                       {isVersionsLoading ? (
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Loader2 className="h-4 w-4 animate-spin" /> Loading versions...
                         </div>
                       ) : versions.length === 0 ? (
-                        <div className="text-sm text-muted-foreground">No versions found.</div>
+                        <div className="text-xs text-muted-foreground">No versions found.</div>
                       ) : (
                         <div className="space-y-2">
                           {sortedVersions.map((v) => {
@@ -154,12 +154,12 @@ export function EmailTemplateView({ template, versions, isVersionsLoading = fals
                                 onClick={() => setSelectedVersionId(v.id)}
                                 className={cn(
                                   "flex items-center justify-between gap-3 p-3 rounded-lg bg-teams-hover border border-teams-divider cursor-pointer teams-transition",
-                                  isSelected && "ring-1 ring-primary"
+                                  isSelected && "ring-1 ring-[#444791]"
                                 )}
                               >
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2">
-                                    <p className="text-sm font-medium">v{v.versionNumber}</p>
+                                    <p className="text-xs font-medium">v{v.versionNumber}</p>
                                     {isLive ? (
                                       <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] text-green-600 bg-teams-hover">
                                         <CheckCircle2 className="h-3.5 w-3.5" /> Live
@@ -205,3 +205,4 @@ export function EmailTemplateView({ template, versions, isVersionsLoading = fals
     </div>
   );
 }
+

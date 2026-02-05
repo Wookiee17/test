@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { Building2, MoreHorizontal } from "lucide-react";
 import CardActions from "@/components/ui/CardActions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -14,31 +14,31 @@ const CompanyOverviewContent = ({ data, truncate = false }: { data: CompanyOverv
     {data.name && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Company Name</h3>
-        <p className="text-sm text-teams-foreground capitalize">{data.name}</p>
+        <p className="text-xs text-teams-foreground capitalize">{data.name}</p>
       </div>
     )}
     {data.type && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Company Type</h3>
-        <p className="text-sm text-teams-foreground">{data.type}</p>
+        <p className="text-xs text-teams-foreground">{data.type}</p>
       </div>
     )}
     {data.industry_type && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Industry</h3>
-        <p className="text-sm text-teams-foreground capitalize">{data.industry_type.toLowerCase()}</p>
+        <p className="text-xs text-teams-foreground capitalize">{data.industry_type.toLowerCase()}</p>
       </div>
     )}
     {data.naics_code && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">NAICS Code</h3>
-        <p className="text-sm text-teams-foreground">{data.naics_code}</p>
+        <p className="text-xs text-teams-foreground">{data.naics_code}</p>
       </div>
     )}
     {data.founding_year && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Founded</h3>
-        <p className="text-sm text-teams-foreground">{data.founding_year}</p>
+        <p className="text-xs text-teams-foreground">{data.founding_year}</p>
       </div>
     )}
     {data.tagline && (
@@ -96,7 +96,7 @@ export default function CompanyOverviewCard({ data }: CompanyOverviewCardProps) 
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4 text-teams-foreground">
-      <h2 className="text-lg font-semibold mb-3 flex items-center">
+      <h2 className="text-xs font-semibold mb-3 flex items-center">
         <Building2 className="w-5 h-5 mr-2 text-teams-accent" />
         Company Overview
       </h2>

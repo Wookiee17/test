@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { TemplateContentReturnModel } from "@/types";
 import { Loader2 } from "lucide-react";
 
@@ -81,7 +81,7 @@ export function AddManageBattleCardView({
     <div className="flex-1 overflow-y-auto bg-teams">
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-semibold">Add Battle Card</h1>
+          <h1 className="text-xs font-semibold">Add Battle Card</h1>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -155,7 +155,7 @@ export function AddManageBattleCardView({
           </div>
 
           <div className="space-y-6">
-            <h4 className="text-lg font-medium border-b border-teams-divider pb-2">
+            <h4 className="text-xs font-medium border-b border-teams-divider pb-2">
               Template Content
             </h4>
             {formData.templateContentReturnModels.map((template, index) => (
@@ -226,3 +226,4 @@ export function AddManageBattleCardView({
     </div>
   );
 }
+

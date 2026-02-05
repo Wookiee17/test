@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { X, Loader2, BarChart } from "lucide-react";
 import { PieChart } from "@/components/ui/pie-chart";
 import { API_BASE_URL } from "@/lib/utils";
@@ -127,7 +127,7 @@ export default function CustomerAnalyticsModal({
         style={{ backgroundColor: '#292929' }}
       >
         <div className="flex items-center justify-between p-4 border-b border-teams-border">
-          <h2 className="text-lg font-medium flex items-center">
+          <h2 className="text-xs font-medium flex items-center">
             <BarChart className="w-5 h-5 mr-2" />
             Analytics for {customerName}
           </h2>
@@ -173,27 +173,27 @@ export default function CustomerAnalyticsModal({
               {selectedMetrics && (
                 <>
                   <div className="mb-4 px-3 py-2 bg-teams-secondary rounded-md">
-                    <h3 className="text-sm font-medium mb-2">Key Statistics</h3>
+                    <h3 className="text-xs font-medium mb-2">Key Statistics</h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                       <div className="p-3 bg-teams rounded-md">
                         <p className="text-xs text-muted-foreground">Users Logged In</p>
-                        <p className="text-2xl font-semibold">{selectedMetrics.usersLoggedIn}</p>
+                        <p className="text-xs font-semibold">{selectedMetrics.usersLoggedIn}</p>
                       </div>
                       <div className="p-3 bg-teams rounded-md">
                         <p className="text-xs text-muted-foreground">Accounts Visited</p>
-                        <p className="text-2xl font-semibold">{selectedMetrics.accountsVisited}</p>
+                        <p className="text-xs font-semibold">{selectedMetrics.accountsVisited}</p>
                       </div>
                       <div className="p-3 bg-teams rounded-md">
                         <p className="text-xs text-muted-foreground">Contacts Visited</p>
-                        <p className="text-2xl font-semibold">{selectedMetrics.contactsVisited}</p>
+                        <p className="text-xs font-semibold">{selectedMetrics.contactsVisited}</p>
                       </div>
                       <div className="p-3 bg-teams rounded-md">
                         <p className="text-xs text-muted-foreground">Accounts Created</p>
-                        <p className="text-2xl font-semibold">{selectedMetrics.accountsCreated}</p>
+                        <p className="text-xs font-semibold">{selectedMetrics.accountsCreated}</p>
                       </div>
                       <div className="p-3 bg-teams rounded-md">
                         <p className="text-xs text-muted-foreground">Contacts Created</p>
-                        <p className="text-2xl font-semibold">{selectedMetrics.contactsCreated}</p>
+                        <p className="text-xs font-semibold">{selectedMetrics.contactsCreated}</p>
                       </div>
                     </div>
                   </div>
@@ -250,3 +250,4 @@ export default function CustomerAnalyticsModal({
     </div>
   );
 }
+

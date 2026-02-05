@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
@@ -204,7 +204,7 @@ export default function DealList({
   return (
     <div className={cn("w-100 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
       <div className="p-4 flex justify-between items-center">
-        {!className?.includes('w-20') && <h2 className="text-xl font-semibold">Deals</h2>}
+        {!className?.includes('w-20') && <h2 className="text-xs font-semibold">Deals</h2>}
         <div className="flex gap-2">
           {!className?.includes('w-20') && (
             <>
@@ -224,7 +224,7 @@ export default function DealList({
       {showSorting && !className?.includes('w-20') && (
         <div ref={sortRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
-            <div className="text-sm font-medium">Sort by:</div>
+            <div className="text-xs font-medium">Sort by:</div>
             <button
               onClick={() => setShowSorting(false)}
               className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
@@ -376,3 +376,4 @@ export default function DealList({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import { LinkedInPost } from "@/types/linkedin";
+﻿import { LinkedInPost } from "@/types/linkedin";
 import { useState } from "react";
 import {
   Calendar,
@@ -50,7 +50,7 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
 
   const PostItem = ({ post }: { post: LinkedInPost }) => (
     <div className="p-3 bg-teams-hover rounded-md">
-      <p className="text-sm text-teams-foreground mb-2 line-clamp-3">
+      <p className="text-xs text-teams-foreground mb-2 line-clamp-3">
         {post.text}
       </p>
       <div className="flex items-center gap-4 text-xs text-teams-foreground-secondary">
@@ -86,7 +86,7 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Recent LinkedIn Posts
       </h2>
       <div className="space-y-4 max-h-[400px] overflow-y-auto mb-2">
@@ -124,3 +124,4 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
     </div>
   );
 }
+

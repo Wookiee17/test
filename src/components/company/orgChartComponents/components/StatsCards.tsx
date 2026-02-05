@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -31,7 +31,7 @@ export function StatsCards({ stats, className = "" }: StatsCardsProps) {
             <div className={`text-2xl font-bold ${color}`}>
               {stats[key]}
             </div>
-            <div className="text-sm text-muted-foreground">{label}</div>
+            <div className="text-xs text-muted-foreground">{label}</div>
           </CardContent>
         </Card>
       ))}

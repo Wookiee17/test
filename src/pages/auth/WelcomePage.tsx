@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+﻿import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { Button } from "@/components/ui/button";
@@ -71,7 +71,7 @@ export function WelcomePage() {
         </div>
 
         <div className="space-y-3">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-xs font-semibold tracking-tight">
             Thanks for joining SalesLife!
           </h1>
           <p className="text-muted-foreground">
@@ -101,7 +101,7 @@ export function WelcomePage() {
               </div>
               <div className="text-left">
                 <h3 className="font-medium">Your account is ready</h3>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   We're preparing your personalized dashboard
                 </p>
               </div>
@@ -130,7 +130,7 @@ export function WelcomePage() {
               </div>
               <div className="text-left">
                 <h3 className="font-medium">Data enrichment in progress</h3>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   We're gathering insights for your sales targets.
                   
                 </p>
@@ -149,3 +149,4 @@ export function WelcomePage() {
     </AuthLayout>
   );
 }
+

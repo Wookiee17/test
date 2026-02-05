@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+﻿import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
@@ -168,6 +168,7 @@ interface ContactTabularViewProps {
   companyDomain?: string; // Domain for org chart API
   companyId?: string; // Company ID for org chart API
   designation?: string; // Designation from D19EDEBA API for org chart
+  onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void; // Callback to open company in tab
 }
 
 export default function ContactTabularView({
@@ -192,6 +193,7 @@ export default function ContactTabularView({
   companyDomain = "",
   companyId = "",
   designation = "",
+  onCompanyClick,
 }: ContactTabularViewProps) {
 
   // Track if personality API is actively loading (not just missing)
@@ -361,8 +363,8 @@ export default function ContactTabularView({
 
         // Log tab visibility status
         console.log("========== CONTACT TABS STATUS ==========");
-        console.log(`✅ SHOWN TABS (${activeTabs.length}):`, activeTabs.map(t => `"${t.name}" (sequence: ${t.showSequence})`));
-        console.log(`❌ HIDDEN TABS (${inactiveTabs.length}):`, inactiveTabs.map(t => `"${t.name}"`));
+        console.log(`âœ… SHOWN TABS (${activeTabs.length}):`, activeTabs.map(t => `"${t.name}" (sequence: ${t.showSequence})`));
+        console.log(`âŒ HIDDEN TABS (${inactiveTabs.length}):`, inactiveTabs.map(t => `"${t.name}"`));
         console.log("=========================================");
 
         // Set default active tab
@@ -372,7 +374,7 @@ export default function ContactTabularView({
 
         if (urlTab && activeTabs.some(tab => tab.name.toLowerCase() === urlTab)) {
           setActiveTab(urlTab);
-          console.log(`🎯 Active tab set from URL: "${urlTab}"`);
+          console.log(`ðŸŽ¯ Active tab set from URL: "${urlTab}"`);
         }
         // On first load, don't set a default tab - keep it empty so all cards show without tab selection
 
@@ -512,6 +514,94 @@ export default function ContactTabularView({
     fetchOutreachTask();
     return () => controller.abort();
   }, [selectedContactId]);
+
+  // Function to handle enrichment API calls
+  const callEnrichmentAPIs = async (contactId: string, linkedinUrl: string, personId: string, emailParam?: string) => {
+    if (!contactId || !linkedinUrl) {
+      console.log('Cannot call enrichment APIs without contactId and LinkedIn URL');
+      return;
+    }
+
+    const authToken = localStorage.getItem('authToken') || '';
+    // Use email from form if provided, otherwise use email from contactData
+    const email = emailParam || contactData?.data?.email || "";
+
+    try {
+      // Set loading states for enrichment APIs
+      setIsPersonalityLoading(true);
+      setIsEnrichmentLoading(true);
+
+      // Determine client environment
+      const clientEnv = typeof window !== 'undefined'
+        ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+          ? 'saleslife-dev'
+          : window.location.hostname.includes('staging.')
+            ? 'saleslife-staging'
+            : 'saleslife')
+        : 'saleslife';
+
+      // Call LinkedIn profile API (74683A13) with GET request
+      console.log('Calling LinkedIn profile enrichment API...');
+      const linkedinProfilePromise = fetch(
+        `${API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=true&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin_url=${encodeURIComponent(linkedinUrl)}`,
+        {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authToken
+          }
+        }
+      );
+
+      // Call Content Analysis API (391ECA2F) - requires person ID
+      console.log('Calling Content Analysis API...');
+      const contentAnalysisPromise = personId ?
+        fetch(`${API_BASE_URL}/391ECA2F?personId=${personId}`, {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authToken
+          }
+        }) : Promise.resolve(new Response(null, { status: 400 }));
+
+      // Call LinkedIn Posts API (CACDC50C) with GET request
+      console.log('Calling LinkedIn Posts API...');
+      const linkedinPostsPromise = fetch(
+        `${API_BASE_URL}/CACDC50C?contact_id=${contactId}&x-client=${clientEnv}&linkedin=${encodeURIComponent(linkedinUrl)}`,
+        {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authToken
+          }
+        }
+      );
+
+      // Execute all API calls in parallel
+      const responses = await Promise.allSettled([
+        linkedinProfilePromise,
+        contentAnalysisPromise,
+        linkedinPostsPromise
+      ]);
+
+      // Log the results
+      const apiNames = ['LinkedIn Profile (74683A13)', 'Content Analysis (391ECA2F)', 'LinkedIn Posts (CACDC50C)'];
+      responses.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          console.log(`${apiNames[index]} API call succeeded with status: ${result.value.status}`);
+        } else {
+          console.error(`${apiNames[index]} API call failed:`, result.reason);
+        }
+      });
+
+    } catch (error) {
+      console.error('Error calling enrichment APIs:', error);
+    } finally {
+      // Reset loading state after API calls complete
+      setIsEnrichmentLoading(false);
+      // Keep personality loading state true - it will be cleared when parent refreshes the data
+    }
+  };
 
   // Handle industry search
   const handleIndustrySearch = useCallback(
@@ -713,7 +803,7 @@ export default function ContactTabularView({
       const fullName = `${contactData.data.first_name || ''} ${contactData.data.last_name || ''}`.trim();
 
       // Get LinkedIn URL
-      const linkedInUrl = contactData.data.linkedin_url || linkedinFromList || "";
+      const linkedInUrl = linkedinFromList || contactData.data.linkedin_url || "";
 
       // Get title - prefer designation from D19EDEBA API, fallback to current_work.title
       const title = designation || currentWork?.title || "";
@@ -1039,6 +1129,14 @@ export default function ContactTabularView({
         console.log("No meeting ID found in localStorage, skipping /B32B822F API call");
       }
 
+      // If LinkedIn URL is provided, call the enrichment APIs
+      if (linkedin) {
+        // Call enrichment APIs in the background - use contactData?.data?.id as personId if available
+        const personId = contactData?.data?.id || "";
+        // Pass the email from the form
+        callEnrichmentAPIs(selectedContactId, linkedin, personId, email);
+      }
+
       // Refresh the contact data with updated contact information
       if (onRefreshContact) {
         const updatedContactForRefresh = {
@@ -1051,6 +1149,11 @@ export default function ContactTabularView({
           industry: selectedIndustry?.name || "",
         };
         onRefreshContact(true, updatedContactForRefresh); // Pass true to force refresh from API and updated contact data
+
+        // Also update the contact list directly to ensure immediate UI update
+        if (onUpdateContactInList) {
+          onUpdateContactInList(updatedContactForRefresh);
+        }
       }
     } catch (error) {
       console.error("Error updating contact:", error);
@@ -1179,7 +1282,7 @@ export default function ContactTabularView({
     return [
       // Work card
       contactCards.some((card) => card.name === "Work Experience") && (
-        <ContactWorkCard key="work" data={contactData.data} />
+        <ContactWorkCard key="work" data={contactData.data} onCompanyClick={onCompanyClick} />
       ),
 
       // Education card
@@ -1209,7 +1312,7 @@ export default function ContactTabularView({
   // Get personality insights cards
   const getPersonalityInsightsCards = () => {
     // Debug personality insights loading state
-    console.log("🔍 getPersonalityInsightsCards Debug:", {
+    console.log("ðŸ” getPersonalityInsightsCards Debug:", {
       personalityInsightsData_exists: !!personalityInsightsData,
       personalityInsightsData_value: personalityInsightsData,
       personalityInsightsData_data_exists: !!personalityInsightsData?.data,
@@ -1223,7 +1326,7 @@ export default function ContactTabularView({
       (contactData?.data && externalLoading);
 
     if (shouldShowPersonalitySkeletons) {
-      console.log("🎯 Showing personality insights skeletons (loading state)", {
+      console.log("ðŸŽ¯ Showing personality insights skeletons (loading state)", {
         hasContactData: !!contactData?.data,
         hasPersonalityData: !!personalityInsightsData?.data,
         externalLoading
@@ -1243,7 +1346,7 @@ export default function ContactTabularView({
 
     // If personality insights data is not available at all, return empty array
     if (!personalityInsightsData?.data) {
-      console.log("🔍 No personality insights data, returning empty array");
+      console.log("ðŸ” No personality insights data, returning empty array");
       return [];
     }
 
@@ -1293,7 +1396,7 @@ export default function ContactTabularView({
     const effectiveContactId = selectedContactId || contactData?.data?.id || "";
 
     // Debug personality insights loading state
-    console.log("🔍 Personality Insights Debug:", {
+    console.log("ðŸ” Personality Insights Debug:", {
       personalityInsightsData_exists: !!personalityInsightsData,
       personalityInsightsData_value: personalityInsightsData,
       personalityInsightsData_data_exists: !!personalityInsightsData?.data,
@@ -1322,7 +1425,7 @@ export default function ContactTabularView({
 
     // If personality insights data is loading (null, undefined, or no data but contactData exists), show skeletons for communication cards
     if ((!personalityInsightsData?.data && contactData?.data) || (contactData?.data && externalLoading)) {
-      console.log("🎯 Showing communication skeletons + icebreakers card");
+      console.log("ðŸŽ¯ Showing communication skeletons + icebreakers card");
       return [
         // Icebreakers card - show actual card since it loads from contactData, not personalityInsightsData
         contactCards.some((card) => card.name === "Icebreakers") &&
@@ -1735,10 +1838,10 @@ export default function ContactTabularView({
             <div className="mb-4">
               <SyncLoader color="#4F46E5" size={8} margin={2} />
             </div>
-            <h3 className="text-xl font-semibold mb-2 text-teams-foreground">
+            <h3 className="text-xs font-semibold mb-2 text-teams-foreground">
               Updating Contact
             </h3>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Saving changes and refreshing contact data...
             </p>
           </div>
@@ -2018,7 +2121,7 @@ export default function ContactTabularView({
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-teams p-6 rounded-lg shadow-lg w-full max-w-md">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold">Edit Contact</h2>
+                <h2 className="text-xs font-semibold">Edit Contact</h2>
                 <button
                   onClick={handleCloseEditContact}
                   className="text-muted-foreground hover:text-foreground"
@@ -2352,8 +2455,8 @@ export default function ContactTabularView({
       ) : (
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="text-center text-teams-foreground">
-            <p className="text-lg font-medium">No tabs available</p>
-            <p className="text-sm mt-2 opacity-70">All contact tabs are currently disabled</p>
+            <p className="text-xs font-medium">No tabs available</p>
+            <p className="text-xs mt-2 opacity-70">All contact tabs are currently disabled</p>
           </div>
         </div>
       )}
@@ -2363,7 +2466,7 @@ export default function ContactTabularView({
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-teams p-6 rounded-lg shadow-lg w-full max-w-md">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-semibold">Edit Contact</h2>
+              <h2 className="text-xs font-semibold">Edit Contact</h2>
               <button
                 onClick={handleCloseEditContact}
                 className="text-muted-foreground hover:text-foreground"
@@ -2562,3 +2665,4 @@ export default function ContactTabularView({
     </div>
   );
 }
+

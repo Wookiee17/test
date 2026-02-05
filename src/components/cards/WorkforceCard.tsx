@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { Users, MoreHorizontal } from "lucide-react";
 import { WorkforceOverview } from "@/types";
 import {
@@ -28,7 +28,7 @@ const DepartmentList = ({
         key={index}
         className="flex justify-between items-center py-1 border-b border-teams-border last:border-b-0"
       >
-        <span className="text-sm text-teams-foreground">
+        <span className="text-xs text-teams-foreground">
           {dept
             .split("_")
             .map(
@@ -37,7 +37,7 @@ const DepartmentList = ({
             )
             .join(" ")}
         </span>
-        <span className="text-sm font-medium text-teams-foreground">
+        <span className="text-xs font-medium text-teams-foreground">
           {count}
         </span>
       </div>
@@ -72,19 +72,19 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
 
   return (
     <div className="bg-teams p-4 rounded-lg shadow-md mb-4 border border-teams-border text-teams-foreground">
-      <h2 className="text-lg font-semibold mb-3 flex items-center">
+      <h2 className="text-xs font-semibold mb-3 flex items-center">
         <Users className="w-5 h-5 mr-2 text-teams-accent" />
         Workforce Overview
       </h2>
       <div className="mb-4">
-        <h3 className="text-xs text-muted-foreground mb-1">Total Headcount</h3>
-        <p className="text-2xl font-semibold text-teams-foreground">
+        <h3 className="text-sm text-muted-foreground mb-1">Total Headcount</h3>
+        <p className="text-xs font-semibold text-teams-foreground">
           {data?.total_headcount}
         </p>
       </div>
       {sortedDepts && sortedDepts.length > 0 && (
         <>
-          <h3 className="text-xs text-muted-foreground mb-2">
+          <h3 className="text-sm text-muted-foreground mb-2">
             Department Headcount
           </h3>
           <div
@@ -126,3 +126,4 @@ export default function WorkforceCard({ data }: WorkforceCardProps) {
     </div>
   );
 }
+

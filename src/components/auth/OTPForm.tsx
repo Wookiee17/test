@@ -1,4 +1,4 @@
-
+﻿
 // import { useState, useRef, useEffect } from "react";
 // import { Lock, ArrowLeft } from "lucide-react";
 // import { authApi } from "@/services/api";
@@ -112,7 +112,7 @@
 //   return (
 //     <div className="animate-fade-in">
 //       <div className="mb-6 text-center">
-//         <h1 className="text-2xl font-bold tracking-tight">Verification</h1>
+//         <h1 className="text-xs font-bold tracking-tight">Verification</h1>
 //         <p className="mt-2 text-muted-foreground">
 //           Enter the 6-digit code sent to <span className="font-medium">{email}</span>
 //         </p>
@@ -145,7 +145,7 @@
 //           <div className="text-center mt-2">
 //             <button
 //               type="button"
-//               className="text-sm text-primary hover:underline"
+//               className="text-xs text-primary hover:underline"
 //               disabled={isLoading}
 //             >
 //               Resend code
@@ -196,3 +196,4 @@
 //     </div>
 //   );
 // }
+

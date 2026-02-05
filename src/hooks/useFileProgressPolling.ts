@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback } from "react";
-import { getFileProgress, type FileProgress } from "@/api/filesApi";
+import { getFileProgress } from "../api/filesApi";
 
 export interface FileWithProgress {
     id: string;
@@ -50,14 +50,10 @@ export const useFileProgressPolling = (
             const fileIds = processingFiles.map((f) => f.id);
             const progressData = await getFileProgress(fileIds);
 
-            console.log("Progress data received:", progressData);
-
             if (progressData && progressData.length > 0) {
                 const progressMap = new Map<string, any>();
                 progressData.forEach((p: any) => {
-                    // Handle both 'id' and 'file_id' field names
                     const fileId = p.id || p.file_id;
-                    console.log(`Mapping file ${fileId} with progress:`, p.progress_percentage);
                     progressMap.set(fileId, p);
                 });
 
@@ -65,10 +61,8 @@ export const useFileProgressPolling = (
                     const progress = progressMap.get(file.id);
                     if (progress) {
                         const progressValue = progress.progress_percentage !== undefined ? progress.progress_percentage : progress.progress;
-                        console.log(`Updating file ${file.id} with progress:`, progressValue);
                         return {
                             ...file,
-                            // Handle both 'progress' and 'progress_percentage' field names
                             progress: progressValue,
                             status: progress.status || file.status,
                             errorMessage: progress.error || file.errorMessage,
@@ -77,7 +71,6 @@ export const useFileProgressPolling = (
                     return file;
                 });
 
-                console.log("Updated files:", updatedFiles);
                 onFilesUpdate(updatedFiles);
             }
         } catch (error) {

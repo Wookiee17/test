@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -235,7 +235,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
             <div className="flex items-center gap-3 p-4 bg-primary/10 rounded-lg border border-primary/20">
               <Building2 className="w-5 h-5 text-primary" />
               <div>
-                <p className="text-sm font-medium text-foreground">{mode === 'edit' ? 'Editing Person' : 'Adding to Organization'}</p>
+                <p className="text-xs font-medium text-foreground">{mode === 'edit' ? 'Editing Person' : 'Adding to Organization'}</p>
                 <p className="text-xs text-muted-foreground">
                   {mode === 'edit' ? 'Update the details of this person in the organization' : 'This person will be added to the current organizational structure'}
                 </p>
@@ -374,7 +374,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                               }}
                               className="ml-1 text-muted-foreground hover:text-destructive"
                             >
-                              ×
+                              Ã—
                             </button>
                           </Badge>
                         );
@@ -433,7 +433,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                               />
                               <div className="flex flex-col">
                                 <span className="font-medium">None (Top-level)</span>
-                                <span className="text-xs text-muted-foreground">No manager — add at root level</span>
+                                <span className="text-xs text-muted-foreground">No manager â€” add at root level</span>
                               </div>
                             </div>
                           </CommandItem>

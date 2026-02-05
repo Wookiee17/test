@@ -1,4 +1,4 @@
-import { Building2 } from "lucide-react";
+﻿import { Building2 } from "lucide-react";
 import CardActions from "../ui/CardActions";
 
 interface HeadquartersCardProps {
@@ -21,12 +21,13 @@ export const HeadquartersCard = ({ headquarters }: HeadquartersCardProps) => {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-4 flex items-center gap-2 text-teams-foreground">
         <Building2 className="w-5 h-5 text-teams-accent" />
         Headquarters
       </h2>
-      <p className="text-sm text-muted-foreground">{formattedHeadquarters}</p>
+      <p className="text-xs text-muted-foreground">{formattedHeadquarters}</p>
       <CardActions cardName="Headquarters" />
     </div>
   );
 };
+

@@ -262,3 +262,15 @@ body {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teams-icon-hover) 70%, transparent);
   animation: promptEditorGlowPulse 4.5s ease-in-out infinite;
 }
+
+/* Force 14px font size for page titles and card headings */
+.force-14px {
+  font-size: 14px !important;
+}
+
+/* Override Tailwind's text-xs class for headings */
+h1.text-xs,
+h2.text-xs,
+h3.text-xs {
+  font-size: 14px !important;
+}

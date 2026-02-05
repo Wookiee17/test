@@ -22,7 +22,8 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
-    "@fluentui/react-components": "^9.61.2",
+    "@fluentui/react-components": "^9.72.10",
+    "@fluentui/react-icons": "^2.0.318",
     "@hookform/resolvers": "^3.9.0",
     "@microsoft/clarity": "^1.0.0",
     "@mui/material": "^6.4.8",

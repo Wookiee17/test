@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { X, Users, ExternalLink, ZoomIn, ZoomOut, RotateCw, ChevronDown, ChevronRight, ChevronUp, Loader2 } from 'lucide-react';
 import { SyncLoader } from 'react-spinners';
 import { useNavigate } from 'react-router-dom';
@@ -433,13 +433,13 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       <div className="bg-white dark:bg-[#1E1E1E] w-full h-full overflow-auto p-6 text-teams-foreground">
         
         <div className="text-center mb-4">
-          <h2 className="text-2xl font-bold text-teams-foreground mb-1">ORGANIZATIONAL CHART</h2>
+          <h2 className="text-xs font-bold text-teams-foreground mb-1">ORGANIZATIONAL CHART</h2>
           <p className="text-teams-foreground-muted mb-2">for {domain?.replace(/^(https?:\/\/)?(www\.)?/i, '')}</p>
           
           {/* Active filters display */}
           <div className="flex flex-wrap justify-center gap-2 mb-6">
             <div className="bg-teams-card p-2 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 inline-flex flex-wrap gap-2 justify-center">
-              <span className="text-sm text-teams-foreground-muted mr-1 self-center">Filters:</span>
+              <span className="text-xs text-teams-foreground-muted mr-1 self-center">Filters:</span>
               {!selectAllChecked && Array.from(roleFilters.entries())
                 .filter(([_, isChecked]) => isChecked)
                 .map(([role]) => (
@@ -480,7 +480,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
             >
               <div className="flex items-center">
                 <div className={`min-w-[64px] w-16 h-16 rounded-md ${matchesRoleFilter(ceo) ? 'bg-teams-primary/30 shadow-[0_0_10px_rgba(79,70,229,0.4)]' : 'bg-teams-primary/10'} flex items-center justify-center overflow-hidden border-2 mr-4 ${matchesRoleFilter(ceo) ? 'border-teams-primary' : 'border-teams-primary/30'}`}>
-                  <span className="text-2xl font-semibold text-teams-primary">
+                  <span className="text-xs font-semibold text-teams-primary">
                     {ceo.fullName.split(' ').map(name => name[0]).join('')}
                   </span>
                 </div>
@@ -689,7 +689,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
   return (
     <div className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold flex items-center gap-2">
+        <h2 className="text-xs font-semibold flex items-center gap-2">
           <Users className="w-5 h-5 text-teams-primary" />
           Organization Chart
         </h2>
@@ -730,7 +730,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
         ) : error ? (
           <div className="flex flex-col items-center justify-center p-6 text-center">
             <Users className="w-12 h-12 text-gray-400 mb-3" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">No Organization Data Available</h3>
+            <h3 className="text-xs font-medium text-gray-900 dark:text-gray-100 mb-1">No Organization Data Available</h3>
             <p className="text-gray-500 dark:text-gray-400">
               We couldn't find any organizational data for this company.
             </p>
@@ -738,7 +738,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
         ) : positions.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-6 text-center">
             <Users className="w-12 h-12 text-gray-400 mb-3" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">No Organization Data Available</h3>
+            <h3 className="text-xs font-medium text-gray-900 dark:text-gray-100 mb-1">No Organization Data Available</h3>
             <p className="text-gray-500 dark:text-gray-400">
               We couldn't find any organizational data for this company.
             </p>
@@ -794,7 +794,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
                     {/* Static header */}
                     <div className="p-3 border-b border-gray-300 dark:border-gray-700 sticky top-0 bg-white dark:bg-[#2D2D2D] z-10 rounded-t-lg">
                       <div className="flex justify-between items-center mb-3">
-                        <h3 className="text-sm font-medium text-teams-foreground">Filter by Role</h3>
+                        <h3 className="text-xs font-medium text-teams-foreground">Filter by Role</h3>
                         <button
                           onClick={() => setShowFilters(false)}
                           className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white"
@@ -967,3 +967,4 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
 };
 
 export default OrgChartCard;
+

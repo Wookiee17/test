@@ -25,7 +25,7 @@ interface EmailTemplateManagerProps {
 export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { templateId: emailTemplateId } = useParams<{ templateId?: string }>();
+  const { emailTemplateId } = useParams<{ emailTemplateId?: string }>();
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null);
   const [selectedTemplateVersions, setSelectedTemplateVersions] = useState<EmailTemplateVersion[]>([]);

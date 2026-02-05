@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE_URL } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -188,7 +188,7 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
       {/* Header */}
       <div className="flex items-center mb-4">
         <MessageCircle className="w-5 h-5 mr-2 text-teams-primary" />
-        <h2 className="text-lg font-semibold text-teams-foreground">DMs</h2>
+        <h2 className="text-xs font-semibold text-teams-foreground">DMs</h2>
         {lastContactDate && (
           <span className="ml-2 text-xs text-muted-foreground">
             [last contact: {lastContactDate}]
@@ -200,15 +200,15 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
       <div className="space-y-4 mb-4">
         <div ref={listRef} className="max-h-80 overflow-y-auto space-y-4 pr-2">
           {items === undefined && !error && (
-            <div className="text-sm text-muted-foreground text-center py-4">Loading messages…</div>
+            <div className="text-xs text-muted-foreground text-center py-4">Loading messagesâ€¦</div>
           )}
 
           {error && (
-            <div className="text-sm text-red-500 text-center py-4">{error}</div>
+            <div className="text-xs text-red-500 text-center py-4">{error}</div>
           )}
 
           {empty && !error && (
-            <div className="text-sm text-muted-foreground text-center py-4">
+            <div className="text-xs text-muted-foreground text-center py-4">
               <div>Click below to start sending LinkedIn DM</div>
             </div>
           )}
@@ -223,7 +223,7 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
                     ? "bg-teams-primary text-teams-primary-foreground border-teams-primary"
                     : "bg-teams-surface text-teams-foreground border-teams-divider"
                     }`}>
-                    <div className="text-sm whitespace-pre-wrap leading-relaxed">
+                    <div className="text-xs whitespace-pre-wrap leading-relaxed">
                       {m.selectedTemplateName}
                     </div>
                   </div>
@@ -257,3 +257,4 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
     </div>
   );
 }
+

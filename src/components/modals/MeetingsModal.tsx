@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
+﻿import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { Calendar, Clock, Users, X } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 
@@ -60,7 +60,7 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
 
     try {
       setLoading(true);
-      
+
       // Determine which API endpoint to use based on available parameters
       let apiUrl = "";
       if (domain) {
@@ -68,7 +68,7 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
       } else if (emailId) {
         apiUrl = `${API_BASE_URL}/ADF2E767?emailId=${emailId}&page=${page}&pageSize=10`;
       }
-      
+
       const response = await fetch(
         apiUrl,
         {
@@ -84,13 +84,13 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
       }
 
       const data: MeetingsResponse = await response.json();
-      
+
       if (page === 1) {
         setMeetings(data.events || []);
       } else {
         setMeetings((prev) => [...prev, ...(data.events || [])]);
       }
-      
+
       setTotalEvents(data.totalEvents || 0);
       setHasMore(data.hasMore || false);
       setError(null);
@@ -180,7 +180,7 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
         name: attendee.name || attendee.email.split('@')[0]
       }))
     };
-    
+
     setSelectedMeeting(processedMeeting);
   };
 
@@ -200,14 +200,14 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
               >
                 <X className="w-5 h-5" />
               </button>
-              <h2 className="text-xl font-semibold">
+              <h2 className="text-xs font-semibold">
                 Meeting Details
               </h2>
             </div>
             <div className="flex-1 overflow-y-auto p-4">
               <Suspense fallback={<div className="flex justify-center items-center h-full">Loading meeting details...</div>}>
-                <MeetingDetailsPopup 
-                  meeting={selectedMeeting} 
+                <MeetingDetailsPopup
+                  meeting={selectedMeeting}
                   onClose={handleCloseMeetingDetails}
                   isOpen={true}
                 />
@@ -217,7 +217,7 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
         ) : (
           <>
             <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-              <h2 className="text-xl font-semibold flex items-center">
+              <h2 className="text-xs font-semibold flex items-center">
                 <Calendar className="w-5 h-5 mr-2 text-teams-primary" />
                 All Meetings
                 {totalEvents > 0 && (
@@ -234,52 +234,52 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
               </button>
             </div>
 
-        <div className="flex-1 overflow-y-auto p-4">
-          {error ? (
-            <div className="text-red-500 p-3 text-center">{error}</div>
-          ) : meetings.length === 0 && !loading ? (
-            <div className="text-teams-foreground-muted p-3 text-center">
-              No meetings found
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {meetings.map((meeting) => (
-                <div
-                  key={meeting.id}
-                  className="p-4 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
-                  onClick={() => handleMeetingClick(meeting)}
-                >
-                  <h3 className="font-medium text-teams-foreground">
-                    {meeting.subject}
-                  </h3>
-                  <div className="flex items-center mt-2 text-sm text-teams-foreground-muted">
-                    <Calendar className="w-4 h-4 mr-1" />
-                    <span>{formatDate(meeting.start)}</span>
-                    <span className="mx-2">•</span>
-                    <Clock className="w-4 h-4 mr-1" />
-                    <span>{formatTime(meeting.start)}</span>
-                  </div>
-                  {meeting.eventAttendees && meeting.eventAttendees.length > 0 && (
-                    <div className="mt-2 text-sm text-teams-foreground-muted flex items-center">
-                      <Users className="w-4 h-4 mr-1" />
-                      <span>{meeting.eventAttendees.length} attendees</span>
-                    </div>
-                  )}
-                  {meeting.location && (
-                    <div className="mt-1 text-sm text-teams-foreground-muted">
-                      <span>📍 {meeting.location}</span>
-                    </div>
-                  )}
+            <div className="flex-1 overflow-y-auto p-4">
+              {error ? (
+                <div className="text-red-500 p-3 text-center">{error}</div>
+              ) : meetings.length === 0 && !loading ? (
+                <div className="text-teams-foreground-muted p-3 text-center">
+                  No meetings found
                 </div>
-              ))}
-            </div>
-          )}
-          
-          <div ref={loadingRef} className="h-10 flex items-center justify-center mt-4">
-            {loading && (
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-teams-primary"></div>
-            )}
-          </div>
+              ) : (
+                <div className="space-y-4">
+                  {meetings.map((meeting) => (
+                    <div
+                      key={meeting.id}
+                      className="p-4 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
+                      onClick={() => handleMeetingClick(meeting)}
+                    >
+                      <h3 className="font-medium text-teams-foreground">
+                        {meeting.subject}
+                      </h3>
+                      <div className="flex items-center mt-2 text-sm text-teams-foreground-muted">
+                        <Calendar className="w-4 h-4 mr-1" />
+                        <span>{formatDate(meeting.start)}</span>
+                        <span className="mx-2">-</span>
+                        <Clock className="w-4 h-4 mr-1" />
+                        <span>{formatTime(meeting.start)}</span>
+                      </div>
+                      {meeting.eventAttendees && meeting.eventAttendees.length > 0 && (
+                        <div className="mt-2 text-sm text-teams-foreground-muted flex items-center">
+                          <Users className="w-4 h-4 mr-1" />
+                          <span>{meeting.eventAttendees.length} attendees</span>
+                        </div>
+                      )}
+                      {meeting.location && (
+                        <div className="mt-1 text-sm text-teams-foreground-muted">
+                          <span>ðŸ“ {meeting.location}</span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div ref={loadingRef} className="h-10 flex items-center justify-center mt-4">
+                {loading && (
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-teams-primary"></div>
+                )}
+              </div>
             </div>
           </>
         )}
@@ -287,3 +287,4 @@ export default function MeetingsModal({ domain, emailId, isOpen, onClose }: Meet
     </div>
   );
 }
+
