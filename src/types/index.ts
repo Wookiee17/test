@@ -521,6 +521,13 @@ export interface SentimentAnalysis {
   details: string;
 }
 
+export interface CompetitorTalk {
+  competitor_id: string;
+  competitor_name: string;
+  summary: string;
+  talk: string;
+}
+
 export interface MeetingSummaryData {
   meeting_purpose: MeetingPurpose;
   key_takeaways: string[];
@@ -537,6 +544,8 @@ export interface MeetingSummaryData {
   sentiment_analysis: SentimentAnalysis;
   overview: string;
   unanswered_questions: string[];
+  competitor_talks?: CompetitorTalk[];
+  stakeholder_analysis?: string;
 }
 
 export type MeetingModel = {

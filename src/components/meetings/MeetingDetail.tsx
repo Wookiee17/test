@@ -57,6 +57,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SoundBitesCard } from "./SoundBitesCard";
+import { MeetingSummaryCard } from "./MeetingSummaryCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
 import CardActions from "../ui/CardActions";
@@ -2706,6 +2707,13 @@ export function MeetingDetail({
                       <CardActions cardName="Attendees" />
                     </div>
                   )}
+
+                {/* Meeting Summary Card */}
+                <MeetingSummaryCard
+                  data={meetingSummaryData}
+                  loading={summaryLoading}
+                  meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                />
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
