@@ -205,6 +205,7 @@ import ContactListSimple from "@/components/contact/ContactListSimple";
 import CompanyTabWrapper from "@/components/company/CompanyTabWrapper";
 import ReportsPage from "@/components/reports/ReportsPage";
 import FilesPageView from "@/components/files/FilesPageView";
+import AccessDenied from "@/components/common/AccessDenied";
 
 // Define the HubSpot success entry interface
 interface TagType {
@@ -287,6 +288,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [menuGroups, setMenuGroups] = useState<
     { moduleId: string; items: MenuItem[] }[]
   >([]);
+  const [accessDenied, setAccessDenied] = useState(false);
+  const [hasMenuLoaded, setHasMenuLoaded] = useState(false);
   const [selectedMenu, setSelectedMenu] = useState<string>(
     initialMenu || "vivi"
   );
@@ -4277,6 +4280,139 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  const fetchMenuItems = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/${GetMenuItems}`, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const rawData = await response.json();
+      console.log("Raw menu data:", rawData);
+
+      // The new API returns a flat array of objects.
+      // We need to group them by moduleId to match the sidebar's expected structure.
+      // Or if the Sidebar expects groups, we should group them.
+      // Based on the user request, the response is a flat list.
+      // Let's grouping by 'moduleId' which seems to be the common key.
+
+      type MenuResponseItem = {
+        id: string;
+        name: string;
+        moduleId: string;
+        description: string;
+        showSequence: number;
+        hasSecondaryView: boolean;
+        first: boolean;
+        second: boolean;
+        third: boolean;
+        fourth: boolean;
+        orgId: string;
+      };
+
+      const items: MenuResponseItem[] = Array.isArray(rawData) ? rawData : [];
+
+      // Sort items by showSequence within groups if needed, but first let's group them.
+      const groups: Record<string, MenuItem[]> = {};
+
+      items.forEach(item => {
+        if (!groups[item.moduleId]) {
+          groups[item.moduleId] = [];
+        }
+        groups[item.moduleId].push({
+          id: item.id,
+          name: item.name,
+          description: item.description,
+          hasSecondaryView: item.hasSecondaryView,
+          sequence: item.showSequence,
+          // Map other fields if necessary for MenuItem type
+        } as unknown as MenuItem); // Casting to MenuItem, ensure types match or extend
+      });
+
+      // Convert groups object to array
+      const menuGroupsArray = Object.keys(groups).map(moduleId => ({
+        moduleId,
+        items: groups[moduleId].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
+      }));
+
+      // Sort groups themselves if there's a logic, otherwise keep order or sort by first item sequence?
+      // For now, let's just set them.
+      // Note: The prompt example shows different moduleIds.
+
+      setMenuGroups(menuGroupsArray);
+      setHasMenuLoaded(true);
+
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      // Fallback or error handling
+    }
+  };
+
+  // Check access permission whenever location or menu items change
+  useEffect(() => {
+    if (!hasMenuLoaded) return;
+
+    const path = location.pathname.toLowerCase();
+
+    // Define public or always-allowed routes inside the dashboard
+    if (path === '/dashboard' || path === '/vivi' || path === '/') {
+      setAccessDenied(false);
+      return;
+    }
+
+    // Helper to map paths to menu names
+    // This mapping should match what's in sidebar routing AND what the API returns as names
+    // API Names: "Vivi", "Companies", "Contacts", "Deals", "Meetings", "Reports", etc.
+    const getRequiredMenuName = (path: string): string | null => {
+      if (path.startsWith('/c/') || path === '/c' || path.startsWith('/contacts')) return 'Contacts';
+      if (path.startsWith('/a/') || path === '/a' || path.startsWith('/companies')) return 'Companies';
+      if (path.startsWith('/d/') || path === '/d' || path.startsWith('/deals')) return 'Deals';
+      if (path.startsWith('/m/') || path === '/m' || path.startsWith('/meetings')) return 'Meetings';
+      if (path.startsWith('/s/') || path === '/s' || path.startsWith('/success')) return 'Success';
+      if (path.startsWith('/sb/') || path === '/sb' || path.startsWith('/soundbites')) return 'SoundBites'; // Note casing from API
+      if (path.startsWith('/integrations') || path.startsWith('/myintegrations')) return 'Integrations'; // Or "My integrations"
+      if (path.startsWith('/dms') || path.startsWith('/dm-templates')) return 'DM';
+      if (path.startsWith('/email-templates')) return 'Email Templates';
+      if (path.startsWith('/playbooks')) return 'Playbooks'; // Not in sample response?
+      if (path.startsWith('/battlecards')) return 'Battle cards';
+      if (path.startsWith('/reports')) return 'Reports';
+      if (path.startsWith('/my-files')) return 'My files';
+      if (path.startsWith('/content-manager')) return 'Content manager';
+      if (path.startsWith('/prompts')) return 'Prompts';
+
+      return null;
+    };
+
+    const requiredMenu = getRequiredMenuName(path);
+
+    if (requiredMenu) {
+      // Check if this menu item exists in the fetched groups
+      // We need to check loosely or normalize names
+      const hasAccess = menuGroups.some(group =>
+        group.items.some(item => {
+          const normalize = (s: string) => s.trim().toLowerCase();
+          return normalize(item.name) === normalize(requiredMenu);
+        })
+      );
+
+      console.log(`Access check for ${path} (Required: ${requiredMenu}): ${hasAccess ? 'Allowed' : 'Denied'}`);
+      setAccessDenied(!hasAccess);
+    } else {
+      // If we can't map the route to a menu item, assume it's allowed or handled elsewhere (like 404)
+      // or strictly deny. Let's start with loose:
+      setAccessDenied(false);
+    }
+
+  }, [location.pathname, menuGroups, hasMenuLoaded]);
+
   const fetchFeatures = async () => {
     try {
       const token = localStorage.getItem("authToken");
@@ -6251,7 +6387,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactEmail(existingContact.email);
         setSelectedContactPhone(existingContact.phone);
 
-        // Directly fetch the contact data to ensure it shows in ContactView
+        // Directly fetch the contact data to ensure it shows in ContactTabularView
         fetchContactData(existingContact);
 
         // Set the search value to the contact's email to ensure it appears in the list
@@ -7507,7 +7643,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const fetchMenuItems = async () => {
+  const fetchMenuItems_old = async () => {
     try {
       const token = localStorage.getItem("authToken");
       if (!token) {
@@ -8259,165 +8395,169 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           fetchIntegrations={fetchIntegrations}
         />
 
-        {selectedMenu === "companies" ? (
-          <div className="flex w-full h-full overflow-x-auto">
-            {/* CompanyListSimple with fixed width - always visible */}
-            <div className="w-[300px] min-w-[300px] flex-shrink-0 sticky left-0 bg-teams z-10 h-full overflow-y-auto shadow-md">
-              <CompanyListSimple
-                companies={companies}
-                selectedMenu={selectedMenu}
-                selectedCompany={selectedCompany}
-                selectedSecondaryItem={selectedSecondaryItem}
-                handleGroupClick={handleMenuItemClick}
-                refreshCompanies={async (pageNum?: number, isInitialLoad?: boolean) => {
-                  const nextPage = pageNum ?? 1;
-                  const initial = isInitialLoad ?? false;
+        {accessDenied ? (
+          <AccessDenied />
+        ) : (
+          <>
+            {selectedMenu === "companies" ? (
+              <div className="flex w-full h-full overflow-x-auto">
+                {/* CompanyListSimple with fixed width - always visible */}
+                <div className="w-[300px] min-w-[300px] flex-shrink-0 sticky left-0 bg-teams z-10 h-full overflow-y-auto shadow-md">
+                  <CompanyListSimple
+                    companies={companies}
+                    selectedMenu={selectedMenu}
+                    selectedCompany={selectedCompany}
+                    selectedSecondaryItem={selectedSecondaryItem}
+                    handleGroupClick={handleMenuItemClick}
+                    refreshCompanies={async (pageNum?: number, isInitialLoad?: boolean) => {
+                      const nextPage = pageNum ?? 1;
+                      const initial = isInitialLoad ?? false;
 
-                  if (companiesIsSearching) {
-                    await fetchCompanies(nextPage, initial);
-                  } else if (companiesIndustryFilter) {
-                    await fetchCompaniesByIndustry(companiesIndustryFilter, nextPage, initial);
-                  } else if (companiesSortBy !== 'name' || companiesSortOrder !== 'asc') {
-                    await fetchSortedCompanies(companiesSortBy, companiesSortOrder, nextPage, initial);
-                  } else {
-                    await fetchCompanies(nextPage, initial);
-                  }
-                }}
-                setSelectedSecondaryItem={setSelectedSecondaryItem}
-                searchValue={companiesSearchValue}
-                onSearchChange={handleCompanySearchChange}
-                onClearSearch={clearCompanySearch}
-                isLoading={companiesIsLoading}
-                hasMore={companiesHasMore}
-                onLoadMore={loadMoreCompanies}
-                isSearching={companiesIsSearching}
-                onCompanyAdded={handleCompanyAdded}
-                onCompanyDeleted={handleCompanyDeleted}
-                onIndustryFilterChange={handleCompanyIndustryFilterChange}
-                selectedIndustryFilter={companiesIndustryFilter}
-                onSortChange={handleCompanySortChange}
-                sortBy={companiesSortBy}
-                sortOrder={companiesSortOrder}
-              />
-            </div>
-            {/* CompanyTabWrapper with overflow handling */}
-            <div className="flex-1 min-w-0 overflow-hidden">
-              <CompanyTabWrapper
-                selectedCompany={selectedCompanyObject}
-                companyData={{
-                  companyApiResponse: companyApiResponse,
-                  companyApiResponseB: companyApiResponseB,
-                  companyApiResponseC: companyApiResponseC,
-                  companyApiResponseD: companyApiResponseD,
-                  companyApiResponseE: companyApiResponseE,
-                  companyApiResponseF: companyApiResponseF,
-                  stockGraphApiResponse: stockGraphApiResponse,
-                  tickerNewsResponse: tickerNewsResponse,
-                  companyApiResponseKeyPersonnel:
-                    companyApiResponseKeyPersonnel,
-                  companyApiResponsePeopleYouKnow:
-                    companyApiResponsePeopleYouKnow,
-                  selectedItemName: selectedItemName,
-                  selectedCompanyDomain: selectedCompanyDomain,
-                  selectedCompanyId: selectedCompanyId,
-                  currentInterval: currentInterval,
-                  onIntervalChange: async (interval) => {
-                    setCurrentInterval(interval);
-                    if (
-                      selectedCompany &&
-                      companyApiResponse?.data?.stock_symbol
-                    ) {
-                      const symbol = companyApiResponse?.data?.stock_symbol;
-                      const newData = await fetchStockData(symbol, interval);
-                      setStockGraphApiResponse(newData);
-                      await saveData(newData);
-                    }
-                  },
-                  onToggleDetails: toggleCompanyDetailsPanel,
-                  onAddContact: handleAddContactFromPersonnel,
-                  isNewCompanyLoading: isNewCompanyLoading,
-                  onNewCompanyLoadingComplete: handleNewCompanyLoadingComplete,
-                }}
-                fetchCompanyData={fetchCompanyData}
-                fetchContactData={fetchContactData}
-                contactData={{
-                  onToggleDetails: toggleContactDetailsPanel,
-                  selectedItemName: selectedContact,
-                  contactData: contactApiResponse,
-                  contactApiResponseKeyPersonnel:
-                    contactApiResponseKeyPersonnel,
-                  personalityInsightsData: personalityInsightsApiResponse,
-                  linkedInPostsData: linkedInPostsApiResponse,
-                  onAddContact: handleAddContactFromPersonnel,
-                  onRefreshContact: (refreshData, updatedContact) => {
-                    if (selectedContact) {
-                      // Use updated contact data if provided, otherwise fall back to contacts list
-                      let contactToUse;
-                      if (updatedContact) {
-                        // If only ID is provided (from refresh button), look up full contact
-                        if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
-                          // 1. Try contacts list
-                          let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
+                      if (companiesIsSearching) {
+                        await fetchCompanies(nextPage, initial);
+                      } else if (companiesIndustryFilter) {
+                        await fetchCompaniesByIndustry(companiesIndustryFilter, nextPage, initial);
+                      } else if (companiesSortBy !== 'name' || companiesSortOrder !== 'asc') {
+                        await fetchSortedCompanies(companiesSortBy, companiesSortOrder, nextPage, initial);
+                      } else {
+                        await fetchCompanies(nextPage, initial);
+                      }
+                    }}
+                    setSelectedSecondaryItem={setSelectedSecondaryItem}
+                    searchValue={companiesSearchValue}
+                    onSearchChange={handleCompanySearchChange}
+                    onClearSearch={clearCompanySearch}
+                    isLoading={companiesIsLoading}
+                    hasMore={companiesHasMore}
+                    onLoadMore={loadMoreCompanies}
+                    isSearching={companiesIsSearching}
+                    onCompanyAdded={handleCompanyAdded}
+                    onCompanyDeleted={handleCompanyDeleted}
+                    onIndustryFilterChange={handleCompanyIndustryFilterChange}
+                    selectedIndustryFilter={companiesIndustryFilter}
+                    onSortChange={handleCompanySortChange}
+                    sortBy={companiesSortBy}
+                    sortOrder={companiesSortOrder}
+                  />
+                </div>
+                {/* CompanyTabWrapper with overflow handling */}
+                <div className="flex-1 min-w-0 overflow-hidden">
+                  <CompanyTabWrapper
+                    selectedCompany={selectedCompanyObject}
+                    companyData={{
+                      companyApiResponse: companyApiResponse,
+                      companyApiResponseB: companyApiResponseB,
+                      companyApiResponseC: companyApiResponseC,
+                      companyApiResponseD: companyApiResponseD,
+                      companyApiResponseE: companyApiResponseE,
+                      companyApiResponseF: companyApiResponseF,
+                      stockGraphApiResponse: stockGraphApiResponse,
+                      tickerNewsResponse: tickerNewsResponse,
+                      companyApiResponseKeyPersonnel:
+                        companyApiResponseKeyPersonnel,
+                      companyApiResponsePeopleYouKnow:
+                        companyApiResponsePeopleYouKnow,
+                      selectedItemName: selectedItemName,
+                      selectedCompanyDomain: selectedCompanyDomain,
+                      selectedCompanyId: selectedCompanyId,
+                      currentInterval: currentInterval,
+                      onIntervalChange: async (interval) => {
+                        setCurrentInterval(interval);
+                        if (
+                          selectedCompany &&
+                          companyApiResponse?.data?.stock_symbol
+                        ) {
+                          const symbol = companyApiResponse?.data?.stock_symbol;
+                          const newData = await fetchStockData(symbol, interval);
+                          setStockGraphApiResponse(newData);
+                          await saveData(newData);
+                        }
+                      },
+                      onToggleDetails: toggleCompanyDetailsPanel,
+                      onAddContact: handleAddContactFromPersonnel,
+                      isNewCompanyLoading: isNewCompanyLoading,
+                      onNewCompanyLoadingComplete: handleNewCompanyLoadingComplete,
+                    }}
+                    fetchCompanyData={fetchCompanyData}
+                    fetchContactData={fetchContactData}
+                    contactData={{
+                      onToggleDetails: toggleContactDetailsPanel,
+                      selectedItemName: selectedContact,
+                      contactData: contactApiResponse,
+                      contactApiResponseKeyPersonnel:
+                        contactApiResponseKeyPersonnel,
+                      personalityInsightsData: personalityInsightsApiResponse,
+                      linkedInPostsData: linkedInPostsApiResponse,
+                      onAddContact: handleAddContactFromPersonnel,
+                      onRefreshContact: (refreshData, updatedContact) => {
+                        if (selectedContact) {
+                          // Use updated contact data if provided, otherwise fall back to contacts list
+                          let contactToUse;
+                          if (updatedContact) {
+                            // If only ID is provided (from refresh button), look up full contact
+                            if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
+                              // 1. Try contacts list
+                              let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
 
-                          // 2. If not in list, check if it matches currently loaded data
-                          if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
-                            const data = contactApiResponse.data;
-                            fullContact = {
-                              id: data.id,
-                              firstName: data.first_name,
-                              lastName: data.last_name,
-                              email: data.email,
-                              linkedin: data.linkedin_url,
-                              designation: data.current_work?.title || ''
-                            };
-                          }
+                              // 2. If not in list, check if it matches currently loaded data
+                              if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                fullContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
 
-                          if (fullContact) {
-                            contactToUse = fullContact;
-                            console.log(`Found full contact by ID: ${fullContact.id}`);
+                              if (fullContact) {
+                                contactToUse = fullContact;
+                                console.log(`Found full contact by ID: ${fullContact.id}`);
+                              } else {
+                                // Fall back to name-based lookup
+                                contactToUse = contacts.find(
+                                  (c) => c.firstName + " " + c.lastName === selectedContact
+                                );
+                              }
+                            } else {
+                              // Full updated contact provided
+                              contactToUse = {
+                                id: updatedContact.id || '',
+                                firstName: updatedContact.firstName || '',
+                                lastName: updatedContact.lastName || '',
+                                email: updatedContact.email || '',
+                                linkedin: updatedContact.linkedin || '',
+                                designation: updatedContact.designation || '',
+                              };
+                            }
                           } else {
-                            // Fall back to name-based lookup
                             contactToUse = contacts.find(
-                              (c) => c.firstName + " " + c.lastName === selectedContact
+                              (c) =>
+                                c.firstName + " " + c.lastName === selectedContact
                             );
                           }
-                        } else {
-                          // Full updated contact provided
-                          contactToUse = {
-                            id: updatedContact.id || '',
-                            firstName: updatedContact.firstName || '',
-                            lastName: updatedContact.lastName || '',
-                            email: updatedContact.email || '',
-                            linkedin: updatedContact.linkedin || '',
-                            designation: updatedContact.designation || '',
-                          };
+
+
+                          if (contactToUse) {
+                            // Set the current contact ID to track which contact we're refreshing
+                            currentContactIdRef.current = contactToUse.id;
+                            console.log(
+                              `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
+                            );
+                            fetchContactData(contactToUse, refreshData);
+                          }
                         }
-                      } else {
-                        contactToUse = contacts.find(
-                          (c) =>
-                            c.firstName + " " + c.lastName === selectedContact
-                        );
-                      }
-
-
-                      if (contactToUse) {
-                        // Set the current contact ID to track which contact we're refreshing
-                        currentContactIdRef.current = contactToUse.id;
-                        console.log(
-                          `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
-                        );
-                        fetchContactData(contactToUse, refreshData);
-                      }
-                    }
-                  },
-                  onToggleContactList: toggleContactList,
-                  isContactListCollapsed: isContactListCollapsed,
-                  showContactDetailsPanel: showContactDetailsPanel,
-                  isLoading: loading,
-                }}
-              />
-            </div>
-            {/* <CompanyTabularView
+                      },
+                      onToggleContactList: toggleContactList,
+                      isContactListCollapsed: isContactListCollapsed,
+                      showContactDetailsPanel: showContactDetailsPanel,
+                      isLoading: loading,
+                    }}
+                  />
+                </div>
+                {/* <CompanyTabularView
               onToggleDetails={toggleCompanyDetailsPanel}
               companyApiResponse={companyApiResponse}
               companyApiResponseB={companyApiResponseB}
@@ -8446,1326 +8586,1233 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 }
               }}
             /> */}
-            {showCompanyDetailsPanel && <CompanyDetailsPanel />}
-          </div>
-        ) : selectedMenu === "deals" ? (
-          <div className="flex w-full h-full">
-            {/* Always show DealList in a collapsed or expanded state */}
-            <div
-              className={`${isDealListCollapsed ? "w-20" : "w-[300px] min-w-[300px]"
-                }`}
-            >
-              <DealList
-                selectedDeal={selectedDeal ? selectedDeal.id : ""}
-                selectedSecondaryItem={selectedSecondaryItem}
-                handleGroupClick={handleDealClick}
-                deals={deals}
-                className={isDealListCollapsed ? "w-20" : ""}
-                onAddDeal={handleAddDeal}
-                refreshDeals={fetchDeals}
-                setSelectedSecondaryItem={setSelectedSecondaryItem}
-                searchValue={dealsSearchValue}
-                onSearchChange={(value) => setDealsSearchValue(value)}
-                onClearSearch={() => setDealsSearchValue("")}
-                isLoading={dealsIsLoading}
-                hasMore={dealsHasMore}
-                onLoadMore={loadMoreDeals}
-                isSearching={dealsIsSearching}
-              />
-            </div>
+                {showCompanyDetailsPanel && <CompanyDetailsPanel />}
+              </div>
+            ) : selectedMenu === "deals" ? (
+              <div className="flex w-full h-full">
+                {/* Always show DealList in a collapsed or expanded state */}
+                <div
+                  className={`${isDealListCollapsed ? "w-20" : "w-[300px] min-w-[300px]"
+                    }`}
+                >
+                  <DealList
+                    selectedDeal={selectedDeal ? selectedDeal.id : ""}
+                    selectedSecondaryItem={selectedSecondaryItem}
+                    handleGroupClick={handleDealClick}
+                    deals={deals}
+                    className={isDealListCollapsed ? "w-20" : ""}
+                    onAddDeal={handleAddDeal}
+                    refreshDeals={fetchDeals}
+                    setSelectedSecondaryItem={setSelectedSecondaryItem}
+                    searchValue={dealsSearchValue}
+                    onSearchChange={(value) => setDealsSearchValue(value)}
+                    onClearSearch={() => setDealsSearchValue("")}
+                    isLoading={dealsIsLoading}
+                    hasMore={dealsHasMore}
+                    onLoadMore={loadMoreDeals}
+                    isSearching={dealsIsSearching}
+                  />
+                </div>
 
-            {/* Always render DealTabWrapper which contains TabManager for Chrome-like tabs */}
-            <div className="flex-1">
-              <DealTabWrapper
-                selectedDeal={selectedDeal}
-                fetchCompanyData={fetchCompanyData}
-                fetchContactData={fetchContactData}
-                companyData={{
-                  companyApiResponse: companyApiResponse,
-                  companyApiResponseB: companyApiResponseB,
-                  companyApiResponseC: companyApiResponseC,
-                  companyApiResponseD: companyApiResponseD,
-                  companyApiResponseE: companyApiResponseE,
-                  companyApiResponseF: companyApiResponseF,
-                  stockGraphApiResponse: stockGraphApiResponse,
-                  tickerNewsResponse: tickerNewsResponse,
-                  companyApiResponseKeyPersonnel:
-                    companyApiResponseKeyPersonnel,
-                  companyApiResponsePeopleYouKnow:
-                    companyApiResponsePeopleYouKnow,
-                  selectedItemName: selectedItemName,
-                  selectedCompanyDomain: selectedCompanyDomain,
-                  selectedCompanyId: selectedCompanyId,
-                  currentInterval: currentInterval,
-                  onIntervalChange: async (interval) => {
-                    setCurrentInterval(interval);
-                    if (
-                      selectedCompany &&
-                      companyApiResponse?.data?.stock_symbol
-                    ) {
-                      const symbol = companyApiResponse?.data?.stock_symbol;
-                      const newData = await fetchStockData(symbol, interval);
-                      setStockGraphApiResponse(newData);
-                      await saveData(newData);
-                    }
-                  },
-                  onToggleDetails: toggleCompanyDetailsPanel,
-                  onAddContact: handleAddContactFromPersonnel,
-                }}
-                contactData={{
-                  onToggleDetails: toggleContactDetailsPanel,
-                  selectedItemName: selectedContact,
-                  contactData: contactApiResponse,
-                  contactApiResponseKeyPersonnel:
-                    contactApiResponseKeyPersonnel,
-                  personalityInsightsData: personalityInsightsApiResponse,
-                  linkedInPostsData: linkedInPostsApiResponse,
-                  onAddContact: handleAddContactFromPersonnel,
-                  onRefreshContact: (refreshData, updatedContact) => {
-                    if (selectedContact) {
-                      // Use updated contact data if provided, otherwise fall back to contacts list
-                      let contactToUse;
-                      if (updatedContact) {
-                        // If only ID is provided (from refresh button), look up full contact
-                        if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
-                          // 1. Try contacts list
-                          let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
+                {/* Always render DealTabWrapper which contains TabManager for Chrome-like tabs */}
+                <div className="flex-1">
+                  <DealTabWrapper
+                    selectedDeal={selectedDeal}
+                    fetchCompanyData={fetchCompanyData}
+                    fetchContactData={fetchContactData}
+                    companyData={{
+                      companyApiResponse: companyApiResponse,
+                      companyApiResponseB: companyApiResponseB,
+                      companyApiResponseC: companyApiResponseC,
+                      companyApiResponseD: companyApiResponseD,
+                      companyApiResponseE: companyApiResponseE,
+                      companyApiResponseF: companyApiResponseF,
+                      stockGraphApiResponse: stockGraphApiResponse,
+                      tickerNewsResponse: tickerNewsResponse,
+                      companyApiResponseKeyPersonnel:
+                        companyApiResponseKeyPersonnel,
+                      companyApiResponsePeopleYouKnow:
+                        companyApiResponsePeopleYouKnow,
+                      selectedItemName: selectedItemName,
+                      selectedCompanyDomain: selectedCompanyDomain,
+                      selectedCompanyId: selectedCompanyId,
+                      currentInterval: currentInterval,
+                      onIntervalChange: async (interval) => {
+                        setCurrentInterval(interval);
+                        if (
+                          selectedCompany &&
+                          companyApiResponse?.data?.stock_symbol
+                        ) {
+                          const symbol = companyApiResponse?.data?.stock_symbol;
+                          const newData = await fetchStockData(symbol, interval);
+                          setStockGraphApiResponse(newData);
+                          await saveData(newData);
+                        }
+                      },
+                      onToggleDetails: toggleCompanyDetailsPanel,
+                      onAddContact: handleAddContactFromPersonnel,
+                    }}
+                    contactData={{
+                      onToggleDetails: toggleContactDetailsPanel,
+                      selectedItemName: selectedContact,
+                      contactData: contactApiResponse,
+                      contactApiResponseKeyPersonnel:
+                        contactApiResponseKeyPersonnel,
+                      personalityInsightsData: personalityInsightsApiResponse,
+                      linkedInPostsData: linkedInPostsApiResponse,
+                      onAddContact: handleAddContactFromPersonnel,
+                      onRefreshContact: (refreshData, updatedContact) => {
+                        if (selectedContact) {
+                          // Use updated contact data if provided, otherwise fall back to contacts list
+                          let contactToUse;
+                          if (updatedContact) {
+                            // If only ID is provided (from refresh button), look up full contact
+                            if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
+                              // 1. Try contacts list
+                              let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
 
-                          // 2. If not in list, check if it matches currently loaded data
-                          if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
-                            const data = contactApiResponse.data;
-                            fullContact = {
-                              id: data.id,
-                              firstName: data.first_name,
-                              lastName: data.last_name,
-                              email: data.email,
-                              linkedin: data.linkedin_url,
-                              designation: data.current_work?.title || ''
-                            };
-                          }
+                              // 2. If not in list, check if it matches currently loaded data
+                              if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                fullContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
 
-                          if (fullContact) {
-                            contactToUse = fullContact;
-                            console.log(`Found full contact by ID: ${fullContact.id}`);
+                              if (fullContact) {
+                                contactToUse = fullContact;
+                                console.log(`Found full contact by ID: ${fullContact.id}`);
+                              } else {
+                                // Fall back to name-based lookup
+                                contactToUse = contacts.find(
+                                  (c) => c.firstName + " " + c.lastName === selectedContact
+                                );
+                              }
+                            } else {
+                              // Full updated contact provided
+                              contactToUse = {
+                                id: updatedContact.id || '',
+                                firstName: updatedContact.firstName || '',
+                                lastName: updatedContact.lastName || '',
+                                email: updatedContact.email || '',
+                                linkedin: updatedToUse.linkedin || '',
+                                designation: updatedContact.designation || '',
+                              };
+                            }
                           } else {
-                            // Fall back to name-based lookup
                             contactToUse = contacts.find(
-                              (c) => c.firstName + " " + c.lastName === selectedContact
+                              (c) =>
+                                c.firstName + " " + c.lastName === selectedContact
                             );
                           }
-                        } else {
-                          // Full updated contact provided
-                          contactToUse = {
-                            id: updatedContact.id || '',
-                            firstName: updatedContact.firstName || '',
-                            lastName: updatedContact.lastName || '',
-                            email: updatedContact.email || '',
-                            linkedin: updatedContact.linkedin || '',
-                            designation: updatedContact.designation || '',
-                          };
-                        }
-                      } else {
-                        contactToUse = contacts.find(
-                          (c) =>
-                            c.firstName + " " + c.lastName === selectedContact
-                        );
-                      }
 
 
-                      if (contactToUse) {
-                        // Set the current contact ID to track which contact we're refreshing
-                        currentContactIdRef.current = contactToUse.id;
-                        console.log(
-                          `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
-                        );
-                        fetchContactData(contactToUse, refreshData);
-                      }
-                    }
-                  },
-                  onToggleContactList: toggleContactList,
-                  isContactListCollapsed: isContactListCollapsed,
-                  showContactDetailsPanel: showContactDetailsPanel,
-                  isLoading: loading
-                }}
-              />
-            </div>
-          </div>
-        ) : selectedMenu === "contacts" ? (
-          <>
-            <ContactListSimple
-              contacts={contacts}
-              selectedSecondaryItem={selectedSecondaryItem}
-              selectedContact={selectedContact}
-              handleGroupClick={handleMenuItemClick}
-              refreshContacts={async (pageNum?: number, isInitialLoad?: boolean) => {
-                const nextPage = pageNum ?? 1;
-                const initial = isInitialLoad ?? false;
-
-                if (contactsSearchValue) {
-                  setContactsSortBy('name');
-                  setContactsSortOrder('asc');
-                }
-
-                if (contactsIsSearching) {
-                  await fetchContacts(nextPage, initial);
-                } else if (contactsStageFilter) {
-                  await fetchContactsByStage(contactsStageFilter, nextPage, initial);
-                } else if (contactsIndustryFilter) {
-                  await fetchContactsByIndustry(contactsIndustryFilter, nextPage, initial);
-                } else if (contactsSortBy !== 'name' || contactsSortOrder !== 'asc') {
-                  await fetchSortedContacts(contactsSortBy, contactsSortOrder, nextPage, initial);
-                } else {
-                  await fetchContacts(nextPage, initial);
-                }
-              }}
-              setSelectedSecondaryItem={setSelectedSecondaryItem}
-              initialSearchValue={searchParam || ""}
-              searchValue={contactsSearchValue}
-              onSearchChange={handleContactSearchChange}
-              onClearSearch={clearContactSearch}
-              isLoading={contactsIsLoading}
-              hasMore={contactsHasMore}
-              onLoadMore={loadMoreContacts}
-              isSearching={contactsIsSearching}
-              className={isContactListCollapsed ? "w-20" : ""}
-              onContactAdded={handleContactAdded}
-              onContactUpdated={async (updatedContact) => {
-                // If the updated contact is currently selected, refresh the ContactTabularView
-                const contactName = `${updatedContact.firstName} ${updatedContact.lastName}`;
-                if (selectedContact === contactName) {
-                  console.log(`Refreshing ContactTabularView for updated contact: ${contactName}`);
-
-                  // Set loading state immediately
-                  setLoading(true);
-                  currentContactIdRef.current = updatedContact.id;
-
-                  try {
-                    // Refresh the contacts list in the background (don't wait for it)
-                    const refreshPromise = contactsIsSearching
-                      ? fetchContacts(1, true)
-                      : contactsStageFilter
-                        ? fetchContactsByStage(contactsStageFilter, 1, true)
-                        : contactsIndustryFilter
-                          ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
-                          : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
-                            ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
-                            : fetchContacts(1, true);
-
-                    refreshPromise.catch(error => {
-                      console.error('Error refreshing contacts list:', error);
-                    });
-
-                    // Directly fetch the updated contact data from API with force refresh
-                    // Use the updated contact object with fresh data (including LinkedIn, etc.)
-                    await fetchContactData(updatedContact, true); // Force refresh with refreshData=true
-                  } catch (error) {
-                    console.error('Error refreshing contact data after update:', error);
-                    setLoading(false);
-                  }
-                }
-              }}
-              onContactDeleted={handleContactDeleted}
-              onIndustryFilterChange={handleContactIndustryFilterChange}
-              onStageFilterChange={handleContactStageFilterChange}
-              onSortChange={handleContactSortChange}
-              selectedIndustryFilter={contactsIndustryFilter}
-              selectedStageFilter={contactsStageFilter}
-              sortBy={contactsSortBy}
-              sortOrder={contactsSortOrder}
-            />
-            <div className="flex-1 min-w-0 overflow-hidden">
-              <ContactTabWrapper
-                selectedContact={
-                  // Find the contact object from the selectedContact name
-                  contacts.find((c) => c.firstName + " " + c.lastName === selectedContact) ||
-                  (selectedContactId ? {
-                    id: selectedContactId,
-                    firstName: selectedContact || '',
-                    lastName: '',
-                    displayName: selectedContact || '',
-                    email: selectedContactEmail || '',
-                    phone: selectedContactPhone || '',
-                    linkedin: '',
-                    isActive: true,
-                    userId: '',
-                    orgId: '',
-                    createdDate: new Date().toISOString(),
-                    modifiedDate: new Date().toISOString()
-                  } as Contact : null)
-                }
-                fetchCompanyData={fetchCompanyData}
-                fetchContactData={fetchContactData}
-                companyData={{
-                  companyApiResponse: companyApiResponse,
-                  companyApiResponseB: companyApiResponseB,
-                  companyApiResponseC: companyApiResponseC,
-                  companyApiResponseD: companyApiResponseD,
-                  companyApiResponseE: companyApiResponseE,
-                  companyApiResponseF: companyApiResponseF,
-                  stockGraphApiResponse: stockGraphApiResponse,
-                  tickerNewsResponse: tickerNewsResponse,
-                  companyApiResponseKeyPersonnel: companyApiResponseKeyPersonnel,
-                  companyApiResponsePeopleYouKnow: companyApiResponsePeopleYouKnow,
-                  selectedItemName: selectedItemName,
-                  selectedCompanyDomain: selectedCompanyDomain,
-                  selectedCompanyId: selectedCompanyId,
-                  currentInterval: currentInterval,
-                  onIntervalChange: async (interval) => {
-                    setCurrentInterval(interval);
-                    if (selectedCompany && companyApiResponse?.data?.stock_symbol) {
-                      const symbol = companyApiResponse?.data?.stock_symbol;
-                      const newData = await fetchStockData(symbol, interval);
-                      setStockGraphApiResponse(newData);
-                      await saveData(newData);
-                    }
-                  },
-                  onToggleDetails: toggleCompanyDetailsPanel,
-                  onAddContact: handleAddContactFromPersonnel,
-                  isNewCompanyLoading: isNewCompanyLoading,
-                  onNewCompanyLoadingComplete: handleNewCompanyLoadingComplete,
-                }}
-                contactData={{
-                  onToggleDetails: toggleContactDetailsPanel,
-                  selectedItemName: selectedContact,
-                  contactData: contactApiResponse,
-                  contactApiResponseKeyPersonnel: contactApiResponseKeyPersonnel,
-                  personalityInsightsData: personalityInsightsApiResponse,
-                  linkedInPostsData: linkedInPostsApiResponse,
-                  onAddContact: handleAddContactFromPersonnel,
-                  onRefreshContact: (refreshData, updatedContact) => {
-                    console.log("DEBUG: Dashboard onRefreshContact called with:", { refreshData, updatedContact });
-                    if (selectedContact) {
-                      // Use updated contact data if provided, otherwise fall back to contacts list
-                      let contactToUse;
-                      if (updatedContact) {
-                        // If only ID is provided (from refresh button), look up full contact
-                        if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
-                          // 1. Try contacts list
-                          let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
-
-                          // 2. If not in list, check if it matches currently loaded data
-                          if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
-                            const data = contactApiResponse.data;
-                            fullContact = {
-                              id: data.id,
-                              firstName: data.first_name,
-                              lastName: data.last_name,
-                              email: data.email,
-                              linkedin: data.linkedin_url,
-                              designation: data.current_work?.title || ''
-                            };
-                          }
-
-                          if (fullContact) {
-                            contactToUse = fullContact;
-                            console.log(`Found full contact by ID: ${fullContact.id}`);
-                          } else {
-                            // Fall back to name-based lookup
-                            contactToUse = contacts.find(
-                              (c) => c.firstName + " " + c.lastName === selectedContact
+                          if (contactToUse) {
+                            // Set the current contact ID to track which contact we're refreshing
+                            currentContactIdRef.current = contactToUse.id;
+                            console.log(
+                              `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
                             );
+                            fetchContactData(contactToUse, refreshData);
                           }
-                        } else {
-                          // Full updated contact provided
-                          contactToUse = {
-                            id: updatedContact.id || '',
-                            firstName: updatedContact.firstName || '',
-                            lastName: updatedContact.lastName || '',
-                            email: updatedContact.email || '',
-                            linkedin: updatedContact.linkedin || '',
-                            designation: updatedContact.designation || '',
-                          } as Contact;
                         }
-                      } else {
-                        contactToUse = contacts.find(
-                          (c) =>
-                            c.firstName + " " + c.lastName === selectedContact
-                        );
-                      }
-
-
-                      if (contactToUse) {
-                        // Set the current contact ID to track which contact we're refreshing
-                        currentContactIdRef.current = contactToUse.id;
-                        console.log(
-                          `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
-                        );
-                        if (updatedContact) {
-                          console.log("Updated contact info for refresh - linkedin:", contactToUse.linkedin);
-                        }
-                        // Set loading state immediately for better UX
-                        setLoading(true);
-                        fetchContactData(contactToUse, refreshData);
-                      } else {
-                        console.log(
-                          "Contact not found in contacts list, refreshing contacts list"
-                        );
-                        // If contact is not found in the list, refresh the contacts list
-                        fetchContacts();
-                      }
-                    }
-                  },
-                  onToggleContactList: toggleContactList,
-                  isContactListCollapsed: isContactListCollapsed,
-                  showContactDetailsPanel: showContactDetailsPanel,
-                  isLoading: loading,
-                }}
-              />
-            </div>
-            {showContactDetailsPanel &&
-              selectedContact &&
-              selectedContactId && (
-                <ContactDetailPanel
-                  key={`contact-detail-${selectedContactId}`}
-                  contactId={selectedContactId}
-                  linkedInUrl={contactApiResponse?.data?.linkedin_url || ""}
-                />
-              )}
-          </>
-        ) : selectedMenu === "roles" ? (
-          <>
-            <RoleList
-              roles={roles.map((role) => ({
-                id: role.id,
-                name: role.name,
-                description: role.description,
-                showSequence: role.showSequence,
-                isActive: true,
-                canEdit: true,
-                roleFeatureModels: role.roleFeatureModels.map((fm) => ({
-                  featureId: fm.featureId,
-                  featureName: fm.featureName,
-                  roleFeaturePermissionModels: fm.roleFeaturePermissionModels,
-                })),
-              }))}
-              selectedMenu={selectedMenu}
-              selectedRole={selectedRole}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleRoleClick={(role) =>
-                handleRoleClick(roles.find((r) => r.id === role.id)!)
-              }
-              handleEditClick={(role) =>
-                handleEditRoleClick(roles.find((r) => r.id === role.id)!)
-              }
-              onAddRole={handleAddRole}
-              onDeleteRole={handleDeleteRole}
-              fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
-              features={featurePermissions}
-              loadingAction={loadingRoleAction}
-              isLoading={isRolesLoading}
-            />
-            {selectedSecondaryItem === "details" && (
-              <RoleDetailView
-                role={selectedRole}
-                onEdit={() => handleEditRoleClick(selectedRole!)}
-              />
-            )}
-            {selectedSecondaryItem === "edit" && (
-              <EditRoleForm
-                role={selectedRole}
-                roleFeatureModels={selectedRole?.roleFeatureModels || []}
-                fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
-                onSubmit={handleEditRole}
-                onClose={() => setSelectedSecondaryItem(null)}
-                isLoading={loadingRoleAction === "update"}
-              />
-            )}
-          </>
-        ) : selectedMenu === "integrations" ? (
-          <>
-            <IntegrationTypeList
-              integrations={allIntegrations}
-              selectedProviderType={selectedProviderType}
-              onSelectProviderType={handleProviderTypeClick}
-            />
-            {selectedSecondaryItem === "details" && (
-              <div className="flex-1 overflow-hidden">
-                {selectedProvider ? (
-                  selectedProvider.authType === 1 ? (
-                    <div className="flex justify-center items-center h-full">
-                      <div className="text-xs text-gray-600">
-                        Please wait while we redirect you to the authentication
-                        page...
-                      </div>
-                    </div>
-                  ) : selectedProvider.authType === 2 ? (
-                    <UploadForm
-                      provider={selectedProvider}
-                      onBack={handleBackToIntegrations}
-                      onSubmit={handleFileUpload}
-                      isEditing={editMode}
-                    />
-                  ) : null
-                ) : (
-                  <IntegrationList
-                    allIntegrations={allIntegrations}
-                    installedIntegrations={installedIntegrations}
-                    selectedProviderType={selectedProviderType}
-                    onInstall={handleInstallIntegration}
-                    onApiKeyInstall={handleApiKeyInstall}
-                    onEdit={handleInstallIntegration}
+                      },
+                      onToggleContactList: toggleContactList,
+                      isContactListCollapsed: isContactListCollapsed,
+                      showContactDetailsPanel: showContactDetailsPanel,
+                      isLoading: loading
+                    }}
                   />
-                )}
-              </div>
-            )}
-            {selectedSecondaryItem === "clientCredentials" && selectedProvider && (
-              <div className="flex-1 overflow-hidden">
-                <ClientCredentialsForm
-                  provider={selectedProvider}
-                  onBack={handleBackToIntegrations}
-                  onSubmit={handleClientCredentialsSubmit}
-                  isEditing={editMode}
-                />
-              </div>
-            )}
-            {selectedSecondaryItem === "apiToken" && selectedProvider && (
-              <div className="flex-1 overflow-hidden">
-                <ApiToken
-                  provider={selectedProvider}
-                  onBack={handleBackToIntegrations}
-                  onSubmit={handleApiKeySubmit}
-                  isEditing={editMode}
-                />
-              </div>
-            )}
-            {/* Empty state when nothing selected */}
-            {!selectedSecondaryItem && (
-              <div className="flex-1 overflow-hidden">
-                <div className="flex items-center justify-center h-full">
-                  <div className="text-center text-muted-foreground">
-                    <p className="text-xs">No selection yet.</p>
-                    <p className="text-xs mt-1">Choose an integration type from the left to get started.</p>
-                  </div>
                 </div>
               </div>
-            )}
-          </>
-        ) : selectedMenu === "my-integrations" ? (
-          <>
-            <MyIntegrationTypeList
-              integrations={allIntegrations}
-              selectedProviderType={selectedProviderType}
-              onSelectProviderType={handleProviderTypeClick}
-            />
-            {selectedSecondaryItem === "myIntegrationDetail" && selectedProvider && (
-              <div className="flex-1 overflow-hidden">
-                <MyIntegrationDetail
-                  provider={selectedProvider}
-                  onBack={handleBackToIntegrations}
-                  onRelogin={handleReloginIntegration}
-                  onRemove={handleRemoveIntegration}
-                  onInstall={handleInstallIntegration}
-                />
-              </div>
-            )}
-            {selectedSecondaryItem === "details" && (
-              <div className="flex-1 overflow-hidden">
-                {selectedProvider ? (
-                  selectedProvider.authType === 1 ? (
-                    <div className="flex justify-center items-center h-full">
-                      <div className="text-xs text-gray-600">
-                        Please wait while we redirect you to the authentication
-                        page...
-                      </div>
-                    </div>
-                  ) : selectedProvider.authType === 2 ? (
-                    <UploadForm
-                      provider={selectedProvider}
-                      onBack={handleBackToIntegrations}
-                      onSubmit={handleFileUpload}
-                      isEditing={editMode}
-                    />
-                  ) : null
-                ) : (
-                  <MyIntegrationList
-                    allIntegrations={allIntegrations}
-                    installedIntegrations={installedIntegrations}
-                    selectedProviderType={selectedProviderType}
-                    onInstall={handleInstallIntegration}
-                    onApiKeyInstall={handleApiKeyInstall}
-                    onEdit={handleEditIntegration}
-                  />
-                )}
-              </div>
-            )}
-            {selectedSecondaryItem === "clientCredentials" && selectedProvider && (
-              <div className="flex-1 overflow-hidden">
-                <ClientCredentialsForm
-                  provider={selectedProvider}
-                  onBack={handleBackToIntegrations}
-                  onSubmit={handleClientCredentialsSubmit}
-                  isEditing={editMode}
-                />
-              </div>
-            )}
-            {selectedSecondaryItem === "apiToken" && selectedProvider && (
-              <div className="flex-1 overflow-hidden">
-                <ApiToken
-                  provider={selectedProvider}
-                  onBack={handleBackToIntegrations}
-                  onSubmit={handleApiKeySubmit}
-                  isEditing={editMode}
-                />
-              </div>
-            )}
-            {/* Empty state when nothing selected */}
-            {!selectedSecondaryItem && (
-              <div className="flex-1 overflow-hidden">
-                <div className="flex items-center justify-center h-full">
-                  <div className="text-center text-muted-foreground">
-                    <p className="text-xs">No selection yet.</p>
-                    <p className="text-xs mt-1">Choose an integration type from the left to get started.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </>
-        ) : selectedMenu === "users" ? (
-          <>
-            <UserList
-              users={users}
-              selectedMenu={selectedMenu}
-              selectedUser={selectedUser}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleUserClick={handleUserClick}
-              handleEditClick={handleEditUser}
-              onAddUser={handleAddUser}
-              fetchRoles={fetchRoles}
-              isLoading={loadingUsers}
-            />
-            {selectedSecondaryItem === "details" && (
-              <UserDetailView
-                user={
-                  selectedUser
-                    ? users?.find((u) => u.id === selectedUser.id)
-                    : null
-                }
-                onEdit={() => setSelectedSecondaryItem("edit")}
-              />
-            )}
-            {selectedSecondaryItem === "edit" && selectedUser && (
-              <EditUserForm
-                user={
-                  users?.find((u) => u.id === selectedUser.id) || selectedUser
-                }
-                fetchRoles={fetchRoles}
-                onSubmit={handleEditUser}
-                onClose={() => setSelectedSecondaryItem(null)}
-              />
-            )}
-          </>
-        ) : selectedMenu === "customers" ? (
-          <>
-            <CustomerList
-              customers={customers}
-              selectedSecondaryItem={selectedSecondaryItem}
-              selectedCustomer={selectedCustomer}
-              handleCustomerClick={handleCustomerClick}
-              handleEditClick={handleEditCustomer}
-              onAddCustomer={handleAddCustomer}
-              onDeleteCustomer={handleDeleteCustomer}
-              isLoading={isCustomersLoading}
-            />
-            {selectedSecondaryItem === "details" && selectedCustomer && (
-              <CustomerDetailView
-                customer={selectedCustomer}
-                onEdit={() => setSelectedSecondaryItem("edit")}
-                onToggleDetails={toggleDetailsPanel}
-              />
-            )}
-            {selectedSecondaryItem === "edit" && selectedCustomer && (
-              <CustomerView
-                customer={selectedCustomer}
-                onEdit={handleEditCustomer}
-                onClose={() => setSelectedSecondaryItem(null)}
-              />
-            )}
-            {(!selectedCustomer || !selectedSecondaryItem) && (
-              <CustomerEmptyState />
-            )}
-          </>
-        ) : selectedMenu === "knowledge-base-groups" ? (
-          <>
-            <GroupList
-              groups={groups}
-              selectedMenu={selectedMenu}
-              selectedGroup={selectedGroup?.name || ""}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleGroupClick={handleGroupClick}
-              handleEditClick={handleEditGroup}
-              onAddGroup={handleAddGroup}
-            />
-            {selectedSecondaryItem === "edit" ? (
-              <GroupView
-                group={selectedGroup}
-                onToggleDetails={toggleDetailsPanel}
-                onUpdate={(updatedGroup) => {
-                  setGroups((prevGroups) =>
-                    prevGroups.map((g) =>
-                      g.id === updatedGroup.id ? updatedGroup : g
-                    )
-                  );
-                  setSelectedGroup(updatedGroup);
-                }}
-                onDelete={(groupId) => {
-                  setGroups((prevGroups) =>
-                    prevGroups.filter((g) => g.id !== groupId)
-                  );
-                  setSelectedGroup(null);
-                }}
-              />
-            ) : selectedSecondaryItem === "details" ? (
-              <GroupDetailView
-                group={selectedGroup}
-                onToggleDetails={toggleDetailsPanel}
-                onUpdateQuestions={handleUpdateQuestions}
-              />
-            ) : null}
-          </>
-        ) : selectedMenu === "knowledge-base" ? (
-          <>
-            <KnowledgeList
-              groups={knowledgeGroups}
-              selectedMenu={selectedMenu}
-              selectedGroup={selectedGroup?.name || ""}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleGroupClick={handleKnowledgeGroupClick}
-              handleEditClick={handleEditKnowledgeGroup}
-            />
-            <div className="flex flex-1">
-              {selectedKnowledgeGroup && (
-                <KnowledgeDetailView
-                  group={selectedKnowledgeGroup}
-                  groups={knowledgeGroups}
-                  onToggleDetails={toggleDetailsPanel}
-                />
-              )}
-              {showDetailsPanel && <KnowledgeChatView />}
-            </div>
-          </>
-        ) : selectedMenu === "battle-card-template" ? (
-          <>
-            <BattleCardTemplateList
-              battleCardTemplates={battleCardTemplates}
-              selectedMenu={selectedMenu}
-              selectedBattleCardTemplate={selectedBattleCardTemplate}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleBattleCardTemplateClick={handleBattleCardTemplateClick}
-              handleEditClick={handleEditBattleCardTemplate}
-              onAddBattleCardTemplate={handleAddBattleCardTemplate}
-              onDeleteBattleCardTemplate={handleDeleteBattleCardTemplate}
-              loadingAction={loadingTemplateAction}
-            />
-            {selectedSecondaryItem === "edit" && selectedBattleCardTemplate ? (
-              <BattleCardTemplateEdit
-                template={selectedBattleCardTemplate}
-                onSave={handleUpdateBattleCardTemplate}
-                onCancel={() => setSelectedSecondaryItem("details")}
-              />
-            ) : selectedSecondaryItem === "details" ? (
-              <BattleCardTemplateView
-                template={selectedBattleCardTemplate}
-                onEdit={() => setSelectedSecondaryItem("edit")}
-              />
-            ) : null}
-          </>
-        ) : selectedMenu === "manage-battle-cards" ? (
-          <>
-            <ManageBattleCardList
-              manageBattleCards={manageBattleCards}
-              selectedMenu={selectedMenu}
-              selectedManageBattleCard={selectedManageBattleCard}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleManageBattleCardClick={handleManageBattleCardClick}
-              handleEditClick={handleEditManageBattleCard}
-              onAddBattleCard={handleAddBattleCard}
-              templates={battleCardTemplates.map((template) => ({
-                templateId: template.id,
-                templateName: template.templateName,
-                content: template.templateName,
-                isActive: template.isActive,
-              }))}
-              setSelectedSecondaryItem={setSelectedSecondaryItem}
-            />
-            {selectedSecondaryItem === "add" && (
-              <AddManageBattleCardView
-                onSubmit={(data) => {
-                  handleAddBattleCard(data);
-                  setSelectedSecondaryItem("details");
-                }}
-                onCancel={() => setSelectedSecondaryItem(null)}
-                templates={battleCardTemplates.map((template) => ({
-                  templateId: template.id,
-                  templateName: template.templateName,
-                  content: template.templateName,
-                  isActive: template.isActive,
-                }))}
-              />
-            )}
-            {selectedManageBattleCard && selectedSecondaryItem !== "add" && (
-              <ManageBattleCardView
-                selectedBattleCard={selectedManageBattleCard}
-                onEdit={handleUpdateManageBattleCard}
-                onDelete={handleDeleteBattleCard}
-                isEditing={selectedSecondaryItem === "edit"}
-                onEditCancel={() => setSelectedSecondaryItem("details")}
-                setSelectedSecondaryItem={setSelectedSecondaryItem}
-                templates={battleCardTemplates.map((template) => ({
-                  templateId: template.id,
-                  templateName: template.templateName,
-                  content: template.templateName,
-                  isActive: template.isActive,
-                }))}
-              />
-            )}
-          </>
-        ) : selectedMenu === "battle-cards" ? (
-          <>
-            <BattleCardList
-              battleCards={manageBattleCards}
-              isLoading={isBattleCardsLoading}
-              selectedMenu={selectedMenu}
-              selectedBattleCard={selectedManageBattleCard}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleBattleCardClick={handleManageBattleCardClick}
-              handleEditClick={handleEditManageBattleCard}
-              setSelectedSecondaryItem={setSelectedSecondaryItem}
-            />
-            <BattleCardView selectedBattleCard={selectedManageBattleCard} />
-          </>
-        ) : selectedMenu === "playbooks" ? (
-          <>
-            <PlaybookList
-              playbooks={managePlaybooks}
-              selectedMenu={selectedMenu}
-              selectedPlaybook={selectedManagePlaybook}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handlePlaybookClick={handleManagePlaybookClick}
-              handleEditClick={handleEditPlaybookClick}
-              handleDeleteClick={handleDeletePlaybook}
-              onAddPlaybook={handleAddPlaybook}
-              setSelectedSecondaryItem={setSelectedSecondaryItem}
-              isLoading={isPlaybooksLoading}
-            />
-            {selectedSecondaryItem === "edit" && (
-              <div className="flex-1">
-                <AddPlaybookForm
-                  onClose={() => setSelectedSecondaryItem("details")}
-                  onSubmit={handleEditPlaybook}
-                  editingPlaybook={selectedManagePlaybook}
-                  isEditing={true}
-                />
-              </div>
-            )}
-            {selectedSecondaryItem !== "add" && selectedSecondaryItem !== "edit" && (
-              <PlaybookDetailView
-                selectedPlaybook={selectedManagePlaybook}
-                isEditing={false}
-                onEdit={handleSavePlaybook}
-                onEditCancel={() => setSelectedSecondaryItem("details")}
-                setSelectedSecondaryItem={setSelectedSecondaryItem}
-              />
-            )}
-          </>
-        ) : selectedMenu === "dms" ? (
-          <DMManager selectedMenu={selectedMenu} selectedDmId={dmId} />
-        ) : selectedMenu === "email-templates" ? (
-          <EmailTemplateManager selectedMenu={selectedMenu} />
-        ) : selectedMenu === "actions" ? (
-          <>
-            <ActionList
-              actions={actions}
-              selectedSecondaryItem={selectedSecondaryItem}
-              selectedMenu={selectedMenu}
-              selectedAction={selectedAction}
-              handleGroupClick={(id) => {
-                setSelectedSecondaryItem(id);
-                setSelectedAction(id);
-              }}
-              refreshActions={fetchActions}
-            />
-            <ActionView
-              selectedActionId={selectedSecondaryItem}
-              refreshActions={fetchActions}
-            />
-          </>
-        ) : selectedMenu === "prompts" ? (
-          <PromptsPageView />
-        ) : selectedMenu === "soundbites" ? (
-          <div className="flex h-full w-full">
-            <SoundBiteList
-              onSoundBiteClick={(soundBite) => setSelectedSoundBite(soundBite)}
-              selectedSoundBiteId={selectedSoundBite?.id || null}
-              refreshTrigger={soundBitesRefreshCounter}
-            />
-            <div className="flex-1 overflow-hidden">
-              <SoundBiteDetailView
-                soundBite={selectedSoundBite}
-                onUpdate={() => {
-                  // Increment the refresh counter to trigger a refresh in SoundBiteList
-                  setSoundBitesRefreshCounter((prev) => prev + 1);
-                  // Reset selected sound bite
-                  setSelectedSoundBite(null);
-                }}
-              />
-            </div>
-          </div>
-        ) : selectedMenu === "success" ? (
-          <>
-            <SuccessList
-              successes={successes}
-              selectedMenu={selectedMenu}
-              selectedSuccess={selectedSuccess}
-              selectedSecondaryItem={selectedSecondaryItem}
-              searchValue={successesSearchValue}
-              onSearchChange={handleSuccessSearchChange}
-              handleSuccessClick={(success) => {
-                setSelectedSuccess(success);
-                setSelectedSecondaryItem("details");
-                // Navigate to the success details route
-                navigate(`/s/${success.id}`);
-              }}
-              handleEditClick={(success) => {
-                setSelectedSuccess(success);
-                setSelectedSecondaryItem("edit");
-              }}
-              handleDeleteClick={(successId) => {
-                // Filter out the deleted success from the list
-                setSuccesses(successes.filter((s) => s.id !== successId));
-                // If the deleted success was selected, clear the selection
-                if (selectedSuccess?.id === successId) {
-                  setSelectedSuccess(null);
-                  setSelectedSecondaryItem(null);
-                  // Navigate back to the main success list
-                  navigate("/s");
-                }
-                toast({
-                  description: "Success story deleted successfully",
-                  variant: "default",
-                });
-              }}
-              setSelectedSecondaryItem={setSelectedSecondaryItem}
-              isLoading={isSuccessesLoading}
-              hasMore={successesHasMore}
-              onLoadMore={loadMoreSuccesses}
-              onRefresh={handleRefreshSuccesses}
-              totalCount={successesTotalCount}
-              currentPage={successesPage}
-              pageSize={successesPageSize}
-              className=""
-            />
-            {selectedSecondaryItem === "details" && (
-              <SuccessDetailView
-                success={selectedSuccess}
-                onBack={() => {
-                  setSelectedSuccess(null);
-                  setSelectedSecondaryItem(null);
-                  navigate("/s");
-                }}
-                onEdit={(success) => {
-                  setSelectedSuccess(success);
-                  setSelectedSecondaryItem("edit");
-                }}
-                onUpdate={(updatedSuccess) => {
-                  // Update the success in the list
-                  setSuccesses(
-                    successes.map((s) =>
-                      s.id === updatedSuccess.id ? updatedSuccess : s
-                    )
-                  );
-                  // Go back to details view
-                  setSelectedSecondaryItem("details");
-                  toast({
-                    description: "Success story updated successfully",
-                    variant: "default",
-                  });
-                }}
-                isEditing={false}
-                isLoading={isSuccessesLoading}
-              />
-            )}
-            {selectedSuccess && selectedSecondaryItem === "edit" && (
-              <SuccessDetailView
-                success={selectedSuccess}
-                onBack={() => {
-                  setSelectedSecondaryItem("details");
-                }}
-                onEdit={(success) => {
-                  // This won't be called in edit mode
-                }}
-                onUpdate={(updatedSuccess) => {
-                  // Update the success in the list
-                  setSuccesses(
-                    successes.map((s) =>
-                      s.id === updatedSuccess.id ? updatedSuccess : s
-                    )
-                  );
-                  // Update the selectedSuccess with the updated data
-                  setSelectedSuccess(updatedSuccess);
-                  // Go back to details view
-                  setSelectedSecondaryItem("details");
-                  toast({
-                    description: "Success story updated successfully",
-                    variant: "default",
-                  });
-                }}
-                isEditing={true}
-                isLoading={isSuccessesLoading}
-              />
-            )}
-          </>
-        ) : selectedMenu === "vivi" ? (
-          <AskVivi />
-        ) : selectedMenu === "meetings" ? (
-          <>
-            {!isMeetingListCollapsed && (
-              <MeetingList
-                meetings={manageMeetings}
-                selectedMenu={selectedMenu}
-                playbooks={managePlaybooks}
-                selectedMeeting={selectedManageMeeting}
-                selectedSecondaryItem={selectedSecondaryItem}
-                handleMeetingClick={handleManageMeetingClick}
-                setSelectedSecondaryItem={setSelectedSecondaryItem}
-              />
-            )}
-            <div className="flex flex-1">
-              {/* MeetingTabWrapper contains TabManager for Chrome-like tabs */}
-              <MeetingTabWrapper
-                selectedMeeting={selectedManageMeeting}
-                fetchCompanyData={fetchCompanyData}
-                fetchContactData={fetchContactData}
-                companyData={{
-                  companyApiResponse: companyApiResponse,
-                  companyApiResponseB: companyApiResponseB,
-                  companyApiResponseC: companyApiResponseC,
-                  companyApiResponseD: companyApiResponseD,
-                  companyApiResponseE: companyApiResponseE,
-                  companyApiResponseF: companyApiResponseF,
-                  stockGraphApiResponse: stockGraphApiResponse,
-                  tickerNewsResponse: tickerNewsResponse,
-                  companyApiResponseKeyPersonnel:
-                    companyApiResponseKeyPersonnel,
-                  companyApiResponsePeopleYouKnow:
-                    companyApiResponsePeopleYouKnow,
-                  selectedItemName: selectedItemName,
-                  selectedCompanyDomain: selectedCompanyDomain,
-                  selectedCompanyId: selectedCompanyId,
-                  currentInterval: currentInterval,
-                  onIntervalChange: async (interval) => {
-                    setCurrentInterval(interval);
-                    if (
-                      selectedCompany &&
-                      companyApiResponse?.data?.stock_symbol
-                    ) {
-                      const symbol = companyApiResponse?.data?.stock_symbol;
-                      const newData = await fetchStockData(symbol, interval);
-                      setStockGraphApiResponse(newData);
-                      await saveData(newData);
-                    }
-                  },
-                  onToggleDetails: toggleCompanyDetailsPanel,
-                  onAddContact: handleAddContactFromPersonnel,
-                }}
-                contactData={{
-                  onToggleDetails: toggleContactDetailsPanel,
-                  selectedItemName: selectedContact,
-                  contactData: contactApiResponse,
-                  contactApiResponseKeyPersonnel:
-                    contactApiResponseKeyPersonnel,
-                  personalityInsightsData: personalityInsightsApiResponse,
-                  linkedInPostsData: linkedInPostsApiResponse,
-                  onAddContact: handleAddContactFromPersonnel,
-                  onRefreshContact: (refreshData, updatedContact) => {
-                    const buildContactFromApi = (id?: string) => {
-                      if (!id) return undefined;
-                      if (contactApiResponse?.data?.id === id) {
-                        const data = contactApiResponse.data;
-                        return {
-                          id: data.id,
-                          firstName: data.first_name || "",
-                          lastName: data.last_name || "",
-                          email: data.email || "",
-                          phone: data.phone || "",
-                          linkedin: data.linkedin_url || "",
-                          designation: data.current_work?.title || "",
-                          isActive: true,
-                          userId: data.user_id || "",
-                          orgId: data.org_id || "",
-                          createdDate: data.created_at || new Date().toISOString(),
-                          modifiedDate: data.updated_at || new Date().toISOString(),
-                        } satisfies Contact;
-                      }
-                      return undefined;
-                    };
+            ) : selectedMenu === "contacts" ? (
+              <>
+                <ContactListSimple
+                  contacts={contacts}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  selectedContact={selectedContact}
+                  handleGroupClick={handleMenuItemClick}
+                  refreshContacts={async (pageNum?: number, isInitialLoad?: boolean) => {
+                    const nextPage = pageNum ?? 1;
+                    const initial = isInitialLoad ?? false;
 
-                    const findContactById = (id?: string | null) => {
-                      if (!id) return undefined;
-                      return contacts.find((c) => c.id === id) || buildContactFromApi(id);
-                    };
-
-                    let contactToUse = findContactById(updatedContact?.id);
-
-                    if (!contactToUse && selectedContactId) {
-                      contactToUse = findContactById(selectedContactId);
+                    if (contactsSearchValue) {
+                      setContactsSortBy('name');
+                      setContactsSortOrder('asc');
                     }
 
-                    if (!contactToUse && selectedContact) {
-                      contactToUse = contacts.find(
-                        (c) =>
-                          `${c.firstName} ${c.lastName}`.trim() === selectedContact.trim()
-                      );
-                    }
-
-                    if (contactToUse) {
-                      // Merge updated contact details if available
-                      if (updatedContact) {
-                        contactToUse = { ...contactToUse, ...updatedContact };
-                        // Ensure nested objects are handled if needed, or just specific fields like linkedin
-                        if (updatedContact.linkedin) contactToUse.linkedin = updatedContact.linkedin;
-                        console.log("DEBUG: MeetingTabWrapper merging updated linkedin:", contactToUse.linkedin);
-                      }
-
-                      currentContactIdRef.current = contactToUse.id;
-                      setSelectedContact(
-                        `${contactToUse.firstName} ${contactToUse.lastName}`.trim()
-                      );
-                      setSelectedContactId(contactToUse.id);
-                      setSelectedContactEmail(contactToUse.email);
-                      setSelectedContactPhone(contactToUse.phone);
-                      fetchContactData(contactToUse, refreshData);
-                      return;
-                    }
-
-                    const contactIdToFetch = updatedContact?.id || selectedContactId;
-                    if (!contactIdToFetch) {
-                      console.warn(
-                        "Meeting contact refresh skipped - no contact ID available"
-                      );
-                      return;
-                    }
-
-                    const fallbackName =
-                      updatedContact?.firstName || updatedContact?.lastName
-                        ? `${updatedContact?.firstName ?? ""} ${updatedContact?.lastName ?? ""}`.trim() ||
-                        undefined
-                        : selectedContact || undefined;
-                    const fallbackEmail = updatedContact?.email || selectedContactEmail || undefined;
-
-                    setSelectedContactId(contactIdToFetch);
-                    if (fallbackName) {
-                      setSelectedContact(fallbackName);
-                    }
-                    if (fallbackEmail) {
-                      setSelectedContactEmail(fallbackEmail);
-                    }
-
-                    currentContactIdRef.current = contactIdToFetch;
-
-                    fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, undefined, {
-                      skipNavigation: true,
-                      refreshData: refreshData ?? false,
-                    });
-                  },
-                  onToggleContactList: toggleContactList,
-                  isContactListCollapsed: isContactListCollapsed,
-                  showContactDetailsPanel: showContactDetailsPanel,
-                  isLoading: loading
-                }}
-              />
-              {showDetailsPanel && (
-                <MeetingPlaybookView
-                  playbook={selectedPlaybook}
-                  onClose={() => {
-                    // Close the details panel
-                    setShowDetailsPanel(false);
-
-                    // If the meeting list is collapsed, expand it
-                    if (isMeetingListCollapsed) {
-                      setIsMeetingListCollapsed(false);
+                    if (contactsIsSearching) {
+                      await fetchContacts(nextPage, initial);
+                    } else if (contactsStageFilter) {
+                      await fetchContactsByStage(contactsStageFilter, nextPage, initial);
+                    } else if (contactsIndustryFilter) {
+                      await fetchContactsByIndustry(contactsIndustryFilter, nextPage, initial);
+                    } else if (contactsSortBy !== 'name' || contactsSortOrder !== 'asc') {
+                      await fetchSortedContacts(contactsSortBy, contactsSortOrder, nextPage, initial);
+                    } else {
+                      await fetchContacts(nextPage, initial);
                     }
                   }}
-                  isRecording={false}
+                  setSelectedSecondaryItem={setSelectedSecondaryItem}
+                  initialSearchValue={searchParam || ""}
+                  searchValue={contactsSearchValue}
+                  onSearchChange={handleContactSearchChange}
+                  onClearSearch={clearContactSearch}
+                  isLoading={contactsIsLoading}
+                  hasMore={contactsHasMore}
+                  onLoadMore={loadMoreContacts}
+                  isSearching={contactsIsSearching}
+                  className={isContactListCollapsed ? "w-20" : ""}
+                  onContactAdded={handleContactAdded}
+                  onContactUpdated={async (updatedContact) => {
+                    // If the updated contact is currently selected, refresh the ContactTabularView
+                    const contactName = `${updatedContact.firstName} ${updatedContact.lastName}`;
+                    if (selectedContact === contactName) {
+                      console.log(`Refreshing ContactTabularView for updated contact: ${contactName}`);
+
+                      // Set loading state immediately
+                      setLoading(true);
+                      currentContactIdRef.current = updatedContact.id;
+
+                      try {
+                        // Refresh the contacts list in the background (don't wait for it)
+                        const refreshPromise = contactsIsSearching
+                          ? fetchContacts(1, true)
+                          : contactsStageFilter
+                            ? fetchContactsByStage(contactsStageFilter, 1, true)
+                            : contactsIndustryFilter
+                              ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
+                              : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
+                                ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
+                                : fetchContacts(1, true);
+
+                        refreshPromise.catch(error => {
+                          console.error('Error refreshing contacts list:', error);
+                        });
+
+                        // Directly fetch the updated contact data from API with force refresh
+                        // Use the updated contact object with fresh data (including LinkedIn, etc.)
+                        await fetchContactData(updatedContact, true); // Force refresh with refreshData=true
+                      } catch (error) {
+                        console.error('Error refreshing contact data after update:', error);
+                        setLoading(false);
+                      }
+                    }
+                  }}
+                  onContactDeleted={handleContactDeleted}
+                  onIndustryFilterChange={handleContactIndustryFilterChange}
+                  onStageFilterChange={handleContactStageFilterChange}
+                  onSortChange={handleContactSortChange}
+                  selectedIndustryFilter={contactsIndustryFilter}
+                  selectedStageFilter={contactsStageFilter}
+                  sortBy={contactsSortBy}
+                  sortOrder={contactsSortOrder}
                 />
-              )}
-            </div>
-          </>
-        ) : selectedMenu === "dashboard" ? (
-          <DashboardView />
-        ) : selectedMenu === "reports" ? (
-          <ReportsPage />
-        ) : selectedMenu === "users" ? (
-          <>
-            <UserList
-              selectedMenu={selectedMenu}
-              selectedUser={selectedUser}
-              handleUserClick={handleUserClick}
-              handleEditClick={(user: User | { id: string; firstName: string; lastName: string; email: string; phone: string; linkedin: string; canAccess: boolean; roleList: { roleId: string }[] }) => {
-                // Handle different user types if necessary, but forcing to User for now or casting
-                // UserList passes a specific object shape. 
-                // We'll update state and show edit form
-                // Need to ensure we have a full User object or fetch it.
-                // Simulating selection:
-                // If it's a full User, great. If partial, might need logic.
-                // Assuming standard User object for now.
-                const userObj = user as User;
-                setSelectedUser(userObj);
-                setSelectedSecondaryItem("edit");
-              }}
-              users={users}
-              onAddUser={handleAddUser}
-              onImportUsers={() => { }} // Placeholder if needed
-              fetchRoles={fetchRoles}
-              isLoading={loadingUsers}
-            />
-            {selectedSecondaryItem === "add" && (
-              <div className="flex-1 overflow-y-auto">
-                <AddUserForm
-                  onClose={() => setSelectedSecondaryItem(null)}
-                  onSubmit={handleAddUser}
-                  roles={roles}
+                <div className="flex-1 min-w-0 overflow-hidden">
+                  <ContactTabWrapper
+                    selectedContact={
+                      // Find the contact object from the selectedContact name
+                      contacts.find((c) => c.firstName + " " + c.lastName === selectedContact) ||
+                      (selectedContactId ? {
+                        id: selectedContactId,
+                        firstName: selectedContact || '',
+                        lastName: '',
+                        displayName: selectedContact || '',
+                        email: selectedContactEmail || '',
+                        phone: selectedContactPhone || '',
+                        linkedin: '',
+                        isActive: true,
+                        userId: '',
+                        orgId: '',
+                        createdDate: new Date().toISOString(),
+                        modifiedDate: new Date().toISOString()
+                      } as Contact : null)
+                    }
+                    fetchCompanyData={fetchCompanyData}
+                    fetchContactData={fetchContactData}
+                    companyData={{
+                      companyApiResponse: companyApiResponse,
+                      companyApiResponseB: companyApiResponseB,
+                      companyApiResponseC: companyApiResponseC,
+                      companyApiResponseD: companyApiResponseD,
+                      companyApiResponseE: companyApiResponseE,
+                      companyApiResponseF: companyApiResponseF,
+                      stockGraphApiResponse: stockGraphApiResponse,
+                      tickerNewsResponse: tickerNewsResponse,
+                      companyApiResponseKeyPersonnel: companyApiResponseKeyPersonnel,
+                      companyApiResponsePeopleYouKnow: companyApiResponsePeopleYouKnow,
+                      selectedItemName: selectedItemName,
+                      selectedCompanyDomain: selectedCompanyDomain,
+                      selectedCompanyId: selectedCompanyId,
+                      currentInterval: currentInterval,
+                      onIntervalChange: async (interval) => {
+                        setCurrentInterval(interval);
+                        if (selectedCompany && companyApiResponse?.data?.stock_symbol) {
+                          const symbol = companyApiResponse?.data?.stock_symbol;
+                          const newData = await fetchStockData(symbol, interval);
+                          setStockGraphApiResponse(newData);
+                          await saveData(newData);
+                        }
+                      },
+                      onToggleDetails: toggleCompanyDetailsPanel,
+                      onAddContact: handleAddContactFromPersonnel,
+                      isNewCompanyLoading: isNewCompanyLoading,
+                      onNewCompanyLoadingComplete: handleNewCompanyLoadingComplete,
+                    }}
+                    contactData={{
+                      onToggleDetails: toggleContactDetailsPanel,
+                      selectedItemName: selectedContact,
+                      contactData: contactApiResponse,
+                      contactApiResponseKeyPersonnel: contactApiResponseKeyPersonnel,
+                      personalityInsightsData: personalityInsightsApiResponse,
+                      linkedInPostsData: linkedInPostsApiResponse,
+                      onAddContact: handleAddContactFromPersonnel,
+                      onRefreshContact: (refreshData, updatedContact) => {
+                        console.log("DEBUG: Dashboard onRefreshContact called with:", { refreshData, updatedContact });
+                        if (selectedContact) {
+                          // Use updated contact data if provided, otherwise fall back to contacts list
+                          let contactToUse;
+                          if (updatedContact) {
+                            // If only ID is provided (from refresh button), look up full contact
+                            if (updatedContact.id && (!updatedContact.email && !updatedContact.linkedin)) {
+                              // 1. Try contacts list
+                              let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
+
+                              // 2. If not in list, check if it matches currently loaded data
+                              if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                fullContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
+
+                              if (fullContact) {
+                                contactToUse = fullContact;
+                                console.log(`Found full contact by ID: ${fullContact.id}`);
+                              } else {
+                                // Fall back to name-based lookup
+                                contactToUse = contacts.find(
+                                  (c) => c.firstName + " " + c.lastName === selectedContact
+                                );
+                              }
+                            } else {
+                              // Full updated contact provided
+                              contactToUse = {
+                                id: updatedContact.id || '',
+                                firstName: updatedContact.firstName || '',
+                                lastName: updatedContact.lastName || '',
+                                email: updatedContact.email || '',
+                                linkedin: updatedContact.linkedin || '',
+                                designation: updatedContact.designation || '',
+                              } as Contact;
+                            }
+                          } else {
+                            contactToUse = contacts.find(
+                              (c) =>
+                                c.firstName + " " + c.lastName === selectedContact
+                            );
+                          }
+
+
+                          if (contactToUse) {
+                            // Set the current contact ID to track which contact we're refreshing
+                            currentContactIdRef.current = contactToUse.id;
+                            console.log(
+                              `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
+                            );
+                            if (updatedContact) {
+                              console.log("Updated contact info for refresh - linkedin:", contactToUse.linkedin);
+                            }
+                            // Set loading state immediately for better UX
+                            setLoading(true);
+                            fetchContactData(contactToUse, refreshData);
+                          } else {
+                            console.log(
+                              "Contact not found in contacts list, refreshing contacts list"
+                            );
+                            // If contact is not found in the list, refresh the contacts list
+                            fetchContacts();
+                          }
+                        }
+                      },
+                      onToggleContactList: toggleContactList,
+                      isContactListCollapsed: isContactListCollapsed,
+                      showContactDetailsPanel: showContactDetailsPanel,
+                      isLoading: loading,
+                    }}
+                  />
+                </div>
+                {showContactDetailsPanel &&
+                  selectedContact &&
+                  selectedContactId && (
+                    <ContactDetailPanel
+                      key={`contact-detail-${selectedContactId}`}
+                      contactId={selectedContactId}
+                      linkedInUrl={contactApiResponse?.data?.linkedin_url || ""}
+                    />
+                  )}
+              </>
+            ) : selectedMenu === "roles" ? (
+              <>
+                <RoleList
+                  roles={roles.map((role) => ({
+                    id: role.id,
+                    name: role.name,
+                    description: role.description,
+                    showSequence: role.showSequence,
+                    isActive: true,
+                    canEdit: true,
+                    roleFeatureModels: role.roleFeatureModels.map((fm) => ({
+                      featureId: fm.featureId,
+                      featureName: fm.featureName,
+                      roleFeaturePermissionModels: fm.roleFeaturePermissionModels,
+                    })),
+                  }))}
+                  selectedMenu={selectedMenu}
+                  selectedRole={selectedRole}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  handleRoleClick={(role) =>
+                    handleRoleClick(roles.find((r) => r.id === role.id)!)
+                  }
+                  handleEditClick={(role) =>
+                    handleEditRoleClick(roles.find((r) => r.id === role.id)!)
+                  }
+                  onAddRole={handleAddRole}
+                  onDeleteRole={handleDeleteRole}
+                  fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
+                  features={featurePermissions}
+                  loadingAction={loadingRoleAction}
+                  isLoading={isRolesLoading}
                 />
-              </div>
-            )}
-            {/* User Details View */}
-            {selectedUser && selectedSecondaryItem !== "edit" && selectedSecondaryItem !== "add" && (
-              <div className="flex-1 overflow-y-auto">
-                <UserDetailView
-                  user={selectedUser}
+                {selectedSecondaryItem === "details" && (
+                  <RoleDetailView
+                    role={selectedRole}
+                    onEdit={() => handleEditRoleClick(selectedRole!)}
+                  />
+                )}
+                {selectedSecondaryItem === "edit" && (
+                  <EditRoleForm
+                    role={selectedRole}
+                    roleFeatureModels={selectedRole?.roleFeatureModels || []}
+                    fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
+                    onSubmit={handleEditRole}
+                    onClose={() => setSelectedSecondaryItem(null)}
+                    isLoading={loadingRoleAction === "update"}
+                  />
+                )}
+              </>
+            ) : selectedMenu === "integrations" ? (
+              <>
+                <IntegrationTypeList
+                  integrations={allIntegrations}
+                  selectedProviderType={selectedProviderType}
+                  onSelectProviderType={handleProviderTypeClick}
                 />
-              </div>
-            )}
-            {/* Edit User View */}
-            {selectedUser && selectedSecondaryItem === "edit" && (
-              <div className="flex-1 overflow-y-auto">
-                <EditUserForm
-                  user={selectedUser}
-                  onClose={() => setSelectedSecondaryItem(null)}
-                  onSubmit={handleEditUser}
+                {selectedSecondaryItem === "details" && (
+                  <div className="flex-1 overflow-hidden">
+                    {selectedProvider ? (
+                      selectedProvider.authType === 1 ? (
+                        <div className="flex justify-center items-center h-full">
+                          <div className="text-xs text-gray-600">
+                            Please wait while we redirect you to the authentication
+                            page...
+                          </div>
+                        </div>
+                      ) : selectedProvider.authType === 2 ? (
+                        <UploadForm
+                          provider={selectedProvider}
+                          onBack={handleBackToIntegrations}
+                          onSubmit={handleFileUpload}
+                          isEditing={editMode}
+                        />
+                      ) : null
+                    ) : (
+                      <IntegrationList
+                        allIntegrations={allIntegrations}
+                        installedIntegrations={installedIntegrations}
+                        selectedProviderType={selectedProviderType}
+                        onInstall={handleInstallIntegration}
+                        onApiKeyInstall={handleApiKeyInstall}
+                        onEdit={handleInstallIntegration}
+                      />
+                    )}
+                  </div>
+                )}
+                {selectedSecondaryItem === "clientCredentials" && selectedProvider && (
+                  <div className="flex-1 overflow-hidden">
+                    <ClientCredentialsForm
+                      provider={selectedProvider}
+                      onBack={handleBackToIntegrations}
+                      onSubmit={handleClientCredentialsSubmit}
+                      isEditing={editMode}
+                    />
+                  </div>
+                )}
+                {selectedSecondaryItem === "apiToken" && selectedProvider && (
+                  <div className="flex-1 overflow-hidden">
+                    <ApiToken
+                      provider={selectedProvider}
+                      onBack={handleBackToIntegrations}
+                      onSubmit={handleApiKeySubmit}
+                      isEditing={editMode}
+                    />
+                  </div>
+                )}
+                {/* Empty state when nothing selected */}
+                {!selectedSecondaryItem && (
+                  <div className="flex-1 overflow-hidden">
+                    <div className="flex items-center justify-center h-full">
+                      <div className="text-center text-muted-foreground">
+                        <p className="text-xs">No selection yet.</p>
+                        <p className="text-xs mt-1">Choose an integration type from the left to get started.</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : selectedMenu === "my-integrations" ? (
+              <>
+                <MyIntegrationTypeList
+                  integrations={allIntegrations}
+                  selectedProviderType={selectedProviderType}
+                  onSelectProviderType={handleProviderTypeClick}
+                />
+                {selectedSecondaryItem === "myIntegrationDetail" && selectedProvider && (
+                  <div className="flex-1 overflow-hidden">
+                    <MyIntegrationDetail
+                      provider={selectedProvider}
+                      onBack={handleBackToIntegrations}
+                      onRelogin={handleReloginIntegration}
+                      onRemove={handleRemoveIntegration}
+                      onInstall={handleInstallIntegration}
+                    />
+                  </div>
+                )}
+                {selectedSecondaryItem === "details" && (
+                  <div className="flex-1 overflow-hidden">
+                    {selectedProvider ? (
+                      selectedProvider.authType === 1 ? (
+                        <div className="flex justify-center items-center h-full">
+                          <div className="text-xs text-gray-600">
+                            Please wait while we redirect you to the authentication
+                            page...
+                          </div>
+                        </div>
+                      ) : selectedProvider.authType === 2 ? (
+                        <UploadForm
+                          provider={selectedProvider}
+                          onBack={handleBackToIntegrations}
+                          onSubmit={handleFileUpload}
+                          isEditing={editMode}
+                        />
+                      ) : null
+                    ) : (
+                      <MyIntegrationList
+                        allIntegrations={allIntegrations}
+                        installedIntegrations={installedIntegrations}
+                        selectedProviderType={selectedProviderType}
+                        onInstall={handleInstallIntegration}
+                        onApiKeyInstall={handleApiKeyInstall}
+                        onEdit={handleEditIntegration}
+                      />
+                    )}
+                  </div>
+                )}
+                {selectedSecondaryItem === "clientCredentials" && selectedProvider && (
+                  <div className="flex-1 overflow-hidden">
+                    <ClientCredentialsForm
+                      provider={selectedProvider}
+                      onBack={handleBackToIntegrations}
+                      onSubmit={handleClientCredentialsSubmit}
+                      isEditing={editMode}
+                    />
+                  </div>
+                )}
+                {selectedSecondaryItem === "apiToken" && selectedProvider && (
+                  <div className="flex-1 overflow-hidden">
+                    <ApiToken
+                      provider={selectedProvider}
+                      onBack={handleBackToIntegrations}
+                      onSubmit={handleApiKeySubmit}
+                      isEditing={editMode}
+                    />
+                  </div>
+                )}
+                {/* Empty state when nothing selected */}
+                {!selectedSecondaryItem && (
+                  <div className="flex-1 overflow-hidden">
+                    <div className="flex items-center justify-center h-full">
+                      <div className="text-center text-muted-foreground">
+                        <p className="text-xs">No selection yet.</p>
+                        <p className="text-xs mt-1">Choose an integration type from the left to get started.</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : selectedMenu === "users" ? (
+              <>
+                <UserList
+                  users={users}
+                  selectedMenu={selectedMenu}
+                  selectedUser={selectedUser}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  handleUserClick={handleUserClick}
+                  handleEditClick={handleEditUser}
+                  onAddUser={handleAddUser}
                   fetchRoles={fetchRoles}
                   isLoading={loadingUsers}
                 />
-              </div>
-            )}
-          </>
-        ) : selectedMenu === "roles" ? (
-          <>
-            <RoleList
-              selectedMenu={selectedMenu}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleRoleClick={(role) => {
-                setSelectedRole(role);
-                setSelectedSecondaryItem("details");
-              }}
-              handleEditClick={(role) => {
-                setSelectedRole(role);
-                setSelectedSecondaryItem("edit");
-              }}
-              roles={roles}
-              onAddRole={handleAddRole}
-              onDeleteRole={handleDeleteRole}
-              fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
-              features={featurePermissions}
-              loadingAction={loadingRoleAction}
-              isLoading={false}
-            />
-            {selectedSecondaryItem === "add" && (
-              <div className="flex-1 overflow-y-auto">
-                <AddRoleForm
-                  onClose={() => setSelectedSecondaryItem(null)}
-                  onSubmit={handleAddRole}
-                  features={featurePermissions}
+                {selectedSecondaryItem === "details" && (
+                  <UserDetailView
+                    user={
+                      selectedUser
+                        ? users?.find((u) => u.id === selectedUser.id)
+                        : null
+                    }
+                    onEdit={() => setSelectedSecondaryItem("edit")}
+                  />
+                )}
+                {selectedSecondaryItem === "edit" && selectedUser && (
+                  <EditUserForm
+                    user={
+                      users?.find((u) => u.id === selectedUser.id) || selectedUser
+                    }
+                    fetchRoles={fetchRoles}
+                    onSubmit={handleEditUser}
+                    onClose={() => setSelectedSecondaryItem(null)}
+                  />
+                )}
+              </>
+            ) : selectedMenu === "customers" ? (
+              <>
+                <CustomerList
+                  customers={customers}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  selectedCustomer={selectedCustomer}
+                  handleCustomerClick={handleCustomerClick}
+                  handleEditClick={handleEditCustomer}
+                  onAddCustomer={handleAddCustomer}
+                  onDeleteCustomer={handleDeleteCustomer}
+                  isLoading={isCustomersLoading}
                 />
-              </div>
-            )}
-            {selectedRole && selectedSecondaryItem === "details" && (
-              <div className="flex-1 overflow-y-auto">
-                <RoleDetailView
-                  role={selectedRole}
-                  onEdit={() => setSelectedSecondaryItem("edit")}
+                {selectedSecondaryItem === "details" && selectedCustomer && (
+                  <CustomerDetailView
+                    customer={selectedCustomer}
+                    onEdit={() => setSelectedSecondaryItem("edit")}
+                    onToggleDetails={toggleDetailsPanel}
+                  />
+                )}
+                {selectedSecondaryItem === "edit" && selectedCustomer && (
+                  <CustomerView
+                    customer={selectedCustomer}
+                    onEdit={handleEditCustomer}
+                    onClose={() => setSelectedSecondaryItem(null)}
+                  />
+                )}
+                {(!selectedCustomer || !selectedSecondaryItem) && (
+                  <CustomerEmptyState />
+                )}
+              </>
+            ) : selectedMenu === "knowledge-base-groups" ? (
+              <>
+                <GroupList
+                  groups={groups}
+                  selectedMenu={selectedMenu}
+                  selectedGroup={selectedGroup?.name || ""}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  handleGroupClick={handleGroupClick}
+                  handleEditClick={handleEditGroup}
+                  onAddGroup={handleAddGroup}
                 />
-              </div>
-            )}
-            {selectedRole && selectedSecondaryItem === "edit" && (
-              <div className="flex-1 overflow-y-auto">
-                <EditRoleForm
-                  role={selectedRole}
-                  onClose={() => setSelectedSecondaryItem(null)}
-                  onSubmit={handleEditRole} // Assuming handleEditRole exists
-                  features={featurePermissions}
+                {selectedSecondaryItem === "edit" ? (
+                  <GroupView
+                    group={selectedGroup}
+                    onToggleDetails={toggleDetailsPanel}
+                    onUpdate={(updatedGroup) => {
+                      setGroups((prevGroups) =>
+                        prevGroups.map((g) =>
+                          g.id === updatedGroup.id ? updatedGroup : g
+                        )
+                      );
+                      setSelectedGroup(updatedGroup);
+                    }}
+                    onDelete={(groupId) => {
+                      setGroups((prevGroups) =>
+                        prevGroups.filter((g) => g.id !== groupId)
+                      );
+                      setSelectedGroup(null);
+                    }}
+                  />
+                ) : selectedSecondaryItem === "details" ? (
+                  <GroupDetailView
+                    group={selectedGroup}
+                    onToggleDetails={toggleDetailsPanel}
+                    onUpdateQuestions={handleUpdateQuestions}
+                  />
+                ) : null}
+              </>
+            ) : selectedMenu === "knowledge-base" ? (
+              <>
+                <KnowledgeList
+                  groups={knowledgeGroups}
+                  selectedMenu={selectedMenu}
+                  selectedGroup={selectedGroup?.name || ""}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  handleGroupClick={handleKnowledgeGroupClick}
+                  handleEditClick={handleEditKnowledgeGroup}
                 />
-              </div>
-            )}
-          </>
-        ) : selectedMenu === "battlecards" ? (
-          <>
-            <BattleCardList
-              selectedMenu={selectedMenu}
-              selectedSecondaryItem={selectedSecondaryItem}
-              handleBattleCardClick={handleBattleCardClick}
-              handleEditClick={() => { }}
-              selectedBattleCard={selectedBattleCard}
-              battleCards={battleCards}
-              setSelectedSecondaryItem={setSelectedSecondaryItem}
-              isLoading={isBattleCardsLoading}
-            />
-            {selectedBattleCard && selectedSecondaryItem === "details" && (
-              <div className="flex-1 overflow-y-auto">
-                <BattleCardView
-                  battleCard={selectedBattleCard}
-                  onEdit={() => { }}
-                  onClose={() => setSelectedSecondaryItem(null)}
+                <div className="flex flex-1">
+                  {selectedKnowledgeGroup && (
+                    <KnowledgeDetailView
+                      group={selectedKnowledgeGroup}
+                      groups={knowledgeGroups}
+                      onToggleDetails={toggleDetailsPanel}
+                    />
+                  )}
+                  {showDetailsPanel && <KnowledgeChatView />}
+                </div>
+              </>
+            ) : selectedMenu === "battle-card-template" ? (
+              <>
+                <BattleCardTemplateList
+                  battleCardTemplates={battleCardTemplates}
+                  selectedMenu={selectedMenu}
+                  selectedBattleCardTemplate={selectedBattleCardTemplate}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  handleBattleCardTemplateClick={handleBattleCardTemplateClick}
+                  handleEditClick={handleEditBattleCardTemplate}
+                  onAddBattleCardTemplate={handleAddBattleCardTemplate}
+                  onDeleteBattleCardTemplate={handleDeleteBattleCardTemplate}
+                  loadingAction={loadingTemplateAction}
                 />
+                {selectedSecondaryItem === "edit" && selectedBattleCardTemplate ? (
+                  <BattleCardTemplateEdit
+                    template={selectedBattleCardTemplate}
+                    onSave={handleUpdateBattleCardTemplate}
+                    onCancel={() => setSelectedSecondaryItem("details")}
+                  />
+                ) : selectedSecondaryItem === "details" ? (
+                  <BattleCardTemplateView
+                    template={selectedBattleCardTemplate}
+                    onEdit={() => setSelectedSecondaryItem("edit")}
+                  />
+                ) : null}
+              </>
+            ) : selectedMenu === "manage-battle-cards" ? (
+              <>
+                <ManageBattleCardList
+                  manageBattleCards={manageBattleCards}
+                  selectedMenu={selectedMenu}
+                  selectedManageBattleCard={selectedManageBattleCard}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  handleManageBattleCardClick={handleManageBattleCardClick}
+                  handleEditClick={handleEditManageBattleCard}
+                  onAddBattleCard={handleAddBattleCard}
+                  templates={battleCardTemplates.map((template) => ({
+                    templateId: template.id,
+                    templateName: template.templateName,
+                    content: template.templateName,
+                    isActive: template.isActive,
+                  }))}
+                  setSelectedSecondaryItem={setSelectedSecondaryItem}
+                />
+                {selectedSecondaryItem === "add" && (
+                  <AddManageBattleCardView
+                    onSubmit={(data) => {
+                      handleAddBattleCard(data);
+                      setSelectedSecondaryItem("details");
+                    }}
+                    onCancel={() => setSelectedSecondaryItem(null)}
+                    templates={battleCardTemplates.map((template) => ({
+                      templateId: template.id,
+                      templateName: template.templateName,
+                      content: template.templateName,
+                      isActive: template.isActive,
+                    }))}
+                  />
+                )}
+                {selectedManageBattleCard && selectedSecondaryItem !== "add" && (
+                  <ManageBattleCardView
+                    selectedBattleCard={selectedManageBattleCard}
+                    onEdit={handleUpdateManageBattleCard}
+                    onDelete={handleDeleteBattleCard}
+                    isEditing={selectedSecondaryItem === "edit"}
+                    onEditCancel={() => setSelectedSecondaryItem("details")}
+                    setSelectedSecondaryItem={setSelectedSecondaryItem}
+                    templates={battleCardTemplates.map((template) => ({
+                      templateId: template.id,
+                      templateName: template.templateName,
+                      content: template.templateName,
+                      isActive: template.isActive,
+                    }))}
+                  />
+                )}
+              </>
+            ) : selectedMenu === "battle-cards" ? (
+              <>
+                <BattleCardList
+                  battleCards={manageBattleCards}
+                  isLoading={isBattleCardsLoading}
+                  selectedMenu={selectedMenu}
+                  selectedBattleCard={selectedManageBattleCard}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  handleBattleCardClick={handleManageBattleCardClick}
+                  handleEditClick={handleEditManageBattleCard}
+                  setSelectedSecondaryItem={setSelectedSecondaryItem}
+                />
+                <BattleCardView selectedBattleCard={selectedManageBattleCard} />
+              </>
+            ) : selectedMenu === "playbooks" ? (
+              <>
+                <PlaybookList
+                  playbooks={managePlaybooks}
+                  selectedMenu={selectedMenu}
+                  selectedPlaybook={selectedManagePlaybook}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  handlePlaybookClick={handleManagePlaybookClick}
+                  handleEditClick={handleEditPlaybookClick}
+                  handleDeleteClick={handleDeletePlaybook}
+                  onAddPlaybook={handleAddPlaybook}
+                  setSelectedSecondaryItem={setSelectedSecondaryItem}
+                  isLoading={isPlaybooksLoading}
+                />
+                {selectedSecondaryItem === "edit" && (
+                  <div className="flex-1">
+                    <AddPlaybookForm
+                      onClose={() => setSelectedSecondaryItem("details")}
+                      onSubmit={handleEditPlaybook}
+                      editingPlaybook={selectedManagePlaybook}
+                      isEditing={true}
+                    />
+                  </div>
+                )}
+                {selectedSecondaryItem !== "add" && selectedSecondaryItem !== "edit" && (
+                  <PlaybookDetailView
+                    selectedPlaybook={selectedManagePlaybook}
+                    isEditing={false}
+                    onEdit={handleSavePlaybook}
+                    onEditCancel={() => setSelectedSecondaryItem("details")}
+                    setSelectedSecondaryItem={setSelectedSecondaryItem}
+                  />
+                )}
+              </>
+            ) : selectedMenu === "dms" ? (
+              <DMManager selectedMenu={selectedMenu} selectedDmId={dmId} />
+            ) : selectedMenu === "email-templates" ? (
+              <EmailTemplateManager selectedMenu={selectedMenu} />
+            ) : selectedMenu === "actions" ? (
+              <>
+                <ActionList
+                  actions={actions}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  selectedMenu={selectedMenu}
+                  selectedAction={selectedAction}
+                  handleGroupClick={(id) => {
+                    setSelectedSecondaryItem(id);
+                    setSelectedAction(id);
+                  }}
+                  refreshActions={fetchActions}
+                />
+                <ActionView
+                  selectedActionId={selectedSecondaryItem}
+                  refreshActions={fetchActions}
+                />
+              </>
+            ) : selectedMenu === "prompts" ? (
+              <PromptsPageView />
+            ) : selectedMenu === "soundbites" ? (
+              <div className="flex h-full w-full">
+                <SoundBiteList
+                  onSoundBiteClick={(soundBite) => setSelectedSoundBite(soundBite)}
+                  selectedSoundBiteId={selectedSoundBite?.id || null}
+                  refreshTrigger={soundBitesRefreshCounter}
+                />
+                <div className="flex-1 overflow-hidden">
+                  <SoundBiteDetailView
+                    soundBite={selectedSoundBite}
+                    onUpdate={() => {
+                      // Increment the refresh counter to trigger a refresh in SoundBiteList
+                      setSoundBitesRefreshCounter((prev) => prev + 1);
+                      // Reset selected sound bite
+                      setSelectedSoundBite(null);
+                    }}
+                  />
+                </div>
               </div>
-            )}
-          </>
+            ) : selectedMenu === "success" ? (
+              <>
+                <SuccessList
+                  successes={successes}
+                  selectedMenu={selectedMenu}
+                  selectedSuccess={selectedSuccess}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  searchValue={successesSearchValue}
+                  onSearchChange={handleSuccessSearchChange}
+                  handleSuccessClick={(success) => {
+                    setSelectedSuccess(success);
+                    setSelectedSecondaryItem("details");
+                    // Navigate to the success details route
+                    navigate(`/s/${success.id}`);
+                  }}
+                  handleEditClick={(success) => {
+                    setSelectedSuccess(success);
+                    setSelectedSecondaryItem("edit");
+                  }}
+                  handleDeleteClick={(successId) => {
+                    // Filter out the deleted success from the list
+                    setSuccesses(successes.filter((s) => s.id !== successId));
+                    // If the deleted success was selected, clear the selection
+                    if (selectedSuccess?.id === successId) {
+                      setSelectedSuccess(null);
+                      setSelectedSecondaryItem(null);
+                      // Navigate back to the main success list
+                      navigate("/s");
+                    }
+                    toast({
+                      description: "Success story deleted successfully",
+                      variant: "default",
+                    });
+                  }}
+                  setSelectedSecondaryItem={setSelectedSecondaryItem}
+                  isLoading={isSuccessesLoading}
+                  hasMore={successesHasMore}
+                  onLoadMore={loadMoreSuccesses}
+                  onRefresh={handleRefreshSuccesses}
+                  totalCount={successesTotalCount}
+                  currentPage={successesPage}
+                  pageSize={successesPageSize}
+                  className=""
+                />
+                {selectedSecondaryItem === "details" && (
+                  <SuccessDetailView
+                    success={selectedSuccess}
+                    onBack={() => {
+                      setSelectedSuccess(null);
+                      setSelectedSecondaryItem(null);
+                      navigate("/s");
+                    }}
+                    onEdit={(success) => {
+                      setSelectedSuccess(success);
+                      setSelectedSecondaryItem("edit");
+                    }}
+                    onUpdate={(updatedSuccess) => {
+                      // Update the success in the list
+                      setSuccesses(
+                        successes.map((s) =>
+                          s.id === updatedSuccess.id ? updatedSuccess : s
+                        )
+                      );
+                      // Go back to details view
+                      setSelectedSecondaryItem("details");
+                      toast({
+                        description: "Success story updated successfully",
+                        variant: "default",
+                      });
+                    }}
+                    isEditing={false}
+                    isLoading={isSuccessesLoading}
+                  />
+                )}
+                {selectedSuccess && selectedSecondaryItem === "edit" && (
+                  <SuccessDetailView
+                    success={selectedSuccess}
+                    onBack={() => {
+                      setSelectedSecondaryItem("details");
+                    }}
+                    onEdit={(success) => {
+                      // This won't be called in edit mode
+                    }}
+                    onUpdate={(updatedSuccess) => {
+                      // Update the success in the list
+                      setSuccesses(
+                        successes.map((s) =>
+                          s.id === updatedSuccess.id ? updatedSuccess : s
+                        )
+                      );
+                      // Update the selectedSuccess with the updated data
+                      setSelectedSuccess(updatedSuccess);
+                      // Go back to details view
+                      setSelectedSecondaryItem("details");
+                      toast({
+                        description: "Success story updated successfully",
+                        variant: "default",
+                      });
+                    }}
+                    isEditing={true}
+                    isLoading={isSuccessesLoading}
+                  />
+                )}
+              </>
+            ) : selectedMenu === "vivi" ? (
+              <AskVivi />
+            ) : selectedMenu === "meetings" ? (
+              <>
+                {!isMeetingListCollapsed && (
+                  <MeetingList
+                    meetings={manageMeetings}
+                    selectedMenu={selectedMenu}
+                    playbooks={managePlaybooks}
+                    selectedMeeting={selectedManageMeeting}
+                    selectedSecondaryItem={selectedSecondaryItem}
+                    handleMeetingClick={handleManageMeetingClick}
+                    setSelectedSecondaryItem={setSelectedSecondaryItem}
+                  />
+                )}
+                <div className="flex flex-1">
+                  {/* MeetingTabWrapper contains TabManager for Chrome-like tabs */}
+                  <MeetingTabWrapper
+                    selectedMeeting={selectedManageMeeting}
+                    fetchCompanyData={fetchCompanyData}
+                    fetchContactData={fetchContactData}
+                    companyData={{
+                      companyApiResponse: companyApiResponse,
+                      companyApiResponseB: companyApiResponseB,
+                      companyApiResponseC: companyApiResponseC,
+                      companyApiResponseD: companyApiResponseD,
+                      companyApiResponseE: companyApiResponseE,
+                      companyApiResponseF: companyApiResponseF,
+                      stockGraphApiResponse: stockGraphApiResponse,
+                      tickerNewsResponse: tickerNewsResponse,
+                      companyApiResponseKeyPersonnel:
+                        companyApiResponseKeyPersonnel,
+                      companyApiResponsePeopleYouKnow:
+                        companyApiResponsePeopleYouKnow,
+                      selectedItemName: selectedItemName,
+                      selectedCompanyDomain: selectedCompanyDomain,
+                      selectedCompanyId: selectedCompanyId,
+                      currentInterval: currentInterval,
+                      onIntervalChange: async (interval) => {
+                        setCurrentInterval(interval);
+                        if (
+                          selectedCompany &&
+                          companyApiResponse?.data?.stock_symbol
+                        ) {
+                          const symbol = companyApiResponse?.data?.stock_symbol;
+                          const newData = await fetchStockData(symbol, interval);
+                          setStockGraphApiResponse(newData);
+                          await saveData(newData);
+                        }
+                      },
+                      onToggleDetails: toggleCompanyDetailsPanel,
+                      onAddContact: handleAddContactFromPersonnel,
+                    }}
+                    contactData={{
+                      onToggleDetails: toggleContactDetailsPanel,
+                      selectedItemName: selectedContact,
+                      contactData: contactApiResponse,
+                      contactApiResponseKeyPersonnel:
+                        contactApiResponseKeyPersonnel,
+                      personalityInsightsData: personalityInsightsApiResponse,
+                      linkedInPostsData: linkedInPostsApiResponse,
+                      onAddContact: handleAddContactFromPersonnel,
+                      onRefreshContact: (refreshData, updatedContact) => {
+                        const buildContactFromApi = (id?: string) => {
+                          if (!id) return undefined;
+                          if (contactApiResponse?.data?.id === id) {
+                            const data = contactApiResponse.data;
+                            return {
+                              id: data.id,
+                              firstName: data.first_name || "",
+                              lastName: data.last_name || "",
+                              email: data.email || "",
+                              phone: data.phone || "",
+                              linkedin: data.linkedin_url || "",
+                              designation: data.current_work?.title || "",
+                              isActive: true,
+                              userId: data.user_id || "",
+                              orgId: data.org_id || "",
+                              createdDate: data.created_at || new Date().toISOString(),
+                              modifiedDate: data.updated_at || new Date().toISOString(),
+                            } satisfies Contact;
+                          }
+                          return undefined;
+                        };
 
-        ) : selectedMenu === "customers" ? (
-          <>
-            <CustomerList
-              selectedSecondaryItem={selectedSecondaryItem}
-              selectedCustomer={selectedCustomer}
-              handleCustomerClick={(customer) => {
-                setSelectedCustomer(customer);
-                setSelectedSecondaryItem("details");
-              }}
-              handleEditClick={(customer) => {
-                setSelectedCustomer(customer);
-                setSelectedSecondaryItem("edit");
-              }}
-              customers={customers}
-              onAddCustomer={handleAddCustomer}
-              isLoading={isCustomersLoading}
-            />
-            {selectedSecondaryItem === "add" && (
-              <div className="flex-1 overflow-y-auto">
-                <AddCustomerForm
-                  onClose={() => setSelectedSecondaryItem(null)}
-                  onSubmit={handleAddCustomer}
+                        const findContactById = (id?: string | null) => {
+                          if (!id) return undefined;
+                          return contacts.find((c) => c.id === id) || buildContactFromApi(id);
+                        };
+
+                        let contactToUse = findContactById(updatedContact?.id);
+
+                        if (!contactToUse && selectedContactId) {
+                          contactToUse = findContactById(selectedContactId);
+                        }
+
+                        if (!contactToUse && selectedContact) {
+                          contactToUse = contacts.find(
+                            (c) =>
+                              `${c.firstName} ${c.lastName}`.trim() === selectedContact.trim()
+                          );
+                        }
+
+                        if (contactToUse) {
+                          // Merge updated contact details if available
+                          if (updatedContact) {
+                            contactToUse = { ...contactToUse, ...updatedContact };
+                            // Ensure nested objects are handled if needed, or just specific fields like linkedin
+                            if (updatedContact.linkedin) contactToUse.linkedin = updatedContact.linkedin;
+                            console.log("DEBUG: MeetingTabWrapper merging updated linkedin:", contactToUse.linkedin);
+                          }
+
+                          currentContactIdRef.current = contactToUse.id;
+                          setSelectedContact(
+                            `${contactToUse.firstName} ${contactToUse.lastName}`.trim()
+                          );
+                          setSelectedContactId(contactToUse.id);
+                          setSelectedContactEmail(contactToUse.email);
+                          setSelectedContactPhone(contactToUse.phone);
+                          fetchContactData(contactToUse, refreshData);
+                          return;
+                        }
+
+                        const contactIdToFetch = updatedContact?.id || selectedContactId;
+                        if (!contactIdToFetch) {
+                          console.warn(
+                            "Meeting contact refresh skipped - no contact ID available"
+                          );
+                          return;
+                        }
+
+                        const fallbackName =
+                          updatedContact?.firstName || updatedContact?.lastName
+                            ? `${updatedContact?.firstName ?? ""} ${updatedContact?.lastName ?? ""}`.trim() ||
+                            undefined
+                            : selectedContact || undefined;
+                        const fallbackEmail = updatedContact?.email || selectedContactEmail || undefined;
+
+                        setSelectedContactId(contactIdToFetch);
+                        if (fallbackName) {
+                          setSelectedContact(fallbackName);
+                        }
+                        if (fallbackEmail) {
+                          setSelectedContactEmail(fallbackEmail);
+                        }
+
+                        currentContactIdRef.current = contactIdToFetch;
+
+                        fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, undefined, {
+                          skipNavigation: true,
+                          refreshData: refreshData ?? false,
+                        });
+                      },
+                      onToggleContactList: toggleContactList,
+                      isContactListCollapsed: isContactListCollapsed,
+                      showContactDetailsPanel: showContactDetailsPanel,
+                      isLoading: loading
+                    }}
+                  />
+                  {showDetailsPanel && (
+                    <MeetingPlaybookView
+                      playbook={selectedPlaybook}
+                      onClose={() => {
+                        // Close the details panel
+                        setShowDetailsPanel(false);
+
+                        // If the meeting list is collapsed, expand it
+                        if (isMeetingListCollapsed) {
+                          setIsMeetingListCollapsed(false);
+                        }
+                      }}
+                      isRecording={false}
+                    />
+                  )}
+                </div>
+              </>
+            ) : selectedMenu === "dashboard" ? (
+              <DashboardView />
+            ) : selectedMenu === "reports" ? (
+              <ReportsPage />
+            ) : selectedMenu === "users" ? (
+              <>
+                <UserList
+                  selectedMenu={selectedMenu}
+                  selectedUser={selectedUser}
+                  handleUserClick={handleUserClick}
+                  handleEditClick={(user: User | { id: string; firstName: string; lastName: string; email: string; phone: string; linkedin: string; canAccess: boolean; roleList: { roleId: string }[] }) => {
+                    // Handle different user types if necessary, but forcing to User for now or casting
+                    // UserList passes a specific object shape. 
+                    // We'll update state and show edit form
+                    // Need to ensure we have a full User object or fetch it.
+                    // Simulating selection:
+                    // If it's a full User, great. If partial, might need logic.
+                    // Assuming standard User object for now.
+                    const userObj = user as User;
+                    setSelectedUser(userObj);
+                    setSelectedSecondaryItem("edit");
+                  }}
+                  users={users}
+                  onAddUser={handleAddUser}
+                  onImportUsers={() => { }} // Placeholder if needed
+                  fetchRoles={fetchRoles}
+                  isLoading={loadingUsers}
                 />
-              </div>
-            )}
-            {selectedCustomer && selectedSecondaryItem === "details" && (
-              <div className="flex-1 overflow-y-auto">
-                <CustomerView
-                  customer={selectedCustomer}
+                {selectedSecondaryItem === "add" && (
+                  <div className="flex-1 overflow-y-auto">
+                    <AddUserForm
+                      onClose={() => setSelectedSecondaryItem(null)}
+                      onSubmit={handleAddUser}
+                      roles={roles}
+                    />
+                  </div>
+                )}
+                {/* User Details View */}
+                {selectedUser && selectedSecondaryItem !== "edit" && selectedSecondaryItem !== "add" && (
+                  <div className="flex-1 overflow-y-auto">
+                    <UserDetailView
+                      user={selectedUser}
+                    />
+                  </div>
+                )}
+                {/* Edit User View */}
+                {selectedUser && selectedSecondaryItem === "edit" && (
+                  <div className="flex-1 overflow-y-auto">
+                    <EditUserForm
+                      user={selectedUser}
+                      onClose={() => setSelectedSecondaryItem(null)}
+                      onSubmit={handleEditUser}
+                      fetchRoles={fetchRoles}
+                      isLoading={loadingUsers}
+                    />
+                  </div>
+                )}
+              </>
+            ) : selectedMenu === "roles" ? (
+              <>
+                <RoleList
+                  selectedMenu={selectedMenu}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  handleRoleClick={(role) => {
+                    setSelectedRole(role);
+                    setSelectedSecondaryItem("details");
+                  }}
+                  handleEditClick={(role) => {
+                    setSelectedRole(role);
+                    setSelectedSecondaryItem("edit");
+                  }}
+                  roles={roles}
                 />
-              </div>
+              </>
+            ) : selectedMenu === "content-manager" ? (
+              <FilesPageView mode="content-manager" />
+            ) : (
+              <>
+                <ChatList />
+                <ChatView onToggleDetails={toggleDetailsPanel} />
+                {showDetailsPanel && <ChatDetailsPanel />}
+              </>
             )}
-          </>
-        ) : selectedMenu === "reports" ? (
-          <ReportsPage />
-        ) : selectedMenu === "prompts" ? (
-          <PromptsPageView />
-        ) : selectedMenu === "my-files" ? (
-          <FilesPageView mode="my-files" />
-        ) : selectedMenu === "content-manager" ? (
-          <FilesPageView mode="content-manager" />
-        ) : (
-          <>
-            <ChatList />
-            <ChatView onToggleDetails={toggleDetailsPanel} />
-            {showDetailsPanel && <ChatDetailsPanel />}
           </>
         )}
       </div>
@@ -9779,7 +9826,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         onUpdate={handleTimezoneUpdate}
         onDismiss={handleTimezoneDismiss}
       />
-    </div >
+    </div>
   );
 };
 
