@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
 import { clearAllUserData } from '@/utils/indexedDB';
 import { trackEvent } from '@/utils/tracking';
-import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
+import { API_BASE_URL, GoLang_Person_Url, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
 
 // Profile data interface
 interface ProfileData {
@@ -30,6 +30,68 @@ const AppHeader = () => {
   const profileButtonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTeamsTheme();
+
+  const fetchLinkedInUrlFromD7A434C8 = async (linkedinUrl: string): Promise<string | null> => {
+    const authToken = localStorage.getItem('authToken');
+
+    if (!linkedinUrl?.trim()) {
+      return null;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/D7A434C8`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { authToken } : {}),
+        },
+        body: JSON.stringify({ linkedinUrl }),
+      });
+
+      if (!response.ok) {
+        const text = await response.text().catch(() => '');
+        console.error('[Profile] D7A434C8 failed:', response.status, text);
+        return null;
+      }
+
+      const data = await response.json().catch(() => null);
+
+      const returnedName =
+        (typeof data?.name === 'string' ? data.name : null) ||
+        (typeof data?.data?.name === 'string' ? data.data.name : null) ||
+        null;
+
+      const returnedLinkedInUrl =
+        (typeof data?.linkedinUrl === 'string' ? data.linkedinUrl : null) ||
+        (typeof data?.data?.linkedinUrl === 'string' ? data.data.linkedinUrl : null) ||
+        null;
+
+      if (returnedName && returnedName.trim()) {
+        localStorage.setItem('userName', returnedName.trim());
+      }
+
+      if (returnedLinkedInUrl && returnedLinkedInUrl.trim()) {
+        localStorage.setItem('linkedInUrl', returnedLinkedInUrl.trim());
+      }
+
+      const resolvedUrl =
+        (typeof data === 'string' ? data : null) ||
+        data?.linkedinUrl ||
+        data?.linkedin_url ||
+        data?.LinkedinUrl ||
+        data?.LinkedinURL ||
+        data?.url ||
+        data?.data?.linkedinUrl ||
+        data?.data?.linkedin_url ||
+        data?.data?.url ||
+        null;
+
+      return typeof resolvedUrl === 'string' ? resolvedUrl : null;
+    } catch (error) {
+      console.error('[Profile] Error calling D7A434C8:', error);
+      return null;
+    }
+  };
 
   // Fetch profile picture for header avatar on mount
   useEffect(() => {
@@ -72,6 +134,54 @@ const AppHeader = () => {
       const authToken = localStorage.getItem('authToken');
       const userEmail = localStorage.getItem('email');
       const storedLinkedIn = localStorage.getItem('linkedInUrl');
+
+      if (authToken) {
+        try {
+          const profilePicResponse = await fetch(`${GoLang_Person_Url}/api/v2/4113F7B2?x-client=saleslife`, {
+            method: 'GET',
+            headers: {
+              accept: 'application/json',
+              authToken,
+            },
+          });
+
+          if (profilePicResponse.ok) {
+            const picData = await profilePicResponse.json().catch(() => null);
+            const profilePicUrl = typeof picData?.data === 'string' ? picData.data.trim() : '';
+            const message = typeof picData?.message === 'string' ? picData.message.toLowerCase() : '';
+
+            if (profilePicUrl && !message.includes('invalid url')) {
+              setProfileData((prev) => ({
+                ...(prev || {}),
+                profilePic: profilePicUrl,
+              }));
+            } else {
+              // Ensure we fall back to the avatar when the API says the URL is invalid/missing
+              setProfileData((prev) => ({
+                ...(prev || {}),
+                profilePic: '',
+              }));
+            }
+          } else {
+            const text = await profilePicResponse.text().catch(() => '');
+            console.error('[Profile] Failed to fetch profile picture:', profilePicResponse.status, text);
+          }
+        } catch (error) {
+          console.error('[Profile] Error fetching profile picture:', error);
+        }
+      }
+
+      if (storedLinkedIn) {
+        try {
+          const enrichedUrl = await fetchLinkedInUrlFromD7A434C8(storedLinkedIn);
+          if (enrichedUrl) {
+            localStorage.setItem('linkedInUrl', enrichedUrl);
+            setLinkedInUrl(enrichedUrl);
+          }
+        } catch {
+          // ignore
+        }
+      }
 
       console.log('[Profile] Modal opened - fetching user profile');
       console.log('[Profile] Email:', userEmail, 'LinkedIn:', storedLinkedIn);
@@ -122,19 +232,22 @@ const AppHeader = () => {
           // 74683A13 returns data inside a 'data' wrapper
           const profileInfo = responseData.data || responseData;
 
+          // IMPORTANT: We do NOT persist LinkedIn URL from 74683A13.
+          // The only persisted source of truth is D7A434C8 (stored in localStorage.linkedInUrl).
+          const persistedLinkedIn = localStorage.getItem('linkedInUrl') || '';
+
           // Store profile data from API response
-          setProfileData({
+          setProfileData((prev) => ({
             displayName: profileInfo.display_name || profileInfo.name || '',
             email: profileInfo.email || userEmail || '',
-            linkedin: profileInfo.linkedin_url || storedLinkedIn || '',
+            linkedin: persistedLinkedIn || storedLinkedIn || '',
             industry: profileInfo.industry || '',
-            profilePic: profileInfo.profile_pic || '',
-          });
+            profilePic: prev?.profilePic || '',
+          }));
 
-          // Set LinkedIn from API response
-          if (profileInfo.linkedin_url) {
-            setLinkedInUrl(profileInfo.linkedin_url);
-            localStorage.setItem('linkedInUrl', profileInfo.linkedin_url);
+          // Keep displayed LinkedIn URL in sync with the persisted value (D7A434C8/localStorage)
+          if (persistedLinkedIn) {
+            setLinkedInUrl(persistedLinkedIn);
           } else if (storedLinkedIn) {
             setLinkedInUrl(storedLinkedIn);
           }
@@ -205,6 +318,8 @@ const AppHeader = () => {
   const handleSaveLinkedIn = async () => {
     const authToken = localStorage.getItem('authToken');
 
+    let savedSuccessfully = false;
+
     if (!authToken) {
       // Just save locally if no auth token
       setLinkedInUrl(tempLinkedInUrl);
@@ -232,10 +347,18 @@ const AppHeader = () => {
         setLinkedInUrl(tempLinkedInUrl);
         localStorage.setItem('linkedInUrl', tempLinkedInUrl);
 
+        const enrichedUrl = await fetchLinkedInUrlFromD7A434C8(tempLinkedInUrl);
+        if (enrichedUrl) {
+          localStorage.setItem('linkedInUrl', enrichedUrl);
+          setLinkedInUrl(enrichedUrl);
+        }
+
         // Update profile data as well
         if (profileData) {
-          setProfileData({ ...profileData, linkedin: tempLinkedInUrl });
+          setProfileData({ ...profileData, linkedin: enrichedUrl || tempLinkedInUrl });
         }
+
+        savedSuccessfully = true;
       } else {
         const text = await response.text().catch(() => '');
         console.error('[Profile] Failed to save LinkedIn URL:', response.status, text);
@@ -249,7 +372,7 @@ const AppHeader = () => {
     } finally {
       setIsSavingLinkedIn(false);
       // Close edit mode only when save succeeded (linkedInUrl matches temp)
-      if (tempLinkedInUrl === tempLinkedInUrl && linkedInUrl === tempLinkedInUrl) {
+      if (savedSuccessfully) {
         setIsEditingLinkedIn(false);
       }
     }

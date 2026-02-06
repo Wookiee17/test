@@ -94,6 +94,12 @@ export function Verify() {
         localStorage.setItem('orgId', data.orgId);
         localStorage.setItem('email', data.userEmail);
         localStorage.setItem('userId', data.userId);
+        if (typeof data.name === 'string' && data.name.trim()) {
+          localStorage.setItem('userName', data.name);
+        }
+        if (typeof data.linkedinUrl === 'string' && data.linkedinUrl.trim()) {
+          localStorage.setItem('linkedInUrl', data.linkedinUrl);
+        }
         localStorage.setItem("isOnboardingDone", data.isOnboardingDone);
         localStorage.setItem("isEnrichmentDone", data.isEnrichmentDone);
 
