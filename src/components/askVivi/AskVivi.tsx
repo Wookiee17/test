@@ -442,18 +442,11 @@ export function AskVivi() {
             setCurrentSessionId(sessionId);
             setMessages(fullSession.messages);
 
-            // Extract file IDs from message sources
-            const fileIds = new Set<string>();
-            fullSession.messages.forEach(msg => {
-              if (msg.sources && msg.sources.length > 0) {
-                msg.sources.forEach(source => {
-                  fileIds.add(source.file_id);
-                });
-              }
-            });
-
-            if (fileIds.size > 0) {
-              setSelectedFileIds(Array.from(fileIds));
+            // Use session-level file_ids only
+            if (fullSession.file_ids && fullSession.file_ids.length > 0) {
+              setSelectedFileIds(fullSession.file_ids);
+            } else {
+              setSelectedFileIds([]);
             }
           } else {
             // Session not found, redirect to new chat
@@ -1791,7 +1784,7 @@ export function AskVivi() {
                                 return (
                                   <div className="space-y-4">
                                     <div>
-                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">File Search Results</h4>
+                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your files</h4>
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
                                         components={{
@@ -1804,7 +1797,7 @@ export function AskVivi() {
                                       </ReactMarkdown>
                                     </div>
                                     <div className="border-t pt-4">
-                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">Agent Analysis</h4>
+                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your CRM</h4>
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
                                         components={{
@@ -1835,11 +1828,11 @@ export function AskVivi() {
                             </ReactMarkdown>
                           </div>
                         )}
-                        <div className="flex items-center justify-between gap-4 mt-1">
+                        <div className="flex items-center justify-between mt-1">
                           <p className="text-xs text-muted-foreground">
                             {formatTimestamp(message.timestamp)}
                           </p>
-                          <CopyButton text={message.text} className="-mr-1.5 -mb-1.5" />
+                          <CopyButton text={message.text} />
                         </div>
                       </div>
                     </div>

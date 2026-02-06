@@ -10,6 +10,7 @@ export interface ChatSession {
     id: string; // mapped from session_id
     title: string;
     messages: Message[];
+    file_ids: string[]; // session-level file IDs
     createdAt: Date; // mapped from created_at
     updatedAt: Date; // mapped from updated_at
 }
@@ -41,6 +42,7 @@ interface ApiSessionItem {
 
 interface ApiSessionDetail {
     session_id: string;
+    file_ids: string[];
     messages: ApiMessage[];
 }
 
@@ -106,6 +108,7 @@ export const chatApi = {
                     id: item.session_id,
                     title: item.title || "Untitled Chat",
                     messages: [], // List endpoint doesn't return messages
+                    file_ids: [], // List endpoint doesn't return file_ids
                     createdAt: new Date(item.created_at),
                     updatedAt: new Date(item.updated_at),
                 })),
@@ -150,6 +153,7 @@ export const chatApi = {
                 id: sessionId,
                 title: "", // Placeholder
                 messages: messages,
+                file_ids: data.file_ids || [],
                 createdAt: new Date(), // Placeholder
                 updatedAt: new Date(), // Placeholder
             };

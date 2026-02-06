@@ -678,12 +678,12 @@ export default function ContactTabularView({
       return;
     }
 
-    // If this ContactTabularView is opened within a meeting or deal context (via TabManager),
+    // If this ContactTabularView is opened within a meeting, deal, or company context (via TabManager),
     // do not navigate to the standalone contact route (/c/:contactId/...).
-    // We must stay on the meeting/deal detail page; only the active tab content should change.
+    // We must stay on the parent detail page; only the active tab content should change.
     const pathLower = location.pathname.toLowerCase();
-    if (pathLower.startsWith('/m/') || pathLower.startsWith('/d/')) {
-      console.log('Skipping /c route navigation because current route is a meeting or deal route:', location.pathname);
+    if (pathLower.startsWith('/m/') || pathLower.startsWith('/d/') || pathLower.startsWith('/a/')) {
+      console.log('Skipping /c route navigation because current route is a meeting, deal, or company route:', location.pathname);
       return;
     }
 
