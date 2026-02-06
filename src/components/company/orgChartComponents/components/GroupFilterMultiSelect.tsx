@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Check, ChevronDown, Filter, X } from 'lucide-react';
@@ -214,7 +214,7 @@ export function GroupFilterMultiSelect({
           {/* Header with search and actions */}
           <div className="p-3 border-b border-border">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-foreground">Select Groups</span>
+              <span className="text-xs font-medium text-foreground">Select Groups</span>
               <div className="flex gap-1">
                 <Button
                   variant="ghost"
@@ -280,7 +280,7 @@ export function GroupFilterMultiSelect({
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-foreground">
+                          <span className="text-xs font-medium text-foreground">
                             {group.name}
                           </span>
                           {isSelected && (

@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { MoreHorizontal, Info, BotMessageSquare } from 'lucide-react';
 
 // Custom SVG component for the toggle button
@@ -64,6 +64,7 @@ interface ChatHeaderProps {
   onToggleMeetingList?: () => void;
   isMeetingListCollapsed?: boolean;
   rightContent?: React.ReactNode;
+  icon?: React.ReactNode;
 }
 
 const getInitials = (name: string | null): string => {
@@ -76,7 +77,7 @@ const getInitials = (name: string | null): string => {
     .slice(0, 2);
 };
 
-const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingList, isMeetingListCollapsed, rightContent }: ChatHeaderProps) => {
+const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingList, isMeetingListCollapsed, rightContent, icon }: ChatHeaderProps) => {
   const initials = getInitials(chatName);
 
   return (
@@ -92,9 +93,15 @@ const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingLi
             <ToggleButton isCollapsed={isMeetingListCollapsed} />
           </button>
         )}
-        <div className="teams-avatar w-8 h-8 bg-primary/80 flex items-center justify-center rounded-md">
-          <span className="text-sm font-medium text-white">{initials}</span>
-        </div>
+        {icon ? (
+          <div className="w-8 h-8 flex items-center justify-center rounded-md overflow-hidden bg-white border border-teams-divider">
+            {icon}
+          </div>
+        ) : (
+          <div className="teams-avatar w-8 h-8 bg-primary/80 flex items-center justify-center rounded-md">
+            <span className="text-xs font-medium text-white">{initials}</span>
+          </div>
+        )}
         <div>
           <div className="flex items-center gap-2">
             <h2 className="font-semibold">{chatName}</h2>
@@ -106,13 +113,13 @@ const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingLi
           )}
         </div>
       </div>
-      
+
       <div className="flex items-center gap-1">
         {rightContent ? (
           rightContent
         ) : onToggleDetails ? (
-          <button 
-            onClick={onToggleDetails} 
+          <button
+            onClick={onToggleDetails}
             className="flex items-center justify-center h-8 px-3 rounded-md hover:bg-teams-hover teams-transition"
           >
             {/* <Info className="w-5 h-5 text-muted-foreground" /> */}
@@ -124,3 +131,4 @@ const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingLi
 };
 
 export default ChatHeader;
+

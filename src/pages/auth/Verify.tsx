@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { AuthLayout } from "@/components/auth/AuthLayout";
@@ -269,10 +269,10 @@ export function Verify() {
     <AuthLayout>
       <div className="flex flex-col space-y-6">
         <div className="flex flex-col space-y-2 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-xs font-semibold tracking-tight">
             Verification
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Enter the 6-digit code sent to
             <br />
             {email}
@@ -323,9 +323,10 @@ export function Verify() {
           onClick={() => navigate("/auth/login")}
           disabled={isLoading}
         >
-          ← Back to sign in
+          â† Back to sign in
         </Button>
       </div>
     </AuthLayout>
   );
 }
+

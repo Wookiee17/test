@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { EyeOff } from 'lucide-react';
@@ -24,7 +24,7 @@ export function EmptyState({
       <div className="text-muted-foreground mb-4">
         <EyeOff className="w-16 h-16 mx-auto" />
       </div>
-      <h3 className="text-lg font-medium text-foreground mb-2">No matching people found</h3>
+      <h3 className="text-xs font-medium text-foreground mb-2">No matching people found</h3>
       <p className="text-muted-foreground mb-4">
         {hasSearchTerm ? (
           <>Try different search terms or check spelling. Search works across names and job titles.</>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Search, Filter, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BattleCardModel, TemplateContentReturnModel } from "@/types";
@@ -8,9 +8,9 @@ interface ManageBattleCardListProps {
   handleManageBattleCardClick: (battleCard: BattleCardModel) => void;
   handleEditClick: (battleCard: BattleCardModel) => void;
   selectedManageBattleCard: BattleCardModel | null;
-  manageBattleCards?: BattleCardModel[]; 
+  manageBattleCards?: BattleCardModel[];
   className?: string;
-  selectedSecondaryItem: string | null; 
+  selectedSecondaryItem: string | null;
   onAddBattleCard?: (battleCardData: { competitorName: string; competitorDomain: string; aka: string; showSequence: number; templateContentReturnModels: TemplateContentReturnModel[] }) => void;
   templates: TemplateContentReturnModel[];
   setSelectedSecondaryItem: (item: string | null) => void;
@@ -30,21 +30,22 @@ export function ManageBattleCardList({
 }: ManageBattleCardListProps) {
   const [searchValue, setSearchValue] = useState("");
 
-  const filteredBattleCards = manageBattleCards.filter(battleCard => 
-    (battleCard.compititorName || "").toLowerCase().includes(searchValue.toLowerCase()) || 
+  const filteredBattleCards = manageBattleCards.filter(battleCard =>
+    (battleCard.compititorName || "").toLowerCase().includes(searchValue.toLowerCase()) ||
     (battleCard.compititorDomain || "").toLowerCase().includes(searchValue.toLowerCase())
   );
 
   return (
     <div className={cn("w-80 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-        <h2 className="text-xl font-semibold">Battle Cards</h2>
+        <h2 className="text-xs font-semibold">Battle Cards</h2>
         <div className="flex gap-2">
           {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <Filter className="w-5 h-5 text-muted-foreground" />
           </button> */}
-          <button 
+          <button
             onClick={() => setSelectedSecondaryItem("add")}
+            title="Add new battle card"
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
           >
             <Plus className="w-5 h-5 text-muted-foreground" />
@@ -77,12 +78,12 @@ export function ManageBattleCardList({
             )}
           >
             <div className="flex items-start gap-3">
-              <div 
-                className="flex-1 min-w-0" 
+              <div
+                className="flex-1 min-w-0"
                 onClick={() => handleManageBattleCardClick(battleCard)}
               >
                 <div className="flex justify-between items-center">
-                  <h3 className="text-sm font-medium truncate">
+                  <h3 className="text-xs font-medium truncate">
                     {battleCard.compititorName}
                   </h3>
                 </div>
@@ -118,3 +119,4 @@ export function ManageBattleCardList({
     </div>
   );
 }
+

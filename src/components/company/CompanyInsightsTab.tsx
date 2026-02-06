@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+﻿import { useEffect, useState, useMemo } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GoLang_Company_Url } from "@/lib/utils";
@@ -169,7 +169,7 @@ const StatCard = ({ label, value, trend, icon: Icon }: { label: string; value: s
             <span className="text-xs text-muted-foreground uppercase tracking-wide">{label}</span>
         </div>
         <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-teams-foreground">{value}</span>
+            <span className="text-xs font-bold text-teams-foreground">{value}</span>
             {trend !== undefined && (
                 <span className={`flex items-center text-sm font-medium ${trend >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                     {trend >= 0 ? <TrendingUp className="w-3 h-3 mr-1" /> : <TrendingDown className="w-3 h-3 mr-1" />}
@@ -211,13 +211,13 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
             try {
                 const authToken = localStorage.getItem("authToken") || "";
                 if (!authToken) throw new Error("Not authenticated");
-                
+
                 const clientEnv = typeof window !== 'undefined'
                     ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
                         ? 'saleslife-dev'
                         : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
                     : 'saleslife';
-                
+
                 let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
                 if (companyId) {
                     url += `&company_id=${encodeURIComponent(companyId)}`;
@@ -402,7 +402,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                             <Users className="w-4 h-4 text-teams-accent" />
                             <span className="text-xs text-muted-foreground uppercase">Headcount</span>
                         </div>
-                        <div className="text-xl font-bold text-teams-foreground">{data.headcountInsights?.totalEmployees?.toLocaleString() || "N/A"}</div>
+                        <div className="text-xs font-bold text-teams-foreground">{data.headcountInsights?.totalEmployees?.toLocaleString() || "N/A"}</div>
                     </div>
                     <GrowthBadge label="6M Growth" value={growth6M?.changePercentageStr || "N/A"} />
                     <GrowthBadge label="1Y Growth" value={growth1Y?.changePercentageStr || "N/A"} />
@@ -412,7 +412,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                             <Clock className="w-4 h-4 text-teams-accent" />
                             <span className="text-xs text-muted-foreground uppercase">Median Tenure</span>
                         </div>
-                        <div className="text-xl font-bold text-teams-foreground">{data.medianEmployeeTenure ? `${data.medianEmployeeTenure} years` : "N/A"}</div>
+                        <div className="text-xs font-bold text-teams-foreground">{data.medianEmployeeTenure ? `${data.medianEmployeeTenure} years` : "N/A"}</div>
                     </div>
                 </div>
             </div>
@@ -430,7 +430,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                 <TabsContent value="headcount" className="space-y-6 mt-4">
                     {headcountTrendData.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-base font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                 <TrendingUp className="w-5 h-5 text-teams-accent" /> Headcount Growth Over Time
                             </h3>
                             <div className="h-72">
@@ -450,7 +450,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                     <div className="grid grid-cols-1 gap-6">
                         {distributionData.length > 0 && (
                             <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                                <h3 className="text-base font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                                <h3 className="text-14px font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                     <Users className="w-5 h-5 text-teams-accent" /> Employee Distribution by Function
                                 </h3>
                                 <div className="flex gap-4">
@@ -481,7 +481,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
 
                         {headcountGrowthByFunctionData.length > 0 && (
                             <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                                <h3 className="text-base font-semibold text-teams-foreground mb-4">Growth by Function (6M & 1Y)</h3>
+                                <h3 className="text-14px font-semibold text-teams-foreground mb-4">Growth by Function (6M & 1Y)</h3>
                                 <div className="h-64">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={headcountGrowthByFunctionData} layout="vertical" margin={{ top: 5, right: 20, left: 5, bottom: 5 }}>
@@ -509,7 +509,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
 
                     {hiringTrendsData.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-base font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                 <Briefcase className="w-5 h-5 text-green-500" /> Monthly Hiring Trends
                             </h3>
                             <div className="h-72">
@@ -550,7 +550,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
 
                     {jobTrendData.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-base font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                 <TrendingUp className="w-5 h-5 text-amber-500" /> Job Openings Trend
                             </h3>
                             <div className="h-64">
@@ -576,7 +576,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                     {/* Historical Job Openings by Function - Grouped Bar Chart */}
                     {historicalJobOpeningsData && historicalJobOpeningsData.data && historicalJobOpeningsData.data.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-base font-semibold text-teams-foreground mb-4">
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4">
                                 Historical Job Openings by Function ({historicalJobOpeningsData.months[0]} – {historicalJobOpeningsData.months[2]})
                             </h3>
                             <div className="h-96">
@@ -612,7 +612,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
 
                     {jobGrowthData.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-base font-semibold text-teams-foreground mb-4">Openings Growth by Function</h3>
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4">Openings Growth by Function</h3>
                             <div className="h-auto">
                                 <ResponsiveContainer width="100%" height={Math.max(300, jobGrowthData.length * 32)}>
                                     <BarChart data={jobGrowthData} layout="vertical" margin={{ top: 5, right: 30, left: 120, bottom: 5 }}>
@@ -642,10 +642,10 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                                     <p className="font-semibold text-teams-foreground mb-2">Overall Job Openings Growth (All Functions):</p>
                                     <ul className="space-y-1 text-teams-foreground">
                                         {growthSummary.all3M && (
-                                            <li>• 3 months: <span className={growthSummary.all3M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.all3M.changePercentage >= 0 ? '+' : ''}{growthSummary.all3M.changePercentageStr}</span></li>
+                                            <li>- 3 months: <span className={growthSummary.all3M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.all3M.changePercentage >= 0 ? '+' : ''}{growthSummary.all3M.changePercentageStr}</span></li>
                                         )}
                                         {growthSummary.all6M && (
-                                            <li>• 6 months: <span className={growthSummary.all6M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.all6M.changePercentage >= 0 ? '+' : ''}{growthSummary.all6M.changePercentageStr}</span></li>
+                                            <li>- 6 months: <span className={growthSummary.all6M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.all6M.changePercentage >= 0 ? '+' : ''}{growthSummary.all6M.changePercentageStr}</span></li>
                                         )}
                                     </ul>
                                     {(growthSummary.unsel3M || growthSummary.unsel6M) && (
@@ -653,10 +653,10 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                                             <p className="font-semibold text-teams-foreground mt-3 mb-2">Other/Unselected Functions Growth:</p>
                                             <ul className="space-y-1 text-teams-foreground">
                                                 {growthSummary.unsel3M && (
-                                                    <li>• 3 months: <span className={growthSummary.unsel3M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.unsel3M.changePercentage >= 0 ? '+' : ''}{growthSummary.unsel3M.changePercentageStr}</span></li>
+                                                    <li>- 3 months: <span className={growthSummary.unsel3M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.unsel3M.changePercentage >= 0 ? '+' : ''}{growthSummary.unsel3M.changePercentageStr}</span></li>
                                                 )}
                                                 {growthSummary.unsel6M && (
-                                                    <li>• 6 months: <span className={growthSummary.unsel6M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.unsel6M.changePercentage >= 0 ? '+' : ''}{growthSummary.unsel6M.changePercentageStr}</span></li>
+                                                    <li>- 6 months: <span className={growthSummary.unsel6M.changePercentage >= 0 ? 'text-green-500' : 'text-red-500'}>{growthSummary.unsel6M.changePercentage >= 0 ? '+' : ''}{growthSummary.unsel6M.changePercentageStr}</span></li>
                                                 )}
                                             </ul>
                                         </>
@@ -671,7 +671,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
                 <TabsContent value="people" className="space-y-6 mt-4">
                     {data.hiresInsights?.seniorHires && data.hiresInsights.seniorHires.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-base font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                            <h3 className="text-14px font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                 <Briefcase className="w-5 h-5 text-green-500" /> Recent Senior Hires
                                 <span className="text-xs text-muted-foreground ml-2">({data.hiresInsights.totalNumberOfSeniorHires} total)</span>
                             </h3>
@@ -699,7 +699,7 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
 
                     {data.alumniInsights?.alumni && data.alumniInsights.alumni.length > 0 && (
                         <div className="bg-teams-surface border border-teams-border rounded-2xl p-6">
-                            <h3 className="text-base font-semibold text-teams-foreground mb-4 flex items-center gap-2">
+                            <h3 className="text-xs font-semibold text-teams-foreground mb-4 flex items-center gap-2">
                                 <UserMinus className="w-5 h-5 text-purple-500" /> Notable Alumni
                                 <span className="text-xs text-muted-foreground ml-2">({data.alumniInsights.totalNumberOfAlumni} tracked)</span>
                             </h3>
@@ -729,3 +729,4 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
         </div>
     );
 }
+

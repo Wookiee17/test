@@ -1,4 +1,4 @@
-import { DollarSign, BarChart2, Info } from "lucide-react";
+﻿import { DollarSign, BarChart2, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface DealHeaderProps {
@@ -93,7 +93,7 @@ export default function DealHeader({
 
       <div className="flex items-center gap-3">
         {amount !== undefined && (
-          <div className="text-lg font-semibold">{formattedAmount}</div>
+          <div className="text-xs font-semibold">{formattedAmount}</div>
         )}
         {onToggleDetails && (
           <button
@@ -107,3 +107,4 @@ export default function DealHeader({
     </div>
   );
 }
+

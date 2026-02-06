@@ -573,6 +573,7 @@ export type MeetingAttendeeModel = {
   attendeeEmail: string;
   attendeeRole: string;
   contactId?: string;
+  linkedinUrl?: string;
 };
 
 export type SampleTemplateModel = {

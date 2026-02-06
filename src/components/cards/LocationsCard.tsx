@@ -1,4 +1,4 @@
-import { Building2, MapPin } from "lucide-react";
+﻿import { Building2, MapPin } from "lucide-react";
 import CardActions from "../ui/CardActions";
 
 interface LocationsCardProps {
@@ -13,7 +13,7 @@ export default function LocationsCard({ headquarters, otherLocations }: Location
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 flex items-center text-teams-foreground">
         <MapPin className="w-5 h-5 mr-2 text-teams-accent" />
         Locations
       </h2>
@@ -24,7 +24,7 @@ export default function LocationsCard({ headquarters, otherLocations }: Location
               <Building2 className="w-4 h-4 text-teams-accent" />
               <span className="text-xs text-muted-foreground">Headquarters</span>
             </div>
-            <p className="text-sm text-teams-foreground pl-6">{headquarters}</p>
+            <p className="text-xs text-teams-foreground pl-6">{headquarters}</p>
           </div>
         )}
         {otherLocations && otherLocations.length > 0 && (
@@ -33,7 +33,7 @@ export default function LocationsCard({ headquarters, otherLocations }: Location
               <MapPin className="w-4 h-4 text-teams-accent" />
               <span className="text-xs text-muted-foreground">Other Offices</span>
             </div>
-            <p className="text-sm text-teams-foreground pl-6">{otherLocations.join(", ")}</p>
+            <p className="text-xs text-teams-foreground pl-6">{otherLocations.join(", ")}</p>
           </div>
         )}
       </div>
@@ -41,3 +41,4 @@ export default function LocationsCard({ headquarters, otherLocations }: Location
     </div>
   );
 }
+

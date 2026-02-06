@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import {
   Dialog,
@@ -25,7 +25,7 @@ const MarketAnalysisContent = ({
   <div className="space-y-4">
     {data?.target_market && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Target Market</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Target Market</h3>
         <p
           className={`text-sm text-teams-foreground ${
             truncate ? "line-clamp-2" : ""
@@ -38,7 +38,7 @@ const MarketAnalysisContent = ({
 
     {data?.industry_reports_research && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">
+        <h3 className="text-sm text-muted-foreground mb-1">
           Industry Reports & Research
         </h3>
         <p
@@ -53,7 +53,7 @@ const MarketAnalysisContent = ({
 
     {data?.market_share_analysis && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">
+        <h3 className="text-sm text-muted-foreground mb-1">
           Market Share Analysis
         </h3>
         <p
@@ -68,7 +68,7 @@ const MarketAnalysisContent = ({
 
     {data?.market_challenges && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">
+        <h3 className="text-sm text-muted-foreground mb-1">
           Market Challenges
         </h3>
         <p
@@ -83,7 +83,7 @@ const MarketAnalysisContent = ({
 
     {data?.market_opportunities && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">
+        <h3 className="text-sm text-muted-foreground mb-1">
           Market Opportunities
         </h3>
         <p
@@ -98,7 +98,7 @@ const MarketAnalysisContent = ({
 
     {data?.citations && data?.citations?.length > 0 && (
       <div>
-        <h3 className="text-xs text-muted-foreground mb-1">Citations</h3>
+        <h3 className="text-sm text-muted-foreground mb-1">Citations</h3>
         <p
           className={`text-sm text-teams-foreground ${
             truncate ? "line-clamp-2" : ""
@@ -145,7 +145,7 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Industry insights
       </h2>
       <div
@@ -186,3 +186,4 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
     </div>
   );
 }
+

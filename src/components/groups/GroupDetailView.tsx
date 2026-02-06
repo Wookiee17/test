@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { GroupQuestionModel, Question } from "@/types";
 import { cn } from "@/lib/utils";
 import { Plus, Pencil, Trash2 } from "lucide-react";
@@ -272,7 +272,7 @@ export const GroupDetailView = ({
                         </div>
                       </div>
                       {question.hint && (
-                        <p className="text-sm text-muted-foreground mt-2">
+                        <p className="text-xs text-muted-foreground mt-2">
                           Hint: {question.hint}
                         </p>
                       )}

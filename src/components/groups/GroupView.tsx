@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Trash2, Save } from "lucide-react";
 import { Group, GroupQuestionModel } from "@/types";
 import { API_BASE_URL } from "@/lib/utils";
@@ -151,12 +151,12 @@ export default function GroupView({ group, onToggleDetails, onUpdate, onDelete }
                 }}
                 className="rounded border-teams-border text-teams-accent focus:ring-teams-accent"
               />
-              <span className="text-sm">Active</span>
+              <span className="text-xs">Active</span>
             </div>
           </div>
 
           {/* <div className="pt-4 border-t border-teams-divider">
-            <div className="text-sm text-muted-foreground">
+            <div className="text-xs text-muted-foreground">
               <p>Created: {new Date(editedGroup.createdDate).toLocaleString()}</p>
               <p>Last Modified: {new Date(editedGroup.modifiedDate).toLocaleString()}</p>
             </div>
@@ -167,3 +167,4 @@ export default function GroupView({ group, onToggleDetails, onUpdate, onDelete }
     </div>
   );
 }
+

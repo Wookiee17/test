@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { Search, Filter, Plus, FileEdit, Calendar, RefreshCw } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
@@ -30,6 +30,8 @@ interface EventAttendee {
   name?: string;
   email?: string;
   isorganizer?: boolean;
+  linkedinurl?: string;
+  contactid?: string;
 }
 
 interface EventAttachment {
@@ -78,37 +80,39 @@ interface MeetingListProps {
   setSelectedSecondaryItem: (item: string) => void;
 }
 
- const convertEventToMeetingModel = (event: Event): MeetingModel => {
-   const startDate = event.start
-     ? new Date(event.start as unknown as string)
-     : typeof event.lstart === "number"
-       ? new Date(event.lstart)
-       : new Date();
- 
-   const endDate = event.end
-     ? new Date(event.end as unknown as string)
-     : typeof event.lend === "number"
-       ? new Date(event.lend)
-       : new Date(startDate.getTime() + 30 * 60 * 1000);
- 
-   return {
-     id: event.id,
-     eventid: event.eventid,
-     subject: event.subject || "Untitled meeting",
-     starttime: startDate.toISOString(),
-     endtime: endDate.toISOString(),
-     description: event.description || "",
-     attendees: (event.eventAttendees || []).map((a) => ({
-       attendeeId: a.id,
-       attendeeName: a.name || "",
-       attendeeEmail: a.email || "",
-       attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
-     })),
-     location: event.location,
-     onlineMeetingLink: event.onlinemeetinglink,
-     notes: event.notes,
-   };
- };
+const convertEventToMeetingModel = (event: Event): MeetingModel => {
+  const startDate = event.start
+    ? new Date(event.start as unknown as string)
+    : typeof event.lstart === "number"
+      ? new Date(event.lstart)
+      : new Date();
+
+  const endDate = event.end
+    ? new Date(event.end as unknown as string)
+    : typeof event.lend === "number"
+      ? new Date(event.lend)
+      : new Date(startDate.getTime() + 30 * 60 * 1000);
+
+  return {
+    id: event.id,
+    eventid: event.eventid,
+    subject: event.subject || "Untitled meeting",
+    starttime: startDate.toISOString(),
+    endtime: endDate.toISOString(),
+    description: event.description || "",
+    attendees: (event.eventAttendees || []).map((a) => ({
+      attendeeId: a.id,
+      attendeeName: a.name || "",
+      attendeeEmail: a.email || "",
+      attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
+      linkedinUrl: a.linkedinurl || "",
+      contactId: a.contactid || "",
+    })),
+    location: event.location,
+    onlineMeetingLink: event.onlinemeetinglink,
+    notes: event.notes,
+  };
+};
 
 // Types for the API response
 interface EventReturnModel {
@@ -286,128 +290,129 @@ export function MeetingList({
           throw new Error("No auth token found");
         }
 
-      // Track meeting details fetch attempt
-      // await trackEvent({
-      //   page: 'Meetings',
-      //   element: 'MeetingDetailsFetchStarted',
-      //   meetingId: meetingId
-      // });
+        // Track meeting details fetch attempt
+        // await trackEvent({
+        //   page: 'Meetings',
+        //   element: 'MeetingDetailsFetchStarted',
+        //   meetingId: meetingId
+        // });
 
-      // Call the /B32B822F API endpoint to get event details
-      const response = await fetch(`${API_BASE_URL}/B32B822F?id=${meetingId}`, {
-        method: 'POST',
-        headers: {
-          'authToken': token,
-          'Content-Type': 'application/json'
-        },
-      });
-
-      if (!response.ok) {
-        // Track API error
-        await trackEvent({
-          page: 'Meeting',
-          element: 'MeetingDetailsFetchError',
-          pageAction: 'Error',
-          meetingId: meetingId,
-          statusCode: response.status,
-          statusText: response.statusText
-        });
-        throw new Error(`Error fetching meeting details: ${response.statusText}`);
-      }
-
-      const data: EventDetailReturnModel = await response.json();
-      console.log("Meeting details from API:", data);
-
-      // Track successful fetch
-      // await trackEvent({
-      //   page: 'Meetings',
-      //   element: 'MeetingDetailsFetchSuccess',
-      //   meetingId: meetingId,
-      //   hasCompanies: data.companies?.length > 0
-      // });
-
-      // After successfully fetching meeting details, fetch the meeting summary
-      try {
-        console.log('Fetching meeting summary after meeting details');
-        const summaryResponse = await fetch(`https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`, {
+        // Call the /B32B822F API endpoint to get event details
+        const response = await fetch(`${API_BASE_URL}/B32B822F?id=${meetingId}`, {
           method: 'POST',
           headers: {
             'accept': 'application/json',
-            'authToken': `${token}`,
+            'authToken': token,
             'Content-Type': 'application/json'
-          }
+          },
         });
 
-        console.log('Meeting Summary API response status:', summaryResponse.status);
+        if (!response.ok) {
+          // Track API error
+          await trackEvent({
+            page: 'Meeting',
+            element: 'MeetingDetailsFetchError',
+            pageAction: 'Error',
+            meetingId: meetingId,
+            statusCode: response.status,
+            statusText: response.statusText
+          });
+          throw new Error(`Error fetching meeting details: ${response.statusText}`);
+        }
 
-        if (summaryResponse.ok) {
-          const summaryData: MeetingSummaryResponse = await summaryResponse.json();
-          console.log('Meeting Summary API response:', summaryData);
+        const data: EventDetailReturnModel = await response.json();
+        console.log("Meeting details from API:", data);
 
-          if (summaryData.success && summaryData.data) {
-            console.log('Setting meeting summary data directly:', summaryData.data);
-            setMeetingSummary(summaryData.data);
+        // Track successful fetch
+        // await trackEvent({
+        //   page: 'Meetings',
+        //   element: 'MeetingDetailsFetchSuccess',
+        //   meetingId: meetingId,
+        //   hasCompanies: data.companies?.length > 0
+        // });
 
-            // Convert the event data to a MeetingModel without adding the summary
-            if (data.eventData) {
-              const updatedMeeting = convertEventToMeetingModel(data.eventData);
+        // After successfully fetching meeting details, fetch the meeting summary
+        try {
+          console.log('Fetching meeting summary after meeting details');
+          const summaryResponse = await fetch(`https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`, {
+            method: 'POST',
+            headers: {
+              'accept': 'application/json',
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          });
 
-              // Add companies data if available
-              if (data.companies && data.companies.length > 0) {
-                updatedMeeting.companies = data.companies;
+          console.log('Meeting Summary API response status:', summaryResponse.status);
+
+          if (summaryResponse.ok) {
+            const summaryData: MeetingSummaryResponse = await summaryResponse.json();
+            console.log('Meeting Summary API response:', summaryData);
+
+            if (summaryData.success && summaryData.data) {
+              console.log('Setting meeting summary data directly:', summaryData.data);
+              setMeetingSummary(summaryData.data);
+
+              // Convert the event data to a MeetingModel without adding the summary
+              if (data.eventData) {
+                const updatedMeeting = convertEventToMeetingModel(data.eventData);
+
+                // Add companies data if available
+                if (data.companies && data.companies.length > 0) {
+                  updatedMeeting.companies = data.companies;
+                }
+
+                console.log('Created meeting without summary data:', updatedMeeting);
+
+                // Update the meeting in the parent component
+                if (updatedMeeting && updatedMeeting.id) {
+                  localStorage.setItem("currentMeetingId", updatedMeeting.id);
+                }
+                handleMeetingClick(updatedMeeting);
+
+                toast({
+                  title: "Meeting summary loaded",
+                  description: "Meeting summary data has been successfully retrieved.",
+                  duration: 3000
+                });
+                return; // Exit early since we've already handled the meeting update
               }
-
-              console.log('Created meeting without summary data:', updatedMeeting);
-
-              // Update the meeting in the parent component
-              if (updatedMeeting && updatedMeeting.id) {
-                localStorage.setItem("currentMeetingId", updatedMeeting.id);
-              }
-              handleMeetingClick(updatedMeeting);
-
-              toast({
-                title: "Meeting summary loaded",
-                description: "Meeting summary data has been successfully retrieved.",
-                duration: 3000
-              });
-              return; // Exit early since we've already handled the meeting update
             }
           }
-        }
-      } catch (summaryError) {
-        console.error('Error fetching meeting summary:', summaryError);
-      }
-
-      // Convert the event data to a MeetingModel
-      if (data.eventData) {
-        const updatedMeeting = convertEventToMeetingModel(data.eventData);
-
-        // Add companies data if available
-        if (data.companies && data.companies.length > 0) {
-          updatedMeeting.companies = data.companies;
+        } catch (summaryError) {
+          console.error('Error fetching meeting summary:', summaryError);
         }
 
-        console.log('Created meeting without summary data:', updatedMeeting);
+        // Convert the event data to a MeetingModel
+        if (data.eventData) {
+          const updatedMeeting = convertEventToMeetingModel(data.eventData);
 
-        // Update the meeting in the parent component
-        if (updatedMeeting && updatedMeeting.id) {
-          localStorage.setItem("currentMeetingId", updatedMeeting.id);
+          // Add companies data if available
+          if (data.companies && data.companies.length > 0) {
+            updatedMeeting.companies = data.companies;
+          }
+
+          console.log('Created meeting without summary data:', updatedMeeting);
+
+          // Update the meeting in the parent component
+          if (updatedMeeting && updatedMeeting.id) {
+            localStorage.setItem("currentMeetingId", updatedMeeting.id);
+          }
+          handleMeetingClick(updatedMeeting);
+
+          toast({
+            title: "Meeting summary loaded",
+            description: "Meeting summary data has been successfully retrieved.",
+            duration: 3000
+          });
+          return; // Exit early since we've already handled the meeting update
         }
-        handleMeetingClick(updatedMeeting);
 
-        toast({
-          title: "Meeting summary loaded",
-          description: "Meeting summary data has been successfully retrieved.",
-          duration: 3000
-        });
-        return; // Exit early since we've already handled the meeting update
-      }
-
-      // Keep using the original meeting data if the API call fails
-      if (originalMeeting && originalMeeting.id) {
-        localStorage.setItem("currentMeetingId", originalMeeting.id);
-      }
-      handleMeetingClick(originalMeeting);
+        // Keep using the original meeting data if the API call fails
+        if (originalMeeting && originalMeeting.id) {
+          localStorage.setItem("currentMeetingId", originalMeeting.id);
+        }
+        handleMeetingClick(originalMeeting);
       } finally {
         setIsLoadingMeetingDetails(false);
       }
@@ -518,7 +523,7 @@ export function MeetingList({
           </div>
           <div className="flex-1 min-w-0">
             <div className="space-y-1.5">
-              <h3 className="text-sm font-medium truncate leading-tight">
+              <h3 className="text-xs font-medium truncate leading-tight">
                 {meeting.subject}
                 {isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && (
                   <span className="inline-block ml-2 animate-pulse">
@@ -528,7 +533,7 @@ export function MeetingList({
                 )}
               </h3>
               <p className="text-xs text-muted-foreground truncate leading-relaxed">
-                {formatDate(meeting.starttime)} • {formatTime(meeting.starttime)}
+                {formatDate(meeting.starttime)} - {formatTime(meeting.starttime)}
               </p>
               <p className="text-xs text-muted-foreground truncate flex items-center leading-relaxed">
                 <span className="inline-flex items-center justify-center bg-blue-100 text-blue-600 rounded-full w-4 h-4 mr-2">
@@ -560,7 +565,7 @@ export function MeetingList({
     <>
       <div className={cn("w-80 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-          <h2 className="text-xl font-semibold">Meetings</h2>
+          <h2 className="text-xs font-semibold">Meetings</h2>
           <div className="flex gap-2">
             <button
               onClick={handleRefresh}
@@ -617,7 +622,7 @@ export function MeetingList({
                 size={10}
                 margin={2}
               />
-              <p className="text-sm text-muted-foreground mt-2">Loading meetings...</p>
+              <p className="text-xs text-muted-foreground mt-2">Loading meetings...</p>
             </div>
           ) : error ? (
             <div className="p-4 text-sm text-red-500">
@@ -625,11 +630,11 @@ export function MeetingList({
             </div>
           ) : isSearching && !hasFilteredMeetings ? (
             <div className="flex flex-col justify-center items-center h-32">
-              <p className="text-sm text-muted-foreground">No meetings found matching "{searchValue}"</p>
+              <p className="text-xs text-muted-foreground">No meetings found matching "{searchValue}"</p>
             </div>
           ) : !hasAnyMeetings ? (
             <div className="flex flex-col justify-center items-center h-32">
-              <p className="text-sm text-muted-foreground">No meetings available</p>
+              <p className="text-xs text-muted-foreground">No meetings available</p>
             </div>
           ) : (
             <div className="mb-4">
@@ -687,3 +692,4 @@ export function MeetingList({
     </>
   );
 }
+

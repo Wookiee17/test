@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+﻿import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { getDealHealthForDeal } from '@/utils/dealHealthMock';
 import type { DealHealthModel } from '@/types/dealHealth';
@@ -35,14 +35,14 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
       }}
     >
       <CardHeader className="p-2 pb-4">
-        <h3 className="text-sm font-medium flex items-center">
+        <h3 className="text-xs font-medium flex items-center">
           <HeartPulse className="w-4 h-4 mr-2 text-teams-accent" /> Deal Health
         </h3>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-2xl font-semibold text-teams-foreground">{dealHealth.overall.score}</div>
+            <div className="text-xs font-semibold text-teams-foreground">{dealHealth.overall.score}</div>
             <div className="text-xs text-teams-foreground-muted">{labelText}</div>
           </div>
           <div className="flex-shrink-0">
@@ -58,3 +58,4 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
 };
 
 export default DealHealthCard;
+

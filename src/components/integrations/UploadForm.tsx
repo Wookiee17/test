@@ -1,4 +1,4 @@
-import { Provider } from "@/types";
+﻿import { Provider } from "@/types";
 import { Upload } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
@@ -54,7 +54,7 @@ export default function UploadForm({ provider, onBack, onSubmit, isEditing = fal
           >
             <input {...getInputProps()} />
             <Upload className="w-12 h-12 mx-auto mb-6 text-muted-foreground" />
-            <p className="text-base text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {isDragActive
                 ? "Drop the file here"
                 : "Drag and drop a file here, or click to select"}
@@ -66,7 +66,7 @@ export default function UploadForm({ provider, onBack, onSubmit, isEditing = fal
 
           {selectedFile && (
             <div className="p-4 bg-teams-input rounded-md">
-              <p className="text-sm truncate">{selectedFile.name}</p>
+              <p className="text-xs truncate">{selectedFile.name}</p>
             </div>
           )}
 

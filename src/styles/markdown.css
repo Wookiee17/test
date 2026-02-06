@@ -1,7 +1,7 @@
 /* Markdown styling */
 .markdown-content {
   color: inherit;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -19,21 +19,21 @@
 }
 
 .markdown-content h1 {
-  font-size: 1.5rem;
+  font-size: 0.875rem;
 }
 
 .markdown-content h2 {
-  font-size: 1.25rem;
+  font-size: 0.875rem;
 }
 
 .markdown-content h3 {
-  font-size: 1.125rem;
+  font-size: 0.875rem;
 }
 
 .markdown-content h4,
 .markdown-content h5,
 .markdown-content h6 {
-  font-size: 1rem;
+  font-size: 0.875rem;
 }
 
 /* Lists */

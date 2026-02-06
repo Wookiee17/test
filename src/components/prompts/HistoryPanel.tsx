@@ -1,4 +1,4 @@
-import { History, Pencil, Plus, FileText } from "lucide-react";
+﻿import { History, Pencil, Plus, FileText } from "lucide-react";
 import type { PromptHistoryEntry } from "./PromptsPageView";
 
 interface HistoryPanelProps {
@@ -27,7 +27,7 @@ export function HistoryPanel({ history, onHistorySelect }: HistoryPanelProps) {
             <div className="p-4 border-b border-teams-divider shrink-0 bg-gradient-to-r from-teams-hover/30 to-transparent">
                 <div className="flex items-center gap-2">
                     <History className="w-4 h-4 text-foreground" />
-                    <h2 className="text-sm font-bold text-foreground">History</h2>
+                    <h2 className="font-bold text-foreground">History</h2>
                 </div>
                 {/* <p className="text-xs text-muted-foreground mt-0.5">Click to restore</p> */}
             </div>
@@ -48,7 +48,7 @@ export function HistoryPanel({ history, onHistorySelect }: HistoryPanelProps) {
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center justify-between">
-                                            <div className="text-sm text-foreground">
+                                            <div className="text-xs text-foreground">
                                                 <span className="font-semibold">{entry.author}</span>
                                                 <span className="text-muted-foreground"> {entry.action}</span>
                                             </div>
@@ -77,3 +77,4 @@ export function HistoryPanel({ history, onHistorySelect }: HistoryPanelProps) {
 }
 
 export default HistoryPanel;
+

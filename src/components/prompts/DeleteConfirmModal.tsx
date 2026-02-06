@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { X, Trash2, Loader2, AlertTriangle } from "lucide-react";
 
 interface DeleteConfirmModalProps {
@@ -31,7 +31,7 @@ export function DeleteConfirmModal({
                             <AlertTriangle className="w-5 h-5 text-red-500" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-bold text-foreground">Delete Prompt</h2>
+                            <h2 className="font-bold text-foreground">Delete Prompt</h2>
                             <p className="text-xs text-muted-foreground mt-0.5">
                                 This action cannot be undone
                             </p>
@@ -48,10 +48,10 @@ export function DeleteConfirmModal({
 
                 {/* Content */}
                 <div className="p-5">
-                    <p className="text-sm text-foreground">
+                    <p className="text-xs text-foreground">
                         Are you sure you want to delete <span className="font-semibold">"{promptName}"</span>?
                     </p>
-                    <p className="text-sm text-muted-foreground mt-2">
+                    <p className="text-xs text-muted-foreground mt-2">
                         This will permanently remove the prompt and all its history.
                     </p>
                 </div>
@@ -91,3 +91,4 @@ export function DeleteConfirmModal({
 }
 
 export default DeleteConfirmModal;
+

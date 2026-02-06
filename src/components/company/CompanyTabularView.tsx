@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 
 // Card interfaces for the API response
@@ -57,7 +57,7 @@ import MediaUpdateCard from "../cards/MediaUpdateCard";
 import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 // Don't import KeyPersonnelCard, as we're implementing a custom version inline
-import { Building2, Users2, MoreHorizontal, User, Calendar, Network, ChevronDown, ChevronRight, X, Minimize, Maximize } from "lucide-react";
+import { Building2, Users2, MoreHorizontal, User, Calendar, Network, ChevronDown, ChevronRight, X, Minimize, Maximize, Linkedin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OrgChart } from "./orgChartComponents/OrgChart";
@@ -255,13 +255,8 @@ const CustomKeyPersonnelCard = ({
 
   if (!data || data.length === 0) return null;
 
-  // Filter out personnel without email or LinkedIn
-  const filteredPersonnel = data.filter(person => person.email || person.linked_in);
-
-  if (filteredPersonnel.length === 0) return null;
-
-  const visiblePersonnel = filteredPersonnel.slice(0, 3);
-  const hasMore = filteredPersonnel.length > 3;
+  const visiblePersonnel = data.slice(0, 3);
+  const hasMore = data.length > 3;
 
   const PersonnelItem = ({ person }: { person: Personnel }) => {
     return (
@@ -297,9 +292,23 @@ const CustomKeyPersonnelCard = ({
               )}
             </div>
             <div className="ml-3 min-w-0 flex-1">
-              <h3 className="text-sm font-medium text-teams-foreground break-words">
-                {person?.name}
-              </h3>
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-sm font-medium text-teams-foreground break-words">
+                  {person?.name}
+                </h3>
+                {person.linked_in && (
+                  <a
+                    href={person.linked_in}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-[#0077b5] transition-colors"
+                    onClick={(e) => e.stopPropagation()}
+                    title="View LinkedIn Profile"
+                  >
+                    <Linkedin className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground truncate">
                 {person?.title}
               </p>
@@ -313,7 +322,7 @@ const CustomKeyPersonnelCard = ({
   return (
     <>
       <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md mb-3">
-        <h2 className="text-lg font-semibold mb-2 flex items-center text-teams-foreground">
+        <h2 className="text-xs font-semibold mb-2 flex items-center text-teams-foreground">
           <Users2 className="w-4 h-4 mr-2 text-teams-accent" />
           ELT (Executive Leadership Team)
         </h2>
@@ -343,7 +352,7 @@ const CustomKeyPersonnelCard = ({
             <DialogTitle>Executive Leadership Team</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col space-y-2 mt-4">
-            {filteredPersonnel.map((person) => (
+            {data.map((person) => (
               <PersonnelItem key={person.id} person={person} />
             ))}
           </div>
@@ -666,13 +675,13 @@ export default function CompanyTabularView({
       try {
         const authToken = localStorage.getItem("authToken") || "";
         if (!authToken) return;
-        
+
         const clientEnv = typeof window !== 'undefined'
           ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
             ? 'saleslife-dev'
             : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
           : 'saleslife';
-        
+
         let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(
           linkedinUrl
         )}`;
@@ -1319,7 +1328,7 @@ export default function CompanyTabularView({
                 )}
               </div>
               <div className="ml-3 min-w-0 flex-1">
-                <h3 className="text-sm font-medium text-teams-foreground break-words">
+                <h3 className="text-xs font-medium text-teams-foreground break-words">
                   {person?.name}
                 </h3>
                 <p className="text-xs text-muted-foreground truncate">
@@ -1335,7 +1344,7 @@ export default function CompanyTabularView({
     return (
       <>
         <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md mb-3">
-          <h2 className="text-lg font-semibold mb-2 flex items-center text-teams-foreground">
+          <h2 className="text-xs font-semibold mb-2 flex items-center text-teams-foreground">
             <Users2 className="w-4 h-4 mr-2 text-teams-accent" />
             People You Know
           </h2>
@@ -1407,8 +1416,8 @@ export default function CompanyTabularView({
           {orgExtraApisInitialized && (isBoardLoading || isInvestorsLoading) ? (
             <div key="org-chart-api-loading" className="bg-teams rounded-lg shadow-md p-6 border border-teams-divider flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-teams-foreground">Organization Chart</h2>
-                <p className="text-sm text-teams-foreground-muted mt-1">Loading board members and investors…</p>
+                <h2 className="text-xs font-semibold text-teams-foreground">Organization Chart</h2>
+                <p className="text-xs text-teams-foreground-muted mt-1">Loading board members and investorsâ€¦</p>
               </div>
               <SyncLoader size={8} color="#6B7280" speedMultiplier={0.75} />
             </div>
@@ -1448,14 +1457,14 @@ export default function CompanyTabularView({
           className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold flex items-center">
+            <h2 className="text-xs font-semibold flex items-center">
               Organization Chart
             </h2>
             <div
               onClick={() => setShowOrgChart(true)}
               className="flex items-center gap-2 text-teams-link hover:text-teams-link-hover cursor-pointer transition-colors"
             >
-              <span className="text-sm text-muted-foreground mb-1">
+              <span className="text-xs text-muted-foreground mb-1">
                 View Chart
               </span>
               <svg
@@ -1884,7 +1893,7 @@ export default function CompanyTabularView({
                 </div>
               </div>
               <div className="text-center">
-                <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
                   {isNewCompanyLoading ? 'Setting up your new company...' : loadingMessage}
                 </p>
                 {(isLongLoading || isNewCompanyLoading) && (
@@ -2071,3 +2080,4 @@ export default function CompanyTabularView({
     </div>
   );
 }
+

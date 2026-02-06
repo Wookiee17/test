@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Users2, UserPlus2 } from "lucide-react";
 import { Personnel } from "@/types";
 import CardActions from "../ui/CardActions";
@@ -12,7 +12,7 @@ export default function PeopleYouKnowCard({ data }: PeopleYouKnowCardProps) {
 
   return (
     <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md mb-3">
-      <h2 className="text-lg font-semibold mb-2 flex items-center text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-2 flex items-center text-teams-foreground">
         <Users2 className="w-4 h-4 mr-2 text-teams-accent" />
         People you know
       </h2>
@@ -32,7 +32,7 @@ export default function PeopleYouKnowCard({ data }: PeopleYouKnowCardProps) {
                   />
                 </div>
                 <div className="ml-3 min-w-0 flex-1">
-                  <h3 className="text-sm font-medium text-teams-foreground break-words">
+                  <h3 className="text-xs font-medium text-teams-foreground break-words">
                     {person?.name}
                   </h3>
                   <p className="text-xs text-muted-foreground truncate">
@@ -48,3 +48,4 @@ export default function PeopleYouKnowCard({ data }: PeopleYouKnowCardProps) {
     </div>
   );
 }
+

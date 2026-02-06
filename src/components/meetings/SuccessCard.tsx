@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { Search, Loader2, Tag as TagIcon, X, Building, Calendar, CheckCircle, FileText, ExternalLink, Download } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SuccessModel, Tag } from "../success/SuccessList";
 import { useToast } from "@/hooks/use-toast";
+import { COLORS } from "@/lib/colors";
 
 interface SuccessTag {
   id: string;
@@ -60,6 +61,7 @@ interface SuccessCardProps {
 
 export function SuccessCard({ className }: SuccessCardProps) {
   const { toast } = useToast();
+  const { download } = useDownload();
   const [successEntries, setSuccessEntries] = useState<SuccessModel[]>([]);
   const [filteredEntries, setFilteredEntries] = useState<SuccessModel[]>([]);
   const [searchValue, setSearchValue] = useState("");
@@ -138,7 +140,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
         const tags = entry.successTags?.map(tag => {
           // Generate random colors if not provided
           const defaultFColor = tag.tagType?.fColor || '#ffffff';
-          const defaultBColor = tag.tagType?.bColor || '#6264A7';
+          const defaultBColor = tag.tagType?.bColor || COLORS.STATUS.INFO;
 
           return {
             id: tag.tag || tag.id,
@@ -225,42 +227,14 @@ export function SuccessCard({ className }: SuccessCardProps) {
   }, [searchValue, debouncedSearch, fetchSuccessEntries]);
 
   // Function to download a document
-  const handleDownloadDocument = async (documentId: string, fileName: string) => {
+  const handleDownloadDocument = useCallback(async (documentId: string, fileName: string) => {
     if (!documentId) return;
 
     setIsDownloading(documentId);
     try {
-      // Call the download API
-      const response = await fetch(`https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/download/document/${documentId}`, {
-        method: 'GET',
-        headers: {
-          'accept': 'application/json',
-          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to download document: ${response.status}`);
-      }
-
-      // Get the blob from the response
-      const blob = await response.blob();
-
-      // Create a URL for the blob
-      const url = window.URL.createObjectURL(blob);
-
-      // Create a temporary link element
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName || 'document';
-      document.body.appendChild(a);
-
-      // Click the link to trigger the download
-      a.click();
-
-      // Clean up
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      const downloadUrl = `https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/download/document/${documentId}`;
+      
+      await download(downloadUrl, fileName || 'document');
 
       // Show success toast
       toast({
@@ -275,14 +249,14 @@ export function SuccessCard({ className }: SuccessCardProps) {
       // Show error toast
       toast({
         title: "Download failed",
-        description: "There was a problem downloading the document. Please try again.",
+        description: error instanceof Error ? error.message : "There was a problem downloading the document. Please try again.",
         variant: "destructive",
         duration: 5000
       });
     } finally {
       setIsDownloading(null);
     }
-  };
+  }, [download, toast]);
 
   // Fetch documents for a specific success story
   const fetchSuccessDocuments = async (successId: string) => {
@@ -338,7 +312,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <TagIcon className="w-4 h-4 text-teams-icon-DEFAULT" />
-          <h2 className="text-sm font-semibold">Success Stories</h2>
+          <h2 className="text-xs font-semibold">Success Stories</h2>
           {/* <span className="text-xs text-muted-foreground ml-1">
             ({filteredEntries.length})
           </span> */}
@@ -370,11 +344,11 @@ export function SuccessCard({ className }: SuccessCardProps) {
           </div>
         ) : error ? (
           <div className="text-center py-4">
-            <p className="text-sm text-destructive">{error}</p>
+            <p className="text-xs text-destructive">{error}</p>
           </div>
         ) : filteredEntries.length === 0 ? (
           <div className="text-center py-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {searchValue ? "No success stories found matching your search" : "No success stories found"}
             </p>
           </div>
@@ -390,7 +364,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
               }}
             >
               <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">{success.name}</h3>
+                <h3 className="text-xs font-medium">{success.name}</h3>
                 {success.companyName && (
                   <p className="text-xs text-muted-foreground">
                     {success.companyName}
@@ -410,7 +384,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
                         key={tag.id}
                         className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs"
                         style={{
-                          backgroundColor: tag.bColor || '#6264A7',
+                          backgroundColor: tag.bColor || COLORS.STATUS.INFO,
                           color: tag.fColor || '#ffffff'
                         }}
                       >
@@ -435,7 +409,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
+            <DialogTitle className="text-xs font-semibold">
               {selectedSuccess?.name}
             </DialogTitle>
           </DialogHeader>
@@ -447,15 +421,15 @@ export function SuccessCard({ className }: SuccessCardProps) {
                 <div className="flex items-start gap-2">
                   <Building className="h-5 w-5 text-muted-foreground mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium">Company</p>
-                    <p className="text-sm text-muted-foreground">{selectedSuccess.companyName || 'Not specified'}</p>
+                    <p className="text-xs font-medium">Company</p>
+                    <p className="text-xs text-muted-foreground">{selectedSuccess.companyName || 'Not specified'}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2">
                   <TagIcon className="h-5 w-5 text-muted-foreground mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium">Industry</p>
-                    <p className="text-sm text-muted-foreground">{selectedSuccess.IndustryId || 'Not specified'}</p>
+                    <p className="text-xs font-medium">Industry</p>
+                    <p className="text-xs text-muted-foreground">{selectedSuccess.IndustryId || 'Not specified'}</p>
                   </div>
                 </div>
               </div>
@@ -464,8 +438,8 @@ export function SuccessCard({ className }: SuccessCardProps) {
               <div className="flex items-start gap-2">
                 <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium">Won On</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs font-medium">Won On</p>
+                  <p className="text-xs text-muted-foreground">
                     {selectedSuccess.wonOn
                       ? new Date(selectedSuccess.wonOn).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
                       : 'Not specified'}
@@ -476,14 +450,14 @@ export function SuccessCard({ className }: SuccessCardProps) {
               {/* Tags */}
               {selectedSuccess.tags && selectedSuccess.tags.length > 0 && (
                 <div className="mt-4">
-                  {/* <p className="text-sm font-medium mb-2">Tags</p> */}
+                  {/* <p className="text-xs font-medium mb-2">Tags</p> */}
                   <div className="flex flex-wrap gap-2">
                     {selectedSuccess.tags.map(tag => (
                       <span
                         key={tag.id}
                         className="inline-flex items-center px-2 py-1 rounded-sm text-xs"
                         style={{
-                          backgroundColor: tag.bColor || '#6264A7',
+                          backgroundColor: tag.bColor || COLORS.STATUS.INFO,
                           color: tag.fColor || '#ffffff'
                         }}
                       >
@@ -497,16 +471,16 @@ export function SuccessCard({ className }: SuccessCardProps) {
               {/* Description */}
               {selectedSuccess.description && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">Description</p>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedSuccess.description}</p>
+                  <p className="text-xs font-medium mb-1">Description</p>
+                  <p className="text-xs text-muted-foreground whitespace-pre-wrap">{selectedSuccess.description}</p>
                 </div>
               )}
 
               {/* What was built */}
               {selectedSuccess.whatWasBuilt && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">What was built</p>
-                  <div className="text-sm text-muted-foreground">
+                  <p className="text-xs font-medium mb-1">What was built</p>
+                  <div className="text-xs text-muted-foreground">
                     {selectedSuccess.whatWasBuilt.includes('<') ? (
                       <div dangerouslySetInnerHTML={{ __html: selectedSuccess.whatWasBuilt }} />
                     ) : (
@@ -519,8 +493,8 @@ export function SuccessCard({ className }: SuccessCardProps) {
               {/* What was achieved */}
               {selectedSuccess.whatWasAchieved && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">What was achieved</p>
-                  <div className="text-sm text-muted-foreground">
+                  <p className="text-xs font-medium mb-1">What was achieved</p>
+                  <div className="text-xs text-muted-foreground">
                     {selectedSuccess.whatWasAchieved.includes('<') ? (
                       <div dangerouslySetInnerHTML={{ __html: selectedSuccess.whatWasAchieved }} />
                     ) : (
@@ -533,8 +507,8 @@ export function SuccessCard({ className }: SuccessCardProps) {
               {/* Contact Names */}
               {selectedSuccess.contactNames && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">Contacts</p>
-                  <p className="text-sm text-muted-foreground">{selectedSuccess.contactNames}</p>
+                  <p className="text-xs font-medium mb-1">Contacts</p>
+                  <p className="text-xs text-muted-foreground">{selectedSuccess.contactNames}</p>
                 </div>
               )}
 
@@ -547,14 +521,14 @@ export function SuccessCard({ className }: SuccessCardProps) {
                 <div className="mt-4">
                   <div className="flex items-center gap-2 mb-2">
                     <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
-                    <p className="text-sm font-medium">Documents</p>
+                    <p className="text-xs font-medium">Documents</p>
                   </div>
                   <div className="space-y-2">
                     {documents.map((doc) => (
                       <div key={doc.id} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
                         <div className="flex items-center gap-2">
                           <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <span className="text-sm truncate max-w-[300px]">{doc.name}</span>
+                          <span className="text-xs truncate max-w-[300px]">{doc.name}</span>
                         </div>
                         <div className="flex items-center gap-1">
                           <TooltipProvider>
@@ -608,3 +582,4 @@ export function SuccessCard({ className }: SuccessCardProps) {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import { Mail, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
@@ -215,7 +215,7 @@ function getEmailPreview(email: RawEmail): string | null {
     if (messageOnly) {
       const maxMessageLength = 220;
       if (messageOnly.length <= maxMessageLength) return messageOnly;
-      return messageOnly.slice(0, maxMessageLength).trimEnd() + "…";
+      return messageOnly.slice(0, maxMessageLength).trimEnd() + "â€¦";
     }
   }
 
@@ -224,7 +224,7 @@ function getEmailPreview(email: RawEmail): string | null {
   const maxLength = 220;
   if (normalized.length <= maxLength) return normalized;
 
-  return normalized.slice(0, maxLength).trimEnd() + "…";
+  return normalized.slice(0, maxLength).trimEnd() + "â€¦";
 }
 
 function getEmailDate(email: RawEmail): string | null {
@@ -258,7 +258,7 @@ function getEmailDate(email: RawEmail): string | null {
     hour12: true,
   });
 
-  return `${datePart} · ${timePart}`;
+  return `${datePart} Â· ${timePart}`;
 }
 
 function getEmailProviderIconUrl(email: RawEmail): string | null {
@@ -337,7 +337,7 @@ function EmailThreadItem({
                     <span className="font-medium">To:</span> {getEmailTo(email) || "Unknown"}
                   </div>
                   {!isRoot && (
-                    <div className="text-sm font-medium text-teams-foreground mt-2">
+                    <div className="text-xs font-medium text-teams-foreground mt-2">
                       {getEmailSubject(email)}
                     </div>
                   )}
@@ -362,7 +362,7 @@ function EmailThreadItem({
         )}
 
         {/* Email Body */}
-        <div className="text-sm text-teams-foreground whitespace-pre-wrap break-words leading-relaxed">
+        <div className="text-xs text-teams-foreground whitespace-pre-wrap break-words leading-relaxed">
           {getEmailBody(email) || getEmailPreview(email) || "No content available."}
         </div>
 
@@ -380,7 +380,7 @@ function EmailThreadItem({
                       onClick={() => downloadAttachment(selectedEmailIdForApi, att)}
                       title={att.name || `Attachment ${idx + 1}`}
                     >
-                      📎 {att.name || `Attachment ${idx + 1}`}
+                      ðŸ“Ž {att.name || `Attachment ${idx + 1}`}
                     </button>
                     {typeof att.size === "number" && (
                       <span className="text-xs text-teams-foreground-muted whitespace-nowrap">
@@ -645,7 +645,7 @@ export default function ContactEmailsCard({
       )}
 
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-lg font-semibold flex items-center gap-2 text-teams-foreground">
+        <h2 className="text-xs font-semibold flex items-center gap-2 text-teams-foreground">
           <Mail className="w-5 h-5 text-teams-primary" />
           <span>Emails</span>
         </h2>
@@ -660,11 +660,11 @@ export default function ContactEmailsCard({
       )}
 
       {!loading && error && (
-        <div className="text-sm text-red-500 py-3">{error}</div>
+        <div className="text-xs text-red-500 py-3">{error}</div>
       )}
 
       {!loading && !error && !hasEmails && (
-        <div className="text-sm text-teams-foreground-muted py-3">
+        <div className="text-xs text-teams-foreground-muted py-3">
           {contactEmail
             ? "No emails found for this contact yet."
             : "No email address available for this contact."}
@@ -844,7 +844,7 @@ export default function ContactEmailsCard({
                       )}
                       {(selectedEmail.hasAttachments || selectedEmail.HasAttachments) && (
                         <span className="inline-flex items-center rounded-full bg-teams-hover/70 px-3 py-1">
-                          📎 Attachments
+                          ðŸ“Ž Attachments
                         </span>
                       )}
                     </div>
@@ -872,3 +872,4 @@ export default function ContactEmailsCard({
     </div>
   );
 }
+

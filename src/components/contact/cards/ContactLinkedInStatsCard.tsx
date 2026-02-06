@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import { Linkedin, Users } from "lucide-react";
 import CardActions from "@/components/ui/CardActions";
 import { GoLang_Person_Url } from "@/lib/utils";
@@ -95,15 +95,15 @@ export default function ContactLinkedInStatsCard({
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex items-center gap-2 mb-3">
         <Linkedin className="h-4 w-4 text-blue-600" />
-        <h3 className="text-base font-semibold text-teams-foreground">
+        <h3 className="font-semibold text-teams-foreground">
           LinkedIn Stats
         </h3>
       </div>
 
       {loading ? (
-        <div className="text-sm text-teams-foreground/80">Loading...</div>
+        <div className="text-xs text-teams-foreground/80">Loading...</div>
       ) : error ? (
-        <div className="text-sm text-teams-foreground/80">Unavailable</div>
+        <div className="text-xs text-teams-foreground/80">Unavailable</div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-md border border-teams-border bg-teams-hover p-3">
@@ -112,7 +112,7 @@ export default function ContactLinkedInStatsCard({
               Connections
             </div>
             <div className="mt-1 text-sm text-teams-foreground">
-              {typeof connections === "number" ? formatNumber(connections) : "—"}
+              {typeof connections === "number" ? formatNumber(connections) : "â€”"}
             </div>
           </div>
 
@@ -122,7 +122,7 @@ export default function ContactLinkedInStatsCard({
               Followers
             </div>
             <div className="mt-1 text-sm text-teams-foreground">
-              {typeof followers === "number" ? formatNumber(followers) : "—"}
+              {typeof followers === "number" ? formatNumber(followers) : "â€”"}
             </div>
           </div>
         </div>
@@ -132,3 +132,4 @@ export default function ContactLinkedInStatsCard({
     </div>
   );
 }
+

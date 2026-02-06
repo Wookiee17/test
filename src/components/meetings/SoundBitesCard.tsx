@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+﻿import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Search, X, AudioLines, Loader2, GripHorizontal } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -574,11 +574,11 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
 
   return (
     <div className={`bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors ${className}`}>
-      <h2 className="text-sm font-semibold mb-4">Sound Bites</h2>
+      <h2 className="text-xs font-semibold mb-4">Sound Bites</h2>
       
       {/* Section 1: Phrases in the call */}
       <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
-        <h3 className="text-sm font-medium text-teams-foreground mb-3">Phrases in the call</h3>
+        <h3 className="font-medium text-teams-foreground mb-3">Phrases in the call</h3>
         
         <div className="flex flex-wrap gap-2">
           {isLoadingCompanySoundBites ? (
@@ -624,7 +624,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
                   );
                 })
               ) : (
-                <div className="text-sm text-muted-foreground mb-2">No inactive sound bites found</div>
+                <div className="text-xs text-muted-foreground mb-2">No inactive sound bites found</div>
               )}
               
               {/* Show websocket soundbites that don't already exist in inactive or active sound bites */}
@@ -685,7 +685,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
             </>
           ) : (
             <div className="text-center w-full py-2">
-              <p className="text-sm text-teams-foreground/70">No phrases detected yet</p>
+              <p className="text-xs text-teams-foreground/70">No phrases detected yet</p>
             </div>
           )}
         </div>
@@ -693,7 +693,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       
       {/* Section 2: Search bar with active sound bites */}
       <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
-        <h3 className="text-sm font-medium text-teams-foreground mb-3">Search sound bites</h3>
+        <h3 className="font-medium text-teams-foreground mb-3">Search sound bites</h3>
         
         {/* Search input with selected phrases */}
         <div className="relative mb-3" id="phrase-search-container">
@@ -843,11 +843,11 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
           </div>
         ) : error ? (
           <div className="text-center py-4">
-            <p className="text-sm text-destructive">{error}</p>
+            <p className="text-xs text-destructive">{error}</p>
           </div>
         ) : soundBites.length === 0 ? (
           <div className="text-center py-4">
-            <p className="text-sm text-teams-foreground/70">
+            <p className="text-xs text-teams-foreground/70">
               {selectedPhrases.length > 0 
                 ? "No sound bites found for the selected phrases" 
                 : "No sound bites available"}
@@ -889,7 +889,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
                     <div className="w-6 h-6 rounded-full bg-teams-icon-hover flex items-center justify-center">
                       <AudioLines className="w-3 h-3 text-white" />
                     </div>
-                    <h3 className="text-sm font-medium">{soundBite.phrase}</h3>
+                    <h3 className="text-xs font-medium">{soundBite.phrase}</h3>
                   </div>
                   
                   {soundBite.context && (
@@ -910,7 +910,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
+            <DialogTitle className="text-xs font-semibold">
               {selectedSoundBite?.phrase}
             </DialogTitle>
           </DialogHeader>
@@ -920,8 +920,8 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
               {/* Context */}
               {selectedSoundBite.context && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium mb-1">Context</p>
-                  <p className="text-sm text-teams-foreground/70 whitespace-pre-wrap">{selectedSoundBite.context}</p>
+                  <p className="text-xs font-medium mb-1">Context</p>
+                  <p className="text-xs text-teams-foreground/70 whitespace-pre-wrap">{selectedSoundBite.context}</p>
                 </div>
               )}
             </div>
@@ -931,3 +931,4 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
     </div>
   );
 }
+

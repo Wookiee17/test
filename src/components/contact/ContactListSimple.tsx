@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown, Linkedin } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/colors";
 
 // Helper function to generate UUID in browser
 function generateUUID() {
@@ -29,30 +30,8 @@ function toTitleCase(text: string): string {
     .join(' ');
 }
 
-// Helper function to determine outreach priority color based on OutreachCooldown date
-function getOutreachPriorityColor(outreachCooldown?: string): string | null {
-  if (!outreachCooldown) return null;
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
-
-  const cooldownDate = new Date(outreachCooldown);
-  cooldownDate.setHours(0, 0, 0, 0); // Reset time to start of day
-
-  const diffTime = cooldownDate.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-  if (diffDays > 0) {
-    // Due date is in the future (not past) - green
-    return '#10B981'; // green-500
-  } else if (diffDays === 0) {
-    // Due date is today - yellow
-    return '#F59E0B'; // yellow/amber-500
-  } else {
-    // Due date is in the past - red
-    return '#EF4444'; // red-500
-  }
-}
+// Use centralized color function from @/lib/colors
+const getOutreachPriorityColor = getColorFromCooldown;
 
 // Read outreach cooldown date from a contact record (supports both casing variants)
 function getOutreachCooldownFromContact(contact: Partial<Contact> & { OutreachCooldown?: string }): string | undefined {
@@ -632,7 +611,7 @@ export default function ContactListSimple({
   return (
     <div className={cn("w-100 h-full bg-teams border-r border-teams-divider flex flex-col transition-all duration-300 ease-in-out", className?.includes('w-20') ? "w-20" : "w-80", className)}>
       <div className="p-4 flex justify-between items-center">
-        {!className?.includes('w-20') && <h2 className="text-xl font-semibold">Contacts</h2>}
+        {!className?.includes('w-20') && <h2 className="text-xs font-semibold">Contacts</h2>}
         <div className="flex gap-2">
           {!className?.includes('w-20') && (
             <>
@@ -708,7 +687,7 @@ export default function ContactListSimple({
       {showSorting && !className?.includes('w-20') && (
         <div ref={sortDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
-            <div className="text-sm font-medium">Sort by:</div>
+            <div className="text-xs font-medium">Sort by:</div>
             <button
               onClick={() => setShowSorting(false)}
               className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
@@ -742,7 +721,7 @@ export default function ContactListSimple({
       {showFilters && !className?.includes('w-20') && (
         <div ref={filterDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
-            <div className="text-sm font-medium">Filter contacts</div>
+            <div className="text-xs font-medium">Filter contacts</div>
             <button
               onClick={() => {
                 setShowFilters(false);
@@ -907,7 +886,7 @@ export default function ContactListSimple({
                 )}
                 {selectedStage && (
                   <span className="px-2 py-1 text-white text-xs rounded-md flex items-center gap-1" style={{
-                    backgroundColor: selectedStage === 'green' ? '#10B981' : selectedStage === 'yellow' ? '#F59E0B' : '#EF4444'
+                    backgroundColor: selectedStage === 'green' ? COLORS.STATUS.SUCCESS : selectedStage === 'yellow' ? COLORS.STATUS.WARNING : COLORS.STATUS.ERROR
                   }}>
                     Stage: {selectedStage.charAt(0).toUpperCase() + selectedStage.slice(1)}
                   </span>
@@ -1113,7 +1092,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Add New Contact</h3>
+              <h3 className="text-xs font-semibold">Add New Contact</h3>
               <button
                 onClick={() => setShowAddModal(false)}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -1301,7 +1280,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Edit Contact</h3>
+              <h3 className="text-xs font-semibold">Edit Contact</h3>
               <button
                 onClick={() => {
                   setShowEditModal(false);
@@ -1615,7 +1594,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Delete Contact</h3>
+              <h3 className="text-xs font-semibold">Delete Contact</h3>
               <button
                 onClick={() => {
                   setShowDeleteConfirm(false);
@@ -1632,7 +1611,7 @@ export default function ContactListSimple({
                 {error}
               </div>
             )}
-            <p className="text-sm mb-6">
+            <p className="text-xs mb-6">
               Are you sure you want to delete <strong>{selectedContactForAction.firstName} {selectedContactForAction.lastName}</strong>? This action cannot be undone.
             </p>
             <div className="flex justify-end gap-3">
@@ -1734,3 +1713,4 @@ export default function ContactListSimple({
     </div>
   );
 }
+

@@ -125,7 +125,8 @@ export default function ContactHeader({
         {onAddToOrgChart && (
           isInMyOrgChart ? (
             <span
-              className="flex items-center gap-1 h-8 px-2 rounded-md bg-green-600/20 text-green-500 text-xs font-medium"
+              className="flex items-center gap-1 h-8 px-2 rounded-md text-xs font-medium"
+              style={{ backgroundColor: 'rgba(85, 88, 182, 0.15)', color: '#5558b6' }}
               title="Already in My Org Chart"
             >
               <Users className="w-3 h-3" />

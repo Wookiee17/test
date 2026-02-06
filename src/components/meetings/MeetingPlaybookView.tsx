@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
+﻿import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   GripVertical,
   Book,
@@ -433,8 +433,8 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
           <div className="flex flex-col items-center justify-center h-full p-8 text-center">
             <div className="bg-card rounded-lg p-8 border border-input max-w-sm">
               <Loader2 className="w-12 h-12 text-muted-foreground mb-4 mx-auto animate-spin" />
-              <h3 className="text-lg font-medium mb-2">Loading Playbook</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="text-xs font-medium mb-2">Loading Playbook</h3>
+              <p className="text-xs text-muted-foreground">
                 Fetching the latest playbook data...
               </p>
             </div>
@@ -443,8 +443,8 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
           <div className="flex flex-col items-center justify-center h-full p-8 text-center">
             <div className="bg-card rounded-lg p-8 border border-input max-w-sm">
               <Book className="w-12 h-12 text-muted-foreground mb-4 mx-auto" />
-              <h3 className="text-lg font-medium mb-2">No Playbook Selected</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="text-xs font-medium mb-2">No Playbook Selected</h3>
+              <p className="text-xs text-muted-foreground">
                 Select a playbook from the meeting details to view its content
                 here.
               </p>
@@ -483,7 +483,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                           >
                             <div>
                               <h4 className="font-medium">{battleCard.compititorName}</h4>
-                              <p className="text-sm text-muted-foreground">{battleCard.compititorDomain}</p>
+                              <p className="text-xs text-muted-foreground">{battleCard.compititorDomain}</p>
                             </div>
                             <div>
                               {expandedBattleCards[battleCard.id || `battle-card-${index}`] ? (
@@ -505,7 +505,7 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
                                     <h5 className="font-medium mb-2">
                                       {template.templateName}
                                     </h5>
-                                    <div className="text-sm text-muted-foreground prose prose-sm max-w-none dark:prose-invert overflow-x-auto">
+                                    <div className="text-xs text-muted-foreground prose prose-sm max-w-none dark:prose-invert overflow-x-auto">
                                       {isMarkdown(template.content) ? (
                                         <ReactMarkdown>
                                           {formatTableContent(template.content)}
@@ -676,3 +676,4 @@ const MeetingPlaybookView: React.FC<MeetingPlaybookViewProps> = ({
 };
 
 export default MeetingPlaybookView;
+

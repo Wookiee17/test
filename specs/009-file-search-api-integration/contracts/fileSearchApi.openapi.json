@@ -1,0 +1,227 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "File Search API",
+    "description": "API for searching files and retrieving conversation history with file sources",
+    "version": "1.0.0",
+    "contact": {
+      "name": "SalesLife Team"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://saleslife-file-search-dev.azurewebsites.net",
+      "description": "Development server"
+    }
+  ],
+  "paths": {
+    "/{session_id}/{file_id}": {
+      "get": {
+        "summary": "Get file search results with conversation history",
+        "description": "Retrieves search results including conversation history and file sources for a given session and file",
+        "operationId": "getSearchResults",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "description": "Unique identifier for the search session",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "56b3b655-e986-4b16-b8ee-0c3388d6cdcb"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "File identifier for the search context",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "47cf96eb-16ae-4cb6-94df-2ea819fe711c"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session or file not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SearchResponse": {
+        "type": "object",
+        "required": ["session_id", "file_ids", "messages"],
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique identifier for this search session",
+            "example": "56b3b655-e986-4b16-b8ee-0c3388d6cdcb"
+          },
+          "file_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Array of file identifiers available in this session",
+            "example": ["47cf96eb-16ae-4cb6-94df-2ea819fe711c"]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "description": "Conversation history in chronological order"
+          }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "required": ["role", "content", "created_at"],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["user", "assistant"],
+            "description": "Role of the message sender"
+          },
+          "content": {
+            "type": "string",
+            "description": "Message text content",
+            "example": "Territory Buying Signals"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO8601 timestamp when message was created",
+            "example": "2026-01-24T04:06:11.805608"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FileSource"
+            },
+            "nullable": true,
+            "description": "Files referenced in this message (null if no sources)"
+          }
+        }
+      },
+      "FileSource": {
+        "type": "object",
+        "required": ["file_id", "filename", "excerpt", "similarity_score", "download_url"],
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique file identifier",
+            "example": "47cf96eb-16ae-4cb6-94df-2ea819fe711c"
+          },
+          "filename": {
+            "type": "string",
+            "description": "Display name of the file",
+            "example": "Holiday_and_Working_Calendar_2026 (1) (1).pdf"
+          },
+          "page_number": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Page number if applicable (null for non-paginated files)",
+            "example": null
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "Text excerpt from file matching the search query",
+            "example": "Holiday & Working Calendar – 2026\nWorking Days Policy:\n- The organization follows a 6-day work week (Monday to Saturday).\n- The last Saturday of every month is a non-working day."
+          },
+          "similarity_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Relevance score (0-100) indicating how well the file matches the query",
+            "example": 100.0
+          },
+          "download_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL to download the file",
+            "example": "https://s3.saleslife.ai/f06d49a4-e54f-4926-bd76-cabc934cb14f/5f9f113e-cfcb-48b9-9fff-3bde8a8644ab/b5ec0284-b351-4e4d-b5c0-1126720c7309-Holiday_and_Working_Calendar_2026%20%281%29%20%281%29.pdf?AWSAccessKeyId=app%40saleslife.ai&Signature=ZGFPui4jR3fiSeBqb5ZfpalLF2k%3D&Expires=1769496036"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["error", "message"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Error code",
+            "example": "INVALID_SESSION"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable error message",
+            "example": "The specified session was not found"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the error occurred",
+            "example": "2026-01-27T11:23:00Z"
+          }
+        }
+      }
+    }
+  }
+}
