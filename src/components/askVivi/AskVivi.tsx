@@ -1784,7 +1784,7 @@ export function AskVivi() {
                                 return (
                                   <div className="space-y-4">
                                     <div>
-                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">File Search Results</h4>
+                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your files</h4>
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
                                         components={{
@@ -1797,7 +1797,7 @@ export function AskVivi() {
                                       </ReactMarkdown>
                                     </div>
                                     <div className="border-t pt-4">
-                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">Agent Analysis</h4>
+                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your CRM</h4>
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
                                         components={{
