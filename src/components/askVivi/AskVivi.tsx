@@ -1721,50 +1721,104 @@ export function AskVivi() {
                       </div>
                       <div
                         className={cn(
-                          "rounded-lg p-3 sm:p-4 min-w-0 bg-muted text-foreground relative group",
-                          message.isUser ? "max-w-[80%]" : message.viviAgentResponse ? "w-full max-w-full" : "max-w-[80%]"
+                          "rounded-lg p-3 sm:p-4 min-w-0 bg-teams-card text-foreground relative group",
+                          "max-w-[80%]"
                         )}
                       >
                         {message.isUser ? (
                           <p className="text-sm mb-1 break-words">{message.text}</p>
                         ) : message.viviAgentResponse ? (
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {/* Card 1: Company Data */}
-                            <div className="border rounded-lg p-4 bg-card/60">
-                              <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm text-foreground">
-                                <span>⚡</span> Vivi File Search
-                              </h3>
-                              <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                                <ReactMarkdown
-                                  remarkPlugins={[remarkGfm]}
-                                  components={{
-                                    a: ({ node, ...props }) => (
-                                      <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                    )
-                                  }}
-                                >
-                                  {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                                </ReactMarkdown>
-                              </div>
-                            </div>
+                          <div className="border rounded-lg p-4 bg-teams-card max-w-[80%]">
+                            <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                              {/* Helper function to check if response indicates no data */}
+                              {(() => {
+                                const hasFileSearchData = message.text && 
+                                  !message.text.includes("No information found") && 
+                                  !message.text.includes("Search service is temporarily unavailable");
+                                
+                                const hasViviAgentData = message.viviAgentResponse && 
+                                  !message.viviAgentResponse.includes("couldn't find any") && 
+                                  !message.viviAgentResponse.includes("Vivi Agent is temporarily unavailable");
 
-                            {/* Card 2: Vivi Agent */}
-                            <div className="border rounded-lg p-4 bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
-                              <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm text-foreground">
-                                <span>🤖</span> Vivi Agent
-                              </h3>
-                              <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                                <ReactMarkdown
-                                  remarkPlugins={[remarkGfm]}
-                                  components={{
-                                    a: ({ node, ...props }) => (
-                                      <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                    )
-                                  }}
-                                >
-                                  {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                                </ReactMarkdown>
-                              </div>
+                                // If both have no data, show single appropriate message
+                                if (!hasFileSearchData && !hasViviAgentData) {
+                                  return (
+                                    <ReactMarkdown
+                                      remarkPlugins={[remarkGfm]}
+                                      components={{
+                                        a: ({ node, ...props }) => (
+                                          <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                        )
+                                      }}
+                                    >
+                                      I couldn't find any information matching your query. Please try rephrasing your question or check your search terms.
+                                    </ReactMarkdown>
+                                  );
+                                }
+
+                                // If only one has data, show that one
+                                if (hasFileSearchData && !hasViviAgentData) {
+                                  return (
+                                    <ReactMarkdown
+                                      remarkPlugins={[remarkGfm]}
+                                      components={{
+                                        a: ({ node, ...props }) => (
+                                          <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                        )
+                                      }}
+                                    >
+                                      {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                    </ReactMarkdown>
+                                  );
+                                }
+
+                                if (!hasFileSearchData && hasViviAgentData) {
+                                  return (
+                                    <ReactMarkdown
+                                      remarkPlugins={[remarkGfm]}
+                                      components={{
+                                        a: ({ node, ...props }) => (
+                                          <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                        )
+                                      }}
+                                    >
+                                      {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                    </ReactMarkdown>
+                                  );
+                                }
+
+                                // If both have data, show combined results
+                                return (
+                                  <div className="space-y-4">
+                                    <div>
+                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">File Search Results</h4>
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm]}
+                                        components={{
+                                          a: ({ node, ...props }) => (
+                                            <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                          )
+                                        }}
+                                      >
+                                        {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                      </ReactMarkdown>
+                                    </div>
+                                    <div className="border-t pt-4">
+                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">Agent Analysis</h4>
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm]}
+                                        components={{
+                                          a: ({ node, ...props }) => (
+                                            <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                          )
+                                        }}
+                                      >
+                                        {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                      </ReactMarkdown>
+                                    </div>
+                                  </div>
+                                );
+                              })()}
                             </div>
                           </div>
                         ) : (

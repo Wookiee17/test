@@ -647,6 +647,12 @@ export default function ContactTabularView({
 
   // Handle tab change and URL update
   const handleTabChange = (tabName: string) => {
+    // Prevent tab switching during loading states
+    if (loading || externalLoading || isSubmittingEdit) {
+      console.log("Tab switching disabled during loading state");
+      return;
+    }
+
     console.log("handleTabChange called", { tabName, selectedContactId });
     setActiveTab(tabName);
     setIsFirstLoad(false);
@@ -1900,12 +1906,14 @@ export default function ContactTabularView({
                       : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                     }
                 focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
+                ${(loading || externalLoading || isSubmittingEdit) ? 'opacity-50 cursor-not-allowed' : ''}
               `}
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     handleTabChange(tabName);
                   }}
+                  disabled={loading || externalLoading || isSubmittingEdit}
                 >
                   <span
                     className={`
@@ -2033,7 +2041,9 @@ export default function ContactTabularView({
                     : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                   }
                 focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
+                ${(loading || externalLoading || isSubmittingEdit) ? 'opacity-50 cursor-not-allowed' : ''}
               `}
+                disabled={loading || externalLoading || isSubmittingEdit}
               >
                 {/* Tab text with scale animation on active */}
                 <span
@@ -2389,12 +2399,14 @@ export default function ContactTabularView({
                     : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                   }
               focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
+              ${(loading || externalLoading || isSubmittingEdit) ? 'opacity-50 cursor-not-allowed' : ''}
             `}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   handleTabChange(tabName);
                 }}
+                disabled={loading || externalLoading || isSubmittingEdit}
               >
                 {/* Tab text with scale animation on active */}
                 <span
