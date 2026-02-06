@@ -1989,7 +1989,7 @@ export function MeetingDetail({
             : config.app.env === "staging"
               ? "S"
               : "D";
-        const url = `saleslifeai://start?email=${localStorage.getItem(
+        const url = `saleslifeaiapp://start?email=${localStorage.getItem(
           "email"
         )}&token=${authToken}&env=${envCode}`;
 
@@ -2065,7 +2065,7 @@ export function MeetingDetail({
       }
     } else {
       try {
-        const url = "saleslifeai://stop";
+        const url = "saleslifeaiapp://stop";
         window.open(url, "_blank");
         const link = document.createElement("a");
         link.href = url;
