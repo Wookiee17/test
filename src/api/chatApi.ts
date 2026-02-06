@@ -1,4 +1,5 @@
 import { config } from "@/config/env";
+import { generateMessageId } from "@/utils/uuidHelper";
 
 export const CHAT_API_BASE_URL = config.apis.fileSearch;
 
@@ -187,12 +188,14 @@ export const chatApi = {
         sessionId: string,
         fileIds?: string[]
     ): Promise<{ answer: string; sources?: Source[] }> => {
+        const messageId = generateMessageId();
         const response = await fetch(`${CHAT_API_BASE_URL}/2FFCDDD8?my_files=false`, {
             method: "POST",
             headers: {
                 "accept": "application/json",
                 "authToken": getAuthToken(),
                 "X-Session-Id": sessionId,
+                "X-Message-Id": messageId,
                 "Content-Type": "application/json",
             },
             body: JSON.stringify({

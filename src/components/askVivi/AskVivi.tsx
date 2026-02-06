@@ -63,6 +63,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 import { chatApi, Message, Source } from "@/api/chatApi";
 import { SelectedFilesDisplay } from "./SelectedFilesDisplay";
+import { generateMessageId } from "@/utils/uuidHelper";
 
 // Event API response types
 interface EventReturnModel {
@@ -1195,8 +1196,8 @@ export function AskVivi() {
 
       // Prepare Vivi Agent API URL
       const viviAgentApiUrl = `${ViviAgent_API_URL}/BB176C3D`;
+      const messageId = generateMessageId();
       const viviAgentRequestBody = {
-        session_id: activeSessionId,
         query: trimmed,
       };
 
@@ -1216,6 +1217,8 @@ export function AskVivi() {
             accept: "application/json",
             authToken: authToken,
             "Content-Type": "application/json",
+            "X-Session-Id": activeSessionId,
+            "X-Message-Id": messageId,
           },
           body: JSON.stringify(viviAgentRequestBody),
         }).then(async (res) => {
