@@ -220,8 +220,7 @@ const AppHeader = () => {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'authToken': authToken,
-          'Authorization': `Bearer ${authToken}`,
+          'authToken': authToken
         },
         body: JSON.stringify({
           Linkedin: tempLinkedInUrl,

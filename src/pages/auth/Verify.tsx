@@ -124,8 +124,7 @@ export function Verify() {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "authToken": authToken,
-              "Authorization": `Bearer ${authToken}`
+              "authToken": authToken
             }
           });
 

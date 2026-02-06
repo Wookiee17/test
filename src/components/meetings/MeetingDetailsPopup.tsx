@@ -196,7 +196,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
         method: 'POST',
         headers: {
           'accept': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          'authToken': `${token}`,
           'Content-Type': 'application/json'
         }
       });

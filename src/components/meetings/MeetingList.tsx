@@ -301,6 +301,7 @@ export function MeetingList({
         const response = await fetch(`${API_BASE_URL}/B32B822F?id=${meetingId}`, {
           method: 'POST',
           headers: {
+            'accept': 'application/json',
             'authToken': token,
             'Content-Type': 'application/json'
           },
