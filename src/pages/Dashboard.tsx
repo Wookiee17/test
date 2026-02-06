@@ -4378,7 +4378,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (path.startsWith('/m/') || path === '/m' || path.startsWith('/meetings')) return 'Meetings';
       if (path.startsWith('/s/') || path === '/s' || path.startsWith('/success')) return 'Success';
       if (path.startsWith('/sb/') || path === '/sb' || path.startsWith('/soundbites')) return 'SoundBites'; // Note casing from API
-      if (path.startsWith('/integrations') || path.startsWith('/myintegrations')) return 'Integrations'; // Or "My integrations"
+      if (path.startsWith('/integrations')) return 'Integrations';
+      if (path.startsWith('/myintegrations')) return 'My Integrations';
       if (path.startsWith('/dms') || path.startsWith('/dm-templates')) return 'DM';
       if (path.startsWith('/email-templates')) return 'Email Templates';
       if (path.startsWith('/playbooks')) return 'Playbooks'; // Not in sample response?
