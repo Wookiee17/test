@@ -8555,6 +8555,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       isContactListCollapsed: isContactListCollapsed,
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
+                      showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
                     }}
                   />
                 </div>
@@ -8726,7 +8727,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       onToggleContactList: toggleContactList,
                       isContactListCollapsed: isContactListCollapsed,
                       showContactDetailsPanel: showContactDetailsPanel,
-                      isLoading: loading
+                      isLoading: loading,
+                      showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
                     }}
                   />
                 </div>
@@ -8950,6 +8952,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       isContactListCollapsed: isContactListCollapsed,
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
+                      showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
                     }}
                   />
                 </div>
@@ -9711,7 +9714,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       onToggleContactList: toggleContactList,
                       isContactListCollapsed: isContactListCollapsed,
                       showContactDetailsPanel: showContactDetailsPanel,
-                      isLoading: loading
+                      isLoading: loading,
+                      showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
                     }}
                   />
                   {showDetailsPanel && (

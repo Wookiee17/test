@@ -22,6 +22,9 @@ export interface Message {
     isUser: boolean;
     timestamp: Date;
     sources?: Source[];
+    viviAgentResponse?: string;
+    fileSearchAnswerFound?: boolean;
+    viviAgentAnswerFound?: boolean;
 }
 
 export interface Source {
@@ -186,16 +189,17 @@ export const chatApi = {
     searchFiles: async (
         query: string,
         sessionId: string,
-        fileIds?: string[]
-    ): Promise<{ answer: string; sources?: Source[] }> => {
-        const messageId = generateMessageId();
+        fileIds?: string[],
+        messageId?: string
+    ): Promise<{ answer: string; sources?: Source[]; answer_found?: boolean }> => {
+        const finalMessageId = messageId || generateMessageId();
         const response = await fetch(`${CHAT_API_BASE_URL}/2FFCDDD8?my_files=false`, {
             method: "POST",
             headers: {
                 "accept": "application/json",
                 "authToken": getAuthToken(),
                 "X-Session-Id": sessionId,
-                "X-Message-Id": messageId,
+                "X-Message-Id": finalMessageId,
                 "Content-Type": "application/json",
             },
             body: JSON.stringify({
