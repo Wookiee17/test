@@ -1894,7 +1894,7 @@ export default function CompanyTabularView({
               </div>
               <div className="text-center">
                 <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
-                  {isNewCompanyLoading ? 'Setting up your new company...' : loadingMessage}
+                  {isNewCompanyLoading ? 'Setting up the company...' : loadingMessage}
                 </p>
                 {(isLongLoading || isNewCompanyLoading) && (
                   <p className="text-xs text-blue-700/80 dark:text-blue-300/80 mt-1">

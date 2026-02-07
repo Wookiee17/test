@@ -29,6 +29,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
     AlertDialog,
@@ -476,7 +477,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                             />
                         </div>
                         <button
-                            onClick={fetchFilesData}
+                            onClick={() => fetchFilesData()}
                             className="p-1 sm:p-1.5 bg-teams-hover border border-teams-divider rounded-md text-muted-foreground hover:text-teams-foreground transition-colors focus:outline-none flex-shrink-0"
                             title="Refresh List"
                         >
@@ -500,13 +501,33 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                             </TableHeader>
                             <TableBody>
                                 {isLoading ? (
-                                    <TableRow>
-                                        <TableCell colSpan={5} className="h-24 text-center">
-                                            <div className="flex justify-center">
-                                                <Loader2 className="h-8 w-8 animate-spin text-teams-brand" />
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
+                                    // Skeleton loading rows - 5 rows to match page size
+                                    Array.from({ length: 5 }).map((_, index) => (
+                                        <TableRow key={`skeleton-${index}`} className="border-teams-divider">
+                                            <TableCell className="min-w-[200px]">
+                                                <div className="flex items-center gap-2">
+                                                    <Skeleton className="h-6 w-6 rounded" />
+                                                    <Skeleton className="h-4 w-32" />
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="hidden sm:table-cell">
+                                                <Skeleton className="h-4 w-16" />
+                                            </TableCell>
+                                            <TableCell className="min-w-[100px]">
+                                                <Skeleton className="h-5 w-20 rounded-full" />
+                                            </TableCell>
+                                            <TableCell className="hidden md:table-cell">
+                                                <Skeleton className="h-4 w-24" />
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <div className="flex justify-end gap-1">
+                                                    <Skeleton className="h-8 w-8 rounded" />
+                                                    <Skeleton className="h-8 w-8 rounded" />
+                                                    <Skeleton className="h-8 w-8 rounded" />
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
                                 ) : files.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={5} className="h-24 text-center">

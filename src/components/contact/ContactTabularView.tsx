@@ -196,8 +196,21 @@ export default function ContactTabularView({
   onCompanyClick,
 }: ContactTabularViewProps) {
 
+  // Reset failed state when contact changes
+  useEffect(() => {
+    setApisHaveFailed(false);
+    setWaitForEnrichmentApi(false);
+    setIsEnrichmentLoading(false);
+  }, [selectedContactId]);
+
   // Track if personality API is actively loading (not just missing)
   const [isPersonalityLoading, setIsPersonalityLoading] = useState(false);
+  // Track if enrichment APIs are actively loading
+  const [isEnrichmentLoading, setIsEnrichmentLoading] = useState(false);
+  // Track if we're waiting for 74683A13 response after B49DF23F failure
+  const [waitForEnrichmentApi, setWaitForEnrichmentApi] = useState(false);
+  // Track if APIs have failed (to stop showing skeletons)
+  const [apisHaveFailed, setApisHaveFailed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { tabPath } = useParams<{ tabPath?: string }>();
@@ -418,7 +431,54 @@ export default function ContactTabularView({
       `ContactTabularView loading states: external=${externalLoading}, contactData=${contactData === undefined ? "undefined" : "defined"
       }`
     );
-  }, [contactData, externalLoading]);
+
+    // Check if we need to wait for enrichment API (B49DF23F failed case)
+    // This happens when we have contactData but it might be from a failed B49DF23F
+    // and we're waiting for 74683A13 enrichment to complete
+    const hasPersonalityData = !!personalityInsightsData?.data;
+    const hasKeyPersonnelData = !!contactApiResponseKeyPersonnel?.data;
+    const hasAnyEnrichedData = hasPersonalityData || hasKeyPersonnelData;
+    const isDataLoading = externalLoading || loading || isEnrichmentLoading;
+    
+    // Only wait for enrichment if we have contact data, not currently loading, and no enriched data yet
+    const shouldWaitForEnrichment = contactData !== undefined && 
+      !isDataLoading &&
+      !hasAnyEnrichedData;
+    
+    // Determine if APIs have failed - we have contactData but no enriched data and enrichment is not running
+    // This should trigger after enrichment APIs complete without returning data
+    const hasApisFailedNow = contactData !== undefined && 
+      !isDataLoading &&
+      !waitForEnrichmentApi && // Wait one cycle to ensure we're not mid-transition
+      !hasAnyEnrichedData;
+    
+    setWaitForEnrichmentApi(shouldWaitForEnrichment);
+    
+    // Only set apisHaveFailed if we've already tried loading and it failed
+    // Don't set it immediately to allow time for enrichment to complete
+    if (hasApisFailedNow && !hasAnyEnrichedData) {
+      // Small delay to ensure we're not in a transition state
+      const timer = setTimeout(() => {
+        setApisHaveFailed(true);
+        console.log("APIs have failed - hiding skeletons");
+      }, 500);
+      return () => clearTimeout(timer);
+    } else if (hasAnyEnrichedData) {
+      setApisHaveFailed(false);
+    }
+    
+    console.log("Loading states updated:", {
+      shouldWaitForEnrichment,
+      hasApisFailed: hasApisFailedNow,
+      hasContactData: contactData !== undefined,
+      hasPersonalityData,
+      hasKeyPersonnelData,
+      isDataLoading,
+      externalLoading,
+      loading,
+      isEnrichmentLoading
+    });
+  }, [contactData, externalLoading, personalityInsightsData?.data, contactApiResponseKeyPersonnel?.data, loading, isEnrichmentLoading, waitForEnrichmentApi]);
 
   // Fetch industries on component mount
   useEffect(() => {
@@ -530,6 +590,8 @@ export default function ContactTabularView({
       // Set loading states for enrichment APIs
       setIsPersonalityLoading(true);
       setIsEnrichmentLoading(true);
+      setWaitForEnrichmentApi(false); // Reset waiting state when enrichment starts
+      setApisHaveFailed(false); // Reset failed state when enrichment starts
 
       // Determine client environment
       const clientEnv = typeof window !== 'undefined'
@@ -599,6 +661,7 @@ export default function ContactTabularView({
     } finally {
       // Reset loading state after API calls complete
       setIsEnrichmentLoading(false);
+      setWaitForEnrichmentApi(false); // Reset waiting state when enrichment completes
       // Keep personality loading state true - it will be cleared when parent refreshes the data
     }
   };
@@ -648,7 +711,7 @@ export default function ContactTabularView({
   // Handle tab change and URL update
   const handleTabChange = (tabName: string) => {
     // Prevent tab switching during loading states
-    if (loading || externalLoading || isSubmittingEdit) {
+    if (loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) {
       console.log("Tab switching disabled during loading state");
       return;
     }
@@ -1514,8 +1577,9 @@ export default function ContactTabularView({
         />
       ),
 
-      // Email personalization card
-      contactCards.some((card) => card.name === "Email Personalization") && (
+      // Email personalization card - hide if both APIs failed
+      contactCards.some((card) => card.name === "Email Personalization") &&
+      personalityInsightsData?.data && (
         <EmailPersonalizationCard
           key="email-personalization"
           contactId={contactData?.data?.id}
@@ -1743,7 +1807,7 @@ export default function ContactTabularView({
   };
 
   // Check if cards should show skeletons (loading but want to show tab structure)
-  const shouldShowSkeletons = (loading || externalLoading) && !isSubmittingEdit && contactTabs.length > 0;
+  const shouldShowSkeletons = (loading || externalLoading || isEnrichmentLoading || waitForEnrichmentApi) && !isSubmittingEdit && contactTabs.length > 0 && !apisHaveFailed && !showOnlyPersonalIntelligence;
 
   // Check if contactData is null and we're not loading
   // Show error only if we're not in loading state
@@ -1906,14 +1970,14 @@ export default function ContactTabularView({
                       : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                     }
                 focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-                ${(loading || externalLoading || isSubmittingEdit) ? 'opacity-50 cursor-not-allowed' : ''}
+                ${(loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) ? 'opacity-50 cursor-not-allowed' : ''}
               `}
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     handleTabChange(tabName);
                   }}
-                  disabled={loading || externalLoading || isSubmittingEdit}
+                  disabled={loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi}
                 >
                   <span
                     className={`
@@ -2041,9 +2105,9 @@ export default function ContactTabularView({
                     : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                   }
                 focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-                ${(loading || externalLoading || isSubmittingEdit) ? 'opacity-50 cursor-not-allowed' : ''}
+                ${(loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) ? 'opacity-50 cursor-not-allowed' : ''}
               `}
-                disabled={loading || externalLoading || isSubmittingEdit}
+                disabled={loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi}
               >
                 {/* Tab text with scale animation on active */}
                 <span
@@ -2116,7 +2180,8 @@ export default function ContactTabularView({
               {activeTab === "prospecting intelligence" &&
                 contactCards.some(
                   (card) => card.name === "Email Personalization"
-                ) && (
+                ) &&
+                personalityInsightsData?.data && (
                   <EmailPersonalizationCard
                     key="email-personalization"
                     contactId={contactData?.data?.id}
@@ -2399,14 +2464,14 @@ export default function ContactTabularView({
                     : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                   }
               focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-              ${(loading || externalLoading || isSubmittingEdit) ? 'opacity-50 cursor-not-allowed' : ''}
+              ${(loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) ? 'opacity-50 cursor-not-allowed' : ''}
             `}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   handleTabChange(tabName);
                 }}
-                disabled={loading || externalLoading || isSubmittingEdit}
+                disabled={loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi}
               >
                 {/* Tab text with scale animation on active */}
                 <span

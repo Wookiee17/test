@@ -1077,10 +1077,10 @@ export function AskVivi() {
   };
 
   const scrollToBottom = () => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop =
-        chatContainerRef.current.scrollHeight;
-    }
+    // Use requestAnimationFrame to ensure DOM has updated before scrolling
+    requestAnimationFrame(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
   };
 
   useEffect(() => {
@@ -1126,6 +1126,12 @@ export function AskVivi() {
       const session = await chatApi.getSession(localStorage.getItem("authToken") || "", sessionId);
       if (session) {
         setMessages(session.messages);
+        // Also update selected files from session
+        if (session.file_ids && session.file_ids.length > 0) {
+          setSelectedFileIds(session.file_ids);
+        } else {
+          setSelectedFileIds([]);
+        }
       }
     } catch (error) {
       console.error("Failed to fetch session", error);
@@ -1299,13 +1305,6 @@ export function AskVivi() {
       };
 
       setMessages((prev) => [...prev, aiMessage]);
-
-      // Auto-add file IDs from sources to selected files
-      if (citations && citations.length > 0) {
-        const sourceFileIds = citations.map(source => source.file_id);
-        const newSelectedFileIds = Array.from(new Set([...selectedFileIds, ...sourceFileIds]));
-        setSelectedFileIds(newSelectedFileIds);
-      }
 
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
