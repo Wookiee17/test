@@ -533,7 +533,9 @@ export function AskVivi() {
     };
   }, [showAttachMenu]);
 
-  // Track expanded sources for each message
+  // Response files dialog state
+  const [showFilesDialog, setShowFilesDialog] = useState(false);
+  const [responseFiles, setResponseFiles] = useState<Source[]>([]);
   const [expandedSources, setExpandedSources] = useState<Set<string>>(new Set());
 
   // File upload state
@@ -1212,11 +1214,9 @@ export function AskVivi() {
         viviAgentApi: { url: viviAgentApiUrl, body: viviAgentRequestBody },
       });
 
-      // Call both APIs in parallel
-      // 1. Existing File Search API (via chatApi)
-      // 2. New Vivi Agent API
+      // Call both APIs in parallel with same messageId
       const [fileSearchResult, viviAgentApiResult] = await Promise.allSettled([
-        chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds),
+        chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId),
         fetch(viviAgentApiUrl, {
           method: "POST",
           headers: {
@@ -1239,7 +1239,8 @@ export function AskVivi() {
 
       // Extract File Search response
       let responseText = "I'm sorry, I couldn't find an answer to that.";
-      let citations: any[] = []; // Using any[] to match Source[] type if needed
+      let citations: any[] = [];
+      let fileSearchAnswerFound = false;
 
       if (fileSearchResult.status === "fulfilled") {
         const data = fileSearchResult.value;
@@ -1250,6 +1251,8 @@ export function AskVivi() {
         if (data.sources) {
           citations = data.sources;
         }
+        // Check answer_found from API response
+        fileSearchAnswerFound = data.answer_found === true;
       } else {
         console.error("File Search API failed:", fileSearchResult.reason);
         responseText = "Search service is temporarily unavailable.";
@@ -1257,6 +1260,7 @@ export function AskVivi() {
 
       // Extract Vivi Agent API response
       let viviAgentResponseText: string | undefined = undefined;
+      let viviAgentAnswerFound = false;
 
       if (viviAgentApiResult.status === "fulfilled") {
         const viviData = viviAgentApiResult.value;
@@ -1271,6 +1275,9 @@ export function AskVivi() {
         } else if (viviData.content) {
           rawContent = viviData.content;
         }
+
+        // Check answer_found from API response
+        viviAgentAnswerFound = viviData.result?.data?.answer_found === true;
 
         if (rawContent) {
           try {
@@ -1302,9 +1309,16 @@ export function AskVivi() {
         timestamp: new Date(),
         sources: citations,
         viviAgentResponse: viviAgentResponseText,
+        fileSearchAnswerFound,
+        viviAgentAnswerFound,
       };
 
       setMessages((prev) => [...prev, aiMessage]);
+
+      // Store response files for the files button
+      if (citations && citations.length > 0) {
+        setResponseFiles(citations);
+      }
 
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
@@ -1411,6 +1425,17 @@ export function AskVivi() {
               <form onSubmit={handleSubmit} className="w-full max-w-2xl">
                 {/* Prompt Buttons */}
                 <div className="mb-4 flex flex-wrap justify-center gap-2">
+                  {/* Files Button - Shows when response has files */}
+                  {responseFiles.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFilesDialog(true)}
+                      className="px-4 py-2 rounded-full border border-input bg-[#6264A7]/10 hover:bg-[#6264A7]/20 text-[#6264A7] text-sm flex items-center gap-2"
+                    >
+                      <FileText className="w-4 h-4" />
+                      Files ({responseFiles.length})
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
@@ -1722,18 +1747,13 @@ export function AskVivi() {
                       >
                         {message.isUser ? (
                           <p className="text-sm mb-1 break-words">{message.text}</p>
-                        ) : message.viviAgentResponse ? (
+                        ) : message.viviAgentResponse !== undefined ? (
                           <div className="border rounded-lg p-4 bg-teams-card max-w-[80%]">
                             <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                              {/* Helper function to check if response indicates no data */}
+                              {/* Helper function to check if response indicates no data using answer_found flags */}
                               {(() => {
-                                const hasFileSearchData = message.text && 
-                                  !message.text.includes("No information found") && 
-                                  !message.text.includes("Search service is temporarily unavailable");
-                                
-                                const hasViviAgentData = message.viviAgentResponse && 
-                                  !message.viviAgentResponse.includes("couldn't find any") && 
-                                  !message.viviAgentResponse.includes("Vivi Agent is temporarily unavailable");
+                                const hasFileSearchData = message.fileSearchAnswerFound === true;
+                                const hasViviAgentData = message.viviAgentAnswerFound === true;
 
                                 // If both have no data, show single appropriate message
                                 if (!hasFileSearchData && !hasViviAgentData) {
@@ -2206,6 +2226,77 @@ export function AskVivi() {
                 );
               })()
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Files Dialog - Shows all files from response */}
+      <Dialog open={showFilesDialog} onOpenChange={setShowFilesDialog}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5" />
+              Files ({responseFiles.length})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 mt-4">
+            {responseFiles.map((source, idx) => {
+              const getScoreColor = (score: number) => {
+                if (score >= 80) return { bg: 'bg-green-100', border: 'border-green-300', text: 'text-green-700' };
+                if (score >= 60) return { bg: 'bg-lime-100', border: 'border-lime-300', text: 'text-lime-700' };
+                if (score >= 40) return { bg: 'bg-yellow-100', border: 'border-yellow-300', text: 'text-yellow-700' };
+                if (score >= 20) return { bg: 'bg-orange-100', border: 'border-orange-300', text: 'text-orange-700' };
+                return { bg: 'bg-red-100', border: 'border-red-300', text: 'text-red-700' };
+              };
+              const scoreColors = getScoreColor(source.similarity_score);
+
+              return (
+                <div
+                  key={`${source.file_id}-${idx}`}
+                  className={cn(
+                    "rounded-lg border-2 bg-card p-3 relative group cursor-pointer hover:shadow-md transition-shadow",
+                    scoreColors.border,
+                    source.download_url && "cursor-pointer"
+                  )}
+                  onClick={() => {
+                    if (source.download_url) {
+                      const ext = source.filename.split('.').pop()?.toLowerCase() || 'unknown';
+                      setPreviewFile({
+                        url: source.download_url,
+                        name: source.filename,
+                        type: ext
+                      });
+                      setShowFilesDialog(false);
+                    }
+                  }}
+                >
+                  {source.download_url && (
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                      <div className="flex items-center justify-center w-6 h-6 bg-background/90 backdrop-blur rounded-full shadow-sm border border-border" title="Preview">
+                        <Eye className="w-3.5 h-3.5 text-primary" />
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex items-start gap-2 mb-2">
+                    <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">
+                        {source.filename}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {source.page_number && `Page ${source.page_number} •`}
+                        <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
+                          {source.similarity_score.toFixed(1)}% match
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground line-clamp-3">
+                    {source.excerpt}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </DialogContent>
       </Dialog>
