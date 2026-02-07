@@ -768,7 +768,7 @@ export default function CompanyListSimple({
       )}
     >
       <div className="p-4 flex justify-between items-center">
-        <h2 className="text-xs font-semibold">Companies</h2>
+        <h2 className="text-[20px] font-semibold">Companies</h2>
         <div className="flex gap-2">
           <button
             ref={sortButtonRef}

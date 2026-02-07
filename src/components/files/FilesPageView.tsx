@@ -403,7 +403,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         <div className="flex flex-col h-full w-full bg-teams">
             {/* Header */}
             <div className="px-6 py-4 flex justify-between items-center border-b border-teams-divider">
-                <h1 className="text-xs font-semibold text-teams-foreground">{title}</h1>
+                <h2 className="text-[20px] font-semibold text-teams-foreground">{title}</h2>
                 <div className="flex items-center gap-3">
                     <span className={cn("px-3 py-1.5 rounded-full text-xs font-semibold", roleBadgeClass)}>
                         {roleBadge}

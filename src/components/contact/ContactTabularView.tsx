@@ -282,6 +282,12 @@ export default function ContactTabularView({
             setIsAddToOrgChartDisabled(true);
           }
         } else {
+          // Check for 400 error - contact email is missing
+          if (response.status === 400) {
+            console.log('7B2F4C19 API returned 400 - contact email missing, hiding skeletons');
+            setApisHaveFailed(true);
+            setWaitForEnrichmentApi(false);
+          }
           setFetchedCompanyInfo(null);
           setIsAddToOrgChartDisabled(true);
         }

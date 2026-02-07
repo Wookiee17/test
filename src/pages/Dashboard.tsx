@@ -3286,12 +3286,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         title: "Invalid LinkedIn URL or Email",
                         description: "The LinkedIn URL or email for this contact appears to be incorrect. Please update the contact's profile information.",
                       });
+                      // CRITICAL: Always set loading to false to hide skeletons
+                      if (currentContactIdRef.current === fetchingForContactId) {
+                        setShowOnlyPersonalIntelligence(true);
+                        setLoading(false);
+                      }
                       throw new Error("LinkedIn URL or email is invalid. Please update the contact's profile.");
                     }
                   } catch (parseError) {
                     // If we can't parse the error response, continue with generic error
                     if (parseError instanceof Error && parseError.message.includes('LinkedIn URL or email')) {
                       throw parseError;
+                    }
+                    // For any other 400 error, also hide skeletons
+                    console.log('400 error detected without G009 code, hiding skeletons');
+                    if (currentContactIdRef.current === fetchingForContactId) {
+                      setShowOnlyPersonalIntelligence(true);
+                      setLoading(false);
                     }
                   }
                 }

@@ -91,7 +91,7 @@ export function DMList({
         )}
       >
         <div className="p-4 flex justify-between items-center border-b border-teams-divider relative">
-          <h2 className="text-xs font-semibold">DM Templates</h2>
+          <h2 className="text-[20px] font-semibold">DM Templates</h2>
           <div className="flex gap-2">
             <div className="relative">
               <button
