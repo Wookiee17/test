@@ -35,7 +35,6 @@ export function useTimezoneCheck() {
             headers: {
               "Content-Type": "application/json",
               authToken: authToken,
-              Authorization: `Bearer ${authToken}`,
             },
           }
         );
@@ -106,8 +105,7 @@ export function useTimezoneCheck() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            authToken: authToken,
-            Authorization: `Bearer ${authToken}`,
+            authToken: authToken
           },
         }
       );

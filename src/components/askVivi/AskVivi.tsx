@@ -63,6 +63,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 import { chatApi, Message, Source } from "@/api/chatApi";
 import { SelectedFilesDisplay } from "./SelectedFilesDisplay";
+import { generateMessageId } from "@/utils/uuidHelper";
 
 // Event API response types
 interface EventReturnModel {
@@ -442,18 +443,11 @@ export function AskVivi() {
             setCurrentSessionId(sessionId);
             setMessages(fullSession.messages);
 
-            // Extract file IDs from message sources
-            const fileIds = new Set<string>();
-            fullSession.messages.forEach(msg => {
-              if (msg.sources && msg.sources.length > 0) {
-                msg.sources.forEach(source => {
-                  fileIds.add(source.file_id);
-                });
-              }
-            });
-
-            if (fileIds.size > 0) {
-              setSelectedFileIds(Array.from(fileIds));
+            // Use session-level file_ids only
+            if (fullSession.file_ids && fullSession.file_ids.length > 0) {
+              setSelectedFileIds(fullSession.file_ids);
+            } else {
+              setSelectedFileIds([]);
             }
           } else {
             // Session not found, redirect to new chat
@@ -539,7 +533,9 @@ export function AskVivi() {
     };
   }, [showAttachMenu]);
 
-  // Track expanded sources for each message
+  // Response files dialog state
+  const [showFilesDialog, setShowFilesDialog] = useState(false);
+  const [responseFiles, setResponseFiles] = useState<Source[]>([]);
   const [expandedSources, setExpandedSources] = useState<Set<string>>(new Set());
 
   // File upload state
@@ -1083,10 +1079,10 @@ export function AskVivi() {
   };
 
   const scrollToBottom = () => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop =
-        chatContainerRef.current.scrollHeight;
-    }
+    // Use requestAnimationFrame to ensure DOM has updated before scrolling
+    requestAnimationFrame(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
   };
 
   useEffect(() => {
@@ -1132,6 +1128,12 @@ export function AskVivi() {
       const session = await chatApi.getSession(localStorage.getItem("authToken") || "", sessionId);
       if (session) {
         setMessages(session.messages);
+        // Also update selected files from session
+        if (session.file_ids && session.file_ids.length > 0) {
+          setSelectedFileIds(session.file_ids);
+        } else {
+          setSelectedFileIds([]);
+        }
       }
     } catch (error) {
       console.error("Failed to fetch session", error);
@@ -1202,8 +1204,8 @@ export function AskVivi() {
 
       // Prepare Vivi Agent API URL
       const viviAgentApiUrl = `${ViviAgent_API_URL}/BB176C3D`;
+      const messageId = generateMessageId();
       const viviAgentRequestBody = {
-        session_id: activeSessionId,
         query: trimmed,
       };
 
@@ -1212,17 +1214,17 @@ export function AskVivi() {
         viviAgentApi: { url: viviAgentApiUrl, body: viviAgentRequestBody },
       });
 
-      // Call both APIs in parallel
-      // 1. Existing File Search API (via chatApi)
-      // 2. New Vivi Agent API
+      // Call both APIs in parallel with same messageId
       const [fileSearchResult, viviAgentApiResult] = await Promise.allSettled([
-        chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds),
+        chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId),
         fetch(viviAgentApiUrl, {
           method: "POST",
           headers: {
             accept: "application/json",
             authToken: authToken,
             "Content-Type": "application/json",
+            "X-Session-Id": activeSessionId,
+            "X-Message-Id": messageId,
           },
           body: JSON.stringify(viviAgentRequestBody),
         }).then(async (res) => {
@@ -1237,7 +1239,8 @@ export function AskVivi() {
 
       // Extract File Search response
       let responseText = "I'm sorry, I couldn't find an answer to that.";
-      let citations: any[] = []; // Using any[] to match Source[] type if needed
+      let citations: any[] = [];
+      let fileSearchAnswerFound = false;
 
       if (fileSearchResult.status === "fulfilled") {
         const data = fileSearchResult.value;
@@ -1248,6 +1251,8 @@ export function AskVivi() {
         if (data.sources) {
           citations = data.sources;
         }
+        // Check answer_found from API response
+        fileSearchAnswerFound = data.answer_found === true;
       } else {
         console.error("File Search API failed:", fileSearchResult.reason);
         responseText = "Search service is temporarily unavailable.";
@@ -1255,6 +1260,7 @@ export function AskVivi() {
 
       // Extract Vivi Agent API response
       let viviAgentResponseText: string | undefined = undefined;
+      let viviAgentAnswerFound = false;
 
       if (viviAgentApiResult.status === "fulfilled") {
         const viviData = viviAgentApiResult.value;
@@ -1269,6 +1275,9 @@ export function AskVivi() {
         } else if (viviData.content) {
           rawContent = viviData.content;
         }
+
+        // Check answer_found from API response
+        viviAgentAnswerFound = viviData.result?.data?.answer_found === true;
 
         if (rawContent) {
           try {
@@ -1300,15 +1309,15 @@ export function AskVivi() {
         timestamp: new Date(),
         sources: citations,
         viviAgentResponse: viviAgentResponseText,
+        fileSearchAnswerFound,
+        viviAgentAnswerFound,
       };
 
       setMessages((prev) => [...prev, aiMessage]);
 
-      // Auto-add file IDs from sources to selected files
+      // Store response files for the files button
       if (citations && citations.length > 0) {
-        const sourceFileIds = citations.map(source => source.file_id);
-        const newSelectedFileIds = Array.from(new Set([...selectedFileIds, ...sourceFileIds]));
-        setSelectedFileIds(newSelectedFileIds);
+        setResponseFiles(citations);
       }
 
       trackEvent("ask_vivi_response", {
@@ -1416,6 +1425,17 @@ export function AskVivi() {
               <form onSubmit={handleSubmit} className="w-full max-w-2xl">
                 {/* Prompt Buttons */}
                 <div className="mb-4 flex flex-wrap justify-center gap-2">
+                  {/* Files Button - Shows when response has files */}
+                  {responseFiles.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFilesDialog(true)}
+                      className="px-4 py-2 rounded-full border border-input bg-[#6264A7]/10 hover:bg-[#6264A7]/20 text-[#6264A7] text-sm flex items-center gap-2"
+                    >
+                      <FileText className="w-4 h-4" />
+                      Files ({responseFiles.length})
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
@@ -1721,50 +1741,99 @@ export function AskVivi() {
                       </div>
                       <div
                         className={cn(
-                          "rounded-lg p-3 sm:p-4 min-w-0 bg-muted text-foreground relative group",
-                          message.isUser ? "max-w-[80%]" : message.viviAgentResponse ? "w-full max-w-full" : "max-w-[80%]"
+                          "rounded-lg p-3 sm:p-4 min-w-0 bg-teams-card text-foreground relative group",
+                          "max-w-[80%]"
                         )}
                       >
                         {message.isUser ? (
                           <p className="text-sm mb-1 break-words">{message.text}</p>
-                        ) : message.viviAgentResponse ? (
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {/* Card 1: Company Data */}
-                            <div className="border rounded-lg p-4 bg-card/60">
-                              <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm text-foreground">
-                                <span>⚡</span> Vivi File Search
-                              </h3>
-                              <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                                <ReactMarkdown
-                                  remarkPlugins={[remarkGfm]}
-                                  components={{
-                                    a: ({ node, ...props }) => (
-                                      <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                    )
-                                  }}
-                                >
-                                  {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                                </ReactMarkdown>
-                              </div>
-                            </div>
+                        ) : message.viviAgentResponse !== undefined ? (
+                          <div className="border rounded-lg p-4 bg-teams-card max-w-[80%]">
+                            <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                              {/* Helper function to check if response indicates no data using answer_found flags */}
+                              {(() => {
+                                const hasFileSearchData = message.fileSearchAnswerFound === true;
+                                const hasViviAgentData = message.viviAgentAnswerFound === true;
 
-                            {/* Card 2: Vivi Agent */}
-                            <div className="border rounded-lg p-4 bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
-                              <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm text-foreground">
-                                <span>🤖</span> Vivi Agent
-                              </h3>
-                              <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                                <ReactMarkdown
-                                  remarkPlugins={[remarkGfm]}
-                                  components={{
-                                    a: ({ node, ...props }) => (
-                                      <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                    )
-                                  }}
-                                >
-                                  {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                                </ReactMarkdown>
-                              </div>
+                                // If both have no data, show single appropriate message
+                                if (!hasFileSearchData && !hasViviAgentData) {
+                                  return (
+                                    <ReactMarkdown
+                                      remarkPlugins={[remarkGfm]}
+                                      components={{
+                                        a: ({ node, ...props }) => (
+                                          <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                        )
+                                      }}
+                                    >
+                                      I couldn't find any information matching your query. Please try rephrasing your question or check your search terms.
+                                    </ReactMarkdown>
+                                  );
+                                }
+
+                                // If only one has data, show that one
+                                if (hasFileSearchData && !hasViviAgentData) {
+                                  return (
+                                    <ReactMarkdown
+                                      remarkPlugins={[remarkGfm]}
+                                      components={{
+                                        a: ({ node, ...props }) => (
+                                          <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                        )
+                                      }}
+                                    >
+                                      {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                    </ReactMarkdown>
+                                  );
+                                }
+
+                                if (!hasFileSearchData && hasViviAgentData) {
+                                  return (
+                                    <ReactMarkdown
+                                      remarkPlugins={[remarkGfm]}
+                                      components={{
+                                        a: ({ node, ...props }) => (
+                                          <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                        )
+                                      }}
+                                    >
+                                      {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                    </ReactMarkdown>
+                                  );
+                                }
+
+                                // If both have data, show combined results
+                                return (
+                                  <div className="space-y-4">
+                                    <div>
+                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your files</h4>
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm]}
+                                        components={{
+                                          a: ({ node, ...props }) => (
+                                            <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                          )
+                                        }}
+                                      >
+                                        {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                      </ReactMarkdown>
+                                    </div>
+                                    <div className="border-t pt-4">
+                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your CRM</h4>
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm]}
+                                        components={{
+                                          a: ({ node, ...props }) => (
+                                            <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                          )
+                                        }}
+                                      >
+                                        {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                      </ReactMarkdown>
+                                    </div>
+                                  </div>
+                                );
+                              })()}
                             </div>
                           </div>
                         ) : (
@@ -1781,11 +1850,11 @@ export function AskVivi() {
                             </ReactMarkdown>
                           </div>
                         )}
-                        <div className="flex items-center justify-between gap-4 mt-1">
+                        <div className="flex items-center justify-between mt-1">
                           <p className="text-xs text-muted-foreground">
                             {formatTimestamp(message.timestamp)}
                           </p>
-                          <CopyButton text={message.text} className="-mr-1.5 -mb-1.5" />
+                          <CopyButton text={message.text} />
                         </div>
                       </div>
                     </div>
@@ -2157,6 +2226,77 @@ export function AskVivi() {
                 );
               })()
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Files Dialog - Shows all files from response */}
+      <Dialog open={showFilesDialog} onOpenChange={setShowFilesDialog}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5" />
+              Files ({responseFiles.length})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 mt-4">
+            {responseFiles.map((source, idx) => {
+              const getScoreColor = (score: number) => {
+                if (score >= 80) return { bg: 'bg-green-100', border: 'border-green-300', text: 'text-green-700' };
+                if (score >= 60) return { bg: 'bg-lime-100', border: 'border-lime-300', text: 'text-lime-700' };
+                if (score >= 40) return { bg: 'bg-yellow-100', border: 'border-yellow-300', text: 'text-yellow-700' };
+                if (score >= 20) return { bg: 'bg-orange-100', border: 'border-orange-300', text: 'text-orange-700' };
+                return { bg: 'bg-red-100', border: 'border-red-300', text: 'text-red-700' };
+              };
+              const scoreColors = getScoreColor(source.similarity_score);
+
+              return (
+                <div
+                  key={`${source.file_id}-${idx}`}
+                  className={cn(
+                    "rounded-lg border-2 bg-card p-3 relative group cursor-pointer hover:shadow-md transition-shadow",
+                    scoreColors.border,
+                    source.download_url && "cursor-pointer"
+                  )}
+                  onClick={() => {
+                    if (source.download_url) {
+                      const ext = source.filename.split('.').pop()?.toLowerCase() || 'unknown';
+                      setPreviewFile({
+                        url: source.download_url,
+                        name: source.filename,
+                        type: ext
+                      });
+                      setShowFilesDialog(false);
+                    }
+                  }}
+                >
+                  {source.download_url && (
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                      <div className="flex items-center justify-center w-6 h-6 bg-background/90 backdrop-blur rounded-full shadow-sm border border-border" title="Preview">
+                        <Eye className="w-3.5 h-3.5 text-primary" />
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex items-start gap-2 mb-2">
+                    <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">
+                        {source.filename}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {source.page_number && `Page ${source.page_number} •`}
+                        <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
+                          {source.similarity_score.toFixed(1)}% match
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground line-clamp-3">
+                    {source.excerpt}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </DialogContent>
       </Dialog>

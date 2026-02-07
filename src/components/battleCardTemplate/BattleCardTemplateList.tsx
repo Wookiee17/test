@@ -60,7 +60,7 @@ export default function BattleCardTemplateList({
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-        <h2 className="text-xs font-semibold">Templates</h2>
+        <h2 className="text-[20px] font-semibold">Templates</h2>
         <div className="flex gap-2">
           <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />

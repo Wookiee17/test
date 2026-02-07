@@ -204,7 +204,7 @@ export default function DealList({
   return (
     <div className={cn("w-100 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
       <div className="p-4 flex justify-between items-center">
-        {!className?.includes('w-20') && <h2 className="text-xs font-semibold">Deals</h2>}
+        {!className?.includes('w-20') && <h2 className="text-[20px] font-semibold">Deals</h2>}
         <div className="flex gap-2">
           {!className?.includes('w-20') && (
             <>

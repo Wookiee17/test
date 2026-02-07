@@ -230,8 +230,7 @@ export function OnboardingForm() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "authToken": token,
-          "Authorization": `Bearer ${token}`
+          "authToken": token
         },
         body: JSON.stringify({
           Name: data.name,

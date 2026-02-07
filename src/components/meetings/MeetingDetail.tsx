@@ -58,6 +58,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SoundBitesCard } from "./SoundBitesCard";
+import { MeetingSummaryCard } from "./MeetingSummaryCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
 import CardActions from "../ui/CardActions";
@@ -590,7 +591,7 @@ export function MeetingDetail({
           return fetch(url, {
             method: "POST",
             headers: {
-              Authorization: `Bearer ${authToken}`,
+              authToken: `${authToken}`,
               Accept: "application/json",
             },
           }).then((res) => {
@@ -696,7 +697,7 @@ export function MeetingDetail({
           method: "POST",
           headers: {
             accept: "application/json",
-            Authorization: `Bearer ${token}`,
+            authToken: `${token}`,
             "Content-Type": "application/json",
           },
         }
@@ -1243,7 +1244,7 @@ export function MeetingDetail({
               method: "POST",
               headers: {
                 accept: "application/json",
-                Authorization: `Bearer ${token}`,
+                authToken: `${token}`,
                 "Content-Type": "application/json",
               },
             }
@@ -1540,7 +1541,7 @@ export function MeetingDetail({
                 method: "POST",
                 headers: {
                   accept: "application/json",
-                  Authorization: `Bearer ${authToken}`,
+                  authToken: `${authToken}`,
                   "Content-Type": "application/json",
                 },
               }
@@ -1708,7 +1709,7 @@ export function MeetingDetail({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("authToken")}`,
+            authToken: `${localStorage.getItem("authToken")}`,
           },
           body: JSON.stringify({
             call_id: eventId,
@@ -1743,7 +1744,7 @@ export function MeetingDetail({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("authToken")}`,
+            authToken: `${localStorage.getItem("authToken")}`,
           },
           body: JSON.stringify({
             call_id: eventId,
@@ -1994,7 +1995,7 @@ export function MeetingDetail({
             : config.app.env === "staging"
               ? "S"
               : "D";
-        const url = `saleslifeai://start?email=${localStorage.getItem(
+        const url = `saleslifeaiapp://start?email=${localStorage.getItem(
           "email"
         )}&token=${authToken}&env=${envCode}`;
 
@@ -2070,7 +2071,7 @@ export function MeetingDetail({
       }
     } else {
       try {
-        const url = "saleslifeai://stop";
+        const url = "saleslifeaiapp://stop";
         window.open(url, "_blank");
         const link = document.createElement("a");
         link.href = url;
@@ -2094,8 +2095,7 @@ export function MeetingDetail({
                 method: "POST",
                 headers: {
                   accept: "application/json",
-                  Authorization:
-                    `Bearer ${localStorage.getItem("authToken")}`,
+                  authToken: `${localStorage.getItem("authToken")}`,
                   "Content-Type": "application/json",
                 },
               }
@@ -2714,6 +2714,13 @@ export function MeetingDetail({
                       <CardActions cardName="Attendees" />
                     </div>
                   )}
+
+                {/* Meeting Summary Card */}
+                <MeetingSummaryCard
+                  data={meetingSummaryData}
+                  loading={summaryLoading}
+                  meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                />
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
