@@ -642,7 +642,7 @@ export function MeetingList({
                 <AccordionItem value="upcoming" className="border-0">
                   <div className="px-4 py-2 bg-teams-hover/30">
                     <AccordionTrigger className="py-0 hover:no-underline">
-                      <h2 className="text-[20px] font-semibold text-muted-foreground uppercase tracking-wider">Upcoming Meetings</h2>
+                      <h2 className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Upcoming Meetings</h2>
                     </AccordionTrigger>
                   </div>
                   <AccordionContent className="pb-0">
@@ -659,7 +659,7 @@ export function MeetingList({
                 <AccordionItem value="past" className="border-0">
                   <div className="px-4 py-2 bg-teams-hover/30">
                     <AccordionTrigger className="py-0 hover:no-underline">
-                      <h2 className="text-[20px] font-semibold text-muted-foreground uppercase tracking-wider">Past Meetings</h2>
+                      <h2 className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Past Meetings</h2>
                     </AccordionTrigger>
                   </div>
                   <AccordionContent className="pb-0">
