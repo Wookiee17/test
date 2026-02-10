@@ -14,7 +14,8 @@ export const useVersionCheck = (routeKey?: string) => {
     const environment = appVersion.environment;
     const isProduction = environment === 'production';
     if (!isProduction) {
-      console.debug('[VersionCheck] Running in non-production environment');
+      console.debug('[VersionCheck] Version watcher disabled outside production');
+      return;
     }
 
     const controller = new AbortController();

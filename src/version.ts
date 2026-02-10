@@ -17,10 +17,13 @@ const getBuildDate = () => {
   ).toISOString();
 };
 
-const environment = import.meta.env.PROD
+const envFlag = import.meta.env.VITE_APP_ENV?.toString().toLowerCase();
+const environment = envFlag === "production"
   ? "production"
-  : import.meta.env.VITE_APP_ENV === "staging"
+  : envFlag === "staging"
   ? "staging"
+  : import.meta.env.PROD
+  ? "production"
   : "development";
 
 // Use environment-specific versioning to prevent conflicts between environments
