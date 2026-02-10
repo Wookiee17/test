@@ -2,10 +2,16 @@
 import { API_BASE_URL } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { CardLoadingState, CardError, CardErrorType } from "@/types/loading";
+import { normalizeApiError } from "@/utils/cardLoadingUtils";
 
 interface ContactDMsCardProps {
   contactId?: string;
   linkedinUrl?: string;
+  loadingState?: CardLoadingState;
+  onLoadingComplete?: (data: unknown) => void;
+  onLoadingError?: (error: CardError) => void;
+  apisHaveFailed?: boolean; // New prop to indicate all APIs failed
 }
 
 export interface LinkedinOutreach {
@@ -57,7 +63,14 @@ function formatTimestamp(iso?: string | null): string {
   });
 }
 
-export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCardProps) {
+export default function ContactDMsCard({ 
+  contactId, 
+  linkedinUrl, 
+  loadingState, 
+  onLoadingComplete, 
+  onLoadingError,
+  apisHaveFailed
+}: ContactDMsCardProps) {
   const [items, setItems] = useState<LinkedinOutreach[] | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -65,10 +78,39 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
 
   useEffect(() => {
     let abort = false;
+    let timeoutId: ReturnType<typeof setTimeout>;
+    
     async function fetchOutreach() {
       if (!contactId) return;
+      
+      // Don't fetch if APIs have failed globally
+      if (apisHaveFailed) {
+        return;
+      }
+      
+      // Only fetch if loading state is 'loading'
+      if (loadingState?.status !== 'loading') {
+        return;
+      }
+      
       setError(null);
       setItems(undefined);
+      
+      // Set a timeout to prevent infinite loading
+      timeoutId = setTimeout(() => {
+        if (!abort) {
+          console.warn('DMs API timeout - treating as no data');
+          setItems([]); // Empty array means no data
+          setError('Request timed out');
+          onLoadingError?.({
+            type: 'timeout_error' as any,
+            message: 'Request timed out',
+            retryable: true,
+            timestamp: Date.now()
+          });
+        }
+      }, 10000); // 10 second timeout
+      
       try {
         const res = await fetch(`${API_BASE_URL}/27BBA640?contactId=${encodeURIComponent(contactId)}`, {
           method: "GET",
@@ -77,22 +119,47 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
             authToken: localStorage.getItem("authToken") || "",
           },
         });
-        if (!res.ok) throw new Error(`Failed to load DMs: ${res.status}`);
+        
+        // Clear timeout on successful response
+        clearTimeout(timeoutId);
+        
+        if (!res.ok) {
+          throw new Error(`Failed to load DMs: ${res.status}`);
+        }
+        
         const raw = await res.json();
         if (abort) return;
-        setItems(normalizeOutreachResponse(raw));
+        
+        const normalizedData = normalizeOutreachResponse(raw);
+        setItems(normalizedData);
+        
+        // Notify parent of successful loading
+        onLoadingComplete?.(normalizedData);
+        
       } catch (e) {
+        // Clear timeout on error
+        clearTimeout(timeoutId);
+        
         if (abort) return;
         console.error("Error fetching LinkedIn outreach:", e);
-        setError(e instanceof Error ? e.message : "Failed to load DMs");
+        
+        const error = normalizeApiError(e);
+        const errorMessage = error.message || "Failed to load DMs";
+        
+        setError(errorMessage);
         setItems([]);
+        
+        // Notify parent of loading error
+        onLoadingError?.(error);
       }
     }
+    
     fetchOutreach();
     return () => {
       abort = true;
+      clearTimeout(timeoutId);
     };
-  }, [contactId]);
+  }, [contactId, loadingState?.status, onLoadingComplete, onLoadingError, apisHaveFailed]);
 
   const empty = useMemo(() => items && items.length === 0, [items]);
 

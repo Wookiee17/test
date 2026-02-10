@@ -213,6 +213,38 @@ const CopyButton = ({ text, className }: { text: string; className?: string }) =
   );
 };
 
+const buildAssistantCopyText = (message: Message): string | null => {
+  if (message.isUser) return null;
+
+  const fileText = message.text?.trim() ?? "";
+  const viviText = message.viviAgentResponse?.trim() ?? "";
+  const hasFileAnswer = message.fileSearchAnswerFound === true && fileText.length > 0;
+  const hasViviAnswer = message.viviAgentAnswerFound === true && viviText.length > 0;
+
+  // Legacy responses without viviAgentResponse should still be copyable when we have text
+  if (message.viviAgentResponse === undefined && fileText.length > 0) {
+    return fileText;
+  }
+
+  if (!hasFileAnswer && !hasViviAnswer) {
+    return null;
+  }
+
+  if (hasFileAnswer && hasViviAnswer) {
+    return [`From your files:`, fileText, "", "From your CRM:", viviText].filter(Boolean).join("\n");
+  }
+
+  if (hasFileAnswer) {
+    return fileText;
+  }
+
+  if (hasViviAnswer) {
+    return viviText;
+  }
+
+  return null;
+};
+
 export function AskVivi() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1713,100 +1745,68 @@ export function AskVivi() {
                   </div>
                 )}
 
-                {messages.map((message) => (
-                  <div key={message.id} className="space-y-2">
-                    <div
-                      className={cn(
-                        "flex gap-3 sm:gap-4 items-start w-full",
-                        message.isUser ? "flex-row-reverse" : "flex-row"
-                      )}
-                    >
+                {messages.map((message) => {
+                  const copyableText = buildAssistantCopyText(message);
+
+                  return (
+                    <div key={message.id} className="space-y-2">
                       <div
                         className={cn(
-                          "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium",
-                          message.isUser
-                            ? "bg-[#6264A7] text-white"
-                            : "bg-muted text-muted-foreground"
+                          "flex gap-3 sm:gap-4 items-start w-full",
+                          message.isUser ? "flex-row-reverse" : "flex-row"
                         )}
                       >
-                        {message.isUser ? (
-                          userInitials
-                        ) : (
-                          <img
-                            src={viviLogo}
-                            alt="Vivi"
-                            className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
-                          />
-                        )}
-                      </div>
-                      <div
-                        className={cn(
-                          "rounded-lg p-3 sm:p-4 min-w-0 bg-teams-card text-foreground relative group",
-                          "max-w-[80%]"
-                        )}
-                      >
-                        {message.isUser ? (
-                          <p className="text-sm mb-1 break-words">{message.text}</p>
-                        ) : message.viviAgentResponse !== undefined ? (
-                          <div className="border rounded-lg p-4 bg-teams-card max-w-[80%]">
-                            <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                              {/* Helper function to check if response indicates no data using answer_found flags */}
-                              {(() => {
-                                const hasFileSearchData = message.fileSearchAnswerFound === true;
-                                const hasViviAgentData = message.viviAgentAnswerFound === true;
+                        <div
+                          className={cn(
+                            "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium",
+                            message.isUser ? "bg-[#6264A7] text-white" : "bg-muted text-muted-foreground"
+                          )}
+                        >
+                          {message.isUser ? (
+                            userInitials
+                          ) : (
+                            <img
+                              src={viviLogo}
+                              alt="Vivi"
+                              className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
+                            />
+                          )}
+                        </div>
+                        <div
+                          className={cn(
+                            "rounded-lg p-3 sm:p-4 min-w-0 bg-teams-card text-foreground relative group",
+                            "max-w-[60%]"
+                          )}
+                        >
+                          {message.isUser ? (
+                            <p className="text-sm mb-1 break-words">{message.text}</p>
+                          ) : message.viviAgentResponse !== undefined ? (
+                            <div className="border rounded-lg p-4 bg-teams-card max-w-full">
+                              <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                                {/* Helper function to check if response indicates no data using answer_found flags */}
+                                {(() => {
+                                  const hasFileSearchData = message.fileSearchAnswerFound === true;
+                                  const hasViviAgentData = message.viviAgentAnswerFound === true;
 
-                                // If both have no data, show single appropriate message
-                                if (!hasFileSearchData && !hasViviAgentData) {
-                                  return (
-                                    <ReactMarkdown
-                                      remarkPlugins={[remarkGfm]}
-                                      components={{
-                                        a: ({ node, ...props }) => (
-                                          <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                        )
-                                      }}
-                                    >
-                                      I couldn't find any information matching your query. Please try rephrasing your question or check your search terms.
-                                    </ReactMarkdown>
-                                  );
-                                }
+                                  // If both have no data, show single appropriate message
+                                  if (!hasFileSearchData && !hasViviAgentData) {
+                                    return (
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm]}
+                                        components={{
+                                          a: ({ node, ...props }) => (
+                                            <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                          )
+                                        }}
+                                      >
+                                        I couldn't find any information matching your query. Please try rephrasing your question or check your search terms.
+                                      </ReactMarkdown>
+                                    );
+                                  }
 
-                                // If only one has data, show that one
-                                if (hasFileSearchData && !hasViviAgentData) {
-                                  return (
-                                    <ReactMarkdown
-                                      remarkPlugins={[remarkGfm]}
-                                      components={{
-                                        a: ({ node, ...props }) => (
-                                          <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                        )
-                                      }}
-                                    >
-                                      {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                                    </ReactMarkdown>
-                                  );
-                                }
-
-                                if (!hasFileSearchData && hasViviAgentData) {
-                                  return (
-                                    <ReactMarkdown
-                                      remarkPlugins={[remarkGfm]}
-                                      components={{
-                                        a: ({ node, ...props }) => (
-                                          <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                        )
-                                      }}
-                                    >
-                                      {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                                    </ReactMarkdown>
-                                  );
-                                }
-
-                                // If both have data, show combined results
-                                return (
-                                  <div className="space-y-4">
-                                    <div>
-                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your files</h4>
+                                  // If only one has data, show that one
+                                  if (hasFileSearchData && !hasViviAgentData) {
+                                    return (
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
                                         components={{
@@ -1817,9 +1817,11 @@ export function AskVivi() {
                                       >
                                         {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
                                       </ReactMarkdown>
-                                    </div>
-                                    <div className="border-t pt-4">
-                                      <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your CRM</h4>
+                                    );
+                                  }
+
+                                  if (!hasFileSearchData && hasViviAgentData) {
+                                    return (
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
                                         components={{
@@ -1830,128 +1832,160 @@ export function AskVivi() {
                                       >
                                         {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
                                       </ReactMarkdown>
-                                    </div>
-                                  </div>
-                                );
-                              })()}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="text-xs mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                            <ReactMarkdown
-                              remarkPlugins={[remarkGfm]}
-                              components={{
-                                a: ({ node, ...props }) => (
-                                  <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                )
-                              }}
-                            >
-                              {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                            </ReactMarkdown>
-                          </div>
-                        )}
-                        <div className="flex items-center justify-between mt-1">
-                          <p className="text-xs text-muted-foreground">
-                            {formatTimestamp(message.timestamp)}
-                          </p>
-                          <CopyButton text={message.text} />
-                        </div>
-                      </div>
-                    </div>
+                                    );
+                                  }
 
-                    {/* Sources Section - Only for AI messages with sources */}
-                    {!message.isUser && message.sources && message.sources.length > 0 && (
-                      <div className="ml-11 sm:ml-14">
-                        <button
-                          onClick={() => {
-                            setExpandedSources((prev) => {
-                              const newSet = new Set(prev);
-                              if (newSet.has(message.id)) {
-                                newSet.delete(message.id);
-                              } else {
-                                newSet.add(message.id);
-                              }
-                              return newSet;
-                            });
-                          }}
-                          className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground teams-transition"
-                        >
-                          {expandedSources.has(message.id) ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
-                          )}
-                          <span>
-                            {expandedSources.has(message.id) ? "Hide" : "Show"} Sources ({message.sources.length})
-                          </span>
-                        </button>
-
-                        {expandedSources.has(message.id) && (
-                          <div className="mt-2 space-y-2">
-                            {message.sources.map((source, idx) => {
-                              // Calculate color based on similarity score (0-100)
-                              // Green for high scores, yellow for medium, red for low
-                              const getScoreColor = (score: number) => {
-                                if (score >= 80) return { bg: 'bg-green-100', border: 'border-green-300', text: 'text-green-700' };
-                                if (score >= 60) return { bg: 'bg-lime-100', border: 'border-lime-300', text: 'text-lime-700' };
-                                if (score >= 40) return { bg: 'bg-yellow-100', border: 'border-yellow-300', text: 'text-yellow-700' };
-                                if (score >= 20) return { bg: 'bg-orange-100', border: 'border-orange-300', text: 'text-orange-700' };
-                                return { bg: 'bg-red-100', border: 'border-red-300', text: 'text-red-700' };
-                              };
-                              const scoreColors = getScoreColor(source.similarity_score);
-
-                              return (
-                                <div
-                                  key={`${source.file_id}-${idx}`}
-                                  className={cn(
-                                    "rounded-lg border-2 bg-card p-3 relative group",
-                                    scoreColors.border,
-                                    source.download_url && "cursor-pointer hover:shadow-md transition-shadow"
-                                  )}
-                                  onClick={() => {
-                                    if (source.download_url) {
-                                      const ext = source.filename.split('.').pop()?.toLowerCase() || 'unknown';
-                                      setPreviewFile({
-                                        url: source.download_url,
-                                        name: source.filename,
-                                        type: ext
-                                      });
-                                    }
-                                  }}
-                                >
-                                  {source.download_url && (
-                                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                                      <div className="flex items-center justify-center w-6 h-6 bg-background/90 backdrop-blur rounded-full shadow-sm border border-border" title="Preview">
-                                        <Eye className="w-3.5 h-3.5 text-primary" />
+                                  // If both have data, show combined results
+                                  return (
+                                    <div className="space-y-4">
+                                      <div>
+                                        <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your files</h4>
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm]}
+                                          components={{
+                                            a: ({ node, ...props }) => (
+                                              <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                            )
+                                          }}
+                                        >
+                                          {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                        </ReactMarkdown>
+                                      </div>
+                                      <div className="border-t pt-4">
+                                        <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your CRM</h4>
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm]}
+                                          components={{
+                                            a: ({ node, ...props }) => (
+                                              <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                            )
+                                          }}
+                                        >
+                                          {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                        </ReactMarkdown>
                                       </div>
                                     </div>
-                                  )}
-                                  <div className="flex items-start gap-2 mb-2">
-                                    <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-xs font-medium truncate">
-                                        {source.filename}
-                                      </p>
-                                      <p className="text-xs text-muted-foreground">
-                                        {source.page_number && `Page ${source.page_number} •`}
-                                        <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
-                                          {source.similarity_score.toFixed(1)}% match
-                                        </span>
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <p className="text-xs text-muted-foreground line-clamp-3">
-                                    {source.excerpt}
-                                  </p>
-                                </div>
-                              );
-                            })}
+                                  );
+                                })()}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-xs mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                              <ReactMarkdown
+                                remarkPlugins={[remarkGfm]}
+                                components={{
+                                  a: ({ node, ...props }) => (
+                                    <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                  )
+                                }}
+                              >
+                                {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                              </ReactMarkdown>
+                            </div>
+                          )}
+                          <div className="flex items-center justify-between gap-3 mt-1">
+                            <p className="text-xs text-muted-foreground">
+                              {formatTimestamp(message.timestamp)}
+                            </p>
+                            {!message.isUser && copyableText && <CopyButton text={copyableText} />}
                           </div>
-                        )}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                ))}
+
+                      {/* Sources Section - Only for AI messages with sources */}
+                      {!message.isUser && message.sources && message.sources.length > 0 && (
+                        <div className="ml-11 sm:ml-14">
+                          <button
+                            onClick={() => {
+                              setExpandedSources((prev) => {
+                                const newSet = new Set(prev);
+                                if (newSet.has(message.id)) {
+                                  newSet.delete(message.id);
+                                } else {
+                                  newSet.add(message.id);
+                                }
+                                return newSet;
+                              });
+                            }}
+                            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground teams-transition"
+                          >
+                            {expandedSources.has(message.id) ? (
+                              <ChevronUp className="w-4 h-4" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4" />
+                            )}
+                            <span>
+                              {expandedSources.has(message.id) ? "Hide" : "Show"} Sources ({message.sources.length})
+                            </span>
+                          </button>
+
+                          {expandedSources.has(message.id) && (
+                            <div className="mt-2 space-y-2">
+                              {message.sources.map((source, idx) => {
+                                // Calculate color based on similarity score (0-100)
+                                // Green for high scores, yellow for medium, red for low
+                                const getScoreColor = (score: number) => {
+                                  if (score >= 80) return { bg: 'bg-green-100', border: 'border-green-300', text: 'text-green-700' };
+                                  if (score >= 60) return { bg: 'bg-lime-100', border: 'border-lime-300', text: 'text-lime-700' };
+                                  if (score >= 40) return { bg: 'bg-yellow-100', border: 'border-yellow-300', text: 'text-yellow-700' };
+                                  if (score >= 20) return { bg: 'bg-orange-100', border: 'border-orange-300', text: 'text-orange-700' };
+                                  return { bg: 'bg-red-100', border: 'border-red-300', text: 'text-red-700' };
+                                };
+                                const scoreColors = getScoreColor(source.similarity_score);
+
+                                return (
+                                  <div
+                                    key={`${source.file_id}-${idx}`}
+                                    className={cn(
+                                      "rounded-lg border-2 bg-card p-3 relative group",
+                                      scoreColors.border,
+                                      source.download_url && "cursor-pointer hover:shadow-md transition-shadow"
+                                    )}
+                                    onClick={() => {
+                                      if (source.download_url) {
+                                        const ext = source.filename.split('.').pop()?.toLowerCase() || 'unknown';
+                                        setPreviewFile({
+                                          url: source.download_url,
+                                          name: source.filename,
+                                          type: ext
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    {source.download_url && (
+                                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                                        <div className="flex items-center justify-center w-6 h-6 bg-background/90 backdrop-blur rounded-full shadow-sm border border-border" title="Preview">
+                                          <Eye className="w-3.5 h-3.5 text-primary" />
+                                        </div>
+                                      </div>
+                                    )}
+                                    <div className="flex items-start gap-2 mb-2">
+                                      <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+                                      <div className="flex-1 min-w-0">
+                                        <p className="text-xs font-medium truncate">
+                                          {source.filename}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                          {source.page_number && `Page ${source.page_number} •`}
+                                          <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
+                                            {source.similarity_score.toFixed(1)}% match
+                                          </span>
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground line-clamp-3">
+                                      {source.excerpt}
+                                    </p>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
                 {isLoading && (
                   <div className="flex gap-3 sm:gap-4 items-start w-full">
                     <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
