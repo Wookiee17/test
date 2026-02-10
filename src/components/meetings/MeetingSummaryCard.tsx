@@ -38,15 +38,16 @@ export function MeetingSummaryCard({
         )}
       </div>
 
-      {loading ? (
-        <div className="flex justify-center items-center py-8">
-          <Loader2 className="w-8 h-8 animate-spin text-teams-icon-DEFAULT" />
-          <span className="ml-3 text-sm text-muted-foreground">
-            Loading meeting summary...
-          </span>
-        </div>
-      ) : data ? (
-        <div className="space-y-4">
+      <div className="max-h-[480px] overflow-y-auto pr-2">
+        {loading ? (
+          <div className="flex justify-center items-center py-8">
+            <Loader2 className="w-8 h-8 animate-spin text-teams-icon-DEFAULT" />
+            <span className="ml-3 text-sm text-muted-foreground">
+              Loading meeting summary...
+            </span>
+          </div>
+        ) : data ? (
+          <div className="space-y-4">
           {/* Meeting Overview */}
           {data.overview && (
             <div className="mb-6">
@@ -473,17 +474,18 @@ export function MeetingSummaryCard({
               </ul>
             </div>
           )}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <h3 className="text-sm font-medium text-muted-foreground">
-            No meeting summary available
-          </h3>
-          <p className="text-xs text-muted-foreground/70 mt-1 max-w-md">
-            The meeting summary will appear here once it's been generated.
-          </p>
-        </div>
-      )}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <h3 className="text-sm font-medium text-muted-foreground">
+              No meeting summary available
+            </h3>
+            <p className="text-xs text-muted-foreground/70 mt-1 max-w-md">
+              The meeting summary will appear here once it's been generated.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

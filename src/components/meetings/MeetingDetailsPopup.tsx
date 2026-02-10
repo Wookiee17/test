@@ -3,7 +3,7 @@ import { Calendar, Clock, Users, MapPin, Link as LinkIcon, Loader2, FileText, Ta
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 
 interface EventAttendee {
   id: string;
@@ -192,7 +192,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
         return;
       }
 
-      const summaryResponse = await fetch(`https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`, {
+      const summaryResponse = await fetch(`${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',

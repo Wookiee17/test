@@ -3,6 +3,10 @@
 Auto-generated from all feature plans. Last updated: 2026-01-24
 
 ## Active Technologies
+
+- TypeScript 5.x (Vite + React 18) + React, Lucide React (icons), TailwindCSS, shadcn/ui, react-spinners (001-playbook-answers-card)
+- N/A (data from API; no local persistence needed for this card) (001-playbook-answers-card)
+
 - TypeScript/React (NEEDS CLARIFICATION: exact React version) + Fluent UI v9.72.10, React, React Query (NEEDS CLARIFICATION: state management approach) (001-contact-card-skeleton)
 - LocalStorage for card configuration, IndexedDB for API caching (001-contact-card-skeleton)
 
@@ -25,6 +29,8 @@ npm test; npm run lint
 TypeScript (React): Follow standard conventions
 
 ## Recent Changes
+
+- 001-playbook-answers-card: Added TypeScript 5.x (Vite + React 18) + React, Lucide React (icons), TailwindCSS, shadcn/ui, react-spinners
 - 001-contact-card-skeleton: Added TypeScript/React (NEEDS CLARIFICATION: exact React version) + Fluent UI v9.72.10, React, React Query (NEEDS CLARIFICATION: state management approach)
 
 - 001-in-the-meeting-page-use-new-pasteventlist-field-from-cd2b5156-response-to-show-past-meetings-under-upcoming-meetings-add-accordions-for-upcoming-and-past-meetings-both-open-by-default: Added TypeScript (React) + React 18, Vite, Radix UI (Accordion), shadcn/ui-style components
