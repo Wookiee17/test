@@ -19,6 +19,7 @@ interface EnrichedQuestion {
   answerText: string;
   answerFound: boolean;
   questionAsked: boolean;
+  answerState: number;
   sentiment: string;
   showSequence: number;
 }
@@ -32,6 +33,7 @@ interface PlaybookAnalysisItem {
   answer: string;
   answer_found: boolean;
   question_asked: boolean;
+  answer_state?: number;
   sentiment: string;
   playbookName?: string;
 }
@@ -92,18 +94,22 @@ function extractStages(headings: PlaybookHeadingModel[]): StageOption[] {
   return stages;
 }
 
-function buildAnalysisMap(items: PlaybookAnalysisItem[]): Map<string, PlaybookAnalysisItem> {
-  const map = new Map<string, PlaybookAnalysisItem>();
-  for (const item of items) {
-    map.set(item.question_id, item);
-  }
+function buildAnalysisMap(items: PlaybookAnalysisItem[]): Record<string, PlaybookAnalysisItem> {
+  const map: Record<string, PlaybookAnalysisItem> = {};
+
+  items.forEach((item) => {
+    if (item?.question_id) {
+      map[item.question_id] = item;
+    }
+  });
+
   return map;
 }
 
 function getEnrichedQuestions(
   selectedStageId: string,
   headings: PlaybookHeadingModel[],
-  analysisMap: Map<string, PlaybookAnalysisItem>
+  analysisMap: Record<string, PlaybookAnalysisItem>
 ): EnrichedQuestion[] {
   const filtered = headings.filter((h) => {
     const sid = h.stageId || "default";
@@ -113,7 +119,8 @@ function getEnrichedQuestions(
   const questions: EnrichedQuestion[] = [];
   for (const heading of filtered) {
     for (const q of heading.questions || []) {
-      const analysis = analysisMap.get(q.id);
+      const analysis = analysisMap[q.id];
+
       questions.push({
         questionId: q.id,
         questionText: q.question,
@@ -121,6 +128,7 @@ function getEnrichedQuestions(
         answerText: analysis?.answer || "",
         answerFound: analysis?.answer_found ?? false,
         questionAsked: analysis?.question_asked ?? false,
+        answerState: analysis?.answer_state ?? 0,
         sentiment: analysis?.sentiment || "",
         showSequence: q.showSequence,
       });
@@ -321,6 +329,7 @@ export function PlaybookAnswersCard({
               answer: updatedAnswer,
               answer_found: isAnswerFound,
               question_asked: false,
+              answer_state: 0,
               sentiment: "",
             },
           ];
@@ -398,6 +407,18 @@ export function PlaybookAnswersCard({
         }
 
         setAnswerStateByQuestionId((prev) => ({ ...prev, [questionId]: answerState }));
+
+        setAnalysisData((prev) => {
+          const idx = prev.findIndex((x) => x.question_id === questionId);
+          if (idx < 0) return prev;
+          const next = [...prev];
+          next[idx] = {
+            ...next[idx],
+            answer_state: answerState,
+          };
+          return next;
+        });
+
         toast({ title: "Saved", description: "Answer status updated" });
       } catch (err) {
         console.error(err);
@@ -545,42 +566,45 @@ export function PlaybookAnswersCard({
               {/* T021 / T022: Per-question chip buttons (non-functional placeholders) */}
               <div className="flex gap-2 mt-2 ml-6">
                 {(() => {
-                  const selectedState = answerStateByQuestionId[q.questionId];
+                  const selectedState = answerStateByQuestionId[q.questionId] ?? q.answerState ?? 0;
                   const common = "px-3 py-1 text-[10px] leading-none font-medium rounded-full transition-colors shadow-sm disabled:opacity-50";
                   const isSavingState = savingAnswerStateQuestionId === q.questionId;
+                  const hasAnswer = q.answerFound || (q.answerText || "").trim().length > 0;
+                  const shouldFadeNonSelected = !(selectedState === 0 && hasAnswer);
+                  const fadeClass = shouldFadeNonSelected ? "opacity-40" : "";
 
                   return (
                     <>
-                <button
-                  className={`${common} border border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200 ${
-                    selectedState === 1 ? "ring-2 ring-amber-400" : ""
-                  }`}
-                  onClick={() => handleAnswerState(q.questionId, 1)}
-                  disabled={isSavingState}
-                  title="Set as Partially Answered"
-                >
-                  Partial answered?
-                </button>
-                <button
-                  className={`${common} border border-green-300 bg-green-100 text-green-800 hover:bg-green-200 ${
-                    selectedState === 2 ? "ring-2 ring-green-400" : ""
-                  }`}
-                  onClick={() => handleAnswerState(q.questionId, 2)}
-                  disabled={isSavingState}
-                  title="Set as Good to Go"
-                >
-                  Good to go?
-                </button>
-                <button
-                  className={`${common} border border-red-300 bg-red-100 text-red-800 hover:bg-red-200 ${
-                    selectedState === 0 ? "ring-2 ring-red-400" : ""
-                  }`}
-                  onClick={() => handleAnswerState(q.questionId, 0)}
-                  disabled={isSavingState}
-                  title="Set as Not Answered"
-                >
-                  Not answered
-                </button>
+                      <button
+                        className={`${common} border border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200 ${
+                          selectedState === 1 ? "ring-2 ring-amber-400" : ""
+                        } ${selectedState !== 1 ? fadeClass : ""}`}
+                        onClick={() => handleAnswerState(q.questionId, 1)}
+                        disabled={isSavingState}
+                        title="Set as Partially Answered"
+                      >
+                        Partial answered?
+                      </button>
+                      <button
+                        className={`${common} border border-green-300 bg-green-100 text-green-800 hover:bg-green-200 ${
+                          selectedState === 2 ? "ring-2 ring-green-400" : ""
+                        } ${selectedState !== 2 ? fadeClass : ""}`}
+                        onClick={() => handleAnswerState(q.questionId, 2)}
+                        disabled={isSavingState}
+                        title="Set as Good to Go"
+                      >
+                        Good to go?
+                      </button>
+                      <button
+                        className={`${common} border border-red-300 bg-red-100 text-red-800 hover:bg-red-200 ${
+                          selectedState === 0 ? "ring-2 ring-red-400" : ""
+                        } ${selectedState !== 0 ? fadeClass : ""}`}
+                        onClick={() => handleAnswerState(q.questionId, 0)}
+                        disabled={isSavingState}
+                        title="Set as Not Answered"
+                      >
+                        Not answered
+                      </button>
                     </>
                   );
                 })()}
