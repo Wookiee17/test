@@ -307,7 +307,7 @@ export default function ActionList({
   return (
     <div className="w-80 h-full flex flex-col bg-teams border-r border-teams-border">
       <div className="p-4 flex justify-between items-center border-b border-teams-border">
-        <h2 className="text-xs font-semibold">Actions</h2>
+        <h2 className="text-[20px] font-semibold">Actions</h2>
         <div className="flex gap-2">
           <button
             onClick={() => setShowFilters(!showFilters)}

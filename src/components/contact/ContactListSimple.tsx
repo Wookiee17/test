@@ -611,7 +611,7 @@ export default function ContactListSimple({
   return (
     <div className={cn("w-100 h-full bg-teams border-r border-teams-divider flex flex-col transition-all duration-300 ease-in-out", className?.includes('w-20') ? "w-20" : "w-80", className)}>
       <div className="p-4 flex justify-between items-center">
-        {!className?.includes('w-20') && <h2 className="text-xs font-semibold">Contacts</h2>}
+        {!className?.includes('w-20') && <h2 className="text-[20px] font-semibold">Contacts</h2>}
         <div className="flex gap-2">
           {!className?.includes('w-20') && (
             <>
@@ -1092,7 +1092,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xs font-semibold">Add New Contact</h3>
+              <h2 className="text-[20px] font-semibold">Add New Contact</h2>
               <button
                 onClick={() => setShowAddModal(false)}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -1280,7 +1280,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xs font-semibold">Edit Contact</h3>
+              <h2 className="text-[20px] font-semibold">Edit Contact</h2>
               <button
                 onClick={() => {
                   setShowEditModal(false);
@@ -1594,7 +1594,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xs font-semibold">Delete Contact</h3>
+              <h2 className="text-[20px] font-semibold">Delete Contact</h2>
               <button
                 onClick={() => {
                   setShowDeleteConfirm(false);

@@ -71,6 +71,12 @@ import ContactCardSkeleton, {
   ProspectingIntelligenceSkeletons,
 } from "./skeletons/ContactCardSkeleton";
 
+// Import loading management
+import { useCardLoading } from "./hooks/useCardLoading";
+import { DynamicSkeleton } from "./skeletons/DynamicSkeleton";
+import { CardErrorFallback } from "./cards/CardErrorFallback";
+import { CardConfig, GlobalStatus } from "@/types/loading";
+
 // Card interfaces for the API response
 interface CardFeature {
   id: string;
@@ -196,8 +202,21 @@ export default function ContactTabularView({
   onCompanyClick,
 }: ContactTabularViewProps) {
 
+  // Reset failed state when contact changes
+  useEffect(() => {
+    setApisHaveFailed(false);
+    setWaitForEnrichmentApi(false);
+    setIsEnrichmentLoading(false);
+  }, [selectedContactId]);
+
   // Track if personality API is actively loading (not just missing)
   const [isPersonalityLoading, setIsPersonalityLoading] = useState(false);
+  // Track if enrichment APIs are actively loading
+  const [isEnrichmentLoading, setIsEnrichmentLoading] = useState(false);
+  // Track if we're waiting for 74683A13 response after B49DF23F failure
+  const [waitForEnrichmentApi, setWaitForEnrichmentApi] = useState(false);
+  // Track if APIs have failed (to stop showing skeletons)
+  const [apisHaveFailed, setApisHaveFailed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { tabPath } = useParams<{ tabPath?: string }>();
@@ -269,6 +288,12 @@ export default function ContactTabularView({
             setIsAddToOrgChartDisabled(true);
           }
         } else {
+          // Check for 400 error - contact email is missing
+          if (response.status === 400) {
+            console.log('7B2F4C19 API returned 400 - contact email missing, hiding skeletons');
+            setApisHaveFailed(true);
+            setWaitForEnrichmentApi(false);
+          }
           setFetchedCompanyInfo(null);
           setIsAddToOrgChartDisabled(true);
         }
@@ -396,11 +421,117 @@ export default function ContactTabularView({
     }
   }, []); // Empty dependency - load tabs once on mount
 
+  // Card configurations for loading management
+  const cardConfigs: CardConfig[] = useMemo(() => [
+    {
+      id: 'dms',
+      name: 'DMs',
+      type: 'api',
+      apiEndpoint: '/27BBA640',
+      requiredFields: ['data'],
+      fallbackBehavior: 'show-error',
+      skeletonType: 'detailed'
+    },
+    {
+      id: 'work',
+      name: 'Work Experience',
+      type: 'api',
+      requiredFields: ['company', 'title'],
+      fallbackBehavior: 'hide',
+      skeletonType: 'detailed'
+    },
+    {
+      id: 'education',
+      name: 'Education',
+      type: 'api',
+      requiredFields: ['school', 'degree'],
+      fallbackBehavior: 'hide',
+      skeletonType: 'detailed'
+    },
+    {
+      id: 'personality',
+      name: 'Personality Insights',
+      type: 'api',
+      requiredFields: ['traits'],
+      fallbackBehavior: 'hide',
+      skeletonType: 'detailed'
+    },
+    {
+      id: 'interests',
+      name: 'Interests',
+      type: 'api',
+      requiredFields: ['interests'],
+      fallbackBehavior: 'hide',
+      skeletonType: 'detailed'
+    },
+    {
+      id: 'basic-info',
+      name: 'Basic Information',
+      type: 'static',
+      fallbackBehavior: 'show-basic',
+      skeletonType: 'basic'
+    },
+    {
+      id: 'contact-info',
+      name: 'Contact Information',
+      type: 'static',
+      fallbackBehavior: 'show-basic',
+      skeletonType: 'basic'
+    }
+  ], []);
+
+  // Initialize loading management
+  const {
+    cardStates,
+    globalStatus,
+    startCardLoading,
+    completeCardLoading,
+    failCardLoading,
+    retryCardLoading,
+    resetAllStates
+  } = useCardLoading({
+    contactId: selectedContactId,
+    cardConfigs,
+    onGlobalStatusChange: (status: GlobalStatus) => {
+      console.log('Global loading status changed:', status);
+      
+      // Handle "all APIs failed" scenario
+      if (status === 'failed') {
+        console.log('All APIs failed - showing only basic cards');
+        setApisHaveFailed(true);
+      }
+    },
+    onError: (cardId: string, error) => {
+      console.error(`Card ${cardId} failed to load:`, error);
+    }
+  });
+
+  // Track card data availability
+  const [cardDataAvailability, setCardDataAvailability] = useState<Record<string, boolean>>({});
+
+  // Function to handle card data completion
+  const handleCardDataComplete = (cardId: string, data: unknown) => {
+    const hasData = data && (
+      (Array.isArray(data) && data.length > 0) ||
+      (typeof data === 'object' && data !== null)
+    );
+    
+    setCardDataAvailability(prev => ({
+      ...prev,
+      [cardId]: hasData
+    }));
+    
+    completeCardLoading(cardId, data);
+  };
+
   // Handle loading state changes when contact changes
   useEffect(() => {
     // Debug the incoming contact data and loading state
     console.log("ContactTabularView received contactData:", contactData);
     console.log("ContactTabularView external loading state:", externalLoading);
+
+    // Reset card data availability when contact changes
+    setCardDataAvailability({});
 
     // Set loading state based on both external loading prop and contactData status
     // If external loading is true, always show loading regardless of contactData status
@@ -414,11 +545,57 @@ export default function ContactTabularView({
     }
 
     // Debug loading state
-    console.log(
-      `ContactTabularView loading states: external=${externalLoading}, contactData=${contactData === undefined ? "undefined" : "defined"
-      }`
-    );
+    console.log("ContactTabularView loading state:", loading);
   }, [contactData, externalLoading]);
+
+  // Sync old loading state with new loading system
+  useEffect(() => {
+    console.log("Global status changed:", globalStatus);
+    // and we're waiting for 74683A13 enrichment to complete
+    const hasPersonalityData = !!personalityInsightsData?.data;
+    const hasKeyPersonnelData = !!contactApiResponseKeyPersonnel?.data;
+    const hasAnyEnrichedData = hasPersonalityData || hasKeyPersonnelData;
+    const isDataLoading = externalLoading || loading || isEnrichmentLoading;
+    
+    // Only wait for enrichment if we have contact data, not currently loading, and no enriched data yet
+    const shouldWaitForEnrichment = contactData !== undefined && 
+      !isDataLoading &&
+      !hasAnyEnrichedData;
+    
+    // Determine if APIs have failed - we have contactData but no enriched data and enrichment is not running
+    // This should trigger after enrichment APIs complete without returning data
+    const hasApisFailedNow = contactData !== undefined && 
+      !isDataLoading &&
+      !waitForEnrichmentApi && // Wait one cycle to ensure we're not mid-transition
+      !hasAnyEnrichedData;
+    
+    setWaitForEnrichmentApi(shouldWaitForEnrichment);
+    
+    // Only set apisHaveFailed if we've already tried loading and it failed
+    // Don't set it immediately to allow time for enrichment to complete
+    if (hasApisFailedNow && !hasAnyEnrichedData) {
+      // Small delay to ensure we're not in a transition state
+      const timer = setTimeout(() => {
+        setApisHaveFailed(true);
+        console.log("APIs have failed - hiding skeletons");
+      }, 500);
+      return () => clearTimeout(timer);
+    } else if (hasAnyEnrichedData) {
+      setApisHaveFailed(false);
+    }
+    
+    console.log("Loading states updated:", {
+      shouldWaitForEnrichment,
+      hasApisFailed: hasApisFailedNow,
+      hasContactData: contactData !== undefined,
+      hasPersonalityData,
+      hasKeyPersonnelData,
+      isDataLoading,
+      externalLoading,
+      loading,
+      isEnrichmentLoading
+    });
+  }, [contactData, externalLoading, personalityInsightsData?.data, contactApiResponseKeyPersonnel?.data, loading, isEnrichmentLoading, waitForEnrichmentApi]);
 
   // Fetch industries on component mount
   useEffect(() => {
@@ -530,6 +707,8 @@ export default function ContactTabularView({
       // Set loading states for enrichment APIs
       setIsPersonalityLoading(true);
       setIsEnrichmentLoading(true);
+      setWaitForEnrichmentApi(false); // Reset waiting state when enrichment starts
+      setApisHaveFailed(false); // Reset failed state when enrichment starts
 
       // Determine client environment
       const clientEnv = typeof window !== 'undefined'
@@ -599,6 +778,7 @@ export default function ContactTabularView({
     } finally {
       // Reset loading state after API calls complete
       setIsEnrichmentLoading(false);
+      setWaitForEnrichmentApi(false); // Reset waiting state when enrichment completes
       // Keep personality loading state true - it will be cleared when parent refreshes the data
     }
   };
@@ -648,7 +828,7 @@ export default function ContactTabularView({
   // Handle tab change and URL update
   const handleTabChange = (tabName: string) => {
     // Prevent tab switching during loading states
-    if (loading || externalLoading || isSubmittingEdit) {
+    if (loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) {
       console.log("Tab switching disabled during loading state");
       return;
     }
@@ -678,12 +858,12 @@ export default function ContactTabularView({
       return;
     }
 
-    // If this ContactTabularView is opened within a meeting or deal context (via TabManager),
+    // If this ContactTabularView is opened within a meeting, deal, or company context (via TabManager),
     // do not navigate to the standalone contact route (/c/:contactId/...).
-    // We must stay on the meeting/deal detail page; only the active tab content should change.
+    // We must stay on the parent detail page; only the active tab content should change.
     const pathLower = location.pathname.toLowerCase();
-    if (pathLower.startsWith('/m/') || pathLower.startsWith('/d/')) {
-      console.log('Skipping /c route navigation because current route is a meeting or deal route:', location.pathname);
+    if (pathLower.startsWith('/m/') || pathLower.startsWith('/d/') || pathLower.startsWith('/a/')) {
+      console.log('Skipping /c route navigation because current route is a meeting, deal, or company route:', location.pathname);
       return;
     }
 
@@ -1514,8 +1694,10 @@ export default function ContactTabularView({
         />
       ),
 
-      // Email personalization card
-      contactCards.some((card) => card.name === "Email Personalization") && (
+      // Email personalization card - hide if both APIs failed
+      contactCards.some((card) => card.name === "Email Personalization") &&
+      personalityInsightsData?.data &&
+      !apisHaveFailed && (
         <EmailPersonalizationCard
           key="email-personalization"
           contactId={contactData?.data?.id}
@@ -1545,13 +1727,46 @@ export default function ContactTabularView({
       (selectedContactId || contactData?.data?.id) &&
       (contactData?.data?.linkedin_url || linkedinFromList)
     ) {
-      outreachCards.push(
-        <ContactDMsCard
-          key="contact-dms"
-          contactId={selectedContactId || contactData?.data?.id || ""}
-          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-        />
-      );
+      const dmsCardId = 'dms';
+      const dmsLoadingState = cardStates[dmsCardId];
+      const hasData = cardDataAvailability[dmsCardId];
+      
+      // Start loading if not already started
+      if (!dmsLoadingState) {
+        const dmsConfig = cardConfigs.find(config => config.id === dmsCardId);
+        if (dmsConfig) {
+          startCardLoading(dmsCardId, dmsConfig);
+        }
+      }
+      
+      // Debug logging
+      console.log('DMs Card Debug:', {
+        cardId: dmsCardId,
+        loadingState: dmsLoadingState,
+        hasData,
+        apisHaveFailed,
+        loadingTime: dmsLoadingState ? Date.now() - dmsLoadingState.startTime : 0
+      });
+      
+      // Hide skeleton completely - only show actual card when data arrives
+      if (hasData) {
+        console.log('Showing DMs actual card - has data');
+        outreachCards.push(
+          <ContactDMsCard
+            key="contact-dms"
+            contactId={selectedContactId || contactData?.data?.id || ""}
+            linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+            loadingState={dmsLoadingState}
+            apisHaveFailed={apisHaveFailed}
+            onLoadingComplete={(data) => handleCardDataComplete(dmsCardId, data)}
+            onLoadingError={(error) => failCardLoading(dmsCardId, error)}
+          />
+        );
+      }
+      // Hide everything else - no skeleton, no error states
+      else {
+        console.log('DMs card - no data yet, hiding completely');
+      }
     }
 
     // Email, email personalization, and past meetings cards
@@ -1728,6 +1943,11 @@ export default function ContactTabularView({
 
   // Get skeleton cards based on active tab for loading state
   const getActiveTabSkeletons = () => {
+    // For prospecting intelligence, use the new loading system instead of old skeletons
+    if (activeTab === "prospecting intelligence") {
+      return null; // Let getOutreachCards() handle skeletons with timeout protection
+    }
+    
     switch (activeTab) {
       case "ask vivi":
         return null; // Ask Vivi has its own loading state
@@ -1735,15 +1955,13 @@ export default function ContactTabularView({
         return <PersonalIntelligenceSkeletons />;
       case "behavioral intelligence":
         return <BehavioralIntelligenceSkeletons />;
-      case "prospecting intelligence":
-        return <ProspectingIntelligenceSkeletons />;
       default:
         return <PersonalIntelligenceSkeletons />;
     }
   };
 
   // Check if cards should show skeletons (loading but want to show tab structure)
-  const shouldShowSkeletons = (loading || externalLoading) && !isSubmittingEdit && contactTabs.length > 0;
+  const shouldShowSkeletons = (loading || externalLoading || isEnrichmentLoading || waitForEnrichmentApi) && !isSubmittingEdit && contactTabs.length > 0 && !apisHaveFailed && !showOnlyPersonalIntelligence && activeTab !== "prospecting intelligence" && globalStatus !== 'complete';
 
   // Check if contactData is null and we're not loading
   // Show error only if we're not in loading state
@@ -1906,14 +2124,14 @@ export default function ContactTabularView({
                       : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                     }
                 focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-                ${(loading || externalLoading || isSubmittingEdit) ? 'opacity-50 cursor-not-allowed' : ''}
+                ${(loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) ? 'opacity-50 cursor-not-allowed' : ''}
               `}
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     handleTabChange(tabName);
                   }}
-                  disabled={loading || externalLoading || isSubmittingEdit}
+                  disabled={loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi}
                 >
                   <span
                     className={`
@@ -2041,9 +2259,9 @@ export default function ContactTabularView({
                     : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                   }
                 focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-                ${(loading || externalLoading || isSubmittingEdit) ? 'opacity-50 cursor-not-allowed' : ''}
+                ${(loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) ? 'opacity-50 cursor-not-allowed' : ''}
               `}
-                disabled={loading || externalLoading || isSubmittingEdit}
+                disabled={loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi}
               >
                 {/* Tab text with scale animation on active */}
                 <span
@@ -2098,17 +2316,22 @@ export default function ContactTabularView({
                   isEditable={!contactData}
                 />
               </div>
-              {/* DMs card for new contacts (only if LinkedIn URL exists) */}
+              {/* DMs card for new contacts (only if LinkedIn URL exists and APIs haven't failed and has data) */}
               {activeTab === "prospecting intelligence" &&
                 contactCards.some((card) => card.name === "DMs") &&
                 selectedContactId &&
-                (defaultContactData.linkedin_url || linkedinFromList) && (
+                (defaultContactData.linkedin_url || linkedinFromList) &&
+                !apisHaveFailed &&
+                cardDataAvailability['dms'] && (
                   <div className="mb-4">
                     <ContactDMsCard
                       contactId={selectedContactId}
                       linkedinUrl={
                         defaultContactData.linkedin_url || linkedinFromList
                       }
+                      apisHaveFailed={apisHaveFailed}
+                      onLoadingComplete={(data) => handleCardDataComplete('dms', data)}
+                      onLoadingError={(error) => failCardLoading('dms', error)}
                     />
                   </div>
                 )}
@@ -2116,7 +2339,9 @@ export default function ContactTabularView({
               {activeTab === "prospecting intelligence" &&
                 contactCards.some(
                   (card) => card.name === "Email Personalization"
-                ) && (
+                ) &&
+                personalityInsightsData?.data &&
+                !apisHaveFailed && (
                   <EmailPersonalizationCard
                     key="email-personalization"
                     contactId={contactData?.data?.id}
@@ -2399,14 +2624,14 @@ export default function ContactTabularView({
                     : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                   }
               focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-              ${(loading || externalLoading || isSubmittingEdit) ? 'opacity-50 cursor-not-allowed' : ''}
+              ${(loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) ? 'opacity-50 cursor-not-allowed' : ''}
             `}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   handleTabChange(tabName);
                 }}
-                disabled={loading || externalLoading || isSubmittingEdit}
+                disabled={loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi}
               >
                 {/* Tab text with scale animation on active */}
                 <span

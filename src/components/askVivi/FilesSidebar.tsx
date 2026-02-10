@@ -1,7 +1,6 @@
 ﻿import { useState, useEffect, useCallback } from "react";
 import {
     Search,
-    Loader2,
     ChevronDown,
     ChevronRight,
     RefreshCcw,
@@ -17,6 +16,7 @@ import {
     VideoRegular,
     DocumentRegular,
 } from "@fluentui/react-icons";
+import { Skeleton } from "../ui/skeleton";
 import { useToast } from "../ui/use-toast";
 import { getFiles, retryFileProcessing, getFileProgress } from "../../api/filesApi";
 import type { FileItem as ApiFileItem } from "../../api/filesApi";
@@ -346,9 +346,22 @@ export function FilesSidebar({
             {/* File Lists */}
             <div className="flex-1 overflow-y-auto scrollbar-thin">
                 {isLoading ? (
-                    <div className="flex items-center justify-center h-32">
-                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                    </div>
+                    // Skeleton loading items - 6 items to match typical view
+                    Array.from({ length: 6 }).map((_, index) => (
+                        <div key={`skeleton-${index}`} className="px-3 py-2 m-1">
+                            <div className="flex items-center gap-3">
+                                <Skeleton className="h-4 w-4 rounded" />
+                                <Skeleton className="h-4 w-4 rounded" />
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <Skeleton className="h-3 w-24" />
+                                        <Skeleton className="h-3 w-10 rounded-full" />
+                                    </div>
+                                    <Skeleton className="h-3 w-12" />
+                                </div>
+                            </div>
+                        </div>
+                    ))
                 ) : error ? (
                     <div className="p-4 text-center text-sm text-destructive">{error}</div>
                 ) : (

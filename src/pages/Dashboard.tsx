@@ -3286,12 +3286,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         title: "Invalid LinkedIn URL or Email",
                         description: "The LinkedIn URL or email for this contact appears to be incorrect. Please update the contact's profile information.",
                       });
+                      // CRITICAL: Always set loading to false to hide skeletons
+                      if (currentContactIdRef.current === fetchingForContactId) {
+                        setShowOnlyPersonalIntelligence(true);
+                        setLoading(false);
+                      }
                       throw new Error("LinkedIn URL or email is invalid. Please update the contact's profile.");
                     }
                   } catch (parseError) {
                     // If we can't parse the error response, continue with generic error
                     if (parseError instanceof Error && parseError.message.includes('LinkedIn URL or email')) {
                       throw parseError;
+                    }
+                    // For any other 400 error, also hide skeletons
+                    console.log('400 error detected without G009 code, hiding skeletons');
+                    if (currentContactIdRef.current === fetchingForContactId) {
+                      setShowOnlyPersonalIntelligence(true);
+                      setLoading(false);
                     }
                   }
                 }
@@ -4378,7 +4389,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (path.startsWith('/m/') || path === '/m' || path.startsWith('/meetings')) return 'Meetings';
       if (path.startsWith('/s/') || path === '/s' || path.startsWith('/success')) return 'Success';
       if (path.startsWith('/sb/') || path === '/sb' || path.startsWith('/soundbites')) return 'SoundBites'; // Note casing from API
-      if (path.startsWith('/integrations') || path.startsWith('/myintegrations')) return 'Integrations'; // Or "My integrations"
+      if (path.startsWith('/integrations')) return 'Integrations';
+      if (path.startsWith('/myintegrations')) return 'My Integrations';
       if (path.startsWith('/dms') || path.startsWith('/dm-templates')) return 'DM';
       if (path.startsWith('/email-templates')) return 'Email Templates';
       if (path.startsWith('/playbooks')) return 'Playbooks'; // Not in sample response?
@@ -8554,6 +8566,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       isContactListCollapsed: isContactListCollapsed,
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
+                      showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
                     }}
                   />
                 </div>
@@ -8725,7 +8738,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       onToggleContactList: toggleContactList,
                       isContactListCollapsed: isContactListCollapsed,
                       showContactDetailsPanel: showContactDetailsPanel,
-                      isLoading: loading
+                      isLoading: loading,
+                      showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
                     }}
                   />
                 </div>
@@ -8949,6 +8963,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       isContactListCollapsed: isContactListCollapsed,
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
+                      showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
                     }}
                   />
                 </div>
@@ -9710,7 +9725,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       onToggleContactList: toggleContactList,
                       isContactListCollapsed: isContactListCollapsed,
                       showContactDetailsPanel: showContactDetailsPanel,
-                      isLoading: loading
+                      isLoading: loading,
+                      showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
                     }}
                   />
                   {showDetailsPanel && (
