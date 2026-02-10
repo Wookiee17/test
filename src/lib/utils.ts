@@ -19,6 +19,7 @@ export const {
   GoLang_Person_Url,
   GoLang_Stock_Url,
   ViviAgent_API_URL,
+  MEETINGS_DATA_API_BASE_URL,
   GetMenuItems,
   GetUsers,
   GetRoles,
@@ -52,6 +53,7 @@ export const {
   GoLang_Person_Url: config.apis.person,
   GoLang_Stock_Url: config.apis.stock,
   ViviAgent_API_URL: config.apis.viviAgent,
+  MEETINGS_DATA_API_BASE_URL: config.apis.meetingsData,
   // API Endpoints
   GetMenuItems: config.api.endpoints.menuItems,
   GetUsers: config.api.endpoints.users,
