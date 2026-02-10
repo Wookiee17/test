@@ -1988,28 +1988,8 @@ export function MeetingDetail({
 
     if (!isRecording) {
       if (playbookToUse) {
-        // Open protocol URL immediately (no async blocking)
-        const authToken = localStorage.getItem("authToken");
-        const envCode =
-          config.app.env === "production"
-            ? "P"
-            : config.app.env === "staging"
-              ? "S"
-              : "D";
-        const url = `saleslifeaiapp://start?email=${localStorage.getItem(
-          "email"
-        )}&token=${authToken}&env=${envCode}`;
-
-        try {
-          window.open(url, "_blank");
-          const link = document.createElement("a");
-          link.href = url;
-          link.click();
-        } catch (e) {
-          console.error("Error opening Electron app:", e);
-        }
-
-        // Start backend setup in background (do not delay UI/protocol open)
+        // Start backend setup in background FIRST (do not await)
+        // This ensures /36946D9B is triggered immediately on click.
         (async () => {
           try {
             // Reset battle card data in localStorage before starting recording
@@ -2069,6 +2049,27 @@ export function MeetingDetail({
             }
           }
         })();
+
+        // Open protocol URL immediately (no async blocking / no waiting for /36946D9B)
+        const authToken = localStorage.getItem("authToken");
+        const envCode =
+          config.app.env === "production"
+            ? "P"
+            : config.app.env === "staging"
+              ? "S"
+              : "D";
+        const url = `saleslifeaiapp://start?email=${localStorage.getItem(
+          "email"
+        )}&token=${authToken}&env=${envCode}`;
+
+        try {
+          window.open(url, "_blank");
+          const link = document.createElement("a");
+          link.href = url;
+          link.click();
+        } catch (e) {
+          console.error("Error opening Electron app:", e);
+        }
       }
     } else {
       try {
