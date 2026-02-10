@@ -71,6 +71,12 @@ import ContactCardSkeleton, {
   ProspectingIntelligenceSkeletons,
 } from "./skeletons/ContactCardSkeleton";
 
+// Import loading management
+import { useCardLoading } from "./hooks/useCardLoading";
+import { DynamicSkeleton } from "./skeletons/DynamicSkeleton";
+import { CardErrorFallback } from "./cards/CardErrorFallback";
+import { CardConfig, GlobalStatus } from "@/types/loading";
+
 // Card interfaces for the API response
 interface CardFeature {
   id: string;
@@ -415,11 +421,117 @@ export default function ContactTabularView({
     }
   }, []); // Empty dependency - load tabs once on mount
 
+  // Card configurations for loading management
+  const cardConfigs: CardConfig[] = useMemo(() => [
+    {
+      id: 'dms',
+      name: 'DMs',
+      type: 'api',
+      apiEndpoint: '/27BBA640',
+      requiredFields: ['data'],
+      fallbackBehavior: 'show-error',
+      skeletonType: 'detailed'
+    },
+    {
+      id: 'work',
+      name: 'Work Experience',
+      type: 'api',
+      requiredFields: ['company', 'title'],
+      fallbackBehavior: 'hide',
+      skeletonType: 'detailed'
+    },
+    {
+      id: 'education',
+      name: 'Education',
+      type: 'api',
+      requiredFields: ['school', 'degree'],
+      fallbackBehavior: 'hide',
+      skeletonType: 'detailed'
+    },
+    {
+      id: 'personality',
+      name: 'Personality Insights',
+      type: 'api',
+      requiredFields: ['traits'],
+      fallbackBehavior: 'hide',
+      skeletonType: 'detailed'
+    },
+    {
+      id: 'interests',
+      name: 'Interests',
+      type: 'api',
+      requiredFields: ['interests'],
+      fallbackBehavior: 'hide',
+      skeletonType: 'detailed'
+    },
+    {
+      id: 'basic-info',
+      name: 'Basic Information',
+      type: 'static',
+      fallbackBehavior: 'show-basic',
+      skeletonType: 'basic'
+    },
+    {
+      id: 'contact-info',
+      name: 'Contact Information',
+      type: 'static',
+      fallbackBehavior: 'show-basic',
+      skeletonType: 'basic'
+    }
+  ], []);
+
+  // Initialize loading management
+  const {
+    cardStates,
+    globalStatus,
+    startCardLoading,
+    completeCardLoading,
+    failCardLoading,
+    retryCardLoading,
+    resetAllStates
+  } = useCardLoading({
+    contactId: selectedContactId,
+    cardConfigs,
+    onGlobalStatusChange: (status: GlobalStatus) => {
+      console.log('Global loading status changed:', status);
+      
+      // Handle "all APIs failed" scenario
+      if (status === 'failed') {
+        console.log('All APIs failed - showing only basic cards');
+        setApisHaveFailed(true);
+      }
+    },
+    onError: (cardId: string, error) => {
+      console.error(`Card ${cardId} failed to load:`, error);
+    }
+  });
+
+  // Track card data availability
+  const [cardDataAvailability, setCardDataAvailability] = useState<Record<string, boolean>>({});
+
+  // Function to handle card data completion
+  const handleCardDataComplete = (cardId: string, data: unknown) => {
+    const hasData = data && (
+      (Array.isArray(data) && data.length > 0) ||
+      (typeof data === 'object' && data !== null)
+    );
+    
+    setCardDataAvailability(prev => ({
+      ...prev,
+      [cardId]: hasData
+    }));
+    
+    completeCardLoading(cardId, data);
+  };
+
   // Handle loading state changes when contact changes
   useEffect(() => {
     // Debug the incoming contact data and loading state
     console.log("ContactTabularView received contactData:", contactData);
     console.log("ContactTabularView external loading state:", externalLoading);
+
+    // Reset card data availability when contact changes
+    setCardDataAvailability({});
 
     // Set loading state based on both external loading prop and contactData status
     // If external loading is true, always show loading regardless of contactData status
@@ -433,13 +545,12 @@ export default function ContactTabularView({
     }
 
     // Debug loading state
-    console.log(
-      `ContactTabularView loading states: external=${externalLoading}, contactData=${contactData === undefined ? "undefined" : "defined"
-      }`
-    );
+    console.log("ContactTabularView loading state:", loading);
+  }, [contactData, externalLoading]);
 
-    // Check if we need to wait for enrichment API (B49DF23F failed case)
-    // This happens when we have contactData but it might be from a failed B49DF23F
+  // Sync old loading state with new loading system
+  useEffect(() => {
+    console.log("Global status changed:", globalStatus);
     // and we're waiting for 74683A13 enrichment to complete
     const hasPersonalityData = !!personalityInsightsData?.data;
     const hasKeyPersonnelData = !!contactApiResponseKeyPersonnel?.data;
@@ -1585,7 +1696,8 @@ export default function ContactTabularView({
 
       // Email personalization card - hide if both APIs failed
       contactCards.some((card) => card.name === "Email Personalization") &&
-      personalityInsightsData?.data && (
+      personalityInsightsData?.data &&
+      !apisHaveFailed && (
         <EmailPersonalizationCard
           key="email-personalization"
           contactId={contactData?.data?.id}
@@ -1615,13 +1727,46 @@ export default function ContactTabularView({
       (selectedContactId || contactData?.data?.id) &&
       (contactData?.data?.linkedin_url || linkedinFromList)
     ) {
-      outreachCards.push(
-        <ContactDMsCard
-          key="contact-dms"
-          contactId={selectedContactId || contactData?.data?.id || ""}
-          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-        />
-      );
+      const dmsCardId = 'dms';
+      const dmsLoadingState = cardStates[dmsCardId];
+      const hasData = cardDataAvailability[dmsCardId];
+      
+      // Start loading if not already started
+      if (!dmsLoadingState) {
+        const dmsConfig = cardConfigs.find(config => config.id === dmsCardId);
+        if (dmsConfig) {
+          startCardLoading(dmsCardId, dmsConfig);
+        }
+      }
+      
+      // Debug logging
+      console.log('DMs Card Debug:', {
+        cardId: dmsCardId,
+        loadingState: dmsLoadingState,
+        hasData,
+        apisHaveFailed,
+        loadingTime: dmsLoadingState ? Date.now() - dmsLoadingState.startTime : 0
+      });
+      
+      // Hide skeleton completely - only show actual card when data arrives
+      if (hasData) {
+        console.log('Showing DMs actual card - has data');
+        outreachCards.push(
+          <ContactDMsCard
+            key="contact-dms"
+            contactId={selectedContactId || contactData?.data?.id || ""}
+            linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+            loadingState={dmsLoadingState}
+            apisHaveFailed={apisHaveFailed}
+            onLoadingComplete={(data) => handleCardDataComplete(dmsCardId, data)}
+            onLoadingError={(error) => failCardLoading(dmsCardId, error)}
+          />
+        );
+      }
+      // Hide everything else - no skeleton, no error states
+      else {
+        console.log('DMs card - no data yet, hiding completely');
+      }
     }
 
     // Email, email personalization, and past meetings cards
@@ -1798,6 +1943,11 @@ export default function ContactTabularView({
 
   // Get skeleton cards based on active tab for loading state
   const getActiveTabSkeletons = () => {
+    // For prospecting intelligence, use the new loading system instead of old skeletons
+    if (activeTab === "prospecting intelligence") {
+      return null; // Let getOutreachCards() handle skeletons with timeout protection
+    }
+    
     switch (activeTab) {
       case "ask vivi":
         return null; // Ask Vivi has its own loading state
@@ -1805,15 +1955,13 @@ export default function ContactTabularView({
         return <PersonalIntelligenceSkeletons />;
       case "behavioral intelligence":
         return <BehavioralIntelligenceSkeletons />;
-      case "prospecting intelligence":
-        return <ProspectingIntelligenceSkeletons />;
       default:
         return <PersonalIntelligenceSkeletons />;
     }
   };
 
   // Check if cards should show skeletons (loading but want to show tab structure)
-  const shouldShowSkeletons = (loading || externalLoading || isEnrichmentLoading || waitForEnrichmentApi) && !isSubmittingEdit && contactTabs.length > 0 && !apisHaveFailed && !showOnlyPersonalIntelligence;
+  const shouldShowSkeletons = (loading || externalLoading || isEnrichmentLoading || waitForEnrichmentApi) && !isSubmittingEdit && contactTabs.length > 0 && !apisHaveFailed && !showOnlyPersonalIntelligence && activeTab !== "prospecting intelligence" && globalStatus !== 'complete';
 
   // Check if contactData is null and we're not loading
   // Show error only if we're not in loading state
@@ -2168,17 +2316,22 @@ export default function ContactTabularView({
                   isEditable={!contactData}
                 />
               </div>
-              {/* DMs card for new contacts (only if LinkedIn URL exists) */}
+              {/* DMs card for new contacts (only if LinkedIn URL exists and APIs haven't failed and has data) */}
               {activeTab === "prospecting intelligence" &&
                 contactCards.some((card) => card.name === "DMs") &&
                 selectedContactId &&
-                (defaultContactData.linkedin_url || linkedinFromList) && (
+                (defaultContactData.linkedin_url || linkedinFromList) &&
+                !apisHaveFailed &&
+                cardDataAvailability['dms'] && (
                   <div className="mb-4">
                     <ContactDMsCard
                       contactId={selectedContactId}
                       linkedinUrl={
                         defaultContactData.linkedin_url || linkedinFromList
                       }
+                      apisHaveFailed={apisHaveFailed}
+                      onLoadingComplete={(data) => handleCardDataComplete('dms', data)}
+                      onLoadingError={(error) => failCardLoading('dms', error)}
                     />
                   </div>
                 )}
@@ -2187,7 +2340,8 @@ export default function ContactTabularView({
                 contactCards.some(
                   (card) => card.name === "Email Personalization"
                 ) &&
-                personalityInsightsData?.data && (
+                personalityInsightsData?.data &&
+                !apisHaveFailed && (
                   <EmailPersonalizationCard
                     key="email-personalization"
                     contactId={contactData?.data?.id}
